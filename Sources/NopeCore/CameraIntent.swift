@@ -2,6 +2,8 @@ import Foundation
 
 /// A request an interface sends to ``CameraModel``.
 ///
+/// Stability: stable since 1.2.
+///
 /// Intents are the only way an interface changes the camera. They carry no business rules: the
 /// model decides what each one means.
 public enum CameraIntent: Equatable, Sendable {
@@ -69,11 +71,23 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter sizes: The chosen size for each lens.
     case setPhotoSizes([Lens.ID: PhotoDimensions])
 
+    /// Keep the camera's geometric distortion correction on for processed photos, or turn it off,
+    /// on lenses that let apps turn it off (``NopeSettings/correctsDistortion``; decision 211,
+    /// item A7). Send it when the camera screen appears and whenever the choice changes. When
+    /// the selected lens's processed photo is affected, the camera is reconfigured; while a photo
+    /// or a series is being taken (``CameraModel/photoSizeChangeBlocker``), the change waits and
+    /// is applied once the camera is free, as a photo size does. A Bayer RAW photo is never
+    /// affected.
+    ///
+    /// - Parameter isOn: Whether the correction stays on.
+    case setDistortionCorrection(Bool)
+
     /// The app came back to the foreground (`true`) or went to the background (`false`). Send it
     /// whenever the scene phase changes to or from the background (issue #64).
     ///
-    /// Leaving closes the Last Photo viewer and releases the previews in
-    /// ``CameraModel/sessionPhotos`` (docs/PRIVACY.md), ends every shutter press that is down
+    /// Leaving closes the Last Photo viewer, releases the previews in
+    /// ``CameraModel/sessionPhotos`` and drops the records of the photos released, as
+    /// ``clearReleasedPhotos`` does (docs/PRIVACY.md; issue #327), ends every shutter press that is down
     /// (``CameraModel/cancelShutterHolds()``), and cancels the self-timer, because the camera stops and can't take its photo. With
     /// the astro helper on, leaving pauses its frames instead (``AstroModel/isPaused``), or, during
     /// its start delay, starts the run paused; coming back with the camera running counts the
@@ -86,6 +100,14 @@ public enum CameraIntent: Equatable, Sendable {
     /// Send it when the system says memory is low (`UIApplication.didReceiveMemoryWarningNotification`).
     /// Leaving the foreground releases them too, without this intent.
     case releasePhotoPreviews
+
+    /// Drop the records of the photos the app no longer holds, those the Last Photo viewer shows
+    /// as "Saved in Photos" (no preview and no files to share), so Last Photo is empty until the
+    /// next photo (issue #327, decision 214). Send it from the viewer's Clear action and Last
+    /// Photo's accessibility action. The photos of a press still being taken or saved keep their
+    /// records, and so do photos whose preview or files the app still holds. Photos is not
+    /// touched: the app has add-only access. Leaving the foreground does the same.
+    case clearReleasedPhotos
 
     /// The failure's message closed, by Dismiss or any other way: a photo whose save failed is
     /// dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
@@ -119,6 +141,15 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isRunning: Whether either is running now.
     case setAssistiveTechnologyRunning(Bool)
 
+    /// What Keep Screen On asks of the idle pause (``KeepScreenOnIdleHold``, issue #260;
+    /// `docs/design/release-1.2.md`, section 11): while it holds the camera live, the camera never
+    /// pauses for being idle; when it releases it, as the screen dims at the Dim After time, the
+    /// camera pauses at once, unless something else keeps it running (``IdlePause/Blockers``).
+    /// Send ``SeriesScreenKeeper/idleHold`` as the camera screen appears and whenever it changes.
+    ///
+    /// - Parameter hold: The hold now.
+    case setKeepScreenOnHold(KeepScreenOnIdleHold)
+
     /// Whether the Light Meter page is open (issue #184), during which the camera never pauses
     /// for being idle (docs/design/release-1.1.md, 37.3). Send it as the page appears and
     /// disappears.
@@ -141,14 +172,15 @@ extension CameraIntent {
     /// Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
     /// Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
     /// activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-    /// permission, the foreground, the photo sizes, releasing previews) isn't.
+    /// permission, the foreground, the photo sizes, Distortion Correction, releasing previews)
+    /// isn't.
     public var isActivity: Bool {
         switch self {
-        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews,
-            .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
+        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
+            .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
-            .setViewerOpen, .dismissFailure, .resumeCamera:
+            .setViewerOpen, .dismissFailure, .resumeCamera, .clearReleasedPhotos:
             true
         }
     }

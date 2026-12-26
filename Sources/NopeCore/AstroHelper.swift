@@ -2,12 +2,14 @@ import Foundation
 import Observation
 
 /// A request about the astro helper, sent as ``CameraIntent/astro(_:)`` (issue #60).
+///
+/// Stability: stable since 1.2.
 public enum AstroIntent: Equatable, Sendable {
     /// Turn the helper on or off. Turning it on is ignored on a lens it can't use
     /// (``AstroModel/isAvailable(on:)``) and while a photo, countdown or series runs.
     case setOn(Bool)
 
-    /// Choose how many frames the next run takes, one of ``AstroModel/frameCounts``. Ignored
+    /// Choose how many frames the next run takes, one of the app's ``DriveOptions/astroFrameCounts``. Ignored
     /// while a run counts down or runs.
     case setFrameCount(Int)
 
@@ -20,6 +22,8 @@ public enum AstroIntent: Equatable, Sendable {
 
 /// The astro helper: a consistent series of single Bayer RAW frames of the night sky, to be
 /// stacked in other software (issue #60).
+///
+/// Stability: stable since 1.2.
 ///
 /// The app never stacks, merges or processes the frames: each one is an ordinary single-frame
 /// photo that goes through the metadata allowlist, read-back and signing like any other
@@ -39,7 +43,7 @@ public enum AstroIntent: Equatable, Sendable {
 ///   once more and the run continues, after storage and battery are checked again. Leaving during
 ///   the start delay starts the run paused.
 /// - **A run stops** when the person stops it (also while paused), when the next frame wouldn't
-///   fit in storage, when the battery is at or below ``stopBatteryLevel`` and not charging, when
+///   fit in storage, when the battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging, when
 ///   the camera stops for good (it failed), or at the first frame that can't be taken or saved
 ///   in the foreground. Every frame taken before that is saved.
 /// - **Turning it off** turns manual controls off again if the helper turned them on, and night
@@ -56,16 +60,8 @@ public enum AstroIntent: Equatable, Sendable {
 @MainActor
 @Observable
 public final class AstroModel {
-    /// The frame counts a run offers.
-    public static let frameCounts = [5, 10, 20, 30, 50, 100, 200, 300]
-
     /// The frame count a run starts with.
     nonisolated public static let defaultFrameCount = 20
-
-    /// At or below this charge, unplugged, a run stops before the next frame: 10%. An
-    /// assumption to be checked on a device: low enough not to stop a run the person can still
-    /// finish, high enough to leave charge for the frames to save and the phone to be used.
-    public static let stopBatteryLevel = 0.1
 
     /// Whether the helper is on.
     public private(set) var isOn = false
@@ -144,11 +140,13 @@ public final class AstroModel {
         self.isOn = isOn
     }
 
-    /// Chooses the frame count, if it is one of ``frameCounts``.
+    /// Chooses the frame count, if it is one the app offers.
     ///
-    /// - Parameter count: The frame count.
-    func setFrameCount(_ count: Int) {
-        guard Self.frameCounts.contains(count) else { return }
+    /// - Parameters:
+    ///   - count: The frame count.
+    ///   - offered: The counts the app offers (``DriveOptions/astroFrameCounts``).
+    func setFrameCount(_ count: Int, offered: [Int]) {
+        guard offered.contains(count) else { return }
         frameCount = count
     }
 
@@ -202,6 +200,8 @@ extension AstroModel: FrameRunTracking {
 }
 
 /// The exposure the astro helper starts from on a lens (``AstroModel/startingExposure(for:)``).
+///
+/// Stability: stable since 1.2.
 public struct AstroExposure: Equatable, Sendable {
     /// The shutter, in seconds.
     public let shutter: Double
@@ -227,6 +227,8 @@ public struct AstroExposure: Equatable, Sendable {
 
 /// What the next astro run will take, for an interface to show before the shutter is pressed
 /// (``CameraModel/astroEstimate``).
+///
+/// Stability: stable since 1.2.
 public struct AstroEstimate: Equatable, Sendable {
     /// The frames the run takes.
     public let frameCount: Int

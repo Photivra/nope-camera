@@ -78,7 +78,7 @@ struct KeepScreenOnTests {
         let screen = CountingScreen(brightness: brightness)
         let clock = KeeperClock()
         let keeper = SeriesScreenKeeper(
-            screen: screen, rule: .standard, now: { clock.now }, sleep: { deadline in await clock.sleep(until: deadline) })
+            screen: screen, dimmedBrightness: TimingOptions.test.dimmedBrightness, rule: .standard, now: { clock.now }, sleep: { deadline in await clock.sleep(until: deadline) })
         return (keeper, screen, clock)
     }
 
@@ -94,7 +94,7 @@ struct KeepScreenOnTests {
         #expect(KeepScreenOnRule.standard.dimDelays == .standard)
         #expect(KeepScreenOnRule.standard.dimDelays.delay(for: .twoMinutes) == .seconds(120))
         #expect(KeepScreenOnRule.standard.lowPowerDimDelay == .seconds(30))
-        #expect(KeepScreenOnRule.standard.limit == .seconds(1800))
+        #expect(KeepScreenOnRule.standard.limit == .seconds(3600), "1 hour, so every Dim After time comes before it (#260)")
         #expect(!KeepScreenOnConditions.off.isUsed)
         #expect(Self.conditions().isUsed)
     }
@@ -121,12 +121,13 @@ struct KeepScreenOnTests {
         let rule = KeepScreenOnRule.standard
         let start = ContinuousClock.now
         let at = { (seconds: Int) in rule.decide(Self.conditions(), lastActivity: start, now: start + .seconds(seconds)) }
-        #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(120)))
-        #expect(at(119) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1)))
-        #expect(at(120) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(1680)))
-        #expect(at(1799) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(1)))
-        #expect(at(1800) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil))
-        #expect(at(5000) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil))
+        #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(120), idleHold: .holdsLive))
+        #expect(at(119) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1), idleHold: .holdsLive))
+        // The screen dims and the camera is released together (#260).
+        #expect(at(120) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(3480), idleHold: .released))
+        #expect(at(3599) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(1), idleHold: .released))
+        #expect(at(3600) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil, idleHold: .released))
+        #expect(at(5000) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil, idleHold: .released))
     }
 
     @Test func lowPowerModeDimsAfterThirtySeconds() {
@@ -137,15 +138,17 @@ struct KeepScreenOnTests {
         #expect(!rule.decide(low, lastActivity: start, now: start + .seconds(29)).dims)
         let dimmed = rule.decide(low, lastActivity: start, now: start + .seconds(30))
         #expect(dimmed.dims && dimmed.keepsAwake)
-        #expect(dimmed.nextChange == .seconds(1770))
+        #expect(dimmed.nextChange == .seconds(3570))
+        // The app's own idle pause applies (#260).
+        #expect(dimmed.idleHold == .none)
         // The limit is the same.
-        #expect(!rule.decide(low, lastActivity: start, now: start + .seconds(1800)).keepsAwake)
+        #expect(!rule.decide(low, lastActivity: start, now: start + .seconds(3600)).keepsAwake)
     }
 
     @Test func anActivityAfterNowCountsAsNow() {
         let now = ContinuousClock.now
         let decision = KeepScreenOnRule.standard.decide(Self.conditions(), lastActivity: now + .seconds(10), now: now)
-        #expect(decision == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(120)))
+        #expect(decision == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(120), idleHold: .holdsLive))
     }
 
     @Test func aRuleWithOtherTimes() {
@@ -181,7 +184,7 @@ struct KeepScreenOnTests {
         #expect(!keeper.isDimmed)
         await Self.advance(clock, by: .seconds(1))
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         #expect(screen.isIdleTimerDisabled)
         // The cover's touch brightens and counts as activity: dims again 2 minutes later.
         keeper.brighten()
@@ -203,13 +206,13 @@ struct KeepScreenOnTests {
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
         await Self.advance(clock, by: .seconds(120))
         #expect(keeper.isDimmed)
-        await Self.advance(clock, by: .seconds(1679))
+        await Self.advance(clock, by: .seconds(3479))
         #expect(screen.isIdleTimerDisabled)
         await Self.advance(clock, by: .seconds(1))
         #expect(!screen.isIdleTimerDisabled && !keeper.isKeepingAwake)
         #expect(keeper.isDimmed, "dimmed until touched or locked")
         #expect(clock.waiting == 0, "nothing more is scheduled")
-        // A photo before the lock starts a new 30 minutes, and leaves the screen dimmed.
+        // A photo before the lock starts a new hour, and leaves the screen dimmed.
         keeper.noteActivity()
         #expect(screen.isIdleTimerDisabled)
         #expect(keeper.isDimmed)
@@ -225,7 +228,7 @@ struct KeepScreenOnTests {
         #expect(keeper.isDimmed)
         keeper.noteActivity()
         #expect(keeper.isDimmed)
-        await Self.advance(clock, by: .seconds(1799))
+        await Self.advance(clock, by: .seconds(3599))
         #expect(screen.isIdleTimerDisabled, "the limit counts from the photo")
         await Self.advance(clock, by: .seconds(1))
         #expect(!screen.isIdleTimerDisabled)
@@ -337,7 +340,7 @@ struct KeepScreenOnTests {
         #expect(keeper.isDimmed)
         keeper.update(isSeriesRunning: true, isInForeground: true, keepScreenOn: Self.conditions())
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         // The series ends with the setting off: everything is put back.
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions { $0.isSwitchOn = false })
         #expect(screen.brightness == 0.9)
@@ -349,7 +352,7 @@ struct KeepScreenOnTests {
         let (keeper, screen, clock) = Self.keeper()
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
         await Self.advance(clock, by: .seconds(120))
-        await Self.advance(clock, by: .seconds(1680))
+        await Self.advance(clock, by: .seconds(3480))
         #expect(!screen.isIdleTimerDisabled)
         keeper.update(isSeriesRunning: true, isInForeground: true, keepScreenOn: Self.conditions())
         #expect(screen.isIdleTimerDisabled)
@@ -374,13 +377,13 @@ struct KeepScreenOnTests {
         let (keeper, screen, _) = Self.keeper(brightness: 0.11)
         keeper.update(isSeriesRunning: true, isInForeground: true)
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
     }
 
     @Test func theSystemClockSchedulesTheWakeUp() async {
         let screen = CountingScreen(brightness: 0.8)
         let keeper = SeriesScreenKeeper(
-            screen: screen, rule: KeepScreenOnRule(dimDelay: .milliseconds(20), lowPowerDimDelay: .milliseconds(20), limit: .seconds(60)))
+            screen: screen, dimmedBrightness: TimingOptions.test.dimmedBrightness, rule: KeepScreenOnRule(dimDelay: .milliseconds(20), lowPowerDimDelay: .milliseconds(20), limit: .seconds(60)))
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
         await waitUntil { keeper.isDimmed }
         #expect(keeper.isDimmed)
@@ -393,7 +396,7 @@ struct KeepScreenOnTests {
     // MARK: - Activity from the model
 
     @Test func theModelCountsThePersonsActionsAndPhotos() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.setInForeground(true))
         await model.send(.releasePhotoPreviews)
@@ -413,7 +416,7 @@ struct KeepScreenOnTests {
         let actions: [CameraIntent] = [
             .selectLens("wide"), .capture, .manual(.allAuto), .setCleanView(false), .drive(.cancelTimer),
             .auto(.setFollowsFaces(true)), .light(.setTorch(false)), .astro(.stop), .bracket(.setOn(false)),
-            .comparison(.close), .setViewerOpen(true), .dismissFailure,
+            .comparison(.close), .setViewerOpen(true), .dismissFailure, .clearReleasedPhotos,
         ]
         for intent in actions { #expect(intent.isActivity, "\(intent)") }
     }
@@ -434,35 +437,67 @@ struct KeepScreenOnTests {
     // MARK: - Dim After (issue #119)
 
     @Test func theDimAfterChoicesAreTheDesigns() {
-        #expect(DimAfter.allCases == [.oneMinute, .twoMinutes, .fiveMinutes, .never])
-        #expect(DimAfter.allCases.map(\.rawValue) == ["oneMinute", "twoMinutes", "fiveMinutes", "never"])
+        #expect(DimAfter.allCases == [
+            .oneMinute, .twoMinutes, .fiveMinutes, .fifteenMinutes, .thirtyMinutes, .fortyFiveMinutes, .oneHour, .never,
+        ])
+        #expect(DimAfter.allCases.map(\.rawValue) == [
+            "oneMinute", "twoMinutes", "fiveMinutes", "fifteenMinutes", "thirtyMinutes", "fortyFiveMinutes", "oneHour", "never",
+        ])
         #expect(DimAfter.standard == .twoMinutes, "today's 2 minutes, so nothing changes by default")
         let delays = KeepScreenOnRule.DimDelays.standard
         #expect(delays.delay(for: .oneMinute) == .seconds(60))
         #expect(delays.delay(for: .twoMinutes) == .seconds(120))
         #expect(delays.delay(for: .fiveMinutes) == .seconds(300))
+        #expect(delays.delay(for: .fifteenMinutes) == .seconds(900))
+        #expect(delays.delay(for: .thirtyMinutes) == .seconds(1800))
+        #expect(delays.delay(for: .fortyFiveMinutes) == .seconds(2700))
+        #expect(delays.delay(for: .oneHour) == .seconds(3600))
         #expect(delays.delay(for: .never) == nil)
         #expect(KeepScreenOnConditions.hotHeatLevel == .serious)
         #expect(KeepScreenOnConditions.off.dimAfter == .twoMinutes)
         #expect(KeepScreenOnConditions.off.heatLevel == .nominal)
         // A rule made with one delay dims after it for every choice but Never.
         let one = KeepScreenOnRule(dimDelay: .seconds(3), lowPowerDimDelay: .seconds(1), limit: .seconds(10))
-        #expect(one.dimDelays == KeepScreenOnRule.DimDelays(oneMinute: .seconds(3), twoMinutes: .seconds(3), fiveMinutes: .seconds(3)))
+        #expect(
+            one.dimDelays == KeepScreenOnRule.DimDelays(
+                oneMinute: .seconds(3), twoMinutes: .seconds(3), fiveMinutes: .seconds(3), fifteenMinutes: .seconds(3),
+                thirtyMinutes: .seconds(3), fortyFiveMinutes: .seconds(3), oneHour: .seconds(3)))
     }
 
     @Test func eachChoiceDimsAtItsTime() {
         let rule = KeepScreenOnRule.standard
         let start = ContinuousClock.now
-        for (choice, seconds) in [(DimAfter.oneMinute, 60), (.twoMinutes, 120), (.fiveMinutes, 300)] {
+        let choices: [(DimAfter, Int)] = [
+            (.oneMinute, 60), (.twoMinutes, 120), (.fiveMinutes, 300), (.fifteenMinutes, 900), (.thirtyMinutes, 1800),
+            (.fortyFiveMinutes, 2700),
+        ]
+        for (choice, seconds) in choices {
             let conditions = Self.conditions { $0.dimAfter = choice }
             let at = { (elapsed: Int) in rule.decide(conditions, lastActivity: start, now: start + .seconds(elapsed)) }
-            #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(seconds)), "\(choice)")
-            #expect(!at(seconds - 1).dims, "\(choice)")
             #expect(
-                at(seconds) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(1800 - seconds)),
+                at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(seconds), idleHold: .holdsLive),
                 "\(choice)")
-            #expect(at(1800) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil), "\(choice)")
+            #expect(!at(seconds - 1).dims, "\(choice)")
+            #expect(at(seconds - 1).idleHold == .holdsLive, "the camera stays live until the screen dims: \(choice)")
+            #expect(
+                at(seconds)
+                    == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(3600 - seconds), idleHold: .released),
+                "\(choice)")
+            #expect(
+                at(3600) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil, idleHold: .released),
+                "\(choice)")
         }
+    }
+
+    @Test func oneHourDimsAtTheLimit() {
+        let rule = KeepScreenOnRule.standard
+        let start = ContinuousClock.now
+        let hour = Self.conditions { $0.dimAfter = .oneHour }
+        let at = { (elapsed: Int) in rule.decide(hour, lastActivity: start, now: start + .seconds(elapsed)) }
+        #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(3600), idleHold: .holdsLive))
+        #expect(at(3599) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1), idleHold: .holdsLive))
+        // The screen dims, the camera pauses and Auto-Lock applies again, all at the hour.
+        #expect(at(3600) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: true, nextChange: nil, idleHold: .released))
     }
 
     @Test func neverKeepsTheBrightnessUntilTheLimit() {
@@ -470,11 +505,12 @@ struct KeepScreenOnTests {
         let start = ContinuousClock.now
         let never = Self.conditions { $0.dimAfter = .never }
         let at = { (elapsed: Int) in rule.decide(never, lastActivity: start, now: start + .seconds(elapsed)) }
-        #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1800)))
-        #expect(at(300) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1500)))
-        #expect(at(1799) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1)))
-        // The 30-minute limit stays: Auto-Lock applies again, and the screen was never dimmed.
-        #expect(at(1800) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: false, nextChange: nil))
+        #expect(at(0) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(3600), idleHold: .holdsLive))
+        #expect(at(300) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(3300), idleHold: .holdsLive))
+        #expect(at(3599) == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: false, nextChange: .seconds(1), idleHold: .holdsLive))
+        // At the 1-hour limit Auto-Lock applies again and the camera is released, and the screen
+        // was never dimmed.
+        #expect(at(3600) == KeepScreenOnDecision(isUsed: true, keepsAwake: false, dims: false, nextChange: nil, idleHold: .released))
     }
 
     @Test func lowPowerModeAndHeatDimAfterThirtySecondsUnderEveryChoice() {
@@ -492,7 +528,7 @@ struct KeepScreenOnTests {
                 #expect(rule.decide(conditions, lastActivity: start, now: start).nextChange == .seconds(30), "\(choice), \(name)")
                 #expect(!rule.decide(conditions, lastActivity: start, now: start + .seconds(29)).dims, "\(choice), \(name)")
                 let dimmed = rule.decide(conditions, lastActivity: start, now: start + .seconds(30))
-                #expect(dimmed == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(1770)), "\(choice), \(name)")
+                #expect(dimmed == KeepScreenOnDecision(isUsed: true, keepsAwake: true, dims: true, nextChange: .seconds(3570)), "\(choice), \(name)")
             }
             // Below the serious heat level, the choice holds.
             for heat in [HeatLevel.nominal, .fair] {
@@ -508,7 +544,7 @@ struct KeepScreenOnTests {
         for choice in DimAfter.allCases {
             let low = Self.conditions { $0.dimAfter = choice; $0.isBatteryLow = true }
             #expect(rule.decide(low, lastActivity: start, now: start) == .unused, "\(choice)")
-            let atLimit = rule.decide(Self.conditions { $0.dimAfter = choice }, lastActivity: start, now: start + .seconds(1800))
+            let atLimit = rule.decide(Self.conditions { $0.dimAfter = choice }, lastActivity: start, now: start + .seconds(3600))
             #expect(atLimit.isUsed && !atLimit.keepsAwake && atLimit.nextChange == nil, "\(choice)")
         }
     }
@@ -519,10 +555,12 @@ struct KeepScreenOnTests {
         #expect(screen.isIdleTimerDisabled)
         for _ in 0..<50 { await Task.yield() }
         #expect(clock.waiting == 1, "one wake-up, for the limit")
-        await Self.advance(clock, by: .seconds(1799))
+        await Self.advance(clock, by: .seconds(3599))
         #expect(!keeper.isDimmed)
+        #expect(keeper.idleHold == .holdsLive)
         #expect(screen.brightnessChanges == 0)
         await Self.advance(clock, by: .seconds(1))
+        #expect(keeper.idleHold == .released)
         #expect(!screen.isIdleTimerDisabled && !keeper.isKeepingAwake)
         #expect(!keeper.isDimmed, "never dimmed")
         #expect(screen.brightnessChanges == 0)
@@ -538,7 +576,7 @@ struct KeepScreenOnTests {
             #expect(!keeper.isDimmed, "\(choice)")
             await Self.advance(clock, by: .seconds(1))
             #expect(keeper.isDimmed, "\(choice)")
-            #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness, "\(choice)")
+            #expect(screen.brightness == TimingOptions.test.dimmedBrightness, "\(choice)")
             clock.wakeAll()
         }
     }
@@ -582,7 +620,7 @@ struct KeepScreenOnTests {
         let (keeper, screen, clock) = Self.keeper(brightness: 0.7)
         keeper.update(isSeriesRunning: true, isInForeground: true, keepScreenOn: Self.conditions { $0.dimAfter = .never })
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         clock.wakeAll()
     }
 
@@ -605,6 +643,19 @@ struct KeepScreenOnTests {
         #expect(NopeSettings(defaults: defaults).dimAfter == .twoMinutes)
         defaults.set(5, forKey: "NopeSettings.dimAfter")
         #expect(NopeSettings(defaults: defaults).dimAfter == .twoMinutes)
+    }
+
+    /// Keep Screen On is in presets, and Factory Defaults turns it off (moved from the UI test
+    /// `testKeepScreenOnPresetRoundTrip`, issue #273).
+    @Test func keepScreenOnIsInPresetsAndFactoryDefaultsTurnsItOff() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setKeepsScreenOn(true)
+        let presets = SettingsPresets(settings: settings)
+        let preset = try presets.saveCurrent(named: "Tripod", camera: nil)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(!settings.keepsScreenOn, "Factory Defaults turns it off")
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.keepsScreenOn, "the preset turns it on")
     }
 
     @Test func dimAfterIsInPresetsAndFactoryDefaultsResetsIt() async throws {

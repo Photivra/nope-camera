@@ -4,6 +4,8 @@ import Foundation
 /// docs/design/release-1.1.md, section 44): the least time a counted series runs, or the most
 /// photos a timed series takes, the most storage it can need, and how many photos fit now.
 ///
+/// Stability: stable since 1.2.
+///
 /// Every figure is a bound, never an exact claim: the storage is an upper bound
 /// (``PhotoSizeEstimate``, as ``CameraModel/astroEstimate`` uses), and the time of a counted
 /// series is a lower bound, because a photo that takes longer than the interval delays the rest.

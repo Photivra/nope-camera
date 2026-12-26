@@ -126,7 +126,8 @@ extension NopeAppUITests {
         let app = launch("photosDenied", extraArguments: Self.redViewfinder + ["-NopeSimulatedViewfinder", "white"])
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()
-        XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .red)
+        // White through Red Viewfinder's table: its capped red.
+        XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .dimRed)
     }
 
     /// The viewfinder is drawn behind the camera interface in every mode, so it stays the same
@@ -191,7 +192,7 @@ extension NopeAppUITests {
     func testNightModeSettingsScreensAtTheLargestTextSize() throws {
         let large = launch("photosDenied", extraArguments: Self.nightModeOn + Self.largestTextSize)
         XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
-        try auditSettingsScreens(large, checksContrast: !isPad)
+        try auditSettingsScreens(large, checksContrast: !isPad) { Self.isMeasuredHonestyHeadingFinding($0, in: large) }
     }
 
     @MainActor
@@ -207,14 +208,12 @@ extension NopeAppUITests {
     /// size before, in night mode, where Settings is a sheet on iPad too.
     @MainActor
     func testChooseDetailsTextGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
-        // The master switch's title isn't measured since 1.0.0: in night mode its row is the
-        // switch (NightModeSwitch), whose title has no element of its own and whose row keeps
-        // its height until the title wraps; the audit checks the switch at the largest size.
-        let labels = Self.measuredDynamicTypeLabels
+        let categories = Self.textSizeCategories
+        // The master switch's title isn't measured here since 1.0.0: in night mode its row is the
+        // switch (NightModeSwitch), whose title has no element of its own and whose row keeps its
+        // height until the title wraps. It is measured in the light setting
+        // (testDetailsSwitchTextsGrowAtEveryTextSize).
+        let labels = Self.measuredNightDetailsLabels
         var previous: [String: CGFloat] = [:]
         for category in categories {
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
@@ -247,12 +246,48 @@ extension NopeAppUITests {
         }
     }
 
+    /// The master switch's title and the Location switch's explanation on Details in Each Photo
+    /// (``NopeAppUITests/measuredLightDetailsLabels``; issue #340), which the audit's Dynamic Type
+    /// check is not asked about, are measured here instead, in the light setting where the audit
+    /// reported them: each is larger at every one of the nine text sizes than at the size before.
+    @MainActor
+    func testDetailsSwitchTextsGrowAtEveryTextSize() throws {
+        useAppearance(.light)
+        var areas: [String: [CGFloat]] = [:]
+        for category in Self.textSizeCategories {
+            // Opened at launch: the page is opened by tapping in the Settings audit tests.
+            let app = launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each Photo",
+                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            for label in Self.measuredLightDetailsLabels {
+                let text = app.staticTexts[label].firstMatch
+                // At the largest sizes the explanation can start below the list's lower edge, and
+                // the list makes no element for a row it hasn't laid out: scroll it into view.
+                if !text.appears(timeout: 2) { scrollSettings(app, to: text) }
+                XCTAssertTrue(text.exists, "\(label) at \(category)")
+                areas[label, default: []].append(text.frame.width * text.frame.height)
+            }
+            app.terminate()
+        }
+        for label in Self.measuredLightDetailsLabels {
+            let grown = areas[label] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(label) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
     // MARK: - Pixels
 
     /// A color class of a sampled pixel.
     enum PixelColor: Equatable {
-        /// Red only: green and blue near zero.
+        /// Red only, bright: green and blue near zero.
         case red
+        /// Red only, dimmed: green and blue near zero, red neither dark nor bright. Red
+        /// Viewfinder's table caps its brightest red below full red (decision 204 (a); its cap
+        /// is a placeholder until device check 8, half of full red now).
+        case dimRed
         /// All three channels high.
         case white
         /// Anything else.
@@ -510,6 +545,7 @@ extension NopeAppUITests {
         let (red, green, blue) = pixels.color(x: Int(frame.midX * image.scale), y: Int(frame.midY * image.scale))
         if min(red, green, blue) > 230 { return .white }
         if red > 230 && max(green, blue) < 24 { return .red }
+        if red > 60 && max(green, blue) < 24 { return .dimRed }
         return .other
     }
 }

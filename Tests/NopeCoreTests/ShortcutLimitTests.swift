@@ -84,6 +84,9 @@ actor WaitLog {
 /// A manual backend whose exposure bracket waits until the test lets it go, for a bracket that
 /// isn't taken within its request's limit.
 actor HeldBracketBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -141,9 +144,9 @@ struct ShortcutLimitTests {
         let model =
             if let clock {
                 CameraModel(
-                    backend: hooked, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+                    driveOptions: .test, timingOptions: .test, backend: hooked, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
             } else {
-                CameraModel(backend: hooked, saver: CameraModelTests.saver(), sleep: sleep)
+                CameraModel(driveOptions: .test, timingOptions: .test, backend: hooked, saver: CameraModelTests.saver(), sleep: sleep)
             }
         await model.send(.start)
         return (model, hooked)
@@ -247,7 +250,7 @@ struct ShortcutLimitTests {
         // The cap itself, on a clock that doesn't move: no deadline leaves the limit as it is.
         let clock = ManualClock()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), sleep: { clock.sleep($0) }, now: { clock.now() })
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), sleep: { clock.sleep($0) }, now: { clock.now() })
         #expect(model.secondsLeft(of: 28, before: nil) == 28)
         #expect(model.secondsLeft(of: 28, before: model.shortcutDeadline) == CameraModel.shortcutTotalWaitSeconds)
     }
@@ -314,7 +317,7 @@ struct ShortcutLimitTests {
     @Test func aBracketNotTakenWithinItsLimitIsNotConfirmed() async {
         let backend = HeldBracketBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let clock = ManualClock()
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
         // Three frames of up to 1 s, each with its save allowance, and the margin: 28 s, capped
@@ -375,7 +378,7 @@ struct ShortcutLimitTests {
         // F5: the camera became busy while the request waited for its reading, so the timer
         // didn't start; the answer is that the camera is busy, not a canceled timer.
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
         let request = BracketShortcut(frameCount: 3, step: 1, delaySeconds: 2)

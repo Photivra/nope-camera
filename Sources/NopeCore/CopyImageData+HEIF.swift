@@ -9,7 +9,7 @@ import Foundation
 /// `ipco` and `ipma`). Read-only and bounds-checked. ``HEIFCopyAccount`` accounts for every byte
 /// with it, and `NopeDevelop`'s copy writer uses it to find the XMP item it removes; the unit
 /// tests fuzz it (AGENTS.md, "Prevention first").
-public struct HEIFLayout: Equatable, Sendable {
+@_spi(NopeInternals) public struct HEIFLayout: Equatable, Sendable {
     /// One box: its four-character type and where it is in the file.
     public struct Box: Equatable, Sendable {
         /// The box's type, such as `meta`.

@@ -26,7 +26,7 @@ extension NopeAppUITests {
 
     /// Chooses a drive word and waits until it is selected.
     @MainActor
-    private func modeOptionChoose(_ app: XCUIApplication, _ word: String) {
+    func modeOptionChoose(_ app: XCUIApplication, _ word: String) {
         driveStripWord(app, word).tap()
         let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", word)).firstMatch
         XCTAssertTrue(selected.appears(timeout: 5), word)

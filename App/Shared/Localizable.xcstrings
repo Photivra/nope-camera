@@ -37,6 +37,22 @@
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the brightest photo first.",
       "extractionState" : "manual"
     },
+    "Choose Picture Style" : {
+      "comment" : "The name of nope.'s action that chooses a picture style (a color look the person added) for the photos, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Chooses one of your picture styles for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Choose Picture Style action in the Shortcuts app. The style is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses one of your picture styles for Photivra Nope Camera's photos, or none. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
+    },
     "Darkest First" : {
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the darkest photo first.",
       "extractionState" : "manual"
@@ -64,15 +80,35 @@
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the photo at the metered exposure first, then darker and brighter ones.",
       "extractionState" : "manual"
     },
+    "No picture style is used now." : {
+      "comment" : "Siri's answer after nope. chose no picture style.",
+      "extractionState" : "manual"
+    },
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
+    },
+    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved and Picture Style in RAW Files, a switch in Settings, is off: no saved file would have a style, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: the style is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
+      "extractionState" : "manual"
     },
     "Order" : {
       "comment" : "A setting of nope.'s Take Bracket action: the order in which the photos are taken.",
       "extractionState" : "manual"
     },
+    "Picture Style" : {
+      "comment" : "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none.",
+      "extractionState" : "manual"
+    },
     "Range" : {
       "comment" : "A setting of nope.'s Take Bracket action with the type Focus: which focus positions the bracket covers.",
+      "extractionState" : "manual"
+    },
+    "Stop using a picture style?" : {
+      "comment" : "Question Siri asks before nope. chooses no picture style, so copies are saved without one.",
       "extractionState" : "manual"
     },
     "Take a ${type} bracket of ${focusFrames} photos" : {
@@ -95,6 +131,10 @@
       "comment" : "Question Siri asks before nope. takes a focus bracket: photos at different focus positions. The number is how many photos, from 3 to 50.",
       "extractionState" : "manual"
     },
+    "That picture style was deleted or turned off." : {
+      "comment" : "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "The focus bracket stopped: %lld of %lld photos saved." : {
       "comment" : "Siri's answer when a focus bracket ended before its last frame. The first number is the photos saved, the second the frames asked for.",
       "extractionState" : "manual"
@@ -102,12 +142,24 @@
     "the front ultra wide camera" : {
       "comment" : "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front ultra wide camera?\". Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
+    "The picture style is set." : {
+      "comment" : "Siri's answer after nope. chose a picture style.",
+      "extractionState" : "manual"
+    },
     "This lens's focus can't be set, so it can't take a focus bracket." : {
       "comment" : "Siri's answer when the lens in use can't take a focus bracket: the app can't set its focus.",
       "extractionState" : "manual"
     },
     "Type" : {
       "comment" : "A setting of nope.'s Take Bracket action: the kind of bracket, exposure or focus.",
+      "extractionState" : "manual"
+    },
+    "Use ${style}" : {
+      "comment" : "How nope.'s Choose Picture Style action reads in the Shortcuts editor. The placeholder is the chosen picture style.",
+      "extractionState" : "manual"
+    },
+    "Use the picture style %@?" : {
+      "comment" : "Question Siri asks before nope. chooses a picture style for the photos. The placeholder is the style's name, which the person gave.",
       "extractionState" : "manual"
     },
     "Whole Range" : {
@@ -316,12 +368,6 @@
     "Night mode is on." : {
       "comment" : "Siri's answer after nope.'s night mode was turned on."
     },
-    "Night Mode Off" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode off, in the Shortcuts app."
-    },
-    "Night Mode On" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode on, in the Shortcuts app."
-    },
     "No Delay" : {
       "comment" : "A choice of the Delay setting of nope.'s Take Photo action: take the photo at once."
     },
@@ -529,7 +575,7 @@
       "comment" : "A setting of nope.'s Take Bracket action: the exposure difference between neighboring photos, in stops."
     },
     "Stop" : {
-      "comment" : "Button on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
+      "comment" : "Button of the question Siri asks before nope. stops interval shooting.\nButton on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
     },
     "Stop Interval Shooting" : {
       "comment" : "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."
@@ -560,7 +606,7 @@
       "extractionState" : "manual"
     },
     "Take Bracket" : {
-      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app."
+      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app.\nThe name of nope.'s action that takes an exposure bracket: several separate photos at different exposures, in the Shortcuts app."
     },
     "Take Photo" : {
       "comment" : "The name of nope.'s action that takes a photo, in the Shortcuts app and Siri."
@@ -1142,6 +1188,170 @@
     },
     "Warning" : {
       "comment" : "VoiceOver name of the warning triangle on nope.'s Live Activity when its content may be out of date.",
+      "extractionState" : "manual"
+    },
+    "Light" : {
+      "comment" : "The setting of nope.'s Turn the Light On or Off action: on or off.",
+      "extractionState" : "manual"
+    },
+    "On or Off" : {
+      "comment" : "The choice of nope.'s light and night mode actions: on or off.",
+      "extractionState" : "manual"
+    },
+    "Open Help" : {
+      "comment" : "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen.",
+      "extractionState" : "manual"
+    },
+    "Open Quick Start" : {
+      "comment" : "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide.",
+      "extractionState" : "manual"
+    },
+    "Opens nope.'s Help, the guide to every feature and setting. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Help, the guide to every feature and setting. It changes nothing."
+          }
+        }
+      }
+    },
+    "Opens nope.'s Quick Start, a short introduction to the camera. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Quick Start, a short introduction to the camera. It changes nothing."
+          }
+        }
+      }
+    },
+    "Set night mode to ${state}" : {
+      "comment" : "How nope.'s Set Night Mode action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Switch state: Off" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn off the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Switch state: On" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn on the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Turn the Light On or Off" : {
+      "comment" : "The name of nope.'s action that turns the camera's steady light (the torch) on or off, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Turn the light ${state}" : {
+      "comment" : "How nope.'s Turn the Light On or Off action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Turns nope.'s steady light on or off. On opens nope.; the light turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns Photivra Nope Camera's steady light on or off. On opens the app; the light turns off when the app closes. Needs Assistant Access, in Photivra Nope Camera › Settings › Privacy."
+          }
+        }
+      }
+    },
+    "Light Meter" : {
+      "comment" : "The name of nope.'s page that shows the camera's exposure reading, and of the control that opens it.",
+      "extractionState" : "manual"
+    },
+    "Open Light Meter" : {
+      "comment" : "The name of nope.'s action that opens the Light Meter, the page that shows the camera's exposure reading, in Siri and the Shortcuts app. Light Meter is the name of the page.",
+      "extractionState" : "manual"
+    },
+    "Opens nope.'s Light Meter. It changes no setting and takes no photo." : {
+      "comment" : "Describes what nope.'s Open Light Meter action and Light Meter control do, in the Shortcuts app and the controls gallery. Light Meter is the name of the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Light Meter. It changes no setting and takes no photo."
+          }
+        }
+      }
+    },
+    "Page" : {
+      "comment" : "The setting of the action behind nope.'s Light Meter control: the page it opens. Not shown to people.",
+      "extractionState" : "manual"
+    },
+    "Start or Stop" : {
+      "comment" : "The choice of nope.'s Start or Stop Interval Shooting action: start or stop.",
+      "extractionState" : "manual"
+    },
+    "Interval action: Start" : {
+      "comment" : "A choice of nope.'s Start or Stop Interval Shooting action, also said to Siri, as in \"Start interval shooting\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "Interval action: Stop" : {
+      "comment" : "A choice of nope.'s Start or Stop Interval Shooting action, also said to Siri, as in \"Stop interval shooting\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Start or Stop Interval Shooting" : {
+      "comment" : "The name of nope.'s action that starts a series of photos taken at a fixed interval, or stops the running one, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Starts or stops a series of photos at a fixed interval. Start opens nope.; Stop keeps the photos already taken. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Start or Stop Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts or stops a series of photos at a fixed interval. Start opens Photivra Nope Camera; Stop keeps the photos already taken. Needs Assistant Access, in Photivra Nope Camera › Settings › Privacy."
+          }
+        }
+      }
+    },
+    "Action" : {
+      "comment" : "The setting of nope.'s Start or Stop Interval Shooting action: start or stop.",
+      "extractionState" : "manual"
+    },
+    "${action} interval shooting" : {
+      "comment" : "How nope.'s Start or Stop Interval Shooting action reads in the Shortcuts editor. ${action} is \"Start\" or \"Stop\". Keep ${action} unchanged.",
       "extractionState" : "manual"
     }
   },

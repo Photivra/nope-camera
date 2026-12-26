@@ -5,6 +5,9 @@ import Testing
 
 /// A light backend that records every torch request and answers from a script.
 actor ScriptedLightBackend: LightCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
@@ -55,7 +58,7 @@ struct LightModelTests {
 
     static func running() async -> (CameraModel, ScriptedLightBackend) {
         let backend = ScriptedLightBackend(capabilities: lenses)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         return (model, backend)
     }
@@ -70,7 +73,7 @@ struct LightModelTests {
         #expect(light.supportedFlashModes.isEmpty)
         #expect(!light.isTorchOn)
         #expect(light.flashModeForCapture == .off)
-        #expect(LightModel.torchLevels.allSatisfy(LightModel.torchLevelRange.contains))
+        #expect(DriveOptions.test.torchLevels.allSatisfy(LightModel.torchLevelRange.contains))
         #expect(LightModel.torchLevelRange.contains(LightModel.defaultTorchLevel))
     }
 
@@ -96,14 +99,14 @@ struct LightModelTests {
     }
 
     @Test func withoutALightBackendThereIsNoTorch() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: Self.lenses)
-        let model = CameraModel(backend: ScriptedBackend(capabilities: Self.lenses))
+        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: Self.lenses, capturePreference: .bayerRAWWhereAvailable)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: Self.lenses))
         await model.send(.start)
         #expect(!model.light.supportsTorch)
         await model.send(.light(.setTorch(true)))
         #expect(model.light.torch == .off)
         // The simulated backend has one.
-        let simulated = CameraModel(backend: backend)
+        let simulated = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await simulated.send(.start)
         #expect(simulated.light.supportsTorch)
     }
@@ -141,7 +144,7 @@ struct LightModelTests {
 
     @Test func torchBeforeTheCameraRunsWaitsForTheStart() async {
         let backend = ScriptedLightBackend(capabilities: Self.lenses)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.light.handle(.setTorch(true))
         #expect(model.light.torch == .off)
         await model.send(.start)
@@ -192,7 +195,7 @@ struct LightModelTests {
 
     @Test func pauseWhileWaitingTurnsTheLightOff() async {
         let backend = ScriptedLightBackend(capabilities: Self.lenses)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         model.light.lensWillStart(Self.wide)
         await model.light.handle(.setTorch(true))
         #expect(model.light.torch == .pending)
@@ -327,7 +330,7 @@ struct LightModelTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...6400, exposureDurationRange: 0.0001...1,
             maxBracketedPhotoCount: 3, flashModes: [.on, .off, .auto])
         let backend = ScriptedLightBackend(capabilities: DeviceCapabilities(lenses: [lens]))
-        let model = CameraModel(backend: backend, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, sleep: { _ in })
         await model.send(.start)
         await model.send(.light(.setFlashMode(.on)))
         await model.manual.record(ManualFixtures.reading)
@@ -359,17 +362,17 @@ struct LightModelTests {
     }
 
     @Test func simulatedBackendTorch() async {
-        let on = SimulatedCaptureBackend(permission: .authorized)
+        let on = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(await on.setTorch(level: 0.5) == .on(level: 0.5))
         #expect(await on.setTorch(level: nil) == .off)
-        let hot = SimulatedCaptureBackend(permission: .authorized, torchAvailable: false)
+        let hot = SimulatedCaptureBackend(permission: .authorized, torchAvailable: false, capturePreference: .bayerRAWWhereAvailable)
         #expect(!hot.torchAvailable)
         #expect(await hot.setTorch(level: 0.5) == .unavailable)
     }
 
     @Test func requestsCarryTheFlashMode() {
-        #expect(CaptureRequest(lens: Self.wide).flashMode == .off)
-        #expect(CaptureRequest(lens: Self.wide, flashMode: .on).flashMode == .on)
+        #expect(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable).flashMode == .off)
+        #expect(CaptureRequest(lens: Self.wide, flashMode: .on, preference: .bayerRAWWhereAvailable).flashMode == .on)
         #expect(CaptureRequest(lens: Self.wide, format: .processedFallback(.heif)).flashMode == .off)
         #expect(Self.wide.hasTorch && !Self.ultraWide.hasTorch)
         #expect(Self.ultraWide.flashModes.isEmpty)

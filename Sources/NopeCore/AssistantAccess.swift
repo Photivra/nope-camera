@@ -2,6 +2,8 @@ import Foundation
 
 /// How often the app asks before an assistant action runs, while Assistant Access is on (issue
 /// #82, `docs/design/assistant-access.md`, 3.3). ``everyAction`` by default.
+///
+/// Stability: stable since 1.2.
 public enum AssistantAskLevel: String, CaseIterable, Sendable {
     /// Every action is named and confirmed before it runs ("Every Action").
     case everyAction
@@ -15,6 +17,8 @@ public enum AssistantAskLevel: String, CaseIterable, Sendable {
 /// What an entry point is, for the Assistant Access check (`docs/design/assistant-access.md`,
 /// section 4). Every entry point of the app declares one, so the entry-point check
 /// (`scripts/check-security.sh`) sees each with a kind.
+///
+/// Stability: stable since 1.2.
 public enum AssistantActionKind: Sendable {
     /// Takes photos: Take Photo, Take Bracket, Start Interval Shooting.
     case takesPhotos
@@ -29,6 +33,8 @@ public enum AssistantActionKind: Sendable {
 }
 
 /// What the Assistant Access check decided for one request.
+///
+/// Stability: stable since 1.2.
 public enum AssistantDecision: Equatable, Sendable {
     /// Refused because Assistant Access is off. Nothing changes and no photo is taken; the
     /// answer says that access is off and where to turn it on.
@@ -46,6 +52,8 @@ public enum AssistantDecision: Equatable, Sendable {
 /// One of the app's entry points for Siri, Shortcuts, other assistants and the system's
 /// controls (`docs/design/assistant-access.md`, section 7). The raw value names it in the
 /// session record and in `security/assistant-entry-points.txt`.
+///
+/// Stability: stable since 1.2.
 public enum AssistantAction: String, CaseIterable, Sendable {
     /// Take Photo.
     case takePhoto
@@ -73,7 +81,9 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setFocusOnFaces
     /// Apply Preset.
     case applyPreset
-    /// Open the Camera, also the "Open nope." control.
+    /// Choose Picture Style (issue #362).
+    case choosePictureStyle
+    /// Open the Camera, also the Open Camera control.
     case openCamera
     /// Open Assistant Access: opens Settings at the page.
     case openAssistantAccess
@@ -87,7 +97,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
         switch self {
         case .takePhoto, .takeBracket, .startInterval: .takesPhotos
         case .stopInterval, .switchLens, .turnOnLight, .turnOffLight, .setNightMode, .setFocusRange, .setPhotoSize,
-            .setFastShutter, .setFocusOnFaces, .applyPreset:
+            .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle:
             .changes
         case .openCamera, .openAssistantAccess: .opensScreen
         case .nightModeControl, .liveActivityStop: .pressedByPerson
@@ -103,6 +113,8 @@ public enum AssistantAction: String, CaseIterable, Sendable {
 /// The Assistant Access check (issue #82): the one rule every assistant entry point asks before
 /// it runs, from the person's two settings and whether the device is locked
 /// (`docs/design/assistant-access.md`, sections 3.3 and 4).
+///
+/// Stability: stable since 1.2.
 ///
 /// The app's intents read it inside `perform()` (``AssistantSession/perform(_:access:confirm:run:)``),
 /// and the preset query reads ``offersPresetNames`` before it lists any saved preset. Nothing
@@ -182,9 +194,20 @@ public struct AssistantAccess: Equatable, Sendable {
     public func offeredPresets(_ saved: [SettingsPreset]) -> [SettingsPreset] {
         offersPresetNames ? saved : []
     }
+
+    /// The picture styles an assistant may see (issue #362): a style's name is the person's own
+    /// text, like a preset's, so only the enabled styles, and only while access is on.
+    ///
+    /// - Parameter library: The person's styles.
+    /// - Returns: The enabled styles while access is on; none while it is off.
+    public func offeredPictureStyles(_ library: PictureStyleLibrary) -> [PictureStyle] {
+        offersPresetNames ? library.enabledStyles : []
+    }
 }
 
 /// How a request through ``AssistantSession/perform(_:access:confirm:run:)`` ended.
+///
+/// Stability: stable since 1.2.
 public enum AssistantGateOutcome<Result> {
     /// Refused: access is off (``AssistantDecision/refuse``). Nothing ran.
     case refused
@@ -197,6 +220,8 @@ public enum AssistantGateOutcome<Result> {
 }
 
 /// What happened to one assistant request, for the This Session list.
+///
+/// Stability: stable since 1.2.
 public enum AssistantRequestResult: Equatable, Sendable {
     /// Asked, and allowed.
     case askedAllowed
@@ -210,6 +235,8 @@ public enum AssistantRequestResult: Equatable, Sendable {
 
 /// One line of the This Session list: an action's name and what happened. No values, times or
 /// preset names (`docs/design/assistant-access.md`, section 10).
+///
+/// Stability: stable since 1.2.
 public struct AssistantRequestRecord: Identifiable, Equatable, Sendable {
     /// A number, unique for the process's lifetime.
     public let id: Int
@@ -233,6 +260,8 @@ public struct AssistantRequestRecord: Identifiable, Equatable, Sendable {
 
 /// The sentence an assistant got for an action that ran, which the camera shows as a hint
 /// ("Siri or Shortcuts", then the sentence).
+///
+/// Stability: stable since 1.2.
 public struct AssistantNotice: Identifiable, Equatable, Sendable {
     /// A number, unique for the process's lifetime, so a new notice replaces an older one.
     public let id: Int
@@ -252,6 +281,8 @@ public struct AssistantNotice: Identifiable, Equatable, Sendable {
 
 /// What assistants did since the app opened, and the one rule-runner every gated entry point
 /// uses (issue #82; `docs/design/assistant-access.md`, sections 4, 10 and 11).
+///
+/// Stability: stable since 1.2.
 ///
 /// The app owns one session for its lifetime. Each gated App Intent calls
 /// ``perform(_:access:confirm:run:)`` inside `perform()`: it reads the check, refuses, asks or
@@ -301,22 +332,29 @@ public final class AssistantSession {
     private var nextID = 0
 
     /// Where the tip's counter is stored.
-    private let defaults: UserDefaults
+    private let store: any SettingsStoring
 
     /// Creates an empty session.
     ///
-    /// - Parameter defaults: The store for the tip's counter, normally the settings' store.
-    public init(defaults: UserDefaults) {
-        self.defaults = defaults
+    /// - Parameter store: The store for the tip's counter, normally the settings' store.
+    public init(store: any SettingsStoring) {
+        self.store = store
         tipCounter = 0
         reloadTipCounter()
+    }
+
+    /// Creates an empty session that stores the tip's counter in a `UserDefaults`.
+    ///
+    /// - Parameter defaults: The store for the tip's counter.
+    public convenience init(defaults: UserDefaults) {
+        self.init(store: UserDefaultsSettingsStore(defaults))
     }
 
     /// Creates an empty session that stores the tip's counter with the settings.
     ///
     /// - Parameter settings: The person's settings, whose store keeps the counter.
     public convenience init(settings: NopeSettings) {
-        self.init(defaults: settings.defaults)
+        self.init(store: settings.store)
     }
 
     /// Whether the refusal card shows: a request was refused since the card was last closed.
@@ -344,7 +382,7 @@ public final class AssistantSession {
     /// (``SettingsPresets/apply(_:camera:location:keepsPrivacySettings:)``): 0 when it is gone,
     /// so the tip can show again after five more confirmed requests.
     public func reloadTipCounter() {
-        tipCounter = min(max(defaults.integer(forKey: Self.tipCounterKey), 0), Self.tipThreshold + 1)
+        tipCounter = min(max(store.integer(forKey: Self.tipCounterKey), 0), Self.tipThreshold + 1)
     }
 
     /// Asks the camera screen to open Settings at the Assistant Access page.
@@ -444,7 +482,7 @@ public final class AssistantSession {
     /// - Parameter value: The new value.
     private func storeTipCounter(_ value: Int) {
         tipCounter = value
-        defaults.set(value, forKey: Self.tipCounterKey)
+        store.set(value, forKey: Self.tipCounterKey)
     }
 
     /// The next unique number.

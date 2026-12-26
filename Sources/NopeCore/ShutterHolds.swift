@@ -3,6 +3,8 @@ import Foundation
 /// Which shutter a press came from (issue #100): the on-screen shutter, or a hardware shutter
 /// button (the volume buttons or the Camera Control, issue #37). Each has its own hold, so a
 /// press and release of one doesn't end a burst the other holds.
+///
+/// Stability: stable since 1.2.
 public enum ShutterSource: CaseIterable, Hashable, Sendable {
     /// The shutter on the screen.
     case onScreen

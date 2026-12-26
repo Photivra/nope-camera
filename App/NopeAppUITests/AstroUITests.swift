@@ -32,12 +32,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         XCTAssertTrue(isOn(astroSwitch(app)))
         XCTAssertFalse(app.buttons["Start"].exists, "Astro starts from the shutter")
-        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         XCTAssertTrue(app.navigationBars["Interval Shooting"].exists, "the title stays")
         // As for the other form screens at the default size, the iOS 27.2 Simulator reports form
         // text as "partially unsupported" Dynamic Type; the form is audited at the largest size
         // in testAstroAtTheLargestTextSizeAndRightToLeft.
         try auditVisibleElements(app, skipDynamicType: true)
+        // Under the sheet's large title (issue #285) the estimate starts below the window, and the
+        // form makes a row only as it scrolls into view. Then back to the top, for the switch.
+        let total = element(app, containing: "Exposure Time in All")
+        var scrolls = 0
+        for _ in 0..<4 where !total.exists || !total.isHittable {
+            app.swipeUp()
+            scrolls += 1
+        }
+        XCTAssertTrue(total.exists)
+        for _ in 0..<scrolls { app.swipeDown() }
 
         flipSwitch(astroSwitch(app))
         XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
@@ -102,9 +111,19 @@ extension NopeAppUITests {
             assertTapsLeaveADisabledSwitch(app, row)
             XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
             try auditVisibleElements(app, skipDynamicType: true)
-            app.swipeDown(velocity: .fast)
-            if brighten.appears(timeout: 2) { brighten.tap() }
+            // Closed with Done, and waited for: after a swipe that left the sheet up, the taps
+            // on Brighten Screen and Stop below had no point to hit and the frames went on.
+            let sheet = app.navigationBars["Interval Shooting"]
+            sheet.buttons["Done"].tap()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Interval Shooting is still open")
         }
+        // The screen dims when the frames begin, and a tap on a dimmed screen only brightens it.
+        // The frames begin when the 10-second start delay ends, which can be after the checks
+        // above: on the iOS 26.5 Simulator, and on iOS 27.2 at times, Stop was tapped on the
+        // dimmed screen and the frames went on. So the test waits for the first frame, then
+        // brightens the screen if it dimmed, before Stop.
+        XCTAssertTrue(element(app, containing: "Frame ").appears(timeout: 20), "the frames didn't begin")
+        if brighten.appears(timeout: 5) { brighten.tap() }
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
     }
@@ -127,8 +146,9 @@ extension NopeAppUITests {
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
         app.buttons["Astro Settings"].tap()
         XCTAssertTrue(element(app, containing: "never stacks or merges them").appears(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
-        // Below the Astro switch the estimate may start below the window (issue #214).
+        // Below the Astro switch the estimate may start below the window (issue #214), more so
+        // under the sheet's large title (issue #285); the form makes a row only as it scrolls into
+        // view.
         let storage = element(app, containing: "Storage, at Most")
         var scrolls = 0
         for _ in 0..<4 where !storage.exists || !storage.isHittable {
@@ -136,6 +156,7 @@ extension NopeAppUITests {
             scrolls += 1
         }
         XCTAssertTrue(storage.exists)
+        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Back to the top, so no row is under the navigation bar's scroll edge for the audits.
         for _ in 0..<scrolls { app.swipeDown() }
         settle()
@@ -241,6 +262,7 @@ extension NopeAppUITests {
 
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the run is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         XCTAssertTrue(stop.appears(timeout: 10), "the run is still there")
@@ -366,15 +388,19 @@ extension NopeAppUITests {
         XCTAssertTrue(element(rightToLeft, containing: "Astro frames").appears(timeout: 10))
         try audit(rightToLeft)
         rightToLeft.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(rightToLeft, containing: "Exposure Time in All").appears(timeout: 10))
+        XCTAssertTrue(rightToLeft.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         try auditVisibleElements(rightToLeft, skipDynamicType: true)
+        // The estimate starts below the window under the sheet's large title (issue #285).
+        let mirroredTotal = element(rightToLeft, containing: "Exposure Time in All")
+        scrollUntilHittable(rightToLeft, mirroredTotal)
+        XCTAssertTrue(mirroredTotal.exists)
     }
 
     // MARK: - Magnifier in night mode
 
     /// The color class a quarter of the way across the viewfinder, at its middle height: black
-    /// (`other`) on the target viewfinder, and the target's white (or red) once the 3× magnifier
-    /// enlarges the middle third.
+    /// (`other`) on the target viewfinder, and the target's white (or Red Viewfinder's dimmed red)
+    /// once the 3× magnifier enlarges the middle third.
     @MainActor
     private func quarterColor(_ app: XCUIApplication) -> PixelColor {
         settle()
@@ -384,7 +410,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testMagnifierEnlargesTheNaturalAndTheRedNightViewfinder() throws {
-        for (arguments, color) in [(Self.nightModeOn, PixelColor.white), (Self.redViewfinder, .red)] {
+        for (arguments, color) in [(Self.nightModeOn, PixelColor.white), (Self.redViewfinder, .dimRed)] {
             let app = launch("aids", extraArguments: arguments + ["-NopeSimulatedViewfinder", "target"])
             XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             XCTAssertEqual(quarterColor(app), .other, "the target is black a quarter of the way across")

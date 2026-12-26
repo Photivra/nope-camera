@@ -1,6 +1,6 @@
 {
   "about": "Site-only sentences of the accessibility page (docs/design/nope-site.md, 7.1). \"claims\" as in home.json. The status table comes from store/accessibility-status.json. Each statement under appStatements must be a string of the app's Accessibility screen (source) or be backed by the quoted evidence in its source file; held lists the screen's statements kept off the page, with the reason, until the reason no longer holds. lastUpdated is checked against the last change to this file and to the status file.",
-  "lastUpdated": "2026-12-16",
+  "lastUpdated": "2026-12-26",
   "title": {"md": "Accessibility · Photivra Nope Camera", "claims": ["none"]},
   "description": {"md": "What Photivra Nope Camera has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, what has been checked, and how to report a problem.", "claims": ["none"]},
   "text": {
@@ -24,7 +24,7 @@
   "appStatements": [
     {
       "heading": "Taking photos",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Taking Photos",
       "items": [
         {"md": "The volume buttons, and the Camera Control on iPhones that have one, take a photo.", "claims": ["C11"]},
@@ -33,7 +33,7 @@
     },
     {
       "heading": "Self-timer and burst",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Self-Timer and Burst",
       "items": [
         {"md": "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown.", "claims": ["none"]}
@@ -41,7 +41,7 @@
     },
     {
       "heading": "Feedback",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Feedback",
       "items": [
         {"md": "VoiceOver says when each photo is saved and signed, or what went wrong.", "claims": ["none"]}

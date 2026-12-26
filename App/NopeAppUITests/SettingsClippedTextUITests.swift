@@ -14,7 +14,8 @@ import XCTest
 /// a page whose own test makes the same choice; recorded for group BF, plan 3.31.)
 ///
 /// Each test visits every page in one launch (plan, section 6): a launch per device, size and
-/// orientation. At the largest size it also checks that no title or button is narrower than its
+/// orientation. Upright, a page's top is audited only where no other test audits it (issue #331,
+/// ``NopeAppUITests/clippedTextTopsAuditedHere(largest:)``); its foot always is. At the largest size it also checks that no title or button is narrower than its
 /// longest word (findings 3.3 and 3.5): "Accessibility" broken as "Accessibili-" / "ty", and the
 /// guide's Next reading one letter a line.
 extension NopeAppUITests {
@@ -58,10 +59,21 @@ extension NopeAppUITests {
     /// on one line beside "On". Each is measured only where it was reported: on its device, before
     /// iOS 27.
     ///
+    /// On iOS 27, on iPhone: "Send Feedback" at the foot of About and Licenses. On the iPhone 18
+    /// Pro (iOS 27.2) the audit reported it in all three rounds of build run 51382692666 and in
+    /// two of three in run 51140403445; the recording of the first shows it whole on one line
+    /// after each round, about 117 points wide in its 370-point row. Measured instead by the
+    /// maintainer's decision of 2026-12-23. Also the Assistant Access page's sentence on what
+    /// assistants can see: the audit reported it in all three rounds of one run (iPhone 18 Pro,
+    /// iOS 27.2, frame (16, 545, 370, 138.3)), while a picture of the page at that frame shows
+    /// all five lines whole.
+    ///
     /// - Parameter onPad: Whether the test runs on iPad.
-    /// - Returns: The texts measured instead, by page title; none on iOS 27 and later.
+    /// - Returns: The texts measured instead, by page title.
     static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
-        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [:] }
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else {
+            return onPad ? [:] : ["About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames]]
+        }
         return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
     }
 
@@ -69,6 +81,11 @@ extension NopeAppUITests {
     /// (``measuredDefaultTexts(onPad:)``).
     static let assistantAccessScope =
         "This covers Photivra Nope Camera\u{2019}s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS."
+
+    /// The Assistant Access page's sentence on what assistants can see while access is on
+    /// (``measuredDefaultTexts(onPad:)``).
+    static let assistantAccessPresetNames =
+        "While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are."
 
     /// The Assistant Access switch's explanation. At integration, once the iPad panel took the
     /// page sizing at the largest size (612 points of text instead of about 400), the iPad audit
@@ -87,6 +104,17 @@ extension NopeAppUITests {
     /// largest size each title must stay on one line, whole (finding 3.3).
     static let oneWordRows = ["settings.accessibility", "settings.honesty"]
 
+    /// The pages whose top the upright sweeps audit, by title, at the default or the largest size
+    /// (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S1). Every other page's top is audited, in
+    /// the light setting at the same size and with the same checks or more, by the page's own
+    /// tests, named per page in those notes (at the largest size, the light run checks contrast
+    /// and the dark run every other check, S2). Formats stays because its choices depend on the
+    /// lens's RAW (the sweep's lens has none); When Sharing at the largest size because no other
+    /// test checks its contrast there.
+    static func clippedTextTopsAuditedHere(largest: Bool) -> Set<String> {
+        largest ? ["Formats", "Presets", "When Sharing", "Shooting Modes"] : ["Formats", "Shooting Modes"]
+    }
+
     /// Audits the open page at its top and, if it scrolls, at its foot, and at the largest size
     /// checks the width of every title and button against its longest word.
     ///
@@ -94,13 +122,22 @@ extension NopeAppUITests {
     ///   - measuredTexts: Texts whose "Text clipped" findings are skipped because this test measures
     ///     them instead: each one on screen is checked to hold its whole text in the body style
     ///     (``measuredSidewaysTexts``).
+    ///   - auditsTop: Whether the page's top is audited; `false` where another test already
+    ///     audits it (``clippedTextTopsAuditedHere(largest:)``). The measured texts and the word
+    ///     widths are checked there all the same.
     @MainActor
     func auditSettingsPage(
-        _ app: XCUIApplication, largest: Bool, measuredTexts: [String] = [], file: StaticString = #filePath, line: UInt = #line
+        _ app: XCUIApplication, largest: Bool, measuredTexts: [String] = [], auditsTop: Bool = true,
+        file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let category: UIContentSizeCategory = largest ? .accessibilityExtraExtraExtraLarge : .large
+        // The page can still be sliding in when its title is there: a text was read 104 points left
+        // of the window, and a button of the page before was counted and then gone.
+        settle()
         assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, file: file, line: line)
+        if auditsTop {
+            try audit(app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, file: file, line: line)
+        }
         if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
         let before = app.windows.firstMatch.screenshot().pngRepresentation
         for _ in 0..<12 { app.swipeUp(velocity: .fast) }
@@ -225,6 +262,7 @@ extension NopeAppUITests {
                 measuredTexts: (sideways ? Self.measuredSidewaysTexts[page.title] ?? [] : [])
                     + (largest ? Self.measuredLargestTexts[page.title] ?? [] : [])
                     + (!largest && !sideways ? Self.measuredDefaultTexts(onPad: isPad)[page.title] ?? [] : []),
+                auditsTop: sideways || Self.clippedTextTopsAuditedHere(largest: largest).contains(page.title),
                 file: file, line: line)
             app.navigationBars[page.title].buttons["BackButton"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)

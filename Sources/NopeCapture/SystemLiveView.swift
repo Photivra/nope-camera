@@ -1,5 +1,5 @@
 import AVFoundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import os
 
 // Hardware adapter: every call here needs a camera, so this file is listed in
@@ -34,7 +34,8 @@ extension SystemCaptureHardware: LiveViewHardware {
 /// (issue #52).
 ///
 /// - **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram,
-///   focus peaking, zebras or false color is shown. All four read the same sampled grid, at the
+///   focus peaking, zebras or false color is shown, or while a viewfinder draws the frames itself
+///   (``PreviewFrameFeed``, the color table mode of issue #350); both share this one output. All four read the same sampled grid, at the
 ///   same rate: zebras and false color add no frames and no second output. With the `.photo` preset it delivers preview-sized frames
 ///   ("it is assumed that video data output buffers are being delivered as a preview proxy",
 ///   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
@@ -75,10 +76,13 @@ final class SystemLiveView: @unchecked Sendable {
 
     /// The queue video frames arrive on, apart from the session queue so a slow analysis never
     /// delays a capture.
-    private let videoQueue = DispatchQueue(label: "com.photivra.nope.live-analysis")
+    private let videoQueue: DispatchQueue
 
     /// What the analysis is asked for. Queue-confined.
     private var needs: LiveAnalysisNeeds = []
+
+    /// The feed of frames to a viewfinder that draws the picture itself.
+    private let frameFeed: PreviewFrameFeed
 
     /// The attached camera, or `nil`. Queue-confined.
     private var device: AVCaptureDevice?
@@ -94,7 +98,15 @@ final class SystemLiveView: @unchecked Sendable {
     ///   - photoOutput: The photo output.
     ///   - queue: The session queue.
     ///   - rotation: The viewfinder's rotation, which the analysis follows.
-    init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation) {
+    ///   - analysisQueueLabel: The label of the queue video frames arrive on, under the app's
+    ///     subsystem.
+    ///   - frameFeed: The preview handle's feed of frames to a viewfinder that draws the picture
+    ///     itself; while it wants frames, the video output stays in the session.
+    init(
+        session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation,
+        analysisQueueLabel: String, frameFeed: PreviewFrameFeed
+    ) {
+        videoQueue = DispatchQueue(label: analysisQueueLabel)
         self.session = session
         self.photoOutput = photoOutput
         self.queue = queue
@@ -103,7 +115,8 @@ final class SystemLiveView: @unchecked Sendable {
         frameAnalyses = analyses
         (statsReadings, statsContinuation) = AsyncStream.makeStream(
             of: CameraStatsReading.self, bufferingPolicy: .bufferingNewest(1))
-        delegate = FrameAnalysisDelegate(continuation: analysesContinuation, rotation: rotation)
+        self.frameFeed = frameFeed
+        delegate = FrameAnalysisDelegate(continuation: analysesContinuation, rotation: rotation, frameFeed: frameFeed)
         videoOutput.alwaysDiscardsLateVideoFrames = true
         // Full-range luma (0 to 255) when offered; otherwise the device's own format, whose
         // video range LumaPlane converts.
@@ -112,6 +125,22 @@ final class SystemLiveView: @unchecked Sendable {
             videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: fullRange]
         }
         videoOutput.setSampleBufferDelegate(delegate, queue: videoQueue)
+        frameFeed.listen { [weak self] _ in await self?.framesWantedChanged() }
+    }
+
+    /// Adds or removes the video output after a viewfinder's frame handler was set or removed,
+    /// on `queue`.
+    func framesWantedChanged() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                if self.device != nil {
+                    self.session.beginConfiguration()
+                    self.updateVideoOutput()
+                    self.session.commitConfiguration()
+                }
+                continuation.resume()
+            }
+        }
     }
 
     deinit {
@@ -137,15 +166,18 @@ final class SystemLiveView: @unchecked Sendable {
         }
     }
 
-    /// Adds the video output while analysis is on and a camera is attached, and removes it
-    /// otherwise. Call only on `queue`, inside a configuration transaction.
+    /// Adds the video output while analysis is on or a viewfinder wants frames, and a camera is
+    /// attached, and removes it otherwise (``LiveVideoOutputRule``). Call only on `queue`, inside
+    /// a configuration transaction.
     func updateVideoOutput() {
         let isAttached = session.outputs.contains(videoOutput)
-        let isNeeded = !needs.isEmpty && device != nil
+        let isNeeded = LiveVideoOutputRule.isNeeded(
+            needs: needs, wantsFrames: frameFeed.wantsFrames, hasCamera: device != nil)
         if isNeeded && !isAttached {
             guard session.canAddOutput(videoOutput) else { return }
             session.addOutput(videoOutput)
-            // The analysis turns and mirrors its small grid itself, to match the viewfinder.
+            // The analysis turns and mirrors its small grid itself, to match the viewfinder; a
+            // viewfinder that draws the frames turns and mirrors them the same way (PreviewFrame).
             if let connection = videoOutput.connection(with: .video), connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = false
@@ -300,6 +332,9 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
     /// Feeds the analyses.
     private let continuation: AsyncStream<FrameAnalysis>.Continuation
 
+    /// Gives every frame to a viewfinder that draws the picture itself, while it wants them.
+    private let frameFeed: PreviewFrameFeed
+
     /// The viewfinder's rotation, whose angle the analysis follows.
     private let rotation: PreviewRotation
 
@@ -308,9 +343,11 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
     /// - Parameters:
     ///   - continuation: Feeds the analyses.
     ///   - rotation: The viewfinder's rotation.
-    init(continuation: AsyncStream<FrameAnalysis>.Continuation, rotation: PreviewRotation) {
+    ///   - frameFeed: The feed of frames to a viewfinder that draws the picture itself.
+    init(continuation: AsyncStream<FrameAnalysis>.Continuation, rotation: PreviewRotation, frameFeed: PreviewFrameFeed) {
         self.continuation = continuation
         self.rotation = rotation
+        self.frameFeed = frameFeed
     }
 
     /// Changes what is measured.
@@ -332,8 +369,13 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
         continuation.finish()
     }
 
-    /// Analyzes a frame if one is due, and returns at once otherwise.
+    /// Gives the frame to a viewfinder that wants it, then analyzes it if an analysis is due.
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if frameFeed.wantsFrames, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
+            let mirrored = state.withLock { $0.mirrored }
+            frameFeed.deliver(
+                PreviewFrame(pixelBuffer: pixelBuffer, rotationAngle: Double(rotation.previewAngle ?? 0), isMirrored: mirrored))
+        }
         let now = ProcessInfo.processInfo.systemUptime
         let interval = LiveUpdateRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,

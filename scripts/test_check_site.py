@@ -41,10 +41,16 @@ COPY = [
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
+    "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
 ]
+# Folders and files the guides link and show (scripts/site_api.py): linked in, read-only.
+LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools"]
+# The API reference's modules, each cut to about this many characters of its docs/api/ file: the
+# cases build and check the site a few hundred times, and the whole reference would double their time.
+API_BYTES = 6000
 # Mirrored files that cases edit: copied into the test tree as real files.
-EDITED_APP_FILES = ["Sources/NopeUI/AccessibilitySettingsView.swift", "Sources/NopeUI/AboutScreen.swift",
-                    "Sources/NopeUI/Resources/Honesty.xcstrings"]
+EDITED_APP_FILES = ["App/NopeUI/AccessibilitySettingsView.swift", "App/NopeUI/AboutScreen.swift",
+                    "App/NopeUIResources/Honesty.xcstrings"]
 # Read-only inputs of the manual (String Catalogs, identifiers, test names): mirrored into the test
 # tree as real folders of symbolic links, which is quick; `edit` refuses to write through a link.
 MIRROR = ["Sources", "App", "Tests"]
@@ -87,6 +93,7 @@ def make_tree(base):
             target = tree / source.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
+    copy_api(tree)
     for item in EDITED_APP_FILES:
         (tree / item).unlink()
         shutil.copy(ROOT / item, tree / item)
@@ -97,6 +104,12 @@ def make_tree(base):
             shutil.copytree(source, target)
         else:
             shutil.copy(source, target)
+    for pattern in LINKED:
+        for source in ROOT.glob(pattern):
+            target = tree / source.relative_to(ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                target.symlink_to(source)
     (tree / "site/node_modules").symlink_to(ROOT / "site/node_modules")
     # Cases edit page text without committing, which the build dates today (UTC): the pages'
     # "Last updated" dates are today too, so only the rule a case tests can stop its build.
@@ -116,6 +129,17 @@ def make_tree(base):
     git(tree, "add", "-A")
     git(tree, "commit", "-q", "-m", "test tree", date=TREE_DATE)
     return tree
+
+
+def copy_api(tree):
+    """Of each docs/api/ file, the first public top-level declarations with their members."""
+    (tree / "docs/api").mkdir(parents=True)
+    for source in (ROOT / "docs/api").glob("*.md"):
+        kept = ""
+        for part in re.split(r"(?m)^(?=## `[^/`\n]+`$)", source.read_text(encoding="utf-8")):
+            if re.match(r"## `[^`]+`\n\npublic, ", part) and len(kept) < API_BYTES:
+                kept += part
+        (tree / "docs/api" / source.name).write_text(kept, encoding="utf-8")
 
 
 def mirror(source, target):
@@ -177,7 +201,7 @@ def add_picture(tree, shot="camera-format-status", site_images=True):
     app_copy = b"heic stand-in"
     (tree / "manual/shots").mkdir(parents=True, exist_ok=True)
     replace_file(tree / "manual/shots" / f"{shot}.png", capture)
-    images = tree / "Sources/NopeUI/Resources/Manual/images"
+    images = tree / "App/NopeUIResources/Manual/images"
     images.mkdir(parents=True, exist_ok=True)
     replace_file(images / f"{shot}.heic", app_copy)
     # Added to the repository's own records, which list the pictures already captured.
@@ -247,6 +271,11 @@ def check(tree, out, preview=True):
     return run([sys.executable, "scripts/site_checks.py"] + (["--preview"] if preview else []) + [str(out)], tree)
 
 
+def noise(size):
+    """A paragraph of about this many bytes that don't compress, in words: the end of a page's main."""
+    return "<p>" + re.sub("(.{16})", r"\1 ", os.urandom(size).hex()) + "</p></main>"
+
+
 # Mutations of a good build: (name, file in the build, old, new, text expected in the failure).
 PAGE_CASES = [
     ("script", "support/index.html", "</main>", "<script>1</script></main>", "isn't the JSON-LD"),
@@ -286,6 +315,16 @@ PAGE_CASES = [
     ("private host", "support/index.html", "</main>", "<p>example-" "stag" "ing.example.com</p></main>", "private test deployment"),
     ("security.txt", ".well-known/security.txt", "Expires: ", "Expires: 2001-01-01T00:00:00Z\nX: ", "Expires"),
     ("big page", "support/index.html", "</main>", "<p>" + os.urandom(9000).hex() + "</p></main>", "HTML"),
+    # The package's API reference and guides (scripts/site_checks.py, "developers"; decision 197).
+    ("api: page text", "developers/api/nopedevelop/detailfreecopywriter/index.html", '<h2 id="members">Members</h2>', '<h2 id="members">Member</h2>', "the page's text is not its source's"),
+    ("api: guide text", "developers/api/building-an-interface/index.html", "The package in this repository", "A package in this repository", "the page's text is not its source's"),
+    ("api: id twice", "developers/api/nopedevelop/index.html", "</main>", '<p id="x"></p><p id="x"></p></main>', "ids used more than once: x"),
+    ("api: declaration not listed", "developers/api/nopedevelop/index.html", 'href="/developers/api/nopedevelop/detailfreecopywriter/"', 'href="/developers/api/nopedevelop/"', "doesn't list DetailFreeCopyWriter"),
+    ("api: Apple's documentation elsewhere", "support/index.html", "</main>", '<a href="https://developer.apple.com/documentation/swift">x</a></main>', "not on the allowed list"),
+    ("api: another Apple address", "developers/api/index.html", "</main>", '<a href="https://developer.apple.com/account">x</a></main>', "not on the allowed list"),
+    ("api: llms.txt without a module", "llms.txt", "/developers/api/nopedevelop/)", "/developers/api/nopecore/)", "isn't listed with its page's own title"),
+    ("api: big declaration", "developers/api/nopedevelop/detailfreecopywriter/index.html", "</main>", noise(16000), "HTML"),
+    ("api: big guide", "developers/api/building-an-interface/index.html", "</main>", noise(140000), "bytes, over 133120"),
     # The manual's pages (scripts/site_checks.py, "manual"; docs/design/manual-1.1.md, section 10).
     ("help: long title", "help/shoot-raw/index.html", "<title>Shoot RAW · ", "<title>Shoot RAW " + "x" * 80 + " · ", "at most 90"),
     ("help: short description", "help/a-z/index.html", '<meta name="description" content="Every feature', '<meta name="description" content="A to Z." data-x="', "70 to 160"),
@@ -363,6 +402,17 @@ def page_cases(tree, good):
             expect(f"size: {needle}", result, False, needle)
         (out / "assets" / "x.css").write_text("@import url(https://example.com/a.css);")
         expect("css import", check(tree, out), False, "@import")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "site"
+        shutil.copytree(good, out)
+        page = out / "developers/api/index.html"
+        page.write_text(page.read_text(encoding="utf-8").replace(
+            "</main>", '<p>\u2212\u221a</p><a href="https://developer.apple.com/documentation/swift/x(_:)">x</a></main>'), encoding="utf-8")
+        expect("api: signs and Apple's documentation", check(tree, out), True)
+        shutil.copytree(out / "developers/api/nopedevelop", out / "developers/api/nopeother")
+        expect("api: stray page", check(tree, out), False, "/developers/api/nopeother/ is a stray page")
+        shutil.rmtree(out / "developers/api/nopedevelop")
+        expect("api: missing pages", check(tree, out), False, "/developers/api/nopedevelop/detailfreecopywriter/ wasn't built")
     expect("preview build without --preview", check(tree, good, preview=False), False, "--preview build")
     help_cases(tree, good)
     home_cases(tree, good)
@@ -596,11 +646,14 @@ def build_cases(base):
         ("empty claims", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": []}", "or an empty one"),
         ("none with claims", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\", \"C1\"]}", "names \"none\" with"),
         ("unknown claim", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"C99\"]}", "unknown claims"),
+        ("api: a comment the build can't read", "docs/api/NopeDevelop.md", "```\n\n", "```\n\n> Quoted.\n\n", "docs/api/NopeDevelop.md, "),
+        ("api: a guide's broken link", "docs/BUILDING-AN-INTERFACE.md", "](BUILDING-YOUR-OWN-CAMERA.md)", "](GONE.md)", "links GONE.md, which isn't in the repository"),
+        ("api: a module without its line", "site/content/developers.json", '"NopeDevelop": {', '"NopeDevelops": {', "must name exactly the modules"),
         ("new listing group", "store/metadata/en-US/description.txt", "FOR EVERYONE", "FOR ALL", "has no section in site/content/home.json"),
         # The home page's sources (docs/design/marketing-1.1.md, 7.5; plan 3.55, 3.57, 3.73).
         ("pronunciation in the description", "store/metadata/en-US/description.txt", "Photivra (foh-TIV-ruh,", "Photivra (foh-TEEV-ruh,",
          "isn't the site's pronunciation"),
-        ("pronunciation on About", "Sources/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
+        ("pronunciation on About", "App/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
          "the About screen's pronunciation line"),
         ("home: long title", "site/content/support.json", '"md": "Help and support · Photivra Nope Camera"',
          '"md": "Help and support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),
@@ -670,7 +723,7 @@ def build_cases(base):
 
     # A removed topic leaves a noindex page that links its replacement.
     tree, out = fresh("removed-topic")
-    edit(tree, "manual/manual.json", '"removed": {}', '"removed": {"old-topic": "shoot-raw"}')
+    edit(tree, "manual/manual.json", '"removed": {', '"removed": {"old-topic": "shoot-raw", ')
     expect("help: a removed topic's stub builds", build(tree, out), True)
     expect("help: a removed topic's stub passes the checks", check(tree, out), True)
     stub = out / "help/old-topic/index.html"
@@ -694,7 +747,7 @@ def build_cases(base):
             or 'loading="lazy"' in picture.group(0) or '"image":"https://nope.photivra.com/assets/help/camera-format-status-804.' not in page:
         failures.append("help: a captured picture: no <picture> with WebP, its size, an eager first-step image and a HowTo image")
     markdown = (out / "help/shoot-raw/index.md").read_text() if (out / "help/shoot-raw/index.md").exists() else ""
-    if "![The top of the camera. The status line reads RAW.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
+    if "![The top of the camera. The status line reads RAW + HEIF.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
         failures.append("help: a captured picture is not in the topic's Markdown")
     edit(tree, "site/assets/help/manifest.json", '"camera-format-status": {"source": "', '"camera-format-status": {"source": "0')
     expect("help: site images from another capture", build(tree, out), False, "made from another capture")

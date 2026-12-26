@@ -3,6 +3,8 @@ import Foundation
 /// A processing feature of the camera or the photo output that the app keeps off when the device
 /// allows (`docs/PRIVACY.md`, "Processing"). The live camera readout lists the ones that are
 /// off, as the hardware reports them.
+///
+/// Stability: stable since 1.2.
 public enum ProcessingFeature: String, CaseIterable, Sendable {
     /// Quality prioritization above speed (`AVCapturePhotoOutput.maxPhotoQualityPrioritization`),
     /// which can mean multi-frame fusion.
@@ -31,6 +33,8 @@ public enum ProcessingFeature: String, CaseIterable, Sendable {
 }
 
 /// How the camera's exposure is being controlled, as `AVCaptureDevice.exposureMode` reports it.
+///
+/// Stability: stable since 1.2.
 public enum ExposureModeReading: Sendable, Equatable {
     /// Continuous auto exposure.
     case auto
@@ -41,6 +45,8 @@ public enum ExposureModeReading: Sendable, Equatable {
 }
 
 /// How the camera's focus is being controlled, as `AVCaptureDevice.focusMode` reports it.
+///
+/// Stability: stable since 1.2.
 public enum FocusModeReading: Sendable, Equatable {
     /// Continuous autofocus.
     case continuousAuto
@@ -51,6 +57,8 @@ public enum FocusModeReading: Sendable, Equatable {
 }
 
 /// The autofocus range restriction, as `AVCaptureDevice.autoFocusRangeRestriction` reports it.
+///
+/// Stability: stable since 1.2.
 public enum FocusRangeReading: Sendable, Equatable {
     /// The whole range.
     case none
@@ -62,6 +70,8 @@ public enum FocusRangeReading: Sendable, Equatable {
 
 /// How the camera's white balance is being controlled, as `AVCaptureDevice.whiteBalanceMode`
 /// reports it.
+///
+/// Stability: stable since 1.2.
 public enum WhiteBalanceModeReading: Sendable, Equatable {
     /// Continuous auto white balance.
     case auto
@@ -71,6 +81,8 @@ public enum WhiteBalanceModeReading: Sendable, Equatable {
 
 /// The capture system's pressure level, as `AVCaptureDevice.SystemPressureState.Level` reports
 /// it: how close the camera is to having to slow down or stop because of heat or power.
+///
+/// Stability: stable since 1.2.
 public enum SystemPressureReading: Sendable, Equatable {
     /// Normal.
     case nominal
@@ -85,6 +97,8 @@ public enum SystemPressureReading: Sendable, Equatable {
 }
 
 /// The camera's white balance gains, as `AVCaptureDevice.deviceWhiteBalanceGains` reports them.
+///
+/// Stability: stable since 1.2.
 public struct WhiteBalanceGainsReading: Equatable, Sendable {
     /// The red gain, 1 or more.
     public let red: Double
@@ -109,6 +123,8 @@ public struct WhiteBalanceGainsReading: Equatable, Sendable {
 /// Everything the live camera readout ("stats for nerds", issue #52) shows that the hardware
 /// reports: only values AVFoundation already gives, read by key-value observation at a reduced
 /// rate while the readout is shown. No video is analyzed for it.
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule: shown on screen only; never logged, stored or copied.
 public struct CameraStatsReading: Equatable, Sendable {

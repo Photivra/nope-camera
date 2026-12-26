@@ -3,6 +3,8 @@ import Foundation
 /// The metadata of the app's saved file and of the phone's fully processed version, side by side
 /// (issue #55, "Compare the metadata").
 ///
+/// Stability: stable since 1.2.
+///
 /// Both sides come from the project's own tag reader (``MetadataFileReader``): the app's from the
 /// read-back of the saved file, the phone's from the in-memory file iOS wrote. Each tag, block
 /// and XMP property becomes one ``Entry``, grouped by ``Difference``.
@@ -112,9 +114,13 @@ public struct MetadataComparison: Equatable, Sendable {
     /// - Parameters:
     ///   - phone: What the tag reader found in the phone's version.
     ///   - nope: What the read-back found in the app's saved file.
-    public init(phone: MetadataInventory, nope: MetadataInventory) {
-        let phoneItems = Self.items(in: phone)
-        let nopeItems = Self.items(in: nope)
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a `Software`
+    ///     value belongs to (``PhotoDetails/appName``).
+    ///   - genericCameraModel: The generic camera model the app's file was written with, which
+    ///     tells a hidden camera model from the exact one (``PhotoDetails/genericCameraModel``).
+    public init(phone: MetadataInventory, nope: MetadataInventory, appName: String, genericCameraModel: String) {
+        let phoneItems = Self.items(in: phone, appName: appName, genericCameraModel: genericCameraModel)
+        let nopeItems = Self.items(in: nope, appName: appName, genericCameraModel: genericCameraModel)
         var nopeByID: [String: Item] = [:]
         for item in nopeItems { nopeByID[item.id] = item }
         let phoneIDs = Set(phoneItems.map(\.id))
@@ -195,13 +201,16 @@ public struct MetadataComparison: Equatable, Sendable {
     /// Every item of a file, once each: its tags (the first of a repeated tag), its container
     /// blocks with how often each appears, and its XMP properties.
     ///
-    /// - Parameter inventory: The file's metadata.
+    /// - Parameters:
+    ///   - inventory: The file's metadata.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The items, in file order.
-    static func items(in inventory: MetadataInventory) -> [Item] {
+    static func items(in inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [Item] {
         var seen: Set<String> = []
         var items: [Item] = []
         for tag in inventory.tags {
-            let item = tagItem(tag)
+            let item = tagItem(tag, appName: appName, genericCameraModel: genericCameraModel)
             if seen.insert(item.id).inserted { items.append(item) }
         }
         for block in inventory.blocks where seen.insert("block:\(block)").inserted {
@@ -224,11 +233,16 @@ public struct MetadataComparison: Equatable, Sendable {
 
     /// One tag as an item.
     ///
-    /// - Parameter tag: The tag.
+    /// - Parameters:
+    ///   - tag: The tag.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The item.
-    static func tagItem(_ tag: MetadataInventory.Tag) -> Item {
+    static func tagItem(_ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String) -> Item {
         let value: Value = tag.text.map(Value.text) ?? (tag.values.isEmpty ? .present : .numbers(tag.values))
-        let item = MetadataItem.allCases.first { PhotoDetails.holds($0, tag) }
+        let item = MetadataItem.allCases.first {
+            PhotoDetails.holds($0, tag, appName: appName, genericCameraModel: genericCameraModel)
+        }
         let key = TagID(tag.directory, tag.tag)
         return Item(
             id: "tag:\(tag.directory.rawValue):\(tag.tag)", name: name(of: tag), kind: .tag(tag.directory), value: value,
@@ -237,7 +251,7 @@ public struct MetadataComparison: Equatable, Sendable {
     }
 
     /// A tag's name: from the allowlist's catalog, from ``otherTagNames``, or its directory and
-    /// number (``PhotoDetails/name(of:)``).
+    /// number (``PhotoDetails/name(of:fields:)``).
     ///
     /// - Parameter tag: The tag.
     /// - Returns: The name.

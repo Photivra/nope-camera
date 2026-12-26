@@ -2,6 +2,8 @@ import Foundation
 
 /// The guide lines the grid overlay draws over the viewfinder (issue #40). Guides are drawn on
 /// screen only and are never written to the photo.
+///
+/// Stability: stable since 1.2.
 public enum GridStyle: String, CaseIterable, Sendable {
     /// Two lines each way, at thirds: the default.
     case thirds
@@ -16,6 +18,8 @@ public enum GridStyle: String, CaseIterable, Sendable {
 /// The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
 /// peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
 /// default (issues #40, #47, #51, #52 and #207).
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule (AGENTS.md, "No network, no analytics"): overlays are on screen only. Nothing
 /// they show is written to the photo, stored or logged.
@@ -33,15 +37,11 @@ public struct OverlayOptions: Equatable, Sendable {
     /// Whether in-focus edges are highlighted (focus peaking).
     public var showsFocusPeaking = false
 
-    /// Whether the live histogram and clipping indicators are shown with the manual controls.
+    /// Whether the live histogram and clipping indicators are shown.
     public var showsHistogram = false
 
     /// Whether the live camera readout ("stats for nerds") is shown.
     public var showsLiveReadout = false
-
-    /// Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
-    /// view hides it with the other controls. Off by default.
-    public var pinsLiveReadout = false
 
     /// Whether zebra stripes are drawn over the parts of the preview at or above
     /// ``zebraLevel`` (issue #207). Off by default.
@@ -55,58 +55,63 @@ public struct OverlayOptions: Equatable, Sendable {
     /// on, zebras are not drawn. Off by default.
     public var showsFalseColor = false
 
+    /// Where the person moved the histogram, the false-color legend and the live camera readout,
+    /// per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
+    /// presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
+    public var places = OverlayPlaces()
+
     /// Creates the defaults: every overlay off and the rule-of-thirds grid style.
     public init() {}
 
-    /// Loads the options from a store, using the default for any value not stored yet or not
-    /// readable.
+    /// Loads the options from a store, then from the app's factory settings, using the default
+    /// for any value neither holds or that can't be read.
     ///
     /// Each value has its own key, so a UI test can set one with a launch argument, such as
     /// `-NopeSettings.overlays.showsGrid YES`.
     ///
-    /// - Parameter defaults: The store to read.
-    init(defaults: UserDefaults) {
-        showsGrid = defaults.bool(forKey: Key.showsGrid)
+    /// - Parameter reader: The settings' store, with the app's factory settings under it.
+    init(reader: SettingsReader) {
+        showsGrid = reader.bool(forKey: Key.showsGrid)
         // A style this version doesn't have, such as the golden ratio and golden spiral removed
         // in issue #76, reads as thirds.
-        gridStyle = defaults.string(forKey: Key.gridStyle).flatMap(GridStyle.init(rawValue:)) ?? .thirds
-        showsLevel = defaults.bool(forKey: Key.showsLevel)
-        showsFocusPeaking = defaults.bool(forKey: Key.showsFocusPeaking)
-        showsHistogram = defaults.bool(forKey: Key.showsHistogram)
-        showsLiveReadout = defaults.bool(forKey: Key.showsLiveReadout)
-        pinsLiveReadout = defaults.bool(forKey: Key.pinsLiveReadout)
-        showsZebras = defaults.bool(forKey: Key.showsZebras)
+        gridStyle = reader.string(forKey: Key.gridStyle).flatMap(GridStyle.init(rawValue:)) ?? .thirds
+        showsLevel = reader.bool(forKey: Key.showsLevel)
+        showsFocusPeaking = reader.bool(forKey: Key.showsFocusPeaking)
+        showsHistogram = reader.bool(forKey: Key.showsHistogram)
+        showsLiveReadout = reader.bool(forKey: Key.showsLiveReadout)
+        showsZebras = reader.bool(forKey: Key.showsZebras)
         // A level this version doesn't have reads as Clipping.
-        zebraLevel = defaults.string(forKey: Key.zebraLevel).flatMap(ZebraLevel.init(rawValue:)) ?? .clipping
-        showsFalseColor = defaults.bool(forKey: Key.showsFalseColor)
+        zebraLevel = reader.string(forKey: Key.zebraLevel).flatMap(ZebraLevel.init(rawValue:)) ?? .clipping
+        showsFalseColor = reader.bool(forKey: Key.showsFalseColor)
+        places = reader.string(forKey: Self.placesKey).map(OverlayPlaces.init(storedValue:)) ?? OverlayPlaces()
     }
 
     /// Writes the options to a store.
     ///
-    /// - Parameter defaults: The store to write.
-    func store(in defaults: UserDefaults) {
-        defaults.set(showsGrid, forKey: Key.showsGrid)
-        defaults.set(gridStyle.rawValue, forKey: Key.gridStyle)
+    /// - Parameter store: The store to write.
+    func store(in store: any SettingsStoring) {
+        store.set(showsGrid, forKey: Key.showsGrid)
+        store.set(gridStyle.rawValue, forKey: Key.gridStyle)
         // The golden spiral's placement is no longer a setting (issue #76); drop the stale
         // value so it isn't copied into new presets.
-        defaults.removeObject(forKey: Key.removedSpiralPlacement)
-        defaults.set(showsLevel, forKey: Key.showsLevel)
-        defaults.set(showsFocusPeaking, forKey: Key.showsFocusPeaking)
-        defaults.set(showsHistogram, forKey: Key.showsHistogram)
-        defaults.set(showsLiveReadout, forKey: Key.showsLiveReadout)
-        defaults.set(pinsLiveReadout, forKey: Key.pinsLiveReadout)
-        defaults.set(showsZebras, forKey: Key.showsZebras)
-        defaults.set(zebraLevel.rawValue, forKey: Key.zebraLevel)
-        defaults.set(showsFalseColor, forKey: Key.showsFalseColor)
+        store.removeValue(forKey: Key.removedSpiralPlacement)
+        store.set(showsLevel, forKey: Key.showsLevel)
+        store.set(showsFocusPeaking, forKey: Key.showsFocusPeaking)
+        store.set(showsHistogram, forKey: Key.showsHistogram)
+        store.set(showsLiveReadout, forKey: Key.showsLiveReadout)
+        store.set(showsZebras, forKey: Key.showsZebras)
+        store.set(zebraLevel.rawValue, forKey: Key.zebraLevel)
+        store.set(showsFalseColor, forKey: Key.showsFalseColor)
+        store.set(places.storedValue, forKey: Self.placesKey)
     }
 
-    /// Whether the live camera readout is shown on a camera screen: when it is on, and in clean
-    /// view only when it is pinned (issue #52).
+    /// Whether the live camera readout is shown on a camera screen: when it is on, and not
+    /// in clean view, which hides it with the other controls (issue #52).
     ///
     /// - Parameter isCleanView: Whether clean view is on.
     /// - Returns: `true` if the readout is shown.
     public func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool {
-        showsLiveReadout && (pinsLiveReadout || !isCleanView)
+        showsLiveReadout && !isCleanView
     }
 
     /// Whether any overlay is on, for the settings row's summary.
@@ -132,8 +137,6 @@ public struct OverlayOptions: Equatable, Sendable {
         static let showsHistogram = "NopeSettings.overlays.showsHistogram"
         /// Whether the live camera readout is shown, a Boolean.
         static let showsLiveReadout = "NopeSettings.overlays.showsLiveReadout"
-        /// Whether the live camera readout stays in clean view, a Boolean.
-        static let pinsLiveReadout = "NopeSettings.overlays.pinsLiveReadout"
         /// Whether zebras are drawn, a Boolean.
         static let showsZebras = "NopeSettings.overlays.showsZebras"
         /// The zebra level, a ``ZebraLevel`` raw value.
@@ -182,7 +185,7 @@ extension NopeSettings {
 
     /// Shows or hides the histogram, and saves the change.
     ///
-    /// - Parameter isOn: Whether the histogram is shown with the manual controls.
+    /// - Parameter isOn: Whether the histogram is shown.
     public func setShowsHistogram(_ isOn: Bool) {
         var options = overlays
         options.showsHistogram = isOn
@@ -195,16 +198,6 @@ extension NopeSettings {
     public func setShowsLiveReadout(_ isOn: Bool) {
         var options = overlays
         options.showsLiveReadout = isOn
-        setOverlays(options)
-    }
-
-    /// Pins the live camera readout so it stays in clean view, or unpins it, and saves the
-    /// change.
-    ///
-    /// - Parameter isOn: Whether the readout stays in clean view.
-    public func setPinsLiveReadout(_ isOn: Bool) {
-        var options = overlays
-        options.pinsLiveReadout = isOn
         setOverlays(options)
     }
 

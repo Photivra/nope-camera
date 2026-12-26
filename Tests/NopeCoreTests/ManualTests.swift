@@ -3,29 +3,11 @@ import Testing
 
 @testable import NopeCore
 
-/// The manual's model (`docs/design/manual-1.1.md`, 8.4 and 20.7): the committed file decodes;
-/// every block type decodes; a topic's search text follows the rule of `manual/FORMAT.md`; the
-/// lookups and the identifiers.
+/// The manual's model (`docs/design/manual-1.1.md`, 8.4 and 20.7): every block type decodes; a
+/// topic's search text follows the rule of `manual/FORMAT.md`; the lookups and the identifiers.
+/// That the app's committed file decodes is checked by the app's unit tests
+/// (`App/NopeAppUnitTests/CommittedManualTests.swift`).
 struct ManualTests {
-    @Test func theCommittedFileDecodes() throws {
-        let manual = try Manual.decode(from: Data(contentsOf: ManualFixture.committedFile))
-        #expect(manual.language == "en")
-        #expect(!manual.topics.isEmpty)
-        // Every group's topics are in the file, in the file's order of topics.
-        #expect(manual.groups.flatMap(\.topics) == manual.topics.map(\.id))
-        for topic in manual.topics {
-            #expect(manual.group(topic.group)?.topics.contains(topic.id) == true, "\(topic.id) is in its group")
-            #expect(topic.related.allSatisfy { manual.topic($0) != nil }, "\(topic.id)'s related topics are in the file")
-        }
-        for entry in manual.index {
-            let topic = try #require(manual.topic(entry.topic), "the A to Z entry \(entry.entry) opens a topic")
-            if let anchor = entry.anchor { #expect(topic.headings.contains { $0.anchor == anchor }) }
-        }
-        for (screen, id) in manual.helpMap {
-            #expect(manual.topic(forScreen: screen)?.id == id)
-        }
-    }
-
     @Test func everyBlockTypeDecodes() throws {
         let manual = try ManualFixture.everyBlockManual
         let alpha = try #require(manual.topic("alpha"))
@@ -58,6 +40,14 @@ struct ManualTests {
         #expect(manual.index.map(\.see) == [false, true])
         #expect(manual.index.map(\.id) == ["settings.formats", nil])
         #expect(manual.index.map(\.anchor) == [nil, "how"])
+    }
+
+    /// A topic that leaves out its settings has none (format 2 leaves out an empty list).
+    @Test func aTopicWithoutSettingsHasNone() throws {
+        let json = #"{"id":"plain","title":"Plain","summary":"A summary.","group":"g","needs":null,"blocks":[]}"#
+        let topic = try JSONDecoder().decode(Manual.Topic.self, from: Data(json.utf8))
+        #expect(topic.settings.isEmpty)
+        #expect(topic.id == "plain")
     }
 
     /// The text of the fixture's topic by the rule of `manual/FORMAT.md` ("Search text"), the
@@ -148,13 +138,7 @@ struct ManualTests {
         #expect(Manual.Group(id: group.id, title: group.title, subtitle: group.subtitle, topics: group.topics) == group)
     }
 
-    @Test func helpScreens() {
-        #expect(HelpScreen.allCases.allSatisfy { $0.rawValue.hasPrefix("screen.") })
-        #expect(HelpScreen.allCases.filter(\.opensHelpHome) == [.guideLastPage])
-        // The screens of the share step and summary (#132) and the Lock Screen notice (#134).
-        #expect(HelpScreen.shareStep.rawValue == "screen.shareStep")
-        #expect(HelpScreen.shareSummary.rawValue == "screen.shareSummary")
-        #expect(HelpScreen.lockScreenNotice.rawValue == "screen.lockScreenNotice")
+    @Test func theFormatVersion() {
         #expect(Manual.format == 2)
     }
 }

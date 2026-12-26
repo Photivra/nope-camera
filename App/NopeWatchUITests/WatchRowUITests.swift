@@ -184,6 +184,7 @@ extension NopeWatchUITests {
         var last = element.frame
         var isSettled = false
         while Date() < deadline {
+            // Fixed wait: the pause between two readings of a condition (the element holding still).
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
             let frame = element.frame
             if frame == last {
@@ -193,6 +194,8 @@ extension NopeWatchUITests {
             last = frame
         }
         XCTAssertTrue(isSettled, "\(element) stops moving within \(Self.settleWait) seconds")
+        // Fixed wait: the watch's list keeps moving for a moment after its frame holds still, measured for
+        // settleWait.
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
     }
 

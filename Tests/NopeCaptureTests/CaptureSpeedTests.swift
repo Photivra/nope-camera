@@ -1,5 +1,5 @@
 import AVFoundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Testing
 
 @testable import NopeCapture
@@ -175,7 +175,7 @@ struct ZeroShutterLagRuleTests {
     @Test(arguments: [FlashMode.off, .on, .auto], [false, true])
     func eachPhotoMatchesThePreparedSettings(flash: FlashMode, silent: Bool) throws {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens)))
+        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         let size = PhotoDimensions(width: 4032, height: 3024)
         let prepared = PhotoSettingsFactory.makeSettings(for: configuration.photoSettings, maxPhotoDimensions: size)
         let plan = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: flash).askingForSilence(silent)
@@ -273,14 +273,14 @@ struct PreviewFrameRateTests {
 
     @Test func theBackendPassesTheRateToTheHardware() async {
         let hardware = FakePreviewRateHardware()
-        let backend = AVFoundationCaptureBackend(hardware: hardware, authorization: Self.authorization)
+        let backend = AVFoundationCaptureBackend(hardware: hardware, authorization: Self.authorization, capture: TestConfiguration.capture)
         await backend.setPreviewRate(.reduced)
         await backend.setPreviewRate(.full)
         #expect(await hardware.rates == [.reduced, .full])
     }
 
     @Test func hardwareWithoutARateIgnoresIt() async {
-        let backend = AVFoundationCaptureBackend(hardware: FakeLiveHardware(), authorization: Self.authorization)
+        let backend = AVFoundationCaptureBackend(hardware: FakeLiveHardware(), authorization: Self.authorization, capture: TestConfiguration.capture)
         #expect(backend.previewRateHardware == nil)
         await backend.setPreviewRate(.reduced)
     }

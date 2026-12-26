@@ -2,6 +2,8 @@ import Foundation
 
 /// A point on the picture in unit coordinates: x from 0 (leading edge) to 1 (trailing edge), y
 /// from 0 (top) to 1 (bottom). An interface scales it to the size it draws the picture at.
+///
+/// Stability: stable since 1.2.
 public struct GuidePoint: Equatable, Sendable {
     /// The horizontal position, 0 to 1.
     public let x: Double
@@ -21,6 +23,8 @@ public struct GuidePoint: Equatable, Sendable {
 }
 
 /// A straight guide line from one point to another, in unit coordinates.
+///
+/// Stability: stable since 1.2.
 public struct GuideLine: Equatable, Sendable {
     /// Where the line starts.
     public let start: GuidePoint
@@ -55,6 +59,8 @@ public struct GuideLine: Equatable, Sendable {
 
 /// Where each grid style's lines go, in unit coordinates, so every interface draws the same
 /// guides (issue #40). Guides are on screen only.
+///
+/// Stability: stable since 1.2.
 public enum GridGeometry {
     /// The straight lines of a grid style.
     ///

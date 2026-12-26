@@ -8,8 +8,10 @@ import AppIntents
 /// Info.plist ([Apple: Specifying synonyms for your app name](https://developer.apple.com/documentation/sirikit/specifying-synonyms-for-your-app-name)).
 struct NopeShortcuts: AppShortcutsProvider {
     /// Take a photo (optionally in 3 or 10 seconds), open the camera, switch lenses, the light
-    /// and night mode on or off, interval shooting, and a bracket. Apple allows at most ten App
-    /// Shortcuts per app; this lists all ten.
+    /// and night mode on or off, interval shooting, a bracket, and open Help, Quick Start or the
+    /// Light Meter. Apple allows at most ten App Shortcuts per app; this lists all ten (the light
+    /// and night mode each take one, with On or Off in the phrase, issue #195, and interval
+    /// shooting one, with Start or Stop, issue #390).
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: TakePhotoIntent(),
@@ -45,41 +47,50 @@ struct NopeShortcuts: AppShortcutsProvider {
             shortTitle: LocalizedStringResource(
                 "Switch Lens", comment: "The name of nope.'s action that switches the camera to another lens, in the Shortcuts app."),
             systemImageName: "camera.aperture")
+        // One App Shortcut for both states (issue #195): the phrase names the state, so
+        // "Turn on the light in nope." and "Turn off the light in nope." are the phrases 1.1
+        // shipped, unchanged.
         AppShortcut(
-            intent: TurnOnLightIntent(),
-            phrases: ["Turn on the light in \(.applicationName)"],
+            intent: SetLightIntent(),
+            phrases: ["Turn \(\.$state) the light in \(.applicationName)"],
             shortTitle: LocalizedStringResource(
-                "Turn On the Light", comment: "The name of nope.'s action that turns the camera's steady light (the torch) on, in the Shortcuts app."),
+                "Turn the Light On or Off", comment: "The name of nope.'s action that turns the camera's steady light (the torch) on or off, in the Shortcuts app."),
             systemImageName: "flashlight.on.fill")
+        // One App Shortcut for both (issue #390), as the light's: "Start interval shooting in
+        // nope." and "Stop interval shooting in nope." are the phrases 1.1 shipped, unchanged.
         AppShortcut(
-            intent: TurnOffLightIntent(),
-            phrases: ["Turn off the light in \(.applicationName)"],
+            intent: IntervalShootingIntent(),
+            phrases: ["\(\.$action) interval shooting in \(.applicationName)"],
             shortTitle: LocalizedStringResource(
-                "Turn Off the Light", comment: "The name of nope.'s action that turns the camera's steady light (the torch) off, in the Shortcuts app."),
-            systemImageName: "flashlight.off.fill")
-        AppShortcut(
-            intent: StartIntervalIntent(),
-            phrases: ["Start interval shooting in \(.applicationName)"],
-            shortTitle: LocalizedStringResource(
-                "Start Interval Shooting", comment: "The name of nope.'s action that starts a series of photos taken at a fixed interval, in the Shortcuts app."),
+                "Start or Stop Interval Shooting", comment: "The name of nope.'s action that starts a series of photos taken at a fixed interval, or stops the running one, in the Shortcuts app."),
             systemImageName: "timer")
+        // One App Shortcut for both states, as the light's (issue #195).
         AppShortcut(
-            intent: StopIntervalIntent(),
-            phrases: ["Stop interval shooting in \(.applicationName)"],
+            intent: NightModeSwitchIntent(),
+            phrases: ["Turn \(\.$state) night mode in \(.applicationName)"],
             shortTitle: LocalizedStringResource(
-                "Stop Interval Shooting", comment: "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."),
-            systemImageName: "stop.circle")
-        AppShortcut(
-            intent: SetNightModeIntent(isOn: true),
-            phrases: ["Turn on night mode in \(.applicationName)"],
-            shortTitle: LocalizedStringResource(
-                "Night Mode On", comment: "The name of the shortcut that turns nope.'s night mode on, in the Shortcuts app."),
+                "Set Night Mode", comment: "The name of nope.'s action that turns night mode on or off, in the Shortcuts app."),
             systemImageName: "moon")
+        // Issue #195: Help and Quick Start, in the two places the merged pairs freed. Each phrase
+        // names the screen as the app does.
         AppShortcut(
-            intent: SetNightModeIntent(isOn: false),
-            phrases: ["Turn off night mode in \(.applicationName)"],
+            intent: OpenHelpIntent(),
+            phrases: ["Open Help in \(.applicationName)", "Open \(.applicationName) Help"],
             shortTitle: LocalizedStringResource(
-                "Night Mode Off", comment: "The name of the shortcut that turns nope.'s night mode off, in the Shortcuts app."),
-            systemImageName: "moon.fill")
+                "Open Help", comment: "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen."),
+            systemImageName: "questionmark.circle")
+        AppShortcut(
+            intent: OpenQuickStartIntent(),
+            phrases: ["Open Quick Start in \(.applicationName)", "Open \(.applicationName) Quick Start"],
+            shortTitle: LocalizedStringResource(
+                "Open Quick Start", comment: "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide."),
+            systemImageName: "book")
+        // Issue #390: in the place the merged interval phrases freed.
+        AppShortcut(
+            intent: OpenLightMeterIntent(),
+            phrases: ["Open the Light Meter in \(.applicationName)"],
+            shortTitle: LocalizedStringResource(
+                "Open Light Meter", comment: "The name of nope.'s action that opens the Light Meter, the page that shows the camera's exposure reading, in Siri and the Shortcuts app. Light Meter is the name of the page."),
+            systemImageName: "gauge.with.needle")
     }
 }

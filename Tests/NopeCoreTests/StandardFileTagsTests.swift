@@ -38,17 +38,17 @@ struct StandardFileTagsTests {
 
     @Test(arguments: [PhotoFormat.heif, .jpeg])
     func developedCopiesGetTheFixedExifValuesOnlyWhenOn(format: PhotoFormat) {
-        let on = MetadataPlan(settings: Self.settings(standardTags: true)).properties(for: format, from: [:], orientation: 1)
+        let on = MetadataPlan(settings: Self.settings(standardTags: true), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: [:], orientation: 1)
         #expect(Self.exif(on)["ExifVersion"] as? [Int] == [2, 3, 2])
         #expect(Self.exif(on)["ComponentsConfiguration"] as? [Int] == [1, 2, 3, 0])
         #expect(Self.exif(on)["FlashPixVersion"] as? [Int] == [1, 0])
         #expect(Self.exif(on)["ColorSpace"] as? Int == 0xFFFF)
         #expect(on["{GPS}"] == nil)
-        let off = MetadataPlan(settings: Self.settings(standardTags: false)).properties(for: format, from: [:], orientation: 1)
+        let off = MetadataPlan(settings: Self.settings(standardTags: false), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: [:], orientation: 1)
         #expect(off["{Exif}"] == nil)
         // A value the source already has is kept.
         let source: [String: Any] = ["{Exif}": ["ColorSpace": 1, "ComponentsConfiguration": [4, 5, 6, 0]]]
-        let kept = MetadataPlan(settings: Self.settings(standardTags: true)).properties(for: format, from: source)
+        let kept = MetadataPlan(settings: Self.settings(standardTags: true), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: source)
         #expect(Self.exif(kept)["ColorSpace"] as? Int == 1)
         #expect(Self.exif(kept)["ComponentsConfiguration"] as? [Int] == [4, 5, 6, 0])
     }
@@ -56,21 +56,21 @@ struct StandardFileTagsTests {
     @Test(arguments: PhotoFormat.allCases)
     func aLocationGetsItsGPSVersionOnlyWhenOn(format: PhotoFormat) {
         for standardTags in [true, false] {
-            var plan = MetadataPlan(settings: Self.settings(standardTags: standardTags, [.location]))
+            var plan = MetadataPlan(settings: Self.settings(standardTags: standardTags, [.location]), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             plan.location = PhotoLocation(latitude: 1, longitude: 2, altitude: nil)
             let gps = plan.properties(for: format, from: [:])["{GPS}"] as? [String: Any]
             #expect((gps?["GPSVersion"] as? [Int]) == (standardTags ? [2, 3, 0, 0] : nil), "\(format) \(standardTags)")
             #expect(plan.allowlist(for: format, signed: false).allows(ImageIOKey("{GPS}", "GPSVersion")))
         }
         let existing: [String: Any] = ["{GPS}": ["GPSVersion": [2, 2, 0, 0], "Latitude": 1.0]]
-        let plan = MetadataPlan(settings: Self.settings(standardTags: true, [.location]))
+        let plan = MetadataPlan(settings: Self.settings(standardTags: true, [.location]), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect((plan.properties(for: format, from: existing)["{GPS}"] as? [String: Any])?["GPSVersion"] as? [Int] == [2, 2, 0, 0])
     }
 
     @Test func aDNGWithoutTheDateCarriesTheStandardUnknownDateOnlyWhenOn() {
         let dateTime = MetadataAllowlist.TagID(.primary, 0x0132)
         for standardTags in [true, false] {
-            let plan = MetadataPlan(settings: Self.settings(standardTags: standardTags))
+            let plan = MetadataPlan(settings: Self.settings(standardTags: standardTags), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let tiff = plan.properties(for: .raw, from: [:])["{TIFF}"] as? [String: Any]
             let expected = standardTags ? MetadataPlan.unknownDateTime : ""
             #expect(tiff?["DateTime"] as? String == expected)
@@ -86,10 +86,10 @@ struct StandardFileTagsTests {
         // With the date on, the system's date is written either way.
         let withDate = Self.settings(standardTags: true, [.dateAndTime])
         let source: [String: Any] = ["{TIFF}": ["DateTime": "2026:11:16 10:00:00"]]
-        let tiff = MetadataPlan(settings: withDate).properties(for: .raw, from: source)["{TIFF}"] as? [String: Any]
+        let tiff = MetadataPlan(settings: withDate, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: source)["{TIFF}"] as? [String: Any]
         #expect(tiff?["DateTime"] as? String == "2026:11:16 10:00:00")
         // A DNG gets no HEIF or JPEG structure tags.
-        #expect(Self.exif(MetadataPlan().properties(for: .raw, from: [:]))["ComponentsConfiguration"] == nil)
+        #expect(Self.exif(MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: [:]))["ComponentsConfiguration"] == nil)
     }
 
     @MainActor

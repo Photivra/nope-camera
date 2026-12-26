@@ -5,10 +5,13 @@ import Testing
 
 /// A manual and comparison backend that takes a photo only when its request configures the
 /// camera as the last start did, as `AVFoundationCaptureBackend` does: it compares
-/// `CapturePolicy.sessionConfiguration(for:)` of the two requests (lens, format and resolved
+/// `CapturePolicy.sessionConfiguration(for:options:)` of the two requests (lens, format and resolved
 /// photo size) and throws ``CaptureError/notRunning`` when they differ. Everything else is
 /// ``ScriptedManualBackend``'s.
 actor SessionCheckingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -30,7 +33,7 @@ actor SessionCheckingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     }
 
     /// The size the camera is configured with for a request, as
-    /// `CapturePolicy.sessionConfiguration(for:)` resolves it: the request's size when the lens
+    /// `CapturePolicy.sessionConfiguration(for:options:)` resolves it: the request's size when the lens
     /// reports it, otherwise the lens's default.
     static func configuredSize(_ request: CaptureRequest) -> PhotoDimensions? {
         request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil } ?? request.lens.defaultPhotoSize
@@ -108,7 +111,7 @@ struct PhotoSizeCaptureTests {
         CameraModel, SessionCheckingBackend
     ) {
         let backend = SessionCheckingBackend(lenses: lenses, captureErrors: captureErrors)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         model.pauseAfterErrorSleep = {}
         await model.send(.setPhotoSizes([Self.front.id: Self.large]))
         await model.send(.start)
@@ -143,34 +146,34 @@ struct PhotoSizeCaptureTests {
 
     @Test func theFakeRefusesARequestWithoutTheSessionsSize() async {
         let backend = SessionCheckingBackend(lenses: [Self.front])
-        await #expect(throws: CaptureError.notRunning) { try await backend.capturePhoto(CaptureRequest(lens: Self.front)) }
-        try? await backend.startSession(CaptureRequest(lens: Self.front, photoSize: Self.large))
-        await #expect(throws: CaptureError.notRunning) { try await backend.capturePhoto(CaptureRequest(lens: Self.front)) }
+        await #expect(throws: CaptureError.notRunning) { try await backend.capturePhoto(CaptureRequest(lens: Self.front, preference: .bayerRAWWhereAvailable)) }
+        try? await backend.startSession(CaptureRequest(lens: Self.front, photoSize: Self.large, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: CaptureError.notRunning) { try await backend.capturePhoto(CaptureRequest(lens: Self.front, preference: .bayerRAWWhereAvailable)) }
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.captureBracket(CaptureRequest(lens: Self.front), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
+            try await backend.captureBracket(CaptureRequest(lens: Self.front, preference: .bayerRAWWhereAvailable), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
         }
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.captureComparison(CaptureRequest(lens: Self.front))
+            try await backend.captureComparison(CaptureRequest(lens: Self.front, preference: .bayerRAWWhereAvailable))
         }
         let other = Lens(id: "other", kind: .wide, bayerRAWFormat: nil, photoDimensions: [Self.small, Self.large])
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: other, photoSize: Self.large))
+            try await backend.capturePhoto(CaptureRequest(lens: other, photoSize: Self.large, preference: .bayerRAWWhereAvailable))
         }
         await #expect(throws: CaptureError.notRunning) {
             try await backend.capturePhoto(CaptureRequest(lens: Self.front, format: .processedFallback(.jpeg)))
         }
-        _ = try? await backend.capturePhoto(CaptureRequest(lens: Self.front, photoSize: Self.large))
+        _ = try? await backend.capturePhoto(CaptureRequest(lens: Self.front, photoSize: Self.large, preference: .bayerRAWWhereAvailable))
         #expect(await backend.inner.captureCount == 1)
         await backend.stopSession()
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: Self.front, photoSize: Self.large))
+            try await backend.capturePhoto(CaptureRequest(lens: Self.front, photoSize: Self.large, preference: .bayerRAWWhereAvailable))
         }
         #expect(await backend.inner.captureCount == 1)
     }
 
     @Test func theDefaultSizeIsStillTaken() async {
         let backend = SessionCheckingBackend(lenses: [Self.front])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         await model.send(.capture)
         guard case .saved = model.captureStatus else {

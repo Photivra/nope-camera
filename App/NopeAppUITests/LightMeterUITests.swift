@@ -35,29 +35,14 @@ extension NopeAppUITests {
     private static let meterSceneInactive = "com.photivra.nope.debug.simulatedSceneInactive"
     private static let meterSceneActive = "com.photivra.nope.debug.simulatedSceneActive"
 
-    /// The What This Measures section's heading and texts.
-    private static let whatThisMeasures: Set<String> = ["lightMeterWhatThisMeasures", "lightMeterLimits", "lightMeterAccuracy"]
-
-    /// The page's audit at the default size: every check but Dynamic Type (see above).
-    ///
-    /// Scrolled to the page's end, the audit reports "Text clipped" on the What This Measures
-    /// heading and its text on the iPhone Simulator, while the screen recording shows them
-    /// whole: the audit enlarges text in place, and at the end of the list it has nowhere to
-    /// grow (as `audit` sets aside for the lower fifth). The finding comes and goes between
-    /// audits of the same unchanged screen (the two tests that scroll, seven runs on iPhone with
-    /// `audit`: no finding in one, two of three audits in two, three of three in four, always
-    /// the heading at the same place; four runs on iPad: none), which a real clipping would not. Those findings on that section alone are set aside
-    /// there (`auditSettingAside`, `measured`); `testLightMeterAtTheLargestTextSize` audits the
-    /// section at the largest size instead, with its heading above the list's lower fifth, where
-    /// no "Text clipped" finding is set aside.
+    /// The page's audit at the default size: every check but Dynamic Type (see above). After a
+    /// scroll, contrast is left out too, as in `audit`'s scrolled checks, and the lower fifth's
+    /// "Text clipped" findings are set aside there (`audit`, `afterScrolling`).
     @MainActor
     private func pageAudit(_ app: XCUIApplication, afterScrolling: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
-        if afterScrolling {
-            try auditSettingAside(
-                app, checksDynamicType: false, checksContrast: false, measured: Self.whatThisMeasures, line: line)
-        } else {
-            try audit(app, checksDynamicType: false, file: file, line: line)
-        }
+        try audit(
+            app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: !afterScrolling, file: file,
+            line: line)
     }
 
     /// The meter scale under the readouts.
@@ -163,7 +148,12 @@ extension NopeAppUITests {
             XCTAssertGreaterThan(over, under + 20, "\(context): the scale is mirrored (over \(over), under \(under))")
             if context == "right to left" { try audit(app) }
         }
-        let app = launch("lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode)
+        // The camera's idle pause is held off for this part: in CI (run 49976211729, an iPad
+        // shard) the night audit of the camera took over 3 minutes, the idle pause's period, so
+        // the camera had paused and the tap on Manual Tools only woke it. The pause has its own
+        // tests (CameraPausedUITests).
+        let app = launch(
+            "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + ["-NopeSimulatedIdlePauseSeconds", "900"])
         setManual(app, "ISO")
         XCTAssertTrue(meterScale(app).appears(timeout: 5))
         try audit(app)
@@ -230,8 +220,8 @@ extension NopeAppUITests {
     // MARK: - The page
 
     /// Manual Tools has the Light Meter row; its page follows the reading (EV 8.4, then EV 6.4), at
-    /// ISO 100 and of reflected light, with What This Measures and "Readings are approximate.";
-    /// in full auto there is no For This Photo.
+    /// ISO 100 and of reflected light; in full auto there is no For This Photo. What the meter
+    /// measures is in Help, not on the page (the maintainer, 2026-12-22).
     @MainActor
     func testLightMeterPageFollowsTheReading() throws {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn)
@@ -250,10 +240,11 @@ extension NopeAppUITests {
         XCTAssertFalse(app.staticTexts["lightMeterSpotHint"].exists)
         XCTAssertFalse(spot(app).exists, "the picture is an element outside Spot")
         try pageAudit(app)
-        let accuracy = element(app, containing: "Readings are approximate.")
-        scrollUntilHittable(app, accuracy)
-        XCTAssertTrue(accuracy.exists)
-        XCTAssertTrue(element(app, containing: "It is not an incident meter and is not calibrated against a reference.").exists)
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.exists, "no result")
+        XCTAssertFalse(element(app, containing: "Readings are approximate.").exists, "the limits are still on the page")
+        XCTAssertFalse(element(app, containing: "What This Measures").exists, "the limits are still on the page")
         try pageAudit(app, afterScrolling: true)
     }
 
@@ -349,6 +340,110 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.label.contains("Nearest third") }, result.label)
     }
 
+    /// Calculate's third segment works out the ISO (issue #256; `docs/plans/1.2.0-developer-base.md`,
+    /// 5.9): Film or Sensor ISO is hidden, Aperture and Shutter are the given values, and the
+    /// result reads "ISO, 2,500. Nearest third of a stop. Exact: ISO 2,370." for EV 8.4 at f/8
+    /// and 1/125 s; for EV 6.4 the ISO, 9,490, is past 6400, so the exact value alone. Shutter
+    /// brings Film or Sensor ISO back. Audited with ISO worked out.
+    @MainActor
+    func testCalculateTheISO() throws {
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        hold(app, at: Self.readingOver)
+        let calculate = app.segmentedControls["lightMeterCalculate"]
+        scrollUntilHittable(app, calculate)
+        XCTAssertTrue(calculate.buttons["ISO"].exists, "no ISO segment")
+        calculate.buttons["ISO"].tap()
+        let isoRow = app.descendants(matching: .any)["lightMeterISO"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !isoRow.exists }, "Film or Sensor ISO still shows")
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterAperture"].exists, "no Aperture row")
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterShutter"].exists, "no Shutter row")
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertEqual(result.label, "ISO, 2,500. Nearest third of a stop. Exact: ISO 2,370.")
+        try pageAudit(app, afterScrolling: true)
+        // Resume and hold the reading under: ISO 9,490 at f/8 and 1/125 s, past 6400.
+        app.buttons["lightMeterHold"].tap()
+        let reading = meterReading(app)
+        scrollUntilHittable(app, reading)
+        hold(app, at: Self.readingUnder)
+        scrollUntilHittable(app, result)
+        XCTAssertEqual(result.label, "ISO, 9,490.")
+        calculate.buttons["Shutter"].tap()
+        XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
+    }
+
+    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the picture
+    /// alone on the leading side, and the reading with Resume above Calculate on the trailing
+    /// side, which scrolls on its own to the result, and the page passes the audit there. A UI test, because the
+    /// layout follows the window's height class, which only a turned device gives; the choice
+    /// itself is unit-tested in LightMeterLayoutTests.
+    @MainActor
+    func testLightMeterSideBySideInLandscape() throws {
+        guard !isPad else { throw XCTSkip("An iPad window keeps a regular height, so the page stays one column.") }
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        hold(app, at: Self.readingOver)
+        let bar = app.navigationBars["Light Meter"]
+        let upright = bar.frame.width
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar.frame.width > upright + 100 }, "the page didn't turn")
+        let reading = meterReading(app)
+        let resume = app.buttons["lightMeterHold"]
+        let calculate = app.segmentedControls["lightMeterCalculate"]
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { reading.isHittable }, "the reading needs scrolling")
+        XCTAssertTrue(resume.isHittable, "Resume needs scrolling")
+        XCTAssertTrue(calculate.isHittable, "Calculate needs scrolling")
+        XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
+        XCTAssertGreaterThan(reading.frame.minX, app.windows.firstMatch.frame.midX, "the reading isn't on the trailing side")
+        try pageAudit(app)
+        // The trailing side scrolls on its own; a swipe on it reaches the result. The swipe starts
+        // on the reading, which is text: on Calculate it was taken as a drag across the segments
+        // and chose Aperture, and on Film or Sensor ISO as a tap that opened its menu (PR 392's
+        // landscape failure).
+        var swipes = 0
+        while !result.isHittable && swipes < 4 && reading.isHittable {
+            reading.swipeUp()
+            swipes += 1
+        }
+        XCTAssertEqual(calculate.buttons["Shutter"].isSelected, true, "a swipe changed Calculate")
+        XCTAssertTrue(result.isHittable, "the trailing side didn't scroll to the result")
+        XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
+        XCTAssertTrue(result.label.contains("Nearest third of a stop."), result.label)
+    }
+
+    /// With ISO worked out, at the largest text size Calculate is a menu row (5.9), in Night
+    /// Mode and right to left, and the page passes the audit there.
+    @MainActor
+    func testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft() throws {
+        let app = launch(
+            "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + Self.largestTextSize + Self.rightToLeft)
+        // At this size Manual Tools' Light Meter row is below the visible part of the list.
+        openManualTools(app)
+        let row = app.buttons["manualTools.lightMeter"]
+        scrollUntilHittable(app, row)
+        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Manual Tools")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
+        hold(app, at: Self.readingOver)
+        let calculate = app.buttons["lightMeterCalculate"].firstMatch
+        scrollUntilHittable(app, calculate)
+        XCTAssertTrue(calculate.exists, "Calculate isn't a menu row at the largest size")
+        XCTAssertFalse(app.segmentedControls["lightMeterCalculate"].exists, "Calculate is still segmented")
+        calculate.tap()
+        let iso = app.buttons.matching(NSPredicate(format: "label == %@", "ISO")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(iso, "no ISO in the Calculate menu")
+        iso?.tap()
+        let isoRow = app.descendants(matching: .any)["lightMeterISO"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !isoRow.exists }, "Film or Sensor ISO still shows")
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.label.hasPrefix("ISO, 2,500."), result.label)
+        try audit(app, afterScrolling: true)
+    }
+
     /// At the top of the lens's ranges with the scene darker still: "Too dark to meter" with the
     /// reason, no number and neither section.
     @MainActor
@@ -372,7 +467,7 @@ extension NopeAppUITests {
         XCTAssertFalse(meterReading(app).exists)
         XCTAssertFalse(app.buttons["lightMeterHold"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["lightMeterISO"].exists)
-        XCTAssertTrue(element(app, containing: "Readings are approximate.").exists)
+        XCTAssertFalse(element(app, containing: "Readings are approximate.").exists, "the limits are still on the page")
         try pageAudit(app)
     }
 
@@ -400,29 +495,10 @@ extension NopeAppUITests {
         lightMeter.tap()
         XCTAssertTrue(meterReading(app).appears(timeout: 10))
         try audit(app)
-        // The What This Measures section, whole at this size (see `pageAudit`): its heading, then
-        // the page's end.
-        let heading = app.descendants(matching: .any)["lightMeterWhatThisMeasures"]
-        scrollUntilHittable(app, heading)
-        XCTAssertTrue(heading.isHittable, "the heading can't be reached")
-        // The heading comes into view at the lower edge, where `audit` sets "Text clipped" aside;
-        // it is moved up, a third of the window at a time, until it is above the lower fifth.
-        let list = settingsListFrame(app)
-        var drags = 0
-        while heading.frame.maxY > list.maxY - list.height / 5, drags < 4 {
-            // Held at the end, so the list doesn't coast on.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                .press(
-                    forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
-                    withVelocity: .slow, thenHoldForDuration: 0.3)
-            drags += 1
-        }
-        XCTAssertLessThanOrEqual(heading.frame.maxY, list.maxY - list.height / 5, "the heading is still in the lower fifth")
-        XCTAssertGreaterThan(heading.frame.minY, list.minY, "the heading is scrolled out at the top")
-        try audit(app, afterScrolling: true)
-        let accuracy = app.descendants(matching: .any)["lightMeterAccuracy"]
-        scrollUntilHittable(app, accuracy)
-        XCTAssertTrue(accuracy.isHittable, "the accuracy sentence can't be reached")
+        // The page's end, the result, at this size.
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.isHittable, "the result can't be reached")
         try audit(app, afterScrolling: true)
     }
 
@@ -505,27 +581,48 @@ extension NopeAppUITests {
         let picker = app.buttons["lightMeterMetering"].firstMatch
         scrollUntilHittable(app, picker)
         XCTAssertTrue(picker.appears(timeout: 10), "no Metering row")
-        picker.tap()
-        let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
-        XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
-        // The menu's item, not a control of the same name on a page under it.
-        let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
-        // On iPad the menu opens as a popover that grows into place; a tap before it is still
-        // lands on no item and leaves the menu open.
-        var lastFrame = CGRect.null
-        _ = waitUntil(timeout: .seconds(3)) {
-            let frame = choice.frame
-            defer { lastFrame = frame }
-            return choice.isHittable && frame == lastFrame
-        }
-        choice.tap()
-        // On the iPhone Simulator a tap sometimes lands while the menu is still settling and
-        // leaves it open (seen 1 run in 3 on 88f104c8, before the full-auto Metering change): the
-        // item is tapped once more while it is still there.
-        if !waitUntil(timeout: .seconds(3), { !choice.exists || !choice.isHittable }) {
+        // The row's value names the mode in use (issue #306). Under Simulator load the menu
+        // could stay open after a tap on an item while the item still read as gone or not
+        // hittable, so the mode itself is the sign that the choice took: up to three tries, each
+        // opening the menu again if it closed without the choice. At the largest text size
+        // choosing Spot puts the picture above the row and moves the row out of the list's
+        // loaded rows, so the row is read only where it exists, and found again after a choice.
+        let chosen = { picker.exists && picker.value as? String == mode }
+        for _ in 0..<3 where !chosen() {
+            if !picker.exists { scrollUntilHittable(app, picker) }
+            if chosen() { break }
+            let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
+            // The row is tapped only while the menu is closed. In an iPad run (build 50777708348,
+            // ui-tests-ipad 7/7) the tap on "Center" was lost, the menu stayed open with its
+            // items not hittable, and a tap on the row, under the open menu, landed beside the
+            // menu and closed it; the try then waited for an item that was gone. An open menu
+            // (its "Whole Frame" item exists) is tapped again instead (issue #306).
+            let wholeFrame = app.buttons.matching(NSPredicate(format: "label == %@", "Whole Frame"))
+            let menuIsOpen = wholeFrame.firstMatch.exists
+            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) && !menuIsOpen {
+                picker.tap()
+            }
+            XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
+            // The menu's item, not a control of the same name on a page under it.
+            let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
+            // On iPad the menu opens as a popover that grows into place; a tap before it is
+            // still lands on no item and leaves the menu open.
+            var lastFrame = CGRect.null
+            _ = waitUntil(timeout: .seconds(3)) {
+                let frame = choice.frame
+                defer { lastFrame = frame }
+                return choice.isHittable && frame == lastFrame
+            }
             choice.tap()
+            _ = waitUntil(timeout: .seconds(5)) { chosen() || !picker.exists }
         }
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !choice.exists || !choice.isHittable }, "\(mode): the menu stayed open")
+        if !picker.exists { scrollUntilHittable(app, picker) }
+        XCTAssertTrue(picker.exists, "\(mode): no Metering row after the choice")
+        XCTAssertEqual(picker.value as? String, mode, "\(mode): the choice didn't take")
+        let open = app.buttons.matching(NSPredicate(format: "label == %@", mode)).allElementsBoundByIndex
+            .filter { $0.isHittable && $0.identifier != "lightMeterMetering" }
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { open.allSatisfy { !$0.exists || !$0.isHittable } }, "\(mode): the menu stayed open")
     }
 
     /// Taps the picture at a point, 0 to 1 across and down. The element is the list row, as wide
@@ -693,9 +790,20 @@ extension NopeAppUITests {
 
     // MARK: - Full auto, from Q (issue #245)
 
-    /// The footer under Metering with Manual Controls off (owner decision of 2026-12-09).
-    private static let meteringScope =
-        "Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at Center again."
+    /// Checks that the page fits one screen in portrait with no scroll (the maintainer,
+    /// 2026-12-22: the picture takes the height the other sections leave): the last card's result
+    /// is on screen, and a swipe up doesn't move the reading.
+    @MainActor
+    private func assertFitsOneScreen(_ app: XCUIApplication, _ context: String) {
+        settle()
+        let result = app.descendants(matching: .any)["lightMeterResult"].firstMatch
+        XCTAssertTrue(result.exists && result.isHittable, "\(context): the result isn't on screen")
+        let reading = meterReading(app)
+        let top = reading.frame.minY
+        reading.swipeUp()
+        settle()
+        XCTAssertEqual(reading.frame.minY, top, accuracy: 1, "\(context): the page scrolls")
+    }
 
     /// Opens the Light Meter from Q's tile.
     @MainActor
@@ -721,9 +829,10 @@ extension NopeAppUITests {
     }
 
     /// With Manual Controls off, Q's Light Meter tile opens the page in full auto (design 22,
-    /// decision 133): the reading follows the camera, Hold keeps it, Metering is there with the
-    /// footer that says it applies only while the page is open (owner decision of 2026-12-09),
-    /// and the group for another camera and What This Measures are there; For This Photo is not.
+    /// decision 133): the reading follows the camera, Hold keeps it, Metering is there with no
+    /// note under it (that it applies only while the page is open is in Help; the maintainer,
+    /// 2026-12-22), the page fits one screen live and held, and the group for another camera is
+    /// there; For This Photo is not.
     @MainActor
     func testLightMeterFromQuickMenuInFullAuto() throws {
         let app = launch("lightMeter")
@@ -734,14 +843,13 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]))
         let metering = app.descendants(matching: .any)["lightMeterMetering"].firstMatch
         XCTAssertTrue(metering.exists, "no Metering in full auto")
-        let scope = app.descendants(matching: .any)["lightMeterMeteringScope"].firstMatch
-        scrollUntilHittable(app, scope)
-        XCTAssertTrue(scope.exists, "no footer under Metering in full auto")
-        XCTAssertEqual(scope.label, Self.meteringScope)
-        XCTAssertGreaterThan(scope.frame.minY, metering.frame.maxY - 1, "the footer isn't under Metering")
-        scrollBackUntilHittable(app, app.buttons["lightMeterHold"])
+        XCTAssertFalse(element(app, containing: "Manual Controls are off").exists, "the note under Metering shows")
+        assertFitsOneScreen(app, "live")
         try pageAudit(app)
         hold(app, at: Self.readingOver)
+        assertFitsOneScreen(app, "held")
+        // Fixed wait: the test checks that a held reading doesn't change while the light does, so time has to
+        // pass.
         Thread.sleep(forTimeInterval: 2.5)
         XCTAssertTrue(meterReading(app).label.contains(Self.readingOver), "the held reading changed")
         app.buttons["lightMeterHold"].tap()
@@ -754,6 +862,58 @@ extension NopeAppUITests {
         app.buttons["lightMeter.done"].tap()
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 5))
         XCTAssertFalse(meterScale(app).exists, "the scale shows in full auto")
+    }
+
+    /// Opens a menu row with one tap and picks an item with one tap, with no second try: the
+    /// choice must show within three seconds.
+    ///
+    /// - Parameters:
+    ///   - row: The menu row.
+    ///   - item: The item's label.
+    ///   - chosen: Whether the choice shows: Metering's row value, or a new result for a value the
+    ///     group for another camera is given (those rows report no value).
+    @MainActor
+    private func pickOnce(_ app: XCUIApplication, _ row: XCUIElement, _ item: String, chosen: @escaping () -> Bool) {
+        scrollUntilHittable(app, row)
+        XCTAssertTrue(row.appears(timeout: 10), "\(item): no row")
+        row.tap()
+        let items = app.buttons.matching(NSPredicate(format: "label == %@", item))
+        XCTAssertTrue(items.firstMatch.appears(timeout: 5), "\(item): the menu didn't open")
+        let choice = items.allElementsBoundByIndex.last { $0.isHittable } ?? items.firstMatch
+        // Waits until the menu has stopped growing into place, as `chooseMetering` does.
+        var lastFrame = CGRect.null
+        _ = waitUntil(timeout: .seconds(3)) {
+            let frame = choice.frame
+            defer { lastFrame = frame }
+            return choice.isHittable && frame == lastFrame
+        }
+        choice.tap()
+        let took = waitUntil(timeout: .seconds(3)) { chosen() }
+        XCTAssertTrue(took, "\(item): one tap didn't choose it")
+        if !took, items.firstMatch.exists {
+            add(XCTAttachment(screenshot: app.screenshot()))
+        }
+    }
+
+    /// On a device the camera reports its exposure about 30 times a second, each a little
+    /// different, and Spot couldn't be chosen in Metering from Q with Manual Controls off: the
+    /// item only pulsed (the maintainer, 2026-12-22). With a new reading every frame, one tap
+    /// on an item of Metering, Film or Sensor ISO and Aperture chooses it.
+    @MainActor
+    func testMenusTakeAChoiceWhileTheReadingChangesEveryFrame() throws {
+        let app = launch("lightMeterEveryFrame")
+        XCTAssertFalse(app.buttons["ISO"].exists, "Manual Controls are on")
+        openLightMeterFromQ(app)
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]))
+        let metering = app.buttons["lightMeterMetering"].firstMatch
+        XCTAssertTrue(metering.appears(timeout: 10), "no Metering row")
+        XCTAssertEqual(metering.value as? String, "Center")
+        pickOnce(app, metering, "Spot") { metering.value as? String == "Spot" }
+        let result = app.descendants(matching: .any)["lightMeterResult"].firstMatch
+        let atISO100 = result.label
+        pickOnce(app, app.buttons["lightMeterISO"].firstMatch, "400") { result.label != atISO100 }
+        let atF8 = result.label
+        pickOnce(app, app.buttons["lightMeterAperture"].firstMatch, "f/11") { result.label != atF8 }
     }
 
     /// In full auto, Spot chosen on the page opened from Q works as with Manual Controls on: the
@@ -769,6 +929,7 @@ extension NopeAppUITests {
         scrollBackUntilHittable(app, meterReading(app))
         let hint = app.staticTexts["lightMeterSpotHint"]
         XCTAssertTrue(hint.appears(timeout: 5), "no line under the picture in Spot")
+        assertFitsOneScreen(app, "Spot")
         let picture = spot(app)
         XCTAssertTrue(picture.appears(timeout: 5))
         XCTAssertEqual(picture.value as? String, "Center")
@@ -804,18 +965,17 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]), "reopened: the reading isn't the middle's")
     }
 
-    /// In full auto, the page with Metering and its footer passes the audit at the largest text
-    /// size (the footer whole), in Night Mode and right to left.
+    /// In full auto, the page with Metering passes the audit at the largest text size, in Night
+    /// Mode and right to left.
     @MainActor
     func testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft() throws {
         let contexts = [(Self.largestTextSize, "largest text"), (Self.meterNightMode, "Night Mode"), (Self.rightToLeft, "right to left")]
         for (arguments, context) in contexts {
             let app = launch("lightMeter", extraArguments: arguments)
             openLightMeterFromQ(app, context)
-            let scope = app.descendants(matching: .any)["lightMeterMeteringScope"].firstMatch
-            scrollUntilHittable(app, scope)
-            XCTAssertTrue(scope.exists && scope.isHittable, "\(context): no footer under Metering")
-            XCTAssertEqual(scope.label, Self.meteringScope, context)
+            let metering = app.descendants(matching: .any)["lightMeterMetering"].firstMatch
+            scrollUntilHittable(app, metering)
+            XCTAssertTrue(metering.exists && metering.isHittable, "\(context): no Metering")
             if context == "largest text" {
                 try audit(app, afterScrolling: true)
             } else {
@@ -823,5 +983,38 @@ extension NopeAppUITests {
             }
             app.terminate()
         }
+    }
+
+    /// Calibration end to end (issue #391): set to +1/3 stop with the stepper in Settings,
+    /// kept after a relaunch, and named under the Light Meter's reading. The words and the
+    /// adjusted values are unit-tested (`MeterMatchTextTests`); this checks the wiring.
+    @MainActor
+    func testMatchYourMeterIsKeptAndShownOnTheLightMeter() throws {
+        let matched = "Calibration: +1/3 stop"
+        var app = launch("lightMeter")
+        openSettings(app)
+        var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+        scrollUntilHittable(app, row)
+        XCTAssertEqual(row.value as? String, "Off")
+        let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
+        XCTAssertTrue(increment.isHittable, "no + on Calibration")
+        increment.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { row.value as? String == "+1/3 stop" }, "\(row.value ?? "")")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        settle()
+        app.terminate()
+
+        app = launch("lightMeter", extraArguments: ["-NopeSimulatedKeepSettings"])
+        openSettings(app)
+        row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+        scrollUntilHittable(app, row)
+        XCTAssertEqual(row.value as? String, "+1/3 stop", "not kept after a relaunch")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        openLightMeterFromQ(app, "matched")
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [matched]), "no matched line under the reading")
+        assertFitsOneScreen(app, "Calibration set")
+        try pageAudit(app)
     }
 }

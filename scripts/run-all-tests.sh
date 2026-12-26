@@ -6,7 +6,8 @@
 #   scripts/run-all-tests.sh --affected BASE [--dry-run]
 #                                       only what the changes since BASE can affect (below)
 #   scripts/run-all-tests.sh --list     the steps in order, and the CI jobs each one stands for
-#   scripts/run-all-tests.sh --jobs     every CI job and the step that runs it, or why none does
+#   scripts/run-all-tests.sh --jobs     every CI job and the step that runs it, or why none does;
+#                                       a row whose workflow is - is a step with no CI job
 #
 # The steps, with the CI jobs they stand for (.github/workflows/build.yml unless named):
 #   repo-checks     every `run:` command of repo-checks.yml, in its order (repo-checks)
@@ -15,20 +16,27 @@
 #                   tool's tests (swift test --package-path Tools/StorePage) (unit-tests-run, unit-tests)
 #   file-compat     scripts/check-file-compat.sh on the unit tests' fixtures, when c2patool and
 #                   exiftool are installed (scripts/install-file-validators.sh); otherwise skipped
+#   package-consumer
+#                   Tools/PackageConsumer built for a generic iOS device with plain imports of the
+#                   package's six products (package-consumer; issue #202). No Simulator
+#   example-app     Examples/ExampleCamera built for a generic iOS device, then
+#                   scripts/check-brand.sh --products on the built app (example-app; issue #206).
+#                   No Simulator. The brand check fails until #380 (docs/TESTING.md)
 #   ui-build        build-for-testing of the app and its UI tests, and the launch screen checks of
 #                   the built app (ui-build)
 #   ui-tests        every iPhone shard (scripts/run-ui-test-shard.sh; ui-tests-shard, ui-tests)
 #   ui-tests-ipad   every iPad shard, with the test the iPad jobs skip left out, read from
 #                   build.yml (ui-tests-ipad-shard, ui-tests-ipad)
-#   ui-tests-watch  the watch app's build and UI tests (scripts/run-watch-ui-tests.sh;
-#                   ui-tests-watch-run, ui-tests-watch-again, ui-tests-watch)
+#   ui-tests-watch  the watch app's build and UI tests, every shard in one run
+#                   (scripts/run-watch-ui-tests.sh; ui-build-watch, ui-tests-watch-run,
+#                   ui-tests-watch-again, ui-tests-watch)
 #   docs            scripts/check-docs.sh (docs-run, docs)
 #   site            with --site: the site's tools, scripts/test-check-site.sh and
 #                   scripts/check-site.sh --preview (pages.yml, build)
 #   unit-tests-ios26, ui-tests-ios26, ui-tests-watch-watchos26
 #                   with --oldest-os: the iOS 26 and watchOS 26 jobs, each when its Simulator
-#                   runtime is installed on the Mac (it isn't downloaded here); otherwise skipped
-#                   (unit-tests-oldest-os, ui-tests-oldest-os, ui-tests-watch-oldest-os, oldest-os)
+#                   runtime is installed on the Mac (it isn't downloaded here); otherwise skipped.
+#                   No CI job: the release's iOS 26 run (docs/RELEASING.md, issue #280)
 # --only STEP runs one step; --from STEP runs that step and the ones after it (a step that
 # --site or --oldest-os adds runs only with that option, unless it is the step named). The UI test
 # steps use the build of an earlier ui-build in the same output directory.
@@ -37,15 +45,16 @@
 # reaches this script. scripts/test-run-all-tests.sh (in repo-checks) fails when a CI job has no
 # step here, or a step has no job.
 #
-# Differences from CI, on purpose: each UI test runs once, with no retry and no second run after
-# an infrastructure failure (NOPE_UI_TEST_RETRY=0, NOPE_UI_TEST_SECOND_RUN=0): locally a test that
-# passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
+# Differences from CI, on purpose: no second run after an infrastructure failure
+# (NOPE_UI_TEST_SECOND_RUN=0). Each UI test runs once here as on CI, with no retry (issue #333):
+# a test that passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
 # (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library that
 # Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
 # source and is run by hand when a change touches the library.
 #
 # --affected BASE is for the runs while a change is built (docs/TESTING.md, "Run the tests a change
-# affects"). The repository checks, the unit tests, file-compat and docs always run. The UI steps
+# affects"). The repository checks, the unit tests, file-compat, package-consumer, example-app and
+# docs always run. The UI steps
 # run what scripts/affected_tests.py chooses from the paths changed since BASE (committed or not)
 # and scripts/affected-tests-rules.txt: every shard when a shared path changed; otherwise only
 # the chosen iPhone and iPad tests in one run each, and the watch tests only when a watch path
@@ -70,7 +79,7 @@ build_yml="$workflows/build.yml"
 
 usage() { echo "usage: $0 [--site] [--oldest-os] [--only STEP | --from STEP] [--dry-run] | --affected BASE [--dry-run] | --list | --jobs" >&2; exit 2; }
 
-steps=(repo-checks unit-tests file-compat ui-build ui-tests ui-tests-ipad ui-tests-watch docs)
+steps=(repo-checks unit-tests file-compat package-consumer example-app ui-build ui-tests ui-tests-ipad ui-tests-watch docs)
 site_steps=(site)
 oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 
@@ -79,23 +88,26 @@ oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 jobs_table() {
   cat <<'TABLE'
 repo-checks.yml	repo-checks	repo-checks	the repository checks
-build.yml	c2pa-lib	-	builds the C2PA library from source and checks it and the Release app for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
+build.yml	c2pa-lib	-	builds the C2PA library from source, or reuses it when its inputs are unchanged, and checks it for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
+build.yml	release-checks	-	the Release builds of the signing link check and the app, checked for networking code, Debug-only tools and the notices, and the normal build that fetches the published library; run by hand before a release (docs/SECURITY_AUDIT.md)
 build.yml	scope	-	decides which jobs a change needs; not a test
 build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
-build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run passed, or when the scope says the change doesn't need it
+build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run and release-checks passed, or when the scope says the change doesn't need it
+build.yml	package-consumer	package-consumer	Tools/PackageConsumer built for a generic iOS device with plain imports (issue #202)
+build.yml	example-app	example-app	the example app built for a generic iOS device and the brand check of its products (issue #206)
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
+build.yml	ui-tests-targeted	-	only a test-only fix after a failed CI run (issue #329): the chosen tests; on the Mac, scripts/owner-mac-ui-proof.sh --after does the same
+build.yml	ui-tests-hot	ui-tests	only a hot release (issue #384): the smoke tests and the tests the change can affect; the ui-tests and ui-tests-ipad steps run every one of them
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
 build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass
-build.yml	ui-tests-watch-run	ui-tests-watch	the watch tests
-build.yml	ui-tests-watch-again	ui-tests-watch	the watch tests on a second runner when the first was lost
-build.yml	ui-tests-watch	ui-tests-watch	passes when the watch tests pass
-build.yml	unit-tests-oldest-os	unit-tests-ios26	unit tests on iOS 26
-build.yml	ui-tests-oldest-os	ui-tests-ios26	the first iPhone shard on iOS 26
-build.yml	ui-tests-watch-oldest-os	ui-tests-watch-watchos26	the watch tests on watchOS 26
-build.yml	oldest-os	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	passes when the three iOS and watchOS 26 jobs pass
+build.yml	ui-build-watch	ui-tests-watch	builds the watch app and its UI tests once for the watch shards
+build.yml	ui-tests-watch-run	ui-tests-watch	the watch shards
+build.yml	ui-tests-watch-again	ui-tests-watch	a watch shard on a second runner when its first was lost
+build.yml	ui-tests-watch	ui-tests-watch	passes when every watch shard passes
+-	release-ios26	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	no CI job: the release's iOS 26 run on the Mac (docs/RELEASING.md); the CI jobs were removed because the runner's Xcode didn't recognize the 26.5 runtime (issue #280)
 build.yml	file-compat	file-compat	the external file validators
 build.yml	docs-run	docs	the DocC build and docs/api
 build.yml	docs	docs	the reporting job: passes when docs-run passed, or when the scope says the change doesn't need it
@@ -159,10 +171,10 @@ if [[ -n $affected ]]; then
   sed -n 's/^why /  /p' <<<"$choice"
   case $mode in
     full) echo "Affected since $affected: a shared path changed, so every UI test runs." ;;
-    none) plan=(repo-checks unit-tests file-compat docs)
+    none) plan=(repo-checks unit-tests file-compat package-consumer example-app docs)
       echo "Affected since $affected: no UI test uses what changed; the UI steps are skipped." ;;
     some) selected_ids=$(sed -n 's/^ids=//p' <<<"$choice")
-      plan=(repo-checks unit-tests file-compat)
+      plan=(repo-checks unit-tests file-compat package-consumer example-app)
       [[ -z $selected_ids ]] || plan+=(ui-build ui-tests ui-tests-ipad)
       [[ $watch != true ]] || plan+=(ui-tests-watch)
       plan+=(docs)
@@ -177,7 +189,7 @@ out=$(cd "$out" && pwd)
 cd "$root"
 
 # Each UI test runs once here (see the top of this file): the UI test scripts run with this.
-ui=(env NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
+ui=(env NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
 export SIMULATOR_ADDED_RUNTIMES_FILE="$out/added-runtimes"
 : >"$SIMULATOR_ADDED_RUNTIMES_FILE"
 
@@ -267,14 +279,20 @@ run_repo_checks() { # run_repo_checks <commands, one per line>
 step_unit_tests() {
   local destination derived="$out/DerivedData-unit"
   destination=$(device iPhone 27 destination)
-  rm -rf "$out/unit-tests.xcresult" "$out/compat-fixtures"
+  rm -rf "$out/unit-tests.xcresult" "$out/unit-tests-app.xcresult" "$out/compat-fixtures"
   part "unit-tests: coverage gate tests" - scripts/test-check-coverage.sh || return 1
   part "unit-tests: tag dumper test" - scripts/test-dump-tags.sh || return 1
   part "unit-tests: NopeKit" "$out/unit-tests.xcresult" env TEST_RUNNER_NOPE_COMPAT_FIXTURES="$out/compat-fixtures" \
     xcodebuild test -scheme NopeKit-Package -destination "$destination" -derivedDataPath "$derived" \
     -resultBundlePath "$out/unit-tests.xcresult" -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
     'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
-  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived" || return 1
+  # The app's own unit tests (decision 209): NopeUI's tests, unhosted, from the app's project.
+  part "unit-tests: app" "$out/unit-tests-app.xcresult" \
+    xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -destination "$destination" \
+    -derivedDataPath "$out/DerivedData-unit-app" -resultBundlePath "$out/unit-tests-app.xcresult" \
+    -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
+    'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
+  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived" --app "$out/DerivedData-unit-app" || return 1
   part "unit-tests: store page tool" - swift test --package-path Tools/StorePage
 }
 
@@ -285,6 +303,25 @@ step_file_compat() {
   fi
   needs "$out/compat-fixtures" unit-tests || return 1
   part file-compat - scripts/check-file-compat.sh --require "c2patool exiftool" "$out/compat-fixtures"
+}
+
+# Tools/PackageConsumer builds from its own folder, as build.yml's job does (working-directory).
+step_package_consumer() {
+  part package-consumer - in_folder Tools/PackageConsumer xcodebuild build -quiet -scheme PackageConsumer \
+    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO
+}
+in_folder() { # in_folder <folder> <command…>: runs the command in that folder of the repository
+  local folder=$1
+  shift
+  (cd "$root/$folder" && "$@")
+}
+
+# The example app and the brand check of its built products, as build.yml's example-app job.
+step_example_app() {
+  local derived="$out/DerivedData-example-app"
+  part "example-app: build" - xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj \
+    -scheme ExampleCamera -destination generic/platform=iOS -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
+  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app"
 }
 
 products="$out/DerivedData-ui/Build/Products"
@@ -313,8 +350,18 @@ shards() { # shards <iPhone|iPad> <label>
     while IFS= read -r arg; do [[ -n $arg ]] && skips+=("$arg"); done < <(ipad_skips)
   fi
   if [[ -n $selected_ids ]]; then
+    local ids=$selected_ids
+    # The tests that run on iPhone only (issue #332) aren't run on iPad here either.
+    if [[ $kind == iPad ]]; then
+      ids=$("$scripts/ui-test-shards.sh" ipad-ids "$selected_ids" "$root") \
+        || { echo "error: scripts/ui-test-shards.sh ipad-ids failed" >&2; return 1; }
+    fi
+    if [[ -z $ids ]]; then
+      skip "$label affected" "every affected UI test runs on iPhone only (scripts/ui-test-shards.txt)"
+      return
+    fi
     part "$label affected" "$out/$label-affected.xcresult" \
-      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$selected_ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
+      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
     return
   fi
   for ((n = 1; n <= count; n++)); do
@@ -335,6 +382,11 @@ watch_tests() { # watch_tests <label> <destination>
   fi
   part "$label: build" - xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
     -destination "id=$udid" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
+  # The iOS app the ui-build step built, as the watch app's companion (issue #373), as CI does.
+  if [[ -d $products/Debug-iphonesimulator/nope.app ]]; then
+    mkdir -p "$derived/Build/Products/Debug-iphonesimulator"
+    ln -sfn "$products/Debug-iphonesimulator/nope.app" "$derived/Build/Products/Debug-iphonesimulator/nope.app"
+  fi
   part "$label" "$out/$label.xcresult" "${ui[@]}" "$scripts/run-watch-ui-tests.sh" "$destination" "$derived" "$out/$label.xcresult"
 }
 step_ui_tests_watch() { watch_tests ui-tests-watch "$(device watch 27 destination)"; }

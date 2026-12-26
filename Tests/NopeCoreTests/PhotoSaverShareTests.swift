@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A developer that also writes copies without optional details, the way the test asks.
 struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
@@ -27,10 +27,10 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
     var mode = Mode.clean
     var developer = FakeDeveloper()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await developer.develop(raw, to: format, look: look, metadata: metadata)
+        try await developer.develop(raw, to: format, metadata: metadata)
     }
 
     func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {
@@ -92,7 +92,7 @@ struct PhotoSaverShareTests {
         -> PhotoSaver
     {
         PhotoSaver(
-            developer: CopyingDeveloper(mode: mode), signer: nil, reader: reader, library: library, appVersion: "0.2.0")
+            developer: CopyingDeveloper(mode: mode), signer: nil, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     /// The saved files of a photo taken with every optional detail on.
@@ -101,7 +101,7 @@ struct PhotoSaverShareTests {
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.set(item, isOn: true) }
         let allowlist = { (format: PhotoFormat) in
-            MetadataPlan(settings: settings, appVersion: "0.2.0").allowlist(for: format, signed: false)
+            MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: format, signed: false)
         }
         return formats.map { format in
             switch format {
@@ -125,15 +125,15 @@ struct PhotoSaverShareTests {
         #expect(copies.map(\.saved) == files)
         #expect(copies.map(\.copy.format) == formats)
         for copy in copies {
-            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(copy.copyInventory))
-            #expect(ShareWithoutDetails.held(.location, in: [copy.savedInventory]))
+            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(copy.copyInventory, appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
+            #expect(ShareWithoutDetails.held(.location, in: [copy.savedInventory], appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
             #expect(copy.copy.contentCredentials == nil)
         }
     }
 
     @Test(arguments: formatSets)
     func theCopyHoldsExactlyThePlansTags(formats: [PhotoFormat]) throws {
-        let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: MetadataSettings()), appVersion: "0.2.0")
+        let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: MetadataSettings()), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         guard case .copies(let copies) = Self.saver().detailFreeCopies(of: Self.savedFiles(formats), metadata: MetadataSettings())
         else {
             Issue.record("no copies")
@@ -148,7 +148,7 @@ struct PhotoSaverShareTests {
 
     @Test func withoutACopierNoCopyIsMade() {
         let saver = PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0")
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         #expect(saver.detailFreeCopies(of: Self.savedFiles([.heif]), metadata: MetadataSettings()) == .failed(.couldNotMake))
         #expect(saver.shareStaging == nil)
     }
@@ -192,7 +192,7 @@ struct PhotoSaverShareTests {
             Issue.record("no copies")
             return
         }
-        let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "0.2.0")
+        let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(copies.count == 1)
         #expect(plan.settings.writesStandardFileTags == isOn)
     }
@@ -212,11 +212,11 @@ struct PhotoSaverShareTests {
         let checked = Mutex<[PhotoFormat]>([])
         let saver = PhotoSaver(
             developer: CopyingDeveloper(mode: .clean), signer: nil, reader: BytesReader(), library: FakeLibrary(),
-            appVersion: "0.2.0",
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             copyImageDataCheck: { saved, copy in
                 checked.withLock { $0.append(copy.format) }
                 return passes && saved.format == copy.format
-            })
+            }, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let outcome = saver.detailFreeCopies(of: Self.savedFiles([.raw, .jpeg]), metadata: MetadataSettings())
         if passes {
             guard case .copies(let copies) = outcome else {

@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-security.sh: each case builds a small tree and checks pass or fail.
+# Most cases run with no --scope, so both scopes run; the cases at the end give each scope, the
+# package's and Photivra Nope Camera's, passing and failing trees (decision 211, question 5).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 check="$here/scripts/check-security.sh"
 failures=0
+
+# The cases don't depend on each other, so they run several at a time: one after another they took
+# 82 of the repo-checks job's 300 seconds on GitHub (build of 2026-12-23). Each writes its line to
+# a file of its own; finish_cases prints the lines in order and counts the failures.
+results=$(mktemp -d)
+trap 'rm -rf "$results"' EXIT
+cases=0
+cases_at_once=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 
 # The tree's security/allowed-networking.txt keeps only its comments: an entry must name a file
 # that exists, so a case that needs one adds it (allow_networking).
@@ -18,11 +28,27 @@ allow_networking() { # allow_networking <tree> <entry>
   echo "$2" >>"$1/security/allowed-networking.txt"
 }
 
-expect() { # expect pass|fail "name" dir
-  local want=$1 name=$2 dir=$3 got
-  if "$check" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
-  if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
-  rm -rf "$dir"
+expect() { # expect pass|fail "name" dir [check options...]
+  local want=$1 name=$2 dir=$3 result
+  shift 3
+  cases=$((cases + 1))
+  result=$results/$(printf '%04d' "$cases")
+  {
+    if "$check" "$@" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
+    if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; fi >"$result"
+    rm -rf "$dir"
+  } &
+  if ((cases % cases_at_once == 0)); then wait; fi
+}
+
+finish_cases() { # waits for the cases, prints their lines in order and adds up the failures
+  local line printed
+  wait
+  cat "$results"/*
+  printed=$(cat "$results"/* | wc -l)
+  failures=$((failures + $(cat "$results"/* | grep -c '^FAIL ' || true)))
+  # A case that wrote no line is a failure too.
+  if ((printed != cases)); then echo "FAIL $((cases - printed)) case(s) gave no result"; failures=$((failures + 1)); fi
 }
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import SwiftUI\nstruct A {}\n' >"$d/App/A.swift"
@@ -217,6 +243,16 @@ expect fail "Xcode project without a privacy manifest" "$d"
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict>\n<key>NSPrivacyTracking</key>\n<false/>\n<key>NSPrivacyTrackingDomains</key><array/>\n</dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect pass "privacy manifest with no tracking" "$d"
 
+# Many manifests (a build folder's copies): the check reads find's whole output, so a search that
+# stops at the first match can't fail the pipeline on find's broken pipe under pipefail.
+d=$(new_tree); mkdir -p "$d/App.xcodeproj"
+for i in $(seq 1 1200); do
+  m="$d/build/Products/Debug-iphonesimulator/NopeApp.app/Frameworks/Copy$i.framework"
+  mkdir -p "$m"
+  printf '<plist><dict><key>NSPrivacyTracking</key><false/></dict></plist>\n' >"$m/PrivacyInfo.xcprivacy"
+done
+expect pass "many privacy manifests with no tracking" "$d"
+
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict><key>NSPrivacyTracking</key><true/></dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect fail "privacy manifest declaring tracking" "$d"
 
@@ -230,6 +266,9 @@ expect pass "a listed gated intent that runs the check and requires an unlock" "
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyIntent: AppIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
 expect fail "an intent not listed in assistant-entry-points.txt" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyControlIntent: OpenIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
+expect fail "an intent that opens the app from a control and is not listed" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent: AppIntent {\n    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication\n    func perform() async throws -> some IntentResult { await inbox.submit(.x) }\n}\n' >"$d/App/I.swift"
 expect fail "a gated intent that skips the check" "$d"
@@ -317,7 +356,7 @@ expect pass "view state that isn't saved" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'UIPasteboard.general.string = "x"\n' >"$d/App/A.swift"
 expect fail "the pasteboard outside the wrapper" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("x").copyable([text])\n' >"$d/Sources/NopeUI/A.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text("x").copyable([text])\n' >"$d/App/NopeUI/A.swift"
 expect fail "a copy action outside the wrapper" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf 'UIPasteboard.general.setItems(items, options: [.localOnly: true, .expirationDate: date])\n' >"$d/App/NopeApp/LocalPasteboard.swift"
@@ -369,11 +408,11 @@ expect fail "a crash message over several lines with an interpolated value" "$d"
 
 # On-screen errors (rule 15).
 for code in 'Text("Failed: \(error)")' 'Text(error.localizedDescription)' '.accessibilityLabel("File \(fileName)")' 'String(localized: "Saved to \(url.path)")' '.alert("Couldn'"'"'t save \(photo.identifier)", isPresented: $shown) {}' 'Label("\(saveError)", systemImage: "x")'; do
-  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$code" >"$d/App/NopeUI/A.swift"
   expect fail "an interface string: $code" "$d"
 done
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("\\(count) photos")\n    .accessibilityIdentifier("\\(identifier).settings")\nText(verbatim: name)\n' >"$d/Sources/NopeUI/A.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text("\\(count) photos")\n    .accessibilityIdentifier("\\(identifier).settings")\nText(verbatim: name)\n' >"$d/App/NopeUI/A.swift"
 expect pass "interface strings with counts, and identifiers for the UI tests" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/DebugTools"; printf '#if DEBUG\nlet a = Text(verbatim: "failed: \\(error)")\nlet b = error.localizedDescription\n#endif\n' >"$d/App/DebugTools/Tool.swift"
@@ -386,8 +425,75 @@ expect pass "the vendored library's own error text isn't the interface's" "$d"
 d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let address = "mailto:nope@example.com"\n' >"$d/Sources/NopeCore/FeedbackMessage.swift"
 expect pass "a mailto: address in FeedbackMessage.swift" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect fail "a mailto: address anywhere else" "$d"
+
+# File import (rule 17, issue #362).
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json], allowsMultipleSelection: true) { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
+expect pass "the Files picker on Picture Styles" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json]) { _ in }\n' >"$d/App/NopeUI/PresetsScreen.swift"
+expect fail "a Files picker anywhere else" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.onOpenURL { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
+expect fail "an opened URL, even on Picture Styles" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '<key>CFBundleDocumentTypes</key>\n' >"$d/App/NopeApp/Info.plist"
+expect fail "a document type" "$d"
+
+# The .cube Open in (rule 17, the maintainer's decision of 2026-12-22).
+cube_plist() { # cube_plist <file> <content type> <opens in place: true|false>
+  cat >"$1" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDocumentTypes</key>
+	<array><dict><key>LSItemContentTypes</key><array><string>$2</string></array></dict></array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<$3/>
+	<key>UTImportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>com.photivra.nope.cube</string>
+		<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>cube</string></array></dict>
+	</dict></array>
+</dict>
+</plist>
+PLIST
+}
+open_line='            .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }'
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube false
+printf '%s\n' "$open_line" >"$d/App/NopeApp/NopeApp.swift"
+expect pass "the .cube document type and its one opened-URL handler" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$open_line" >"$d/App/NopeUI/CameraScreen.swift"
+expect fail "the opened-URL handler outside the app's scene" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '            .onOpenURL { url in open(url) }\n' >"$d/App/NopeApp/NopeApp.swift"
+expect fail "an opened-URL handler that doesn't go to the .cube import" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" public.zip-archive false
+expect fail "a document type other than .cube" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube true
+expect fail "documents opened in place" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Image("x").dropDestination(for: Data.self) { _, _ in true }\n' >"$d/App/NopeUI/Camera.swift"
+expect fail "a drop target" "$d"
+
+# No bundled picture style (rule 18, issue #362).
+d=$(new_tree); mkdir -p "$d/App/NopeUIResources"; printf 'LUT_3D_SIZE 2\n' >"$d/App/NopeUIResources/Warm.cube"
+expect fail "a .cube file in the app" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'LUT_3D_SIZE 2\n' >"$d/Sources/NopeCore/Warm.CUBE"
+expect fail "a .cube file in the package" "$d"
+
+d=$(new_tree); mkdir -p "$d/Tests/NopeCoreTests"; printf 'LUT_3D_SIZE 2\n' >"$d/Tests/NopeCoreTests/Identity.cube"
+expect pass "a .cube file in the tests" "$d"
+
+d=$(new_tree); mkdir -p "$d/Examples/ExampleCamera/ExampleCamera"; printf 'LUT_3D_SIZE 2\n' >"$d/Examples/ExampleCamera/ExampleCamera/Warm.cube"
+expect pass "a .cube file in a developer example app" "$d"
 
 # Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Seconds")\n    var seconds = 5\n}\n' >"$d/App/P.swift"
@@ -396,10 +502,10 @@ expect fail "an intent parameter without a type annotation" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'Image("x").itemProvider { NSItemProvider() }\n' >"$d/App/A.swift"
 expect fail "an item provider is a drag source" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect pass "selectable text on About" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/Sources/NopeUI/PhotoDetailsSheet.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/App/NopeUI/PhotoDetailsSheet.swift"
 expect fail "selectable text anywhere else" "$d"
 
 for code in 'Logger(subsystem: "a", category: "b").info("Saved \(count)")' 'os_signpost(.event, log: log, name: "Saved", "%d", count)' 'os_log("%d photos", log: log, count)' 'os_log("%{public}s", log: log, name)' 'logger.info("ok \(a, privacy: .private)"); logger.info("bad \(b)")' 'logger.info("\(join(base, path), privacy: .private)")'; do
@@ -434,9 +540,64 @@ d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! Data(cont
 expect fail "another try! in an allowed file" "$d"
 
 for code in 'Text("\(count) photos"); Text("Failed: \(error)")' 'Text(String(describing: value))' 'Toggle("Saved to \(url.path)", isOn: $on)' 'Section("\(saveError)") {}' 'NavigationLink("\(fileName)") {}' 'LabeledContent("Asset", value: "\(asset.localIdentifier)")'; do
-  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$code" >"$d/App/NopeUI/A.swift"
   expect fail "an interface string: $code" "$d"
 done
 
+# The two scopes. The package's scope reads Sources/, Vendor/, the package manifests and the root
+# Package.resolved; the app's reads everything else. Each holds the package's guarantees (no
+# network, no print, the unsafe list, the dependency list), passes a clean tree, and does not read
+# the other's files.
+for scope in package app; do
+  if [[ $scope == package ]]; then own=Sources/NopeCore other=App/NopeUI; else own=App/NopeUI other=Sources/NopeCore; fi
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'import Foundation\nstruct A {}\n' >"$d/$own/A.swift"
+  expect pass "$scope scope: a clean tree" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'let s = URLSession.shared\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: networking in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'print("exif")\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: print in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'let p: UnsafeRawPointer? = nil\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: an Unsafe pointer API in $own outside the list" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'logger.info("\\(name, privacy: .public)")\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: a public log value in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$other"; printf 'let s = URLSession.shared\nprint(s)\n' >"$d/$other/A.swift"
+  expect pass "$scope scope: does not read $other" "$d" --scope "$scope"
+done
+d=$(new_tree); printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/Package.resolved"
+expect fail "package scope: an unlisted dependency in the root Package.resolved" "$d" --scope package
+d=$(new_tree); printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/Package.resolved"
+expect pass "app scope: does not read the root Package.resolved" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App/App.xcodeproj/project.xcworkspace"; printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/App/App.xcodeproj/project.xcworkspace/Package.resolved"
+expect fail "app scope: an unlisted dependency in the Xcode project's Package.resolved" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf '<plist><dict><key>com.apple.developer.networking.wifi-info</key><true/></dict></plist>\n' >"$d/App/App.entitlements"
+expect fail "app scope: an unlisted entitlement" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf '<plist><dict><key>com.apple.developer.networking.wifi-info</key><true/></dict></plist>\n' >"$d/App/App.entitlements"
+expect pass "package scope: does not read the app's entitlements" "$d" --scope package
+d=$(new_tree); allow_networking "$d" Tools/Missing.swift
+expect fail "app scope: an allowed networking entry naming a missing file" "$d" --scope app
+d=$(new_tree); allow_networking "$d" Tools/Missing.swift
+expect pass "package scope: does not read the allowed networking entries" "$d" --scope package
+# The example apps under Examples/ (issue #206, part 5) are read by the app's scope and hold its rules.
+ex=Examples/ExampleCamera/ExampleCamera
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'import SwiftUI\nstruct A {}\n' >"$d/$ex/A.swift"
+expect pass "app scope: a clean example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'let s = URLSession.shared\n' >"$d/$ex/A.swift"
+expect fail "app scope: networking in an example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'Text(error.localizedDescription)\n' >"$d/$ex/A.swift"
+expect fail "app scope: system error text in an example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'let s = URLSession.shared\n' >"$d/$ex/A.swift"
+expect pass "package scope: does not read an example app" "$d" --scope package
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'print("x")\n' >"$d/Sources/NopeCore/A.swift"
+expect fail "no scope: fails when only the package fails" "$d"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'print("x")\n' >"$d/App/NopeUI/A.swift"
+expect fail "no scope: fails when only the app fails" "$d"
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'print("x")\n' >"$d/Sources/NopeCore/A.swift"
+expect pass "--scope=app is read like --scope app" "$d" --scope=app
+d=$(new_tree)
+expect fail "an unknown scope" "$d" --scope everything
+d=$(new_tree)
+expect fail "--scope with no value" "$d" --scope=
+
+finish_cases
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all security check tests passed"

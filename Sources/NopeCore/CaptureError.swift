@@ -2,6 +2,8 @@ import Foundation
 
 /// Why the camera couldn't start or couldn't take a photo.
 ///
+/// Stability: stable since 1.2.
+///
 /// Each case says how an interface should present it. None of them is the person's fault, and
 /// none asks them to change a setting.
 public enum CaptureError: Error, Equatable, Sendable, CaseIterable {

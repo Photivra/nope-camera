@@ -1,11 +1,14 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that records the order of focus moves, control changes and photos, reports
 /// each position a set amount short, and can fail a move or a photo.
 actor FocusBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -75,6 +78,9 @@ actor FocusBackend: ManualCaptureBackend {
 
 /// A manual backend without its own `setFocus`: it uses the protocol's default.
 actor NoFocusBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events = AsyncStream<CaptureEvent> { _ in }
     nonisolated let exposureReadings = AsyncStream<ExposureReading> { _ in }
     nonisolated var previewSource: (any CameraPreviewSource)? { nil }
@@ -137,9 +143,9 @@ struct CameraModelFocusBracketTests {
         let model =
             if let clock {
                 CameraModel(
-                    backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
+                    driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
             } else {
-                CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+                CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
             }
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
@@ -249,7 +255,7 @@ struct CameraModelFocusBracketTests {
         for (brightness, conditions) in [(0.8, keepScreenOn), (0.8, KeepScreenOnConditions.off), (0.05, keepScreenOn)] {
             let (model, backend) = await makeModel()
             let screen = FakeScreen(brightness: brightness)
-            let keeper = SeriesScreenKeeper(screen: screen)
+            let keeper = SeriesScreenKeeper(screen: screen, dimmedBrightness: TimingOptions.test.dimmedBrightness)
             keeper.update(isSeriesRunning: model.keepsScreenForSeries, isInForeground: true, keepScreenOn: conditions)
             #expect(!keeper.isDimmed)
             let seen = SeenScreen()
@@ -262,8 +268,8 @@ struct CameraModelFocusBracketTests {
             }
             await model.send(.capture)
             #expect(await seen.isKeepingAwake == true)
-            #expect(await seen.isDimmed == (brightness > SeriesScreenKeeper.dimmedBrightness))
-            #expect(await seen.brightness == min(brightness, SeriesScreenKeeper.dimmedBrightness))
+            #expect(await seen.isDimmed == (brightness > TimingOptions.test.dimmedBrightness))
+            #expect(await seen.brightness == min(brightness, TimingOptions.test.dimmedBrightness))
             keeper.update(isSeriesRunning: model.keepsScreenForSeries, isInForeground: true, keepScreenOn: conditions)
             #expect(screen.brightness == brightness)
             #expect(keeper.isKeepingAwake == conditions.isUsed)
@@ -559,13 +565,13 @@ struct CameraModelFocusBracketTests {
 
     @Test func nothingIsOfferedBeforeTheCameraIsReady() async {
         let backend = FocusBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         #expect(!model.canFocusBracket)
         #expect(model.focusBracketStorageBytes == nil)
     }
 
     @Test func noLensBracketsWithoutAManualBackend() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [ManualFixtures.bare])), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [ManualFixtures.bare])), saver: CameraModelTests.saver())
         await model.send(.start)
         #expect(!model.canFocusBracket)
         #expect(!model.offersBracket)
@@ -736,7 +742,7 @@ struct CameraModelFocusBracketTests {
     @Test func aBackendWithoutFocusRefusesEveryMove() async throws {
         let backend = NoFocusBackend()
         await #expect(throws: CaptureError.configurationFailed) { _ = try await backend.setFocus(lensPosition: 0.5) }
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         await model.send(.bracket(.setType(.focus)))
@@ -749,11 +755,11 @@ struct CameraModelFocusBracketTests {
     }
 
     @Test func theSimulatedLensStopsShortAsScripted() async throws {
-        let exact = SimulatedCaptureBackend(permission: .authorized)
+        let exact = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(try await exact.setFocus(lensPosition: 0.4) == 0.4)
-        let short = SimulatedCaptureBackend(permission: .authorized, focusShortfall: 0.5)
+        let short = SimulatedCaptureBackend(permission: .authorized, focusShortfall: 0.5, capturePreference: .bayerRAWWhereAvailable)
         #expect(try await short.setFocus(lensPosition: 0.4) == 0)
-        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.captureFailed) { _ = try await failing.setFocus(lensPosition: 0.4) }
     }
 

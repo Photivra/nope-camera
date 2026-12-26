@@ -35,6 +35,7 @@ supports. Settings search lists only those settings too. For example:
 - A lens that can't save RAW shows **{ui:Processed}**. See
   [When a lens says Processed](topic:processed-marker).
 - [Photo Size](topic:photo-size) shows only with a lens that offers more than one size.
+- With one rear lens, the lens row shows it as text, not as a button.
 - **{ui:Pinch}** shows only with two or more rear lenses. See
   [Switch lenses and cameras](topic:lenses).
 - **{ui:Mirror Front Camera}** shows only on a device with a front camera.

@@ -75,9 +75,9 @@ struct ShutterSoundTests {
         #expect(SharedSettingsStore.isSettingsKey(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.contains(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.isSuperset(of: NopeSettings.Key.assistantKeys))
-        // Shutter Sound, When Sharing, Neutral File Names, Shooting Modes and Last Photo Opens
-        // (issues #128, #132, #133, #172 and #263).
-        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 5)
+        // Shutter Sound, When Sharing, Neutral File Names, Shooting Modes, Last Photo Opens and
+        // Calibration (issues #128, #132, #133, #172, #263 and #391).
+        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 6)
     }
 
     // MARK: - The Lock Screen camera's snapshot
@@ -161,7 +161,7 @@ struct ShutterSoundTests {
     ///   - settings: The settings whose store holds them.
     /// - Returns: The presets object, with them saved.
     static func storing(_ presets: [SettingsPreset], for settings: NopeSettings) throws -> SettingsPresets {
-        settings.defaults.set(
+        settings.store.set(
             try JSONEncoder().encode(SettingsPresets.Library(presets: presets)), forKey: SettingsPresets.storageKey)
         return SettingsPresets(settings: settings)
     }
@@ -223,7 +223,7 @@ struct ShutterSoundTests {
             await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: keepsPrivacySettings)
                 .isApplied)
         #expect(settings.shutterSound)
-        #expect(NopeSettings(defaults: settings.defaults).shutterSound, "and it loads as on")
+        #expect(NopeSettings(store: settings.store, configuration: .test).shutterSound, "and it loads as on")
     }
 
     @Test func undoingFactoryDefaultsBringsItBack() async {
@@ -284,21 +284,21 @@ struct ShutterSoundTests {
 
     @Test func aRequestAsksForSilenceUnlessToldOtherwise() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        #expect(CaptureRequest(lens: lens).silent)
+        #expect(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable).silent)
         #expect(CaptureRequest(lens: lens, format: .processedFallback(.heif)).silent)
-        #expect(!CaptureRequest(lens: lens, silent: false).silent)
-        #expect(CaptureRequest(lens: lens, silent: false) != CaptureRequest(lens: lens))
+        #expect(!CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable).silent)
+        #expect(CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable) != CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
     }
 
     @Test func theRequestFollowsTheState() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         // The first-launch setting, on, asks for no silence.
-        #expect(!CaptureRequest(lens: lens, silent: DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound).asksForSilence).silent)
+        #expect(!CaptureRequest(lens: lens, silent: DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound).asksForSilence, preference: .bayerRAWWhereAvailable).silent)
         for isOn in [false, true] {
             settings.setShutterSound(isOn)
             let state = DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound)
-            #expect(CaptureRequest(lens: lens, silent: state.asksForSilence).silent == !isOn)
+            #expect(CaptureRequest(lens: lens, silent: state.asksForSilence, preference: .bayerRAWWhereAvailable).silent == !isOn)
         }
     }
 }

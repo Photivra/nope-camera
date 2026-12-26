@@ -20,9 +20,10 @@ extension CameraModel {
     /// Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
     /// tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
     /// The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
-    /// show the hint from this property.
+    /// show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
+    /// hides it until the shutter is fast enough again (issue #258).
     public var showsSteadyHint: Bool {
-        saveSettings.showsSteadyHint && manual.showsSteadyHint && !astro.isOn
+        saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn
     }
 
     /// Whether the helper can be turned on: the selected lens suits it, and the storage and
@@ -56,7 +57,7 @@ extension CameraModel {
         case .setOn(false):
             await turnOffAstro()
         case .setFrameCount(let count):
-            if isIdle { astro.setFrameCount(count) }
+            if isIdle { astro.setFrameCount(count, offered: driveOptions.astroFrameCounts) }
         case .setStartDelay(let delay):
             if isIdle { astro.setStartDelay(delay) }
         case .stop:

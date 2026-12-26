@@ -1,0 +1,414 @@
+import NopeCore
+import SwiftUI
+
+/// Details in Each Photo: the metadata switches and the locked items, as in `docs/PRIVACY.md`,
+/// "Metadata plan" (`docs/design/BUILD-SPEC.md`, 3.10; it replaces Choose Details and the
+/// master switch that was also on the Settings list).
+///
+/// Sections, in order: Remove All Optional Details with its explanation; Location, with the
+/// access notice and Open Settings under it when access is refused; Other Details, one switch
+/// per other optional item with what turning it off costs, and Neutral File Names under Date and
+/// Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
+/// master switch, on by default); Always Saved, the items every file keeps, each locked with the
+/// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
+/// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
+/// `MetadataSettings`; this view only shows them.
+struct PrivacySettingsView: View {
+    /// The settings to show and change.
+    let settings: NopeSettings
+
+    /// Location tagging, or `nil` when the app has no location service; the Location switch is
+    /// shown only with it (issue #43).
+    let location: LocationTagging?
+
+    /// Opens the app's page in the Settings app, where location access can be allowed.
+    @Environment(\.openAppSettings) private var openAppSettings
+
+    /// Where Settings is, to scroll to a row search opened, or `nil`.
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+
+    /// The person's picture styles, or `nil` in the Lock Screen camera, which applies no style
+    /// (plan decision PS22): the Picture Style Name switch is then not shown.
+    @Environment(\.pictureStyles) private var pictureStyles
+
+    /// Creates the privacy settings.
+    ///
+    /// - Parameters:
+    ///   - settings: The settings to show and change.
+    ///   - location: Location tagging, or `nil` to hide the Location switch.
+    init(settings: NopeSettings, location: LocationTagging? = nil) {
+        self.settings = settings
+        self.location = location
+    }
+
+    /// The form.
+    var body: some View {
+        NopeForm {
+            masterSection
+            if location != nil {
+                locationSection
+            }
+            itemsSection
+            outsideItemsSection
+            standardTagsSection
+            if pictureStyles != nil { pictureStyleNameSection }
+            lockedSection
+        }
+        .navigationTitle(Self.title)
+        .modifier(SettingsScrollTarget(navigation: navigation, page: .details))
+        .task { await location?.refreshAccess() }
+    }
+
+    /// The items under Other Details: every offered item but Location, which has its own
+    /// section.
+    private var otherItems: [MetadataItem] {
+        MetadataItem.offeredInSettings.filter { $0 != .location && !settings.itemsOutsideRemoveAll.contains($0) }
+    }
+
+    /// The details with a switch of their own, outside Remove All Optional Details
+    /// (`NopeSettings.itemsOutsideRemoveAll`, which the app sets in its configuration).
+    private var outsideItems: [MetadataItem] {
+        MetadataItem.offeredInSettings.filter(settings.itemsOutsideRemoveAll.contains)
+    }
+
+    /// One section per detail outside the master switch, such as Lens Correction Instructions:
+    /// on or off whatever the master switch says.
+    @ViewBuilder private var outsideItemsSection: some View {
+        ForEach(outsideItems, id: \.self) { item in
+            Section { itemToggle(item) }
+        }
+    }
+
+    /// Turns an item on or off. Location is turned on through ``LocationTagging/turnOn(in:)``,
+    /// which asks for location access first and leaves the switch off if access isn't allowed.
+    ///
+    /// - Parameters:
+    ///   - item: The item.
+    ///   - isOn: Whether it is written.
+    private func set(_ item: MetadataItem, isOn: Bool) {
+        if item == .location, isOn, let location {
+            let settings = settings
+            Task { await location.turnOn(in: settings) }
+            return
+        }
+        settings.setMetadataItem(item, isIncluded: isOn)
+    }
+
+    /// Why Location can't be turned on, as a note line with the warning mark (a limit applies;
+    /// need F, form 6, docs/design/NOTICES.md), with a button to the Settings app.
+    ///
+    /// - Parameter access: The location access, denied or restricted.
+    @ViewBuilder
+    private func locationAccessRows(_ access: LocationAccess) -> some View {
+        if access == .restricted {
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access isn't allowed on this device, so photos can't include a location.", table: "Honesty",
+                    bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
+        } else {
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+                    table: "Honesty", bundle: .module,
+                    comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
+            if let openAppSettings {
+                Button {
+                    openAppSettings()
+                } label: {
+                    Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
+                }
+                // Primary text: the tinted text of a form button failed the contrast audit on
+                // the dark grouped background.
+                .foregroundStyle(.primary)
+            }
+            }
+    }
+
+    /// The settings row and screen title, "Details in Each Photo".
+    static var title: Text {
+        Text(SettingsText.details)
+    }
+
+    /// "Remove all optional details".
+    private var masterSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.metadata.removesAllOptionalDetails },
+                    set: { settings.setRemovesAllOptionalDetails($0) })
+            ) {
+                Text(SettingsText.removeAll)
+            }
+            .settingsRow(.detailsRemoveAll)
+        } footer: {
+            Text(
+                "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+        }
+    }
+
+    /// An optional item's switch, with what turning it off costs.
+    ///
+    /// - Parameter item: The item.
+    private func itemToggle(_ item: MetadataItem) -> some View {
+        Toggle(
+            isOn: Binding(
+                get: { settings.metadata.isOn(item) },
+                set: { set(item, isOn: $0) })
+        ) {
+            SettingLabel(title: Text(Self.title(of: item)), explanation: Text(Self.explanation(of: item)))
+        }
+        .accessibilityIdentifier(SettingsID.details(item)?.rawValue ?? "")
+        .id(SettingsID.details(item))
+    }
+
+    /// The Location switch in its own section, with why it can't be turned on and how to allow
+    /// it right under it.
+    private var locationSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 0) {
+                itemToggle(.location)
+                LearnMoreLink(screen: SettingsID.detailsLocation.rawValue)
+                    .font(.footnote)
+            }
+            .id(SettingsID.detailsLocation)
+            if let location, location.access == .denied || location.access == .restricted {
+                locationAccessRows(location.access)
+            }
+        } header: {
+            Text(
+                String(
+                    localized: "Details in each photo: Location", defaultValue: "Location", table: "Honesty", bundle: .module,
+                    comment: "Section header above the Location switch on Details in Each Photo (its own key: Location is also the switch's name)."))
+        }
+    }
+
+    /// One switch per other optional item, each with what turning it off costs, and Neutral
+    /// File Names under Date and Time.
+    private var itemsSection: some View {
+        Section {
+            ForEach(otherItems, id: \.self) { item in
+                itemToggle(item)
+                if item == .dateAndTime {
+                    neutralFileNamesToggle
+                }
+            }
+        } header: {
+            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// Neutral File Names (issue #133; docs/design/release-1.1.md, section 8): every name the app
+    /// gives a file random, also when the file holds its date and time. It is not a detail in the
+    /// file, so it is shown whether Date and Time is on or off, and Remove All Optional Details
+    /// leaves it as it is. Its explanation is string 292, which says the app names its saves to
+    /// Photos and that Photos may show or keep its own name (plan, 4.5, row R7).
+    private var neutralFileNamesToggle: some View {
+        ExplainedToggle(
+            isOn: Binding(get: { settings.neutralFileNames }, set: { settings.setNeutralFileNames($0) }),
+            title: Text(SettingsText.neutralFileNames),
+            explanation: Text(
+                "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review."))
+        .settingsRow(.detailsNeutralFileNames)
+    }
+
+    /// The Standard File Tags switch (`MetadataSettings.writesStandardFileTags`): fixed values the
+    /// Exif standard requires, on by default and outside the master switch, with its explanation
+    /// under its name.
+    private var standardTagsSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.metadata.writesStandardFileTags },
+                    set: { settings.setWritesStandardFileTags($0) })
+            ) {
+                SettingLabel(
+                    title: Text(SettingsText.standardFileTags),
+                    explanation: Text(
+                        "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
+            }
+            .settingsRow(.detailsStandardFileTags, learnMore: nil)
+        }
+    }
+
+    /// The Picture Style Name switch (plan decision PS8): off by default and outside the master
+    /// switch, like Sign Each Photo. A style's name is the person's own text, so it goes into a
+    /// file's Content Credentials only while this is on.
+    private var pictureStyleNameSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.metadata.namesPictureStyle },
+                    set: { settings.setNamesPictureStyle($0) })
+            ) {
+                SettingLabel(
+                    title: Text(SettingsText.pictureStyleName),
+                    explanation: Text(
+                        "Names the style in use in the Content Credentials when Sign Each Photo is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23."))
+            }
+            .settingsRow(.detailsPictureStyleName, learnMore: nil)
+        }
+    }
+
+    /// The items every file keeps, each locked with its reason.
+    private var lockedSection: some View {
+        Section {
+            ForEach(LockedMetadataItem.allCases, id: \.self) { item in
+                HStack {
+                    SettingLabel(title: Text(Self.title(of: item)), explanation: Text(Self.explanation(of: item)))
+                    Spacer()
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(CameraStyle.secondaryText)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(Text("Locked", tableName: "Honesty", bundle: .module, comment: "VoiceOver: this detail is always saved and can't be turned off. Honesty wording: a fluent speaker must review every translation before release."))
+            }
+        } header: {
+            Text(SettingsText.alwaysSaved)
+                .id(SettingsID.detailsAlwaysSaved)
+                .accessibilityIdentifier(SettingsID.detailsAlwaysSaved.rawValue)
+        } footer: {
+            Text(
+                "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you.",
+                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.")
+        }
+    }
+
+    /// The settings row's value: "Fewest Details", "Custom, Location On" or "Custom", so the list
+    /// answers whether a location is written without opening the page. "Fewest Details" replaced
+    /// "Required Only" in 1.2, because Lens Correction Instructions is kept outside the master
+    /// switch; "Required Only" (string 420, decision 108) had replaced "All Optional Removed" so
+    /// that the title and the value fit on one line of a 402-point iPhone at the default size
+    /// (issue #220, finding 3.4).
+    ///
+    /// - Parameter metadata: The metadata settings.
+    /// - Returns: The summary text.
+    static func summary(of metadata: MetadataSettings) -> Text {
+        if metadata.removesAllOptionalDetails {
+            Text(
+                "Fewest Details", tableName: "Honesty", bundle: .module,
+                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
+        } else if metadata.isOn(.location) {
+            Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
+        } else {
+            Text("Custom", tableName: "Honesty", bundle: .module, comment: "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// An optional item's name.
+    ///
+    /// - Parameter item: The item.
+    /// - Returns: A localized title from `Honesty.xcstrings`.
+    nonisolated static func title(of item: MetadataItem) -> LocalizedStringResource {
+        switch item {
+        case .location: LocalizedStringResource("Location", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: where the photo was taken. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dateAndTime: LocalizedStringResource("Date and Time Taken", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .subSecondTime: LocalizedStringResource("Sub-Second Time", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: fractions of a second in the time taken. Honesty wording: a fluent speaker must review every translation before release.")
+        case .timeZone: LocalizedStringResource("Time Zone", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .cameraMakeAndModel: LocalizedStringResource("Camera Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which device took the photo. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensMakeAndModel: LocalizedStringResource("Lens Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which lens took the photo. Honesty wording: a fluent speaker must review every translation before release.")
+        case .exactCameraModel: LocalizedStringResource("Exact Model for RAW Editors", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensCorrections: LocalizedStringResource("Lens Correction Instructions", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: instructions editors can use to correct the lens's vignetting (darker corners). Honesty wording: a fluent speaker must review every translation before release.")
+        case .exposureSettings: LocalizedStringResource("Exposure Settings", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: shutter speed, ISO, aperture and focal length. Honesty wording: a fluent speaker must review every translation before release.")
+        case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.")
+        case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent speaker must review every translation before release.")
+        case .nameAndCopyright: LocalizedStringResource("Your Name and Copyright", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that the app made the file. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// What an optional item is for, and what turning it off costs (`docs/PRIVACY.md`).
+    ///
+    /// - Parameter item: The item.
+    /// - Returns: A localized explanation from `Honesty.xcstrings`.
+    static func explanation(of item: MetadataItem) -> LocalizedStringResource {
+        switch item {
+        case .location: LocalizedStringResource("Latitude, longitude and altitude, while the camera is open. Off: nothing is lost.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the Location item writes into each photo, and what turning it off costs. Must not claim more than the English.")
+        case .dateAndTime: LocalizedStringResource("Off: Photos sorts it by the date it was saved instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the date costs. Photos is the system photo library app. Honesty wording: a fluent speaker must review every translation before release.")
+        case .subSecondTime: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")
+        case .timeZone: LocalizedStringResource("Off: the photo's local time can't be converted to other time zones.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the time zone costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.")
+        case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.")
+        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensCorrections: LocalizedStringResource("Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why lens correction instructions are off by default, and what turning them off costs. Must not claim more than the English: it is not known whether the values identify a device. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-25.")
+        case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")
+        case .makerNotes: LocalizedStringResource("Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .nameAndCopyright: LocalizedStringResource("Off: nothing is lost. Only written if you enter them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .appNameAndVersion: LocalizedStringResource("Off: the file doesn't name the app that made it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the app name costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.")
+        }
+    }
+
+    /// A locked item's name.
+    ///
+    /// - Parameter item: The item.
+    /// - Returns: A localized title from `Honesty.xcstrings`.
+    static func title(of item: LockedMetadataItem) -> LocalizedStringResource {
+        switch item {
+        case .imageLayout: LocalizedStringResource("Image Size and Layout", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: image size, bit depth, compression and data layout. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorFilterPattern: LocalizedStringResource("Color Filter Pattern", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: the sensor's red, green and blue pixel pattern. Honesty wording: a fluent speaker must review every translation before release.")
+        case .blackAndWhiteLevels: LocalizedStringResource("Black and White Levels", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorCalibration: LocalizedStringResource("Color Data and White Balance", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: color matrices and the as-shot white balance. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dngVersion: LocalizedStringResource("DNG Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .orientation: LocalizedStringResource("Orientation", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: which way up the photo is. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorProfile: LocalizedStringResource("Color Profile (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// Why a locked item can't be removed (`docs/PRIVACY.md`, "Locked").
+    ///
+    /// - Parameter item: The item.
+    /// - Returns: A localized explanation from `Honesty.xcstrings`.
+    static func explanation(of item: LockedMetadataItem) -> LocalizedStringResource {
+        switch item {
+        case .imageLayout: LocalizedStringResource("Without it, the file can't be read at all.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the image size and layout are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorFilterPattern: LocalizedStringResource("Tells editors which pixels are red, green and blue. Without it, the RAW has no color.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color filter pattern is always saved. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .blackAndWhiteLevels: LocalizedStringResource("Without them, shadows and highlights come out wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the black and white levels are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorCalibration: LocalizedStringResource("Without them, colors are wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color data and white balance are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dngVersion: LocalizedStringResource("Required by the DNG standard. Editors refuse the file without it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .orientation: LocalizedStringResource("Without it, the photo shows sideways or upside down.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the orientation is always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorProfile: LocalizedStringResource("Without it, colors look washed out or oversaturated.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color profile is always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+}
+
+/// A setting's name with its explanation below it, both wrapping onto as many lines as the
+/// text size needs.
+struct SettingLabel: View {
+    /// The setting's name.
+    let title: Text
+
+    /// What the setting does, and what turning it off costs.
+    let explanation: Text
+
+    /// Creates the label.
+    ///
+    /// - Parameters:
+    ///   - title: The setting's name.
+    ///   - explanation: What the setting does, and what turning it off costs.
+    init(title: Text, explanation: Text) {
+        self.title = title
+        self.explanation = explanation
+    }
+
+    /// The name above the explanation.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            title
+            explanation
+                .font(.footnote)
+                .foregroundStyle(CameraStyle.secondaryText)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

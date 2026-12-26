@@ -7,13 +7,13 @@ struct FakeDeveloper: PhotoDeveloping {
     var error: CaptureError?
     /// Holds each development until the test opens it, so a test can see the saving state.
     var gate: DevelopGate?
-    /// Records the look of every development.
-    var looks = LookRecorder()
+    /// Records the format of every development.
+    var developments = FormatRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        await looks.record(look)
+        await developments.record(format)
         if let gate { await gate.wait() }
         if let error { throw error }
         let allowlist = metadata.allowlist(for: format, signed: false)
@@ -43,12 +43,12 @@ actor DevelopGate {
     }
 }
 
-/// Records the looks a developer was asked for.
-actor LookRecorder {
-    private(set) var looks: [DevelopedLook] = []
+/// Records the formats a developer was asked for.
+actor FormatRecorder {
+    private(set) var formats: [PhotoFormat] = []
 
-    func record(_ look: DevelopedLook) {
-        looks.append(look)
+    func record(_ format: PhotoFormat) {
+        formats.append(format)
     }
 }
 
@@ -81,7 +81,7 @@ struct FakeSigner: PhotoSigning {
         switch file.format {
         case .raw:
             let root = CleanFiles.tiff(
-                for: MetadataPlan(settings: rawSettings, appVersion: "0.2.0").allowlist(for: .raw, signed: false))
+                for: MetadataPlan(settings: rawSettings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false))
             root.entries.append((0xCD41, .bytes(Array("c2pa".utf8))))
             if changesRawData { root.entries.removeAll { $0.0 == 0x0111 }; root.entries.append((0x0111, .blobs([[9]]))) }
             data = TIFFBuilder.build(root)
@@ -129,18 +129,18 @@ struct PhotoSaverTests {
 
     /// A captured RAW whose DNG is clean for the settings.
     static func rawPhoto(_ settings: MetadataSettings = MetadataSettings()) -> CapturedPhoto {
-        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0").allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
-            rawImageData: Data(CleanFiles.rawImageData))
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     static func saver(
         developer: FakeDeveloper = FakeDeveloper(), signer: FakeSigner? = nil, reader: BytesReader = BytesReader(),
         library: FakeLibrary
     ) -> PhotoSaver {
-        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0")
+        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     @Test func theRAWClippingMeasuredAtCaptureIsInTheDetails() async throws {
@@ -148,7 +148,7 @@ struct PhotoSaverTests {
         let measured = CapturedPhoto(
             data: photo.data, format: photo.format, lensID: photo.lensID, dimensions: photo.dimensions,
             exposureDuration: nil, iso: nil, rawImageData: photo.rawImageData,
-            rawClipping: SimulatedCaptureBackend.placeholderClipping)
+            rawClipping: SimulatedCaptureBackend.placeholderClipping, isProcessedByChoice: false, mayMergeFrames: false)
         let saved = try await Self.saver(library: FakeLibrary()).save(measured, settings: SaveSettings.rawPlusHEIFSigned)
         #expect(saved.details?.rawClipping == SimulatedCaptureBackend.placeholderClipping)
         let unmeasured = try await Self.saver(library: FakeLibrary()).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
@@ -166,9 +166,8 @@ struct PhotoSaverTests {
         #expect(Set(saved.metadata.keys) == [.raw, .heif])
         let assets = await library.added
         #expect(assets.count == 1)
-        #expect(assets.first?.count == 1)
-        #expect(assets.first?.first?.primary.format == .raw)
-        #expect(assets.first?.first?.alternate?.format == .heif)
+        #expect(assets.first?.map(\.primary.format) == [.raw, .heif])
+        #expect(assets.first?.allSatisfy { $0.alternate == nil } == true)
     }
 
     @Test func everyFormatAndEveryCustomSwitchSaves() async throws {
@@ -183,18 +182,17 @@ struct PhotoSaverTests {
         #expect(saved.formats == [.raw, .heif, .jpeg])
         #expect(saved.signature == .signed)
         let assets = await library.added.first ?? []
-        #expect(assets.map(\.primary.format) == [.raw, .jpeg])
-        #expect(assets.first?.alternate?.format == .heif)
+        #expect(assets.map(\.primary.format) == [.raw, .heif, .jpeg])
     }
 
-    @Test(arguments: DevelopedLook.allCases)
-    func theDevelopedLookIsPassedToTheDeveloper(look: DevelopedLook) async throws {
+    /// Each copy is developed with the developer's own development (the app's
+    /// `DevelopmentOptions`): the save settings choose no tone curve (#353).
+    @Test func eachCopyIsDevelopedOnce() async throws {
         let developer = FakeDeveloper()
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.jpeg, isSelected: true)
-        settings.developedLook = look
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(Self.rawPhoto(), settings: settings)
-        #expect(await developer.looks.looks == [look, look])
+        #expect(await developer.developments.formats == [.heif, .jpeg])
     }
 
     @Test func noSignerSavesUnsignedAndSaysSo() async throws {
@@ -216,10 +214,10 @@ struct PhotoSaverTests {
         let saved = try await Self.saver(signer: FakeSigner(changesRawData: true), library: library).save(
             photo, settings: SaveSettings.rawPlusHEIFSigned)
         #expect(saved.signature == .unsigned(.signedFileFailedCheck))
-        let added = await library.added.first?.first
-        #expect(added?.primary.data == photo.data)
+        let added = await library.added.first
+        #expect(added?.first?.primary.data == photo.data)
         // The HEIF signed fine and is saved signed; the photo as a whole says it isn't signed.
-        #expect(added?.alternate?.data.suffix(10) == Data(HEIFBuilder.box("uuid", [1, 2])))
+        #expect(added?.last?.primary.data.suffix(10) == Data(HEIFBuilder.box("uuid", [1, 2])))
     }
 
     /// Issue #66: a signed file that fails the read-back (here one ImageIO couldn't open) is
@@ -260,11 +258,11 @@ struct PhotoSaverTests {
 
     @Test func aFileWithATagOffTheAllowlistIsNeverSaved() async {
         let library = FakeLibrary()
-        let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         let photo = CapturedPhoto(
             data: CleanFiles.dng(for: allowlist, extra: [(.primary, 0xC7FF)]), format: .bayerRAW(pixelFormat: "bgg4"),
             lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
-            rawImageData: Data(CleanFiles.rawImageData))
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
         await #expect(throws: CaptureError.metadataNotAllowed) {
             try await Self.saver(library: library).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
         }
@@ -305,30 +303,42 @@ struct PhotoSaverTests {
         #expect(await library.added.first?.first?.alternate == nil)
     }
 
-    @Test(arguments: [ProcessedFallback.heif, .jpeg])
-    func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback) async throws {
+    /// The saved file carries whether the camera processed it by the app's choice on a lens that
+    /// can save RAW, so the signer chooses the claim's sentence from it (decision 211, question 9).
+    @Test(arguments: [ProcessedFallback.heif, .jpeg], [false, true])
+    func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback, byChoice: Bool) async throws {
+        try await processedFallbackSavesItsOwnFile(fallback: fallback, byChoice: byChoice, mayMergeFrames: false)
+        try await processedFallbackSavesItsOwnFile(fallback: fallback, byChoice: byChoice, mayMergeFrames: true)
+    }
+
+    /// One case of ``processedFallbackSavesItsOwnFile(fallback:byChoice:)``: the saved file also
+    /// carries whether its capture let the camera merge frames, for the signed source type
+    /// (decision 211, question 9).
+    func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback, byChoice: Bool, mayMergeFrames: Bool) async throws {
         let format: PhotoFormat = fallback == .heif ? .heif : .jpeg
-        let allowlist = MetadataPlan().allowlist(for: format, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: format, signed: false)
         let data = format == .heif ? FakeFiles.heif(for: allowlist) : CleanFiles.jpeg(for: allowlist)
         let photo = CapturedPhoto(
             data: data, format: .processedFallback(fallback), lensID: "tele", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil)
+            exposureDuration: nil, iso: nil, isProcessedByChoice: byChoice, mayMergeFrames: mayMergeFrames)
         let library = FakeLibrary()
         let saved = try await Self.saver(library: library).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
+        #expect(await library.added.first?.first?.primary.mayMergeFrames == mayMergeFrames)
         #expect(saved.formats == [format])
         #expect(saved.isProcessedFallback)
         // The signer is told the phone processed this file, so its manifest says so.
         #expect(await library.added.first?.first?.primary.isProcessedByDevice == true)
+        #expect(await library.added.first?.first?.primary.isProcessedByChoice == byChoice)
         // Without the lens's distortion correction, the details have none.
         #expect(saved.details?.distortionCorrection == nil)
     }
 
     @Test(arguments: DistortionCorrection.allCases)
     func theLensDistortionCorrectionReachesOnlyAFallbacksDetails(correction: DistortionCorrection) async throws {
-        let allowlist = MetadataPlan().allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         let fallback = CapturedPhoto(
             data: FakeFiles.heif(for: allowlist), format: .processedFallback(.heif), lensID: "tele",
-            dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil)
+            dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, isProcessedByChoice: false, mayMergeFrames: false)
         let saver = Self.saver(library: FakeLibrary())
         let saved = try await saver.save(fallback, settings: SaveSettings(), distortionCorrection: correction)
         #expect(saved.details?.distortionCorrection == correction)
@@ -343,16 +353,22 @@ struct PhotoSaverTests {
         #expect(plan.settings == MetadataSettings())
     }
 
-    @Test func assetsPairRAWWithHEIFFirstThenJPEG() {
+    @Test func withoutAPairingEveryFileIsItsOwnAsset() {
+        let files = [PhotoFormat.raw, .heif, .jpeg].map { PhotoFile(format: $0, data: Data([1])) }
+        #expect(PhotoLibraryAsset.assets(for: files) == files.map { PhotoLibraryAsset(primary: $0) })
+    }
+
+    @Test func assetsPairTheRAWWithTheChosenCopyOnly() {
         let raw = PhotoFile(format: .raw, data: Data([1]))
         #expect(!raw.isProcessedByDevice)
         let heif = PhotoFile(format: .heif, data: Data([2]))
         let jpeg = PhotoFile(format: .jpeg, data: Data([3]))
-        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg]) == [PhotoLibraryAsset(primary: raw, alternate: jpeg)])
-        #expect(PhotoLibraryAsset.assets(for: [raw]) == [PhotoLibraryAsset(primary: raw)])
-        #expect(PhotoLibraryAsset.assets(for: [heif, jpeg]) == [PhotoLibraryAsset(primary: heif), PhotoLibraryAsset(primary: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg], pairing: .jpeg) == [PhotoLibraryAsset(primary: raw, alternate: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg], pairing: .heif) == [PhotoLibraryAsset(primary: raw), PhotoLibraryAsset(primary: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw], pairing: .heif) == [PhotoLibraryAsset(primary: raw)])
+        #expect(PhotoLibraryAsset.assets(for: [heif, jpeg], pairing: .heif) == [PhotoLibraryAsset(primary: heif), PhotoLibraryAsset(primary: jpeg)])
         #expect(
-            PhotoLibraryAsset.assets(for: [raw, heif, jpeg])
+            PhotoLibraryAsset.assets(for: [raw, heif, jpeg], pairing: .heif)
                 == [PhotoLibraryAsset(primary: raw, alternate: heif), PhotoLibraryAsset(primary: jpeg)])
     }
 }

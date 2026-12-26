@@ -5,7 +5,10 @@ import NopeCore
 ///
 /// Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 /// - only physical cameras: virtual multi-camera devices and unknown types are dropped;
-/// - a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
+/// - a lens's RAW format is the first of the app's preferred Bayer formats it lists, otherwise
+///   its first Bayer RAW format (``bayerFormat(of:preferred:)``); Apple ProRAW never counts;
+/// - a lens's processed photo is HEIF where it offers HEVC, otherwise JPEG, unless the app asks
+///   for JPEG (``processedFallback(of:container:)``);
 /// - a rear lens is named by the zoom factor the system's own virtual camera assigns it,
 ///   relative to the wide camera, as the built-in Camera app names it; from the fields of view
 ///   when the system reports none;
@@ -16,7 +19,10 @@ import NopeCore
 ///   (by magnification);
 /// - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
 ///   display it sits beside;
-/// - the front camera gets no flash modes: the app uses no screen flash (issue #38).
+/// - the front camera gets no flash modes: the app uses no screen flash (issue #38);
+/// - where the front camera offers more than one view, the app's `CaptureOptions/frontLenses`
+///   decides whether all are offered or only the uncropped one (`Lens/offered(_:front:)`,
+///   issue #297).
 enum LensCatalog {
     /// Builds the lens list.
     ///
@@ -24,25 +30,28 @@ enum LensCatalog {
     ///   - devices: The cameras the hardware reported.
     ///   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
     ///     Defaults to none.
+    ///   - options: The app's capture options: its preferred Bayer formats and processed file
+    ///     (decision 211, items A9 and A10), and which front lenses it offers (issue #297).
     /// - Returns: The usable lenses, in display order.
-    static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [])
-        -> [Lens]
-    {
+    static func lenses(
+        from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [], options: CaptureOptions
+    ) -> [Lens] {
         let physical = devices.filter { !$0.isVirtual && $0.deviceType != .other }
         let wide = physical.first { $0.position != .front && $0.deviceType == .wideAngle }
         let systemNames = systemMagnifications(wideID: wide?.uniqueID, virtualCameras: virtualCameras)
         let frontNames = frontMagnifications(physical.filter { kind(of: $0) == .front })
         let lenses = physical.map {
             lens(
-                from: $0, referenceFieldOfView: wide?.fieldOfViewDegrees,
+                from: $0, options: options, referenceFieldOfView: wide?.fieldOfViewDegrees,
                 // A rear virtual camera never names a front lens; only its own multiplier does.
                 systemName: kind(of: $0) == .front ? frontNames[$0.uniqueID] : systemNames[$0.uniqueID])
         }
-        return lenses.enumerated().sorted { left, right in
+        let sorted = lenses.enumerated().sorted { left, right in
             let leftKey = sortKey(left.element)
             let rightKey = sortKey(right.element)
             return leftKey == rightKey ? left.offset < right.offset : leftKey < rightKey
         }.map(\.element)
+        return Lens.offered(sorted, front: options.frontLenses)
     }
 
     /// The names of the front lenses on a device with more than one: each camera's
@@ -72,15 +81,16 @@ enum LensCatalog {
     ///
     /// - Parameters:
     ///   - device: The camera.
+    ///   - options: The app's capture options.
     ///   - referenceFieldOfView: The rear wide camera's field of view in degrees, or `nil`.
     ///   - systemName: The lens's magnification from the system's virtual cameras (a rear lens)
     ///     or from ``frontMagnifications(_:)`` (a front lens), or `nil`.
     /// - Returns: The lens description.
     private static func lens(
-        from device: CameraDeviceDescription, referenceFieldOfView: Double?, systemName: Double?
+        from device: CameraDeviceDescription, options: CaptureOptions, referenceFieldOfView: Double?, systemName: Double?
     ) -> Lens {
         let kind = kind(of: device)
-        let bayer = device.rawPixelFormats.first { $0.isBayer }.map { FourCharacterCode.string($0.code) }
+        let bayer = bayerFormat(of: device, preferred: options.preferredBayerFormats)
         let named = systemName.flatMap { fits($0, kind) ? $0 : nil }
         // A front lens has no rear wide camera to compare with: it is named only by its own
         // multiplier, when the device has two or more front lenses.
@@ -91,7 +101,7 @@ enum LensCatalog {
             id: device.uniqueID,
             kind: kind,
             bayerRAWFormat: bayer,
-            processedFallback: device.supportsHEVC ? .heif : .jpeg,
+            processedFallback: processedFallback(of: device, container: options.processedContainer),
             magnification: magnification,
             isoRange: device.isoRange,
             exposureDurationRange: device.exposureDurationRange,
@@ -109,6 +119,33 @@ enum LensCatalog {
             reportsStabilization: device.reportsStabilization,
             display: display(of: device)
         )
+    }
+
+    /// A camera's Bayer RAW format (decision 211, item A9): the first of the app's preferred codes
+    /// that the camera lists as a Bayer format, otherwise the first Bayer format it lists. Only
+    /// Bayer formats are looked at, so a preferred code of Apple ProRAW or any other format never
+    /// matches (AGENTS.md, "The package's guarantees").
+    ///
+    /// - Parameters:
+    ///   - device: A physical camera.
+    ///   - preferred: The app's `CaptureOptions/preferredBayerFormats`, in order of preference.
+    /// - Returns: The four-character code, or `nil` when the camera lists no Bayer format.
+    static func bayerFormat(of device: CameraDeviceDescription, preferred: [String]) -> String? {
+        let bayer = device.rawPixelFormats.filter(\.isBayer).map { FourCharacterCode.string($0.code) }
+        return preferred.first { bayer.contains($0) } ?? bayer.first
+    }
+
+    /// A camera's processed photo (decision 211, item A10): HEIF where the camera offers HEVC and
+    /// the app takes it, otherwise JPEG.
+    ///
+    /// - Parameters:
+    ///   - device: A physical camera.
+    ///   - container: The app's `CaptureOptions/processedContainer`.
+    /// - Returns: The processed format.
+    static func processedFallback(of device: CameraDeviceDescription, container: ProcessedContainerPreference)
+        -> ProcessedFallback
+    {
+        container == .heifWhereAvailable && device.supportsHEVC ? .heif : .jpeg
     }
 
     /// The display a front camera sits beside on the iPhone Duo: the outer ultra wide camera

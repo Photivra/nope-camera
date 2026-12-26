@@ -6,6 +6,9 @@ import Testing
 /// A manual and comparison backend that records each request's ``CaptureRequest/silent``, for
 /// the Shutter Sound tests (issue #128). Everything else is ``ScriptedManualBackend``'s.
 actor SilenceRecordingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -60,7 +63,7 @@ actor SilenceRecordingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
 struct ShutterSoundCaptureModelTests {
     func makeModel() async -> (CameraModel, SilenceRecordingBackend) {
         let backend = SilenceRecordingBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
@@ -68,7 +71,7 @@ struct ShutterSoundCaptureModelTests {
     }
 
     @Test func itIsOffUntilTheAppSaysOtherwise() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(!model.shutterSoundIsOn)
     }
 
@@ -138,11 +141,11 @@ struct ShutterSoundCaptureModelTests {
 
     @Test func theSimulatedBackendRecordsEachRequest() async throws {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]))
+        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]), capturePreference: .bayerRAWWhereAvailable)
         let copy = backend
-        _ = try await backend.capturePhoto(CaptureRequest(lens: lens))
-        _ = try await copy.capturePhoto(CaptureRequest(lens: lens, silent: false))
-        _ = try await backend.captureBracket(CaptureRequest(lens: lens, silent: false), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
+        _ = try await backend.capturePhoto(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
+        _ = try await copy.capturePhoto(CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable))
+        _ = try await backend.captureBracket(CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
         #expect(backend.requestLog.silentRequests == [true, false, false])
         #expect(SimulatedRequestLog().silentRequests.isEmpty)
     }

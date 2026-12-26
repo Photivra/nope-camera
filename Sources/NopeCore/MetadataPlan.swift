@@ -3,21 +3,15 @@ import Foundation
 /// Turns the person's ``MetadataSettings`` into each file's metadata: the allowlist a file is
 /// checked against, and the ImageIO property dictionary a file is written with.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
-/// starts from an empty dictionary and copies in only the values of fields in
-/// ``MetadataField/catalog`` that the switches allow, so a tag a future iOS adds is never copied.
+/// starts from an empty dictionary and copies in only the values of fields in the app's
+/// ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
+/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
+/// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
-    /// The `UniqueCameraModel` a DNG carries when ``MetadataItem/exactCameraModel`` is off. The
-    /// DNG standard requires the tag (DNG 1.7, "UniqueCameraModel"), so the app writes a value
-    /// that names no device.
-    public static let genericUniqueCameraModel = "Generic camera"
-
-    /// The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on:
-    /// the full product name, as the owner decided (2026-11-12), so files say "Photivra Nope
-    /// Camera 0.2.0", or "Photivra Nope Camera 0.2.0 (27.2.1)" with the system version.
-    public static let appName = "Photivra Nope Camera"
-
     /// The `{TIFF}` fields a DNG's replacement metadata must always contain: `DateTime`, `Make`,
     /// `Model` and `Software`.
     ///
@@ -104,6 +98,9 @@ public struct MetadataPlan: Equatable, Sendable {
     /// tag 52545 (`0xCD41`) for TIFF and DNG (A.3.3). The signing module confirms these when it
     /// lands.
     static let contentCredentialsTag = MetadataAllowlist.TagID(.primary, 0xCD41)
+    /// The XMP packet in a DNG (tag 700; XMP part 3, section 3.2.2, "TIFF"): in the app's files,
+    /// a picture style's develop settings (``DNGLookSettings``).
+    static let developSettingsTag = MetadataAllowlist.TagID(.primary, DNGLookSettings.tag)
     /// The JPEG segment that holds a Content Credentials manifest.
     static let contentCredentialsJPEGBlock = "jpeg:APP11"
     /// The HEIF box that holds a Content Credentials manifest.
@@ -124,9 +121,31 @@ public struct MetadataPlan: Equatable, Sendable {
     /// The person's choices.
     public let settings: MetadataSettings
 
+    /// The fields a file may carry and the switch of each (decision 201): the app's policy. The
+    /// allowlist and the written metadata both come from it.
+    public let policy: MetadataPolicy
+
+    /// The texts written in the app's words (decision 211, item A14): the `UniqueCameraModel` a
+    /// DNG carries when ``MetadataItem/exactCameraModel`` is off,
+    /// ``MetadataTextOptions/genericCameraModel``. The DNG standard requires the tag (DNG 1.7,
+    /// "UniqueCameraModel"), so the plan writes the app's text, which names no device, and the
+    /// allowlist's text rule asks for exactly it.
+    public let metadataText: MetadataTextOptions
+
+    /// Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
+    /// RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
+    /// preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+    public let dngPreview: DNGPreviewOptions
+
     /// The app's version, such as `0.2.0`, written with the app's name when
     /// ``MetadataItem/appNameAndVersion`` is on.
     public let appVersion: String
+
+    /// The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on,
+    /// the app's ``NopeBrand/softwareName``: files say "<name> 0.2.0", or "<name> 0.2.0 (27.2.1)"
+    /// with the system version. Empty for a plan that names no app: then the switch writes
+    /// nothing, because the library has no name of its own to write.
+    public let softwareName: String
 
     /// Whether the photo is saved mirrored left to right: a front camera photo with
     /// ``SaveSettings/mirrorsFrontCamera`` on (issue #45). The mirroring is done only through
@@ -145,22 +164,39 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - settings: The person's choices. Defaults to the first-launch settings: every optional
     ///     detail removed.
     ///   - appVersion: The app's version, from its bundle.
-    public init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "") {
+    ///   - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
+    ///     saves nothing.
+    ///   - policy: The fields a file may carry: the app's policy
+    ///     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
+    ///   - metadataText: The texts written in the app's words
+    ///     (``NopeConfiguration/metadataText``). Required: the package has no default.
+    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
+    ///     Required: the package has no default.
+    public init(
+        settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
+        policy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions
+    ) {
         self.settings = settings
         self.appVersion = appVersion
+        self.softwareName = softwareName
+        self.policy = policy
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
     }
 
-    /// The `Software` value that names the app, such as `Photivra Nope Camera 0.2.0`.
-    var appSoftwareName: String {
-        appVersion.isEmpty ? Self.appName : "\(Self.appName) \(appVersion)"
+    /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
+    /// switch is off or the plan names no app.
+    var appSoftwareName: String? {
+        guard settings.isOn(.appNameAndVersion), !softwareName.isEmpty else { return nil }
+        return appVersion.isEmpty ? softwareName : "\(softwareName) \(appVersion)"
     }
 
     /// What `Software` (and XMP `CreatorTool`) must be: the app's name, the system's version, or
     /// both, as the switches say.
     var softwareRule: MetadataAllowlist.TextRule {
-        switch (settings.isOn(.appNameAndVersion), settings.isOn(.systemVersion)) {
-        case (true, true): .prefix(appSoftwareName)
-        case (true, false): .exactly(appSoftwareName)
+        switch (appSoftwareName, settings.isOn(.systemVersion)) {
+        case (let app?, true): .prefix(app)
+        case (let app?, false): .exactly(app)
         default: .any
         }
     }
@@ -171,13 +207,16 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - field: The field.
     ///   - format: The file's format.
     /// - Returns: `true` if the field's switch is on (or it is locked), and, for the name and
-    ///   copyright, the person entered the text.
+    ///   copyright, the policy holds the field and the person entered the text.
     func writes(_ field: MetadataField, in format: PhotoFormat) -> Bool {
         guard field.formats.contains(format) else { return false }
         switch field {
         case .uniqueCameraModel: return true
-        case .artist: return settings.isOn(.nameAndCopyright) && !settings.ownerName.isEmpty
-        case .copyright: return settings.isOn(.nameAndCopyright) && !settings.copyrightNotice.isEmpty
+        case .artist:
+            return policy.fields.contains(.artist) && settings.isOn(.nameAndCopyright) && !settings.ownerName.isEmpty
+        case .copyright:
+            return policy.fields.contains(.copyright) && settings.isOn(.nameAndCopyright)
+                && !settings.copyrightNotice.isEmpty
         default: break
         }
         switch field.group {
@@ -192,9 +231,13 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - format: The file's format.
     ///   - signed: Whether the file carries a Content Credentials manifest, which adds the
     ///     manifest's tag or block.
+    ///   - developSettings: The packet of the picture style the app put in this DNG
+    ///     (``DNGLookSettings/packet``), which the file must then hold byte for byte in IFD0's tag
+    ///     700; `nil` (the default) for a file without one, where the tag is refused. Ignored for
+    ///     a HEIF or JPEG.
     /// - Returns: Everything the file may carry.
-    public func allowlist(for format: PhotoFormat, signed: Bool) -> MetadataAllowlist {
-        let written = MetadataField.catalog.filter { writes($0, in: format) }
+    public func allowlist(for format: PhotoFormat, signed: Bool, developSettings: Data? = nil) -> MetadataAllowlist {
+        let written = policy.fields.filter { writes($0, in: format) }
         let alwaysPresent = format == .raw ? Self.requiredRAWTIFFFields.filter { !written.contains($0) } : []
         let fields = written + alwaysPresent
         var tags = Set(fields.map { MetadataAllowlist.TagID($0.directory, $0.tag) })
@@ -209,7 +252,7 @@ public struct MetadataPlan: Equatable, Sendable {
         ]
         if !settings.isOn(.exactCameraModel) {
             textRules[MetadataAllowlist.TagID(.primary, MetadataField.uniqueCameraModel.tag)] =
-                .exactly(Self.genericUniqueCameraModel)
+                .exactly(metadataText.genericCameraModel)
         }
         // A DNG always carries these four, empty when their switch is off (issue #65). With the
         // standard file tags on, the date is written as the standard's unknown form; any blank
@@ -223,6 +266,7 @@ public struct MetadataPlan: Equatable, Sendable {
         switch format {
         case .raw:
             if signed { tags.insert(Self.contentCredentialsTag) }
+            if developSettings != nil { tags.insert(Self.developSettingsTag) }
         case .jpeg:
             blocks = Self.jpegBlocks
             if signed { blocks.insert(Self.contentCredentialsJPEGBlock) }
@@ -248,6 +292,7 @@ public struct MetadataPlan: Equatable, Sendable {
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
+            dngPreview: dngPreview, developSettings: format == .raw ? developSettings : nil,
             xmpTextRules: [
                 Self.xmpMirrors[0].name: softwareRule, Self.xmpMirrors[1].name: .exactly(settings.ownerName),
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),
@@ -273,7 +318,7 @@ public struct MetadataPlan: Equatable, Sendable {
     public func properties(for format: PhotoFormat, from source: [String: Any], orientation: Int? = nil) -> [String: Any] {
         var result: [String: Any] = [:]
         let special: [MetadataField] = [.software, .uniqueCameraModel, .artist, .copyright]
-        for field in MetadataField.catalog where writes(field, in: format) && !special.contains(field) {
+        for field in policy.fields where writes(field, in: format) && !special.contains(field) {
             for key in field.imageIOKeys where Self.isWritten(key, in: format) {
                 if let value = Self.value(of: key, in: source) { Self.put(value, at: key, in: &result) }
             }
@@ -283,16 +328,19 @@ public struct MetadataPlan: Equatable, Sendable {
         }
         // Privacy rule (issue #43): the GPS directory is built from the plan's location only,
         // with the fields of `MetadataField.gpsFields`; a developed copy takes the same fields
-        // from its DNG through the catalog loop above.
+        // from its DNG through the policy's loop above.
         if settings.isOn(.location), let location { result[MetadataField.gps] = location.gpsProperties }
         if settings.writesStandardFileTags { addStandardFileTags(for: format, to: &result) }
         let sourceSoftware = Self.value(of: ImageIOKey(MetadataField.tiff, "Software"), in: source) as? String
-        if let software = softwareValue(systemSoftware: Self.systemVersion(fromSoftware: sourceSoftware)) {
+        // A policy without `Software` gets none, except the DNG's required empty value below.
+        if policy.fields.contains(.software), let software = softwareValue(
+            systemSoftware: Self.systemVersion(fromSoftware: sourceSoftware, appName: softwareName))
+        {
             Self.put(software, at: ImageIOKey(MetadataField.tiff, "Software"), in: &result)
         }
         if writes(.uniqueCameraModel, in: format) {
             let model = MetadataField.uniqueCameraModel.imageIOKeys[0]
-            let value = settings.isOn(.exactCameraModel) ? Self.value(of: model, in: source) : Self.genericUniqueCameraModel
+            let value = settings.isOn(.exactCameraModel) ? Self.value(of: model, in: source) : metadataText.genericCameraModel
             if let value { Self.put(value, at: model, in: &result) }
         }
         if writes(.artist, in: format) { Self.put(settings.ownerName, at: MetadataField.artist.imageIOKeys[0], in: &result) }
@@ -386,17 +434,20 @@ public struct MetadataPlan: Equatable, Sendable {
     }
 
     /// The system's version in a `Software` value: the value itself when the system wrote it, the
-    /// part in parentheses when the app wrote both ("Photivra Nope Camera 0.2.0 (27.2.1)"), or none.
+    /// part in parentheses when the app wrote both ("Example Camera 0.2.0 (27.2.1)"), or none.
     ///
     /// A HEIF or JPEG is developed from the DNG's metadata, whose `Software` the app already
     /// wrote, so reading it as the system's own value would nest the app's name:
-    /// "Photivra Nope Camera 0.2.0 (Photivra Nope Camera 0.2.0 (27.2.1))".
+    /// "Example Camera 0.2.0 (Example Camera 0.2.0 (27.2.1))".
     ///
-    /// - Parameter software: The source's `Software` value, if any.
+    /// - Parameters:
+    ///   - software: The source's `Software` value, if any.
+    ///   - appName: The app's ``NopeBrand/softwareName``; empty when the app named none, so the
+    ///     whole value is the system's.
     /// - Returns: The system's version, or `nil` if there is none (also for an empty value).
-    static func systemVersion(fromSoftware software: String?) -> String? {
+    static func systemVersion(fromSoftware software: String?, appName: String) -> String? {
         guard let software, !software.isEmpty else { return nil }
-        guard software.hasPrefix(appName) else { return software }
+        guard !appName.isEmpty, software.hasPrefix(appName) else { return software }
         guard software.hasSuffix(")"), let open = software.range(of: " (", options: .backwards) else { return nil }
         let version = software[open.upperBound..<software.index(before: software.endIndex)]
         return version.isEmpty ? nil : String(version)
@@ -407,7 +458,7 @@ public struct MetadataPlan: Equatable, Sendable {
     /// - Parameter systemSoftware: The system's `Software` value, if it wrote one.
     /// - Returns: The value to write, or `nil` to write none.
     func softwareValue(systemSoftware: String?) -> String? {
-        let app = settings.isOn(.appNameAndVersion) ? appSoftwareName : nil
+        let app = appSoftwareName
         let system = settings.isOn(.systemVersion) ? systemSoftware : nil
         switch (app, system) {
         case (let app?, let system?): return "\(app) (\(system))"

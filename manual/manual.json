@@ -7,18 +7,23 @@
       "topics": [
         "take-a-photo",
         "unprocessed",
-        "camera-screen"
+        "camera-screen",
+        "viewfinder-preview"
       ]
     },
     {
       "id": "saving",
       "title": "Choose what gets saved",
-      "subtitle": "RAW, HEIF and JPEG copies, size, look",
+      "subtitle": "RAW, HEIF and JPEG copies, size, styles",
       "topics": [
         "shoot-raw",
         "save-copies",
-        "look",
+        "neutral-copies",
         "copy-file-options",
+        "picture-styles",
+        "picture-style-copies",
+        "picture-style-in-raw",
+        "get-cube-files",
         "paired-with-raw",
         "photo-size",
         "processed-marker",
@@ -33,6 +38,7 @@
       "subtitle": "Lenses, focus, exposure, flash, the grid",
       "topics": [
         "lenses",
+        "no-raw-on-lens-buttons",
         "two-front-cameras",
         "focus-and-exposure",
         "focus-aids",
@@ -41,6 +47,7 @@
         "histogram-and-readout",
         "zebras-and-false-color",
         "viewfinder-overlays",
+        "move-overlays",
         "focus-on-faces",
         "flash-and-light",
         "fast-shutter"
@@ -156,6 +163,8 @@
       "subtitle": "A photo not saved, warnings, getting help",
       "topics": [
         "photo-not-saved",
+        "cube-file-not-imported",
+        "style-missing-in-editor",
         "not-signed",
         "camera-access",
         "warnings",
@@ -166,5 +175,7 @@
       ]
     }
   ],
-  "removed": {}
+  "removed": {
+    "look": "neutral-copies"
+  }
 }

@@ -2,7 +2,7 @@
 
 A free, open-source camera app for iPhone and iPad, with Android planned. It captures a photo with as little processing as the device allows, can sign it with C2PA Content Credentials (off by default), and saves it to Photos. The app makes no network calls and has no analytics.
 
-**Status:** 1.1.0, the second App Store release (in review before release). The camera captures single-frame Bayer RAW (DNG) and saves it to Photos with only the metadata you allow, checked by reading each file back, and signed with Content Credentials only when signing is on (off by default). You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off. Each copy has either one global tone curve (Standard, the default) or none (Flat). The design is in issue #1; the code layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and how to run the tests is in [`docs/TESTING.md`](docs/TESTING.md).
+**Status:** 1.2.0, the third App Store release (in review before release). The camera captures single-frame Bayer RAW (DNG) and saves it to Photos with only the metadata you allow, checked by reading each file back, and signed with Content Credentials only when signing is on (off by default). You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening, local tone mapping and the tone curve turned off. You can import your own picture styles (`.cube` files) for the copies, with or without a standard tone curve; the app comes with none. The design is in issue #1; the code layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and how to run the tests is in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Requirements
 
@@ -18,7 +18,18 @@ These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. 
 
 ## Languages
 
-Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), so other languages can be added in later releases.
+Version 1.2.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), so other languages can be added in later releases.
+
+## The package
+
+The code behind the app is a Swift package, NopeKit, that any camera app can be built on. It has six library products: `NopeCore` (the camera model, settings, metadata allowlist and save pipeline), `NopeCapture` (the AVFoundation camera and add-only Photos), `NopeDevelop` (RAW development to HEIF and JPEG), `NopeSigning` (offline Content Credentials), `NopeViewfinder` (the live viewfinder) and `NopeWatchLink` (the Apple Watch link). It has no interface of its own, and no default name or configuration: an app passes its own. Photivra Nope Camera is built on it like any other app, and its interface (`App/NopeUI/`) and configuration (`App/NopeUI/Configs/`) are in this repository as a reference to read.
+
+- [`docs/BUILDING-YOUR-OWN-CAMERA.md`](docs/BUILDING-YOUR-OWN-CAMERA.md): the guide to building your own camera app on the package.
+- [`docs/BUILDING-AN-INTERFACE.md`](docs/BUILDING-AN-INTERFACE.md): writing an interface on `NopeCore`.
+- [`docs/PACKAGE.md`](docs/PACKAGE.md): what is stable and what is not promised, the version rules, and each setting's built-in value.
+- [`Examples/ExampleCamera/`](Examples/ExampleCamera/): a small example app with its own brand, built on the stable tier.
+
+License and permissions: to be written; awaiting legal review (decision 186).
 
 ## Website
 

@@ -3,6 +3,8 @@ import Foundation
 /// The messages between the Apple Watch app and the iPhone app (issue #63): commands from the
 /// watch, and the camera's status and results from the phone.
 ///
+/// Stability: stable since 1.2.
+///
 /// Both apps encode and decode them with ``WatchMessageCoding``; the apps' WatchConnectivity
 /// adapters only carry the bytes. Only commands and short status cross the link, never image
 /// data or metadata (issue #63, "How it talks to the phone").
@@ -32,6 +34,8 @@ public enum WatchCommand: Equatable, Codable, Sendable {
 
 /// The delays the watch offers before the photo: none, or the self-timer's 3 and 10 seconds
 /// (issue #63, "Scope").
+///
+/// Stability: stable since 1.2.
 public enum WatchDelay: Int, CaseIterable, Codable, Sendable {
     /// No delay: the photo is taken at once.
     case none = 0
@@ -49,6 +53,8 @@ public enum WatchDelay: Int, CaseIterable, Codable, Sendable {
 }
 
 /// What the phone's camera is doing, as the watch shows it.
+///
+/// Stability: stable since 1.2.
 public enum WatchStatus: Equatable, Codable, Sendable {
     /// The camera is running and a photo can be taken. Show the shutter enabled.
     case ready
@@ -80,6 +86,8 @@ public enum WatchStatus: Equatable, Codable, Sendable {
 }
 
 /// Why the phone's camera can't take a photo for the watch.
+///
+/// Stability: stable since 1.2.
 public enum WatchCameraProblem: String, Equatable, Codable, Sendable {
     /// Camera access hasn't been asked for yet. Say to open the app on the phone to allow it.
     case needsPermission
@@ -99,6 +107,8 @@ public enum WatchCameraProblem: String, Equatable, Codable, Sendable {
 
 /// How a photo the watch asked for ended. Like ``ShortcutOutcome``, it says only whether photos
 /// were saved and signed, never image data or metadata.
+///
+/// Stability: stable since 1.2.
 public enum WatchResult: Equatable, Codable, Sendable {
     /// One photo was saved. Say "Saved and signed", or "Saved, not signed" when `isSigned` is
     /// false.
@@ -151,6 +161,8 @@ public enum WatchResult: Equatable, Codable, Sendable {
 
 /// The phone's summary of a burst the watch started (issue #181): what its burst card shows, and
 /// whether every photo is signed. Only counts and times, never image data or metadata.
+///
+/// Stability: stable since 1.2.
 public struct WatchBurstSummary: Equatable, Codable, Sendable {
     /// The photos saved, each its own photo.
     public let saved: Int
@@ -188,6 +200,8 @@ public struct WatchBurstSummary: Equatable, Codable, Sendable {
 
 /// What the phone sends the watch: the camera's status, and the result of the watch's last photo
 /// request when there is one.
+///
+/// Stability: stable since 1.2.
 ///
 /// Every reply to a ``WatchCommand`` is one, and the phone also sends one whenever the status
 /// changes or a photo ends while the watch app is reachable.
@@ -227,6 +241,8 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
 
 /// Turns ``WatchCommand`` and ``PhoneUpdate`` values into bytes for WatchConnectivity
 /// (`WCSession.sendMessageData(_:replyHandler:errorHandler:)`) and back.
+///
+/// Stability: stable since 1.2.
 ///
 /// Each message is JSON with a protocol version. A message of another version, or one that
 /// doesn't decode, throws ``WatchMessageError``, so the receiver can answer
@@ -314,11 +330,27 @@ public enum WatchMessageCoding {
     }
 }
 
-/// Why a watch message couldn't be decoded.
+/// Why a watch message couldn't be decoded, or why an app's own message (``WatchAppMessages``)
+/// got no answer.
+///
+/// Stability: stable since 1.2.
 public enum WatchMessageError: Error, Equatable, Sendable {
-    /// The bytes aren't a message this version knows.
+    /// The bytes aren't a message this version knows, or the body of an app's message isn't the
+    /// type its channel registered.
     case unreadable
 
     /// The message is of another protocol version, given.
     case otherVersion(Int)
+
+    /// The receiving end has no handler for the app channel with this identifier. The message is
+    /// never guessed at or passed to the package's own handler.
+    case unknownChannel(String)
+
+    /// The other end is not reachable, or the system reported that the message or its reply was
+    /// not delivered.
+    case notDelivered
+
+    /// The request or the reply can't be encoded, for example because it holds a number that
+    /// isn't finite.
+    case unencodable
 }

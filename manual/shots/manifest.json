@@ -1,8 +1,8 @@
 {
   "shots": {
     "camera-clean-view": {
-      "png": "3964b29c44fde6005e557f4b5a03fc0b9ee0465f87e6b0d420a64e5502c6b491",
-      "heic": "6410038c2bf8bc7b7c8ccf11e1306f400e0a04ba85a18799d40892bc56dc5ecf",
+      "png": "890401994420bc36ee92af003b44fc191af57792ba3459a3ba142c4ea6695a12",
+      "heic": "e6eb524ef367a51da71245e43d8c6ccc13d52118743b5b5f8408e109825ea0a8",
       "crop": {
         "x": 0,
         "y": 2073,
@@ -23,8 +23,8 @@
       "quality": 70
     },
     "camera-format-status": {
-      "png": "a5a49cd98e81bce8e75449fd65c039b1d8a8260e0b729551bf944aaeb5c4bdb2",
-      "heic": "53159aa8fdcb89491791da7ece6dcaf6b8e7dc6b375e240802f39f4979534b9a",
+      "png": "acc6b72390622314ea7b56fe4c2df784569668382945316bca6f2261814f9534",
+      "heic": "77aa5bb10378129c8dc1ac648d9a07d4f12acf628886b094d7bca283af7e041e",
       "crop": {
         "x": 0,
         "y": 150,
@@ -78,8 +78,8 @@
       "quality": 70
     },
     "watch-ready": {
-      "png": "1eb33c82af6287b84543637b7d7e7b9aad292312457e667204c128026a2dc1fd",
-      "heic": "800d3630b4d10674a084a74085f5602ae28d937e0003fbbce31e89199692b1ca",
+      "png": "70a7788b95d5f56982d718cb35b81e56d2c6cb4913e47e1f0f1ac4d0447cab8b",
+      "heic": "d8d3b3bcb9f88c215e3c374b25be57289c56889b401f9c6f307225b32de8ba71",
       "crop": {
         "x": 0,
         "y": 0,
@@ -89,5 +89,5 @@
       "quality": 70
     }
   },
-  "appVersion": "1.1.0"
+  "appVersion": "1.2.0"
 }

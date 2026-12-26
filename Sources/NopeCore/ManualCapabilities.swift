@@ -2,6 +2,8 @@ import Foundation
 
 /// Which manual controls one lens supports, as plain values.
 ///
+/// Stability: stable since 1.2.
+///
 /// A ``CaptureBackend`` fills it from the camera's own answers (for example
 /// `isExposureModeSupported(.custom)` and `isLockingFocusWithCustomLensPositionSupported`), so
 /// an interface shows only what the lens can do (AGENTS.md, "Progressive enhancement"). The

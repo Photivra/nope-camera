@@ -3,6 +3,8 @@ import Foundation
 /// Turns a captured photo into saved files: develops the selected formats, signs them, reads
 /// each one back against its allowlist, and adds only clean files to Photos.
 ///
+/// Stability: stable since 1.2.
+///
 /// The order is fixed, and each step is a protocol so the whole pipeline is tested with fakes:
 ///
 /// 1. Build the files. A Bayer RAW photo's DNG already has its metadata built from the
@@ -14,14 +16,17 @@ import Foundation
 ///    without a preview. The RAW image data is the same either way, which the read-back checks.
 ///    Then read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
 ///    Any violation rejects the whole photo: nothing is saved (AGENTS.md, "Fail closed").
+///    A photo with a picture style gets the style as develop settings in its DNG before the
+///    preview, when the app passes ``DNGLookOptions`` (``DNGLookWriting``, issue #362). A DNG that
+///    can't take them, or fails the read-back or its signature with them, is saved without them.
 /// 3. Sign each file (``PhotoSigning``), when signing is on and a signer exists, and check the
 ///    signed file the same way. A signed file that fails is never saved: the unsigned file,
 ///    which passed, is saved instead, and the status says it isn't signed
 ///    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
-/// 4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
-///    ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
-///    #133).
+/// 4. Add the files to Photos with add-only access (``PhotoLibrary``), each file as its own
+///    asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
+///    ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
+///    (``ExportFileName``, issue #133).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.
@@ -42,6 +47,10 @@ public struct PhotoSaver: Sendable {
     /// Reads the monotonic clock, for the timings in the details.
     private let now: @Sendable () -> ContinuousClock.Instant
 
+    /// Marks the Save, Sign and Read back stages in Instruments (issue #254), or `nil` for no
+    /// signposts. Set by ``signposted(by:)``.
+    private var signposter: (any SaveSignposting)?
+
     /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
     /// `nil` when this pipeline can't share: then Share… is not offered.
     public let shareStaging: (any SharedFileStaging)?
@@ -59,6 +68,39 @@ public struct PhotoSaver: Sendable {
     /// The app's version, written with its name when ``MetadataItem/appNameAndVersion`` is on.
     public let appVersion: String
 
+    /// The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
+    /// app's ``NopeBrand/softwareName``.
+    public let softwareName: String
+
+    /// The fields a saved file may carry and the switch of each (decision 201): the app's
+    /// ``NopeConfiguration/metadataPolicy``. Every plan this pipeline makes (``plan(for:)``)
+    /// carries it, so files are built from it and read back against it.
+    public let metadataPolicy: MetadataPolicy
+
+    /// The texts the files are written with in the app's words (decision 211, item A14): the
+    /// app's ``NopeConfiguration/metadataText``. Every plan this pipeline makes carries it.
+    public let metadataText: MetadataTextOptions
+
+    /// Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+    /// A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes carries
+    /// it, so the developer's writer makes the preview at this size and the read-back checks it
+    /// against the same value.
+    public let dngPreview: DNGPreviewOptions
+
+    /// What the Last Photo viewer keeps, and at what size (decision 211, item A16): the app's
+    /// ``NopeConfiguration/viewer``. A save makes its preview at
+    /// ``ViewerLimits/previewMaximumPixelSize`` unless a burst asks for less, and
+    /// ``CameraModel`` gives its ``SessionPhotos`` these limits.
+    public let viewer: ViewerLimits
+
+    /// How picture styles are applied to the copies (plan group PE), or `nil` for an app without
+    /// picture styles, whose saves then ignore ``SaveSettings/pictureStyle``.
+    public let pictureStyleOptions: PictureStyleRenderingOptions?
+
+    /// How a picture style is written into the DNG as develop settings (issue #362), or `nil` for
+    /// an app that writes none: its DNGs are then the same with and without a style.
+    public let dngLook: DNGLookOptions?
+
     /// Creates a pipeline.
     ///
     /// - Parameters:
@@ -67,6 +109,8 @@ public struct PhotoSaver: Sendable {
     ///   - reader: Reads finished files back.
     ///   - library: Adds files to Photos.
     ///   - appVersion: The app's version, such as `0.2.0`.
+    ///   - softwareName: The app's ``NopeBrand/softwareName``, written into `Software` with the
+    ///     version.
     ///   - thumbnailer: Makes the last-photo thumbnail, or `nil` for none.
     ///   - previewer: Makes the compressed screen-size preview the Last Photo viewer shows
     ///     (``SessionPhotos``), or `nil` for none.
@@ -78,15 +122,35 @@ public struct PhotoSaver: Sendable {
     ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     ///     another.
+    ///   - metadataPolicy: The app's metadata policy (``NopeConfiguration/metadataPolicy``), such
+    ///     as ``MetadataPolicy/documented``. Required: the package has no default policy.
+    ///   - metadataText: The app's ``NopeConfiguration/metadataText``. Required: the package has
+    ///     no default.
+    ///   - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
+    ///     ``DNGPreviewOptions/none``. Required: the package has no default.
+    ///   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
+    ///   - pictureStyleOptions: How picture styles are applied, or `nil` (the default) for an app
+    ///     without them.
+    ///   - dngLook: How a picture style is written into the DNG, or `nil` (the default) for an app
+    ///     that writes none.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
-        library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil,
+        library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
         previewer: (any PhotoPreviewing)? = nil,
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true,
         shareStaging: (any SharedFileStaging)? = nil,
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
-            ShareWithoutDetails.imageDataMatches
+            ShareWithoutDetails.imageDataMatches,
+        metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions,
+        viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil,
+        dngLook: DNGLookOptions? = nil
     ) {
+        self.dngLook = dngLook
+        self.pictureStyleOptions = pictureStyleOptions
+        self.metadataPolicy = metadataPolicy
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
+        self.viewer = viewer
         self.shareStaging = shareStaging
         self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
@@ -95,17 +159,35 @@ public struct PhotoSaver: Sendable {
         self.reader = reader
         self.library = library
         self.appVersion = appVersion
+        self.softwareName = softwareName
         self.thumbnailer = thumbnailer
         self.previewer = previewer
         self.now = now
     }
 
-    /// The metadata plan for a set of choices, with this app's version.
+    /// The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+    /// signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+    /// signposter only sees each stage's start and end.
+    ///
+    /// Stability: stable since 1.2.
+    ///
+    /// - Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+    /// - Returns: The pipeline with the signposter.
+    public func signposted(by signposter: any SaveSignposting) -> PhotoSaver {
+        var saver = self
+        saver.signposter = signposter
+        return saver
+    }
+
+    /// The metadata plan for a set of choices, with the app's name and version, its metadata
+    /// policy, its texts and its DNG preview.
     ///
     /// - Parameter settings: The person's metadata choices.
     /// - Returns: The plan.
     public func plan(for settings: MetadataSettings) -> MetadataPlan {
-        MetadataPlan(settings: settings, appVersion: appVersion)
+        MetadataPlan(
+            settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy,
+            metadataText: metadataText, dngPreview: dngPreview)
     }
 
     /// Saves one photo.
@@ -175,8 +257,8 @@ public struct PhotoSaver: Sendable {
     ///     `nil`.
     ///   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     ///     keeps none.
-    ///   - previewPixelSize: The preview's longest side, in pixels: the full size unless a
-    ///     burst asks for less (``BurstPreviewSize``).
+    ///   - previewPixelSize: The preview's longest side, in pixels, or `nil` for the full size,
+    ///     ``ViewerLimits/previewMaximumPixelSize``; a burst asks for less (``BurstPreviewSize``).
     /// - Returns: What was saved, the saved files in the order they were built, and the
     ///   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
     ///   previewer, or when the file can't be decoded).
@@ -184,25 +266,37 @@ public struct PhotoSaver: Sendable {
     func saveReturningFiles(
         _ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?,
         distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+        previewPixelSize: Int? = nil
     ) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?) {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
         let files = try await buildFiles(for: photo, settings: settings, plan: plan, timings: &timings)
+        let unmodified = try await unmodifiedCopies(for: photo, settings: settings, plan: plan, timings: &timings)
+        let look = files.contains { $0.format == .raw } ? dngLookSettings(for: settings) : nil
         var status = SignatureStatus.signed
         var finished: [PhotoDetails.CheckedFile] = []
-        for file in files {
+        var finishedUnmodified: [PhotoFile] = []
+        for file in files + unmodified {
+            let corrected = addingLensCorrections(
+                of: photo, to: file, settings: settings.metadata, plan: plan, timings: &timings)
             let result = try await finish(
-                file, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
+                corrected, look: look, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
                 timings: &timings)
             if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
-            finished.append(result.checked)
+            if finished.count < files.count {
+                finished.append(result.checked)
+            } else {
+                finishedUnmodified.append(result.checked.file)
+            }
         }
         // The name comes from the files as written, never from the settings (issue #133).
         let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
-        try await library.add(
-            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name))
+        // Also Save Unmodified (PS23): each unmodified copy is its own item in Photos, added in
+        // the same change as the photo's own files.
+        try await addToLibrary(
+            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name)
+                + finishedUnmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
         timings.save = now() - start
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
@@ -210,7 +304,7 @@ public struct PhotoSaver: Sendable {
             formats: finished.map(\.file.format), isProcessedFallback: !photo.format.isBayerRAW, signature: status,
             metadata: metadata, thumbnail: thumbnail(of: finished.map(\.file)),
             details: PhotoDetails.build(
-                files: finished, plan: plan, look: settings.developedLook, signature: status, timings: timings,
+                files: finished, plan: plan, signature: status, timings: timings,
                 rawClipping: photo.rawClipping,
                 // RAW never has the camera's distortion correction (`AVCaptureDevice.h`).
                 distortionCorrection: photo.format.isBayerRAW ? nil : distortionCorrection,
@@ -219,7 +313,8 @@ public struct PhotoSaver: Sendable {
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
         let savedFiles = finished.map(\.file)
-        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: previewPixelSize) : nil
+        let side = previewPixelSize ?? viewer.previewMaximumPixelSize
+        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: side) : nil
         return (saved, savedFiles, preview)
     }
 
@@ -255,7 +350,7 @@ public struct PhotoSaver: Sendable {
     ///   - files: The saved files, as they were added to Photos.
     ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
     /// - Returns: The copies, or why there are none.
-    public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
+    @_spi(NopeInternals) public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
         guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
         let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
         var copies: [ShareWithoutDetails.Copy] = []
@@ -269,14 +364,104 @@ public struct PhotoSaver: Sendable {
                     in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
                     expectedRawImageData: saved.file.rawImageData
                 ).isEmpty,
-                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory),
+                !ShareWithoutDetails.holdsAnOptionalDetail(
+                    readBack.file.inventory, appName: softwareName,
+                    genericCameraModel: plan.metadataText.genericCameraModel),
                 copyImageDataCheck(file, copy)
             else { return .failed(.readBackFailed) }
             copies.append(
                 ShareWithoutDetails.Copy(
-                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory))
+                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory,
+                    appName: softwareName, genericCameraModel: plan.metadataText.genericCameraModel))
         }
         return .copies(copies)
+    }
+
+    /// Whether this pipeline can write a chosen picture style into the DNG: the app passes
+    /// ``dngLook``, its developer can place the settings (``DNGLookWriting``), and its styles are
+    /// applied in sRGB, the space the settings state (``DNGLookSettings``).
+    ///
+    /// It does so only for save settings with ``SaveSettings/storesPictureStyleInRAW`` on, which is
+    /// off by default; ``CameraModel/savesStyleInRAW`` says whether both hold. Otherwise a style
+    /// changes only the HEIF and JPEG copies.
+    ///
+    /// Stability: stable since 1.2.
+    public var canStoreStyleInRAW: Bool {
+        dngLook != nil && pictureStyleOptions?.tableSpace == .sRGB && developer is any DNGLookWriting
+    }
+
+    /// The develop settings for a photo's DNG, or `nil` when none are written: this pipeline
+    /// can't write them (``canStoreStyleInRAW``), the settings don't ask for them
+    /// (``SaveSettings/storesPictureStyleInRAW``), no style is chosen, or its table can't be read.
+    ///
+    /// - Parameter settings: The save settings, with the chosen style resolved.
+    /// - Returns: The develop settings.
+    func dngLookSettings(for settings: SaveSettings) -> DNGLookSettings? {
+        guard canStoreStyleInRAW, settings.storesPictureStyleInRAW, let dngLook else { return nil }
+        return DNGLookSettings(settings: settings, options: dngLook)
+    }
+
+    /// The DNG with the camera's own lens correction instructions, when the switch is on, they are
+    /// only known corrections and the file passes the read-back with them byte for byte;
+    /// otherwise the file as it is.
+    ///
+    /// - Parameters:
+    ///   - photo: The captured photo, with the instructions of the system's own DNG.
+    ///   - file: One of its files.
+    ///   - settings: The switches.
+    ///   - plan: The metadata plan the file is checked against.
+    ///   - timings: Where the read-back's time is added.
+    /// - Returns: The file to finish and save.
+    private func addingLensCorrections(
+        of photo: CapturedPhoto, to file: PhotoFile, settings: MetadataSettings, plan: MetadataPlan,
+        timings: inout SaveTimings
+    ) -> PhotoFile {
+        guard file.format == .raw, settings.isOn(.lensCorrections), let instructions = photo.lensCorrections,
+            DNGLensCorrections.isAllowed(instructions),
+            let corrected = (developer as? any DNGLensCorrectionWriting)?.addingLensCorrections(instructions, to: file),
+            let readBack = try? check(
+                corrected, signed: false, plan: plan, developSettings: nil, rawImageData: photo.rawImageData,
+                timings: &timings),
+            readBack.file.lensCorrections == instructions
+        else { return file }
+        return corrected
+    }
+
+    /// Finishes one built file, with the photo's picture style in it when it is a DNG.
+    ///
+    /// The style never costs a photo or its signature: a DNG that can't take the settings, or that
+    /// fails the read-back with them, is finished as if there were no style, and so is one that can
+    /// be signed only without them.
+    ///
+    /// - Parameters:
+    ///   - file: A built file.
+    ///   - look: The develop settings for the DNG, or `nil` for none.
+    ///   - signs: Whether the person has signing on.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned.
+    ///   - timings: The timings, which get the read-back's and the signer's time.
+    /// - Returns: The file to save with its read-back, and why it isn't signed, or `nil` when it is.
+    /// - Throws: ``CaptureError/metadataNotAllowed`` if the file fails the read-back without the
+    ///   style and without a preview: then nothing of the photo is saved.
+    private func finish(
+        _ file: PhotoFile, look: DNGLookSettings?, signs: Bool, plan: MetadataPlan, rawImageData: Data?,
+        timings: inout SaveTimings
+    ) async throws(CaptureError) -> Finished {
+        guard file.format == .raw, let look,
+            let styled = (developer as? any DNGLookWriting)?.addingLook(look, to: file),
+            let result = try? await finish(
+                styled, signs: signs, plan: plan, developSettings: look, rawImageData: rawImageData,
+                timings: &timings)
+        else {
+            return try await finish(
+                file, signs: signs, plan: plan, developSettings: nil, rawImageData: rawImageData, timings: &timings)
+        }
+        guard result.signingFailed,
+            let plain = try? await finish(
+                file, signs: signs, plan: plan, developSettings: nil, rawImageData: rawImageData, timings: &timings),
+            plain.unsignedReason == nil
+        else { return result }
+        return plain
     }
 
     /// Checks, signs and checks again one built file, giving a DNG its preview first.
@@ -291,77 +476,101 @@ public struct PhotoSaver: Sendable {
     ///   - file: A built file.
     ///   - signs: Whether the person has signing on.
     ///   - plan: The metadata plan.
+    ///   - developSettings: The settings the DNG must hold, or `nil`.
     ///   - rawImageData: The RAW image data the camera returned.
     ///   - timings: The timings, which get the read-back's and the signer's time.
     /// - Returns: The file to save with its read-back, and why it isn't signed, or `nil` when it is.
     /// - Throws: ``CaptureError/metadataNotAllowed`` if the file fails the read-back without a
     ///   preview: then nothing of the photo is saved.
     private func finish(
-        _ file: PhotoFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+        _ file: PhotoFile, signs: Bool, plan: MetadataPlan, developSettings: DNGLookSettings?, rawImageData: Data?,
+        timings: inout SaveTimings
     ) async throws(CaptureError) -> Finished {
-        if let previewed = previewed(file, plan: plan, rawImageData: rawImageData, timings: &timings) {
+        if let previewed = previewed(
+            file, plan: plan, developSettings: developSettings, rawImageData: rawImageData, timings: &timings)
+        {
             let result = await signAndCheck(
-                previewed, signs: signs, plan: plan, rawImageData: rawImageData, timings: &timings)
-            guard result.unsignedReason == .failed || result.unsignedReason == .signedFileFailedCheck else { return result }
+                previewed, signs: signs, plan: plan, developSettings: developSettings, rawImageData: rawImageData,
+                timings: &timings)
+            guard result.signingFailed else { return result }
             // Signing failed with the preview: the file without it is tried, and kept only if it
             // is signed; otherwise the file with the preview is saved unsigned, as any file is.
-            guard let plain = try? check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+            guard
+                let plain = try? check(
+                    file, signed: false, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
+                    timings: &timings)
             else { return result }
             let retried = await signAndCheck(
                 PhotoDetails.CheckedFile(file: file, readBack: plain), signs: signs, plan: plan,
-                rawImageData: rawImageData, timings: &timings)
+                developSettings: developSettings, rawImageData: rawImageData, timings: &timings)
             return retried.unsignedReason == nil ? retried : result
         }
         // Fail closed: the unsigned file must pass before anything else happens to it.
-        let unsigned = try check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+        let unsigned = try check(
+            file, signed: false, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
+            timings: &timings)
         return await signAndCheck(
             PhotoDetails.CheckedFile(file: file, readBack: unsigned), signs: signs, plan: plan,
-            rawImageData: rawImageData, timings: &timings)
+            developSettings: developSettings, rawImageData: rawImageData, timings: &timings)
     }
 
     /// A DNG with its preview for file browsers, read back and passed, or `nil`: for a HEIF or
-    /// JPEG, with a developer that makes no previews, when the preview can't be made, and when
-    /// the file with it fails the read-back (fail closed: the DNG is then saved without one).
+    /// JPEG, when the plan's ``MetadataPlan/dngPreview`` is ``DNGPreviewOptions/none``, with a
+    /// developer that makes no previews, when the preview can't be made, and when the file with it
+    /// fails the read-back (fail closed: the DNG is then saved without one).
     ///
     /// - Parameters:
     ///   - file: A built file.
-    ///   - plan: The metadata plan.
+    ///   - plan: The metadata plan, whose ``MetadataPlan/dngPreview`` gives the preview's size.
+    ///   - developSettings: The settings the DNG must hold, or `nil`.
     ///   - rawImageData: The RAW image data the camera returned, which the file with the preview
     ///     must still hold byte for byte.
     ///   - timings: The timings, which get the preview's time (made or not) and the read-back's.
     /// - Returns: The file with the preview and its read-back, or `nil`.
     private func previewed(
-        _ file: PhotoFile, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+        _ file: PhotoFile, plan: MetadataPlan, developSettings: DNGLookSettings?, rawImageData: Data?,
+        timings: inout SaveTimings
     ) -> PhotoDetails.CheckedFile? {
-        guard file.format == .raw, let writer = developer as? any DNGPreviewing else { return nil }
+        guard file.format == .raw, let jpeg = plan.dngPreview.jpeg, let writer = developer as? any DNGPreviewing
+        else { return nil }
         let start = now()
-        let made = writer.addingPreview(to: file)
+        let made = writer.addingPreview(to: file, jpeg: jpeg)
         timings.add(now() - start, to: \.preview)
         guard let withPreview = made,
-            let readBack = try? check(withPreview, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+            let readBack = try? check(
+                withPreview, signed: false, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
+                timings: &timings)
         else { return nil }
         return PhotoDetails.CheckedFile(file: withPreview, readBack: readBack)
     }
 
     /// Signs a file that passed the read-back, and checks the signed file.
     ///
+    /// Honesty: the signer is told that a DNG holds a picture style only here, where the read-back
+    /// has just found exactly the settings, so the claim never says so of a DNG without them.
+    ///
     /// - Parameters:
     ///   - unsigned: The file and its passing read-back.
     ///   - signs: Whether the person has signing on.
     ///   - plan: The metadata plan.
+    ///   - developSettings: The settings the DNG must hold, or `nil`.
     ///   - rawImageData: The RAW image data the camera returned.
     ///   - timings: The timings, which get the signer's and the read-back's time.
     /// - Returns: The signed file when it passes; otherwise the unsigned file and why it isn't
     ///   signed.
     private func signAndCheck(
-        _ unsigned: PhotoDetails.CheckedFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?,
+        _ unsigned: PhotoDetails.CheckedFile, signs: Bool, plan: MetadataPlan, developSettings: DNGLookSettings?, rawImageData: Data?,
         timings: inout SaveTimings
     ) async -> Finished {
-        switch await sign(unsigned.file, isOn: signs, timings: &timings) {
+        let file = developSettings.map { unsigned.file.storingPictureStyle(name: $0.styleName) } ?? unsigned.file
+        switch await sign(file, isOn: signs, timings: &timings) {
         case .signed(let signedFile):
             // A signed file is saved only if it passes too; otherwise the unsigned file, which
             // did, is saved instead and the status says so (issue #66).
-            if let readBack = try? check(signedFile, signed: true, plan: plan, rawImageData: rawImageData, timings: &timings) {
+            if let readBack = try? check(
+                signedFile, signed: true, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
+                timings: &timings)
+            {
                 return Finished(checked: PhotoDetails.CheckedFile(file: signedFile, readBack: readBack), unsignedReason: nil)
             }
             return Finished(checked: unsigned, unsignedReason: .signedFileFailedCheck)
@@ -376,6 +585,9 @@ public struct PhotoSaver: Sendable {
         let checked: PhotoDetails.CheckedFile
         /// Why the file isn't signed, or `nil` when it is.
         let unsignedReason: SignatureStatus.UnsignedReason?
+        /// Whether signing was tried and gave no file that passes, so that a simpler file, without
+        /// the preview or the style, may still be signed.
+        var signingFailed: Bool { unsignedReason == .failed || unsignedReason == .signedFileFailedCheck }
     }
 
     /// The last-photo thumbnail, from the file that is quickest to read.
@@ -403,20 +615,40 @@ public struct PhotoSaver: Sendable {
     ///   - file: The finished file.
     ///   - signed: Whether the file carries a Content Credentials manifest.
     ///   - plan: The metadata plan.
+    ///   - developSettings: The packet a DNG must hold in tag 700, byte for byte, or `nil` for a
+    ///     file that may not have the tag.
     ///   - rawImageData: The RAW image data the camera returned, which a DNG must still hold.
     ///   - timings: The timings, which get the read-back's time.
     /// - Returns: The file's read-back.
     /// - Throws: The reader's error, or ``CaptureError/metadataNotAllowed`` for any violation.
     private func check(
-        _ file: PhotoFile, signed: Bool, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+        _ file: PhotoFile, signed: Bool, plan: MetadataPlan, developSettings: Data?, rawImageData: Data?,
+        timings: inout SaveTimings
     ) throws(CaptureError) -> MetadataReadBack {
         let start = now()
-        defer { timings.add(now() - start, to: \.readBack) }
+        let signpost = signposter?.begin(.readBack)
+        defer {
+            signpost?.end()
+            timings.add(now() - start, to: \.readBack)
+        }
         let readBack = try reader.readBack(file)
         let violations = MetadataVerifier.violations(
-            in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed), expectedRawImageData: rawImageData)
+            in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed, developSettings: developSettings),
+            expectedRawImageData: rawImageData)
         guard violations.isEmpty else { throw .metadataNotAllowed }
         return readBack
+    }
+
+    /// Adds the files to Photos inside the Save interval.
+    ///
+    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
+    ///
+    /// - Parameter assets: The files, paired as the settings ask.
+    /// - Throws: The library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
+    private func addToLibrary(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
+        let signpost = signposter?.begin(.save)
+        defer { signpost?.end() }
+        try await library.add(assets)
     }
 
     /// Builds the files to save: the DNG and the developed formats for a RAW photo, or the
@@ -424,7 +656,7 @@ public struct PhotoSaver: Sendable {
     ///
     /// - Parameters:
     ///   - photo: The captured photo.
-    ///   - settings: The selected formats and the developed look.
+    ///   - settings: The selected formats, picture style and file options.
     ///   - plan: The metadata plan for developed files.
     ///   - timings: The timings, which get the development time.
     /// - Returns: The files, RAW first.
@@ -434,19 +666,82 @@ public struct PhotoSaver: Sendable {
     ) async throws(CaptureError) -> [PhotoFile] {
         switch photo.format {
         case .processedFallback(let fallback):
-            return [PhotoFile(format: fallback == .heif ? .heif : .jpeg, data: photo.data, isProcessedByDevice: true)]
+            return [
+                PhotoFile(
+                    format: fallback == .heif ? .heif : .jpeg, data: photo.data, isProcessedByDevice: true,
+                    isProcessedByChoice: photo.isProcessedByChoice, mayMergeFrames: photo.mayMergeFrames)
+            ]
         case .bayerRAW:
             let raw = PhotoFile(format: .raw, data: photo.data)
             var files = settings.formats.contains(.raw) ? [raw] : []
             for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
                 let start = now()
-                let developed = try await developer.develop(
-                    raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan)
+                let developed: PhotoFile
+                if let styled = styledDevelopment(settings) {
+                    // Privacy: the style's name goes into the file only with the person's switch
+                    // on (plan decision PS8).
+                    developed = try await styled.developer.develop(
+                        raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan
+                    ).applying(
+                        AppliedPictureStyle(
+                            name: settings.metadata.namesPictureStyle ? styled.name : nil,
+                            hasToneCurve: styled.rendering.toneCurveAmount > 0))
+                } else {
+                    developed = try await developer.develop(
+                        raw, to: format, options: settings.fileOptions, metadata: plan)
+                }
                 timings.add(now() - start, to: \.develop)
                 files.append(developed)
             }
             return files
         }
+    }
+
+    /// The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
+    /// style is chosen, the app has no picture styles, or its developer can't render a copy on
+    /// its own (``PerCopyPhotoDeveloping``).
+    ///
+    /// - Parameter settings: The save settings, with the chosen style resolved.
+    /// - Returns: The developer, the styled copy's rendering and the style's name.
+    func styledDevelopment(
+        _ settings: SaveSettings
+    ) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering, name: String)? {
+        guard let style = settings.pictureStyle, let pictureStyleOptions,
+            let perCopy = developer as? any PerCopyPhotoDeveloping
+        else { return nil }
+        return (
+            perCopy,
+            CopyRendering.styled(with: style, toneCurve: settings.toneCurveWithStyles, options: pictureStyleOptions),
+            style.name
+        )
+    }
+
+    /// The unmodified copies Also Save Unmodified adds beside the styled ones (plan decision
+    /// PS23): one per selected HEIF or JPEG format, developed as an unstyled copy is. Empty
+    /// unless the copies are styled and the setting is on.
+    ///
+    /// - Parameters:
+    ///   - photo: The captured photo.
+    ///   - settings: The save settings.
+    ///   - plan: The metadata plan for developed files.
+    ///   - timings: The timings, which get the development time.
+    /// - Returns: The unmodified copies.
+    /// - Throws: ``CaptureError/developmentFailed`` from the developer.
+    private func unmodifiedCopies(
+        for photo: CapturedPhoto, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
+    ) async throws(CaptureError) -> [PhotoFile] {
+        guard settings.alsoSaveUnmodified, photo.format.isBayerRAW, styledDevelopment(settings) != nil else {
+            return []
+        }
+        let raw = PhotoFile(format: .raw, data: photo.data)
+        var copies: [PhotoFile] = []
+        for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
+            let start = now()
+            copies.append(
+                try await developer.develop(raw, to: format, options: settings.fileOptions, metadata: plan))
+            timings.add(now() - start, to: \.develop)
+        }
+        return copies
     }
 
     /// Signs one file.
@@ -460,7 +755,11 @@ public struct PhotoSaver: Sendable {
         guard isOn else { return .notSigned(.turnedOff) }
         guard let signer else { return .notSigned(.unavailable) }
         let start = now()
-        defer { timings.add(now() - start, to: \.sign) }
+        let signpost = signposter?.begin(.sign)
+        defer {
+            signpost?.end()
+            timings.add(now() - start, to: \.sign)
+        }
         do {
             return .signed(try await signer.sign(file))
         } catch {
@@ -480,17 +779,23 @@ public struct PhotoSaver: Sendable {
 /// Adds a small preview for file browsers to a DNG (issue #131), so Finder, Files and other
 /// browsers can show a thumbnail of a RAW file.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeDevelop`'s `RAWDeveloper` makes one (`DNGPreviewWriter`): a JPEG picture made from the
 /// file's own RAW data, placed in a directory of its own; the RAW image data and every other
 /// byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
 /// conforms, before the file is read back and signed, so the signature covers the preview. The
-/// file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
-/// dropped and the DNG saved without a preview.
+/// file with the preview is read back like any file (``DNGPreviewRules``, within the app's
+/// ``DNGPreviewOptions``); one that fails is dropped and the DNG saved without a preview. With
+/// ``DNGPreviewOptions/none`` the saver asks for none.
 public protocol DNGPreviewing: Sendable {
     /// The DNG with its preview.
     ///
-    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Parameters:
+    ///   - dng: The DNG as the camera wrote it.
+    ///   - jpeg: The preview's size: the app's ``DNGPreviewOptions``, which the read-back checks
+    ///     the preview against.
     /// - Returns: The same file with a preview added, or `nil` when none can be made or placed
     ///   safely. Never throws: a missing preview never fails a save.
-    func addingPreview(to dng: PhotoFile) -> PhotoFile?
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 }

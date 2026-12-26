@@ -5,6 +5,14 @@ Android planned. It captures a photo with as little processing as the device all
 with C2PA Content Credentials (off by default), and saves it to Photos. Neither the app nor its
 files track the user. The full design is in issue #1.
 
+The repository holds two things: a Swift package (`Sources/`, with `Vendor/` and `Package.swift`)
+that any camera app can be built on, and Photivra Nope Camera itself (`App/`), built on that
+package. The rules come in two parts (decision 211): "The package's guarantees" hold for every
+app built on the package, whatever configuration it passes; "Photivra Nope Camera's own rules"
+hold for this app, and the values behind them are set in its configuration folder,
+`App/NopeUI/Configs/` (decision 212). The rules that always apply, "Code", and the sections from
+"Third-party licenses" on cover the whole repository.
+
 ## Rules that always apply
 
 1. **Evidence-based.** Every change and every suggestion must be backed by evidence: Apple or
@@ -28,12 +36,15 @@ files track the user. The full design is in issue #1.
      and the accessibility audit of every screen and state ("Accessibility").
    - Metadata tests assert the exact tags written for each switch combination.
 
-   CI enforces 100% line and branch coverage of non-UI code, and coverage may never drop. Code
-   that can only run on hardware is isolated behind a protocol, tested with a fake, and verified
-   on a device before release.
+   CI enforces 100% line and branch coverage of non-UI code, and coverage may never drop.
+   Non-UI app code lives in `App/NopeUI/Logic/` and `App/NopeUI/Configs/`, and both are gated at
+   100% by `scripts/check-coverage.sh`. Code that can only run on hardware is isolated behind a
+   protocol, tested with a fake, and verified on a device before release.
 3. **Honesty.** These rules are not traded away for convenience:
    - As little processing as the device allows: single-frame Bayer RAW, never ProRAW or
-     multi-frame capture.
+     multi-frame capture. For Photivra Nope Camera this is set in its capture configuration
+     file, `App/NopeUI/Configs/CaptureConfig.swift`. The package's RAW is single-frame Bayer RAW
+     only, for every app ("The package's guarantees").
    - Signing is the person's choice and off by default. When it is on, every photo is signed,
      with a fresh key per photo, and a photo that could not be signed says so.
    - Nothing in the app or its files can track the user.
@@ -56,6 +67,8 @@ files track the user. The full design is in issue #1.
 
 ## Code
 
+These hold for the package and for Photivra Nope Camera alike.
+
 - **Swift and SwiftUI, iOS and iPadOS 26+, watchOS 26+.** Use native frameworks first:
   - AVFoundation for capture and DNG metadata;
   - Core Image for RAW development;
@@ -64,6 +77,119 @@ files track the user. The full design is in issue #1.
   - CryptoKit with the Secure Enclave;
   - LockedCameraCapture, WidgetKit and App Intents for launch;
   - Accelerate for the histogram.
+- **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
+  maintainer's approval, and it must be GPLv3-compatible.
+- **No AI or machine-learning frameworks,** in the package or in the app: the package's rule is
+  under "The package's guarantees", and the app's, with what changing it takes, under "Photivra
+  Nope Camera's own rules".
+- **Battery.**
+  - The camera session runs only while the camera screen is in use. Stop it in the background,
+    on interruptions and after an idle pause.
+  - No background modes, polling, timers that keep running, or work done ahead of need.
+  - Cap the preview frame rate. Run the histogram, zebras and focus peaking on reduced frames
+    at a reduced rate.
+  - Respect Low Power Mode and the thermal state.
+  - Release RAW buffers as soon as each photo is saved.
+  - Measure energy with Instruments on real devices before each release. No telemetry.
+
+## The package's guarantees
+
+What the package (`Sources/`) does the same way for every app built on it. An app chooses its
+configuration (the capture and develop options, its metadata policy, its factory settings, its
+brand), but none of these rules is a configuration value: no app can turn one off by what it
+passes. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
+`SigningKeyProvider`, `PhotoLibrary`): they bind the package's own implementation, and an app
+that passes its own owns that property. What any adapter writes is still read back against the
+app's policy.
+
+- **Capture: one checked single-frame Bayer RAW per photo, never ProRAW.**
+  - The only RAW is Bayer RAW. Apple ProRAW is off and never counts as a lens's RAW format.
+  - Every photo of a RAW capture is checked to be one unmerged Bayer frame before it is
+    accepted; a photo that fails is not saved.
+  - A Bayer RAW photo is taken as the platform's Bayer RAW rules require (at `.speed`, at zoom
+    1.0); only physical cameras are attached, never a virtual multi-camera device.
+  - Deferred photo delivery is off, and no depth data, Live Photo, embedded thumbnail, preview
+    image or matte is asked for.
+  - A front photo is mirrored through the orientation value only, never in its pixels.
+  - The comparison shot's second photo is never saved, signed, written to disk or logged.
+  - The limits that follow a measured failure or protect memory (requests in flight, the save
+    queue) stay fixed.
+- **Development.** RAW development to HEIF and JPEG stays in the package for every app. The
+  file's own white balance, color matrices, highlight recovery and baseline exposure are kept; a
+  copy is rendered upright, at 16 bits, in Display P3.
+- **Encoders.** Use the system HEIF/HEVC encoder only; never bundle an encoder. Copies carry no
+  embedded thumbnail.
+- **Metadata is allowlisted and verified, never blocklisted.**
+  - Every saved file carries only metadata on the policy the app passes: the data required to
+    open the RAW, plus the items the person's switches turn on. Anything else is dropped by
+    default, including tags a future iOS version adds. Photivra Nope Camera's policy is
+    `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents ("Photivra Nope
+    Camera's own rules").
+  - Build metadata from the allowlist rather than deleting known tags from what the system
+    wrote.
+  - **Fail closed:** after writing a file, read it back with the project's own tag reader,
+    against the policy the app passes. If any tag, IFD or embedded block isn't on the allowlist,
+    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly.
+  - A DNG always holds the tags it needs to open (`CFARepeatPatternDim`, `CFAPattern`,
+    `DNGVersion`, `UniqueCameraModel`, `ColorMatrix1`), and its RAW image data equals, byte for
+    byte, the data the camera returned.
+  - Metadata tests assert the exact tag set of every format for each switch combination; any
+    unexpected tag fails the test.
+  - Rerun the on-device tag check (`docs/TESTING.md`) on each new iOS and iPadOS beta and major
+    release, and before every app release. Update the allowlist only by a reviewed pull
+    request.
+- **Signing.** Signing is offline: no network host, no timestamp, no OCSP, no remote manifest,
+  no thumbnail. The package's key providers make a new key for every file and never store it.
+  The signed claim's sentences are the package's, chosen from what the capture actually did; a
+  signed file is read back, and the unsigned file is saved if it fails.
+- **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
+  protection and is deleted immediately. One exception: the capture staging file that hands a
+  JPEG, or a RAW pair's second file, to Photos uses protection until first unlock, so a save that
+  finishes while the phone is locked still saves the JPEG and keeps the pair together; it is still
+  deleted right after the save.
+  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
+  they are released when the app leaves the foreground. A copy being shared is a temporary file
+  with complete file protection, removed when the share ends and at the next launch.
+  Logs mark every value private, and never contain photo data or metadata.
+- **Add-only Photos access.** The package's Photos adapter asks for add-only access, so it
+  cannot read the library, and sets no location or date on the asset. Location is asked for
+  "while using the app" only.
+- **No network, no AI and no `print` in the package.** The package's modules make no network
+  call, import no networking, analytics, crash-reporting or advertising code, and use no
+  `print`, `NSLog` or `debugPrint`. They import or link no AI or machine-learning framework and
+  hold no model file. Their only non-platform dependency is the C2PA library.
+- **Prevention first:**
+  - no code loaded at run time;
+  - no private APIs;
+  - no homemade cryptography;
+  - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
+    that can't be avoided;
+  - strict concurrency, and no `unsafe` code outside tested, isolated spots: every file that
+    uses an `Unsafe` pointer API is listed in `security/allowed-unsafe.txt`.
+
+  These hold for Photivra Nope Camera's own code too.
+- **A setting's built-in value** is the most private one, and the most private save settings
+  are used when stored ones can't be read.
+
+`scripts/check-security.sh --scope package` and `scripts/check-no-ai.sh --scope package` check
+the package's guarantees over `Sources/`, `Vendor/` and `Package.swift` ("Security checks").
+
+## Photivra Nope Camera's own rules
+
+What this app (`App/`) chooses for itself, on top of the package's guarantees. Every value it
+passes to the package is set in one folder, `App/NopeUI/Configs/` (decision 212): one Swift file
+per configuration, such as `CaptureConfig.swift` for the capture options, with its brand, its
+metadata policy and privacy switches' defaults, its factory settings and its develop options.
+`AppConfigurationTests` in `App/NopeAppUnitTests/` pins each value, so a change to one fails a
+test, and the Honesty wording is then reviewed. Another app built on the package sets its own.
+
+- **The capture and the files.** Photivra Nope Camera captures single-frame Bayer RAW on every
+  lens that has it, with the least processing the camera allows on the others, and develops its
+  copies with noise reduction, sharpening, lens correction and the tone curve all off (issue
+  #353: no Look setting). Each value
+  is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
+- **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
+  documents, from its configuration folder.
 - **Native interface elements:** use standard SwiftUI controls and system styling wherever one
   exists:
   - **Controls:** `Toggle`, `Picker`, `Slider`, `Stepper`, `Button`, `Menu`.
@@ -78,8 +204,6 @@ files track the user. The full design is in issue #1.
     themes are the exception: they set the background and the text color of the app's own
     screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
     keyboard) keeps the system's look.
-- **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
-  maintainer's approval, and it must be GPLv3-compatible.
 - **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
   machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
   Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's
@@ -91,59 +215,34 @@ files track the user. The full design is in issue #1.
   what is offered is in `docs/research/capture-and-file-settings.md`; keep it current.
 - **Progressive enhancement.** Detect each capability at run time; show a feature only where
   the device supports it.
-- **Prevention first:**
+- **Prevention first,** besides the package's list ("The package's guarantees"):
   - no web views, custom URL schemes, clipboard access or file import; an `https` link may
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
+  - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
+    or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
+    or opens a `.cube` file in the app from another app ("Open in" or the share sheet; the
+    maintainer's decision of 2026-12-22), and nowhere else. The app declares one document type,
+    its `.cube` type, copied in rather than opened in place, and one opened-URL handler, which
+    takes only local `.cube` files; no share extension and no other type. Each file is read as
+    data, at most the parser's size limit plus one byte, and validated by the package before
+    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
-  - no code loaded at run time;
-  - no private APIs;
   - no background modes;
-  - least-privilege entitlements;
-  - no homemade cryptography;
-  - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
-    that can't be avoided;
-  - strict concurrency, and no `unsafe` code outside tested, isolated spots.
-- **Metadata is allowlisted and verified, never blocklisted.**
-  - Every saved file carries only metadata on the documented allowlist (`docs/PRIVACY.md`):
-    the data required to open the RAW, plus the items the user's switches turn on. Anything
-    else is dropped by default, including tags a future iOS version adds.
-  - Build metadata from the allowlist rather than deleting known tags from what the system
-    wrote.
-  - **Fail closed:** after writing a file, read it back with the project's own tag reader. If
-    any tag, IFD or embedded block isn't on the allowlist, remove it. If it can't be removed
-    safely, don't save the photo, and tell the user plainly.
-  - Metadata tests assert the exact tag set of every format for each switch combination; any
-    unexpected tag fails the test.
-  - Rerun the on-device tag check (`docs/TESTING.md`) on each new iOS and iPadOS beta and major
-    release, and before every app release. Update the allowlist only by a reviewed pull
-    request.
-- **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
-  protection and is deleted immediately. One exception: the capture staging file that hands a
-  RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
-  while the phone is locked keeps the pair together; it is still deleted right after the save.
-  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
-  they are released when the app leaves the foreground. A copy being shared is a temporary file
-  with complete file protection, removed when the share ends and at the next launch.
-  Logs mark every value private, and never contain photo data or metadata.
-- **Battery.**
-  - The camera session runs only while the camera screen is in use. Stop it in the background,
-    on interruptions and after an idle pause.
-  - No background modes, polling, timers that keep running, or work done ahead of need.
-  - Cap the preview frame rate. Run the histogram, zebras and focus peaking on reduced frames
-    at a reduced rate.
-  - Respect Low Power Mode and the thermal state.
-  - Release RAW buffers as soon as each photo is saved.
-  - Measure energy with Instruments on real devices before each release. No telemetry.
+  - least-privilege entitlements.
 - **Siri and Shortcuts.** Every user action is exposed as an App Intent, with App Shortcuts
   phrases localized in every language that ships. Intents call `NopeCore` like any other interface,
   and hold no business rules of their own. Every Siri and Shortcuts action goes through the
   Assistant Access check (`AssistantAccess`, issue #82); no action reads photos or changes a
   Privacy setting.
-- **Encoders.** Use the system HEIF/HEVC encoder only; never bundle an encoder.
 
-## Accessibility
+`scripts/check-security.sh --scope app` and `scripts/check-no-ai.sh --scope app` check this
+app's rules, and the package's guarantees, over `App/`, `Config/`, `Tools/` and the Xcode project
+("Security checks"). The sections "Accessibility", "Name and wordmark" and "Localization" below
+are this app's own rules too.
+
+### Accessibility
 
 Photivra Nope Camera aims to be fully usable by everyone, including blind, low-vision, deaf, and motor- and
 cognitively-impaired photographers. The baseline is Apple's Human Interface Guidelines for
@@ -184,8 +283,9 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     Every status has text or a symbol, never color alone.
   - Disabled text and symbols keep at least 3:1 contrast against what is behind them, measured,
     in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
-  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice
-    and are not checked.
+  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice:
+    they are drawn exactly as chosen, never replaced by black, white or another color, and are
+    not checked for contrast.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
@@ -202,6 +302,73 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - Before each release, a manual pass with VoiceOver, Voice Control, Switch Control and the
     largest text size is part of the release audit.
   - An accessibility failure is a release blocker.
+
+### Name and wordmark
+
+- **Full name:** "Photivra Nope Camera", with capitals and no period. Use it in the store listing
+  and anywhere the full product name is needed.
+- **Standalone name:** when the name is used alone, it is always written "nope.", lowercase with
+  a period, even at the start of a sentence. That covers the home screen label
+  (`CFBundleDisplayName`), permission prompts and interface text, and quotes of them elsewhere.
+- **Documentation and About sections use the full name,** "Photivra Nope Camera", not "nope."
+  (see "Writing in this repository"). That includes the store listing and the app's About screen;
+  Settings, the guide and the Honesty screen use the full name too; the camera screen's branding,
+  Siri phrases and permission prompts keep "nope.".
+- **Wordmark lockup:** "nope." set large, with "Photivra Nope Camera" beneath it.
+- **The tagline is the exception:** in "Processing? Nope. Tracking? Nope. Network? Nope.",
+  "Nope" is an answer, not the name, so it keeps its capital.
+- Translations keep "nope." unchanged.
+- **Fonts: only fonts that are free to use for everything we use them for.**
+  - Interface text uses the system font, rendered by iOS, which Apple's terms allow. It isn't
+    bundled.
+  - Any other font (the wordmark, store artwork, screenshots, docs) must be under a license
+    that allows commercial use, embedding and logos without fees, such as the SIL Open Font
+    License.
+  - The wordmark is Inter (SIL OFL), converted to outlines, matching the Photivra logo.
+  - Never use SF or other Apple system fonts in logos, the icon or marketing artwork.
+  - **No workarounds.** Never trace, redraw, vectorize or closely imitate the letterforms of a
+    font whose license doesn't allow the use, to get around that license. Converting text to
+    outlines is allowed only for a font whose license already allows the use, as with Inter.
+    Shapes drawn from scratch (like the icon's "n.") must not be copied from a restricted font.
+  - Record every font and its license in `THIRD_PARTY.md`, and ship the license text with any
+    bundled font.
+
+### Localization
+
+Version 1.0.0 ships in English (`en`, the development language) only (issue #86). Spanish (`es`,
+with `es-419` overrides) is in the backlog (#87). The app stays ready for other languages:
+- **Every user-facing string** goes in a String Catalog (`Localizable.xcstrings`), with a comment
+  that gives translators context. This includes accessibility labels, alerts, permission prompts
+  (`InfoPlist.xcstrings`) and the lock-screen and Control Center controls. No hard-coded
+  user-facing text. String Catalogs are the only source of strings: no hand-written `.strings`
+  or `.lproj` files; Xcode builds those from the catalogs.
+- **Use system formatting** for numbers, units, dates and plurals (`FormatStyle`, plural
+  variants in the catalog). Never concatenate translated fragments; use whole sentences with
+  placeholders.
+- **The layout adapts:**
+  - no fixed widths for text, and text expands for long languages;
+  - right-to-left ready, with leading and trailing rather than left and right, even though no
+    right-to-left language ships yet;
+  - tested with Apple's double-length and right-to-left pseudo-languages
+    (`-NSDoubleLocalizedStrings YES`; `-AppleTextDirection YES
+    -NSForceRightToLeftWritingDirection YES`).
+- **`scripts/check-localization.sh` lists the languages that ship** and fails on a translation
+  into any other language. Adding a language means adding it there, to the project's known
+  regions, to every catalog and to the store listings in the same pull request.
+- **Translations may start as AI translations.** Mark every AI-translated string "needs review"
+  in its catalog, never "translated", until a fluent speaker has checked it.
+- **Honesty wording is kept apart.** The Honesty screen, privacy settings, signature and
+  processing claims go in their own catalog table, `Honesty.xcstrings`; store listings go in
+  `store/metadata/<locale>/`.
+  - These texts must not claim more in translation than the English does.
+  - Before a release, every string in `Honesty.xcstrings` and every store listing file in every
+    language that ships must be reviewed by a fluent speaker.
+  - Other interface strings may ship AI-translated and are reviewed when a reviewer is available.
+- **A pull request that adds or changes a user-facing string** adds it to the catalog with its
+  translator comment and, for each translated language that ships, its translation (AI or
+  human) marked "needs review". No string ships untranslated in a language that ships.
+- **Store listings** (name, subtitle, description, keywords, screenshots) are localized for
+  every app language.
 
 ## Third-party licenses
 
@@ -239,77 +406,23 @@ files, data, specifications, documentation and tools.
 - **Reviewed with every dependency change.** A pull request that adds or updates a dependency
   states its license and any license changes, and updates `THIRD_PARTY.md`.
 
-## Name and wordmark
-
-- **Full name:** "Photivra Nope Camera", with capitals and no period. Use it in the store listing
-  and anywhere the full product name is needed.
-- **Standalone name:** when the name is used alone, it is always written "nope.", lowercase with
-  a period, even at the start of a sentence. That covers the home screen label
-  (`CFBundleDisplayName`), permission prompts and interface text, and quotes of them elsewhere.
-- **Documentation and About sections use the full name,** "Photivra Nope Camera", not "nope."
-  (see "Writing in this repository"). That includes the store listing and the app's About screen;
-  Settings, the guide and the Honesty screen use the full name too; the camera screen's branding,
-  Siri phrases and permission prompts keep "nope.".
-- **Wordmark lockup:** "nope." set large, with "Photivra Nope Camera" beneath it.
-- **The tagline is the exception:** in "Processing? Nope. Tracking? Nope. Network? Nope.",
-  "Nope" is an answer, not the name, so it keeps its capital.
-- Translations keep "nope." unchanged.
-- **Fonts: only fonts that are free to use for everything we use them for.**
-  - Interface text uses the system font, rendered by iOS, which Apple's terms allow. It isn't
-    bundled.
-  - Any other font (the wordmark, store artwork, screenshots, docs) must be under a license
-    that allows commercial use, embedding and logos without fees, such as the SIL Open Font
-    License.
-  - The wordmark is Inter (SIL OFL), converted to outlines, matching the Photivra logo.
-  - Never use SF or other Apple system fonts in logos, the icon or marketing artwork.
-  - **No workarounds.** Never trace, redraw, vectorize or closely imitate the letterforms of a
-    font whose license doesn't allow the use, to get around that license. Converting text to
-    outlines is allowed only for a font whose license already allows the use, as with Inter.
-    Shapes drawn from scratch (like the icon's "n.") must not be copied from a restricted font.
-  - Record every font and its license in `THIRD_PARTY.md`, and ship the license text with any
-    bundled font.
-
-## Localization
-
-Version 1.0.0 ships in English (`en`, the development language) only (issue #86). Spanish (`es`,
-with `es-419` overrides) is in the backlog (#87). The app stays ready for other languages:
-- **Every user-facing string** goes in a String Catalog (`Localizable.xcstrings`), with a comment
-  that gives translators context. This includes accessibility labels, alerts, permission prompts
-  (`InfoPlist.xcstrings`) and the lock-screen and Control Center controls. No hard-coded
-  user-facing text. String Catalogs are the only source of strings: no hand-written `.strings`
-  or `.lproj` files; Xcode builds those from the catalogs.
-- **Use system formatting** for numbers, units, dates and plurals (`FormatStyle`, plural
-  variants in the catalog). Never concatenate translated fragments; use whole sentences with
-  placeholders.
-- **The layout adapts:**
-  - no fixed widths for text, and text expands for long languages;
-  - right-to-left ready, with leading and trailing rather than left and right, even though no
-    right-to-left language ships yet;
-  - tested with Apple's double-length and right-to-left pseudo-languages
-    (`-NSDoubleLocalizedStrings YES`; `-AppleTextDirection YES
-    -NSForceRightToLeftWritingDirection YES`).
-- **`scripts/check-localization.sh` lists the languages that ship** and fails on a translation
-  into any other language. Adding a language means adding it there, to the project's known
-  regions, to every catalog and to the store listings in the same pull request.
-- **Translations may start as AI translations.** Mark every AI-translated string "needs review"
-  in its catalog, never "translated", until a fluent speaker has checked it.
-- **Honesty wording is kept apart.** The Honesty screen, privacy settings, signature and
-  processing claims go in their own catalog table, `Honesty.xcstrings`; store listings go in
-  `store/metadata/<locale>/`.
-  - These texts must not claim more in translation than the English does.
-  - Before a release, every string in `Honesty.xcstrings` and every store listing file in every
-    language that ships must be reviewed by a fluent speaker.
-  - Other interface strings may ship AI-translated and are reviewed when a reviewer is available.
-- **A pull request that adds or changes a user-facing string** adds it to the catalog with its
-  translator comment and, for each translated language that ships, its translation (AI or
-  human) marked "needs review". No string ships untranslated in a language that ships.
-- **Store listings** (name, subtitle, description, keywords, screenshots) are localized for
-  every app language.
-
 ## Security checks
 
 Fast checks run on every pull request inside the required `repo-checks` job. They take seconds
 and need no build.
+- **Two scopes (decision 211).** `scripts/check-security.sh` and `scripts/check-no-ai.sh` each
+  run in two scopes, as two labeled passes:
+  - `--scope package`: the package's guarantees ("The package's guarantees") over `Sources/`,
+    `Vendor/`, the package manifests and the root `Package.resolved`;
+  - `--scope app`: Photivra Nope Camera's own rules ("Photivra Nope Camera's own rules") over
+    everything else: `App/`, `Config/`, `Tools/` and the Xcode project.
+
+  With no option, both run and the check fails if either does, so `repo-checks.yml` and
+  `scripts/run-all-tests.sh` call them unchanged. The package's guarantees in
+  `scripts/check-security.sh` (no network, no analytics or advertising SDKs, no `print`, the
+  unsafe list, the dependency list, private logs) and the no-AI check are held in both scopes.
+  The security check's other rules still read the package's code too, as they did before the
+  split.
 - **`scripts/check-security.sh` fails the pull request** when app code:
   - uses networking, web views, or analytics, crash-reporting or advertising SDKs;
   - uses `print`, `NSLog` or `debugPrint` (use `Logger` with private values);
@@ -327,17 +440,30 @@ and need no build.
   - puts an interpolation, error text or variable in a crash or assertion message;
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
+  - imports files anywhere but Picture Styles' Files picker
+    (`App/NopeUI/PictureStylesSettingsView.swift`) and the `.cube` "Open in" (one opened-URL
+    handler in `App/NopeApp/NopeApp.swift`, one `.cube` document type in
+    `App/NopeApp-Info.plist`, never opened in place), or declares any other document type,
+    opened URL or drop target;
+  - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
+    bundles no picture style.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
-  change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
-- **Changes to the checks are tested.** `scripts/test-check-security.sh` covers each one, and
-  a new check gets a passing and a failing case.
+  change the code. A new line in `security/allowed-networking.txt` needs the maintainer's review:
+  it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses
+  an entry outside `Tools/` or one that names a missing file.
+- **Changes to the checks are tested.** `scripts/test-check-security.sh` and
+  `scripts/test-check-no-ai.sh` cover each one, and a new check gets a passing and a failing
+  case. Each scope has a passing and a failing case of its own.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
   signing, files, permissions) answers the self-check questions in the pull request template.
 - **Slower scans stay off the pull request path.** CodeQL code scanning for Swift runs weekly
-  once app code exists. The full security audit runs before each release.
+  once app code exists. The full security audit runs before each release. The weekly CodeQL run
+  is paused, by the maintainer's decision of 2026-12-21, until CodeQL can trace Xcode 27 builds
+  (issue #348); until then the release audit uses Xcode's Analyze (docs/SECURITY_AUDIT.md,
+  check 18).
 
 ## Architecture: interface separate from logic
 
@@ -345,30 +471,35 @@ The interface is a replaceable layer. Anyone must be able to build a different i
 (minimal, accessibility-first, iPad-specific, or experimental) without touching capture,
 privacy, signing or development code.
 
-- **Modules** (Swift packages under `Sources/`):
+- **Modules** (the Swift package's modules under `Sources/`, and the app's interface `NopeUI`,
+  which is a framework target of the app's project in `App/NopeUI/` and not part of the package):
 
   | Module | Holds | May import |
   |---|---|---|
   | `NopeCore` | Models, settings, camera state and the state machine, privacy and format policies, and the protocols for every capability | `Foundation` only |
-  | `NopeCapture` | AVFoundation and PhotoKit adapters that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos |
+  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
-  | `NopeUI` | SwiftUI views | `NopeCore`, SwiftUI |
-  | App target | Wires the adapters into `NopeCore` and hosts `NopeUI` | Everything |
+  | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI, UniformTypeIdentifiers (the Files picker's types) |
+  | `NopeViewfinder` | The live viewfinder view, and its color table mode | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
+  | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
+  | App targets | Wire the adapters into `NopeCore` and host `NopeUI`; the app, the Lock Screen camera and the controls read every value they pass to the package from `App/NopeUI/Configs/` | Everything, with plain imports of the package's modules: the stable tier only, no `@_spi(` or `@testable import` (test bundles and `App/NopeApp/DebugTools/` excepted) |
+  | Example app (`Examples/ExampleCamera/`, not part of the package) | A small app with its own brand on the package; the guide's code samples | Everything, with plain imports of the package's modules: the stable tier only (its tests may use `@testable import` of the example itself) |
 
 - **One direction of flow.**
   - The interface reads state from `NopeCore` (observable models) and sends it intents, such as
     `capture()`, `setISO(_:)` or `selectLens(_:)`.
   - It never calls AVFoundation, PhotoKit, signing or development code directly, and holds no
     business rules: no privacy decisions, format choices, exposure maths or capability checks.
-- **Logic is interface-free.** `NopeCore`, `NopeCapture`, `NopeDevelop` and `NopeSigning`
-  never import SwiftUI, UIKit or AppKit.
+- **Logic is interface-free.** `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning` and
+  `NopeWatchLink` never import SwiftUI, UIKit or AppKit. `NopeViewfinder` is the one module that
+  imports UIKit and AVFoundation with SwiftUI.
 - **Capabilities are data.** What the device supports (lenses, RAW, control ranges, aperture
   stops) is published by `NopeCore` as plain values. Any interface can render it without knowing
   the hardware.
 - **Testability follows.** The logic modules are tested with fakes of the hardware protocols, to
-  full coverage. `NopeUI` is tested with UI tests and accessibility audits against a fake
-  `NopeCore`.
+  full coverage. `NopeUI` is tested by the app's unit tests (`App/NopeAppUnitTests`, the
+  `NopeUI` scheme), and by UI tests and accessibility audits against a fake `NopeCore`.
 - **Enforced in CI.** `scripts/check-architecture.sh` fails if a module imports something outside
   its column. `docs/ARCHITECTURE.md` documents the public `NopeCore` API that interfaces use.
 
@@ -419,8 +550,10 @@ Code is written for the next one to read it, whether a person or an agent.
   - `docs/ARCHITECTURE.md`: modules and data flow from capture to Photos.
   - `docs/PRIVACY.md`: every metadata item and how it's handled.
   - `docs/TESTING.md`: how to run the tests, and the on-device checks.
-  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to replacing `NopeUI`, linking the
-    DocC article.
+  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to writing an interface on the
+    package, linking the DocC article.
+  - `docs/BUILDING-YOUR-OWN-CAMERA.md`: the guide to building a camera app on the package, with
+    the example app's sources as its samples.
 
   Write in plain English for a developer new to the project.
 - **The user manual changes with the app.** `manual/` is the one source of Help in the app and of
@@ -457,6 +590,14 @@ Code is written for the next one to read it, whether a person or an agent.
   whole suite; it does not start another. It is not a retry either: each test runs again only
   because its code changed, and a test that passes only on a second try of unchanged code still
   counts as a failure.
+- **Hot releases** (issue #384). A small, urgent fix may ship as a hot release: a patch version that
+  changes only paths `scripts/hot-release-rules.txt` allows, on a pull request to `main` with the
+  label `hot-release`. Only the maintainer decides that a pull request is one; an agent never adds
+  the label on its own. CI then runs everything but the UI tests in full, and of the UI tests the
+  smoke tests and those the change can affect (docs/TESTING.md, "Hot release runs"). It is not a
+  full pass and never counts as the Mac proof: the full UI suite runs on `main` after the merge,
+  must pass before the next normal release, and a failure is fixed forward. The maintainer runs
+  locally what CI's hot run runs, not the whole suite.
 - Sign off commits (`git commit -s`).
 - **Versioning:** semantic versioning ([semver.org](https://semver.org)), `MAJOR.MINOR.PATCH`.
   - MAJOR for changes that break what users rely on (formats, metadata defaults, signature
@@ -476,6 +617,11 @@ Code is written for the next one to read it, whether a person or an agent.
   - a metadata dump for every format and switch;
   - signature and tamper tests;
   - checks of local data, permissions, the privacy manifest, the supply chain and secrets.
+
+  A hot release (the maintainer's decision of 2026-12-21) needs every audit check that needs no
+  device, and the manual accessibility pass on the screens it changes only. The device checks'
+  results, the on-device tag check and the energy measurement included, carry over from the last
+  full release (docs/RELEASING.md, "A hot release").
 - **Keep the repository clean:**
   - Never commit secrets, certificates, provisioning profiles or signing keys.
   - CI uses GitHub-hosted runners only, with Actions pinned by commit SHA; no self-hosted
@@ -494,6 +640,10 @@ Code is written for the next one to read it, whether a person or an agent.
     build 8"). A third, by the owner's decision of 2026-12-15: pull request #308 (1.1.0 build 9)
     merges on a narrower set, cut short before its iOS 26.5 and watchOS 26.5 runs
     (docs/TESTING.md, "The merge gate of build 9").
+    A fourth, by the maintainer's decisions of 2026-12-24 and 2026-12-25: the 1.2.0 release pull
+    request merges on its full UI run on bd89559c and the tests its later changes affect; the full run on
+    `main` after the merge must pass before the App Store submission (docs/TESTING.md, "The merge
+    gate of 1.2.0").
     For accessibility, by the owner's decision of 2026-12-15: 1.1.0 is released without the
     manual VoiceOver and Voice Control pass (docs/TESTING.md, "The accessibility release pass of
     1.1.0").

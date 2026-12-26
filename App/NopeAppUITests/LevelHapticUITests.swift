@@ -39,6 +39,7 @@ extension NopeAppUITests {
     /// Waits for a number of seconds without touching the app.
     @MainActor
     func pause(_ seconds: TimeInterval) {
+        // Fixed wait: the tests check what happens, or doesn't, while time passes untouched.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Time passes")], timeout: seconds)
     }
 
@@ -173,8 +174,8 @@ extension NopeAppUITests {
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
-                // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on
-                // iPad.
+                // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+                // the field again gives it the focus on both devices.
                 field.tap()
             }
             field.typeText(word + "\n")

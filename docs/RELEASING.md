@@ -21,7 +21,7 @@ each publication of the website. None of these steps needs a coding agent.
   (seconds, no build). Besides the checks every pull request runs, it fails while a gate in
   `manual/gates.json` is still pending, a topic listed in `manual/manual.json` has no file, a
   picture isn't captured for this version, or the app's manual file
-  (`Sources/NopeUI/Resources/Manual/`) is missing. Fix each item it lists, in a pull request,
+  (`App/NopeUIResources/Manual/`) is missing. Fix each item it lists, in a pull request,
   before the release pull request's last push.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
 - The App Store screenshots are captured from the release commit, after it is final and before
@@ -40,7 +40,7 @@ each publication of the website. None of these steps needs a coding agent.
   the integration branch on purpose, for this step.
 - In the same last push, after setting the release heading's date, set the copyright year:
   `scripts/set-copyright-year.sh`. It takes the year from that date and writes it to `NOTICE`, the
-  app's bundled copy `Sources/NopeUI/Resources/NOTICE.txt`, `store/metadata/en-US/copyright.txt`
+  app's bundled copy `App/NopeUIResources/NOTICE.txt`, `store/metadata/en-US/copyright.txt`
   and `README.md`: "2026" while the release's year is 2026, then "2026-2027" in the notices and
   "2026–2027" in the others (issue #209). Commit the four files with the push.
   `scripts/check-repo.sh` fails while any of them ends in another year than the release's.
@@ -71,11 +71,63 @@ CI" and "The Mac proof and the smoke tests"):
    Also run `scripts/run-all-tests.sh --only repo-checks`, `--only unit-tests` and `--only docs`
    (and `--site` when the site changed) on the same commit. A failure is fixed on a branch, merged,
    and the proof is made again on the new commit.
-3. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
+3. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
+   first iPhone shard on an iOS 26 Simulator, and the watch tests on watchOS 26:
+
+   ```sh
+   scripts/run-all-tests.sh --only unit-tests-ios26
+   scripts/run-all-tests.sh --only ui-tests-ios26
+   scripts/run-all-tests.sh --only ui-tests-watch-watchos26
+   ```
+
+   Record the date, commit, Simulators and results in docs/TESTING.md, under a heading named for
+   the release (as "The iOS 26.5 run of 1.1.0"), and file an issue in the release's milestone for
+   each failure. The fallbacks this run reaches are listed in docs/TESTING.md, "The iOS 27 APIs
+   and their iOS 26 fallbacks".
+4. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
    same proof. A later push that changes only documents or workflows keeps it; a push that changes
    a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
    proof.
+
+## A hot release
+
+A small, urgent fix can ship with a reduced CI run and a shorter audit (issue #384). It is your
+choice for one pull request, never the default.
+
+**What qualifies.** `scripts/hot_release.py` decides, and refuses anything else:
+
+- a later patch version of the version on `main` (1.2.0 to 1.2.1), with nothing else changed in
+  `Config/Base.xcconfig` but the build number;
+- only paths that `scripts/hot-release-rules.txt` allows: most of the interface, the watch app's
+  views, tests, the manual, documents, the site and store text. Capture, development, signing,
+  metadata, file writing, permissions, entitlements, privacy and format settings, Honesty wording,
+  dependencies, `security/`, workflows and scripts are not allowed;
+- a change that can't affect every screen. A shared view, or any interface text in a String
+  Catalog, runs the whole suite (`scripts/affected-tests-rules.txt`), so it takes the full path.
+
+**Steps.**
+
+1. Branch from `main`, make the fix with its tests, and set the version, the build number and the
+   `CHANGELOG.md` entry ("Before a release", above). See what would run:
+
+   ```sh
+   python3 -I scripts/hot_release.py decide origin/main HEAD
+   ```
+
+   `hot=false` comes with the reason in `why=`.
+2. Open the pull request to `main` and add the label `hot-release`. Adding a label doesn't start a
+   run: push a commit, or re-run all jobs of the `build` workflow, which reads the labels again. The
+   scope job's summary says whether the run is hot and what it skips. Removing the label and
+   re-running gives the full run.
+3. Do the audit's checks that need no device, on the archive (`docs/SECURITY_AUDIT.md`, "How to use
+   this page"), and the manual accessibility pass on the screens the fix changes. The device
+   checks' results carry over from the last full release.
+4. Merge, then archive, upload and submit as for any release. Each step that reaches users is
+   yours.
+5. The push to `main` runs the full UI suite on the merged commit. Run the iOS 26 check ("The
+   release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
+   failure forward, in a new pull request.
 
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 
@@ -118,8 +170,9 @@ workflow sets the build number by itself, so with it step 3 is only a check that
 `MARKETING_VERSION` is right.
 
 1. **Bundle identifier.** The App Store app is `com.photivra.nope`. It can't be changed after the
-   first upload. `Config/Base.xcconfig` keeps `com.photivra.nope.dev` for development builds, so a
-   development build and the App Store app are separate apps with separate settings on a device.
+   first upload. `App/NopeUI/Configs/Brand.xcconfig` (included by `Config/Base.xcconfig`) keeps
+   `com.photivra.nope.dev` for development builds, so a development build and the App Store app
+   are separate apps with separate settings on a device.
    For the release build, add this line to your untracked `Config/Local.xcconfig`, beside
    `DEVELOPMENT_TEAM`:
 
@@ -133,7 +186,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    the line again for development builds.
 2. **App Store record and App Store ID.** In App Store Connect, create the app with the bundle
    identifier `com.photivra.nope` (Apps, "+", New App). Its Apple ID (App Information, a number)
-   is the App Store ID. Set `AboutScreen.appStoreID` in `Sources/NopeUI/AboutScreen.swift` to that
+   is the App Store ID. Set `AboutScreen.appStoreID` in `App/NopeUI/AboutScreen.swift` to that
    number, in quotes, in a pull request, and run `scripts/check-app-store-id.sh`: it must print
    "app store id set". Without it the About screen has no Rate or Review row.
 3. **Version and build number.** `MARKETING_VERSION` in `Config/Base.xcconfig` is the release
@@ -190,7 +243,8 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    fails when any of those binaries holds a path in `/Users/` or in your home folder (issue
    #311), and when a bundle's or framework's `PrivacyInfo.xcprivacy` misses a required-reason
    API category its binary uses, declares one it doesn't use, or gives a reason that isn't on
-   Apple's list for the category (issue #314; `docs/SECURITY_AUDIT.md`, check 6). App Store
+   Apple's list for the category (issue #314; `docs/SECURITY_AUDIT.md`, check 6). It also fails
+   when a resource bundle names an executable, which App Store Connect refuses (error 90535). App Store
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
@@ -330,7 +384,46 @@ Review notes, submitting for review, and releasing. A field without a file in
 ### What's New, by hand
 
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
-(the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
+(the version's "What's New in This Version") before submitting.
+
+**For 1.2.0 (approved by the maintainer on 2026-12-23).** Written from the change log, for someone
+coming from 1.1.0. Use it as written. Before pasting, check each line against the release build, and
+take out any line whose check fails. Five lines rest on a check on an iPhone: a HEIF copy from the
+camera is 10-bit, a RAW editor opens a RAW file with its picture style, each file is its own photo in
+Photos, a dragged histogram stays where it is left, and the Light Meter opens from Siri and from its
+control.
+
+```text
+• Picture Styles: import your own .cube color looks and swipe on the camera to change them. They apply to the HEIF and JPEG copies, and the RAW data is never changed. The app comes with none.
+• Picture Style in RAW Files, off by default: the RAW file also holds the style as settings that RAW editors that read Adobe settings can use or turn off.
+• HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
+• HEIF and JPEG copies are always saved at maximum quality, and HEIF copies are always 10-bit, so files can be larger than before.
+• New installs save RAW and a HEIF copy. If you are updating, your formats stay as they were.
+• Each file is now its own photo in Photos: with RAW and HEIF on, every shot adds two. To keep a copy and the RAW as one photo, choose HEIF or JPEG under Paired with RAW in Formats.
+• Lens Correction Instructions has its own switch, off by default. Turn it on in Details in Each Photo if you want RAW editors to correct darker corners.
+• Turning off Remove All Optional Details no longer turns details on by itself.
+• Light Meter: a new layout fits on one iPhone screen. Calibration matches the reading to a meter you trust, and Calculate can work out the ISO for another camera.
+• Open the Light Meter with Siri, Shortcuts, Control Center, the Lock Screen or the Action button. Siri and Shortcuts can also open Help and Quick Start.
+• Move the histogram, the false-color legend and the camera readout by dragging them. The histogram also shows in full auto.
+• Seven very dark themes, shorter theme names, and one row for each color in Appearance.
+• Interval starts from the series you used last.
+• Dim After can be up to 1 hour, and the camera stays live until the screen dims.
+• Distortion Correction, off by default, for lenses that can't save RAW, where the device allows it.
+• The hint to hold the camera steady can be closed, and a switch hides "No RAW" on lens buttons.
+• On an iPad with two front camera views, the camera uses the wider one.
+• Last Photo is empty after you leave the app. Your photos stay in Photos.
+• Fixed: a photo taken right after the camera opens no longer gets a location reading older than 60 seconds.
+• Fixed: Spot metering can be chosen in the Light Meter, the camera readout shows on iPhones where it was missing, and deleting a preset waits for your answer.
+```
+
+Held back, with the check that lets each one in:
+
+- "Red Viewfinder shows lights of every color": device check 8, which also sets the red table's values.
+- A line for Whole Frame metering (#307): its fix, after device check D5.
+
+**For 1.1.0:**
+
+It is the list below
 (`docs/design/marketing-1.1.md`, 4.7, and `docs/plans/1.1.0-final.md`, section 12): each line is
 there because its item shipped and automated tests cover what the line states. The list is written
 for someone coming from 1.0.0, so it describes what 1.1.0 has, not the steps between its builds.
@@ -460,6 +553,9 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
+- **The developer reference, `/developers/api/`** (from release 1.2.0), is built from the committed
+  `docs/api/` files and the two guides, so it is that release's. While a guide's license paragraph is
+  still its placeholder (decision 186), the build leaves the paragraph out and says so in its output.
 - **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. The holder comes from
   `store/metadata/en-US/copyright.txt`; that file's own last year, like the app's, is the
@@ -506,7 +602,8 @@ site images: run `node tools/render-images.mjs --manual` in `site/` and commit
 `site/assets/help/`), a manual that isn't complete (a publishing run calls
 `scripts/check-manual.sh --release --site _site`, which fails while a gate is pending, a planned
 topic has no file, a picture isn't captured for this version or the app's file is missing; the
-site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
+site isn't published until the manual is), a page of `/developers/api/` that doesn't match its file
+in `docs/api/` or its guide, or a comment there with Markdown the site's builder doesn't know, or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
 policy is final too, run `scripts/preview-site.sh` ("Look at the site before publishing", below).
 
 `--preview` is for looking only: the publishing workflow never uses it. It skips only the policy's

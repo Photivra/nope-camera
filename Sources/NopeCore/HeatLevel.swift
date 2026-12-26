@@ -2,6 +2,8 @@ import Foundation
 
 /// How hot the device is, as the system reports it.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` pauses the camera at ``critical`` and resumes it below that level: Apple asks
 /// apps to reduce their work immediately in the critical state
 /// ([ProcessInfo.ThermalState.critical](https://developer.apple.com/documentation/foundation/processinfo/thermalstate/critical)).

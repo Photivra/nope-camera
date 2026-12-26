@@ -35,12 +35,7 @@ extension NopeAppUITests {
     func testCopySizeInFileOptions() throws {
         let app = launch("denied")
         openSettings(app)
-        // A HEIF copy, so the copy size applies; RAW only is the default (issue #80).
-        openSettingsRow(app, "Formats")
-        let heif = app.buttons["HEIF"]
-        XCTAssertTrue(heif.appears(timeout: 5))
-        heif.tap()
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        // The factory formats hold a HEIF copy (RAW and HEIF, from 1.2), so the copy size applies.
         openSettingsRow(app, "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, "settings.copies.copySize").exists)

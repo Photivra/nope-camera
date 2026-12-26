@@ -55,7 +55,7 @@ struct ManualControlSupportTests {
             uniqueID: "wide", deviceType: .wideAngle, position: .back, isVirtual: false, rawPixelFormats: [],
             supportsHEVC: true, isoRange: 50...800, exposureDurationRange: 0.001...1, aperture: .fixed(1.8),
             maxBracketedPhotoCount: 3, photoDimensions: [], fieldOfViewDegrees: 70, manualControls: Self.everything)
-        #expect(LensCatalog.lenses(from: [camera]).first?.manualControls == Self.everything.capabilities)
+        #expect(LensCatalog.lenses(from: [camera], options: TestConfiguration.capture).first?.manualControls == Self.everything.capabilities)
     }
 
     @Test func meteringRegions() {
@@ -165,7 +165,7 @@ struct ManualControlSupportTests {
         let plan = PhotoSettingsPlan(rawPixelFormat: 0x6267_6734, processedFormat: nil, switches: .leastProcessing)
         let frames = [BracketFrame(iso: 100, exposureDuration: 0.01), BracketFrame(iso: 200, exposureDuration: 0.02)]
         let settings = PhotoSettingsFactory.makeBracketSettings(
-            for: plan, frames: frames, maxPhotoDimensions: PhotoDimensions(width: 4032, height: 3024))
+            for: plan, frames: frames, maxPhotoDimensions: PhotoDimensions(width: 4032, height: 3024), lensStabilizationSupported: false)
         #expect(settings.rawPhotoPixelFormatType == 0x6267_6734)
         #expect(settings.processedFileType == nil)
         #expect(settings.photoQualityPrioritization == .speed)
@@ -182,7 +182,7 @@ struct ManualControlSupportTests {
         let frames = [BracketFrame(iso: 100, exposureDuration: 0.01)]
         for (format, fileType) in [(ProcessedFallback?.some(.jpeg), AVFileType.jpg), (nil, .heic)] {
             let plan = PhotoSettingsPlan(rawPixelFormat: nil, processedFormat: format, switches: .leastProcessing)
-            let settings = PhotoSettingsFactory.makeBracketSettings(for: plan, frames: frames, maxPhotoDimensions: nil)
+            let settings = PhotoSettingsFactory.makeBracketSettings(for: plan, frames: frames, maxPhotoDimensions: nil, lensStabilizationSupported: false)
             #expect(settings.rawPhotoPixelFormatType == 0)
             #expect(settings.processedFileType == fileType)
             #expect(settings.bracketedSettings.count == 1)

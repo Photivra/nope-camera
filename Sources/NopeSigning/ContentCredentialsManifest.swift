@@ -4,26 +4,33 @@ import NopeCore
 /// The manifest the app writes for one file, as the JSON manifest definition the C2PA library takes.
 ///
 /// It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Signing"):
-/// - one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
-///   was captured from real life by a digital camera) and a plain description of what happened
-///   to the file;
-/// - who generated the claim: ``ClaimGenerator`` (Photivra Nope Camera and its version).
+/// - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
+///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
+///   whose capture let the camera merge several frames; and a plain description of what happened
+///   to the file, which for a DNG that holds a picture style as develop settings also says that,
+///   and names the style in the action's parameters only when the person's switch allows
+///   (issue #362);
+/// - for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
+///   it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
+/// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 ///
 /// Privacy rule: no time (`when`), creator, location, device, title, thumbnail or ingredient is
 /// written, and the instance ID is a random UUID made for this file alone
 /// (docs/PRIVACY.md, "Content Credentials").
 struct ContentCredentialsManifest: Encodable, Equatable {
-    /// The IPTC digital source type for a photo captured from real life by a digital camera.
-    ///
-    /// From the IPTC Digital Source Type vocabulary:
-    /// <https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>.
-    static let digitalCapture = "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+    /// The IPTC digital source type for a photo captured from real life by a digital camera
+    /// (``DigitalSourceType/digitalCapture``).
+    static let digitalCapture = DigitalSourceType.digitalCapture.uri
 
     /// The `c2pa.actions.v2` assertion label (C2PA 2.2, §18.15).
     static let actionsLabel = "c2pa.actions.v2"
 
     /// The `c2pa.created` action (C2PA 2.2, §18.15.4.1).
     static let createdAction = "c2pa.created"
+
+    /// The `c2pa.color_adjustments` action, for changes to a picture's color and tone (C2PA 2.2,
+    /// the standard actions list; https://opensource.contentauthenticity.org/docs/manifest/assertions-actions).
+    static let colorAdjustmentsAction = "c2pa.color_adjustments"
 
     /// The claim generator, in the library's `claim_generator_info` form.
     struct GeneratorInfo: Encodable, Equatable {
@@ -45,23 +52,42 @@ struct ContentCredentialsManifest: Encodable, Equatable {
 
     /// One action in the actions assertion.
     struct Action: Encodable, Equatable {
-        /// The action's label, `c2pa.created`.
+        /// The action's label, such as `c2pa.created`.
         let action: String
-        /// The IPTC digital source type URI.
-        let digitalSourceType: String
+        /// The IPTC digital source type URI, for the `c2pa.created` action only; `nil` leaves the
+        /// field out.
+        let digitalSourceType: String?
         /// The plain-English description of what happened to the file.
         let description: String
+        /// The action's parameters (C2PA 2.1, "Actions": a map whose keys vary by action), or
+        /// `nil` to leave the field out.
+        let parameters: Parameters?
 
         /// Creates an action.
         ///
         /// - Parameters:
         ///   - action: The action's label.
-        ///   - digitalSourceType: The IPTC digital source type URI.
+        ///   - digitalSourceType: The IPTC digital source type URI, or `nil`.
         ///   - description: What happened to the file.
-        init(action: String, digitalSourceType: String, description: String) {
+        ///   - parameters: The action's parameters, or `nil`.
+        init(action: String, digitalSourceType: String?, description: String, parameters: Parameters? = nil) {
             self.action = action
             self.digitalSourceType = digitalSourceType
             self.description = description
+            self.parameters = parameters
+        }
+    }
+
+    /// An action's parameters.
+    struct Parameters: Encodable, Equatable {
+        /// The picture style's name, as the person's switch put it in the file (PS8).
+        let name: String
+
+        /// Creates the parameters.
+        ///
+        /// - Parameter name: The picture style's name.
+        init(name: String) {
+            self.name = name
         }
     }
 
@@ -105,7 +131,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// A random instance ID for this file alone, `xmp:iid:` followed by a UUID.
     let instanceID: String
 
-    /// Photivra Nope Camera and its version.
+    /// The app's name and version.
     let claimGeneratorInfo: [GeneratorInfo]
 
     /// The single actions assertion.
@@ -129,22 +155,56 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///
     /// - Parameters:
     ///   - file: What the file is.
-    ///   - generator: Photivra Nope Camera and its version.
+    ///   - sourceType: The IPTC digital source type, from what the capture did
+    ///     (``DigitalSourceType/init(_:)``).
+    ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
-    init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID) {
+    ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
+    ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings
+    ///     (`PhotoFile.storesPictureStyle`). Defaults to `false`.
+    ///   - storedPictureStyleName: That style's name, when the person's switch puts it in the file
+    ///     (`PhotoFile.storedPictureStyleName`). Defaults to `nil`, no name.
+    init(
+        file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID,
+        pictureStyle: AppliedPictureStyle? = nil, storesPictureStyle: Bool = false,
+        storedPictureStyleName: String? = nil
+    ) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
         self.claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
-        self.assertions = [
-            Assertion(
-                label: Self.actionsLabel,
-                data: Actions(actions: [
-                    Action(
-                        action: Self.createdAction, digitalSourceType: Self.digitalCapture,
-                        description: Self.description(of: file))
-                ]))
+        var actions = [
+            Action(
+                action: Self.createdAction, digitalSourceType: sourceType.uri,
+                description: Self.description(
+                    of: file, by: generator.name, storesPictureStyle: storesPictureStyle),
+                parameters: storedPictureStyleName.map(Parameters.init(name:)))
         ]
+        if let pictureStyle {
+            actions.append(
+                Action(
+                    action: Self.colorAdjustmentsAction, digitalSourceType: nil,
+                    description: Self.pictureStyleDescription,
+                    parameters: pictureStyle.name.map(Parameters.init(name:))))
+        }
+        self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
     }
+
+    /// The description of a picture style's color adjustment (plan decision PS9). Like the
+    /// other sentences it isn't localized. It is the same for every style: when the person's
+    /// switch puts the style's name in the file (PS8), the name goes in the action's `name`
+    /// parameter, never in the sentence, so text from an imported file can't add wording to a
+    /// signed sentence.
+    static let pictureStyleDescription = "A picture style the person chose was applied to this copy."
+
+    /// The sentence that follows a DNG's description when the file holds a picture style as develop
+    /// settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+    /// `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
+    /// ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
+    /// (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
+    /// decision of 2026-12-23).
+    static let storedPictureStyleDescription =
+        "The file also holds a picture style the person chose, as settings a RAW editor can apply. "
+        + "The RAW data is unchanged."
 
     /// The description of what happened to a file, in the manifest's own words.
     ///
@@ -153,18 +213,30 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// processing". It says "device", not "phone", because an iPad writes the same text, and a
     /// signed file can't be corrected later.
     ///
-    /// - Parameter file: What the file is.
-    /// - Returns: One or two plain sentences.
-    static func description(of file: SignableFile) -> String {
+    /// The sentences are facts about what the library did, so their wording stays here; only the
+    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2). The package
+    /// chooses among the four from the file, and no app supplies its own (decision 211, question
+    /// 9). The fourth is for a processed photo an app chose on a lens that can save RAW
+    /// (`CapturePreference.processedAlways`): the third's "because this lens can't save RAW"
+    /// would then be false. Its wording was approved by the maintainer on 2026-12-19.
+    ///
+    /// - Parameters:
+    ///   - file: What the file is.
+    ///   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
+    ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings, which adds
+    ///     ``storedPictureStyleDescription``. Ignored for a HEIF or JPEG. Defaults to `false`.
+    /// - Returns: One plain sentence, and for such a DNG the two that follow it.
+    static func description(of file: SignableFile, by app: String, storesPictureStyle: Bool = false) -> String {
         switch file {
         case .singleFrameRAW:
-            "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little "
-                + "processing as the device allows."
+            "Captured by \(app) as a single frame of RAW sensor data, with as little processing as the "
+                + "device allows." + (storesPictureStyle ? " " + storedPictureStyleDescription : "")
         case .developedHEIF, .developedJPEG:
-            "Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data."
+            "Developed by \(app) on the device from a single frame of RAW sensor data."
         case .deviceProcessedHEIF, .deviceProcessedJPEG:
-            "Captured by Photivra Nope Camera and processed by the device's camera, because this lens "
-                + "can't save RAW."
+            "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
+        case .chosenProcessedHEIF, .chosenProcessedJPEG:
+            "Captured by \(app) and processed by the device's camera."
         }
     }
 

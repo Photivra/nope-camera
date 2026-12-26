@@ -3,10 +3,11 @@ import Foundation
 import ImageIO
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 @testable import NopeDevelop
 @testable import NopeSigning
 
+extension SavePipelineTests {
 /// The file compatibility matrix (issue #58): every format and setting the app offers, saved by the
 /// real save pipeline (`PhotoSaver` with `RAWDeveloper`, `ImageIOReadBack` and
 /// `ContentCredentialsSigner`), and each saved file checked the way another app opens it.
@@ -25,7 +26,7 @@ import Testing
 ///
 /// Set `TEST_RUNNER_NOPE_COMPAT_FIXTURES=<directory>` to also write every file there, with a
 /// `manifest.tsv`, for the external validators (`scripts/check-file-compat.sh`).
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(1)))
 struct FileCompatibilityTests {
     @Test(arguments: CompatibilityCase.metadataClasses)
     func metadataSwitchClasses(_ compatibilityCase: CompatibilityCase) async throws {
@@ -84,7 +85,6 @@ struct FileCompatibilityTests {
         // A larger photo size than the default, chosen per lens, only changes a processed
         // fallback (Bayer RAW is always the sensor's binned size; `Lens.photoSizeChoices`).
         #expect(Set(all.filter { $0.photoSize != nil }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
-        #expect(Set(all.map(\.look)) == Set(DevelopedLook.allCases))
         #expect(Set(all.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
         #expect(Set(all.map(\.lens.id)) == Set(CompatibilityLens.all.map(\.id)))
         let items = Set(CompatibilityCase.metadataClasses.flatMap(\.metadata.enabledItems))
@@ -102,6 +102,7 @@ struct FileCompatibilityTests {
         }
         #expect(Set(all.map(\.name)).count == all.count)
     }
+}
 }
 
 /// One lens the fixtures describe: the names the system writes for it.
@@ -148,7 +149,6 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
     let name: String
     var metadata = MetadataSettings()
     var formats: Set<PhotoFormat> = [.raw, .heif, .jpeg]
-    var look = DevelopedLook.standard
     var options = DevelopedFileOptions()
     /// A processed fallback instead of a Bayer RAW photo.
     var fallback: ProcessedFallback?
@@ -217,24 +217,22 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
         }
     }
 
-    /// Every compression, HEIF bit depth, color space and look, signed. The JPEG takes the same
+    /// Every compression, HEIF bit depth and color space, signed. The JPEG takes the same
     /// compression as the HEIF, so each JPEG encoding is covered too.
     static var fileOptions: [CompatibilityCase] {
         var cases: [CompatibilityCase] = []
         for quality in CompressionQuality.allCases {
             for depth in HEIFBitDepth.allCases {
                 for space in OutputColorSpace.allCases {
-                    for look in DevelopedLook.allCases {
-                        var options = DevelopedFileOptions()
-                        options.heifQuality = quality
-                        options.jpegQuality = quality
-                        options.heifBitDepth = depth
-                        options.colorSpace = space
-                        cases.append(
-                            CompatibilityCase(
-                                name: "options-\(quality.rawValue)-\(depth.rawValue)bit-\(space.rawValue)-\(look.rawValue)",
-                                formats: [.heif, .jpeg], look: look, options: options))
-                    }
+                    var options = DevelopedFileOptions()
+                    options.heifQuality = quality
+                    options.jpegQuality = quality
+                    options.heifBitDepth = depth
+                    options.colorSpace = space
+                    cases.append(
+                        CompatibilityCase(
+                            name: "options-\(quality.rawValue)-\(depth.rawValue)bit-\(space.rawValue)",
+                            formats: [.heif, .jpeg], options: options))
                 }
             }
         }
@@ -404,7 +402,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
 /// A renderer standing in for `CoreImageRAWRenderer`, which needs a camera DNG: it returns a flat
 /// 256 × 256, 16-bit Display P3 image and the DNG's own ImageIO properties, as the real one does.
 struct FixtureRenderer: RAWRendering {
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let source = CGImageSourceCreateWithData(dng as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let image = CompatibilityRun.image()
@@ -417,23 +415,24 @@ struct FixtureRenderer: RAWRendering {
 /// decode a hand-built DNG: every DNG in the matrix gets the preview for file browsers the app
 /// adds (issue #131), placed by the app's own code, so the validators check files with it.
 struct PreviewingFixtureDeveloper: PhotoDeveloping, DNGPreviewing {
-    let developer = RAWDeveloper(renderer: FixtureRenderer())
+    /// The developer; ``CopyLookSaveTests`` passes one whose renderer gives a look.
+    var developer = RAWDeveloper(renderer: FixtureRenderer())
     let writer = DNGPreviewWriter(picture: { _, side in CompatibilityRun.previewPicture(side: side) })
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await developer.develop(raw, to: format, look: look, metadata: metadata)
+        try await developer.develop(raw, to: format, metadata: metadata)
     }
 
     func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
-        try await developer.develop(raw, to: format, look: look, options: options, metadata: metadata)
+        try await developer.develop(raw, to: format, options: options, metadata: metadata)
     }
 
-    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
-        writer.addingPreview(to: dng)
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
+        writer.addingPreview(to: dng, jpeg: jpeg)
     }
 }
 
@@ -484,7 +483,7 @@ enum CompatibilityRun {
     /// The plan the capture backend builds for the photo (`CameraModel` sets the mirroring and
     /// location of each capture).
     static func capturePlan(for compatibilityCase: CompatibilityCase) -> MetadataPlan {
-        var plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion)
+        var plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         plan.mirrorsHorizontally = compatibilityCase.mirrored
         plan.location = compatibilityCase.location
         return plan
@@ -504,13 +503,13 @@ enum CompatibilityRun {
                 properties: plan.properties(for: format, from: compatibilityCase.systemMetadata))
             return CapturedPhoto(
                 data: data, format: .processedFallback(fallback), lensID: compatibilityCase.lens.id, dimensions: dimensions,
-                exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso))
+                exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso), isProcessedByChoice: false, mayMergeFrames: false)
         }
         let dng = try FixtureDNG.make(properties: plan.properties(for: .raw, from: compatibilityCase.systemMetadata))
         return CapturedPhoto(
             data: dng, format: .bayerRAW(pixelFormat: "bgg4"), lensID: compatibilityCase.lens.id, dimensions: dimensions,
             exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso),
-            rawImageData: MetadataFileReader.rawImageData(ofDNG: dng))
+            rawImageData: MetadataFileReader.rawImageData(ofDNG: dng), isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     /// Saves the case with the real pipeline and checks every saved file.
@@ -519,15 +518,14 @@ enum CompatibilityRun {
         let saver = PhotoSaver(
             developer: PreviewingFixtureDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: appVersion)),
-            reader: ImageIOReadBack(), library: library, appVersion: appVersion)
+                keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: appVersion), certificateName: TestBrand.certificateName),
+            reader: ImageIOReadBack(), library: library, appVersion: appVersion, softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         var settings = SaveSettings()
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         for format in PhotoFormat.allCases where !compatibilityCase.formats.contains(format) {
             settings.setFormat(format, isSelected: false)
         }
         settings.metadata = compatibilityCase.metadata
-        settings.developedLook = compatibilityCase.look
         settings.fileOptions = compatibilityCase.options
         settings.mirrorsFrontCamera = compatibilityCase.mirrored
 
@@ -563,13 +561,13 @@ enum CompatibilityRun {
     static func diagnose(_ photo: CapturedPhoto, case compatibilityCase: CompatibilityCase, settings: SaveSettings)
         async throws
     {
-        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion)
+        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         var files = [PhotoFile(format: photo.format.isBayerRAW ? .raw : .heif, data: photo.data)]
         if photo.format.isBayerRAW {
             for format in [PhotoFormat.heif, .jpeg] where compatibilityCase.formats.contains(format) {
                 files.append(
                     try await RAWDeveloper(renderer: FixtureRenderer()).develop(
-                        files[0], to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan))
+                        files[0], to: format, options: settings.fileOptions, metadata: plan))
             }
         }
         for file in files {
@@ -593,7 +591,7 @@ enum CompatibilityRun {
             return capture.properties(for: file.format, from: compatibilityCase.systemMetadata)
         }
         if file.format == .raw { return capture.properties(for: .raw, from: compatibilityCase.systemMetadata) }
-        return MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion).properties(
+        return MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(
             for: file.format, from: rawProperties, orientation: RAWDeveloper.uprightOrientation)
     }
 
@@ -680,7 +678,7 @@ enum FileCheck {
 
         // Exactly the allowlisted tags: nothing extra (the fail-closed read-back) and nothing the
         // plan wrote missing.
-        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: CompatibilityRun.appVersion)
+        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         let readBack = try ImageIOReadBack().readBack(file)
         let violations = MetadataVerifier.violations(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed),
@@ -693,6 +691,10 @@ enum FileCheck {
             missing.remove(MetadataAllowlist.TagID(.exif, 0xA001))
         }
         #expect(missing.isEmpty, "\(label): written but not in the file: \(missing.sorted { $0.tag < $1.tag })")
+        // With Time Zone on, a developed copy carries the DNG's, which ImageIO doesn't report.
+        if compatibilityCase.metadata.isOn(.timeZone) {
+            #expect(present.contains(MetadataAllowlist.TagID(.exif, 0x9011)), "\(label): no OffsetTimeOriginal")
+        }
 
         // A signed file validates; an unsigned one has no manifest.
         let kind = SignableFile(file)

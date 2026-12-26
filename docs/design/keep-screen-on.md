@@ -4,7 +4,7 @@ Status: accepted 2026-11-18 for release 1.0.0 (issue 97), with all twelve decisi
 
 The request: a setting, off by default, that keeps the screen awake while the camera is open, for tripod work with long gaps between photos.
 
-Sources: issue 97, issues 48 and 60; the code on branch `fix-review-100` (`Sources/NopeCore/SeriesScreenKeeper.swift`, `DeviceStatus.swift`, `HeatLevel.swift`, `SettingsPresets.swift`, `Sources/NopeUI/SeriesScreen.swift`, `SettingsScreen.swift`, `SettingsSearch.swift`, `ResourceWarnings.swift`, `AccessibilitySettingsView.swift`, `App/NopeApp/NopeApp.swift`, `App/NopeApp/Camera/DeviceStatusReader.swift`, `App/NopeCaptureExtension`); AGENTS.md, "Battery"; [SETTINGS-PLAN.md](SETTINGS-PLAN.md); [SETTING-SCOPE.md](SETTING-SCOPE.md); [level-haptic.md](level-haptic.md), section 4.
+Sources: issue 97, issues 48 and 60; the code on branch `fix-review-100` (`Sources/NopeCore/SeriesScreenKeeper.swift`, `DeviceStatus.swift`, `HeatLevel.swift`, `SettingsPresets.swift`, `App/NopeUI/SeriesScreen.swift`, `SettingsScreen.swift`, `SettingsSearch.swift`, `ResourceWarnings.swift`, `AccessibilitySettingsView.swift`, `App/NopeApp/NopeApp.swift`, `App/NopeApp/Camera/DeviceStatusReader.swift`, `App/NopeCaptureExtension`); AGENTS.md, "Battery"; [SETTINGS-PLAN.md](SETTINGS-PLAN.md); [SETTING-SCOPE.md](SETTING-SCOPE.md); [level-haptic.md](level-haptic.md), section 4.
 
 Evidence note: everything about the code was read from the code. Nothing here was measured or looked at on a device: not the battery cost, not what iOS does with the idle timer and the brightness in each state. Each such statement is a device check in section 11. The times (2 minutes, 30 seconds, 30 minutes) are proposals, not measurements.
 
@@ -20,7 +20,7 @@ Contents: 1. What exists today · 2. The setting · 3. When it is used · 4. Dim
 | The cover is shown whenever a series dims, also when the screen was already darker than 10% and nothing changed | `SeriesScreenKeeper.update` sets `isDimmed` in every case |
 | `SeriesScreenKeeper` is the only place that changes the idle timer or the brightness | Its own comment; `SystemScreen` |
 | The Lock Screen camera is given no keeper, so it never changes the idle timer or the brightness | `NopeCaptureExtension`; `seriesScreenKeeper` is set only in `NopeApp` |
-| Battery Low shows at 3% or less while not charging. An Astro run stops at 10% | `DeviceStatus.lowBatteryLevel`, `AstroHelper.stopBatteryLevel` |
+| Battery Low shows at 3% or less while not charging. An Astro run stops at 10% | `TimingOptions.lowBatteryLevel`, `TimingOptions.seriesStopBatteryLevel` (this app's values in `App/NopeUI/Configs/TimingConfig.swift`) |
 | At the critical heat level the app pauses the camera | `HeatLevel.requiresPause` |
 | Low Power Mode is read already; the live aids run at a reduced rate in it | `DeviceStatus`, `FrameAnalysis.interval` |
 | A preset stores every stored setting | `SettingsPreset`, `NopeSettingsSnapshot` |
@@ -75,7 +75,7 @@ The device being moved is not activity: the app starts no sensor for this.
 | Rule | Value |
 | --- | --- |
 | Dims after | 2 minutes without activity; 30 seconds in Low Power Mode |
-| Dims to | 10% (`SeriesScreenKeeper.dimmedBrightness`). Never raises the brightness |
+| Dims to | 10% (`SeriesScreenKeeper.dimmedBrightness`, from `TimingOptions.dimmedBrightness`). Never raises the brightness |
 | Already at 10% or darker | Not dimmed and no cover: nothing would change, and a person working in the dark at the lowest brightness is not interrupted. New for this setting; the series keeps its behavior |
 | A touch while dimmed | Brightens the screen and does nothing else: the cover takes the touch, as during a series. The count starts again |
 | A hardware shutter press, a photo from the watch, Siri or a shortcut while dimmed | The photo is taken. The count starts again. The screen stays dimmed |
@@ -221,3 +221,15 @@ When accepted: SETTINGS-PLAN.md 3.1 and 3.2, BUILD-SPEC.md 3.10 and its strings,
 | 10 | Shortcuts | No action in 1.0.0 | A Set Keep Screen On action, like Set Night Mode |
 | 11 | The series' cover when the screen was already at 10% or darker | Leave the series as it is in 1.0.0; a separate issue to give it the same "no cover" rule | Change the series in this work too |
 | 12 | The explanation's length | The three sentences of wording 2, and the Honesty entry for the rest | Two sentences: drop "Uses more battery." from the row and keep it on the Honesty page |
+
+## 14. 1.2.0: longer Dim After times (issue #260)
+
+Built from `docs/design/release-1.2.md`, section 11, with plan decision 168 (a). It changes sections 3 to 5 above as follows.
+
+- **Choices:** 1, 2, 5, 15, 30 and 45 minutes, 1 hour and Never (`DimAfter`). The default stays 2 minutes. A stored value an older build doesn't know reads as 2 minutes, and nothing else is reset (`NopeSettings`).
+- **The limit** rises from 30 minutes to 1 hour (`KeepScreenOnRule.standard.limit`), so every Dim After time comes before it.
+- **The idle pause waits for the screen to dim.** While Keep Screen On is used, outside Low Power Mode and heat, the keeper reports `KeepScreenOnIdleHold.holdsLive` until the Dim After time (with Never, the limit) and `released` from then on (`SeriesScreenKeeper.idleHold`). The camera screen passes it to the model (`CameraIntent.setKeepScreenOnHold`). While held, the idle pause is blocked (`IdlePause.Blockers.keepScreenOn`); the change from held to released pauses the camera at once, unless something else blocks the pause, and any activity after it cancels that pause.
+- **Paused on a dimmed screen.** A camera paused this way still counts for Keep Screen On (`KeepScreenOnConditions.isCameraPausedWhileIdle`): the screen stays dimmed and awake, with the paused message, until the limit. A touch brightens the screen and resumes the camera (`CameraIdlePause`), and does nothing else. A camera that paused while Keep Screen On wasn't in use doesn't start it.
+- **Unchanged:** with Keep Screen On off, and in Low Power Mode and heat, the app's own idle pause (3 minutes) applies, and the screen dims after 30 seconds in Low Power Mode and heat. Battery Low ends Keep Screen On. A series keeps its own rules.
+- **Wording:** the switch's explanation (string 557) and the Honesty entries "Keep Screen On" and "When the Camera Pauses" say the camera pauses when the screen dims and give the 1-hour limit. No battery amount is stated: device check D4 of the 1.2.0 plan measures the power with the camera live for 15 and 60 minutes first.
+- **Tests:** `KeepScreenOnTests` (each choice, the limit, the hold), `KeepScreenOnPausedCameraTests` and the `IdleRulesTests` extension in `KeepScreenOnIdlePauseTests.swift` (the model's pause and resume), `DimAfterSearchTests` (the names).

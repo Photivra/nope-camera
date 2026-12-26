@@ -19,12 +19,13 @@ struct CapturePolicyTests {
         #expect(!switches.constantColor)
         #expect(!switches.contentAwareDistortionCorrection)
         #expect(!switches.geometricDistortionCorrection)
+        #expect(!switches.stabilizesBrackets)
         #expect(switches.videoZoomFactor == 1.0)
         #expect(switches.flashMode == .off)
     }
 
     @Test func rawSessionIsRAWOnlyAtTheSmallestSize() throws {
-        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: Self.wide)))
+        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(configuration.deviceID == "wide")
         #expect(configuration.maxPhotoDimensions == PhotoDimensions(width: 4032, height: 3024))
         #expect(configuration.switches == .bayerRAWSession)
@@ -35,7 +36,7 @@ struct CapturePolicyTests {
 
     @Test func fallbackSessionHasOneProcessedFormat() throws {
         let tele = Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, processedFallback: .jpeg)
-        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: tele)))
+        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(configuration.maxPhotoDimensions == nil)
         #expect(configuration.photoSettings.rawPixelFormat == nil)
         #expect(configuration.photoSettings.processedFormat == .jpeg)
@@ -46,18 +47,18 @@ struct CapturePolicyTests {
     /// Issue #57: the request's photo size is configured when the lens reports it.
     @Test func aChosenPhotoSizeIsUsedOnlyWhenTheLensReportsIt() throws {
         let front = Lens(id: "front", kind: .front, bayerRAWFormat: nil, photoDimensions: Self.sizes)
-        let large = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: front, photoSize: Self.sizes[0])))
+        let large = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: front, photoSize: Self.sizes[0], preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(large.maxPhotoDimensions == Self.sizes[0])
         let unknown = try #require(
-            CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: front, photoSize: PhotoDimensions(width: 2, height: 1))))
+            CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: front, photoSize: PhotoDimensions(width: 2, height: 1), preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(unknown.maxPhotoDimensions == Self.sizes[1])
     }
 
     @Test func fileFormatFollowsThePlan() throws {
-        let raw = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let raw = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
         #expect(CapturePolicy.fileFormat(of: raw) == .raw)
-        #expect(CapturePolicy.fileFormat(of: try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif)))) == .heif)
-        #expect(CapturePolicy.fileFormat(of: try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg)))) == .jpeg)
+        #expect(CapturePolicy.fileFormat(of: try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture))) == .heif)
+        #expect(CapturePolicy.fileFormat(of: try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg), options: TestConfiguration.capture))) == .jpeg)
     }
 
     /// Issue #96: a photo is taken only with the camera its plan was made for, so a lens change
@@ -65,17 +66,17 @@ struct CapturePolicyTests {
     /// its settings to another camera.
     @Test func aPlanMatchesOnlyItsOwnCamera() throws {
         let lens = Lens(id: "wide-id", kind: .wide, bayerRAWFormat: "bgg4")
-        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens)))
+        let configuration = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(configuration.photoSettings.deviceID == "wide-id")
         let withFlash = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: .on)
         #expect(withFlash.deviceID == "wide-id")
         #expect(CapturePolicy.camera("wide-id", matches: withFlash))
         #expect(!CapturePolicy.camera("tele-id", matches: withFlash))
         // A plan not tied to a camera never matches.
-        let untied = try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif)))
+        let untied = try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture))
         #expect(untied.deviceID == nil)
         #expect(!CapturePolicy.camera("wide-id", matches: untied))
-        #expect(CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens)).deviceID == "wide-id")
+        #expect(CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)).deviceID == "wide-id")
     }
 
     /// Issue #96, the check every capture in `SystemCaptureHardware` makes on the session queue
@@ -83,7 +84,7 @@ struct CapturePolicyTests {
     /// by then, takes no photo (`notRunning`); nor does a stopped session or no camera.
     @Test func aCaptureUsesOnlyTheRunningCameraItsPlanWasMadeFor() throws {
         let wide = Lens(id: "wide-id", kind: .wide, bayerRAWFormat: "bgg4")
-        let plan = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide))).photoSettings
+        let plan = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture)).photoSettings
         struct Camera: Equatable { let uniqueID: String }
         let wideCamera = Camera(uniqueID: "wide-id")
         let teleCamera = Camera(uniqueID: "tele-id")
@@ -91,14 +92,14 @@ struct CapturePolicyTests {
         #expect(CapturePolicy.cameraToCapture(teleCamera, id: \.uniqueID, isRunning: true, plan: plan) == nil)
         #expect(CapturePolicy.cameraToCapture(wideCamera, id: \.uniqueID, isRunning: false, plan: plan) == nil)
         #expect(CapturePolicy.cameraToCapture(Camera?.none, id: \.uniqueID, isRunning: true, plan: plan) == nil)
-        let comparison = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: wide))
+        let comparison = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         #expect(CapturePolicy.cameraToCapture(teleCamera, id: \.uniqueID, isRunning: true, plan: comparison) == nil)
         #expect(CapturePolicy.cameraToCapture(wideCamera, id: \.uniqueID, isRunning: true, plan: comparison) == wideCamera)
     }
 
     @Test func invalidRAWCodeHasNoConfiguration() {
         let lens = Lens(id: "bad", kind: .wide, bayerRAWFormat: "not a code")
-        #expect(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens)) == nil)
+        #expect(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture) == nil)
     }
 }
 
@@ -106,7 +107,7 @@ struct PhotoSettingsFactoryTests {
     static let size = PhotoDimensions(width: 4032, height: 3024)
 
     @Test func rawSettingsAreRAWOnlyDNG() throws {
-        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
         let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: Self.size)
         #expect(settings.rawPhotoPixelFormatType == 0x6267_6734)
         #expect(settings.rawFileType == .dng)
@@ -123,7 +124,7 @@ struct PhotoSettingsFactoryTests {
     func fallbackSettingsHaveOneCodec(fallback: ProcessedFallback, codec: AVVideoCodecType, fileType: AVFileType)
         throws
     {
-        let plan = try #require(CapturePolicy.photoSettings(for: .processedFallback(fallback)))
+        let plan = try #require(CapturePolicy.photoSettings(for: .processedFallback(fallback), options: TestConfiguration.capture))
         let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: nil)
         #expect(settings.rawPhotoPixelFormatType == 0)
         #expect(settings.processedFileType == fileType)
@@ -143,8 +144,8 @@ struct PhotoSettingsFactoryTests {
     /// time). The processed fallback and responsive capture keep the overlap.
     @Test(arguments: [0, 1], [false, true])
     func aRAWRequestWaitsForTheOneInFlightWithoutResponsiveCapture(inFlight: Int, responsiveCaptureOn: Bool) throws {
-        let raw = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
-        let processed = try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif)))
+        let raw = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
+        let processed = try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture))
         let rawMayStart = CapturePolicy.mayStartCapture(inFlight: inFlight, responsiveCaptureOn: responsiveCaptureOn, plan: raw)
         #expect(rawMayStart == (inFlight == 0 || responsiveCaptureOn))
         #expect(CapturePolicy.mayStartCapture(inFlight: inFlight, responsiveCaptureOn: responsiveCaptureOn, plan: processed))

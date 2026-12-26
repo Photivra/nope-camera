@@ -2,6 +2,8 @@ import Foundation
 
 /// What the current device's cameras can do, published as plain values.
 ///
+/// Stability: stable since 1.2.
+///
 /// A ``CaptureBackend`` builds this at run time (progressive enhancement: AGENTS.md, "Code").
 /// Interfaces show a feature only when the matching value says the device supports it.
 public struct DeviceCapabilities: Equatable, Sendable {
@@ -82,6 +84,8 @@ public struct DeviceCapabilities: Equatable, Sendable {
 }
 
 /// What Shutter Sound is for the next photo (issue #128; docs/design/release-1.1.md, section 2).
+///
+/// Stability: stable since 1.2.
 ///
 /// The sound is always the system's own: the app ships no sound, starts no audio session and
 /// never changes the volume (AGENTS.md, "Hearing"). Off asks the system for a silent capture;

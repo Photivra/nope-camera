@@ -31,5 +31,5 @@ picture's place then says so:
   VoiceOver or Switch Control is running. Turning one of them on while the camera is paused
   resumes it.
 
-The 3 minutes count again from the moment one of these ends. Keep Screen On doesn't stop the
-pause.
+The 3 minutes count again from the moment one of these ends. With
+[Keep Screen On](topic:keep-screen-on), the camera instead pauses when the screen dims.

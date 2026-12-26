@@ -1,12 +1,15 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual-capable backend that runs like `AVFoundationCaptureBackend`: a photo is refused
 /// unless the session runs with the request's lens and photo size, and a photo or bracket can be
 /// held in flight, so a test can act while it is taken.
 actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     /// One photo: the lens asked for, and the lens the session ran with when the photo began and
     /// ended.
     struct Shot: Equatable, Sendable {
@@ -27,10 +30,15 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     /// `activeConfiguration`.
     private(set) var activeLensID: Lens.ID?
     private(set) var startRequests: [Lens.ID] = []
-    /// The size each start configured, as `CapturePolicy.sessionConfiguration(for:)` resolves it.
+    /// The size each start configured, as `CapturePolicy.sessionConfiguration(for:options:)` resolves it.
     private(set) var startSizes: [PhotoDimensions?] = []
     /// The size the session runs with.
     private var activeSize: PhotoDimensions?
+    /// The geometric distortion correction each start configured, as
+    /// `CapturePolicy.correctsDistortion(for:)` resolves it (decision 211, item A7).
+    private(set) var startCorrections: [Bool] = []
+    /// The correction the session runs with.
+    private var activeCorrection = false
     /// The size of each photo or bracket taken.
     private(set) var shotSizes: [PhotoDimensions?] = []
     private(set) var shots: [Shot] = []
@@ -66,6 +74,14 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         startSizes.append(SessionCheckingBackend.configuredSize(request))
         activeLensID = request.lens.id
         activeSize = SessionCheckingBackend.configuredSize(request)
+        startCorrections.append(Self.configuredCorrection(request))
+        activeCorrection = Self.configuredCorrection(request)
+    }
+
+    /// The correction a request configures, as `CapturePolicy.correctsDistortion(for:)` in
+    /// NopeCapture resolves it: only for a processed photo on a lens with the switch.
+    static func configuredCorrection(_ request: CaptureRequest) -> Bool {
+        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     func stopSession() async { activeLensID = nil }
@@ -76,7 +92,9 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         captureCount += 1
         await onCapture?(captureCount)
-        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
+            activeCorrection == Self.configuredCorrection(request)
+        else {
             throw .notRunning
         }
         if let captureError { throw captureError }
@@ -90,7 +108,9 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
         -> [CapturedPhoto]
     {
-        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
+            activeCorrection == Self.configuredCorrection(request)
+        else {
             throw .notRunning
         }
         brackets += 1
@@ -172,7 +192,7 @@ struct LensWhileBusyTests {
         let ticker = Ticker()
         let saver =
             library.map {
-                PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: $0, appVersion: "1.0.0")
+                PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: $0, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
             } ?? CameraModelTests.saver()
         let sleep: @Sendable (Double) async throws -> Void
         if ticks {
@@ -181,7 +201,7 @@ struct LensWhileBusyTests {
             sleep = { _ in }
         }
         let model = CameraModel(
-            backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         #expect(model.canChangeLens)
         #expect(model.lensChangeBlocker == nil)

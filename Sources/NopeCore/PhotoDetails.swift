@@ -3,6 +3,8 @@ import Foundation
 /// "What's in this photo": the facts about one photo the app just saved, read back from the
 /// saved files (issue #53).
 ///
+/// Stability: stable since 1.2.
+///
 /// ``PhotoSaver`` builds it from each file's read-back (the project's own tag reader and
 /// ImageIO), the metadata plan, the signer's manifest summary and the measured timings, and keeps
 /// it in ``SavedPhoto/details``. Every value is what the file holds or what was measured; a
@@ -61,6 +63,10 @@ public struct PhotoDetails: Equatable, Sendable {
         /// A DNG's preview for file browsers, as the read-back found it (issue #131); `nil` for
         /// a DNG saved without one, and for HEIF and JPEG.
         public let preview: Preview?
+        /// Whether a DNG holds the photo's picture style as develop settings (tag 700,
+        /// ``DNGLookSettings``), as the read-back found it; `false` for HEIF and JPEG, whose
+        /// pixels are styled instead.
+        public let storesPictureStyle: Bool
 
         /// Creates a file's details.
         ///
@@ -82,12 +88,14 @@ public struct PhotoDetails: Equatable, Sendable {
         ///   - colorSpace: A developed copy's color space, or `nil`.
         ///   - quality: A developed copy's compression quality, or `nil`.
         ///   - preview: A DNG's preview, or `nil`.
+        ///   - storesPictureStyle: Whether a DNG holds a picture style as develop settings.
+        ///     Defaults to `false`.
         public init(
             format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?,
             colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool,
             processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String],
             entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil,
-            quality: CompressionQuality? = nil, preview: Preview? = nil
+            quality: CompressionQuality? = nil, preview: Preview? = nil, storesPictureStyle: Bool = false
         ) {
             self.format = format
             self.byteCount = byteCount
@@ -106,6 +114,7 @@ public struct PhotoDetails: Equatable, Sendable {
             self.colorSpace = colorSpace
             self.quality = quality
             self.preview = preview
+            self.storesPictureStyle = storesPictureStyle
         }
 
         /// The image's size in megapixels, as cameras state it: whole megapixels from 10 up
@@ -135,8 +144,12 @@ public struct PhotoDetails: Equatable, Sendable {
     public enum Processing: Equatable, Sendable {
         /// None by the app: the sensor data as the camera delivered it (the DNG).
         case none
-        /// Developed by the app from the RAW, with this look.
-        case developed(DevelopedLook)
+        /// Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
+        case developed
+        /// Developed by the app from the RAW with a picture style and the global tone curve,
+        /// because the app's Tone Curve with Styles setting was on
+        /// (``AppliedPictureStyle/hasToneCurve``).
+        case developedWithToneCurve
         /// Processed by the phone's camera, because the lens can't save RAW.
         case byDevice
     }
@@ -296,10 +309,18 @@ public struct PhotoDetails: Equatable, Sendable {
     /// What the camera reported for this photo (shutter, ISO and lens), kept in memory with the
     /// details for the session, or `nil` for details made outside ``PhotoSaver``.
     public let capture: CaptureReport?
-    /// How a RAW and a copy were added to Photos as one asset, or `nil` when there was no pair.
+    /// How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
+    /// as its own.
     public let inPhotos: PhotosPairing?
     /// Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
     public let writesStandardFileTags: Bool
+    /// The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
+    /// part of `Software` from the system's; empty when the plan named no app.
+    public let appName: String
+    /// The generic camera model the files were written with
+    /// (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from the
+    /// exact one.
+    public let genericCameraModel: String
 
     /// Creates details.
     ///
@@ -317,11 +338,15 @@ public struct PhotoDetails: Equatable, Sendable {
     ///   - capture: What the camera reported, or `nil`.
     ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
     ///   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+    ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
+    ///     package has no default.
     public init(
         files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
         signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
         distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
-        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true,
+        appName: String = "", genericCameraModel: String
     ) {
         self.rawClipping = rawClipping
         self.distortionCorrection = distortionCorrection
@@ -335,6 +360,8 @@ public struct PhotoDetails: Equatable, Sendable {
         self.capture = capture
         self.inPhotos = inPhotos
         self.writesStandardFileTags = writesStandardFileTags
+        self.appName = appName
+        self.genericCameraModel = genericCameraModel
     }
 
     /// The optional items that were written.
@@ -510,47 +537,57 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - files: Each saved file with its read-back, in the order they were built.
     ///   - plan: The metadata plan the files were written with.
-    ///   - look: The look HEIF and JPEG were developed with.
     ///   - signature: The photo's signature status.
     ///   - timings: The measured timings.
     ///   - rawClipping: The clipping counted at capture time, or `nil`.
     ///   - distortionCorrection: The lens's distortion correction for a processed fallback, or
     ///     `nil`.
     ///   - options: The options the HEIF and JPEG copies were developed with.
-    ///   - pairing: Which copy the person pairs with the RAW in Photos.
+    ///   - pairing: Which copy the person pairs with the RAW in Photos, if any.
     ///   - capture: What the camera reported, or `nil`.
     /// - Returns: The details.
     static func build(
-        files: [CheckedFile], plan: MetadataPlan, look: DevelopedLook, signature: SignatureStatus,
+        files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus,
         timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil,
-        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif,
+        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .separate,
         capture: CaptureReport? = nil
     ) -> PhotoDetails {
         let inventories = files.map(\.readBack.file.inventory)
         let formats = Set(files.map(\.file.format))
         return PhotoDetails(
-            files: files.map { fileDetails($0, look: look, options: options) },
+            files: files.map {
+                fileDetails(
+                    $0, options: options, appName: plan.softwareName,
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
+            },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
-                let state = state(of: item, settings: plan.settings, inventories: inventories)
+                let state = state(
+                    of: item, settings: plan.settings, inventories: inventories, appName: plan.softwareName,
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
                 return ItemReceipt(
-                    item: item, state: state, value: state == .written ? value(of: item, in: inventories) : nil)
+                    item: item, state: state,
+                    value: state == .written ? value(of: item, in: inventories, appName: plan.softwareName) : nil)
             },
             lockedItems: lockedItems(for: formats), signature: signature, timings: timings, rawClipping: rawClipping,
             distortionCorrection: distortionCorrection, lensAndCamera: lensAndCamera(in: inventories),
             capture: capture, inPhotos: PhotosPairing(files: files.map(\.file), pairing: pairing),
-            writesStandardFileTags: plan.settings.writesStandardFileTags)
+            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName,
+            genericCameraModel: plan.metadataText.genericCameraModel)
     }
 
     /// One file's details.
     ///
     /// - Parameters:
     ///   - checked: The file and its read-back.
-    ///   - look: The developed look.
     ///   - options: The options developed copies were made with.
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
+    ///   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
     /// - Returns: The details.
     static func fileDetails(
-        _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions()
+        _ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(),
+        appName: String, genericCameraModel: String, fields: [MetadataField]
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -558,7 +595,8 @@ extension PhotoDetails {
         let isRAW = file.format == .raw
         let width = isRAW ? integer(Tag.imageWidth, in: inventory) : image?.pixelWidth ?? integer(Tag.pixelXDimension, in: inventory, directory: .exif)
         let height = isRAW ? integer(Tag.imageLength, in: inventory) : image?.pixelHeight ?? integer(Tag.pixelYDimension, in: inventory, directory: .exif)
-        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice : .developed(look)
+        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice
+            : file.pictureStyle?.hasToneCurve == true ? .developedWithToneCurve : .developed
         let isDeveloped = !isRAW && !file.isProcessedByDevice
         return File(
             format: file.format, byteCount: file.data.count, pixelWidth: width, pixelHeight: height,
@@ -567,11 +605,14 @@ extension PhotoDetails {
             blackLevels: isRAW ? values(Tag.blackLevel, in: inventory) : [],
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
-            processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory),
-            entries: entries(of: inventory), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
+            processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory, fields: fields),
+            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
-            preview: isRAW ? Preview(inventory.previews.first) : nil)
+            preview: isRAW ? Preview(inventory.previews.first) : nil,
+            storesPictureStyle: isRAW && inventory.tags.contains {
+                MetadataAllowlist.TagID($0.directory, $0.tag) == MetadataPlan.developSettingsTag
+            })
     }
 
     /// The values of a tag in a directory, or none if the file doesn't have it.
@@ -652,25 +693,31 @@ extension PhotoDetails {
         return isEmpty ? nil : exposure
     }
 
-    /// The names of everything a read-back found: each tag by its catalog name, then each
+    /// The names of everything a read-back found: each tag by its policy name, then each
     /// container block and XMP property.
     ///
-    /// - Parameter inventory: The read-back.
+    /// - Parameters:
+    ///   - inventory: The read-back.
+    ///   - fields: The metadata policy's fields, which name the tags.
     /// - Returns: The names, in file order.
-    static func contents(of inventory: MetadataInventory) -> [String] {
-        inventory.tags.map(name(of:)) + inventory.blocks + inventory.xmpProperties.map(\.name)
+    static func contents(of inventory: MetadataInventory, fields: [MetadataField]) -> [String] {
+        inventory.tags.map { name(of: $0, fields: fields) } + inventory.blocks + inventory.xmpProperties.map(\.name)
     }
 
-    /// A tag's specification name from ``MetadataField/catalog``, `C2PA manifest` for the Content
-    /// Credentials tag, or its directory and hexadecimal number.
+    /// A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
+    /// Content Credentials tag, `XMLPacket` for a DNG's develop settings, or its directory and hexadecimal number.
     ///
-    /// - Parameter tag: The tag.
+    /// - Parameters:
+    ///   - tag: The tag.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``).
+    ///     ``MetadataField/catalog`` by default.
     /// - Returns: The name.
-    static func name(of tag: MetadataInventory.Tag) -> String {
-        if let field = MetadataField.catalog.first(where: { $0.directory == tag.directory && $0.tag == tag.tag }) {
+    static func name(of tag: MetadataInventory.Tag, fields: [MetadataField] = MetadataField.catalog) -> String {
+        if let field = fields.first(where: { $0.directory == tag.directory && $0.tag == tag.tag }) {
             return field.name
         }
         if tag.directory == .primary && tag.tag == Tag.contentCredentials { return "C2PA manifest" }
+        if tag.directory == .primary && tag.tag == DNGLookSettings.tag { return "XMLPacket" }
         let number = String(tag.tag, radix: 16, uppercase: true)
         return "\(tag.directory.rawValue) 0x\(String(repeating: "0", count: max(0, 4 - number.count)))\(number)"
     }
@@ -684,13 +731,19 @@ extension PhotoDetails {
     ///   - item: The item.
     ///   - settings: The metadata choices the files were written with.
     ///   - inventories: Each file's read-back.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item
+    ///     each tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: The state.
     static func state(
-        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory]
+        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String,
+        genericCameraModel: String, fields: [MetadataField] = MetadataField.catalog
     ) -> ItemReceipt.State {
         guard settings.isOn(item) else { return .removed }
         let tags = inventories.flatMap(\.tags).filter { $0.text?.isEmpty != true }
-        return tags.contains { holds(item, $0) } ? .written : .nothingToWrite
+        return tags.contains { holds(item, $0, appName: appName, genericCameraModel: genericCameraModel, fields: fields) }
+            ? .written : .nothingToWrite
     }
 
     /// Whether a tag carries an item.
@@ -698,21 +751,31 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - item: The item.
     ///   - tag: A tag with a value.
+    ///   - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
+    ///     carries the app's name. Empty when the app named none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``: a
+    ///     `UniqueCameraModel` with any other value carries the exact camera model.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item a
+    ///     tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: `true` if the tag is one of the item's.
-    static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag) -> Bool {
+    static func holds(
+        _ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String,
+        fields: [MetadataField] = MetadataField.catalog
+    ) -> Bool {
         switch item {
         case .location:
             return tag.directory == .gps
         case .makerNotes:
             return tag.directory == .exif && tag.tag == Tag.makerNote
         case .exactCameraModel:
-            return tag.tag == MetadataField.uniqueCameraModel.tag && tag.text != MetadataPlan.genericUniqueCameraModel
+            return tag.tag == MetadataField.uniqueCameraModel.tag && tag.text != genericCameraModel
         case .appNameAndVersion, .systemVersion:
             guard tag.directory == .primary, tag.tag == MetadataField.software.tag, let text = tag.text else { return false }
-            let hasAppName = text.hasPrefix(MetadataPlan.appName)
-            return item == .appNameAndVersion ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text) != nil
+            let hasAppName = !appName.isEmpty && text.hasPrefix(appName)
+            return item == .appNameAndVersion
+                ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text, appName: appName) != nil
         default:
-            return MetadataField.catalog.contains { field in
+            return fields.contains { field in
                 field.directory == tag.directory && field.tag == tag.tag && field.group == .optional([item])
             }
         }

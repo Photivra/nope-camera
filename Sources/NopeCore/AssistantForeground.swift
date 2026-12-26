@@ -3,6 +3,8 @@ import Foundation
 /// What an assistant action that needs the camera does to bring the app on screen, once the
 /// Assistant Access check allowed it (issue #126).
 ///
+/// Stability: stable since 1.2.
+///
 /// Siri and Shortcuts start a gated action in the background mode, so a refused or cancelled
 /// request never opens the app (issue #82). The camera runs only while the app is on screen, so
 /// an allowed request that needs it either finds the app already there, moves it to the

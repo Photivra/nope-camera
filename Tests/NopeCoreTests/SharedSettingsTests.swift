@@ -110,6 +110,20 @@ struct SharedSettingsStoreTests {
         #expect(SharedSettingsStore.groupIdentifier(infoDictionary: [key: "group.$(NOPE_BUNDLE_IDENTIFIER)"]) == nil)
     }
 
+    /// The controls' kind prefix (issue #206, part 4) comes from the Info.plist, as the App
+    /// Group's identifier does.
+    @Test func controlKindPrefixComesFromTheInfoPlist() {
+        let key = SharedSettingsStore.controlKindPrefixInfoKey
+        #expect(key == "NopeControlKindPrefix")
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: "com.example.camera.controls"]) == "com.example.camera.controls")
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: nil) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [:]) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: 42]) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: ""]) == nil)
+        // A build setting the build didn't fill in.
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: "$(NOPE_CONTROL_KIND_PREFIX)"]) == nil)
+    }
+
     @Test func storeAndSignalName() {
         let name = "group.NopeSharedSettingsTests.\(UUID().uuidString)"
         let store = SharedSettingsStore.defaults(groupIdentifier: name)
@@ -248,6 +262,48 @@ struct SharedSettingsStoreTests {
         #expect(SharedSettingsStore.decideLastPhotoOpens(in: updated.defaults) == .viewer)
     }
 
+    @Test @MainActor func anUpdateWithNoSaveSettingsKeepsTheEarlierFormatsOnce() {
+        var factory = SaveSettings()
+        factory.setFormat(.heif, isSelected: true)
+        factory.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        let updated = ScratchDefaults()
+        #expect(SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: updated.defaults, isUpdate: true))
+        let kept = NopeSettings(defaults: updated.defaults).save
+        #expect(kept.formats == [.raw])
+        #expect(kept.metadata == factory.metadata, "every other value is the factory's")
+        #expect(updated.defaults.bool(forKey: SharedSettingsStore.earlierFormatsKey))
+        // Once: a later choice of formats is never undone.
+        NopeSettings(defaults: updated.defaults).setFormat(.jpeg, isSelected: true)
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: updated.defaults, isUpdate: true))
+        #expect(NopeSettings(defaults: updated.defaults).save.formats == [.raw, .jpeg])
+    }
+
+    @Test @MainActor func aNewInstallOrStoredSaveSettingsKeepTheirFormats() {
+        var factory = SaveSettings()
+        factory.setFormat(.heif, isSelected: true)
+        let fresh = ScratchDefaults()
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: fresh.defaults, isUpdate: false))
+        #expect(fresh.defaults.object(forKey: NopeSettings.Key.save) == nil)
+        #expect(fresh.defaults.bool(forKey: SharedSettingsStore.earlierFormatsKey), "a new install is decided too")
+        // A later launch is no longer a new install (the marker is written), but stays decided.
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: fresh.defaults, isUpdate: true))
+        #expect(fresh.defaults.object(forKey: NopeSettings.Key.save) == nil)
+
+        // An update from 1.1.0 with stored save settings, RAW only, keeps RAW only: the stored
+        // formats are read, not the factory's RAW and HEIF.
+        let stored = ScratchDefaults()
+        stored.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        NopeSettings(defaults: stored.defaults).setSignsPhotos(true)
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: stored.defaults, isUpdate: true))
+        let kept = NopeSettings(defaults: stored.defaults).save
+        #expect(kept.formats == [.raw] && kept.metadata.signsPhotos)
+
+        let chosen = ScratchDefaults()
+        NopeSettings(defaults: chosen.defaults).setFormat(.jpeg, isSelected: true)
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: chosen.defaults, isUpdate: true))
+        #expect(NopeSettings(defaults: chosen.defaults).save.formats.contains(.jpeg))
+    }
+
     @Test func migrationOfAnEmptyStore() {
         let shared = ScratchDefaults()
         #expect(SharedSettingsStore.migrate(from: shared.defaults, domainName: "NopeSharedSettingsTests.none", to: shared.defaults))
@@ -346,8 +402,7 @@ struct NopeSettingsSnapshotTests {
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
         settings.setSignsPhotos(true)
         settings.setWritesStandardFileTags(false)
-        settings.setDevelopedLook(Self.longest(DevelopedLook.self))
-        settings.setRAWPairing(Self.longest(RAWPairing.self))
+        settings.setRAWPairing(.heif)
         settings.setMirrorsFrontCamera(true)
         var files = DevelopedFileOptions()
         files.heifQuality = Self.longest(CompressionQuality.self)
@@ -365,7 +420,6 @@ struct NopeSettingsSnapshotTests {
         overlays.showsFocusPeaking = true
         overlays.showsHistogram = true
         overlays.showsLiveReadout = true
-        overlays.pinsLiveReadout = true
         settings.setOverlays(overlays)
         settings.setFastShutter(Self.longest(FastShutter.self))
         settings.setFlashMode(Self.longest(FlashMode.self))
@@ -384,7 +438,7 @@ struct NopeSettingsSnapshotTests {
             RememberedDrive(timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true))
         settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
         settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
-        settings.setAppearance(Self.longest(NopeTheme.Identifier.self))
+        settings.setAppearance("purpleAndYellow")  // Photivra Nope Camera's longest identifier
         settings.setShutterSound(true)
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)
@@ -407,7 +461,7 @@ struct NopeSettingsSnapshotTests {
         }
         // Every setting, by enumeration: one without a key in the copy is counted at the
         // placeholder's length.
-        let notSettings: Set<String> = ["defaults", "$observationRegistrar", "isNightModeFromAstro"]
+        let notSettings: Set<String> = ["store", "configuration", "$observationRegistrar", "isNightModeFromAstro"]
         let properties = SettingsPresetsTests.storedProperties(of: settings).filter { !notSettings.contains($0) }
         #expect(properties.count >= 20, "the enumeration found the settings")
         for property in properties {

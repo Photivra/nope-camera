@@ -20,6 +20,23 @@ extension NopeAppUITests {
     /// The footer under the row.
     static let rateOrReviewFooter = "Opens the App Store. Ratings and reviews there are public."
 
+    /// The link rows at the foot of About and Licenses whose "Text clipped" findings
+    /// ``testRateOrReviewIsALinkLastOnAbout()`` skips because it measures them instead, on iPhone
+    /// before iOS 27. On the iPhone 17 Pro (iOS 26.5) the audit reported "Send Feedback" and "Rate
+    /// or Review" in three of three rounds and "Report a Problem on GitHub" in two, while the
+    /// recordings show each whole on one line in its 370-point row, as on iOS 27
+    /// (``measuredDefaultTexts(onPad:)``). Measured by the maintainer's decisions of 2026-12-24.
+    ///
+    /// - Parameter onPad: Whether the test runs on iPad.
+    /// - Returns: The rows measured instead: each one's identifier and label.
+    static func measuredAboutFootRows(onPad: Bool) -> [(identifier: String, label: String)] {
+        guard !onPad, ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [] }
+        return [
+            (sendFeedbackRow, "Send Feedback"), (reportProblemRow, "Report a Problem on GitHub"),
+            (rateOrReviewRow, "Rate or Review"),
+        ]
+    }
+
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
     /// Licenses.
     @MainActor
@@ -37,11 +54,18 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Source code address")).firstMatch
     }
 
+    /// Report a Problem on GitHub, the last row before the App Store section, whatever element
+    /// type it is reported as.
+    @MainActor
+    func reportProblemLink(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
+    }
+
     @MainActor
     func testRateOrReviewIsHiddenWithoutAnAppStoreID() throws {
         let app = openAbout(Self.noAppStoreID)
         scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(sourceCodeLink(app).exists, "the page's end is on screen")
+        XCTAssertTrue(reportProblemLink(app).exists, "the page's end is on screen")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch.exists)
         XCTAssertFalse(element(app, containing: Self.rateOrReviewFooter).exists)
         XCTAssertFalse(app.staticTexts["App Store"].exists)
@@ -64,11 +88,21 @@ extension NopeAppUITests {
         XCTAssertTrue((row.value as? String ?? "").isEmpty)
         XCTAssertTrue(app.staticTexts["App Store"].exists)
         XCTAssertTrue(element(app, containing: Self.rateOrReviewFooter).exists)
-        // Last: below the source code link.
-        let source = sourceCodeLink(app)
-        XCTAssertTrue(source.exists, "the source code link is on screen with the row")
-        XCTAssertLessThan(source.frame.minY, row.frame.minY)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Last: below Report a Problem on GitHub, the section before it. The source code link,
+        // further up, may be scrolled off the screen, where the list holds no row for it.
+        let problem = reportProblemLink(app)
+        XCTAssertTrue(problem.exists, "Report a Problem on GitHub is on screen with the row")
+        XCTAssertLessThan(problem.frame.minY, row.frame.minY)
+        let measured = Self.measuredAboutFootRows(onPad: isPad)
+        for row in measured {
+            // By identifier, not as a button: each row reads as a link (``AboutScreen`` replaces the
+            // button trait). On iOS 26.5 it is one link in its cell with no text element inside it,
+            // so the row's own frame is measured.
+            let link = app.descendants(matching: .any).matching(identifier: row.identifier).firstMatch
+            assertHoldsItsWholeText(link, row.label, style: .body, category: .large, in: app)
+        }
+        try audit(
+            app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured.map(\.label))
     }
 
     @MainActor
@@ -112,7 +146,16 @@ extension NopeAppUITests {
         let rightInk = inkPixels(app, in: right, background: paper)
         XCTAssertGreaterThan(rightInk, 0, "no link text in the row's right half")
         XCTAssertEqual(leftInk, 0, "link text in the row's left half")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // "Send Feedback" on iPhone (iOS 27.2): in build run 51694004806 the audit reported it as
+        // clipped in all three rounds here too, while the recording shows it whole on one line.
+        // Measured instead, as in the left-to-right sweep (``measuredDefaultTexts(onPad:)``), by the
+        // maintainer's decision of 2026-12-24.
+        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
+        for text in measured {
+            let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
+            assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app)
+        }
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured)
     }
 
     @MainActor

@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// The order in which a focus bracket's frames are taken (docs/design/BRACKETING.md, section 5).
+///
+/// Stability: stable since 1.2.
 public enum FocusBracketOrder: String, CaseIterable, Codable, Hashable, Sendable {
     /// From the nearest focus position to the farthest. The default.
     case nearestFirst
@@ -13,14 +15,12 @@ public enum FocusBracketOrder: String, CaseIterable, Codable, Hashable, Sendable
 /// The settings of a focus bracket: a series of separate single-frame photos, each at the next
 /// focus position, for stacking in other software (docs/design/BRACKETING.md, section 5).
 ///
+/// Stability: stable since 1.2.
+///
 /// Positions are on the lens's own relative scale (`AVCaptureDevice.lensPosition`): 0 is the
 /// closest the lens focuses and 1 the farthest. Apple documents that a position "does not
 /// correspond to an exact physical distance", so the app never turns one into a distance.
 public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
-    /// The frame counts the app offers. 50 is the most one burst takes
-    /// (``DriveModel/maximumBurstFrames``; decision 12).
-    public static let frameCounts = [3, 5, 7, 10, 12, 15, 20, 30, 40, 50]
-
     /// The frame count a focus bracket starts with.
     public static let defaultFrameCount = 10
 
@@ -35,7 +35,9 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
     /// The farthest focus position, from 0 to 1, never below ``nearest``.
     public let farthest: Double
 
-    /// The number of frames, one of ``frameCounts``.
+    /// The number of frames, at least ``DriveOptions/minimumBracketFrameCount``. The camera model
+    /// moves a count the app doesn't offer to the nearest it does
+    /// (``DriveOptions/focusBracketFrameCounts``, ``offeredFrameCount(nearestTo:in:)``).
     public let frameCount: Int
 
     /// The order of the frames.
@@ -47,7 +49,9 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
 
     /// Creates focus bracket settings. Each position is moved into 0…1; a nearest position
     /// beyond the farthest swaps the two (docs/design/BRACKETING.md, section 5); a frame count
-    /// that isn't offered becomes the nearest one that is.
+    /// below ``DriveOptions/minimumBracketFrameCount`` becomes that minimum. Which counts are
+    /// offered is the app's (``DriveOptions/focusBracketFrameCounts``): the camera model moves
+    /// another count to the nearest offered one when the settings reach it.
     ///
     /// - Parameters:
     ///   - nearest: The nearest focus position, from 0 to 1.
@@ -63,17 +67,28 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
         let second = farthest.limited(to: 0...1)
         self.nearest = Swift.min(first, second)
         self.farthest = Swift.max(first, second)
-        self.frameCount = Self.offeredFrameCount(nearestTo: frameCount)
+        self.frameCount = Swift.max(frameCount, DriveOptions.minimumBracketFrameCount)
         self.order = order
         self.returnsFocus = returnsFocus
     }
 
     /// The offered frame count nearest to a number; the smaller of two equally near.
     ///
-    /// - Parameter count: Any number of frames.
-    /// - Returns: One of ``frameCounts``.
-    public static func offeredFrameCount(nearestTo count: Int) -> Int {
-        frameCounts.reduce(frameCounts[0]) { best, offered in abs(offered - count) < abs(best - count) ? offered : best }
+    /// - Parameters:
+    ///   - count: Any number of frames.
+    ///   - offered: The counts the app offers (``DriveOptions/focusBracketFrameCounts``); not
+    ///     empty, as ``DriveOptions`` ensures.
+    /// - Returns: One of `offered`.
+    public static func offeredFrameCount(nearestTo count: Int, in offered: [Int]) -> Int {
+        offered.reduce(offered[0]) { best, next in abs(next - count) < abs(best - count) ? next : best }
+    }
+
+    /// These settings with the frame count moved to the nearest the app offers.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The settings, with a frame count from ``DriveOptions/focusBracketFrameCounts``.
+    public func offered(by options: DriveOptions) -> FocusBracketSettings {
+        with(frameCount: Self.offeredFrameCount(nearestTo: frameCount, in: options.focusBracketFrameCounts))
     }
 
     /// The step between neighboring frames on the lens's scale:
@@ -128,6 +143,8 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
 /// A saved photo's place in a focus bracket (``BracketPlace/focus``): the position planned for
 /// it and the one the lens reported when the photo was taken.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: session values, in memory only; no file holds them.
 public struct FocusFramePlace: Equatable, Sendable {
     /// How far, on the lens's 0 to 1 scale, the reported position may differ from the planned
@@ -176,6 +193,8 @@ public struct FocusFramePlace: Equatable, Sendable {
 }
 
 /// How far a focus bracket has got (``BracketModel/progress``).
+///
+/// Stability: stable since 1.2.
 public struct FocusBracketProgress: Equatable, Sendable {
     /// The frames taken so far.
     public let taken: Int
@@ -223,6 +242,8 @@ public struct FocusBracketProgress: Equatable, Sendable {
 }
 
 /// Where the focus is after a focus bracket.
+///
+/// Stability: stable since 1.2.
 public enum FocusAfterBracket: Equatable, Sendable {
     /// Back to automatic focus.
     case automatic
@@ -235,6 +256,8 @@ public enum FocusAfterBracket: Equatable, Sendable {
 }
 
 /// How the last focus bracket ended (``BracketModel/lastRun``).
+///
+/// Stability: stable since 1.2.
 public struct FocusBracketResult: Equatable, Sendable {
     /// Why it ended: ``BurstEnd/limitReached`` when every frame was taken.
     public let end: BurstEnd
@@ -275,6 +298,8 @@ public struct FocusBracketResult: Equatable, Sendable {
 
 /// An end of the focus range (docs/design/BRACKETING.md, section 5, "Setting the range on the
 /// picture").
+///
+/// Stability: stable since 1.2.
 public enum FocusRangeEnd: Equatable, Sendable {
     /// Nearest Focus.
     case nearest
@@ -284,6 +309,8 @@ public enum FocusRangeEnd: Equatable, Sendable {
 }
 
 /// An end of the focus range being set on the picture (``BracketModel/rangeEditing``).
+///
+/// Stability: stable since 1.2.
 public struct FocusRangeEditing: Equatable, Sendable {
     /// Which end is being set.
     public let end: FocusRangeEnd
@@ -309,6 +336,8 @@ public struct FocusRangeEditing: Equatable, Sendable {
 }
 
 /// A request about bracketing, sent as ``CameraIntent/bracket(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum BracketIntent: Equatable, Sendable {
     /// Turn Bracket on with the session's type (``BracketModel/type``), or off. On a lens that
     /// can take only one type, that type is turned on.
@@ -350,6 +379,8 @@ public enum BracketIntent: Equatable, Sendable {
 
 /// Bracketing beyond the exposure bracket that ``ManualControlsModel/bracket`` holds: the chosen
 /// type, the focus bracket's settings and its progress (docs/design/BRACKETING.md, section 8).
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one as ``CameraModel/bracketing``; an interface reads it and sends
 /// ``BracketIntent`` values. Nothing here is stored between launches, except through a preset.

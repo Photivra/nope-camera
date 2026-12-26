@@ -1,11 +1,14 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that runs a hook before each photo, which may fail the photo, so a test can
 /// leave the app or pause the camera in the middle of an astro run.
 actor PausingBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -57,7 +60,7 @@ struct AstroPauseTests {
         reader: FakeStatusReader = FakeStatusReader(bytes: nil), saver: PhotoSaver = CameraModelTests.saver()
     ) async -> (CameraModel, PausingBackend) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
-        let model = CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
         await model.send(.astro(.setFrameCount(5)))
@@ -314,7 +317,7 @@ struct AstroPauseTests {
         let ticker = Ticker()
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FailingLibrary(failingAdd: 2),
-            appVersion: "0.2.0")
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let (model, backend) = await makeModel(sleep: { _ in await ticker.sleep() }, saver: saver)
         await backend.setOnCapture { number in
             // The app leaves while the second frame is taken; its save, collected before the
@@ -395,7 +398,7 @@ struct AstroPauseTests {
         model.setInForeground(false)
         #expect(model.seriesShouldPause)
         model.setInForeground(true)
-        let stopped = CameraModel(backend: PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide])))
+        let stopped = CameraModel(driveOptions: .test, timingOptions: .test, backend: PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide])))
         #expect(!stopped.seriesShouldPause)
         // The canStop and status line of a paused astro run.
         let paused = LiveActivityContent(kind: .astro, phase: .paused, taken: 4, total: 20)

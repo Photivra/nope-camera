@@ -4,6 +4,8 @@ import Observation
 /// The phone's fully processed version of (almost) the same moment as the app's photo, for the
 /// comparison shot (issue #55).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: it is never saved. It isn't a ``CapturedPhoto``, so it can't be handed to
 /// ``PhotoSaver``; it is never written to a file, added to Photos, signed, shared or logged.
 /// ``ComparisonModel`` turns it into a picture and a metadata list for the compare view and then
@@ -41,6 +43,8 @@ public struct PhoneProcessedPhoto: Equatable, Sendable {
 /// A ``CaptureBackend`` that can also take the phone's fully processed photo for the comparison
 /// shot (issue #55).
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture` implements it with AVFoundation: a second capture, right after the app's own,
 /// with `.quality` prioritization, which lets the system combine several frames where the
 /// device does that. iOS doesn't allow that processing in the same capture as a Bayer RAW,
@@ -61,6 +65,8 @@ public protocol ComparisonCaptureBackend: CaptureBackend {
 }
 
 /// A request about the comparison shot, sent as ``CameraIntent/comparison(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum ComparisonIntent: Equatable, Sendable {
     /// Turn the comparison shot on or off. While it is on, each single or self-timer photo is
     /// followed by the phone's fully processed photo, and the compare view opens after the app's
@@ -74,6 +80,8 @@ public enum ComparisonIntent: Equatable, Sendable {
 
 /// One finished comparison, for the compare view: the app's photo and the phone's version as
 /// pictures, and their metadata side by side.
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy: in memory only, for as long as the compare view is open (``ComparisonModel``).
 public struct PhotoComparison: Equatable, Sendable {
@@ -134,6 +142,8 @@ public struct PhotoComparison: Equatable, Sendable {
 }
 
 /// The comparison shot (issue #55): whether it is on, and the compare view's content.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel/comparison`` holds it; its intents arrive as ``CameraIntent/comparison(_:)``.
 /// While ``isOn``, ``CameraModel`` follows each single or self-timer photo with the phone's
@@ -253,7 +263,10 @@ public final class ComparisonModel {
             nopeImage: await nopeImage, phoneImage: await phoneImage,
             nopeFile: shown.flatMap { file in saved.details?.files.first { $0.format == file.format } },
             phoneFormat: phonePhoto.format, phoneDimensions: phonePhoto.dimensions,
-            metadata: MetadataComparison(phone: phonePhoto.metadata, nope: nopeInventory), secondPhotoDelay: delay,
+            metadata: MetadataComparison(
+                phone: phonePhoto.metadata, nope: nopeInventory, appName: Self.appName(of: saved),
+                genericCameraModel: Self.genericCameraModel(of: saved)),
+            secondPhotoDelay: delay,
             mirrorsPhoneImage: mirrorsPhoneImage)
         guard state == .preparing else { return }
         state = .ready(result)
@@ -276,6 +289,25 @@ public final class ComparisonModel {
     /// - Returns: The file's read-back, or an empty inventory without a file.
     static func inventory(of file: PhotoFile?, in saved: SavedPhoto) -> MetadataInventory {
         file.flatMap { saved.metadata[$0.format] } ?? MetadataInventory()
+    }
+
+    /// The app's name the saved photo's files were written with, which tells the app's part of
+    /// `Software` from the system's in the comparison.
+    ///
+    /// - Parameter saved: The app's saved photo.
+    /// - Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
+    nonisolated static func appName(of saved: SavedPhoto) -> String {
+        saved.details?.appName ?? ""
+    }
+
+    /// The generic camera model the saved photo's files were written with, which tells a hidden
+    /// camera model from the exact one in the comparison.
+    ///
+    /// - Parameter saved: The app's saved photo.
+    /// - Returns: Its details' ``PhotoDetails/genericCameraModel``, or empty for a photo without
+    ///   details, whose camera model then reads as the exact one.
+    nonisolated static func genericCameraModel(of saved: SavedPhoto) -> String {
+        saved.details?.genericCameraModel ?? ""
     }
 
     /// Decodes a file into a picture, off the main actor.

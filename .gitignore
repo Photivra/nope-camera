@@ -90,3 +90,6 @@ c2pa-lib-work/
 # The public site's build output and its build tools (scripts/build-site.py; site/package.json).
 _site/
 site/node_modules/
+
+# Python bytecode the scripts leave beside themselves when they run (scripts/*.py).
+__pycache__/

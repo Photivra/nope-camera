@@ -182,10 +182,27 @@ html{background:#101012}body{margin:0;color:#f2f2f7;font:15px/1.45 -apple-system
 .watch .wb.dis{opacity:.4}.watch .wb.row{position:static;justify-content:space-between;min-height:48px;border-radius:14px}
 .watch .t{color:var(--fact)}.watch .w{color:var(--warn)}
 
+
+/* As built, 1.2.0 (issue 254): redrawn from the UI test screenshot of the same name. */
+.watch.b{padding:0;font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;letter-spacing:.2px}
+.watch.b .time{top:24px;right:16px;font-size:16px;font-weight:500}
+.watch.b[dir=rtl] .time{right:auto;left:16px}
+.watch.b .s{position:absolute;left:3px;right:3px;top:53px;display:flex;gap:7px;align-items:flex-start;font-weight:600;font-size:16px;line-height:19.5px}
+.watch.b .s .ic{margin-top:1px;flex:none}
+.watch.b .btn{position:absolute;left:2px;right:2px;height:55px;border-radius:28px;background:#333;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:16px}
+.watch.b .btn.off{background:none;border:1.5px dashed #d0d0d0;color:#b4b4b4}
+.watch.b .btn.aod{background:none;border:1.5px solid #e6e6e6}
+.watch.b .why{position:absolute;left:2px;right:2px;text-align:center;font-size:13.5px;line-height:16.5px;color:#9a9a9a;letter-spacing:.5px}
+.watch.b .chip{position:absolute;top:204px;height:34px;border-radius:17px;background:#242424;box-shadow:inset 0 0 0 1px #333;display:flex;align-items:center;gap:6px;padding:0 8px;font-weight:600}
+.watch.b .chip.d{inset-inline-start:15px;font-size:16px}
+.watch.b .chip.r{inset-inline-end:15px;font-size:13.5px}
+.watch.b .back{position:absolute;top:27px;width:34px;height:34px;border-radius:17px;background:#242424;box-shadow:inset 0 0 0 1px #333;display:grid;place-items:center}
+.watch.b .ttl{position:absolute;color:#9a9a9a;font-weight:600}
+.watch.b .li{position:absolute;left:2px;right:2px;border-radius:16px;background:#242424;display:flex;align-items:center;justify-content:space-between;padding:0 13px}
 </style>
 </head>
 <body>
-<div class="stage"><div style="box-sizing:border-box;padding:8px;background:#1c1c1e;border-radius:52px;width:224px"><div class="watch" style="font-size:26px;width:208px;height:248px;border-radius:44px"><div class="time">10:09</div><div style="font-weight:600;margin-bottom:8px">Delay</div><div class="wb row"><bdi dir="ltr">Off</bdi><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></div><div class="wb row"><bdi dir="ltr">3 seconds</bdi></div><div class="wb row"><bdi dir="ltr">10 seconds</bdi></div></div></div></div>
-<div class="note"><b>Apple Watch: Largest text size, Delay</b>The Delay list at the largest size: one option per row, scrolling. Drawn at 224 × 264 pt. <a href="watch-largest-delay.png">PNG</a> · <a href="../watch.html">Back to the set</a> · <a href="../overview.html">Overview</a></div>
+<div class="stage"><div style="box-sizing:border-box;padding:8px;background:#1c1c1e;border-radius:52px;width:224px"><div class="watch b" style="width:208px;height:248px;border-radius:44px"><div class="time">10:09</div><div class="ttl" style="top:40px;right:16px;font-size:21px">Delay</div><div class="back" style="left:15px"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="m9 5 7 7-7 7"/></svg></div><div class="li" style="top:71px;height:66px;font-size:22px">Off<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L20 6.5"/></svg></div><div class="li" style="top:142px;height:66px;font-size:22px">3 seconds</div><div class="li" style="top:213px;height:66px;font-size:22px">10 seconds</div></div></div></div>
+<div class="note"><b>Apple Watch: Largest text size, Delay</b>The Delay list at the largest size: one option per row, scrolling. Drawn at 224 × 264 pt. Redrawn as built (1.2.0, issue 254) from the UI test screenshot of the same name (Apple Watch Series 12, 46 mm). <a href="watch-largest-delay.png">PNG</a> · <a href="../watch.html">Back to the set</a> · <a href="../overview.html">Overview</a></div>
 </body>
 </html>

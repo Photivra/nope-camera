@@ -158,7 +158,10 @@ enum CleanFiles {
         // The preview's directory is built whole below, with the values its rules require.
         for id in allowlist.tags where !pointers.contains(id.tag) && id.directory != .subImage {
             let rule = allowlist.textRules[id]
-            let value: TIFFBuilder.Value = rule == nil ? .short([1]) : .ascii(text(for: rule))
+            var value: TIFFBuilder.Value = rule == nil ? .short([1]) : .ascii(text(for: rule))
+            if id == MetadataAllowlist.TagID(.primary, 0x02BC), let packet = allowlist.developSettings {
+                value = .raw(type: 1, count: UInt32(packet.count), bytes: [UInt8](packet))
+            }
             byDirectory[id.directory, default: []].append((id.tag, value))
         }
         for (directory, tag) in extra { byDirectory[directory, default: []].append((tag, .short([7]))) }

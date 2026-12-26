@@ -289,4 +289,29 @@ struct SystemBarsRuleTests {
         #expect(!kept.hidesStatusBar(clean))
         #expect(!kept.hidesStatusBar(plain))
     }
+
+    @Test("In a vertically compact window the bar hides at once and an upright inset adds nothing")
+    func compactHeightHidesTheBarAtOnce() {
+        let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
+        let clean = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+        let plain = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: false)
+        let duoUpright = KeptTopInset.Size(width: 669, height: 951)
+        let duoSideways = KeptTopInset.Size(width: 951, height: 669)
+        var kept = KeptTopInset()
+        kept.update(windowSize: duoUpright, inset: 82, isStatusBarHidden: false)
+        // Turning: the new size is measured once with the upright inset, then with its own.
+        kept.update(windowSize: duoSideways, inset: 82, isStatusBarHidden: false, isCompactHeight: true)
+        kept.update(windowSize: duoSideways, inset: 0, isStatusBarHidden: false, isCompactHeight: true)
+        #expect(kept.keptInset == 0)
+        #expect(kept.extraInset == 0)
+        // The same turn in Night Mode, with nothing measured in a compact window.
+        var turned = KeptTopInset()
+        turned.update(windowSize: duoUpright, inset: 82, isStatusBarHidden: false)
+        turned.update(windowSize: duoSideways, inset: 0, isStatusBarHidden: true, isCompactHeight: true)
+        #expect(!turned.knowsInsetWithStatusBar(borrowing: true))
+        #expect(turned.hidesStatusBar(night))
+        #expect(turned.hidesStatusBar(clean))
+        #expect(!turned.hidesStatusBar(plain))
+        #expect(turned.extraInset(borrowing: true) == 0)
+    }
 }

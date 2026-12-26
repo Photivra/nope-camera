@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-localization.sh: each case writes one catalog and checks pass or fail.
+# The translator comment check, scripts/catalog_comments.py, has its own unit tests.
 set -euo pipefail
 
 check="$(cd "$(dirname "$0")" && pwd)/check-localization.sh"
 failures=0
+
+python3 "$(dirname "$check")/test_catalog_comments.py"
 
 # catalog "<comment>" "<english value>" "<state>" [extra-locale]
 # An empty English value leaves the entry without one: the key is the English text.
@@ -64,7 +67,7 @@ expect fail "plural cases, new state" "Count." "plural:one=%lld Photo|other=%lld
 # A value starting with "device:" is an iPhone variant (the other devices keep the key); one
 # starting with "subst:" is "<value>|<plural case>", the case a substitution named "photos".
 name_case() {
-  local want=$1 name=$2 key=$3 value=${4:-} dir=${5:-Sources/NopeUI/Resources} d got
+  local want=$1 name=$2 key=$3 value=${4:-} dir=${5:-App/NopeUIResources} d got
   d=$(mktemp -d); mkdir -p "$d/$dir"
   python3 -I -c '
 import json, sys
@@ -121,6 +124,15 @@ name_case pass "App/Shared: the control's name, allowed" "Open nope." "" "App/Sh
 name_case fail "the control's name, allowed only in App/Shared" "Open nope." ""
 name_case pass "App/Shared: a quoted Siri phrase" "Say “Take a photo with nope.” to Siri." "" "App/Shared"
 name_case fail "App/Shared: a name allowed only in the interface's catalogs" "Reason: nope. isn't allowed to add photos." "" "App/Shared"
+
+# check-localization.sh runs the translator comment check too.
+d=$(mktemp -d); mkdir -p "$d/App/NopeUI" "$d/App/NopeUIResources"
+echo 'Text("Off", comment: "A state.")' >"$d/App/NopeUI/A.swift"
+echo '{"strings": {"Off": {"comment": "Another state."}}}' >"$d/App/NopeUIResources/Localizable.xcstrings"
+if "$check" "$d" >/dev/null 2>&1; then echo "FAIL the code's comment differs from the catalog's"; failures=$((failures + 1)); else echo "ok   the code's comment differs from the catalog's"; fi
+echo '{"strings": {"Off": {"comment": "A state."}}}' >"$d/App/NopeUIResources/Localizable.xcstrings"
+if "$check" "$d" >/dev/null 2>&1; then echo "ok   the code's comment is the catalog's"; else echo "FAIL the code's comment is the catalog's"; failures=$((failures + 1)); fi
+rm -rf "$d"
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all localization check tests passed"

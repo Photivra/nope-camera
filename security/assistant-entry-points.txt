@@ -9,27 +9,39 @@
 #   takes-photos | changes   gated: the Assistant Access check runs inside perform()
 #   opens-screen             opens a screen of the app only; not gated
 #   pressed-by-person        a control a person presses; not gated
-#   entity | query           the only entity and its query (saved preset names, behind the check)
+#   entity | query           the entities and their queries (saved preset and picture style
+#                            names, behind the check)
 #   shortcuts | control      the App Shortcuts provider and the Control Center controls
 TakePhotoIntent takes-photos
 TakeBracketIntent takes-photos
 StartIntervalIntent takes-photos
 StopIntervalIntent changes
+IntervalShootingIntent takes-photos
 SwitchLensIntent changes
 TurnOnLightIntent changes
 TurnOffLightIntent changes
 SetNightModeIntent changes
+SetLightIntent changes
+NightModeSwitchIntent changes
 SetFocusRangeIntent changes
 SetPhotoSizeIntent changes
 SetFastShutterIntent changes
 SetFaceDetectionIntent changes
 ApplyPresetIntent changes
+ChoosePictureStyleIntent changes
 OpenCameraIntent opens-screen
 OpenAssistantAccessIntent opens-screen
+OpenHelpIntent opens-screen
+OpenQuickStartIntent opens-screen
+OpenLightMeterIntent opens-screen
 SetNightModeControlIntent pressed-by-person
+OpenLightMeterControlIntent pressed-by-person
 StopSeriesIntent pressed-by-person
 PresetEntity entity
 PresetQuery query
+PictureStyleEntity entity
+PictureStyleQuery query
 NopeShortcuts shortcuts
 OpenCameraControl control
 NightModeControl control
+LightMeterControl control

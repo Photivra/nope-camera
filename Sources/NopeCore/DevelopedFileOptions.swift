@@ -3,6 +3,8 @@ import Foundation
 /// How the HEIF and JPEG copies the app develops from the RAW are encoded: compression, HEIF bit
 /// depth, color space and size (issue #57, "File").
 ///
+/// Stability: stable since 1.2.
+///
 /// Owner principle (issue #57): anything about the file that the device lets an app control is
 /// the person's to choose, behind the advanced options, with the defaults working on their own.
 /// The defaults are the encoding the app has always used: HEIF at the system encoder's own
@@ -62,11 +64,18 @@ public struct DevelopedFileOptions: Equatable, Codable, Hashable, Sendable {
     }
 }
 
-/// The lossy compression quality of a developed copy.
+/// The lossy compression quality of a developed copy, or of a processed photo
+/// (``ProcessedCaptureOptions/compressionQuality``).
+///
+/// Stability: stable since 1.2.
 ///
 /// The values are ImageIO's `kCGImageDestinationLossyCompressionQuality`, which Apple documents
 /// as 0.0 to 1.0, where 1.0 is maximum image quality
-/// ([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)).
+/// ([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)),
+/// and the same numbers for the camera's `AVVideoQualityKey` (`AVVideoSettings.h`: 0.0 to 1.0).
+///
+/// An app may offer the person a choice, as ``DevelopedFileOptions`` stores it, or set one value
+/// itself for every copy.
 public enum CompressionQuality: String, CaseIterable, Codable, Hashable, Sendable {
     /// No quality is passed, so the system encoder uses its own default.
     case systemDefault
@@ -90,6 +99,8 @@ public enum CompressionQuality: String, CaseIterable, Codable, Hashable, Sendabl
 }
 
 /// The bits per color channel of the developed HEIF.
+///
+/// Stability: stable since 1.2.
 public enum HEIFBitDepth: Int, CaseIterable, Codable, Hashable, Sendable {
     /// 8 bits per channel: smaller files that every viewer opens.
     case eight = 8
@@ -98,6 +109,8 @@ public enum HEIFBitDepth: Int, CaseIterable, Codable, Hashable, Sendable {
 }
 
 /// The color space the developed copies are encoded in.
+///
+/// Stability: stable since 1.2.
 public enum OutputColorSpace: String, CaseIterable, Codable, Hashable, Sendable {
     /// Display P3, the color space the camera reports. The default.
     case displayP3
@@ -107,6 +120,8 @@ public enum OutputColorSpace: String, CaseIterable, Codable, Hashable, Sendable 
 
 /// The size of the developed copies, as a fraction of the RAW's width and height (issue #57,
 /// "Downscaled size").
+///
+/// Stability: stable since 1.2.
 ///
 /// A smaller copy is for sharing or saving space; the RAW always keeps every pixel. The encoder
 /// draws the developed image into a smaller bitmap with Core Graphics' high-quality

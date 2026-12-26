@@ -89,8 +89,17 @@ final class NopeAppUITests: XCTestCase {
     /// predicate that queries the app from inside the waiter stalled the test runner on CI.
     @MainActor
     func rotate(_ app: XCUIApplication, to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        let previous = XCUIDevice.shared.orientation
         XCUIDevice.shared.orientation = orientation
         if isPad {
+            // From one landscape to the other the window keeps its shape, so nothing below shows
+            // that the turn has begun: two equal readings taken before it passed for a still
+            // layout, and the frames were read mid-turn.
+            if previous.isLandscape, orientation.isLandscape, previous != orientation {
+                // Fixed wait: the layout is the same before and after this turn, so there is no
+                // condition that shows it has begun.
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             let window = app.windows.firstMatch
             let shaped = waitUntil(timeout: .seconds(10)) {
                 let frame = window.frame
@@ -99,8 +108,9 @@ final class NopeAppUITests: XCTestCase {
             XCTAssertTrue(shaped, "the window didn't rotate", file: file, line: line)
         }
         iPhoneSideways = !isPad && orientation.isLandscape
-        // UIKit's rotation animation takes about 0.4 s; wait it out before reading frames.
-        Thread.sleep(forTimeInterval: 1.5)
+        // UIKit's rotation animation takes about 0.4 s: frames are read once the layout holds
+        // still, at most the 1.5 seconds this used to sleep (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(1500))
     }
 
     /// The error a sideways test throws when the app never showed the turn.
@@ -424,7 +434,7 @@ final class NopeAppUITests: XCTestCase {
     static func isLiveActivityRowText(_ label: String) -> Bool {
         let label = String(label.unicodeScalars.filter { $0.properties.generalCategory != .format })
         return label == "Live Activity"
-            || label.hasPrefix("Shows a series' progress on the Lock Screen and in the Dynamic Island")
+            || label.hasPrefix("Shows a series' progress on the Lock Screen, and in the Dynamic Island")
     }
 
     /// Whether an issue is a contrast issue of an element that isn't wholly on screen, or of no
@@ -486,7 +496,7 @@ final class NopeAppUITests: XCTestCase {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 5))
         XCTAssertTrue(app.buttons["Wide"].isSelected)
-        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW.")
+        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW with a HEIF copy.")
         try audit(app)
 
         // No thumbnail until the first photo of the session.
@@ -680,52 +690,62 @@ final class NopeAppUITests: XCTestCase {
     /// Opens Settings from the camera screen and audits every settings screen: Settings,
     /// Formats, HEIF and JPEG Copies, Details in Each Photo, Accessibility, Honesty, About and the
     /// license text.
+    ///
+    /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
+    ///   (``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``),
+    ///   for an appearance whose other checks the dark run makes (issue #331, S2).
+    /// - Parameter ignoringOnScrolledHonesty: The findings to set aside in the audit of the
+    ///   scrolled Honesty page only; none by default.
     @MainActor
-    func auditSettingsScreens(_ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true) throws {
+    func auditSettingsScreens(
+        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false,
+        ignoringOnScrolledHonesty: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
+    ) throws {
         openSettings(app)
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
 
         open(app, row: "Formats")
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
-        // RAW only by default (issue #80); with HEIF the copies page shows its look and files.
-        app.buttons["HEIF"].tap()
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        // HEIF is on (the factory formats, from 1.2), so the copies page shows its files.
         goBack(app)
 
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         // The page's end too: the file options are below the fold.
         scrollToTheEndOfTheSettingsPage(app)
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
 
         open(app, row: "Details in Each Photo")
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         app.swipeUp()
         app.swipeUp()
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
 
         open(app, row: "Accessibility")
         XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
 
         open(app, row: "Honesty")
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         app.swipeUp()
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(
+            app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
+            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
         goBack(app)
 
         open(app, row: "About and Licenses")
         XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         open(app, row: "GNU General Public License")
         XCTAssertTrue(element(app, containing: "GNU GENERAL PUBLIC LICENSE").appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
         goBack(app)
 
@@ -748,13 +768,18 @@ final class NopeAppUITests: XCTestCase {
     ///   finding on them still fails.
     /// - Parameter alsoIgnoring: One more finding the calling test sets aside, with its reason
     ///   given there; none by default. It is asked after the audit, not from inside its handler.
+    /// - Parameter checksOnlyContrast: Runs the contrast check alone, for a state whose other
+    ///   checks another test makes in another appearance: light and dark change colors, not
+    ///   layout or text (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S2). Where the contrast
+    ///   check is off (after a scroll, or `checksContrast` false) nothing is audited.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
-        checksContrast: Bool = true, measuredTexts: [String] = [],
+        checksContrast: Bool = true, checksOnlyContrast: Bool = false, measuredTexts: [String] = [],
         alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }, file: StaticString = #filePath,
         line: UInt = #line
     ) throws {
+        if checksOnlyContrast && (afterScrolling || !checksContrast) { return }
         settle()
         // Issues are collected during the audit and judged after it, because querying the app from inside
         // the audit's handler can make the audit time out.
@@ -773,6 +798,7 @@ final class NopeAppUITests: XCTestCase {
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
                 || Self.isOpenIPadFinding(issue)
                 || Self.isCompareBarTextFinding(issue, in: app)
+                || Self.isMeasuredCompareHeadingFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isMeasuredShutterSoundRowFinding(issue, in: app)
@@ -788,7 +814,8 @@ final class NopeAppUITests: XCTestCase {
         // where the test skips it, and the Dynamic Type check where the test skips it. The
         // contrast check is the audit's slowest part, and it alone took longer than XCTest's 15
         // seconds on the scrolled compare details (docs/TESTING.md, "Audits that don't finish").
-        let types = Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
+        let types: XCUIAccessibilityAuditType =
+            checksOnlyContrast ? .contrast : Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
         var remaining = try judged(reportedIssues(app, types), in: app, round: 1, ignored: ignored)
         // An issue fails the test when the audit reports it again in each of two more audits of
         // the same screen. On the iPad CI runner the audit's first pass over a screen reported
@@ -817,8 +844,8 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// Whether a later audit reported the same finding as an earlier one: the same type on an
-    /// element with the same label, or the same type and description when the audit named no
-    /// element.
+    /// element with the same label, or the same type and description when either finding has no
+    /// element to read a label from.
     ///
     /// - Parameters:
     ///   - later: The later audit's finding.
@@ -834,9 +861,9 @@ final class NopeAppUITests: XCTestCase {
         _ later: XCUIAccessibilityAuditIssue, as earlier: XCUIAccessibilityAuditIssue, labeled label: String?
     ) -> Bool {
         guard later.auditType == earlier.auditType else { return false }
-        guard later.element != nil, earlier.element != nil else {
-            return later.element == nil && earlier.element == nil && later.compactDescription == earlier.compactDescription
-        }
+        // `element` is looked up on each read, and is `nil` while the lookup finds nothing: one finding
+        // can have an element in one read and none in the next. So a missing element never makes two
+        // findings different; only two labels that were both read do.
         guard let label, let laterLabel = later.currentElement?.label else {
             return later.compactDescription == earlier.compactDescription
         }
@@ -916,12 +943,52 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// The Details in Each Photo texts (Choose Details before 1.0.0) the audit reports as
-    /// "Dynamic Type font sizes are partially unsupported" on the iPad runner: the master switch's
-    /// footer and the header after it, "Location" since 1.0.0 ("In Each Photo" before).
-    /// `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text sizes instead.
-    static let measuredDynamicTypeLabels = [
-        "On: each photo keeps only what it needs to open. Off: choose each item below.", "Location",
+    /// "Dynamic Type font sizes are partially unsupported" on the iPad runner, measured in night
+    /// mode: the master switch's footer and the header after it, "Location" since 1.0.0 ("In Each
+    /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
+    /// sizes instead.
+    static let measuredNightDetailsLabels = [
+        "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
     ]
+
+    /// The Details in Each Photo texts measured in the light setting instead of audited for
+    /// Dynamic Type (issue #340; the owner's decision of 2026-12-18): the master switch's title and
+    /// the Location switch's explanation. In build run 49976211729 GitHub's iPad runner (Xcode
+    /// 27.2) reported both as "Dynamic Type font sizes are partially unsupported" in each of three
+    /// audits, while its recording shows both at the largest size, and the audit on a Mac (Xcode
+    /// 27.3) reported nothing. In night mode the master switch's title has no element of its own
+    /// (`testChooseDetailsTextGrowsAtEveryTextSize`), so these are measured in the light setting,
+    /// by `testDetailsSwitchTextsGrowAtEveryTextSize`.
+    static let measuredLightDetailsLabels = [
+        "Remove All Optional Details", "Latitude, longitude and altitude, while the camera is open. Off: nothing is lost.",
+    ]
+
+    /// Every text whose Dynamic Type finding is set aside because a test measures it instead.
+    static let measuredDynamicTypeLabels = measuredNightDetailsLabels + measuredLightDetailsLabels
+
+    /// The texts, by identifier, whose Dynamic Type finding is set aside because a test measures
+    /// them instead (issue #375; the maintainer's decision of 2026-12-20): the guide's page number.
+    /// In build run 50552561171 GitHub's iPad runner (Xcode 27.2) reported it as "Dynamic Type
+    /// font sizes are partially unsupported" in the guide's audit, while three runs of the same
+    /// test on a Mac (Xcode 27.3) passed. `testGuidePageNumberGrowsAtEveryTextSize` measures it at
+    /// all nine text sizes.
+    static let measuredDynamicTypeIdentifiers = ["guide.pageNumber"]
+
+    /// The nine text sizes, from the default (L) to the largest, as the content size category
+    /// names that `-UIPreferredContentSizeCategoryName` takes after `UICTContentSizeCategory`.
+    static let textSizeCategories = [
+        "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
+        "AccessibilityXXXL",
+    ]
+
+    /// The first text size at which a text wasn't larger than at the size before, or `nil` when it
+    /// grew at every step. The size is the text's area: a line that wraps gets narrower and taller.
+    ///
+    /// - Parameter areas: The text's area at each size, in the order of ``textSizeCategories``.
+    /// - Returns: The index of the first size where the area didn't grow, or `nil`.
+    static func firstSizeNotLarger(_ areas: [CGFloat]) -> Int? {
+        areas.indices.dropFirst().first { areas[$0] <= areas[$0 - 1] }
+    }
 
     /// The texts of Bracket Settings' Type row at the largest text size: its title and its value.
     /// The audit reports them as "Dynamic Type font sizes are partially unsupported" or "Text
@@ -936,7 +1003,9 @@ final class NopeAppUITests: XCTestCase {
     static let measuredTypeRowIdentifiers: Set<String> = ["bracketSettings.type.title", "bracketSettings.type.value"]
 
     /// The texts of the Accessibility page's Shutter Sound row the audit reported: its title and
-    /// its value when on. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures them.
+    /// its value when on. `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` (unit
+    /// test) measures them at every text size, and
+    /// `testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad` on iPad at the largest.
     static let measuredShutterSoundRowLabels = ["Shutter Sound", "On"]
 
     /// Whether an issue is a Dynamic Type finding on a text of the Shutter Sound row
@@ -956,7 +1025,8 @@ final class NopeAppUITests: XCTestCase {
         return app.navigationBars["Accessibility"].exists && app.buttons["settings.accessibility.shutterSound"].exists
     }
 
-    /// Whether an issue is a Dynamic Type finding on one of ``measuredDynamicTypeLabels``, or a
+    /// Whether an issue is a Dynamic Type finding on one of ``measuredDynamicTypeLabels`` or
+    /// ``measuredDynamicTypeIdentifiers``, or a
     /// Dynamic Type or Text clipped finding on a text of ``measuredTypeRowLabels`` in Bracket
     /// Settings' Type row (``measuredTypeRowIdentifiers``). In
     /// build 44209365138 the iPad runner's audit reported both in three audits in a row in the
@@ -967,6 +1037,7 @@ final class NopeAppUITests: XCTestCase {
         guard issue.auditType == .dynamicType || issue.auditType == .textClipped, let element = issue.currentElement
         else { return false }
         if issue.auditType == .dynamicType, measuredDynamicTypeLabels.contains(element.label) { return true }
+        if issue.auditType == .dynamicType, measuredDynamicTypeIdentifiers.contains(element.identifier) { return true }
         guard element.elementType == .staticText else { return false }
         return measuredTypeRowLabels.contains(element.label) && measuredTypeRowIdentifiers.contains(element.identifier)
     }
@@ -1031,8 +1102,8 @@ final class NopeAppUITests: XCTestCase {
         return element.frame.maxY > edges.maxY - edges.height / 5
     }
 
-    /// Whether an issue is one of the two audit findings the owner set aside for 1.0.0, each on
-    /// one text in one test (docs/TESTING.md, "UI tests and accessibility audits"). The
+    /// Whether an issue is one of the audit findings the maintainer set aside, each on one text in
+    /// one test (docs/TESTING.md, "UI tests and accessibility audits"). The
     /// recordings show both texts whole; they are checked by hand on an iPad.
     ///
     /// - "Text clipped" on "Pinching to switch lenses is optional. The lens buttons do the
@@ -1045,6 +1116,9 @@ final class NopeAppUITests: XCTestCase {
     ///   Access switch's explanation ("Lets Siri, Shortcuts…"; the switch's row,
     ///   `settings.assistantAccess.switch`, combines it) in
     ///   `testAssistantAccessPageAtTheLargestTextSize`.
+    /// - In the same test, on iPad and iPhone, the Dynamic Type finding alone on the page's first
+    ///   line ("Assistant Access is off, so Ask First is not used now."), set aside for 1.2.0 after
+    ///   it was measured.
     ///
     /// Every other finding on these screens, and every finding on these texts elsewhere, still
     /// fails.
@@ -1057,11 +1131,32 @@ final class NopeAppUITests: XCTestCase {
             return issue.auditType == .textClipped && element.label.hasPrefix("Pinching to switch lenses is optional.")
         }
         if name.contains("testAssistantAccessPageAtTheLargestTextSize") {
+            // The page's first line: this one check, measured instead by
+            // testAssistantAccessTitleGrowsAtEveryTextSize.
+            if issue.auditType == .dynamicType, element.identifier == "settings.assistantAccess.notUsedNow" { return true }
             guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
             return [.textClipped, .dynamicType].contains(issue.auditType)
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
         return false
+    }
+
+    /// The first group's heading on Compare's Details page on iPad.
+    static let measuredCompareHeading = "Only in iPad Version"
+
+    /// Whether an issue is a Dynamic Type finding on ``measuredCompareHeading`` on Compare's
+    /// Details page on iPad. The page starts with what each photo is (issue #290), and the audit
+    /// enlarges the text where it is, so that text grows above the heading. On the iPad Air
+    /// 11-inch (M4) Simulator (iOS 27.2) the audit reported the heading in each of its three
+    /// rounds; on the iPhone 18 Pro Simulator it reported nothing.
+    /// `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading instead. Only this
+    /// check, on this text, on this page and on iPad, is skipped.
+    @MainActor
+    private static func isMeasuredCompareHeadingFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad, issue.auditType == .dynamicType,
+            issue.currentElement?.label == measuredCompareHeading
+        else { return false }
+        return app.navigationBars["Details"].exists && app.descendants(matching: .any)["Comparison"].exists
     }
 
     /// Whether an issue is "Dynamic Type font sizes are partially unsupported" on Details in the
@@ -1193,16 +1288,29 @@ final class NopeAppUITests: XCTestCase {
         let list = settingsList(app)
         for towardEnd in [true, false] {
             var steps = 0
+            var unmovedDrags = 0
             var position = settingsListPosition(list)
             // The row's middle, where the tap lands, below the navigation bar too: a row can be
-            // taller than the list at the largest text size, so the whole row isn't required.
-            while !(row.isHittable && visibleSettingsFrame(frame, in: app).contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
+            // taller than the list at the largest text size, so the whole row isn't required. The
+            // middle is at least 22 points inside, half the least height of a row (44 points), which
+            // a row wholly in view always meets: on iPad a row whose middle was on the popover's
+            // lower edge was tapped there, which closed Settings (CI, build run 51382692666).
+            while !(row.isHittable
+                && visibleSettingsFrame(frame, in: app).insetBy(dx: 0, dy: 22)
+                    .contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
                 && steps < Self.maximumSettingsDrags
             {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 steps += 1
                 let next = settingsListPosition(list)
-                if let next, next == position { break }
+                if let next, next == position {
+                    // One drag that reads as not moved isn't the list's end (``settingsElement(_:_:)``).
+                    unmovedDrags += 1
+                    XCTContext.runActivity(named: "Settings list read as not moved, \(unmovedDrags) in a row: \(next)") { _ in }
+                    if unmovedDrags == Self.unmovedDragsAtTheEnd { break }
+                } else {
+                    unmovedDrags = 0
+                }
                 position = next
             }
         }
@@ -1228,6 +1336,8 @@ final class NopeAppUITests: XCTestCase {
         for _ in 0..<40 {
             point(0.7).press(forDuration: 0.05, thenDragTo: point(0.3))
             // Until the scroll indicator has faded, so two pictures of the same place are equal.
+            // Fixed wait: the pause between two screenshots compared to see the scrolling end; the scroll
+            // indicator fades only after it.
             Thread.sleep(forTimeInterval: 1.5)
             let now = XCUIScreen.main.screenshot().pngRepresentation
             if now == last { return }
@@ -1282,18 +1392,49 @@ final class NopeAppUITests: XCTestCase {
 
     /// The list under the open screen's navigation bar, as ``settingsListFrame(_:)`` finds it, or
     /// `nil` when there is none.
+    ///
+    /// Right after a row opens a page, both pages' lists are on screen while the push runs, and
+    /// the outgoing one goes away as its frame is read: in CI (run 49976211729, About and
+    /// Licenses) the query found two lists, and reading the second one's frame failed the test
+    /// because only one was left. So each frame is read from a snapshot, which fails without
+    /// failing the test, and the choice waits, up to ``settingsListSettleTimeout``, until the
+    /// lists can all be read and at most one sits under the bar (none on a page without a list,
+    /// as before). After that it takes the first one under the bar, as before.
+    ///
+    /// It also waits for every other list to go: the element is found by its index among the
+    /// screen's lists, so an outgoing list that is still there (beside the bar, not under it)
+    /// shifts the new page's list to index 1 until it is removed, and the index then names no
+    /// list. On the Mac (1.2.0 group UM, About and Licenses) a frame read right after the push
+    /// failed with "No matches found for Element at index 1". A list that never goes, if a
+    /// screen has one, only costs ``settingsListSettleTimeout``, as before.
     @MainActor
     func settingsList(_ app: XCUIApplication) -> XCUIElement? {
         let bar = app.navigationBars.firstMatch
         guard bar.exists else { return nil }
-        let barFrame = bar.frame
-        let lists = app.collectionViews.allElementsBoundByIndex
-        return lists.first { list in
-            let frame = list.frame
-            return abs(frame.minX - barFrame.minX) < 2 && abs(frame.width - barFrame.width) < 2
-                && frame.maxY > barFrame.maxY
+        var candidates: [XCUIElement] = []
+        var barIsGone = false
+        // Polls with waitUntil (issue #334): no fixed wait of its own.
+        waitUntil(timeout: .seconds(Self.settingsListSettleTimeout), poll: .milliseconds(250)) {
+            guard let barFrame = (try? bar.snapshot())?.frame else {
+                barIsGone = true
+                return true
+            }
+            let lists = app.collectionViews.allElementsBoundByIndex
+            let frames = lists.map { (try? $0.snapshot())?.frame }
+            candidates = zip(lists, frames).compactMap { list, frame in
+                guard let frame, abs(frame.minX - barFrame.minX) < 2, abs(frame.width - barFrame.width) < 2,
+                    frame.maxY > barFrame.maxY
+                else { return nil }
+                return list
+            }
+            return candidates.count <= 1 && !frames.contains(where: { $0 == nil }) && lists.count == candidates.count
         }
+        return barIsGone ? nil : candidates.first
     }
+
+    /// How long ``settingsList(_:)`` waits for a page's push to end, in seconds: a push takes
+    /// well under one second, and a slow CI runner is given several times that.
+    static let settingsListSettleTimeout: TimeInterval = 5
 
     /// Goes back one screen in the navigation stack, with the back button: the system's, or in
     /// Night Mode the night one, which has the system's identifier.
@@ -1382,36 +1523,41 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Required Only").exists)
+        XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
-        // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
-        // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is
-        // selected, then shows the look.
+        // RAW and HEIF by default (from 1.2), and at least one format: with only RAW, RAW can't be
+        // turned off. HEIF and JPEG Copies says no copy is saved while no developed format is
+        // selected, and shows no value with one (there is no look to name, issue #353).
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
         open(app, row: "Formats")
         let raw = app.buttons["RAW (DNG)"]
         let heif = app.buttons["HEIF"]
         XCTAssertTrue(raw.appears(timeout: 5))
         XCTAssertTrue(raw.isSelected)
-        XCTAssertFalse(heif.isSelected)
+        XCTAssertTrue(heif.isSelected)
         XCTAssertFalse(app.buttons["JPEG"].isSelected)
+        XCTAssertTrue(raw.isEnabled)
+        heif.tap()
+        XCTAssertFalse(heif.isSelected)
         XCTAssertFalse(raw.isEnabled)
+        goBack(app)
+        XCTAssertTrue(copiesRow.appears(timeout: 5))
+        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        open(app, row: "Formats")
+        XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         XCTAssertTrue(heif.isSelected)
         XCTAssertTrue(raw.isEnabled)
         goBack(app)
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Standard"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
 
         open(app, row: "HEIF and JPEG Copies")
-        let flat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch
-        XCTAssertTrue(flat.appears(timeout: 5))
-        flat.tap()
-        XCTAssertTrue(flat.isSelected)
+        XCTAssertTrue(element(app, containing: "Copies have no tone curve").appears(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch.exists)
         goBack(app)
-        XCTAssertTrue(copiesRow.label.contains("Flat"), copiesRow.label)
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
         // makes it "Custom". The master switch is on the Details in Each Photo page.
@@ -1699,7 +1845,8 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testManualToolsGrowsWithTheLargestTextSize() throws {
         // The Interval section left Manual Tools (BUILD-SPEC.md, 3.4); its other rows are measured.
-        let labels = ["Metering", "Exposure Mode"]
+        // In the page's order: rowTextHeight scrolls down only.
+        let labels = ["Exposure Mode", "Metering"]
         let regular = launch("manual", extraArguments: Self.manualOn)
         openManualTools(regular)
         XCTAssertTrue(regular.staticTexts["Metering"].appears(timeout: 20))
@@ -1811,7 +1958,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         continuePastFirstRun(app)
         let chip = app.buttons["Photo Format"]
-        XCTAssertTrue(formatChip(app, says: "single-frame RAW, RAW"))
+        XCTAssertTrue(formatChip(app, says: "single-frame RAW with a HEIF copy, RAW + HEIF"))
         XCTAssertEqual(chip.label, "Photo Format")
         chip.tap()
         XCTAssertTrue(element(app, containing: "one frame from the sensor").appears(timeout: 5))
@@ -1959,6 +2106,11 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         let window = app.windows.firstMatch
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Settings didn't rotate")
+        // The window reports its landscape frame as the turn starts. In CI (run 49976211729,
+        // iPhone) the audit began then, and its recording shows the sheet still turning; the
+        // audit reported "Potentially inaccessible text" with no element. The audit waits until
+        // the screen is still.
+        settle()
         // Settings is audited in full in portrait (testSettingsScreensPassAccessibilityAudits);
         // in landscape the Dynamic Type and clipped-text checks ran past the audit's time limit,
         // so this audit runs the others.
@@ -2146,32 +2298,33 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Formats")
         let jpeg = app.buttons["JPEG"]
         XCTAssertTrue(jpeg.appears(timeout: 5))
-        // RAW only by default (issue #80).
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2).
         jpeg.tap()
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
         XCTAssertTrue(jpeg.isSelected)
     }
 
+    /// Paired with RAW is there with RAW and a copy, lists None and the copies that are on, and
+    /// starts at None.
     @MainActor
-    func testPairedWithRAWAppearsOnlyWithAllThreeFormats() throws {
+    func testPairedWithRAWAppearsWithRAWAndACopy() throws {
         let app = launch("denied")
         openSettings(app)
         open(app, row: "Formats")
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
-        // RAW only by default (issue #80): HEIF first, then JPEG makes three.
-        app.buttons["HEIF"].tap()
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
+        // RAW and HEIF at first (the factory formats, from 1.2).
+        XCTAssertTrue(app.buttons["HEIF"].isSelected)
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
+        XCTAssertTrue(element(app, containing: "each file is a separate photo").exists)
         app.buttons["JPEG"].tap()
-        XCTAssertTrue(element(app, containing: "Paired with RAW").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "The other copy is saved as a separate photo").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         choose(app, "JPEG", inPickerLabeled: "Paired with RAW")
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paired with RAW")).firstMatch
         XCTAssertTrue(picker.appears(timeout: 5))
         XCTAssertTrue(picker.label.hasSuffix("JPEG") || picker.value as? String == "JPEG", picker.label)
-        // Without RAW the choice doesn't apply.
+        // Without the paired copy nothing is paired; without RAW the choice doesn't apply.
+        app.buttons["JPEG"].tap()
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
         app.buttons["RAW (DNG)"].tap()
         XCTAssertFalse(element(app, containing: "Paired with RAW").appears(timeout: 2))
     }
@@ -2197,9 +2350,11 @@ final class NopeAppUITests: XCTestCase {
         goBack(app)
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "HEIF Compression").exists)
-        XCTAssertTrue(element(app, containing: "JPEG Compression").exists)
-        XCTAssertTrue(element(app, containing: "HEIF Bit Depth").exists)
+        // No compression rows: the copies are always at maximum quality (2026-12-19).
+        XCTAssertFalse(element(app, containing: "HEIF Compression").exists)
+        XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
+        // No bit depth row: a HEIF copy is always 10-bit (2026-12-22).
+        XCTAssertFalse(element(app, containing: "HEIF Bit Depth").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")
         let restore = app.buttons["Restore Defaults"]
@@ -2268,6 +2423,10 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
+        // The page's navigation still settles after the switch exists; a tap then can be lost, as
+        // in testLocationStatesAtTheLargestTextSize (build 50742325904, ui-tests-ipad 3/7). The
+        // tap waits until the page holds still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(element(app, containing: "Location access is off for nope.").appears(timeout: 5))
         XCTAssertEqual(location.value as? String, "0")
@@ -2279,8 +2438,18 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied", extraArguments: Self.largestTextSize + ["-NopeSimulatedLocation", "denied"])
         openSettings(app)
         open(app, row: "Details in Each Photo")
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        waitForStillLayout(app, timeout: .seconds(5))
+        // At this size the row starts below the window: the explanation above it is longer since the
+        // switches outside Remove All Optional Details were added.
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
+        scrollUntilHittable(app, location)
         XCTAssertTrue(location.appears(timeout: 5))
+        // In an iPad run (build 50742325904, ui-tests-ipad 3/7) the tap landed on the switch while
+        // the navigation bar was still settling, about 1.4 s after the page opened: the switch
+        // stayed off and the access note never appeared. The tap now waits until the page holds
+        // still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(element(app, containing: "Location access is off for nope.").appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
@@ -2294,6 +2463,10 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
+        // The switch exists while the page still slides in. In an iPad run (build 50552561171,
+        // ui-tests-ipad 2/7) the tap came 0.8 s after the page opened and left the switch off;
+        // the tap now waits until the page holds still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(hasValue(location, startingWith: "1"))
         goBack(app)
@@ -2376,7 +2549,9 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testCloseUpMagnifierAndFastShutterPills() throws {
-        let app = launch("aids")
+        // Only the RAW is saved: beside "RAW + HEIF", which new installs save, three pills don't
+        // fit on iPhone, and the row folds two of them into its +2 menu (`StatePillRow`).
+        let app = launch("aids", extraArguments: Self.rawOnly)
         // Switches stay in the open Q panel; Fast Shutter is a menu of choices.
         quickControl(app, "Close-Up")
         app.buttons["Magnify"].tap()

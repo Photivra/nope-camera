@@ -139,7 +139,7 @@ extension NopeAppUITests {
         let facts = app.buttons["Photo Details"]
         XCTAssertTrue(facts.exists)
         let factsValue = facts.value as? String ?? ""
-        XCTAssertTrue(factsValue.hasPrefix("RAW, Signed, Wide, "), factsValue)
+        XCTAssertTrue(factsValue.hasPrefix("RAW and HEIF, Signed, Wide, "), factsValue)
         XCTAssertTrue(app.buttons["Close"].exists)
         XCTAssertTrue(app.buttons["Open in Photos"].exists)
         XCTAssertFalse(app.buttons["New Photo"].exists)
@@ -353,7 +353,7 @@ extension NopeAppUITests {
     ) {
         let sentence =
             "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. "
-            + "To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."
+            + "To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there."
         XCTAssertTrue(wait(photo, "value CONTAINS %@", sentence), photo.value as? String ?? "", file: file, line: line)
         let value = photo.value as? String ?? ""
         XCTAssertFalse(value.contains("Preview Not Kept"), value, file: file, line: line)
@@ -364,17 +364,13 @@ extension NopeAppUITests {
 
     /// Leaving the app closes the viewer and releases the previews (decision V7); the viewer then
     /// shows the fallback, with the thumbnail no larger than 160 points, its title "Saved in
-    /// Photos" and one sentence (issue #263).
+    /// Photos" and one sentence (issue #263). A memory warning releases them and keeps the record
+    /// (leaving the app drops the record too since issue #327).
     @MainActor
     func testViewerFallbackWhenPreviewReleased() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn)
         takeViewerPhoto(app)
-        openViewer(app)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
-        app.activate()
-        XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 15), "the viewer didn't close in the background")
-        XCTAssertFalse(viewerPhoto(app).exists)
+        simulateMemoryWarning()
         let photo = openViewer(app)
         assertSavedInPhotosGroup(app, photo)
         // No zoom on the fallback.
@@ -534,12 +530,43 @@ extension NopeAppUITests {
             try audit(app)
             closeViewer(app)
         }
-        XCUIDevice.shared.press(.home)
-        _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
-        app.activate()
+        simulateMemoryWarning()
         let photo = openViewer(app)
         assertSavedInPhotosGroup(app, photo)
         try audit(app)
+    }
+
+    /// Clearing "Saved in Photos" (issue #327, decision 214): Clear shows on the fallback with a
+    /// 44-point target, drops the photos the app no longer holds, closes the viewer and leaves
+    /// Last Photo empty until the next photo. Leaving the app closes the viewer and does the same.
+    /// A UI test, because the button's place over the photo and the viewer closing need the running
+    /// app; what is dropped is unit-tested (`ClearReleasedPhotosTests`).
+    @MainActor
+    func testClearingSavedInPhotos() throws {
+        let app = launch("noRAW", extraArguments: Self.signingOn)
+        takeViewerPhoto(app)
+        takeViewerPhoto(app)
+        simulateMemoryWarning()
+        let photo = openViewer(app)
+        assertSavedInPhotosGroup(app, photo)
+        let clear = app.buttons["Clear"]
+        XCTAssertTrue(clear.appears(timeout: 10), "no Clear on the fallback")
+        XCTAssertGreaterThanOrEqual(clear.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
+        try audit(app)
+        clear.tap()
+        XCTAssertTrue(wait(photo, "exists == false"), "the viewer didn't close")
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
+        XCTAssertFalse(app.buttons["Last Photo"].appears(timeout: 3), "Last Photo isn't empty")
+        // The next photo is Last Photo again, then leaving the app clears it.
+        takeViewerPhoto(app)
+        openViewer(app)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        app.activate()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 15))
+        XCTAssertFalse(viewerPhoto(app).exists, "the viewer didn't close in the background")
+        XCTAssertFalse(app.buttons["Last Photo"].appears(timeout: 3), "Last Photo isn't empty after a return")
     }
 
     /// The Lock Screen camera has no way to open Photos, so its viewer has no Open in Photos. It
@@ -576,6 +603,10 @@ extension NopeAppUITests {
         XCTAssertTrue(wait(indicators.element(boundBy: 1), "exists == true"), "no night status in the viewer")
         let indicator = indicators.element(boundBy: indicators.count - 1)
         XCTAssertEqual(plainSpaces(indicator.label), "10:42 PM, battery 45 percent")
+        // At the camera's place: on iPad the viewer was too tall, and the screen's edge cut the time.
+        let onCamera = indicators.element(boundBy: 0).frame
+        XCTAssertEqual(indicator.frame.minY, onCamera.minY, accuracy: 1)
+        XCTAssertEqual(indicator.frame.height, onCamera.height, accuracy: 1)
         XCTAssertEqual(nonRedPixels(night, inside: indicator.frame), 0, "the night status isn't red")
         // The night status is inside the viewer's modal element, so the audit reaches it.
         try audit(night)
@@ -871,6 +902,7 @@ extension NopeAppUITests {
         XCTAssertTrue(openInPhotos.exists, "Open in Photos left")
         try audit(app)
         // Nothing leaves on a timer.
+        // Fixed wait: the test checks that the message doesn't leave on a timer, so time has to pass.
         Thread.sleep(forTimeInterval: 10)
         XCTAssertTrue(message.exists, "the message left on a timer")
         // Closing the viewer takes the viewer's message away.

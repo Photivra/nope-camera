@@ -11,25 +11,41 @@
     "text": "off",
     "compare": "A new NopeSettings()'s mirrorsFrontCamera (SaveSettings.mirrorsFrontCamera, false when never set)"
   },
+  "distortionCorrection.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s correctsDistortion (FactorySettingsConfig.values.correctsDistortion, false when never set)"
+  },
   "processedMarker.default": {
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
-  "look.default": {
-    "text": "Standard",
-    "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
+  "noRAWOnLensButtons.default": {
+    "text": "on",
+    "compare": "A new NopeSettings()'s showsNoRAWOnLensButtons (true when never set, NopeSettings.swift)"
   },
-  "copies.heifCompressionDefault": {
-    "text": "System Default",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifQuality, CompressionQuality.systemDefault"
+  "processed.quality": {
+    "text": "1.0",
+    "compare": "CaptureConfig.options.processed.compressionQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/CaptureConfig.swift)"
   },
-  "copies.jpegCompressionDefault": {
-    "text": "Maximum Quality",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().jpegQuality, CompressionQuality.maximum"
+  "copies.quality": {
+    "text": "1.0",
+    "compare": "FilesConfig.copyQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/FilesConfig.swift)"
   },
-  "copies.heifBitDepthDefault": {
+  "pictureStyles.capacity": {
+    "text": "25",
+    "compare": "PictureStylesConfig.capacity (App/NopeUI/Configs/PictureStylesConfig.swift)"
+  },
+  "pictureStyles.tableSizes": {
+    "text": "2 to 65",
+    "compare": "ColorLookupTable.sizeRange (Sources/NopeCore/ColorLookupTable.swift)"
+  },
+  "pictureStyles.fileLimit": {
+    "text": "16 MB",
+    "compare": "CubeFile.maximumFileSize in whole megabytes of 1,048,576 bytes (Sources/NopeCore/ColorLookupTable.swift)"
+  },
+  "copies.heifBitDepth": {
     "text": "10-bit",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"
+    "compare": "FilesConfig.heifBitDepth's rawValue, HEIFBitDepth.ten (App/NopeUI/Configs/FilesConfig.swift)"
   },
   "copies.colorSpaces": {
     "text": "Display P3 or sRGB",
@@ -40,8 +56,8 @@
     "compare": "CopiesSettingsView.name(of:) of DevelopedFileOptions().colorSpace, OutputColorSpace.displayP3"
   },
   "pairedWithRAW.default": {
-    "text": "HEIF",
-    "compare": "FormatsSettingsView.name(of:) of a new NopeSettings()'s rawPairing.format, RAWPairing.heif"
+    "text": "None",
+    "compare": "FormatsSettingsView.name(of:) of a new NopeSettings()'s rawPairing, RAWPairing.separate"
   },
   "photoSize.default": {
     "text": "the smallest size",
@@ -57,7 +73,7 @@
   },
   "magnify.scale": {
     "text": "three times",
-    "compare": "FocusMagnifier.scale (3), Sources/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
+    "compare": "FocusMagnifier.scale (3), App/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
   },
   "overlays.default": {
     "text": "off",
@@ -81,7 +97,7 @@
   },
   "light.brightnessLevels": {
     "text": "10%, 25%, 50%, 75% and 100%",
-    "compare": "LightModel.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (Sources/NopeCore/Light.swift)"
+    "compare": "DriveConfig.options.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (App/NopeUI/Configs/DriveConfig.swift)"
   },
   "manualControls.default": {
     "text": "off",
@@ -121,7 +137,7 @@
   },
   "burst.maximum": {
     "text": "50",
-    "compare": "DriveModel.maximumBurstFrames (Sources/NopeCore/DriveMode.swift)"
+    "compare": "DriveConfig.options.maximumBurstFrames (App/NopeUI/Configs/DriveConfig.swift)"
   },
   "burst.slowRate": {
     "text": "2",
@@ -167,17 +183,13 @@
     "text": "Photos",
     "compare": "The name (LastPhotoOpensText.string) of a new NopeSettings()'s lastPhotoOpens (.photos when never set), Sources/NopeCore/NopeSettings.swift; Factory Defaults sets the same (issue #263)"
   },
-  "details.onWhenCustomizing": {
-    "text": "Date and Time Taken, Camera Make and Model, Lens Make and Model, Exact Model for RAW Editors, Lens Correction Instructions, Exposure Settings, and App Name and Version",
-    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings filtered by isOnWhenCustomizing, in order, MetadataSettings.swift"
-  },
   "details.removeAllDefault": {
     "text": "on",
     "compare": "A new MetadataSettings().removesAllOptionalDetails, true"
   },
   "location.default": {
     "text": "off",
-    "compare": "A new MetadataSettings().isOn(.location), false; MetadataItem.location.isOnWhenCustomizing, false"
+    "compare": "A new MetadataSettings().isOn(.location), false; NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location), false"
   },
   "standardFileTags.default": {
     "text": "on",
@@ -197,11 +209,11 @@
   },
   "warnings.lowStoragePhotos": {
     "text": "25",
-    "compare": "DeviceStatus.lowStoragePhotoCount (Sources/NopeCore/DeviceStatus.swift)"
+    "compare": "TimingConfig.options.lowStoragePhotoCount (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "warnings.lowBattery": {
     "text": "3%",
-    "compare": "DeviceStatus.lowBatteryLevel, 0.03, as a percentage (Sources/NopeCore/DeviceStatus.swift)"
+    "compare": "TimingConfig.options.lowBatteryLevel, 0.03, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "cleanView.startDefault": {
     "text": "off",
@@ -216,8 +228,8 @@
     "compare": "A new NopeSettings()'s keepsScreenOn (false), Sources/NopeCore/NopeSettings.swift"
   },
   "dimAfter.choices": {
-    "text": "1, 2 or 5 minutes",
-    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120 and 300 seconds), Sources/NopeCore/KeepScreenOnRule.swift"
+    "text": "1, 2, 5, 15, 30 or 45 minutes, or 1 hour",
+    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120, 300, 900, 1800 and 2700 seconds, and 3600 seconds as 1 hour), Sources/NopeCore/KeepScreenOnRule.swift"
   },
   "dimAfter.default": {
     "text": "2 minutes",
@@ -228,12 +240,12 @@
     "compare": "KeepScreenOnRule.standard.lowPowerDimDelay (.seconds(30)), used while KeepScreenOnConditions.dimsSooner"
   },
   "keepScreenOn.limit": {
-    "text": "30 minutes",
-    "compare": "KeepScreenOnRule.standard.limit (.seconds(1800))"
+    "text": "1 hour",
+    "compare": "KeepScreenOnRule.standard.limit (.seconds(3600))"
   },
   "presets.nameLength": {
     "text": "40",
-    "compare": "SettingsPresets.maximumNameLength, Sources/NopeCore/SettingsPresets.swift"
+    "compare": "DriveConfig.options.maximumPresetNameLength, App/NopeUI/Configs/DriveConfig.swift"
   },
   "focusBracket.startDelayDefault": {
     "text": "3 seconds",
@@ -249,12 +261,12 @@
   },
   "zebraLevel.default": {
     "text": "Clipping",
-    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift)",
+    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift)",
     "gate": "exposure-aids"
   },
   "zebraLevel.choices": {
     "text": "Clipping, 95%, 90%, 80% or 70%",
-    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
+    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
     "gate": "exposure-aids"
   }
 }

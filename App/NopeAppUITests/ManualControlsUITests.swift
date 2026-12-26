@@ -215,8 +215,17 @@ extension NopeAppUITests {
         // A lock on, then a manual ISO.
         let focusLock = app.switches["manualTools.focusLock"]
         XCTAssertTrue(focusLock.exists)
-        focusLock.switches.firstMatch.tap()
-        XCTAssertEqual(focusLock.value as? String, "1")
+        // In an iPad run (build 50869889390, ui-tests-ipad 2/7) the tap landed on the switch with
+        // the panel still, and the runner lost it: the recording shows no change after it. As
+        // with the Metering menu (issue #306), a tap that changed nothing in three seconds is
+        // made once more; a switch that doesn't turn on after two taps still fails.
+        _ = waitForStillLayout(app, timeout: .seconds(5))
+        let locked = NSPredicate(format: "value == %@", "1")
+        for _ in 0..<2 where focusLock.value as? String != "1" {
+            focusLock.switches.firstMatch.tap()
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: locked, object: focusLock)], timeout: 3)
+        }
+        XCTAssertEqual(focusLock.value as? String, "1", "the focus lock didn't turn on")
         closeManualTools(app)
         let iso = readout(app, "ISO")
         iso.tap()

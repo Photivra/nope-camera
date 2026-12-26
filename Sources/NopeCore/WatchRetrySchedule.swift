@@ -19,7 +19,7 @@ import Foundation
 /// var schedule = WatchRetrySchedule()
 /// schedule.nextDelay()  // 1 s, then 2 s, 4 s, 5 s, 5 s, 5 s, 5 s, then nil
 /// ```
-public struct WatchRetrySchedule: Equatable, Sendable {
+@_spi(NopeInternals) public struct WatchRetrySchedule: Equatable, Sendable {
     /// The first delays, in order: 1, 2 and 4 seconds, so a phone that is just slow to answer is
     /// reached quickly (design, 26.4).
     public static let firstDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(4)]

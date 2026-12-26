@@ -15,11 +15,16 @@ fallback on a lens without it, in memory. Each file is flattened with metadata b
 allowlist (`AVCapturePhotoFileDataRepresentationCustomizer.replacementMetadata(for:)`), and for
 RAW the system's own RAW image data is kept as the reference the read-back compares with. Its
 decisions are in tested types; the calls that need a camera are in `SystemCaptureHardware.swift`.
-``CaptureSessionPreviewSource/connect(_:)`` shows the session in the app's preview layer and
-keeps the preview and photos upright with `AVCaptureDevice.RotationCoordinator`.
+``CaptureSessionPreviewSource`` shows the session in the preview layer of NopeViewfinder's
+`CameraPreviewView` and keeps the preview and photos upright with `AVCaptureDevice.RotationCoordinator`.
 
 ``PhotoKitLibrary`` adds checked photos to Photos with add-only access, a RAW and its processed
 file as one asset. Its decisions are in the tested `PhotoKitMapping`.
+
+``CoreLocationProvider`` is the location for photos, from Core Location with "while using the
+app" access only, and ``MotionGravitySource`` the level's gravity readings from Core Motion. Their
+decisions are tested with fakes; the system calls are in `SystemLocation.swift` and
+`SystemDeviceMotion.swift`, verified on a device.
 
 As a `ManualCaptureBackend`, it also sets exposure, focus, white balance and metering on the
 camera within each lens's real ranges, reports the values in use at a reduced rate, and takes
@@ -44,3 +49,8 @@ repository.
 - ``CameraAuthorizing``
 - ``SystemCameraAuthorization``
 - ``NopeCore/CameraPermission``
+
+### Location and motion
+
+- ``CoreLocationProvider``
+- ``MotionGravitySource``

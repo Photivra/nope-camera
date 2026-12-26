@@ -288,7 +288,7 @@ extension PhotoDetails {
         }
 
         /// The pairing of the saved files, as the library was asked to add them, or `nil`
-        /// without a RAW and a copy.
+        /// without a pairing, or without a RAW and a copy.
         ///
         /// - Parameters:
         ///   - files: The saved files.
@@ -421,16 +421,20 @@ extension PhotoDetails {
 }
 
 extension PhotoDetails {
-    /// Every entry of a read-back, from ``MetadataComparison/items(in:)``.
+    /// Every entry of a read-back, from ``MetadataComparison/items(in:appName:genericCameraModel:)``.
     ///
-    /// - Parameter inventory: The read-back.
+    /// - Parameters:
+    ///   - inventory: The read-back.
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
+    ///     `CreatorTool` belongs to.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The entries, in file order.
-    static func entries(of inventory: MetadataInventory) -> [TagEntry] {
-        MetadataComparison.items(in: inventory).map { item in
+    static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [TagEntry] {
+        MetadataComparison.items(in: inventory, appName: appName, genericCameraModel: genericCameraModel).map { item in
             let control: TagEntry.Control =
                 if item.isSignature {
                     .signature
-                } else if let switchItem = item.item ?? mirroredItem(item) {
+                } else if let switchItem = item.item ?? mirroredItem(item, appName: appName, genericCameraModel: genericCameraModel) {
                     .setting(switchItem)
                 } else {
                     .alwaysSaved
@@ -444,14 +448,17 @@ extension PhotoDetails {
     /// The switch of an XMP property that mirrors a TIFF tag (`CreatorTool`, `creator`,
     /// `rights`), judged by its value as the tag would be.
     ///
-    /// - Parameter item: An item.
+    /// - Parameters:
+    ///   - item: An item.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The switch, or `nil` for anything else.
-    static func mirroredItem(_ item: MetadataComparison.Item) -> MetadataItem? {
+    static func mirroredItem(_ item: MetadataComparison.Item, appName: String, genericCameraModel: String) -> MetadataItem? {
         guard case .xmp(let namespace) = item.kind, case .text(let text) = item.value,
             let field = MetadataPlan.xmpMirrors.first(where: { $0.name == .init(namespace, item.name) })?.field
         else { return nil }
         let tag = MetadataInventory.Tag(directory: field.directory, tag: field.tag, text: text)
-        return MetadataItem.allCases.first { holds($0, tag) }
+        return MetadataItem.allCases.first { holds($0, tag, appName: appName, genericCameraModel: genericCameraModel) }
     }
 
     /// An item's place in the file.
@@ -513,8 +520,10 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - item: The item.
     ///   - inventories: The read-backs.
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    ///     `Software` from the system's.
     /// - Returns: The value.
-    static func value(of item: MetadataItem, in inventories: [MetadataInventory]) -> ItemValue? {
+    static func value(of item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> ItemValue? {
         func joined(_ parts: String?...) -> ItemValue? {
             let present = parts.compactMap { $0 }
             return present.isEmpty ? nil : .text(present.joined(separator: ", "))
@@ -536,9 +545,9 @@ extension PhotoDetails {
         case .exactCameraModel:
             return joined(text(Tag.uniqueCameraModel, .primary, in: inventories))
         case .systemVersion:
-            return joined(MetadataPlan.systemVersion(fromSoftware: software))
+            return joined(MetadataPlan.systemVersion(fromSoftware: software, appName: appName))
         case .appNameAndVersion:
-            // "Photivra Nope Camera 1.0.0 (27.2.1)": the app's part, before the system's.
+            // "Example Camera 1.0.0 (27.2.1)": the app's part, before the system's.
             return joined(software?.components(separatedBy: " (").first)
         case .nameAndCopyright:
             return joined(text(Tag.artist, .primary, in: inventories), text(Tag.copyright, .primary, in: inventories))

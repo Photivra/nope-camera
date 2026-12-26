@@ -1,15 +1,15 @@
 ---
 id: appearance
 title: Appearance
-summary: Choose the app's colors: one of nine themes, or your own background and text colors.
+summary: Choose the app's colors: one of sixteen themes, or your own background and text colors.
 kind: task
-keywords: appearance, theme, themes, colors, custom colors, background, light, white, pink, look of the app
-index: Appearance = q.appearance; Themes > #theme; Custom Colors > #custom; Background color > #custom; Text and Buttons > #custom; Color theme (see); Light theme (see)
+keywords: appearance, theme, themes, colors, custom colors, background, light, dark, white, pink, purple, hot pink, dark themes, look of the app
+index: Appearance = q.appearance; Themes > #theme; Custom colors > #custom; Background color > #custom; Text and Buttons > #custom; Color theme (see); Light theme (see)
 controls: q.appearance
 screens: sheet.appearance
 since: 1.1.0
 related: quick-menu, night-mode, presets
-tests: AppearanceTests, NopeThemeTests, AppearanceSheetUITests, AppearanceThemeUITests, AppearanceMeasuredUITests
+tests: AppearanceTests, AppearanceThemeTests, NopeThemeTests, QuickPanelTests, AppearanceSheetUITests, AppearanceThemeUITests, AppearanceMeasuredUITests
 ---
 
 {ui:Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme.}
@@ -17,20 +17,20 @@ tests: AppearanceTests, NopeThemeTests, AppearanceSheetUITests, AppearanceThemeU
 ## Choose a theme {#theme}
 
 1. Tap **Q**, then **{ui:Appearance}**, the last tile. Q closes and **{ui:Appearance}** opens.
-2. Under **{ui:Themes}**, tap one: **{ui:Theme: Standard}**, **{ui:Theme: Hot Pink}**,
-   **{ui:Theme: Green}**, **{ui:Theme: Red}**, **{ui:Theme: Blue}**, **{ui:Theme: Orange}**,
-   **{ui:Theme: Purple and Yellow}**, **{ui:Theme: White}**, **{ui:Theme: Gray}** or
-   **{ui:Theme: Custom}**. It applies at once, behind the sheet too.
+2. Under **{ui:Themes}**, tap a swatch: **{ui:Appearance: Color}** or
+   **{ui:Appearance: Dark}**. It applies at once.
 3. Tap **{ui:Done}**, or swipe the sheet down.
 
-Each tile is drawn in its own colors. Standard is the app's usual look and the default.
+Each swatch shows its theme's colors; the chosen one has a check mark.
+**{ui:Theme: Standard}** is the default. Each dark theme, such as **{ui:Theme: Dark Pink}**, is
+a near-black version of the theme beside it.
 
 ## Your own colors {#custom}
 
-Under **{ui:Custom Colors}**, tap **{ui:Appearance: Background}** or **{ui:Text and Buttons}**
+Under **{ui:Theme: Custom}**, tap **{ui:Appearance: Background}** or **{ui:Text and Buttons}**
 and pick a color. That selects **{ui:Theme: Custom}**. Your two colors are kept when you
-choose another theme. The provided themes are made for strong contrast; custom colors aren't
-checked.
+choose another theme. The provided themes are made for strong contrast; yours are used
+exactly as picked.
 
 ## Good to know {#notes}
 

@@ -91,16 +91,20 @@ if grep -qx "mode=full" <<<"$out"; then ok "a base git can't use is a full run";
 # The repository's own rules.
 if out=$(python3 -I "$here/affected_tests.py" check --root "$root" 2>&1); then ok "the repository's rules pass the check"; else bad "the repository's rules pass the check" "$out"; fi
 rules_select() { printf '%s\n' "$@" >"$work/paths"; python3 -I "$here/affected_tests.py" select --paths "$work/paths" --root "$root"; }
-for shared in Sources/NopeUI/DesignTokens.swift Sources/NopeUI/CameraReadyView.swift Sources/NopeCore/CameraModel.swift App/NopeApp/NopeApp.swift Package.resolved \
+for shared in App/NopeUI/DesignTokens.swift App/NopeUI/CameraReadyView.swift Sources/NopeCore/CameraModel.swift App/NopeApp/NopeApp.swift Package.resolved \
   Sources/NopeCore/SimulatedCaptureBackend.swift App/NopeApp/DebugTools/SimulatedScreen.swift App/Shared/SeriesActivity.swift \
-  Sources/NopeCore/SaveSettings.swift Sources/NopeCore/CameraIntent.swift Sources/NopeUI/Resources/Localizable.xcstrings \
+  Sources/NopeCore/SaveSettings.swift Sources/NopeCore/CameraIntent.swift App/NopeUIResources/Localizable.xcstrings \
   .github/workflows/build.yml App/NopeAppUITests/SettingsUITests.swift; do
   if rules_select "$shared" | grep -qx mode=full; then ok "repository rules: $shared runs everything"; else bad "repository rules: $shared runs everything"; fi
 done
-if rules_select Sources/NopeUI/LightMeterSheet.swift | grep -qx mode=some; then ok "repository rules: the Light Meter runs a part"; else bad "repository rules: the Light Meter runs a part"; fi
+if rules_select App/NopeUI/LightMeterSheet.swift | grep -qx mode=some; then ok "repository rules: the Light Meter runs a part"; else bad "repository rules: the Light Meter runs a part"; fi
 if rules_select App/NopeAppUITests/BurstUITests.swift | grep -qx mode=some; then ok "repository rules: a test file no other file calls runs itself"; else bad "repository rules: a test file no other file calls runs itself"; fi
 if rules_select Sources/NopeCore/HeatLevel.swift | grep -q 'HeatLevel\* ->'; then ok "repository rules: HeatLevel is the thermal area"; else bad "repository rules: HeatLevel is the thermal area"; fi
 if rules_select docs/TESTING.md | grep -qx mode=none; then ok "repository rules: a document runs no UI tests"; else bad "repository rules: a document runs no UI tests"; fi
+if rules_select App/NopeAppUnitTests/ManualViewsTests.swift | grep -qx mode=none; then ok "repository rules: an app unit test runs no UI tests"; else bad "repository rules: an app unit test runs no UI tests"; fi
+for path in Examples/ExampleCamera/ExampleCamera/ExampleApp.swift Tools/PackageConsumer/Sources/PackageConsumer/ConsumerCamera.swift; do
+  if rules_select "$path" | grep -qx mode=none; then ok "repository rules: $path runs no UI tests"; else bad "repository rules: $path runs no UI tests"; fi
+done
 
 # --affected with other options is refused.
 if ! "$here/run-all-tests.sh" --affected HEAD --only docs --dry-run >/dev/null 2>&1; then ok "run-all-tests: --affected with --only is refused"; else bad "run-all-tests: --affected with --only is refused"; fi

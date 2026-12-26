@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// Whether the app may use the device's location.
+///
+/// Stability: stable since 1.2.
 public enum LocationAccess: Equatable, Sendable {
     /// The person hasn't been asked yet.
     case notDetermined
@@ -20,6 +22,8 @@ public enum LocationAccess: Equatable, Sendable {
 
 /// The device's location service, behind a protocol so ``LocationTagging`` is tested with a
 /// fake. The app implements it with Core Location.
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule (issue #43; AGENTS.md, "No network"): the location is read on the device and
 /// written only into the person's own photos. Nothing is sent anywhere, and only "while using
@@ -42,6 +46,8 @@ public protocol LocationProviding: Sendable {
 
 /// Location tagging for photos (issue #43): asks for access when the person turns Location on,
 /// follows the location only while the camera is running, and gives each photo the latest one.
+///
+/// Stability: stable since 1.2.
 ///
 /// The rules live here, so any interface only calls these methods:
 ///
@@ -78,6 +84,12 @@ public final class LocationTagging {
     /// The task that reads location updates, while they run.
     private var updates: Task<Void, Never>?
 
+    /// The reads of ``access`` started so far, each numbered.
+    private var accessReadsStarted = 0
+
+    /// The number of the newest read whose answer ``access`` holds.
+    private var newestAccessRead = 0
+
     /// Creates location tagging with no updates running.
     ///
     /// - Parameter provider: The device's location service, or a fake in tests.
@@ -87,7 +99,8 @@ public final class LocationTagging {
 
     /// Reads the current access again, for example when the app comes back from Settings.
     public func refreshAccess() async {
-        access = await provider.currentAccess()
+        let read = startAccessRead()
+        finish(read, with: await provider.currentAccess())
     }
 
     /// Turns the Location switch on, after asking for access.
@@ -99,7 +112,8 @@ public final class LocationTagging {
     ///   the switch stays off and an interface explains how to allow it (``access``).
     @discardableResult
     public func turnOn(in settings: NopeSettings) async -> Bool {
-        access = await provider.requestAccess()
+        let read = startAccessRead()
+        finish(read, with: await provider.requestAccess())
         guard access.isAllowed else { return false }
         settings.setMetadataItem(.location, isIncluded: true)
         return true
@@ -118,7 +132,8 @@ public final class LocationTagging {
             stop()
             return
         }
-        access = await provider.currentAccess()
+        let read = startAccessRead()
+        finish(read, with: await provider.currentAccess())
         // A newer call may have replaced this one while it waited (a cancelled SwiftUI task).
         guard !Task.isCancelled, access.isAllowed else {
             stop()
@@ -139,6 +154,30 @@ public final class LocationTagging {
     /// - Returns: The latest location when the switch is on and updates run; otherwise `nil`.
     public func location(isOn: Bool) -> PhotoLocation? {
         isOn ? latestLocation : nil
+    }
+
+    /// Numbers a read of the access about to start.
+    ///
+    /// - Returns: The read's number.
+    private func startAccessRead() -> Int {
+        accessReadsStarted += 1
+        return accessReadsStarted
+    }
+
+    /// Keeps a read's answer unless a read started after it has already answered.
+    ///
+    /// The reads wait on the location service, and they can finish in another order than they
+    /// started: in a UI test (issue #339) the access read as Details in Each Photo opened
+    /// finished after the request the Location switch made, and its older "not asked" replaced
+    /// the newer "declined", so the note on how to allow location access didn't show.
+    ///
+    /// - Parameters:
+    ///   - read: The read's number, from ``startAccessRead()``.
+    ///   - answer: The access it read.
+    private func finish(_ read: Int, with answer: LocationAccess) {
+        guard read > newestAccessRead else { return }
+        newestAccessRead = read
+        access = answer
     }
 
     /// Stops location updates and forgets the last location.

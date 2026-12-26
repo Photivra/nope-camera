@@ -41,12 +41,17 @@ struct FocusBracketSettingsTests {
     }
 
     @Test func frameCountsMoveToTheNearestOffered() {
-        #expect(FocusBracketSettings.frameCounts == [3, 5, 7, 10, 12, 15, 20, 30, 40, 50])
-        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 1) == 3)
-        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 11) == 10)
-        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 25) == 20)
-        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 500) == 50)
-        #expect(FocusBracketSettings(nearest: 0, farthest: 1, frameCount: 13).frameCount == 12)
+        #expect(DriveOptions.test.focusBracketFrameCounts == [3, 5, 7, 10, 12, 15, 20, 30, 40, 50])
+        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 1, in: DriveOptions.test.focusBracketFrameCounts) == 3)
+        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 11, in: DriveOptions.test.focusBracketFrameCounts) == 10)
+        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 25, in: DriveOptions.test.focusBracketFrameCounts) == 20)
+        #expect(FocusBracketSettings.offeredFrameCount(nearestTo: 500, in: DriveOptions.test.focusBracketFrameCounts) == 50)
+        // The settings keep any count from 2 up; the app's list moves it when it reaches the model.
+        let thirteen = FocusBracketSettings(nearest: 0, farthest: 1, frameCount: 13)
+        #expect(thirteen.frameCount == 13)
+        #expect(thirteen.offered(by: .test).frameCount == 12)
+        #expect(thirteen.offered(by: TestConfiguration.secondDrive).frameCount == 16)
+        #expect(FocusBracketSettings(nearest: 0, farthest: 1, frameCount: 1).frameCount == DriveOptions.minimumBracketFrameCount)
     }
 
     @Test func aCopyChangesOneValue() {
@@ -134,9 +139,12 @@ struct FocusBracketShortcutTests {
     }
 
     @Test func aFocusRequestMovesItsFramesToTheNearestOffered() {
-        let request = BracketShortcut(type: .focus, focusFrameCount: 44, focusRange: .wholeRange, frameCount: 3, step: 1)
+        let asked = BracketShortcut(type: .focus, focusFrameCount: 44, focusRange: .wholeRange, frameCount: 3, step: 1)
+        #expect(asked.focusFrameCount == 44)
+        let request = asked.offered(by: .test)
         #expect(request.type == .focus)
         #expect(request.focusFrameCount == 40)
+        #expect(asked.offered(by: TestConfiguration.secondDrive).focusFrameCount == 16)
         #expect(request.focusRange == .wholeRange)
         #expect(FocusBracketRange.allCases == [.asSet, .wholeRange])
     }

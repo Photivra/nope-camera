@@ -1,11 +1,14 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that runs a hook before each photo and records each capture request, so a
 /// test can act in the middle of an astro run.
 actor HookedManualBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -55,7 +58,7 @@ struct AstroTests {
         reader: (any DeviceStatusReading)? = FakeStatusReader(bytes: nil)
     ) async -> (CameraModel, HookedManualBackend) {
         let backend = HookedManualBackend(ScriptedManualBackend(lenses: lenses))
-        let model = CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
         await model.send(.start)
         return (model, backend)
     }
@@ -117,7 +120,7 @@ struct AstroTests {
 
     @Test func batteryBelow() {
         func status(_ battery: BatteryReading?) -> DeviceStatus {
-            let status = DeviceStatus(reader: FakeStatusReader(bytes: nil, battery: battery))
+            let status = DeviceStatus(reader: FakeStatusReader(bytes: nil, battery: battery), timing: .test)
             status.refresh()
             return status
         }
@@ -244,7 +247,7 @@ struct AstroTests {
     }
 
     @Test func notBeforeTheCameraIsReady() async {
-        let model = CameraModel(backend: ScriptedManualBackend(lenses: [Self.wide]), deviceStatusReader: FakeStatusReader(bytes: nil))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Self.wide]), deviceStatusReader: FakeStatusReader(bytes: nil))
         #expect(!model.canUseAstro)
         await model.send(.astro(.setOn(true)))
         #expect(!model.astro.isOn)
@@ -422,7 +425,7 @@ struct AstroTests {
     @Test func noFramesWhileTheCameraIsPaused() async {
         let backend = ScriptedManualBackend(lenses: [Self.wide])
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
         let events = Task { await model.observeEvents() }

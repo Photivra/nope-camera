@@ -3,6 +3,8 @@ import Foundation
 /// The project's own tag reader: reads a saved file's bytes back and lists everything
 /// metadata-like in it (AGENTS.md, "Fail closed").
 ///
+/// Stability: stable since 1.2.
+///
 /// It dispatches on the file's format: the TIFF structure of a DNG (``TIFFReader``), the
 /// segments of a JPEG (``JPEGReader``) or the boxes and items of a HEIF (``HEIFReader``). Each
 /// reader lists every tag, block and property it meets, known or not, so a tag a future iOS adds
@@ -17,15 +19,28 @@ public enum MetadataFileReader {
         /// `nil`. Compared with the sensor data the camera returned to prove the pixels didn't
         /// change.
         public let rawImageData: Data?
+        /// For a DNG, the bytes of each XMP packet in IFD0 (tag 700): a picture style's develop
+        /// settings (``DNGLookSettings``). Compared with the packet the app wrote, byte for byte.
+        /// Kept apart from ``inventory``, which stays in memory with each photo of the session:
+        /// a packet can hold hundreds of kilobytes.
+        public let developSettings: [Data]
+        /// For a DNG, the bytes of the one `OpcodeList3` in IFD0; otherwise `nil`.
+        public let lensCorrections: Data?
 
         /// Creates a result.
         ///
         /// - Parameters:
         ///   - inventory: Everything found.
         ///   - rawImageData: The RAW image data, or `nil`.
-        public init(inventory: MetadataInventory, rawImageData: Data?) {
+        ///   - developSettings: The XMP packets in a DNG's IFD0. Defaults to none.
+        ///   - lensCorrections: The `OpcodeList3` in a DNG's IFD0. Defaults to none.
+        public init(
+            inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [], lensCorrections: Data? = nil
+        ) {
             self.inventory = inventory
             self.rawImageData = rawImageData
+            self.developSettings = developSettings
+            self.lensCorrections = lensCorrections
         }
     }
 
@@ -40,7 +55,9 @@ public enum MetadataFileReader {
         switch format {
         case .raw:
             let tiff = TIFFReader.read(bytes, extractImageData: true)
-            return Result(inventory: tiff.inventory, rawImageData: tiff.primaryImageData)
+            return Result(
+                inventory: tiff.inventory, rawImageData: tiff.primaryImageData, developSettings: tiff.developSettings,
+                lensCorrections: tiff.lensCorrections)
         case .heif:
             return Result(inventory: HEIFReader.read(bytes), rawImageData: nil)
         case .jpeg:

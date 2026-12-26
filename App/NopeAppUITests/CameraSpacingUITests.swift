@@ -204,7 +204,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+            waitForStillLayout(app, timeout: .milliseconds(1500))
             settle()
             let context = "iPad \(orientation.rawValue)"
             let picture = app.otherElements["Viewfinder"].frame
@@ -337,6 +338,7 @@ extension NopeAppUITests {
             let frame = shutter.exists ? shutter.frame : .null
             if frame.width >= 76 - Self.rounding, frame == last { return }
             last = frame
+            // Fixed wait: the pause between two checks of a condition (the shutter in place).
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Camera in place")], timeout: 0.5)
         }
     }
@@ -453,7 +455,7 @@ extension NopeAppUITests {
         }
     }
 
-    /// Issue #116 on iPad (the column layout): in a window at least 600 points tall Q and Last
+    /// Issue #116 on iPad (the column layout): in a window at least 644 points tall Q and Last
     /// Photo are 16 points from the shutter, in portrait and landscape, also right to left and in
     /// night mode; the picture is 4:3 and beside the column; nothing overlaps.
     @MainActor
@@ -473,7 +475,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+            waitForStillLayout(app, timeout: .milliseconds(1500))
             settle()
             waitUntilCameraIsInPlace(app)
             let context = "iPad \(name) \(orientation.rawValue)"
@@ -482,7 +485,7 @@ extension NopeAppUITests {
             let quick = app.buttons["quickMenuButton"].frame
             let shutter = app.buttons["Take Photo"].frame
             let photos = app.buttons["openPhotos"].exists ? app.buttons["openPhotos"].frame : app.buttons["Last Photo"].firstMatch.frame
-            let gap: CGFloat = window.height >= 600 ? 16 : Self.rowTargetGap
+            let gap: CGFloat = window.height >= 644 ? 16 : Self.rowTargetGap
             let summary = String(
                 format: "window %.0f × %.0f, picture %.1f × %.1f, Q to shutter %.1f, shutter to Last Photo %.1f", window.width, window.height,
                 picture.width, picture.height, shutter.minY - quick.maxY, photos.minY - shutter.maxY)

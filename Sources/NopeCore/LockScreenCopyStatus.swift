@@ -4,6 +4,8 @@ import Observation
 /// Hands the Lock Screen camera its copy of the settings, and reads back what it holds
 /// (issue #134).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app's implementation writes and reads the `appContext` of its `CameraCaptureIntent`
 /// (App Intents, iOS 18), which the Lock Screen camera reads when it opens; Debug builds can
 /// replace it for the UI tests (`-NopeSimulatedHandOff`). Tests use a fake.
@@ -26,6 +28,8 @@ public protocol LockScreenCopyHandOff {
 }
 
 /// How one hand-off of the settings copy ended (issue #134; docs/plans/1.1.0.md, 3.11).
+///
+/// Stability: stable since 1.2.
 public enum LockScreenCopyOutcome: Equatable, Sendable {
     /// The copy was read back and is what was sent, or, after a hand-off that threw, what would
     /// have been sent: the Lock Screen camera has these settings.
@@ -117,6 +121,8 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
 
 /// Whether the Lock Screen camera has the person's current settings, as far as the app knows
 /// (issue #134; docs/plans/1.1.0.md, 3.11; design, release-1.1.md, 9.3).
+///
+/// Stability: stable since 1.2.
 ///
 /// The Lock Screen camera can't read the App Group, so the app hands it a copy after every
 /// change (``settingsDidChange()``), each time the app returns to the foreground
@@ -352,8 +358,8 @@ extension NopeSettings {
     @discardableResult
     public func applyLockScreenCopy(_ snapshot: NopeSettingsSnapshot?) -> Bool {
         if let snapshot, apply(snapshot) { return true }
-        for key in defaults.dictionaryRepresentation().keys where SharedSettingsStore.isSettingsKey(key) {
-            defaults.removeObject(forKey: key)
+        for key in storedSettingsKeys() {
+            store.removeValue(forKey: key)
         }
         reload()
         return false
@@ -365,6 +371,8 @@ extension NopeSettings {
 /// checksum, so the full copy stays well under half of Apple's four KB (issue #134). Uncompressed,
 /// every setting at its longest value was about 2.5 KB once encoded, over the half the size test
 /// allows.
+///
+/// Stability: stable since 1.2.
 ///
 /// Foundation's zlib form is a bare deflate stream with no checksum of its own, and a damaged
 /// stream can still decompress to a property list with other values. So the copy carries the
