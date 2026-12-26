@@ -5484,8 +5484,9 @@ The values come from two checks:
   a black scene (`-NopeSimulatedViewfinder white|black`) with manual controls on. Each test cuts
   the ISO readout tile, the meter scale, the Shutter dial and the Timer card from a screenshot,
   takes the frame's most common color as the background as drawn, and checks each of the theme's
-  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale and the dial
-  draw all their text in the text color and must keep 7:1, the scale's ticks 3:1. Q's panel is measured in a band
+  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale, the dial
+  and the card draw all their text in the text color and must keep 7:1, the scale's ticks and the
+  card's chevron 3:1. Q's panel is measured in a band
   inside its top padding and must be black. The tests run in Standard over both scenes; in
   Purple and Yellow and in Blue over white; in Hot Pink and in White over black; in Night Mode;
   with `-NopeSimulatedReduceTransparency YES`; and at the largest text size. Each audits the
@@ -5493,7 +5494,7 @@ The values come from two checks:
   as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
 
 Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
-text, which since 2026-12-26 only the card draws; the disabled column is the high-contrast gray
+text's color, which since 2026-12-26 these overlays use only for ticks and chevrons; the disabled column is the high-contrast gray
 used for unfilled disabled words over the picture:
 
 | Theme, scene | Background | Text | Secondary text | Disabled |

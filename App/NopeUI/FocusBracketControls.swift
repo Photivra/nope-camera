@@ -262,7 +262,7 @@ struct FocusTrack: View {
                 Text("Far", bundle: .module, comment: "Label under the trailing end of the focus bracket's track: the farthest the lens focuses (position 1).")
             }
             .font(NopeFont.pill)
-            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            .foregroundStyle(NopeColor.label)
         }
         .animation(reduceMotion ? nil : .default, value: taken)
         .accessibilityHidden(true)
@@ -518,7 +518,7 @@ struct FocusRangeDial: View {
             }
             FocusBracketText.hint(editing.end)
                 .font(NopeFont.pill)
-                .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                .foregroundStyle(NopeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: NopeSpace.xs) { actions }

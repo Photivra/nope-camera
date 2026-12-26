@@ -58,6 +58,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - The small text of the manual controls is drawn in the theme's full text color: the A and M on the readouts, the meter's word and numbers, and the lines on a control's dial. By calculation it now has a contrast of at least 7:1 over any picture in every provided theme; it was as low as 4.6:1.
+- The second line of the Timer, Burst, Bracket, Interval and Astro cards, and the small text of the focus bracket's track and dial, are in the full text color too, for the same contrast.
 - On a device with one rear lens, the camera shows no lens button and no "1×": there is nothing to choose. Before, "1×" was text while the rear lens was in use and a button while the front camera was. Switch Camera changes between the rear and the front camera; on iPad, Manual Controls follows Settings (docs/design/one-rear-lens.md).
 - "Hold it steady or use a tripod." stays away for an hour once it is closed, or until the app is restarted. Before, it came back as soon as the shutter was fast enough and then too slow again, and after a lens change or Manual Controls.
 - For developers: `TimingOptions.steadyHintQuietTime` is how long a closed steady hint stays away at least; zero, its default, keeps 1.2's behavior.

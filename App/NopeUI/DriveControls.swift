@@ -1644,7 +1644,9 @@ extension ModeCard where Detail == Never {
     }
 }
 
-/// A card's title over its detail, read by VoiceOver as one text.
+/// A card's title over its detail, read by VoiceOver as one text. Both are in the text color, which
+/// keeps 7:1 over the live picture in every provided theme (docs/design/tokens.md, "Materials");
+/// the detail is in a smaller font.
 struct ModeCardLines<Detail: View>: View {
     /// The title.
     let title: Text
@@ -1671,7 +1673,7 @@ struct ModeCardLines<Detail: View>: View {
             if let detail {
                 detail
                     .font(NopeFont.pill.monospacedDigit())
-                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                    .foregroundStyle(NopeColor.label)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -56,6 +56,14 @@ struct NightSecondaryTextTests {
         #expect(try brightest(letter, isNight: false, width: 40) > 0.97)
     }
 
+    /// The detail line of a mode card and the end labels of the focus bracket's track are in the text
+    /// color in both modes. The title is empty and the track has no marks, so nothing else is white.
+    @Test(arguments: [false, true]) func theModeCardsSmallTextIsInTheTextColor(isNight: Bool) throws {
+        let lines = ModeCardLines(title: Text(verbatim: ""), detail: Text(verbatim: "WWWW"))
+        #expect(try brightest(lines, isNight: isNight, width: 60) > 0.97)
+        #expect(try brightest(FocusTrack(positions: []).frame(width: 300), isNight: isNight, width: 60) > 0.97)
+    }
+
     /// The marks on the sound level meter's bars, with no sound: the bar and the peak line, white
     /// in both modes, are then not drawn.
     @Test func theSoundMetersMarksAreDrawnInTheFullNightRed() throws {
