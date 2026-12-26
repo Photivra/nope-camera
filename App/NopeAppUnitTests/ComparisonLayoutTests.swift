@@ -33,27 +33,46 @@ struct ComparisonLayoutTests {
         #expect(beside(0, 0) == nil, "not measured yet")
     }
 
-    /// At the largest text size the two names fit side by side on the narrowest picture, 210 points
-    /// on the closed iPhone Duo, without a break inside a word: the longest word gets the width
-    /// the short name leaves.
-    @Test func theNamesFitTheNarrowestPictureWithWholeWords() throws {
-        func width(_ text: String) throws -> CGFloat {
-            let label = ComparisonSideLabel(text: Text(verbatim: text)).fixedSize().dynamicTypeSize(.accessibility5)
-            return try #require(ImageRenderer(content: label).uiImage).size.width
-        }
-        // The row's padding on both sides and the space between the names.
-        let room = 210 - 3 * NopeSpace.xs
-        #expect(try width("nope.") + width("Processing") <= room)
-        #expect(try width("nope.") <= room / 2)
+    /// The size of a view at a text size, laid out at its ideal size or in a width.
+    private func size(_ view: some View, _ textSize: DynamicTypeSize, width: CGFloat? = nil) throws -> CGSize {
+        let renderer = ImageRenderer(content: view.dynamicTypeSize(textSize))
+        renderer.proposedSize = ProposedViewSize(width: width, height: nil)
+        return try #require(renderer.uiImage).size
     }
 
-    /// The names grow with the text size up to the cap.
-    @Test func theNamesGrowUpToTheCap() throws {
-        func height(_ size: DynamicTypeSize) throws -> CGFloat {
-            let label = ComparisonSideLabel(text: Text(verbatim: "nope.")).fixedSize().dynamicTypeSize(size)
-            return try #require(ImageRenderer(content: label).uiImage).size.height
+    /// On the pictures, up to the largest size before the accessibility sizes, the two names fit
+    /// side by side on 210 points, the narrowest picture measured (the closed iPhone Duo), without
+    /// a break inside a word: the longest word gets the width the short name leaves.
+    @Test func theNamesFitTheNarrowestPictureWithWholeWords() throws {
+        let nope = try size(ComparisonSideLabel(text: Text(verbatim: "nope.")), .xxxLarge)
+        let word = try size(ComparisonSideLabel(text: Text(verbatim: "Processing")), .xxxLarge)
+        #expect(nope.width + word.width <= 210 - 3 * NopeSpace.xs)
+    }
+
+    /// Above the pictures, at the largest size, the longest word fits the narrowest iPhone's width.
+    @Test func theNamesAboveThePicturesHaveWholeWords() throws {
+        let word = try size(Text(verbatim: "Processing").font(.footnote.weight(.semibold)), .accessibility5)
+        #expect(word.width <= 375 - 2 * NopeSpace.m)
+    }
+
+    /// The names above the pictures stand side by side where both fit and one above the other
+    /// elsewhere, and a hidden name keeps its place, so the pictures don't move.
+    @Test func theNamesAboveThePicturesStackWhereTheyDoNotFit() throws {
+        let names = ComparisonSideNames(view: .split)
+        let wide = try size(names, .accessibility5, width: 1000)
+        let narrow = try size(names, .accessibility5, width: 343)
+        #expect(narrow.height > wide.height * 1.5)
+        for view in [ComparisonView.nope, .phone] {
+            #expect(try size(ComparisonSideNames(view: view), .accessibility5, width: 343) == narrow)
         }
-        #expect(try height(.large) < height(.xxLarge))
-        #expect(try height(.accessibility5) == height(.xxLarge))
+    }
+
+    /// The names grow with every text size.
+    @Test func theNamesGrowWithTheTextSize() throws {
+        let label = ComparisonSideLabel(text: Text(verbatim: "nope."))
+        #expect(try size(label, .large).height < size(label, .xxLarge).height)
+        #expect(try size(label, .xxLarge).height < size(label, .xxxLarge).height)
+        let names = ComparisonSideNames(view: .split)
+        #expect(try size(names, .accessibility1, width: 1000).height < size(names, .accessibility5, width: 1000).height)
     }
 }

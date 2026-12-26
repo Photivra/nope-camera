@@ -239,7 +239,23 @@ extension NopeAppUITests {
             let app = launch("allow", extraArguments: arguments)
             allowCamera(app)
             takeComparisonShot(app)
-            _ = waitForPictures(app)
+            let picture = waitForPictures(app)
+            // At the largest size the names are above the pictures, whole and as large as the text
+            // size asks (issue #416); at the default size they are on them.
+            let names = ["comparison.name.nope", "comparison.name.phone"].map { app.staticTexts[$0] }
+            if arguments == Self.largestTextSize {
+                let window = app.windows.firstMatch.frame
+                for name in names {
+                    XCTAssertTrue(name.appears(timeout: 5), "a side has no name above the pictures")
+                    NSLog("Compare name at the largest size: %@, picture %@", String(describing: name.frame), String(describing: picture.frame))
+                    XCTAssertTrue(window.contains(name.frame), "a name isn't whole: \(name.frame)")
+                    XCTAssertLessThanOrEqual(name.frame.maxY, picture.frame.minY, "a name is on the pictures")
+                    XCTAssertGreaterThan(name.frame.height, 40, "a name didn't grow")
+                }
+                XCTAssertLessThan(names[0].frame.midX, names[1].frame.midX, "the names aren't on their sides")
+            } else {
+                XCTAssertFalse(names[0].exists || names[1].exists, "names above the pictures at the default text size")
+            }
             try audit(app, afterScrolling: true)
             // Details is bar text, which grows only within the bar's limit; its Dynamic Type
             // finding is set aside (`isCompareBarTextFinding`) because this measures it: at the

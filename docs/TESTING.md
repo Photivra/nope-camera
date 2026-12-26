@@ -8036,6 +8036,9 @@ Found and left for later:
 at the largest text size. Manual Tools and Compare hide the system's clock on every device
 (`testTheCoversInNightModeShowNoStatusBar`); on an iPhone held sideways Compare's controls are
 beside the picture (`ComparisonLayoutTests`, `testCompareSidewaysPutsTheControlsBesideThePictures`);
+at the accessibility text sizes its two names are above the pictures (`ComparisonSideNames`,
+`testCompareViewAtTheLargestTextSizeAndRightToLeft`), since names that stopped growing at XXL on the
+pictures failed the audit's Dynamic Type check at every size, on an iPhone and an iPad;
 the message moves above the card (`BrightenScreenButtonTests`,
 `testTheDimmedMessageIsClearOfTheRunningCard`); and the symbols of the 44-point round buttons stop
 growing at XXXL, where the Large Content Viewer takes over (`SettingsGearTests`). The Controls

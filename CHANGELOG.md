@@ -193,7 +193,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - iPhone Duo: on the first screen, and when the camera is declined or missing, the Settings button keeps its margin from the top edge, folded or held sideways. In Quick Start, Back stays on one line.
 - Night Mode: the minus and plus of Calibration, of Take under Clip Names, and of the manual controls list at the largest text sizes, can be seen. They were the same red as the button behind them.
 - Night Mode: Manual Tools and Compare no longer show the system's white time and battery (#414).
-- Compare on an iPhone held sideways: the controls are beside the pictures, which use the height of the screen. They were half as tall, and very small on a folded iPhone Duo (#415). At the largest text size the names on the pictures no longer break inside a word (#416).
+- Compare on an iPhone held sideways: the controls are beside the pictures, which use the height of the screen. They were half as tall, and very small on a folded iPhone Duo (#415). At the accessibility text sizes the two names are above the pictures, in full; on the pictures they broke inside a word (#416).
 - iPhone Duo: with the phone folded, the "Screen dimmed" message sits above the card of a running interval instead of over its top edge (#415).
 - At the largest text sizes, the symbols of the round Settings, Switch Camera, Video and Compare's zoom buttons stay inside their circles (#416).
 - JPEG files are handed to Photos as files (#58).
