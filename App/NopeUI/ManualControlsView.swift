@@ -423,7 +423,7 @@ struct ControlReadout: View {
     /// Whether the control is set manually.
     private var isManual: Bool { manual.settings.isManual(control) }
 
-    /// Whether the camera holds a value it measured once.
+    /// Whether the camera holds a value left on automatic.
     private var isHeld: Bool { SlotValue.isHeld(control, in: model) }
 
     /// The button.
@@ -511,7 +511,7 @@ struct ReadoutLabel: View {
     /// Whether the control is set manually.
     let isManual: Bool
 
-    /// Whether the camera holds a value it measured once.
+    /// Whether the camera holds a value left on automatic.
     let isHeld: Bool
 
     /// The value, such as "ISO 400" or "1/60".
@@ -532,7 +532,7 @@ struct ReadoutLabel: View {
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
-    ///   - isHeld: Whether the camera holds a value it measured once. Defaults to `false`.
+    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the tile can show, or `nil`.
@@ -619,14 +619,19 @@ enum SlotValue {
         control == .shutter ? model.shutterAngle : nil
     }
 
-    /// Whether the camera measured a control once and holds it: the white balance of ProRes RAW
-    /// (`CameraModel.holdsAutomaticWhiteBalance`).
+    /// Whether the camera holds a control the person left on automatic: the white balance of ProRes
+    /// RAW, measured once (`CameraModel.holdsAutomaticWhiteBalance`), and the aperture while ISO and
+    /// the shutter are both set (`ManualControlsModel.holdsAutomaticAperture`).
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - model: The camera model.
     static func isHeld(_ control: ManualControl, in model: CameraModel) -> Bool {
-        control == .whiteBalance && model.holdsAutomaticWhiteBalance
+        switch control {
+        case .whiteBalance: model.holdsAutomaticWhiteBalance
+        case .aperture: model.manual.holdsAutomaticAperture
+        case .exposureCompensation, .iso, .shutter, .focus: false
+        }
     }
 
     /// A value with the shutter's angle after it, as a list in the person's language, such as
@@ -647,7 +652,7 @@ enum SlotValue {
     ///   - control: The control.
     ///   - manual: The manual controls model.
     ///   - angle: The shutter's angle (``angle(for:in:)``), or `nil`.
-    ///   - isHeld: Whether the camera holds a value it measured once: "Held, 5,200 K". Defaults to
+    ///   - isHeld: Whether the camera holds a value left on automatic: "Held, 5,200 K". Defaults to
     ///     `false`.
     static func spoken(
         for control: ManualControl, in manual: ManualControlsModel, angle: Double? = nil, isHeld: Bool = false

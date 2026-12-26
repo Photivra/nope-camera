@@ -8264,8 +8264,8 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
 6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
    camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
    compensation makes the picture brighter and darker.
-7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is.
-   Whether it moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
+   the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
 ### Videos in Last Photo on a device (issue #22, to be run)
 
