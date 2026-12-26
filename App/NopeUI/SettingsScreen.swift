@@ -438,7 +438,7 @@ public struct SettingsScreen: View {
     }
 
     /// The explanation under the Distortion Correction switch (decision 211, item A7): what it
-    /// changes, and that RAW keeps the lens correction instructions instead. Only processed
+    /// changes, and that RAW files are never corrected. Only processed
     /// photos get the camera's correction (AVCaptureDevice.h, `geometricDistortionCorrectionEnabled`:
     /// RAW captures never have it), and a DNG's instructions follow only the Lens Correction
     /// Instructions detail.
