@@ -808,6 +808,7 @@ final class NopeAppUITests: XCTestCase {
                 || Self.isIgnored(issue, in: app, afterScrolling: afterScrolling)
                 || Self.isGuidePictureText(issue, in: app)
                 || (sideways && Self.isTurnedTextFinding(issue))
+                || self.isSmallMeterTextFindingAboveItsMinimum(issue, in: app)
                 || alsoIgnoring(issue)
         }
         // A check whose every finding is ignored isn't run: the contrast check after a scroll and
@@ -1681,12 +1682,17 @@ final class NopeAppUITests: XCTestCase {
     ///   audit reports a different `Form` row on each run, which it pushes out of the window
     ///   while enlarging the text; `testManualToolsGrowsWithTheLargestTextSize` measures that
     ///   those rows do grow.
+    /// - Parameter alsoIgnoring: One more finding the calling test sets aside, with its reason
+    ///   given there; none by default.
     @MainActor
-    func auditVisibleElements(_ app: XCUIApplication, skipDynamicType: Bool = false) throws {
+    func auditVisibleElements(
+        _ app: XCUIApplication, skipDynamicType: Bool = false,
+        alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }
+    ) throws {
         let window = app.windows.firstMatch.frame
         try app.performCompleteAccessibilityAudit { issue in
             if skipDynamicType, issue.auditType == .dynamicType { return true }
-            if Self.isOpenIPadFinding(issue) { return true }
+            if Self.isOpenIPadFinding(issue) || alsoIgnoring(issue) { return true }
             // A contrast issue with no element comes from the row cut off at the bottom edge, which
             // the audit can't attach to an element; every whole element is still checked.
             guard issue.element != nil else { return issue.auditType == .contrast }
@@ -1695,7 +1701,27 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// Audits Manual Tools (see ``auditVisibleElements(_:skipDynamicType:)``).
+    /// Whether a finding is "Potentially inaccessible text" that names no element. A test sets it
+    /// aside only on a sheet docs/TESTING.md names ("Unplaced text on a sheet"); the same finding
+    /// on an element is never matched. Each one set aside is written to the test log.
+    static func isTextFindingWithoutAnElement(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .elementDetection, issue.element == nil else { return false }
+        NSLog("Audit: potentially inaccessible text with no element, set aside on this sheet")
+        return true
+    }
+
+    /// Checks that each text is on the sheet as an element, in place of the audit's finding a test
+    /// sets aside (``isTextFindingWithoutAnElement(_:)``).
+    @MainActor
+    func assertTextsAreElements(
+        _ app: XCUIApplication, _ texts: [String], file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for text in texts {
+            XCTAssertTrue(element(app, containing: text).appears(timeout: 5), "\"\(text)\" isn't an element", file: file, line: line)
+        }
+    }
+
+    /// Audits Manual Tools (see ``auditVisibleElements(_:skipDynamicType:alsoIgnoring:)``).
     @MainActor
     func auditManualTools(_ app: XCUIApplication) throws {
         try auditVisibleElements(app, skipDynamicType: true)

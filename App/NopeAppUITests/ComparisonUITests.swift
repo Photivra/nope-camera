@@ -86,7 +86,9 @@ extension NopeAppUITests {
         // its own button. Beside its name and the zoom buttons the slider is 183 points wide on
         // the iPhone 18 Pro, where XCTest's drag lands within about 0.3 of the position asked
         // for (0.8 gave 0.67 to 0.99, Simulator, iOS 27.2), so the test checks the divider moved
-        // past the middle and that the picture's value follows it.
+        // past the middle and that the picture's value follows it. In build run 51967427486 the
+        // drag reached the slider's end, where the picture shows this app's side alone and says
+        // "This App Only".
         let divider = app.sliders["Divider"]
         let middle = picture.value as? String ?? ""
         divider.adjust(toNormalizedSliderPosition: 0.8)
@@ -95,7 +97,8 @@ extension NopeAppUITests {
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(
-                    predicate: NSPredicate(format: "value BEGINSWITH %@ AND value != %@", "Split: ", middle),
+                    predicate: NSPredicate(
+                        format: "(value BEGINSWITH %@ AND value != %@) OR value == %@", "Split: ", middle, "This App Only"),
                     object: picture)],
                 timeout: 10) == .completed,
             String(describing: picture.value))

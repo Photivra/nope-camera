@@ -36,7 +36,7 @@ extension NopeAppUITests {
         // As for the other form screens at the default size, the iOS 27.2 Simulator reports form
         // text as "partially unsupported" Dynamic Type; the form is audited at the largest size
         // in testAstroAtTheLargestTextSizeAndRightToLeft.
-        try auditVisibleElements(app, skipDynamicType: true)
+        try auditAstroSheet(app)
         // Under the sheet's large title (issue #285) the estimate starts below the window, and the
         // form makes a row only as it scrolls into view. Then back to the top, for the switch.
         let total = element(app, containing: "Exposure Time in All")
@@ -110,7 +110,7 @@ extension NopeAppUITests {
             XCTAssertFalse(row.isEnabled)
             assertTapsLeaveADisabledSwitch(app, row)
             XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
-            try auditVisibleElements(app, skipDynamicType: true)
+            try auditAstroSheet(app)
             // Closed with Done, and waited for: after a swipe that left the sheet up, the taps
             // on Brighten Screen and Stop below had no point to hit and the frames went on.
             let sheet = app.navigationBars["Interval Shooting"]
@@ -162,11 +162,11 @@ extension NopeAppUITests {
         settle()
         // The natural-color viewfinder (white here) shows at the sheet's rounded top corners.
         XCTAssertEqual(nonRedPixels(app, outside: viewfinderFrame), 0, "the settings are red on black too")
-        try auditVisibleElements(app, skipDynamicType: true)
+        try auditAstroSheet(app)
         choose(app, "5", in: "Frames")
         // The start delay stays at its default 10 seconds: with 3 the countdown could end before
         // "First frame in" and Stop Frames were read.
-        try auditVisibleElements(app, skipDynamicType: true)
+        try auditAstroSheet(app)
         let done = app.buttons["Done"]
         var swipes = 0
         while !(done.exists && done.isHittable) && swipes < 8 {
@@ -389,7 +389,7 @@ extension NopeAppUITests {
         try audit(rightToLeft)
         rightToLeft.buttons["Astro Settings"].tap()
         XCTAssertTrue(rightToLeft.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
-        try auditVisibleElements(rightToLeft, skipDynamicType: true)
+        try auditAstroSheet(rightToLeft)
         // The estimate starts below the window under the sheet's large title (issue #285).
         let mirroredTotal = element(rightToLeft, containing: "Exposure Time in All")
         scrollUntilHittable(rightToLeft, mirroredTotal)
@@ -420,5 +420,21 @@ extension NopeAppUITests {
             try audit(app)
             app.terminate()
         }
+    }
+}
+
+extension NopeAppUITests {
+    /// Audits the Interval Shooting sheet at its top while Astro is on, with one finding set
+    /// aside: "Potentially inaccessible text" that names no element (docs/TESTING.md, "Unplaced
+    /// text on a sheet"). Every other finding fails. The sheet's texts are checked by name instead.
+    @MainActor
+    func auditAstroSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        assertTextsAreElements(
+            app,
+            [
+                "Long exposures for the night sky", "never stacks or merges them", "Frames", "Start Delay",
+                "Astro starts from the shutter button.", "Each Frame", "Set when Astro is turned on",
+            ], file: file, line: line)
+        try auditVisibleElements(app, skipDynamicType: true, alsoIgnoring: Self.isTextFindingWithoutAnElement)
     }
 }

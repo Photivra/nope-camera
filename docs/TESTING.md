@@ -955,6 +955,23 @@ The failures, by cause. Each passes on iOS 27.2.
   rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
   Focus When Done. On iPhone that finding is set aside while the footer is cut; the test then scrolls
   the footer wholly into the window and runs the same check with nothing set aside. Test only.
+- **Unplaced text on a sheet** (`isTextFindingWithoutAnElement`): on the iOS 27.2 iPhone 18 Pro, on
+  GitHub and on a Mac, the audit reported "Potentially inaccessible text" with no element on the
+  Interval Shooting sheet. Measured on the Mac's Simulator on 2026-12-26, in runs where the audit's
+  picture checks worked: in 38 of 97 audits that also ran a check that changes the text size
+  (Dynamic Type or "Text clipped"), and in none of 132 without those two, on a sheet nobody touched,
+  with Astro on and off, and in 1.2.0's build 14 too. The audit doesn't say which text it means.
+  By the maintainer's decision of 2026-12-26 the finding is set aside on two sheets:
+  - The Interval Shooting sheet while Astro is on (`auditAstroSheet`): the finding is set aside and
+    logged. The same finding on an element still fails.
+  - Bracket Settings on iPhone (`auditBracketSettings`): the same rule. There the finding came in
+    rounds 1 and 2 and was gone in round 3, on GitHub and in the Mac's five rounds.
+  - What this loses: a text with no element on these sheets doesn't fail their tests. The audit didn't
+    show that it catches one: words drawn on Interval Shooting with no element were missed by the
+    check alone in 12 of 12 audits, and the full audit reported about as often without them. The
+    tests check the sheets' texts by name instead (`assertTextsAreElements`). That shows each is an
+    element, not that VoiceOver reads it: a text hidden from VoiceOver was still found by name on the
+    Simulator. Test only.
 - **Interval Shooting left open, one test** (`testTheAstroSwitchIsDisabledWhileTheFramesRun`,
   iPhone): in build run 51694004806 the swipe meant to close the sheet scrolled its list instead, so
   Stop was tapped behind the sheet and the frames went on. The test now closes the sheet with Done
@@ -1233,6 +1250,13 @@ device where it had failed. The fixes for the settings file and for "Meter" and 
 such finding in those runs. The maintainer approved the merge on 2026-12-26. The full UI suite runs
 again on `main` and must pass before the App Store submission. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
+
+After the iPhone Duo fixes the UI tests ran on `934302f7` (build run 51967427486). Three failed on
+iPhone, none because of the app: small meter text in `testControlsOverWhiteAndYellowFrames`, "Unplaced
+text on a sheet" in `testAstroHelperIsRedOnBlackAndSetsUpTheFrames` (both described in this file), and
+`testComparisonShotShowsBothPicturesAndTheirDetails`, where the test's drag took the divider to the
+slider's end. The fixes change shared test helpers, so every UI test runs again on the pull request
+before the merge.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
@@ -5146,12 +5170,14 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
-Two tests over a plain white or black scene, `testOverlaysOverAWhiteScene` and
-`testOverlaysInThemesOverTheirWorstScenes`, set aside a finding on the readout's "A" and "M" and
-on the meter scale's numbers at **4.5:1 or more**, and the second also on the "Meter" label and the
-"This lens: …" line (the maintainer's decisions of 2026-12-26). It is the minimum those tests
-already check for these colors. The audit reports them in some runs only; the lowest measured is
-4.90:1, "A" and "M" in Hot Pink (see also the table under "Backgrounds over the live picture").
+While the camera is on screen, `audit(_:)` sets aside a finding on the readout's "A" and "M" and on
+the meter scale's numbers at **4.5:1 or more**; `testOverlaysInThemesOverTheirWorstScenes` also does
+so on the "Meter" label and the "This lens: …" line (the maintainer's decisions of 2026-12-26). It
+is the minimum `OverlayContrastUITests` already checks for these colors. The audit reports them in
+some runs only: over a plain white picture they measured 6.66:1 in `testOverlaysOverAWhiteScene`
+(build run 51880106408) and in `testControlsOverWhiteAndYellowFrames` (51967427486). The lowest
+measured is 4.90:1, "A" and "M" in Hot Pink (see also the table under "Backgrounds over the live
+picture").
 
 The element's part is cut from the screen's screenshot, turned to the device's upright pixels
 when the device is on its side. The app's own screenshot is cut off there: until 2026-12-26 the

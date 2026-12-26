@@ -261,14 +261,16 @@ extension NopeAppUITests {
     /// Over a plain white or black scene, the worst cases, these texts are above 4.5:1 but can be
     /// below the 7:1 at which any finding is set aside: 6.66:1 in Standard and 4.90:1 to 6.87:1
     /// in the themes (docs/TESTING.md, "Contrast findings set aside by measurement"). The audit
-    /// reports them in some runs only (build run 51880106408). The maintainer accepted them at
-    /// 4.5:1 or more, in the two tests that use this, on 2026-12-26; the two labels only in the
-    /// themes, because in Standard they are above 7:1.
+    /// reports them in some runs only (build runs 51880106408 and 51967427486). The maintainer
+    /// accepted them at 4.5:1 or more on 2026-12-26, so `audit(_:)` sets them aside while the
+    /// camera is on screen; the two labels only in the test of the themes, because in Standard
+    /// they are above 7:1.
     @MainActor
-    private func isSmallMeterTextFindingAboveItsMinimum(
+    func isSmallMeterTextFindingAboveItsMinimum(
         _ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication, withLabels: Bool = false
     ) -> Bool {
         guard issue.auditType == .contrast, let element = issue.currentElement, element.elementType == .staticText,
+            app.otherElements["Viewfinder"].exists,
             Self.smallMeterTexts.contains(element.label)
                 || (withLabels && (element.label == "Meter" || element.label.hasPrefix("This lens: "))),
             let pixels = themePixels(app, in: element.frame),
@@ -292,11 +294,11 @@ extension NopeAppUITests {
                 max(measure.background.red, measure.background.green, measure.background.blue), 10,
                 "the white scene shows through: \(measure.background)")
         }
-        try audit(app, alsoIgnoring: { self.isSmallMeterTextFindingAboveItsMinimum($0, in: app) })
+        try audit(app)
         app.buttons["Shutter"].firstMatch.tap()
         let card = try checkModeCard(app, "Standard, white", text: Self.standardOverlayText)
         XCTAssertFalse(Self.isBlack(card.background), "the card is translucent: \(card.background)")
-        try audit(app, alsoIgnoring: { self.isSmallMeterTextFindingAboveItsMinimum($0, in: app) })
+        try audit(app)
         quickMenuButton(app).tap()
         let panel = try quickPanelColor(app, "Q, Standard, white")
         XCTAssertTrue(Self.isBlack(panel), "Q's panel is solid black over the white scene: \(panel)")
