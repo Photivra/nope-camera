@@ -292,51 +292,6 @@ final class LastPhotoFrameHolder {
     init() {}
 }
 
-/// Places the column layout's three parts, in this order: the picture, the area beside the column
-/// that Q's panel opens in, and the control column, by ``CameraColumnFrames``. Right to left, the
-/// column is on the left.
-struct CameraColumnLayout: Layout {
-    /// The safe area's inset under the layout, in points, which the picture may reach into.
-    let bottomInset: CGFloat
-
-    /// Creates the layout.
-    ///
-    /// - Parameter bottomInset: The safe area's inset under the layout, in points.
-    init(bottomInset: CGFloat) {
-        self.bottomInset = bottomInset
-    }
-
-    /// The whole space offered.
-    ///
-    /// - Parameters:
-    ///   - proposal: The proposed size.
-    ///   - subviews: The three parts.
-    ///   - cache: Unused.
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    /// Places the parts, the column at least as wide as its controls need.
-    ///
-    /// - Parameters:
-    ///   - bounds: The space inside the safe area.
-    ///   - proposal: The proposed size.
-    ///   - subviews: The three parts.
-    ///   - cache: Unused.
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 3 else { return }
-        let columnWidth = subviews[2].sizeThatFits(ProposedViewSize(width: nil, height: bounds.height)).width
-        let frames = CameraColumnFrames(
-            space: bounds.size, bottomInset: bottomInset, columnWidth: columnWidth,
-            aspectRatio: CameraLayout.pictureAspectRatio(in: bounds.size))
-        for (subview, frame) in zip(subviews, [frames.picture, frames.pictureSide, frames.column]) {
-            subview.place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading,
-                proposal: ProposedViewSize(frame.size))
-        }
-    }
-}
-
 /// Lays out three views in a row with the middle one centered on the row, the first at the
 /// leading edge and the last at the trailing edge: the lens row, whose lens group sits on the
 /// same center line as the shutter (docs/design/BUILD-SPEC.md, 3.1). When a side is too wide to
