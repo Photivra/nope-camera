@@ -1096,7 +1096,7 @@ for all 16,384 switch combinations in every format.
 | Locked: color profile | — | EXIF `ColorSpace`; the ICC profile (JPEG `APP2`, HEIF `colr`) |
 | Exact camera model for RAW editors | `UniqueCameraModel`, always present; "Generic camera" when off (Photivra Nope Camera's configuration, `MetadataConfig.text`) | — |
 | Location | the GPS directory pointer and, in it, only `GPSVersionID`, `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`, `GPSLongitude`, `GPSAltitudeRef`, `GPSAltitude` (see "Location") | same |
-| Date and time taken | `DateTime`, `DateTimeOriginal`, `DateTimeDigitized` | same, plus HEIF XMP `photoshop:DateCreated`, `xmp:CreateDate`, `xmp:ModifyDate` (no fraction or zone unless those switches are on) |
+| Date and time taken | `DateTime`, `DateTimeOriginal`, `DateTimeDigitized` | same, plus HEIF XMP `photoshop:DateCreated`, `xmp:CreateDate`, `xmp:ModifyDate` (the system writes these. A fraction or a zone is accepted only while its switch is on, and may be missing even then: HEIF photos checked on an iPhone on 2026-12-25 had no zone in them with Time Zone on. The EXIF tags hold it) |
 | Sub-second time | `SubSecTime`, `SubSecTimeOriginal`, `SubSecTimeDigitized` | same |
 | Time zone | `OffsetTime`, `OffsetTimeOriginal`, `OffsetTimeDigitized` | same |
 | Camera make and model | `Make`, `Model`, `HostComputer` | same |
