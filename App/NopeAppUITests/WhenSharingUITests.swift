@@ -178,10 +178,10 @@ extension NopeAppUITests {
         XCTAssertTrue(self.row(row, shows: "Neutral File Names"), row.debugDescription)
         XCTAssertTrue(self.row(row, shows: Self.neutralFileNamesExplanation), row.debugDescription)
         XCTAssertTrue(self.row(row, shows: "Photos may show or keep a name of its own."), row.debugDescription)
-        // Under Date and Time.
-        let date = app.descendants(matching: .any).matching(identifier: "settings.details.dateAndTime").firstMatch
-        XCTAssertTrue(date.exists)
-        XCTAssertLessThan(date.frame.minY, row.frame.minY, "Neutral File Names follows Date and Time")
+        // Last under Date and Time.
+        let timeZone = app.descendants(matching: .any).matching(identifier: "settings.details.timeZone").firstMatch
+        XCTAssertTrue(timeZone.exists)
+        XCTAssertLessThan(timeZone.frame.minY, row.frame.minY, "Neutral File Names follows Time Zone")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
         // Found again: the audit scrolls the list.

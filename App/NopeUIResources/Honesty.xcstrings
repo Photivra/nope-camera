@@ -397,6 +397,10 @@
       "comment" : "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Date and Time" : {
+      "comment" : "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Honesty wording, draft: waits for the maintainer's review; a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Date and Time Taken" : {
       "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1384,7 +1388,7 @@
       "extractionState" : "manual"
     },
     "Other Details" : {
-      "comment" : "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Section header on Details in Each File, above the switches for the optional details other than Location and those under Date and Time. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken, %lld missed" : {

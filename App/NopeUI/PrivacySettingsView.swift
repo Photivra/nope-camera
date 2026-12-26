@@ -6,9 +6,10 @@ import SwiftUI
 /// master switch that was also on the Settings list).
 ///
 /// Sections, in order: Remove All Optional Details with its explanation; Location, with the
-/// access notice and Open Settings under it when access is refused; Other Details, one switch
-/// per other optional item with what turning it off costs, and Neutral File Names under Date and
-/// Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
+/// access notice and Open Settings under it when access is refused; Date and Time, the switches
+/// about when the file was made, then Neutral File Names (issue #133; docs/plans/1.1.0.md,
+/// decision 40); Other Details, one switch per other optional item with what turning it off
+/// costs; Standard File Tags (outside the
 /// master switch, on by default); Always Saved, the items every file keeps, each locked with the
 /// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 /// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -48,6 +49,7 @@ struct PrivacySettingsView: View {
             if location != nil {
                 locationSection
             }
+            dateAndTimeSection
             itemsSection
             outsideItemsSection
             rawPreviewSection
@@ -60,10 +62,26 @@ struct PrivacySettingsView: View {
         .task { await location?.refreshAccess() }
     }
 
-    /// The items under Other Details: every offered item but Location, which has its own
-    /// section.
-    private var otherItems: [MetadataItem] {
-        MetadataItem.offeredInSettings.filter { $0 != .location && !settings.itemsOutsideRemoveAll.contains($0) }
+    /// The details about when a file was made, which Settings shows together under Date and Time.
+    nonisolated static let timeItems: Set<MetadataItem> = [.dateAndTime, .subSecondTime, .timeZone]
+
+    /// The items under Date and Time: the offered ones of ``timeItems``.
+    ///
+    /// - Parameter outside: The details with a switch of their own, outside Remove All Optional
+    ///   Details, which have their own sections.
+    /// - Returns: The items, in the order of `MetadataItem`.
+    nonisolated static func dateAndTimeItems(outside: Set<MetadataItem>) -> [MetadataItem] {
+        MetadataItem.offeredInSettings.filter { timeItems.contains($0) && !outside.contains($0) }
+    }
+
+    /// The items under Other Details: every offered item but Location and the ones under Date and
+    /// Time, which have their own sections.
+    ///
+    /// - Parameter outside: The details with a switch of their own, outside Remove All Optional
+    ///   Details, which have their own sections.
+    /// - Returns: The items, in the order of `MetadataItem`.
+    nonisolated static func otherItems(outside: Set<MetadataItem>) -> [MetadataItem] {
+        MetadataItem.offeredInSettings.filter { $0 != .location && !timeItems.contains($0) && !outside.contains($0) }
     }
 
     /// The details with a switch of their own, outside Remove All Optional Details
@@ -188,24 +206,33 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// One switch per other optional item, each with what turning it off costs, and Neutral
-    /// File Names under Date and Time.
+    /// The switches about time, together: when the file was made, to what precision and in which
+    /// time zone, then Neutral File Names, which keeps the date and time out of file names.
+    private var dateAndTimeSection: some View {
+        Section {
+            ForEach(Self.dateAndTimeItems(outside: settings.itemsOutsideRemoveAll), id: \.self) { item in
+                itemToggle(item)
+            }
+            neutralFileNamesToggle
+        } header: {
+            Text("Date and Time", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Honesty wording, draft: waits for the maintainer's review; a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// One switch per other optional item, each with what turning it off costs.
     private var itemsSection: some View {
         Section {
-            ForEach(otherItems, id: \.self) { item in
+            ForEach(Self.otherItems(outside: settings.itemsOutsideRemoveAll), id: \.self) { item in
                 itemToggle(item)
-                if item == .dateAndTime {
-                    neutralFileNamesToggle
-                }
             }
         } header: {
-            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
+            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above the switches for the optional details other than Location and those under Date and Time. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
     /// Neutral File Names (issue #133; docs/design/release-1.1.md, section 8): every name the app
     /// gives a file random, also when the file holds its date and time. It is not a detail in the
-    /// file, so it is shown whether Date and Time is on or off, and Remove All Optional Details
+    /// file, so it is shown whether Date and Time Taken is on or off, and Remove All Optional Details
     /// leaves it as it is. Its explanation is string 292, which says the app names its saves to
     /// Photos and that Photos may show or keep its own name (plan, 4.5, row R7).
     private var neutralFileNamesToggle: some View {

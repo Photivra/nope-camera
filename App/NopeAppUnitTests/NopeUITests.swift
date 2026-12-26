@@ -210,6 +210,19 @@ struct SettingsTextTests {
             ])
     }
 
+    /// Details in Each File shows the switches about time together, and every offered detail in
+    /// exactly one place.
+    @Test func timeDetailsAreTogether() {
+        #expect(PrivacySettingsView.dateAndTimeItems(outside: []) == [.dateAndTime, .subSecondTime, .timeZone])
+        for outside: Set<MetadataItem> in [[], NopeConfiguration.app.itemsOutsideRemoveAll, [.timeZone]] {
+            let time = PrivacySettingsView.dateAndTimeItems(outside: outside)
+            let other = PrivacySettingsView.otherItems(outside: outside)
+            #expect(Set(time).isDisjoint(with: other))
+            #expect(outside.isDisjoint(with: time + other))
+            #expect(Set(time + other).union(outside).union([.location]) == Set(MetadataItem.offeredInSettings))
+        }
+    }
+
     @Test(arguments: LocalizationTests.launchLocales)
     func privacyTextsAreTranslated(locale: String) {
         var resources = MetadataItem.allCases.flatMap { [PrivacySettingsView.title(of: $0), PrivacySettingsView.explanation(of: $0)] }
