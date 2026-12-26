@@ -1057,7 +1057,7 @@
       "extractionState" : "manual"
     },
     "Saving to Photos" : {
-      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Draft wording for the Honesty review.",
+      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded." : {
@@ -1069,47 +1069,47 @@
       "extractionState" : "manual"
     },
     "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
-      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings." : {
-      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Draft wording for the Honesty review.",
+      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The last photo didn't fit on the drive. It is in Photos." : {
-      "comment" : "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Draft wording for the Honesty review.",
+      "comment" : "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The last photo couldn't be saved to the drive. It is in Photos." : {
-      "comment" : "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Draft wording for the Honesty review.",
+      "comment" : "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Photos that still fit on the drive: about %lld. One that doesn't fit is saved to Photos." : {
-      "comment" : "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "comment" : "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The next photo may not fit on the drive. One that doesn't fit is saved to Photos." : {
-      "comment" : "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "comment" : "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "There is no preview of this photo here. To see it in full, open it from the drive." : {
-      "comment" : "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Draft wording for the Honesty review.",
+      "comment" : "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there." : {
-      "comment" : "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Draft wording for the Honesty review.",
+      "comment" : "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The app or place you send it to keeps its own copy. The photo on the drive is not changed." : {
-      "comment" : "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Draft wording for the Honesty review.",
+      "comment" : "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos and on the drive." : {
-      "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
-      "comment" : "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
