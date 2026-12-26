@@ -1292,8 +1292,8 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Off: nothing is lost. Only written if you enter them." : {
-      "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.",
+    "Writes the text you enter into every photo and video you save, or nothing while it's empty. Usually ©, the year and your name. It can link your files to you. Off: nothing is lost." : {
+      "comment" : "What the Copyright Line switch does, and what turning it off costs. Must not claim more than the English: the app only writes the text, and doesn't register or protect a copyright. Draft: waits for the maintainer's review. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: nothing visible changes." : {
@@ -2504,8 +2504,12 @@
       "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Your Name and Copyright" : {
-      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
+    "Copyright Line" : {
+      "comment" : "Metadata item: a line of text the person enters, such as © and their name, written into each file. Draft: waits for the maintainer's review. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Example: © 2026 Your Name" : {
+      "comment" : "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. Keep the © sign. Draft: waits for the maintainer's review. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {

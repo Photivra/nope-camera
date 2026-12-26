@@ -9,7 +9,7 @@ settings: settings.details, settings.details.dateAndTime, settings.details.subSe
 screens: settings.details
 since: 1.0.0
 claims: C6
-related: standard-file-tags, file-names
+related: copyright-line, standard-file-tags, file-names
 tests: MetadataSettingsTests, MetadataPlanTests, MovieMetadataPlanTests, MetadataVerifierTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
@@ -22,7 +22,7 @@ because the file can't be opened or shown correctly without them.
 2. Turn off **{ui:Remove All Optional Details}**. No detail turns on by itself.
 3. Under **{ui:Date and Time}** and **{ui:Other Details}**, turn on what you want. Each
    says what turning it off changes.
-4. To also save where each photo or video was taken, turn on **{ui:Location}**. See
+4. To also save where it was taken, turn on **{ui:Location}**. See
    [Location](topic:location).
 
 ## The details you can choose {#details}
@@ -41,6 +41,7 @@ because the file can't be opened or shown correctly without them.
 - {ui:Exposure Settings}
 - {ui:iOS Version}
 - {ui:Maker Notes}
+- [Copyright Line](topic:copyright-line)
 - {ui:App Name and Version}
 
 Remove All Optional Details doesn't change the switches below the lists:

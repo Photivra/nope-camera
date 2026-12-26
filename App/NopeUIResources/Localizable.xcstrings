@@ -5011,6 +5011,18 @@
         }
       }
     },
+    "Search keywords: Copyright Line" : {
+      "comment" : "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, author, artist, owner, rights, ©, metadata"
+          }
+        }
+      }
+    },
     "Search keywords: Magnify" : {
       "comment" : "Settings search keywords for the camera's Magnify control, separated by commas. Not shown on screen.",
       "localizations" : {

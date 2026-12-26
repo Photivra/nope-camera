@@ -198,6 +198,30 @@ extension NopeAppUITests {
         XCTAssertTrue(changed.label.contains("Custom, Location On"), changed.label)
     }
 
+    /// The Copyright Line switch shows its text field, and what is typed is kept. A UI test because
+    /// only the running app shows the field and its keyboard; the rules are in `CopyrightLineTests`.
+    @MainActor
+    func testTheCopyrightLineIsTypedAndKept() throws {
+        let app = launch("denied")
+        openSettingsScreen(app)
+        settingsElement(app, "settings.details").tap()
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
+        let field = app.descendants(matching: .any).matching(identifier: "settings.details.copyrightLine.text").firstMatch
+        let row = settingsElement(app, "settings.details.copyrightLine")
+        XCTAssertFalse(field.exists)
+        row.switches.firstMatch.tap()
+        XCTAssertTrue(field.appears(timeout: 5))
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        field.tap()
+        field.typeText("Ada Lovelace\n")
+        waitUntil(timeout: .seconds(5)) { (field.value as? String) == "Ada Lovelace" }
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        settingsElement(app, "settings.details").tap()
+        settingsElement(app, "settings.details.copyrightLine")
+        XCTAssertEqual(field.value as? String, "Ada Lovelace")
+    }
+
     @MainActor
     func testDetailsInEachPhotoAtTheLargestTextSize() throws {
         let app = launch("denied", extraArguments: Self.largestTextSize)

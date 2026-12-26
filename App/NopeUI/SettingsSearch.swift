@@ -108,6 +108,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsSystemVersion = "settings.details.systemVersion"
     /// Maker Notes.
     case detailsMakerNotes = "settings.details.makerNotes"
+    /// Copyright Line.
+    case detailsCopyrightLine = "settings.details.copyrightLine"
     /// App Name and Version.
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
     /// Standard File Tags.
@@ -302,7 +304,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .exposureSettings: .detailsExposureSettings
         case .systemVersion: .detailsSystemVersion
         case .makerNotes: .detailsMakerNotes
-        case .nameAndCopyright: nil
+        case .nameAndCopyright: .detailsCopyrightLine
         case .appNameAndVersion: .detailsAppNameAndVersion
         }
     }
@@ -328,7 +330,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
-            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
+            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
@@ -359,7 +362,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
@@ -972,6 +975,7 @@ enum SettingsText {
         case .detailsExposureSettings: PrivacySettingsView.title(of: .exposureSettings)
         case .detailsSystemVersion: PrivacySettingsView.title(of: .systemVersion)
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
+        case .detailsCopyrightLine: PrivacySettingsView.title(of: .nameAndCopyright)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
         case .detailsStandardFileTags: standardFileTags
         case .detailsNeutralFileNames: neutralFileNames
@@ -1077,6 +1081,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Location", defaultValue: "GPS, place, geotag, metadata", bundle: bundle, comment: "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.")
         case .detailsRemoveAll:
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
+        case .detailsCopyrightLine:
+            LocalizedStringResource("Search keywords: Copyright Line", defaultValue: "name, author, artist, owner, rights, ©, metadata", bundle: bundle, comment: "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .signEachPhoto:
             LocalizedStringResource("Search keywords: Sign Each File", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.")
         case .whenSharing:
