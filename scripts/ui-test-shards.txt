@@ -858,9 +858,9 @@
 3 5 NopeAppUITests/testOverlaysAreSolidWithReduceTransparency 25 25
 6 6 NopeAppUITests/testOverlaysAtTheLargestTextSizeOverAWhiteScene 32 21
 1 4 NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine 80e 80e
-6 3 NopeAppUITests/testOneRearLensShowsTheLensLabel 60e 60e
+6 3 NopeAppUITests/testOneRearLensShowsNoLensGroup 60e 60e
 5 5 NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries 60e 60e
-7 7 NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft 60e 60e
+7 7 NopeAppUITests/testOneRearLensInNightModeAndRightToLeft 60e 60e
 8 1 NopeAppUITests/testTwoFrontDeviceOffersOneFrontView 33e 35e
 9 2 NopeAppUITests/testQuickStartOffersNoFrontChoiceOnTwoFront 32e 18e
 2 2 NopeAppUITests/testShortcutsReachTheOneFrontViewOnTwoFront 24e 24e

@@ -20,7 +20,8 @@ used.
 ## Use the front camera {#choose}
 
 1. Tap **{ui:Switch Camera}**; it fills, and the front camera opens.
-2. The lens buttons keep showing the rear lenses, none of them filled. Tap one to go back to it.
+2. With two or more rear lenses, the lens buttons keep showing them, none of them filled. Tap
+   one to go back to it.
 3. Or tap **{ui:Switch Camera}** again to go back to the rear lens you used last.
 
 Pinching never reaches the front camera. In Siri and Shortcuts, the lenses Front and Front Ultra

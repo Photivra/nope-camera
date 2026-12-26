@@ -11,7 +11,17 @@ enum VideoLensRow {
     /// the middle: 6 points (docs/design/release-1.3.md, section 1, "Spacing", rule 3).
     static let smallestGap: CGFloat = 6
 
+    /// The gap between Switch Camera and the Photo and Video button on a device with one rear
+    /// lens, where the row has no lens buttons: 8 points, the space between two targets
+    /// (``NopeSize/targetGap``; docs/design/one-rear-lens.md).
+    static let gapWithoutLenses: CGFloat = NopeSize.targetGap
+
     /// The leading edge of each control, in points from the row's leading edge.
+    ///
+    /// With no lens buttons (a width of 0, on a device with one rear lens), Switch Camera sits
+    /// ``gapWithoutLenses`` before the Photo and Video button at the trailing end, when that
+    /// leaves ``smallestGap`` after Manual Controls; the place of the lens buttons, which have no
+    /// size, is the row's middle.
     ///
     /// The lens buttons are centered and the two gaps after them are equal. Where a gap would be
     /// under ``smallestGap``, the lens buttons move until the three gaps in the row are equal. A
@@ -28,6 +38,10 @@ enum VideoLensRow {
         manual: CGFloat, lenses: CGFloat, flip: CGFloat, mode: CGFloat, width: CGFloat
     ) -> [CGFloat] {
         let centered = (width - lenses) / 2
+        let flipAtEnd = width - mode - gapWithoutLenses - flip
+        if lenses == 0, flipAtEnd - manual >= smallestGap {
+            return [0, centered, flipAtEnd, width - mode]
+        }
         let gapAfter = (width - centered - lenses - flip - mode) / 2
         if centered - manual >= smallestGap, gapAfter >= smallestGap {
             return [0, centered, centered + lenses + gapAfter, width - mode]

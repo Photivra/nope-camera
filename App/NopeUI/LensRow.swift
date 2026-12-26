@@ -20,10 +20,9 @@ import SwiftUI
 /// announcement a tap gives. Only the lens items take part; while the lens can't be changed
 /// (``LensBusyState``) no slide runs. A tap works as before.
 ///
-/// A group of one lens that is in use, a device's only rear lens, is shown as the lens label
-/// (``LensInfoLabel``) in the group's place instead of a button: there is nothing to choose
-/// (issue #302; docs/design/release-1.2.md, section 3.3). While the front camera is in use, that
-/// one rear lens stays a button, not selected, so a tap returns to it.
+/// On a device with one rear lens the group shows nothing (``LensGroupContent``): there is
+/// nothing to choose, and Switch Camera is the way to the front camera and back
+/// (docs/design/one-rear-lens.md).
 struct LensButtons: View {
     /// The lenses, in display order.
     let lenses: [Lens]
@@ -51,14 +50,19 @@ struct LensButtons: View {
         self.select = select
     }
 
-    /// The buttons, or the lens label for a one-lens group in use (``LensGroupContent``).
-    var body: some View {
-        switch LensGroupContent.resolve(lenses, selectedID: selectedID) {
-        case .label(let lens):
-            LensInfoLabel(lens: lens)
-        case .buttons:
+    /// The buttons, or nothing on a device with one rear lens (``LensGroupContent``).
+    @ViewBuilder var body: some View {
+        if Self.isShown(lenses) {
             group
         }
+    }
+
+    /// Whether the group has anything to show: `false` on a device with one rear lens
+    /// (``LensGroupContent``), where a layout gives the group no place.
+    ///
+    /// - Parameter lenses: The lenses the group shows (``shown(_:selected:)``).
+    static func isShown(_ lenses: [Lens]) -> Bool {
+        LensGroupContent.resolve(lenses) == .buttons
     }
 
     /// The buttons in their capsule group.
@@ -243,78 +247,6 @@ struct LensButton: View {
             "This lens can't save unprocessed RAW. Its photos have some device processing.",
             tableName: "Honesty", bundle: .module,
             comment: "Explains the no-RAW fallback. Must not claim more than the English: the photo IS processed by the device.")
-    }
-}
-
-/// A device's only rear lens while it is in use (issue #302; docs/design/release-1.2.md, section
-/// 3.3, decision 172): the lens's magnification, or its name, and "No RAW" under it where the
-/// lens can't save RAW, as text in the secondary label color (the full night red in night mode,
-/// ``CameraColor``) on the backing used over the picture, with no capsule, in the frame the lens
-/// group takes. It is information, not a control: nothing to press, no selected state, no haptic
-/// and no slide, and the busy rule doesn't apply.
-///
-/// VoiceOver reads it as one static text, the lens's name with its magnification and "No RAW",
-/// and the reason as its hint; Voice Control has nothing to tap. The Large Content Viewer shows
-/// it.
-struct LensInfoLabel: View {
-    /// The lens.
-    let lens: Lens
-
-    /// Which way up the person holds the device: sideways the label is turned upright, as the
-    /// lens items are.
-    @Environment(\.cameraUprightRotation) private var rotation
-
-    /// Whether Show No RAW on Lens Buttons is on (issue #267).
-    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
-
-    /// Creates the label.
-    ///
-    /// - Parameter lens: The lens in use.
-    init(lens: Lens) {
-        self.lens = lens
-    }
-
-    /// The label.
-    var body: some View {
-        content
-            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
-            .padding(.horizontal, NopeSpace.xs)
-            .frame(minHeight: NopeSize.lensItem)
-            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.lensItemTwoLine, style: .continuous))
-            .frame(minHeight: NopeSize.minTarget)
-            .uprightUnit()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
-            .accessibilityValue(spokenValue)
-            .accessibilityHint(lens.supportsBayerRAW ? Text(verbatim: "") : LensButton.noRAWHint)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityShowsLargeContentViewer()
-            .accessibilityIdentifier("lensLabel")
-    }
-
-    /// The magnification, or the name, over "No RAW" for a lens without RAW while Show No RAW on
-    /// Lens Buttons is on (issue #267).
-    @ViewBuilder private var content: some View {
-        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
-            title.font(NopeFont.lens)
-        } else {
-            LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
-        }
-    }
-
-    /// "1×", or the lens's name when it has no magnification.
-    private var title: Text {
-        Text(verbatim: LensName.magnificationLabel(for: lens) ?? LensName.string(for: lens))
-    }
-
-    /// What VoiceOver reads after the name: the magnification, and "No RAW" for a lens without
-    /// RAW.
-    private var spokenValue: Text {
-        let magnification = LensName.magnificationLabel(for: lens).map { Text(verbatim: $0) }
-        guard !lens.supportsBayerRAW else { return magnification ?? Text(verbatim: "") }
-        let noRAW = Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
-        guard let magnification else { return noRAW }
-        return Text("\(magnification), \(noRAW)", bundle: .module, comment: "VoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.")
     }
 }
 
@@ -718,6 +650,6 @@ enum LensName {
 extension EnvironmentValues {
     /// Whether Show No RAW on Lens Buttons is on (issue #267; docs/design/release-1.2.md, section
     /// 2.3): the camera sets it from `NopeSettings.showsNoRAWOnLensButtons`, and the lens buttons,
-    /// the lens label, the lens rows and the pinch label read it. On where no camera sets it.
+    /// the lens rows and the pinch label read it. On where no camera sets it.
     @Entry var showsNoRAWOnLensButtons = true
 }

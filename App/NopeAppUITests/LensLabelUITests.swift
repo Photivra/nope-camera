@@ -1,19 +1,15 @@
 import XCTest
 
-/// The one-rear-lens label (issue #302; docs/design/release-1.2.md, section 3.3) and Switch
-/// Camera on the front camera while photos are taken (issue #303, with #295's selected look).
+/// A device with one rear lens shows no lens group (issue #302;
+/// docs/design/one-rear-lens.md), and Switch Camera on the front camera while photos
+/// are taken (issue #303, with #295's selected look).
 ///
 /// The `noRAW` scenario has one rear lens, a wide lens without Bayer RAW, and a front camera, as
-/// on an iPad without RAW: while the wide lens is in use its place shows the lens label, "1×"
-/// over "No RAW" as text, read as one static text and not a button. While the front camera is in
-/// use that one rear lens is a button again, not selected, so a tap returns to it.
+/// on an iPad without RAW: there is nothing to choose, so the lens group's place shows neither a
+/// label nor a button, on the rear camera and on the front one, and Switch Camera is the way
+/// between them. These need the running app: they check what the laid-out screen holds and where
+/// its controls are; the rule itself is unit-tested (`LensGroupContentTests`).
 extension NopeAppUITests {
-    /// The lens label's element.
-    @MainActor
-    private func lensLabel(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)["lensLabel"]
-    }
-
     /// Launches a scenario and waits until the camera is ready to take a photo.
     @MainActor
     private func launchLensLabelCamera(_ scenario: String, _ extraArguments: [String] = []) -> XCUIApplication {
@@ -33,58 +29,57 @@ extension NopeAppUITests {
             "the lens isn't \(name)", file: file, line: line)
     }
 
-    /// Checks the label of the one rear lens: shown, static text with the lens's name, "1×" and
-    /// "No RAW", and no lens button in its place.
+    /// Checks that the lens group shows nothing: no lens button, no lens label and no "1×", with
+    /// Manual Controls and Switch Camera on screen.
     @MainActor
-    private func assertLensLabel(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
-        let label = lensLabel(app)
-        XCTAssertTrue(label.appears(timeout: 5), "\(context): no lens label", file: file, line: line)
-        XCTAssertEqual(label.elementType, .staticText, "\(context): the label isn't static text", file: file, line: line)
-        XCTAssertEqual(label.label, "Wide", "\(context): the label's name", file: file, line: line)
-        XCTAssertEqual(label.value as? String, "1×, No RAW", "\(context): the label's value", file: file, line: line)
-        XCTAssertFalse(app.buttons["Wide"].exists, "\(context): the lens is still a button", file: file, line: line)
-        XCTAssertTrue(app.windows.firstMatch.frame.contains(label.frame), "\(context): the label is on screen", file: file, line: line)
+    private func assertNoLensGroup(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(app.buttons["Wide"].exists, "\(context): the lens is a button", file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any)["lensLabel"].exists, "\(context): the lens label is shown", file: file, line: line)
+        XCTAssertFalse(app.staticTexts["1×"].exists, "\(context): 1× is shown", file: file, line: line)
+        for name in ["ManualControlsButton", "Switch Camera"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "\(context): \(name) can't be tapped", file: file, line: line)
+        }
     }
 
-    /// One rear lens in use: the label, upright and on the iPhone sideways, with the audit. On
-    /// the front camera the rear lens is a button, not selected, with Switch Camera selected; a
-    /// tap on it returns to it and to the label. The label's frame is where the lens group was.
+    /// One rear lens: no lens group on the rear camera or on the front one, upright and on the
+    /// iPhone sideways, each with the audit. Switch Camera goes to the front camera and back, and
+    /// Manual Controls and Switch Camera keep their places between the two.
     @MainActor
-    func testOneRearLensShowsTheLensLabel() throws {
+    func testOneRearLensShowsNoLensGroup() throws {
         let app = launchLensLabelCamera("noRAW")
         waitForLensInUse(app, "Wide")
-        assertLensLabel(app, "upright")
-        let labelFrame = lensLabel(app).frame
+        assertNoLensGroup(app, "rear")
+        assertSwitchCamera(app, selected: false, "rear")
+        let flip = app.buttons["Switch Camera"]
+        let manualFrame = app.buttons["ManualControlsButton"].frame
+        let flipFrame = flip.frame
         try audit(app)
-        app.buttons["Switch Camera"].tap()
+        flip.tap()
         waitForLensInUse(app, "Front")
         settle()
-        let wide = app.buttons["Wide"]
-        XCTAssertTrue(wide.appears(timeout: 5), "the rear lens isn't a button on the front camera")
-        XCTAssertFalse(wide.isSelected, "the rear lens is selected on the front camera")
-        XCTAssertFalse(lensLabel(app).exists, "the label stays on the front camera")
-        XCTAssertEqual(wide.frame.midX, labelFrame.midX, accuracy: 1.5, "the button isn't in the label's place")
-        XCTAssertEqual(wide.frame.midY, labelFrame.midY, accuracy: 1.5, "the button isn't in the label's place")
+        assertNoLensGroup(app, "front")
         assertSwitchCamera(app, selected: true, "front")
+        XCTAssertEqual(app.buttons["ManualControlsButton"].frame, manualFrame, "Manual Controls moved on the front camera")
+        XCTAssertEqual(flip.frame, flipFrame, "Switch Camera moved on the front camera")
         try audit(app)
-        wide.tap()
+        flip.tap()
         waitForLensInUse(app, "Wide")
-        assertLensLabel(app, "back on the rear lens")
+        assertNoLensGroup(app, "back on the rear lens")
         assertSwitchCamera(app, selected: false, "rear again")
         if !isPad {
             try turnSideways(app)
-            assertLensLabel(app, "sideways")
+            assertNoLensGroup(app, "sideways")
             try audit(app)
         }
     }
 
-    /// The label in Night Mode and right to left, each with the audit.
+    /// One rear lens in Night Mode and right to left, each with the audit.
     @MainActor
-    func testTheLensLabelInNightModeAndRightToLeft() throws {
+    func testOneRearLensInNightModeAndRightToLeft() throws {
         for arguments in [Self.nightModeOn, Self.rightToLeft] {
             let app = launchLensLabelCamera("noRAW", arguments)
             waitForLensInUse(app, "Wide")
-            assertLensLabel(app, arguments.joined(separator: " "))
+            assertNoLensGroup(app, arguments.joined(separator: " "))
             try audit(app)
             app.terminate()
         }

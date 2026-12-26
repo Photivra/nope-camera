@@ -418,8 +418,7 @@ extension NopeAppUITests {
     }
 
     /// Show Processed Marker hides only the marker: the status names the file with no symbol,
-    /// VoiceOver still says it is processed, the lens keeps its "No RAW" caption, and clean view
-    /// shows no format status.
+    /// VoiceOver still says it is processed, and clean view shows no format status.
     @MainActor
     func testProcessedMarkerSwitch() throws {
         let app = launch("noRAW")
@@ -433,7 +432,6 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForStatusValue(status, Self.processedValue), "VoiceOver no longer says the photo is processed")
         XCTAssertTrue(app.buttons["FormatStatus.processedName"].exists, "the status doesn't name the file without a symbol")
         XCTAssertFalse(app.buttons["FormatStatus.processedMarker"].exists)
-        XCTAssertTrue(element(app, containing: "No RAW").exists)
         XCTAssertEqual(
             app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: HEIF with some device processing.")
         try audit(app)

@@ -864,8 +864,12 @@ struct CameraReadyView: View {
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
-                            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID, isVertical: true) { select($0) }
-                                .excludedFromCleanViewSwipe(in: swipeEdges)
+                            // No place on a device with one rear lens: Manual Controls then
+                            // follows Settings (docs/design/one-rear-lens.md).
+                            if LensButtons.isShown(shownLenses) {
+                                LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
+                                    .excludedFromCleanViewSwipe(in: swipeEdges)
+                            }
                             manualControlsButton(.compactCapsule)
                         }
                     }
@@ -1033,10 +1037,22 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The lens buttons of the lens row.
-    private var lensButtons: some View {
-        LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
-            .excludedFromCleanViewSwipe(in: swipeEdges)
+    /// The lens buttons of the lens row, or a view with no size on a device with one rear lens
+    /// (``LensGroupContent``), so the row's layout always has the same number of parts: the row
+    /// keeps its height, and Manual Controls and Switch Camera their ends
+    /// (docs/design/one-rear-lens.md).
+    @ViewBuilder private var lensButtons: some View {
+        if LensButtons.isShown(shownLenses) {
+            LensButtons(lenses: shownLenses, selectedID: shownLensID) { select($0) }
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+        } else {
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    /// The lenses the lens group shows (``LensButtons/shown(_:selected:)``).
+    private var shownLenses: [Lens] {
+        LensButtons.shown(lenses, selected: model.selectedLens)
     }
 
     /// Switch Camera in the lens row, or a view with no size on a device without it, so the row's

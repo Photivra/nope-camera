@@ -47,14 +47,6 @@ struct NightSecondaryTextTests {
         #expect(try brightest(scale, isNight: false, width: 180) < 0.85, "gray outside night mode")
     }
 
-    /// The label of a device's only lens, with and without "No RAW".
-    @Test(arguments: [nil, "bgg4"])
-    func theLensLabelIsDrawnInTheFullNightRed(format: String?) throws {
-        let label = LensInfoLabel(lens: Lens(id: "wide", kind: .wide, bayerRAWFormat: format, magnification: 1))
-        #expect(try brightest(label, isNight: true, width: 200) > 0.97)
-        #expect(try brightest(label, isNight: false, width: 200) < 0.85, "gray outside night mode")
-    }
-
     /// The marks on the sound level meter's bars, with no sound: the bar and the peak line, white
     /// in both modes, are then not drawn.
     @Test func theSoundMetersMarksAreDrawnInTheFullNightRed() throws {
