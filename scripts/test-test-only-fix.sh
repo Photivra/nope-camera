@@ -44,7 +44,7 @@ check "failed: no file is a usage error" "$status" 2
 # --- decide: a small repository ----------------------------------------------------------------
 repo=$work/repo
 mkdir -p "$repo/scripts" "$repo/App/NopeApp" "$repo/App/NopeAppUITests" "$repo/App/NopeWatchUITests" "$repo/Tests/NopeCoreTests" "$repo/Sources"
-cp "$here/ui-content-key.sh" "$here/affected_tests.py" "$here/test_only_fix.py" "$repo/scripts/"
+cp "$here/ui-content-key.sh" "$here/affected_tests.py" "$here/changed_tests.py" "$here/test_only_fix.py" "$repo/scripts/"
 cat >"$repo/scripts/affected-tests-rules.txt" <<'EOF'
 none Tests/*
 none scripts/ui-test-shards.txt
@@ -106,8 +106,9 @@ rm -f "$repo"/App/NopeAppUITests/*.orig
 fix=$(commit fix)
 out=$(decide "$fix" NopeAppUITests/ViewerUITests/testViewerCloses)
 check "decide: a fix of the failed test's file is targeted" "$(sed -n 1p <<<"$out")" "targeted=true"
-check "decide: it runs every test in the changed file" "$(grep '^ids=' <<<"$out")" \
-  "ids=NopeAppUITests/ViewerUITests/testViewerCloses,NopeAppUITests/ViewerUITests/testViewerOpens"
+check "decide: it runs the fixed test, not the others in its file" "$(grep '^ids=' <<<"$out")" \
+  "ids=NopeAppUITests/ViewerUITests/testViewerCloses"
+check "decide: no kept result rests on a changed helper" "$(grep '^kept=' <<<"$out")" "kept=false"
 check "decide: the watch tests don't run" "$(grep '^watch=' <<<"$out")" "watch=false"
 check "keys: the same app without tests" "$(cd "$repo" && scripts/ui-content-key.sh --without-tests "$base")" \
   "$(cd "$repo" && scripts/ui-content-key.sh --without-tests "$fix")"
@@ -123,34 +124,64 @@ out=$(decide "$fix")
 check "decide: a base with no failed test is not a failed run" "$(head -2 <<<"$out")" \
   $'targeted=false\nwhy=the base\'s run has no failed test, so it isn\'t a failed run'
 out=$(decide "$fix" NopeAppUITests/HelpUITests/testHelp)
-check "decide: a failed test whose file the head doesn't change" "$(head -2 <<<"$out")" \
-  $'targeted=false\nwhy=NopeAppUITests/HelpUITests/testHelp failed but the head doesn\'t change its file'
-check "decide: not targeted runs the watch tests too" "$(tail -1 <<<"$out")" "watch=true"
+check "decide: a failed test the head doesn't change" "$(head -2 <<<"$out")" \
+  $'targeted=false\nwhy=NopeAppUITests/HelpUITests/testHelp failed but the head doesn\'t change it or anything it uses'
+check "decide: not targeted runs the watch tests too" "$(grep '^watch=' <<<"$out")" "watch=true"
 
 # An app file changed with the test.
 echo "struct App { let x = 1 }" >"$repo/App/NopeApp/App.swift"
 app=$(commit app)
 out=$(decide "$app" NopeAppUITests/ViewerUITests/testViewerCloses)
 check "decide: a change to the app is not test-only" "$(head -2 <<<"$out")" \
-  $'targeted=false\nwhy=App/NopeApp/App.swift is not a test source'
+  $'targeted=false\nwhy=the content key without tests differs from the base\'s (changed: App/NopeApp/App.swift)'
 reset
 
-# A shared helper changed: everything runs.
-echo "// changed" >>"$repo/App/NopeAppUITests/SettingsUITests.swift"
+# A unit test of the app and a document changed with the test.
+mkdir -p "$repo/App/NopeAppUnitTests" "$repo/docs"
+echo "func unit() {}" >"$repo/App/NopeAppUnitTests/UnitTests.swift"; echo "Results." >"$repo/docs/TESTING.md"
+printf 'none docs/*\nnone App/NopeAppUnitTests/*\n' | cat - "$repo/scripts/affected-tests-rules.txt" >"$work/rules"
+cat "$work/rules" >"$repo/scripts/affected-tests-rules.txt"
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/ViewerUITests.swift"
+rm -f "$repo"/App/NopeAppUITests/*.orig
+git -C "$repo" add -A
+out=$(decide "$(commit documents)" NopeAppUITests/ViewerUITests/testViewerCloses)
+check "decide: a document and a unit test may change with the fix" "$(head -1 <<<"$out")/$(grep '^ids=' <<<"$out")" \
+  "targeted=true/ids=NopeAppUITests/ViewerUITests/testViewerCloses"
+reset
+
+# A shared helper changed: the failed test that uses it runs, and the others keep their results.
+sed -i.orig 's/func openSettings() {}/func openSettings() { tap() }/' "$repo/App/NopeAppUITests/SettingsUITests.swift"
+rm -f "$repo"/App/NopeAppUITests/*.orig
 helper=$(commit helper)
+out=$(decide "$helper" NopeAppUITests/HelpUITests/testHelp)
+check "decide: a fix in a shared helper is targeted" "$(head -1 <<<"$out")" "targeted=true"
+check "decide: it runs the failed test that uses the helper" "$(grep '^ids=' <<<"$out")" "ids=NopeAppUITests/HelpUITests/testHelp"
+check "decide: it keeps no other result of the helper" "$(grep '^kept=' <<<"$out")" "kept=false"
 out=$(decide "$helper" NopeAppUITests/SettingsUITests/testSearch)
-check "decide: a helper other test files use runs everything" "$(head -1 <<<"$out")" "targeted=false"
-check "decide: and says why" "$(sed -n 2p <<<"$out" | grep -c 'used by other test files')" 1
+check "decide: a failed test that doesn't use the helper isn't fixed" "$(sed -n 2p <<<"$out" | grep -c "or anything it uses")" 1
+reset
+sed -i.orig 's/func testSearch() {}/func testSearch() { openSettings() }/; s/func openSettings() {}/func openSettings() { tap() }/' "$repo/App/NopeAppUITests/SettingsUITests.swift"
+rm -f "$repo"/App/NopeAppUITests/*.orig
+out=$(decide "$(commit both)" NopeAppUITests/SettingsUITests/testSearch)
+check "decide: a passed test of another file isn't run for a shared helper" "$(grep '^ids=' <<<"$out")" "ids=NopeAppUITests/SettingsUITests/testSearch"
+check "decide: and the result says that it was kept" "$(grep '^kept=' <<<"$out")" "kept=true"
+reset
+echo "import Vision" >>"$work/imports"; cat "$repo/App/NopeAppUITests/ViewerUITests.swift" >>"$work/imports"
+cp "$work/imports" "$repo/App/NopeAppUITests/ViewerUITests.swift"
+out=$(decide "$(commit imports)" NopeAppUITests/ViewerUITests/testViewerCloses)
+check "decide: a change outside the declarations runs everything" "$(sed -n 2p <<<"$out")" \
+  "why=App/NopeAppUITests/ViewerUITests.swift changed outside its declarations, so everything runs"
 reset
 
 # A watch test and a unit test fixed.
-echo "// fixed" >>"$repo/App/NopeWatchUITests/WatchUITests.swift"
+sed -i.orig 's/func testWatchShutter() {}/func testWatchShutter() { tap() }/' "$repo/App/NopeWatchUITests/WatchUITests.swift"
+rm -f "$repo"/App/NopeWatchUITests/*.orig
 echo "// fixed" >>"$repo/Tests/NopeCoreTests/CoreTests.swift"
 watch=$(commit watch)
 out=$(decide "$watch" NopeWatchUITests/WatchUITests/testWatchShutter NopeCoreTests/CoreTests/coreWorks)
 check "decide: a watch and a unit test fix are targeted" "$(head -1 <<<"$out")" "targeted=true"
 check "decide: no iPhone or iPad test runs" "$(grep '^ids=' <<<"$out")" "ids="
-check "decide: the watch tests run" "$(tail -1 <<<"$out")" "watch=true"
+check "decide: the watch tests run" "$(grep '^watch=' <<<"$out")" "watch=true"
 reset
 
 # A failed test of a UI test target that a targeted run doesn't run.
@@ -174,7 +205,7 @@ reset
 # Failed tests named as a run's results name them, Class/test.
 out=$(decide "$fix" ViewerUITests/testViewerCloses)
 check "decide: a Class/test failure runs as Target/Class/test" "$(grep '^ids=' <<<"$out")" \
-  "ids=NopeAppUITests/ViewerUITests/testViewerCloses,NopeAppUITests/ViewerUITests/testViewerOpens"
+  "ids=NopeAppUITests/ViewerUITests/testViewerCloses"
 reset
 sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/NopeAppUITests.swift"
 rm -f "$repo"/App/NopeAppUITests/*.orig
@@ -201,7 +232,7 @@ check "decide: too few arguments is a usage error" "$status" 2
 
 # The keys differ although only test sources changed (a guard for a mismatch between the two lists).
 out=$(cd "$repo" && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import test_only_fix as t
-print(t.decide(".", ["Tests/NopeCoreTests/CoreTests.swift"], ["NopeCoreTests/CoreTests/coreWorks"], False)[1])')
+print(t.decide(".", {"Tests/NopeCoreTests/CoreTests.swift": ""}, ["NopeCoreTests/CoreTests/coreWorks"], False)[1])')
 check "decide: a different key without tests is not targeted" "$out" "the content key without tests differs from the base's"
 out=$(cd "$repo" && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import test_only_fix as t
 print(t.defined_in(".", "A/B/coreWorks", ["Tests/NopeCoreTests/CoreTests.swift", "missing.swift", "scripts/ui-test-shards.txt"]))')
@@ -209,7 +240,7 @@ check "decide: a test is found in a changed Swift file, other files skipped" "$o
 
 # The repository's own key: the default key is unchanged by --without-tests's code.
 check "keys: the repository's --without-tests inputs leave out its test folders" \
-  "$(cd "$here/.." && scripts/ui-content-key.sh --without-tests --inputs | grep -cE '^(Tests|App/NopeAppUITests|App/NopeWatchUITests|App/NopeAppIntentsUITests|scripts/ui-test-shards.txt|scripts/audit-coverage-baseline.txt) ' || true)" 0
+  "$(cd "$here/.." && scripts/ui-content-key.sh --without-tests --inputs | grep -cE '^(Tests|App/NopeAppUnitTests|App/NopeAppUITests|App/NopeWatchUITests|App/NopeAppIntentsUITests|scripts/ui-test-shards.txt|scripts/audit-coverage-baseline.txt) ' || true)" 0
 status=0; (cd "$here/.." && scripts/ui-content-key.sh --without-tests a b) >/dev/null 2>&1 || status=$?
 check "keys: too many arguments is a usage error" "$status" 2
 

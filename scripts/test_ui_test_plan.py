@@ -5,6 +5,7 @@ Nothing reaches GitHub.
     python3 -I scripts/test_ui_test_plan.py
 """
 
+import base64
 import contextlib
 import datetime
 import io
@@ -303,30 +304,88 @@ class Reuse(Case):
         self.assertEqual((out["planned"], out["plan_failed_iphone"]), ("true", "12"))
         self.assertIn("and more (runs 1)", out["plan_note_iphone"])
 
-    def test_a_fix_of_a_test_runs_that_file_again_and_keeps_the_rest(self):
+    def fix(self, path, old, new):
+        """Changes the code of a test source; a change of a comment alone is none."""
+        with open(os.path.join(self.root, path), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn(old, text)
+        return self.commit(**{path: text.replace(old, new, 1)})
+
+    def test_a_fix_of_a_test_runs_that_test_again_and_keeps_the_rest(self):
         rows = [each for each in self.rows() if each["test"] != "LevelUITests/testLevel"]
         self.run_with(rows + [self.row("LevelUITests/testLevel", "failed")])
-        self.change("App/NopeAppUITests/LevelUITests.swift")
-        out = self.plan()
-        self.assertEqual(self.ran(out), {"iPhone 18 Pro": {"LevelUITests/testLevel", "LevelUITests/testOnPhone"},
-                                         "iPad Air 11-inch (M4)": {"LevelUITests/testLevel"}})
+        self.fix("App/NopeAppUITests/LevelUITests.swift", "testLevel() {}", "testLevel() { tap() }")
+        out = self.plan(event="push")
+        self.assertEqual(self.ran(out), {"iPhone 18 Pro": {"LevelUITests/testLevel"}, "iPad Air 11-inch (M4)": {"LevelUITests/testLevel"}})
         self.assertEqual((out["plan_failed_iphone"], out["plan_watch"]), ("", "false"))
-        # The fixed file's run and the first run together cover the next commit.
-        self.run_with([self.row(test, "passed") for test in ("LevelUITests/testLevel", "LevelUITests/testOnPhone")]
-                      + [self.row("LevelUITests/testLevel", "passed", "iPad Air 11-inch (M4)")])
+        # The fixed test's run and the first run together cover the next commit.
+        self.run_with([self.row("LevelUITests/testLevel", "passed"), self.row("LevelUITests/testLevel", "passed", "iPad Air 11-inch (M4)")])
         self.change("docs/a.md")
         self.assertEqual(self.plan(event="push")["plan_run"], "false")
 
+    def test_a_comment_does_not_fix_a_test(self):
+        self.run_with([self.row("LevelUITests/testLevel", "failed")])
+        self.change("App/NopeAppUITests/LevelUITests.swift")
+        self.assertEqual(self.plan()["plan_failed_iphone"], "1")
+
     def test_a_watch_test_fix_runs_the_watch_tests(self):
         self.run_with(self.rows())
-        self.change("App/NopeWatchUITests/WatchUITests.swift")
+        self.fix("App/NopeWatchUITests/WatchUITests.swift", "testOne() {}", "testOne() { tap() }")
         out = self.plan()
         self.assertEqual((out["plan_run"], out["plan_watch"]), ("false", "true"))
 
-    def test_a_changed_shared_helper_runs_everything(self):
+    def with_a_shared_helper(self):
+        """Two of the test files call shared(), and testOther failed on both devices."""
+        self.fix("App/NopeAppUITests/LevelUITests.swift", "testLevel() {}", "testLevel() { shared() }")
+        self.fix("App/NopeAppUITests/OtherUITests.swift", "testOther() {}", "testOther() { shared() }")
+        other = {"OtherUITests/testOther"}
+        self.run_with(self.rows(iphone=IPHONE - other, ipad=IPAD - other) + self.rows("failed", other, other, set()))
+        self.fix("App/NopeAppUITests/Support.swift", "shared() {}", "shared() { tap() }")
+
+    def test_a_fix_of_a_shared_helper_runs_the_failed_tests_of_a_ready_pull_request(self):
+        self.with_a_shared_helper()
+        out = self.plan()
+        self.assertEqual(self.ran(out), {device: {"OtherUITests/testOther"} for device in ("iPhone 18 Pro", "iPad Air 11-inch (M4)")})
+        self.assertEqual((out["plan_failed_iphone"], out["plan_watch"]), ("", "false"))
+        self.assertIn("2 already passed on the same app and tests (runs 1). 1 already passed on the same app, before a helper "
+                      "that several test files share changed (runs 1); they run again on main after the merge.", out["plan_note_iphone"])
+
+    def test_main_a_draft_and_the_label_run_every_test_the_shared_helper_can_affect(self):
+        self.with_a_shared_helper()
+        both = {"OtherUITests/testOther", "LevelUITests/testLevel"}
+        for choice in ({"event": "push"}, {"full": "true"}):
+            out = self.plan(**choice)
+            self.assertEqual(self.ran(out), {"iPhone 18 Pro": both, "iPad Air 11-inch (M4)": both})
+            self.assertNotIn("run again on main", out["plan_note_iphone"])
+        self.assertNotIn("run again on main", self.plan(draft=True)["plan_note_iphone"])
+
+    def test_a_pass_before_a_later_failure_does_not_count_for_the_fixed_test(self):
+        self.with_a_shared_helper()
+        self.run_with(self.rows(iphone={"OtherUITests/testOther"}, ipad=set(), watch=set())
+                      + self.rows("failed", {"LevelUITests/testLevel"}, set(), set()))
+        self.fix("App/NopeAppUITests/Support.swift", "tap()", "tap(); tap()")
+        # testLevel passed in run 1 and failed in run 2, testOther the other way round.
+        self.assertEqual(self.ran(self.plan()), {"iPhone 18 Pro": {"LevelUITests/testLevel"},
+                                                 "iPad Air 11-inch (M4)": {"OtherUITests/testOther"}})
+
+    def test_a_failure_with_the_changed_helper_outweighs_an_earlier_pass(self):
+        self.with_a_shared_helper()
+        self.run_with(self.rows("failed", {"LevelUITests/testLevel"}, set(), set()))
+        self.assertEqual(self.plan()["plan_failed_iphone"], "1")
+
+    def test_a_change_outside_the_declarations_is_the_full_suite(self):
         self.run_with(self.rows())
-        self.change("App/NopeAppUITests/Support.swift")
+        self.fix("App/NopeAppUITests/Support.swift", "func", "import Vision\nfunc")
         self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_an_earlier_test_source_the_checkout_does_not_have_comes_from_github(self):
+        self.with_a_shared_helper()
+        path = "App/NopeAppUITests/Support.swift"
+        blob = self.git("rev-parse", f"HEAD~1:{path}")
+        os.remove(os.path.join(self.root, ".git/objects", blob[:2], blob[2:]))
+        self.assertFull(self.plan(), "GitHub didn't answer")
+        self.serve(f"repos/{REPO}/git/blobs/{blob}", {"content": base64.b64encode(b"func shared() {}\n").decode()})
+        self.assertEqual(self.ran(self.plan())["iPhone 18 Pro"], {"OtherUITests/testOther"})
 
     def test_a_repeated_run_is_no_result(self):
         self.run_with([self.row(test, "passed", mode="repeat") for test in IPHONE])
