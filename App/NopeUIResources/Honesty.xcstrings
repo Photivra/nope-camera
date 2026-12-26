@@ -185,8 +185,8 @@
       "comment" : "Issue #22. Honesty statement under A Video Is a Temporary File First. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off." : {
-      "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+    "A video recorded to a drive is written only there. iOS gives the app that one file. The app doesn't open or list your other files. It sees the drive's name and free space, and checks whether a file name is taken. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off." : {
+      "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "About %lld photos fit in the free storage now." : {
@@ -2078,8 +2078,8 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
-    "The format line says what is recorded and how much the camera still processes. Tap it to change the format." : {
-      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "The format line says what is recorded and how much the camera still processes. Tap it to change the format. Log video looks flat until you edit it." : {
+      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The least processed standard video this device records." : {
