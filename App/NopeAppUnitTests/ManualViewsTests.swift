@@ -194,18 +194,18 @@ struct ManualViewsTests {
         let names = [
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker", "offersDistortionCorrection",
             "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage", "offersRateOrReview",
-            "offersVideo", "offersSlowMotion", "offersDrives", "offersWatchHaptics",
+            "offersVideo", "offersSlowMotion", "offersDrives", "offersWatchHaptics", "offersPhotoDrives",
         ]
         let none = SettingsSearch.Availability(
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
             offersProcessedMarker: false, offersDistortionCorrection: false, offersLiveActivity: false, offersAstro: false,
             offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false,
-            offersVideo: false, offersSlowMotion: false, offersDrives: false, offersWatchHaptics: false)
+            offersVideo: false, offersSlowMotion: false, offersDrives: false, offersPhotoDrives: false, offersWatchHaptics: false)
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true, offersPinch: true,
             offersAssistantAccessPage: true, offersRateOrReview: true, offersVideo: true, offersSlowMotion: true, offersDrives: true,
-            offersWatchHaptics: true)
+            offersPhotoDrives: true, offersWatchHaptics: true)
         for name in names {
             #expect(!none.has(name), "\(name)")
             #expect(all.has(name), "\(name)")

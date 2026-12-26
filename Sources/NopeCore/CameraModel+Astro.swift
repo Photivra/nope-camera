@@ -8,7 +8,7 @@ extension CameraModel {
     public var astroEstimate: AstroEstimate? {
         guard astro.isOn, let lens = selectedLens else { return nil }
         let bytesPerFrame = PhotoSizeEstimate.bytes(for: lens, settings: saveSettings)
-        let framesThatFit = deviceStatus.availableStorageBytes.map { Int($0 / max(bytesPerFrame, 1)) }
+        let framesThatFit = deviceStatus.photosThatFit(bytesPerPhoto: bytesPerFrame)
         return AstroEstimate(
             frameCount: astro.frameCount, shutter: manual.value(of: .shutter),
             bytes: bytesPerFrame * Int64(astro.frameCount), framesThatFit: framesThatFit)

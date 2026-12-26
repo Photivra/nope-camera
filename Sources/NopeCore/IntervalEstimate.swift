@@ -58,11 +58,10 @@ extension CameraModel {
     /// Screen camera, which can't read the storage (``DeviceStatus/canRead``). Each photo's size
     /// is estimated with ``PhotoSizeEstimate`` for the selected formats and lens.
     public var intervalEstimate: IntervalEstimate? {
-        guard deviceStatus.canRead, let lens = selectedLens, let available = deviceStatus.availableStorageBytes else {
-            return nil
-        }
+        guard deviceStatus.canRead, let lens = selectedLens else { return nil }
+        let bytesPerPhoto = PhotoSizeEstimate.bytes(for: lens, settings: saveSettings)
+        guard let photosThatFit = deviceStatus.photosThatFit(bytesPerPhoto: bytesPerPhoto) else { return nil }
         return IntervalEstimate(
-            settings: manual.interval, bytesPerPhoto: PhotoSizeEstimate.bytes(for: lens, settings: saveSettings),
-            availableBytes: available)
+            settings: manual.interval, bytesPerPhoto: bytesPerPhoto, availableBytes: Int64(photosThatFit) * bytesPerPhoto)
     }
 }

@@ -341,11 +341,22 @@ struct NopeApp: App {
         LogPreview(settings: settings, tables: viewfinderTables, isInVideo: model.video.isOn, plan: model.video.plan)
     }
 
+    /// The device's external drives, for videos and photos (issue #251), or `nil` for none: in the
+    /// simulated Lock Screen camera, which saves to Photos only, as the real one does, and in a
+    /// simulated camera without a simulated drive.
+    private static let driveStorage: (any ExternalStorage)? = {
+        guard !simulatesLockScreenCamera else { return nil }
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil { return SimulatedVideo.storage }
+        #endif
+        return SystemExternalStorage(brand: .app)
+    }()
+
     /// The camera model, with the app's video choices and the saver of its recordings.
     private static func makeModel() -> CameraModel {
         let model = CameraModel(
-            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend, saver: makeSaver(),
-            deviceStatusReader: makeDeviceStatusReader())
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend,
+            saver: makeSaver().savingToDrives(of: driveStorage), deviceStatusReader: makeDeviceStatusReader())
         // The Lock Screen camera has no Video until device check VD4 (docs/plans/1.3.0.md, V8).
         guard !simulatesLockScreenCamera else { return model }
         model.video.options = VideoConfig.options
@@ -353,16 +364,15 @@ struct NopeApp: App {
         model.video.pictureStyleOptions = PictureStylesConfig.rendering
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
-            model.video.storage = SimulatedVideo.storage
+            model.video.storage = driveStorage
             model.video.saver = SimulatedRecordingSaver(storage: SimulatedVideo.storage)
             return model
         }
         #endif
-        let storage = SystemExternalStorage(brand: .app)
-        model.video.storage = storage
+        model.video.storage = driveStorage
         model.video.saver = RecordingSaver(
             library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
-            storage: storage,
+            storage: driveStorage,
             pictures: MoviePictures(
                 reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
         return model

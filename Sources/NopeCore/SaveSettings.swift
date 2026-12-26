@@ -63,6 +63,10 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// saved before it existed still decode; read ``showsPictureStyleSwipeHint``.
     private var storedShowsPictureStyleSwipeHint: Bool?
 
+    /// The drive photos are saved to. Stored as an optional so settings saved before it existed still
+    /// decode, as Photos; read ``photoDriveID``.
+    private var storedPhotoDriveID: String?
+
     /// The chosen picture style itself, with its table: set by the model from the person's
     /// library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
     /// preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
@@ -115,6 +119,21 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedShowsPictureStyleName
         /// ``showsPictureStyleSwipeHint``'s stored value.
         case storedShowsPictureStyleSwipeHint
+        /// ``photoDriveID``.
+        case storedPhotoDriveID
+    }
+
+    /// The external drive photos are saved to (``ExternalDrive/id``), or `nil` for Photos, the
+    /// default. A photo on a drive is only on the drive (the maintainer's decision of 2026-12-26);
+    /// one that can't be saved there goes to Photos instead (``PhotoPlace``).
+    ///
+    /// A pipeline without drives (``PhotoSaver/savingToDrives(of:)``), such as the Lock Screen
+    /// camera's, ignores it and saves to Photos. ``rawPairing`` means nothing on a drive.
+    ///
+    /// Stability: stable since 1.3.
+    public var photoDriveID: String? {
+        get { storedPhotoDriveID }
+        set { storedPhotoDriveID = newValue }
     }
 
     /// Which processed copy is saved as one photo with the RAW (issues #50 and #362).

@@ -416,7 +416,7 @@ struct CameraReadyView: View {
                 openPhoto: openPhotos)
         } else {
             PhotoDetailsSheet(
-                photos: sessionPhotos ?? [], openPhoto: openPhotos, lenses: model.capabilities?.lenses ?? [],
+                photos: sessionPhotos ?? [], openPhoto: sessionPhotos?.last?.place.drive == nil ? openPhotos : nil, lenses: model.capabilities?.lenses ?? [],
                 session: model.sessionPhotos.photos)
         }
     }

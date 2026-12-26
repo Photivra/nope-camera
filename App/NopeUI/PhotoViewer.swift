@@ -204,6 +204,8 @@ enum PhotoViewerFacts {
         if let recording = photo.photo.video {
             if photo.preview != nil, isZoomed { sentences.append(PhotoViewerText.zoomedIn) }
             sentences.append(VideoFacts.place(of: recording).map { $0 + "." } ?? VideoDetailsText.playInPhotos)
+        } else if photo.preview == nil, let drive = photo.photo.place.drive {
+            sentences += [ExternalDriveText.on(drive) + ".", PhotoDriveText.noPreview]
         } else if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")
@@ -1200,10 +1202,10 @@ struct PhotoViewerScreen: View {
         }
     }
 
-    /// Opens Photos for the photo shown, or `nil` where the app can't, and for a video on a drive,
-    /// which isn't in Photos (issue #251).
+    /// Opens Photos for the photo shown, or `nil` where the app can't, and for a photo or video on a
+    /// drive, which isn't in Photos (issue #251).
     private var openShown: (() -> Void)? {
-        shown?.photo.video?.place.drive == nil ? openPhoto : nil
+        shown?.photo.place.drive == nil ? openPhoto : nil
     }
 
     /// Whether New Photo shows.
@@ -1312,7 +1314,7 @@ struct PhotoViewerScreen: View {
                 // `bracket-details`); any other photo is shown alone.
                 let frames = PhotoViewerFacts.bracketFrames(of: shown, in: photos)
                 PhotoDetailsSheet(
-                    photos: frames.map(\.photo), openPhoto: openPhoto, session: frames,
+                    photos: frames.map(\.photo), openPhoto: openShown, session: frames,
                     selection: frames.firstIndex { $0.id == shown.id } ?? 0)
                     .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
@@ -1519,7 +1521,7 @@ struct PhotoViewerScreen: View {
                     if showsClear {
                         Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
                             .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .photoBacking))
-                            .accessibilityHint(PhotoViewerText.clearHint)
+                            .accessibilityHint(photos.contains { $0.photo.place.drive != nil } ? PhotoDriveText.clearHint : PhotoViewerText.clearHint)
                             .accessibilitySortPriority(5.5)
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("clear")
@@ -2019,7 +2021,7 @@ struct PhotoViewerPage: View {
             } else {
                 PhotoViewerFallback(
                     thumbnail: photo.photo.thumbnail, makesPreviews: makesPreviews,
-                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile, recording: photo.photo.video)
+                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile, recording: photo.photo.video, drive: photo.photo.place.drive)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: toggleControls)
@@ -2102,6 +2104,9 @@ struct PhotoViewerFallback: View {
     /// The recording, for a video, or `nil`: its words say where it is and where to play it.
     let recording: SavedRecording?
 
+    /// The drive the photo or video is on, or `nil` for Photos: its words then say so.
+    let drive: ExternalDrive?
+
     /// Creates the fallback.
     ///
     /// - Parameters:
@@ -2112,10 +2117,12 @@ struct PhotoViewerFallback: View {
     ///     made.
     ///   - sharesFile: Whether Share… works for the photo. Defaults to `false`.
     ///   - recording: The recording, for a video. Defaults to `nil`.
+    ///   - drive: The drive it is on. Defaults to `nil`, for Photos.
     init(
         thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false,
-        recording: SavedRecording? = nil
+        recording: SavedRecording? = nil, drive: ExternalDrive? = nil
     ) {
+        self.drive = drive
         self.recording = recording
         self.thumbnail = thumbnail
         self.makesPreviews = makesPreviews
@@ -2155,6 +2162,7 @@ struct PhotoViewerFallback: View {
 
     /// The title and the sentence. A video on a drive has only the drive's name.
     private var words: (title: String, sentence: String?) {
+        if recording == nil, let drive { return (ExternalDriveText.on(drive), PhotoDriveText.noPreview) }
         if let recording {
             if let place = VideoFacts.place(of: recording) { return (place, nil) }
             return (PhotoViewerText.savedInPhotosTitle, VideoDetailsText.playInPhotos)

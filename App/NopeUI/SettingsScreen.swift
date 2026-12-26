@@ -217,7 +217,8 @@ public struct SettingsScreen: View {
             offersLastPhotoOpens: openPhotosApp != nil,
             offersLightMeter: camera?.manual.isSupported ?? true,
             offersPictureStyles: pictureStyles != nil,
-            hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true)
+            hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
+            offersPhotoDrives: camera?.video.drives.isSupported ?? false
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
@@ -377,6 +378,10 @@ public struct SettingsScreen: View {
             }
         case .formats:
             FormatsSettingsView(settings: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)
+        case .savePhotosTo:
+            if let camera {
+                SavePhotosToSettingsView(settings: settings, camera: camera)
+            }
         case .copies:
             CopiesSettingsView(settings: settings)
         case .pictureStyles:
@@ -451,8 +456,8 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.")
 
-    /// Formats, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera and
-    /// Distortion Correction: what each photo is saved as.
+    /// Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera and
+    /// Distortion Correction: what each photo is saved as, and where.
     private var photosSection: some View {
         Section {
             ForEach(rows(in: .photos), id: \.self) { id in
@@ -473,6 +478,10 @@ public struct SettingsScreen: View {
             pageRow(
                 .formats,
                 value: Text(verbatim: FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
+        case .savePhotosTo:
+            pageRow(
+                .savePhotosTo,
+                value: Text(verbatim: PhotoDriveText.name(ofChoice: settings.save.photoDriveID, connected: camera?.video.drives.connected ?? [])))
         case .copies:
             pageRow(.copies, value: CopiesSettingsView.summary(of: settings))
         case .pictureStyles:

@@ -27,7 +27,7 @@ public enum SignatureStatus: Equatable, Sendable {
     case unsigned(UnsignedReason)
 }
 
-/// A photo that passed the read-back and was added to Photos.
+/// A photo that passed the read-back and was saved to Photos or an external drive (``place``).
 ///
 /// Stability: stable since 1.2.
 public struct SavedPhoto: Equatable, Sendable {
@@ -55,6 +55,9 @@ public struct SavedPhoto: Equatable, Sendable {
     public let video: SavedRecording?
     /// What's in the video, or `nil` for a photo and a video whose file wasn't read back.
     public let videoDetails: VideoDetails?
+    /// Where the photo or video was saved. Photos unless ``PhotoSaver`` or the recording says
+    /// otherwise.
+    public var place = PhotoPlace.photos
 
     /// Creates a saved-photo record.
     ///
@@ -100,6 +103,7 @@ public struct SavedPhoto: Equatable, Sendable {
         bracket = nil
         self.video = video.withoutContents
         videoDetails = video.contents?.details
+        place = video.place.drive.map(PhotoPlace.drive) ?? .photos
     }
 
     /// The same record with its place in a bracket.
@@ -107,8 +111,10 @@ public struct SavedPhoto: Equatable, Sendable {
     /// - Parameter place: The photo's place in its bracket.
     /// - Returns: The record with ``bracket`` set.
     func placed(in place: BracketPlace) -> SavedPhoto {
-        SavedPhoto(
+        var placed = SavedPhoto(
             formats: formats, isProcessedFallback: isProcessedFallback, signature: signature, metadata: metadata,
             thumbnail: thumbnail, details: details, bracket: place)
+        placed.place = self.place
+        return placed
     }
 }

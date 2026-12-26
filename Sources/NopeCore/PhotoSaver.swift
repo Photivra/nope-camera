@@ -1,7 +1,7 @@
 import Foundation
 
 /// Turns a captured photo into saved files: develops the selected formats, signs them, reads
-/// each one back against its allowlist, and adds only clean files to Photos.
+/// each one back against its allowlist, and saves only clean files, to Photos or an external drive.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -27,6 +27,9 @@ import Foundation
 ///    asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
 ///    ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
 ///    (``ExportFileName``, issue #133).
+///    With a drive chosen (``SaveSettings/photoDriveID``) and a pipeline that has drives
+///    (``savingToDrives(of:)``), the files are written to the drive instead, and to Photos only
+///    when the drive can't take them (``PhotoPlace/photosInstead(_:)``).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.
@@ -50,6 +53,10 @@ public struct PhotoSaver: Sendable {
     /// Marks the Save, Sign and Read back stages in Instruments (issue #254), or `nil` for no
     /// signposts. Set by ``signposted(by:)``.
     private var signposter: (any SaveSignposting)?
+
+    /// The external drives photos can be saved to, or `nil` for Photos only. Set by
+    /// ``savingToDrives(of:)``.
+    private var externalStorage: (any ExternalStorage)?
 
     /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
     /// `nil` when this pipeline can't share: then Share… is not offered.
@@ -179,6 +186,20 @@ public struct PhotoSaver: Sendable {
         return saver
     }
 
+    /// The same pipeline, which saves a photo to the drive chosen in its settings
+    /// (``SaveSettings/photoDriveID``). Without this it saves to Photos whatever the settings say.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter storage: The device's external drives, the same as ``VideoModel/storage``, or
+    ///   `nil` for none. It is never asked for access.
+    /// - Returns: The pipeline with the drives.
+    public func savingToDrives(of storage: (any ExternalStorage)?) -> PhotoSaver {
+        var saver = self
+        saver.externalStorage = storage
+        return saver
+    }
+
     /// The metadata plan for a set of choices, with the app's name and version, its metadata
     /// policy, its texts and its DNG preview.
     ///
@@ -292,15 +313,13 @@ public struct PhotoSaver: Sendable {
         // The name comes from the files as written, never from the settings (issue #133).
         let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
-        // Also Save Unmodified (PS23): each unmodified copy is its own item in Photos, added in
-        // the same change as the photo's own files.
-        try await addToLibrary(
-            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name)
-                + finishedUnmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
+        let place = try await store(finished.map(\.file), unmodified: finishedUnmodified, name: name, settings: settings)
         timings.save = now() - start
+        // Files on a drive are never one item: pairing is how Photos keeps them.
+        let pairing = place.drive == nil ? settings.rawPairing : .separate
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
-        let saved = SavedPhoto(
+        var saved = SavedPhoto(
             formats: finished.map(\.file.format), isProcessedFallback: !photo.format.isBayerRAW, signature: status,
             metadata: metadata, thumbnail: thumbnail(of: finished.map(\.file)),
             details: PhotoDetails.build(
@@ -308,10 +327,11 @@ public struct PhotoSaver: Sendable {
                 rawClipping: photo.rawClipping,
                 // RAW never has the camera's distortion correction (`AVCaptureDevice.h`).
                 distortionCorrection: photo.format.isBayerRAW ? nil : distortionCorrection,
-                options: settings.fileOptions, pairing: settings.rawPairing,
+                options: settings.fileOptions, pairing: pairing,
                 // Privacy: the shutter, ISO and lens the camera reported stay in memory with the
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
+        saved.place = place
         let savedFiles = finished.map(\.file)
         let side = previewPixelSize ?? viewer.previewMaximumPixelSize
         let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: side) : nil
@@ -639,16 +659,39 @@ public struct PhotoSaver: Sendable {
         return readBack
     }
 
-    /// Adds the files to Photos inside the Save interval.
+    /// Saves the finished files inside the Save interval: to the chosen drive, or to Photos when
+    /// none is chosen or the drive can't take them.
     ///
-    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
+    /// Side effects: writes to the drive, or adds the photo to Photos, which may show the add-only
+    /// Photos prompt.
     ///
-    /// - Parameter assets: The files, paired as the settings ask.
+    /// - Parameters:
+    ///   - files: The photo's files.
+    ///   - unmodified: The copies without the picture style (Also Save Unmodified, PS23), each a file
+    ///     or an item in Photos of its own.
+    ///   - name: The files' name.
+    ///   - settings: The drive and the pairing.
+    /// - Returns: Where the files are.
     /// - Throws: The library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
-    private func addToLibrary(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
+    private func store(
+        _ files: [PhotoFile], unmodified: [PhotoFile], name: ExportFileName, settings: SaveSettings
+    ) async throws(CaptureError) -> PhotoPlace {
         let signpost = signposter?.begin(.save)
         defer { signpost?.end() }
-        try await library.add(assets)
+        var place = PhotoPlace.photos
+        if let driveID = settings.photoDriveID, let externalStorage, externalStorage.isSupported {
+            let writer = PhotoDriveWriter(storage: externalStorage)
+            do throws(PhotoDriveProblem) {
+                return .drive(try await writer.save([files, unmodified], named: name.base, on: driveID))
+            } catch {
+                place = .photosInstead(error)
+            }
+        }
+        // Each unmodified copy is its own item, added in the same change as the photo's own files.
+        try await library.add(
+            PhotoLibraryAsset.assets(for: files, pairing: settings.rawPairing, name: name)
+                + unmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
+        return place
     }
 
     /// Builds the files to save: the DNG and the developed formats for a RAW photo, or the
