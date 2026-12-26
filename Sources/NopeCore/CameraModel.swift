@@ -523,6 +523,7 @@ public final class CameraModel {
         lastActivityInstant = measure()
         manual = ManualControlsModel(
             driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
+        manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)

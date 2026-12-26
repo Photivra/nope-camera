@@ -140,6 +140,212 @@ case unreadable
 
 The body isn't the channel's request type.
 
+## `AppSetting`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct AppSetting<Value> where Value : Decodable, Value : Encodable, Value : Sendable
+```
+
+A setting of an app built on the package, kept beside the package's own settings
+(docs/STORED-DATA.md).
+
+Stability: stable since 1.3.
+
+The package's settings are the ones ``NopeSettings`` has a property for. An app that needs one
+more declares it once, and reads and changes it through the same ``NopeSettings``:
+
+```swift
+extension AppSetting where Value == Bool {
+    static var showsTips: Self { Self(name: "showsTips", defaultValue: true, scope: .withSettings) }
+}
+
+settings.setValue(false, of: .showsTips)
+if settings.value(of: .showsTips) { … }
+```
+
+An interface that reads the value follows its changes through Observation, and
+``SharedSettingsSync`` tells the app's other processes about them, as for any setting.
+
+The name is part of what is stored: once an app has shipped it, a new name is a new setting that
+starts at its default, also in presets saved before. Keep the name, or read the old one in a
+``StoredDataUpdate``.
+
+Privacy: the value stays where the app's store keeps it. An app that stores something about the
+person here describes it in its own privacy document.
+
+## `AppSetting/decoded(from:)`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+func decoded(from data: Data) -> Value?
+```
+
+Reads a value from its stored form.
+
+- Parameter data: The stored JSON.
+- Returns: The value, or `nil` when the data isn't a `Value`.
+
+## `AppSetting/defaultValue`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+let defaultValue: Value
+```
+
+The value while none is stored: on a new install, after ``NopeSettings/resetValue(of:)``,
+and when the stored value can't be read as a `Value`.
+
+## `AppSetting/encoded(_:)`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+func encoded(_ value: Value) -> Data?
+```
+
+A value's stored form: JSON with sorted keys, so that equal values are stored alike.
+
+- Parameter value: The value.
+- Returns: The JSON, or `nil` when the value can't be written as JSON.
+
+## `AppSetting/init(name:defaultValue:scope:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+init(name: String, defaultValue: Value, scope: AppSettingScope)
+```
+
+Declares a setting.
+
+- Parameters:
+  - name: The setting's name, unlike that of the app's other settings of the same scope.
+    Never change it once the app has shipped.
+  - defaultValue: The value while none is stored.
+  - scope: Whether presets, Factory Defaults and the Lock Screen camera's copy include it.
+
+## `AppSetting/key`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+let key: String
+```
+
+The key the value is stored under: the scope's prefix and the setting's name. The package
+stores nothing of its own under either prefix.
+
+## `AppSetting/scope`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+let scope: AppSettingScope
+```
+
+Where the setting is kept and what changes it (``AppSettingScope``).
+
+## `AppSetting/store(_:in:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@discardableResult func store(_ value: Value, in store: any SettingsStoring) -> Bool
+```
+
+Writes a value to a store, for a ``StoredDataUpdate`` or a process with no
+``NopeSettings``. A ``NopeSettings`` already open on the store shows it after
+``NopeSettings/reload()``.
+
+- Parameters:
+  - value: The value.
+  - store: The store.
+- Returns: `false`, with nothing changed, when the value can't be written as JSON, such as
+  a number that isn't finite.
+
+## `AppSetting/storedValue(in:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+func storedValue(in store: any SettingsStoring) -> Value?
+```
+
+Reads the value from a store, for a ``StoredDataUpdate`` or a process with no
+``NopeSettings``.
+
+- Parameter store: The store.
+- Returns: The stored value, or `nil` when there is none or it isn't a `Value`.
+
+## `AppSettingScope`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum AppSettingScope
+```
+
+What an ``AppSetting`` is kept with.
+
+Stability: stable since 1.3.
+
+## `AppSettingScope/keyPrefix`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+var keyPrefix: String { get }
+```
+
+The start of the key of every setting with this scope.
+
+## `AppSettingScope/onItsOwn`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+case onItsOwn
+```
+
+Kept on its own: no preset, Factory Defaults or Lock Screen copy holds or changes it. For
+something the person answered once, or a value about the device.
+
+## `AppSettingScope/storedValues(in:)`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+static func storedValues(in store: any SettingsStoring) -> [String : Data]
+```
+
+The stored values of every app setting in a store, by key.
+
+- Parameter store: The store.
+- Returns: The values that are data, the form ``AppSetting`` stores.
+
+## `AppSettingScope/withSettings`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+case withSettings
+```
+
+Kept as the package's settings are: saved in presets and applied with them, returned to its
+default by Factory Defaults, and part of the copy the Lock Screen camera gets. A preset
+saved before the setting existed returns it to its default when applied.
+
+Keep these values small: Apple allows the Lock Screen camera's whole copy 4 KB
+(``NopeSettingsSnapshot/appContextLimit``), and a copy that is larger isn't sent.
+
 ## `AppearanceIdentifier`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -2072,10 +2278,11 @@ public, declared in `Sources/NopeCore/AutoControls.swift`
 case dismissSteadyHint
 ```
 
-Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
-is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
-next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
-setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) for at least the
+app's ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast enough again
+(issue #258): after both, it returns the next time the shutter becomes too slow to hold. It
+doesn't change the person's Show Steady Hint setting. Ignored while the hint isn't wanted,
+so it never hides a later one in advance.
 
 ## `AutoControlIntent/focusAndExpose(at:)`
 
@@ -8432,7 +8639,8 @@ Astro's long exposures are meant for a tripod, and its own guidance already says
 tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
 The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
 show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
-hides it until the shutter is fast enough again (issue #258).
+hides it for at least ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast
+enough again (issue #258).
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -19771,6 +19979,54 @@ with another's (the app's unit tests compare its factory settings with the packa
 built-in values this way).
 
 - Parameter settings: The settings to read.
+
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
+```
+
+Creates the values as 1.2 did, without the three that 1.3 added. They get the package's
+built-in values: ``VideoSettings/neutral``, ``CameraMode/photo`` and
+``CameraModeOffer/photoAndVideo``.
+
+- Parameters:
+  - save: See ``save``.
+  - showsManualControls: See ``showsManualControls``.
+  - startsInCleanView: See ``startsInCleanView``.
+  - lastPhotoOpens: See ``lastPhotoOpens``.
+  - overlays: See ``overlays``.
+  - fastShutter: See ``fastShutter``.
+  - flashMode: See ``flashMode``.
+  - torchLevel: See ``torchLevel``; 0 to 1.
+  - isNightModeOn: See ``isNightModeOn``.
+  - tintsViewfinderInNightMode: See ``tintsViewfinderInNightMode``.
+  - keepsScreenOn: See ``keepsScreenOn``.
+  - dimAfter: See ``dimAfter``.
+  - keepsNightModeAfterAstro: See ``keepsNightModeAfterAstro``.
+  - showsLiveActivity: See ``showsLiveActivity``.
+  - followsFaces: See ``followsFaces``.
+  - pinch: See ``pinch``.
+  - hiddenDriveModes: See ``hiddenDriveModes``.
+  - timerDelay: See ``timerDelay``.
+  - burstSpeed: See ``burstSpeed``.
+  - startsOnTimer: See ``startsOnTimer``.
+  - interval: See ``interval``.
+  - showsSteadyHint: See ``showsSteadyHint``.
+  - appearance: See ``appearance``.
+  - customColors: See ``customColors``.
+  - shutterSound: See ``shutterSound``.
+  - whenSharing: See ``whenSharing``.
+  - neutralFileNames: See ``neutralFileNames``.
+  - showsProcessedMarker: See ``showsProcessedMarker``.
+  - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
+  - photoSizes: See ``photoSizes``.
+  - assistantAccess: See ``assistantAccess``.
+  - assistantAsk: See ``assistantAsk``.
+  - correctsDistortion: See ``correctsDistortion``.
+  - meterMatch: See ``meterMatch``.
 
 ## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
@@ -34147,8 +34403,8 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 @MainActor func dismissSteadyHint()
 ```
 
-Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
-(a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+Hides the steady hint until ``endSteadyHintClosingIfDue()`` ends the closing (issue #258).
+Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
 
 ## `ManualControlsModel/driveOptions`
 
@@ -34173,6 +34429,18 @@ Clears a spot placed on the Light Meter's picture, and leaves a point tapped on 
 camera's picture as it is. The caller applies the controls.
 
 - Returns: Whether there was one.
+
+## `ManualControlsModel/endSteadyHintClosingIfDue()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func endSteadyHintClosingIfDue()
+```
+
+Ends a closing of the steady hint once ``steadyHintQuietTime`` has passed, but only while
+the hint isn't wanted: a closed hint never comes back while the same slow shutter lasts,
+only the next time the shutter becomes too slow. Asked at each reading; nothing waits.
 
 ## `ManualControlsModel/exposureModes`
 
@@ -34723,7 +34991,8 @@ Starts the fast shutter rule and the steady hint again from the lens's fastest l
 forgetting the last reading: after a lens change, and when manual controls turn on or off
 (Astro too), the readings taken before belong to another exposure. Without this, a limit
 lifted before Manual stayed lifted after it, and the hint stayed until enough new
-readings brought the limit back past the half-stop ``AutoShutter/returnMargin``.
+readings brought the limit back past the half-stop ``AutoShutter/returnMargin``. A closing
+of the hint lasts through it for ``steadyHintQuietTime``.
 
 ## `ManualControlsModel/runningInterval`
 
@@ -34918,20 +35187,40 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Turns the camera's readings on, once.
 
+## `ManualControlsModel/steadyHintClosedAt`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintClosedAt: ContinuousClock.Instant? { get set }
+```
+
+When the person closed "Hold it steady or use a tripod."
+(``AutoControlIntent/dismissSteadyHint``), on the monotonic clock, or `nil` while no closing
+holds (``endSteadyHintClosingIfDue()``). Kept in memory only.
+
 ## `ManualControlsModel/steadyHintDismissed`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor var steadyHintDismissed: Bool { get set }
+@MainActor var steadyHintDismissed: Bool { get }
 ```
 
-Whether the person closed "Hold it steady or use a tripod." while it was wanted
-(``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
-that is, once the shutter is fast enough again or the readings start over (issue #258,
-decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+Whether the person closed the steady hint and the closing still holds (issue #258).
 ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
 camera finds.
+
+## `ManualControlsModel/steadyHintQuietTime`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintQuietTime: Duration { get set }
+```
+
+The shortest time a closing holds: the app's ``TimingOptions/steadyHintQuietTime``, which
+``CameraModel`` sets. Zero in a model made without one.
 
 ## `ManualControlsModel/stepExposureCompensation(by:)`
 
@@ -38511,8 +38800,8 @@ The details outside the master switch whose switch has a chosen setting: one the
 factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
 ``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
 outside the master switch don't list it, which is how an update tells "never chosen" from
-"turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions is on
-for everyone who updates from 1.1.0).
+"turned off" (the maintainer's decision of 2026-12-21: everyone who updates from 1.1.0 gets
+the app's factory value of Lens Correction Instructions).
 
 ## `MetadataSettings/copyrightNotice`
 
@@ -43659,6 +43948,17 @@ What Share… shares, a ``WhenSharing`` raw value. Inside
 ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries it;
 presets leave it out (``presetExcludedKeys``).
 
+## `NopeSettings/appValues`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var appValues: [String : Data] { get set }
+```
+
+The stored values of the app's own settings (``AppSetting``), by key, in their stored form.
+Read and changed through ``value(of:)``, ``setValue(_:of:)`` and ``resetValue(of:)``.
+
 ## `NopeSettings/appearance`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -44444,6 +44744,18 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 The Timer, Burst and Interval choices as stored (issues #265 and #274).
+
+## `NopeSettings/resetValue(of:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@MainActor func resetValue<Value>(of setting: AppSetting<Value>) where Value : Decodable, Value : Encodable, Value : Sendable
+```
+
+Returns one of the app's own settings to its default, by removing its stored value.
+
+- Parameter setting: The setting.
 
 ## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)`
 
@@ -45249,6 +45561,22 @@ Sets the torch's brightness, and saves the change.
 
 - Parameter level: The brightness, moved inside ``LightModel/torchLevelRange``.
 
+## `NopeSettings/setValue(_:of:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@discardableResult @MainActor func setValue<Value>(_ value: Value, of setting: AppSetting<Value>) -> Bool where Value : Decodable, Value : Encodable, Value : Sendable
+```
+
+Changes one of the app's own settings, and saves the change.
+
+- Parameters:
+  - value: The new value.
+  - setting: The setting.
+- Returns: `false`, with nothing changed, when the value can't be written as JSON, such as
+  a number that isn't finite.
+
 ## `NopeSettings/setVideo(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -45565,6 +45893,20 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns night mode on for the astro helper, if it is off, and records that the helper did,
 so ``nightModeAstroDidEnd()`` can turn it off again. A night mode already on is left as
 it is: it is the person's.
+
+## `NopeSettings/value(of:)`
+
+public, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@MainActor func value<Value>(of setting: AppSetting<Value>) -> Value where Value : Decodable, Value : Encodable, Value : Sendable
+```
+
+The value of one of the app's own settings. An interface that reads it follows its changes.
+
+- Parameter setting: The setting.
+- Returns: The stored value, or ``AppSetting/defaultValue`` when none is stored or it can't
+  be read.
 
 ## `NopeSettings/video`
 
@@ -60837,6 +61179,22 @@ Checks a name for a new or renamed preset.
   - id: The preset being renamed, which may keep its own name, or `nil` for a new one.
 - Returns: Why the name can't be used, or `nil` when it can.
 
+## `SettingsPresets/reload()`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+@discardableResult @MainActor func reload() -> Bool
+```
+
+Reads the saved presets from the store again, for an app whose store changed without this
+object: another process of the app saved a preset, or the app's own ``SettingsStoring``
+received one from elsewhere. ``NopeSettings/reload()`` does the same for the settings.
+
+The settings don't change, and neither does what ``undo(camera:location:)`` restores.
+
+- Returns: `true` when the list changed.
+
 ## `SettingsPresets/rename(_:to:)`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
@@ -66198,6 +66556,102 @@ case low(photosThatFit: Int)
 
 About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
 
+## `StoredDataUpdate`
+
+public, declared in `Sources/NopeCore/StoredDataUpdate.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct StoredDataUpdate
+```
+
+One change to what an app built on the package has stored, made once when the person updates
+the app (docs/STORED-DATA.md).
+
+Stability: stable since 1.3.
+
+An app lists its updates, each with the number it brings the stored data to, and runs them
+before it creates its ``NopeSettings``. The number reached is kept in the store, so each update
+runs once on a device:
+
+```swift
+StoredDataUpdate.run([
+    StoredDataUpdate(to: 1) { store in
+        // Version 2.0 of the app replaced a switch by a choice of three.
+        if AppSetting.showsTips.storedValue(in: store) == false {
+            AppSetting.tips.store(.never, in: store)
+        }
+    }
+], in: store)
+let settings = NopeSettings(store: store, configuration: configuration)
+```
+
+The package's own settings need none: ``NopeSettings`` reads what every earlier version stored.
+Presets hold a copy of the settings from when they were saved, and an update doesn't change
+them.
+
+## `StoredDataUpdate/init(to:change:)`
+
+public, declared in `Sources/NopeCore/StoredDataUpdate.swift`
+
+```swift
+init(to number: Int, change: @escaping @Sendable (any SettingsStoring) -> Void)
+```
+
+Creates an update.
+
+- Parameters:
+  - number: The number the stored data has after it, 1 or more, above that of every update
+    the app has shipped.
+  - change: Makes the change in the store. It must do no harm when it runs on a new
+    install, which stores nothing yet, or a second time, which happens when the app ends
+    before the number is stored.
+
+## `StoredDataUpdate/number`
+
+public, declared in `Sources/NopeCore/StoredDataUpdate.swift`
+
+```swift
+let number: Int
+```
+
+The number the stored data has after this update, 1 or more. It counts the app's changes
+to its stored data and has nothing to do with the app's version.
+
+## `StoredDataUpdate/numberKey`
+
+internal, declared in `Sources/NopeCore/StoredDataUpdate.swift`
+
+```swift
+static let numberKey: String
+```
+
+The key of the number the stored data has. It is not a settings key, so presets and
+Factory Defaults leave it.
+
+## `StoredDataUpdate/run(_:in:)`
+
+public, declared in `Sources/NopeCore/StoredDataUpdate.swift`
+
+```swift
+@discardableResult static func run(_ updates: [StoredDataUpdate], in store: any SettingsStoring) -> Int
+```
+
+Runs the updates a store hasn't had, lowest number first, and stores the number after each.
+
+Only the app calls it, before it creates its ``NopeSettings`` and after
+``SharedSettingsStore/prepareAppStore(from:domainName:to:)`` when it uses that. An extension
+doesn't: it may run before the app does.
+
+A store with a higher number than every update, as after an older version of the app is
+installed over a newer one, is left as it is.
+
+- Parameters:
+  - updates: Every update the app has shipped, in any order.
+  - store: The app's settings store.
+- Returns: The number the stored data has now, 0 when no update has run.
+
 ## `StoredIntervalSettings`
 
 internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
@@ -67848,13 +68302,14 @@ struct TimingOptions
 
 The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
 when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
-at which a series stops, how dim the screen goes during a series, and the Live Activity's
-times.
+at which a series stops, how dim the screen goes during a series, the Live Activity's times, and
+how long a closed steady hint stays away.
 
 Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
-``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``.
+``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
+``steadyHintQuietTime``, added in 1.3, has a default, so that calls written for 1.2 compile.
 
 What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -67956,15 +68411,15 @@ static let idlePauseRange: ClosedRange<Duration>
 The idle pause's bounds: 10 seconds to 1 hour. The upper bound keeps the camera from
 running unused for long (AGENTS.md, "Battery").
 
-## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:)`
+## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)`
 
 public, declared in `Sources/NopeCore/TimingOptions.swift`
 
 ```swift
-init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double)
+init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
 ```
 
-Creates options. Every argument is required: the package chooses none.
+Creates options. Every argument but the last is required: the package chooses none.
 
 - Parameters:
   - idlePause: The time without activity before the camera pauses, within
@@ -67990,6 +68445,8 @@ Creates options. Every argument is required: the package chooses none.
     ``liveActivityShortTimeRange``.
   - liveActivityEndedDuration: How long an ended activity stays, within
     ``liveActivityEndedDurationRange``.
+  - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
+    ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
 
 ## `TimingOptions/liveActivityEndedDuration`
 
@@ -68152,6 +68609,30 @@ let seriesStopBatteryLevel: Double
 
 At or below this charge, from 0 to 1, unplugged, an astro run, a focus bracket, and an
 interval series with its low-battery stop on, stop before the next frame.
+
+## `TimingOptions/steadyHintQuietTime`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let steadyHintQuietTime: Duration
+```
+
+The shortest time "Hold it steady or use a tripod." stays away once the person closed it
+(``AutoControlIntent/dismissSteadyHint``), whatever the shutter, the lens or the mode does
+meanwhile. After it, the hint returns the next time the shutter becomes too slow to hold.
+Zero: it returns as soon as that happens. It is measured on the monotonic clock and never
+stored, so it ends with the app's process.
+
+## `TimingOptions/steadyHintQuietTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let steadyHintQuietTimeRange: ClosedRange<Duration>
+```
+
+The bounds of the time a closed steady hint stays away: 0 to 1 day.
 
 ## `ToneCurve`
 

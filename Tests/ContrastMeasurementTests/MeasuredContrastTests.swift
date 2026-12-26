@@ -39,7 +39,35 @@ final class MeasuredContrastTests: XCTestCase {
         let row = MeasuredContrast.relativeLuminance(red: 0x1C, green: 0, blue: 0)
         XCTAssertEqual(MeasuredContrast.ratio(red, oldRow), 4.74, accuracy: 0.01)
         XCTAssertEqual(MeasuredContrast.ratio(red, row), 5.00, accuracy: 0.01)
-        XCTAssertLessThan(MeasuredContrast.ratio(red, row), MeasuredContrast.setAsideMinimum, "night rows are never set aside")
+        XCTAssertLessThan(MeasuredContrast.ratio(red, row), MeasuredContrast.setAsideMinimum, "why Night Mode has its own minimum")
+    }
+
+    /// The meter scale's "-2" as the audit of Night Mode reported it: pure red on black, 5.25:1,
+    /// is set aside; the secondary gray it was drawn in before, 2.85:1 under the red, is kept.
+    @MainActor
+    func testNightRedIsSetAsideAtTheTextMinimumAndADarkerRedIsKept() throws {
+        let red = pixels((0, 0, 0), [((255, 0, 0), 500)], total: 10_000)
+        XCTAssertTrue(MeasuredContrast.isNightRed(ofRGBA: red))
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: true)
+        XCTAssertEqual(minimum, 4.5)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: red)), minimum)
+        let dark = pixels((0, 0, 0), [((0xB0, 0, 0), 500)], total: 10_000)
+        XCTAssertTrue(MeasuredContrast.isNightRed(ofRGBA: dark))
+        XCTAssertEqual(try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: dark)), 2.85, accuracy: 0.01)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: dark)), minimum)
+        // A disabled control keeps its own floor in Night Mode.
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: false, isNightRed: true), 3)
+    }
+
+    /// One pixel with green or blue in it is not Night Mode's drawing, so 7:1 stays the minimum.
+    @MainActor
+    func testAnyOtherColorKeepsTheHigherMinimum() {
+        XCTAssertTrue(MeasuredContrast.isNightRed(ofRGBA: pixels((0, 0, 0), [((255, 2, 2), 10)], total: 100)), "rounding")
+        XCTAssertFalse(MeasuredContrast.isNightRed(ofRGBA: pixels((0, 0, 0), [((255, 0, 0), 10), ((255, 3, 0), 1)], total: 100)))
+        XCTAssertFalse(MeasuredContrast.isNightRed(ofRGBA: pixels((0, 0, 0), [((255, 0, 0), 10), ((255, 0, 3), 1)], total: 100)))
+        XCTAssertFalse(MeasuredContrast.isNightRed(ofRGBA: pixels((255, 255, 255), [((255, 0, 0), 10)], total: 100)))
+        XCTAssertFalse(MeasuredContrast.isNightRed(ofRGBA: []))
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: false), 7)
     }
 
     func testTextOnAPlainBackground() throws {
@@ -98,6 +126,7 @@ final class MeasuredContrastTests: XCTestCase {
         let image = try XCTUnwrap(context.makeImage())
         let ratio = try XCTUnwrap(MeasuredContrast.ratio(of: image))
         XCTAssertEqual(ratio, 5.00, accuracy: 0.01)
+        XCTAssertTrue(MeasuredContrast.isNightRed(image))
     }
 
     /// A contrast finding is set aside only by measurement: at 7:1 or more on an enabled control,

@@ -21,7 +21,8 @@ extension CameraModel {
     /// tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
     /// The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
     /// show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
-    /// hides it until the shutter is fast enough again (issue #258).
+    /// hides it for at least ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast
+    /// enough again (issue #258).
     public var showsSteadyHint: Bool {
         saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn
     }

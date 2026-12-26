@@ -84,7 +84,7 @@ enum TestConfiguration {
         lowStoragePhotoCount: 5, lowBatteryLevel: 0.2, seriesStopBatteryLevel: 0.3, dimmedBrightness: 0.4,
         liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
-        liveActivityEndedDuration: 15)
+        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600))
 
     /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of
     /// 3, 5 or 7 frames 1/3, 2/3, 1 or 2 EV apart, focus brackets of 3 to 50 frames, astro runs of

@@ -63,13 +63,16 @@ extension NopeAppUITests {
     /// Pro (iOS 27.2) the audit reported it in all three rounds of build run 51382692666 and in
     /// two of three in run 51140403445; the recording of the first shows it whole on one line
     /// after each round, about 117 points wide in its 370-point row. Measured instead by the
-    /// maintainer's decision of 2026-12-23.
+    /// maintainer's decision of 2026-12-23. Also the Assistant Access page's sentence on what
+    /// assistants can see: the audit reported it in all three rounds of one run (iPhone 18 Pro,
+    /// iOS 27.2, frame (16, 545, 370, 138.3)), while a picture of the page at that frame shows
+    /// all five lines whole.
     ///
     /// - Parameter onPad: Whether the test runs on iPad.
     /// - Returns: The texts measured instead, by page title.
     static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
         guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else {
-            return onPad ? [:] : ["About and Licenses": ["Send Feedback"]]
+            return onPad ? [:] : ["About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames]]
         }
         return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
     }
@@ -78,6 +81,11 @@ extension NopeAppUITests {
     /// (``measuredDefaultTexts(onPad:)``).
     static let assistantAccessScope =
         "This covers Photivra Nope Camera\u{2019}s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS."
+
+    /// The Assistant Access page's sentence on what assistants can see while access is on
+    /// (``measuredDefaultTexts(onPad:)``).
+    static let assistantAccessPresetNames =
+        "While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are."
 
     /// The Assistant Access switch's explanation. At integration, once the iPad panel took the
     /// page sizing at the largest size (612 points of text instead of about 400), the iPad audit

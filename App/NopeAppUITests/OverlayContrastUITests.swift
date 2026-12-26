@@ -161,6 +161,22 @@ extension NopeAppUITests {
         return measure
     }
 
+    /// What the manual controls' overlays must keep: 7:1 for their text, all of it in the text color,
+    /// at which the audit's findings are set aside (``MeasuredContrast/setAsideMinimum``), and 3:1
+    /// for the meter scale's ticks, in the secondary color (WCAG 2.2, 1.4.11).
+    ///
+    /// - Parameter text: The theme's colors with the minimums of text.
+    static func manualControlColors(_ text: [OverlayText]) -> [OverlayText] {
+        text.compactMap { color in
+            switch color.name {
+            case "label": OverlayText(name: color.name, color: color.color, minimum: MeasuredContrast.setAsideMinimum)
+            case "labelSecondary": OverlayText(name: "\(color.name) (ticks)", color: color.color, minimum: 3)
+            case "disabledLabelHighContrast": color
+            default: nil
+            }
+        }
+    }
+
     /// The overlays of the manual controls: the ISO readout tile, the meter scale under the
     /// readouts (ISO set by hand), and the shutter's dial. Leaves the dial open.
     @MainActor
@@ -170,8 +186,9 @@ extension NopeAppUITests {
         let iso = app.buttons["ISO"].firstMatch
         XCTAssertTrue(iso.appears(timeout: 20), file: file, line: line)
         settle()
-        // The readout tile sits straight on the picture: names in the tile names' gray, values in white.
-        let tileText = text.filter { $0.name == "label" || $0.name == "stripIdle" }
+        // The readout tile sits straight on the picture: its letter and value are in the text color.
+        let text = Self.manualControlColors(text)
+        let tileText = text.filter { $0.name == "label" }
         let tile = try checkOverlay(app, iso, "ISO readout, \(context)", text: tileText, file: file, line: line)
         // ISO by hand brings the meter scale.
         iso.tap()

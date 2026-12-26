@@ -6,9 +6,10 @@ import SwiftUI
 /// master switch that was also on the Settings list).
 ///
 /// Sections, in order: Remove All Optional Details with its explanation; Location, with the
-/// access notice and Open Settings under it when access is refused; Other Details, one switch
-/// per other optional item with what turning it off costs, and Neutral File Names under Date and
-/// Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
+/// access notice and Open Settings under it when access is refused; Date and Time, the switches
+/// about when the file was made, then Neutral File Names (issue #133; docs/plans/1.1.0.md,
+/// decision 40); Other Details, one switch per other optional item with what turning it off
+/// costs; Standard File Tags (outside the
 /// master switch, on by default); Always Saved, the items every file keeps, each locked with the
 /// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 /// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -48,6 +49,7 @@ struct PrivacySettingsView: View {
             if location != nil {
                 locationSection
             }
+            dateAndTimeSection
             itemsSection
             outsideItemsSection
             rawPreviewSection
@@ -60,10 +62,26 @@ struct PrivacySettingsView: View {
         .task { await location?.refreshAccess() }
     }
 
-    /// The items under Other Details: every offered item but Location, which has its own
-    /// section.
-    private var otherItems: [MetadataItem] {
-        MetadataItem.offeredInSettings.filter { $0 != .location && !settings.itemsOutsideRemoveAll.contains($0) }
+    /// The details about when a file was made, which Settings shows together under Date and Time.
+    nonisolated static let timeItems: Set<MetadataItem> = [.dateAndTime, .subSecondTime, .timeZone]
+
+    /// The items under Date and Time: the offered ones of ``timeItems``.
+    ///
+    /// - Parameter outside: The details with a switch of their own, outside Remove All Optional
+    ///   Details, which have their own sections.
+    /// - Returns: The items, in the order of `MetadataItem`.
+    nonisolated static func dateAndTimeItems(outside: Set<MetadataItem>) -> [MetadataItem] {
+        MetadataItem.offeredInSettings.filter { timeItems.contains($0) && !outside.contains($0) }
+    }
+
+    /// The items under Other Details: every offered item but Location and the ones under Date and
+    /// Time, which have their own sections.
+    ///
+    /// - Parameter outside: The details with a switch of their own, outside Remove All Optional
+    ///   Details, which have their own sections.
+    /// - Returns: The items, in the order of `MetadataItem`.
+    nonisolated static func otherItems(outside: Set<MetadataItem>) -> [MetadataItem] {
+        MetadataItem.offeredInSettings.filter { $0 != .location && !timeItems.contains($0) && !outside.contains($0) }
     }
 
     /// The details with a switch of their own, outside Remove All Optional Details
@@ -188,24 +206,33 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// One switch per other optional item, each with what turning it off costs, and Neutral
-    /// File Names under Date and Time.
+    /// The switches about time, together: when the file was made, to what precision and in which
+    /// time zone, then Neutral File Names, which keeps the date and time out of file names.
+    private var dateAndTimeSection: some View {
+        Section {
+            ForEach(Self.dateAndTimeItems(outside: settings.itemsOutsideRemoveAll), id: \.self) { item in
+                itemToggle(item)
+            }
+            neutralFileNamesToggle
+        } header: {
+            Text("Date and Time", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Approved by the maintainer, 2026-12-25. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+
+    /// One switch per other optional item, each with what turning it off costs.
     private var itemsSection: some View {
         Section {
-            ForEach(otherItems, id: \.self) { item in
+            ForEach(Self.otherItems(outside: settings.itemsOutsideRemoveAll), id: \.self) { item in
                 itemToggle(item)
-                if item == .dateAndTime {
-                    neutralFileNamesToggle
-                }
             }
         } header: {
-            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
+            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above the switches for the optional details other than Location and those under Date and Time. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
     /// Neutral File Names (issue #133; docs/design/release-1.1.md, section 8): every name the app
     /// gives a file random, also when the file holds its date and time. It is not a detail in the
-    /// file, so it is shown whether Date and Time is on or off, and Remove All Optional Details
+    /// file, so it is shown whether Date and Time Taken is on or off, and Remove All Optional Details
     /// leaves it as it is. Its explanation is string 292, which says the app names its saves to
     /// Photos and that Photos may show or keep its own name (plan, 4.5, row R7).
     private var neutralFileNamesToggle: some View {
@@ -362,7 +389,7 @@ struct PrivacySettingsView: View {
         case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.")
-        case .lensCorrections: LocalizedStringResource("Off: editors can't use them to correct this lens's vignetting (darker corners). The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-24.")
+        case .lensCorrections: LocalizedStringResource("Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why lens correction instructions are off by default, and what turning them off costs. Must not claim more than the English: it is not known whether the values identify a device. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-25.")
         case .noiseData: LocalizedStringResource("The figures iOS gives for the noise in a RAW file. Off: RAW editors can't use them to set their noise reduction. The RAW's pixels are the same either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the Noise Data item is, and what turning it off costs. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-24.")
         case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
         case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")

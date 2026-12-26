@@ -801,8 +801,9 @@ every file is read back against it before it is saved.
   switches outside the master add: the Content Credentials signature (off by default), Standard
   File Tags (on), Preview in RAW Files (on; a switch from 1.3), and the details Photivra Nope
   Camera keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`): Lens Correction
-  Instructions (on, from 1.2; the maintainer's decision of 2026-12-21) and Noise Data (on, a
-  switch from 1.3; the decision of 2026-12-24). The Settings row then shows "Fewest Details".
+  Instructions (off, from 1.2; the maintainer's decisions of 2026-12-21 and 2026-12-25) and Noise
+  Data (on, a switch from 1.3; the decision of 2026-12-24). The Settings row then shows "Fewest
+  Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
@@ -824,7 +825,7 @@ turning it off always starts from these defaults.
 | Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
-| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as on until the switch is set | Editors can't use them to correct this lens's vignetting (darker corners). The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Lens correction instructions (DNG opcodes) | Off, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as off until the switch is set. The values might help link RAW files from one device | Editors can't use them to correct this lens's vignetting (darker corners). The pixels are never corrected either way | Present (`OpcodeList3`) |
 | Noise data (`NoiseProfile`, `NoiseReductionApplied`) | On, with a switch of its own outside the master (from 1.3; before, every DNG held it); settings and presets saved earlier read it as on until the switch is set | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`); that iOS leaves both out with the switch off is a device check |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
@@ -1059,7 +1060,7 @@ file is rejected and no input crashes the reader.
 
 The system leaves the camera's lens correction instructions (`OpcodeList3`) out of the DNG it makes
 with the app's own metadata, so the app adds them (`PhotoSaver`, `DNGLensCorrectionLayout`). While the
-Lens Correction Instructions switch is on, it copies the list from the system's own DNG of the same
+Lens Correction Instructions switch is on (it is off by default), it copies the list from the system's own DNG of the same
 photo, byte for byte, into the saved DNG. It does so only when:
 
 - the list holds nothing but known corrections of vignetting (darker corners), `FixVignetteRadial`
@@ -1073,6 +1074,11 @@ photo, byte for byte, into the saved DNG. It does so only when:
 Otherwise the DNG is saved without the list, and What's in This Photo says it isn't stored. The pixels
 aren't changed either way, and a signature covers the list. With the switch off, the app writes no
 list. HEIF and JPEG copies never hold one. A copy shared without optional details has none.
+
+The switch is off by default (the maintainer's decision of 2026-12-25). In RAW photos taken with one
+iPhone, the `FixVignetteRadial` list of a camera was the same, byte for byte, in every photo compared.
+Whether another iPhone of the same model has the same values isn't known, so the list is treated as
+data that might help link the RAW files of one device.
 
 ### Exact tags by format
 

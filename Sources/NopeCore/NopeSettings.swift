@@ -310,6 +310,10 @@ public final class NopeSettings {
     /// not in the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
     public private(set) var cameraModeOffer: CameraModeOffer
 
+    /// The stored values of the app's own settings (``AppSetting``), by key, in their stored form.
+    /// Read and changed through ``value(of:)``, ``setValue(_:of:)`` and ``resetValue(of:)``.
+    var appValues: [String: Data]
+
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
     let store: any SettingsStoring
@@ -435,6 +439,7 @@ public final class NopeSettings {
         cameraMode = reader.string(forKey: Key.cameraMode).flatMap(CameraMode.init(rawValue:)) ?? .photo
         cameraModeOffer =
             reader.string(forKey: Key.cameraModeOffer).flatMap(CameraModeOffer.init(rawValue:)) ?? .photoAndVideo
+        appValues = AppSettingScope.storedValues(in: store)
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -888,6 +893,7 @@ public final class NopeSettings {
             update(\.video, from: stored),
             update(\.cameraMode, from: stored),
             update(\.cameraModeOffer, from: stored),
+            update(\.appValues, from: stored),
         ]
         return changes.contains(true)
     }

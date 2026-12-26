@@ -67,10 +67,11 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// Hide the suggestion to switch to the ultra wide lens until the lens changes.
     case dismissCloseUpSuggestion
 
-    /// Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
-    /// is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
-    /// next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
-    /// setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+    /// Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) for at least the
+    /// app's ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast enough again
+    /// (issue #258): after both, it returns the next time the shutter becomes too slow to hold. It
+    /// doesn't change the person's Show Steady Hint setting. Ignored while the hint isn't wanted,
+    /// so it never hides a later one in advance.
     case dismissSteadyHint
 
     /// Show or hide the focus magnifier: an enlarged part of the viewfinder. Preview only: the

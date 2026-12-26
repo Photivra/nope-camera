@@ -2,13 +2,14 @@ import Foundation
 
 /// The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
 /// when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
-/// at which a series stops, how dim the screen goes during a series, and the Live Activity's
-/// times.
+/// at which a series stops, how dim the screen goes during a series, the Live Activity's times, and
+/// how long a closed steady hint stays away.
 ///
 /// Stability: stable since 1.2.
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
-/// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``.
+/// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
+/// ``steadyHintQuietTime``, added in 1.3, has a default, so that calls written for 1.2 compile.
 ///
 /// What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 /// the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -62,6 +63,9 @@ public struct TimingOptions: Equatable, Sendable {
     /// hours.
     public static let liveActivityEndedDurationRange = 0.0...14_400.0
 
+    /// The bounds of the time a closed steady hint stays away: 0 to 1 day.
+    public static let steadyHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
+
     /// The time without activity before the camera pauses (``IdlePause``).
     public let idlePause: Duration
 
@@ -110,7 +114,14 @@ public struct TimingOptions: Equatable, Sendable {
     /// Screen, in seconds.
     public let liveActivityEndedDuration: Double
 
-    /// Creates options. Every argument is required: the package chooses none.
+    /// The shortest time "Hold it steady or use a tripod." stays away once the person closed it
+    /// (``AutoControlIntent/dismissSteadyHint``), whatever the shutter, the lens or the mode does
+    /// meanwhile. After it, the hint returns the next time the shutter becomes too slow to hold.
+    /// Zero: it returns as soon as that happens. It is measured on the monotonic clock and never
+    /// stored, so it ends with the app's process.
+    public let steadyHintQuietTime: Duration
+
+    /// Creates options. Every argument but the last is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within
@@ -136,12 +147,14 @@ public struct TimingOptions: Equatable, Sendable {
     ///     ``liveActivityShortTimeRange``.
     ///   - liveActivityEndedDuration: How long an ended activity stays, within
     ///     ``liveActivityEndedDurationRange``.
+    ///   - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
+    ///     ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
     public init(
         idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration,
         lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double,
         liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double,
         liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double,
-        liveActivityEndedDuration: Double
+        liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero
     ) {
         self.idlePause = Self.clamped(idlePause, to: Self.idlePauseRange)
         self.previewIdleDelay = Self.clamped(previewIdleDelay, to: Self.previewIdleDelayRange)
@@ -160,6 +173,7 @@ public struct TimingOptions: Equatable, Sendable {
             liveActivityMinimumUpdateInterval, to: Self.liveActivityShortTimeRange)
         self.liveActivityEndedDuration = DevelopmentOptions.clamped(
             liveActivityEndedDuration, to: Self.liveActivityEndedDurationRange)
+        self.steadyHintQuietTime = Self.clamped(steadyHintQuietTime, to: Self.steadyHintQuietTimeRange)
     }
 
     /// A duration kept in a range.

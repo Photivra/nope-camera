@@ -51,14 +51,38 @@ extension NopeAppUITests {
     ///
     /// `measured` names texts whose "Text clipped" finding is set aside because the test measures
     /// them whole at the largest text size instead (`audit(_:measuredTexts:)`).
+    ///
+    /// On iPad a finding on a row the sheet's lower edge cuts or hides is left out, as `audit` does
+    /// at a popover's edge (``isPastTheSheetsLowerEdge(_:sheet:window:)``).
     @MainActor
     func auditHelp(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksContrast: Bool = true, measured: [String] = [],
         line: UInt = #line
     ) throws {
+        let sheet = settingsListFrame(app), window = app.windows.firstMatch.frame
         try audit(
             app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: checksContrast,
-            measuredTexts: measured, line: line)
+            measuredTexts: measured,
+            alsoIgnoring: { issue in
+                issue.currentElement.map { Self.isPastTheSheetsLowerEdge($0.frame, sheet: sheet, window: window) } ?? false
+            }, line: line)
+    }
+
+    /// Whether an element runs past the lower edge of the sheet its list is in, or lies wholly
+    /// below it: the list keeps such a row in the accessibility tree while the sheet doesn't draw
+    /// it, so the audit measures what is behind it. On the iPad Air 11-inch (M4) Simulator (iOS
+    /// 27.2) it reported "Lenses, focus, exposure, flash, the grid" on Help's home at 922.5 points
+    /// down, below the sheet's edge at about 919, at 1.02:1 in three audits; the same style of text
+    /// measures 5.71:1 in view (docs/TESTING.md, "UI tests and accessibility audits").
+    ///
+    /// - Parameters:
+    ///   - element: The element's frame.
+    ///   - sheet: The frame of the sheet's list.
+    ///   - window: The window's frame.
+    /// - Returns: `false` when the list is as wide as the window, as on iPhone, where it isn't in a
+    ///   sheet of its own, and for an element that isn't within the list's sides.
+    static func isPastTheSheetsLowerEdge(_ element: CGRect, sheet: CGRect, window: CGRect) -> Bool {
+        sheet.width < window.width && element.minX >= sheet.minX && element.maxX <= sheet.maxX && element.maxY > sheet.maxY
     }
 
     /// Audits a page of Help (the A to Z, a topic's foot) with the checks asked for, setting aside
@@ -274,13 +298,14 @@ extension NopeAppUITests {
 
     /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
     /// of a third of its height, then back up, so no row is skipped (in the iPad sheet a full
-    /// swipe flings past rows); then, while the list can scroll, out of its lowest third.
+    /// swipe flings past rows); then, while the list can scroll, out of its lowest third. At most 80
+    /// drags each way: Help's A to Z has over 640 entries, and "Fast Shutter" is its 164th.
     @MainActor
     func helpElementMatching(_ app: XCUIApplication, _ element: XCUIElement, line: UInt = #line) -> XCUIElement {
         let list = app.collectionViews.firstMatch
         for direction in [CGFloat(-1), 1] {
             var drags = 0
-            while !(element.exists && element.isHittable) && drags < 40 {
+            while !(element.exists && element.isHittable) && drags < 80 {
                 let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.7 : 0.35))
                 let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.35 : 0.7))
                 start.press(forDuration: 0.05, thenDragTo: end)

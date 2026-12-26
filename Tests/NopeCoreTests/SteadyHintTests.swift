@@ -39,6 +39,17 @@ struct SteadyHintTests {
         return (model, backend)
     }
 
+    /// A started camera whose app keeps a closed hint away for 10 minutes
+    /// (``TestConfiguration/secondTiming``), and the clock that measures them.
+    func makeQuietModel(lenses: [Lens] = [Fixtures.handheld]) async -> (CameraModel, ManualClock) {
+        let clock = ManualClock()
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: TestConfiguration.secondTiming, backend: ScriptedManualBackend(lenses: lenses),
+            saver: CameraModelTests.saver(), now: { clock.now() })
+        await model.send(.start)
+        return (model, clock)
+    }
+
     /// Feeds readings the way ``ManualControlsModel/observeReadings()`` does, one at a time.
     func record(_ readings: ExposureReading..., in model: CameraModel) async {
         for reading in readings { await model.manual.record(reading) }
@@ -120,7 +131,7 @@ struct SteadyHintTests {
         #expect(model.showsSteadyHint)
     }
 
-    /// Closing the hint (issue #258, decision 170 (a)) hides it until the shutter is fast enough
+    /// With no quiet time, closing the hint (issue #258, decision 170 (a)) hides it until the shutter is fast enough
     /// again, half a stop past the limit; it returns the next time the shutter is too slow. The
     /// camera's own finding and the Show Steady Hint setting don't change.
     @Test func closingTheHintLastsUntilTheShutterIsFastEnoughAgain() async {
@@ -166,6 +177,76 @@ struct SteadyHintTests {
         await model.send(.auto(.dismissSteadyHint))
         await model.send(.manual(.setEnabled(true)))
         #expect(!model.manual.steadyHintDismissed, "Manual Controls end the closing")
+    }
+
+    /// A closed hint stays away for the app's quiet time, however often the shutter becomes fast
+    /// enough and too slow again, and returns the next time after it.
+    @Test func aClosedHintStaysAwayForTheQuietTime() async {
+        let (model, clock) = await makeQuietModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+        await model.send(.auto(.dismissSteadyHint))
+        for _ in 1...3 {
+            clock.advance(by: .seconds(199))
+            await record(Self.dark(Self.handheldLimit * 0.7), Self.dimSlow, in: model)
+            #expect(model.manual.showsSteadyHint, "the camera still finds the shutter slow")
+            #expect(!model.showsSteadyHint)
+        }
+        await record(Self.dark(Self.handheldLimit * 0.7), in: model)
+        clock.advance(by: .seconds(3))
+        await record(Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint, "600 seconds after it was closed")
+    }
+
+    /// The end of the quiet time alone doesn't bring the hint back in the same dark scene: the
+    /// shutter must have been fast enough in between.
+    @Test func aClosedHintDoesNotReturnWhileTheShutterStaysSlow() async {
+        let (model, clock) = await makeQuietModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        await model.send(.auto(.dismissSteadyHint))
+        clock.advance(by: .seconds(3600))
+        await record(Self.dimSlow, in: model)
+        #expect(!model.showsSteadyHint)
+        await record(Self.dark(Self.handheldLimit * 0.7), Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+    }
+
+    /// A lens change and Manual Controls start the readings over, but don't end the quiet time.
+    @Test func theQuietTimeLastsThroughALensChangeAndManualControls() async {
+        let (model, clock) = await makeQuietModel(lenses: [Fixtures.handheld, Fixtures.ultraWide])
+        await record(Self.dim, Self.dimSlow, in: model)
+        await model.send(.auto(.dismissSteadyHint))
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.handheld.id))
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.manual.showsSteadyHint)
+        #expect(!model.showsSteadyHint)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setEnabled(false)))
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.manual.showsSteadyHint)
+        #expect(!model.showsSteadyHint)
+        clock.advance(by: .seconds(600))
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.handheld.id))
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+    }
+
+    /// Closing again while the hint isn't wanted neither ends nor restarts a quiet time.
+    @Test func closingWithNoHintKeepsTheQuietTime() async {
+        let (model, clock) = await makeQuietModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        await model.send(.auto(.dismissSteadyHint))
+        clock.advance(by: .seconds(300))
+        await record(Self.dark(Self.handheldLimit * 0.7), in: model)
+        await model.send(.auto(.dismissSteadyHint))
+        await record(Self.dimSlow, in: model)
+        #expect(!model.showsSteadyHint)
+        await record(Self.dark(Self.handheldLimit * 0.7), in: model)
+        clock.advance(by: .seconds(300))
+        await record(Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
     }
 
     @Test func manualControlsNeverShowIt() async {

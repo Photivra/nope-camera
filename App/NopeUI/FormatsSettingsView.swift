@@ -56,11 +56,8 @@ struct FormatsSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     Text("At least one format is required.", bundle: .module, comment: "Explains why the last selected format can't be turned off.")
-                    if !deviceSupportsBayerRAW {
-                        Text(
-                            "This device's cameras don't provide unprocessed RAW.", tableName: "Honesty", bundle: .module,
-                            comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
-                    }
+                    let notes = Self.rawNotes(deviceSupportsBayerRAW: deviceSupportsBayerRAW)
+                    ForEach(notes.indices, id: \.self) { notes[$0] }
                 }
             }
             if settings.offersRAWPairingChoice(deviceSupportsBayerRAW: deviceSupportsBayerRAW) {
@@ -80,6 +77,33 @@ struct FormatsSettingsView: View {
         .settingsChoicePage(
             isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [settings.rawPairingChoices],
             name: Self.name(of:), notes: [Self.pairingExplanation])
+    }
+
+    /// What to know about the RAW, under the list: why it can look brighter than the copies of the
+    /// same shot and what the app leaves alone, or that the device has none. The copies have no tone
+    /// curve and no lens correction (`DevelopmentConfig.options`) and are saved at maximum quality
+    /// (`FilesConfig.copyQuality`); an app that shows a RAW adds its own.
+    ///
+    /// - Parameter deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
+    /// - Returns: The notes, one paragraph each.
+    static func rawNotes(deviceSupportsBayerRAW: Bool) -> [Text] {
+        guard deviceSupportsBayerRAW else {
+            return [
+                Text(
+                    "This device's cameras don't provide unprocessed RAW.", tableName: "Honesty", bundle: .module,
+                    comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+            ]
+        }
+        return [
+            Text(
+                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."),
+            Text(
+                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."),
+        ]
     }
 
     /// Which copy, if any, is saved as one photo with the RAW (issues #50 and #362): a choice row

@@ -67,9 +67,9 @@ targets: [
 ```
 
 A project outside this repository depends on it by its address instead:
-`.package(url: "https://github.com/Photivra/nope-camera.git", from: "1.2.0")`. Swift Package
+`.package(url: "https://github.com/Photivra/nope-camera.git", from: "1.3.0")`. Swift Package
 Manager then names the package after the address's last part, so each product is
-`.product(name: "NopeCore", package: "nope-camera")`. That line resolves once version 1.2.0 is
+`.product(name: "NopeCore", package: "nope-camera")`. That line resolves once version 1.3.0 is
 tagged; until then, use the path form from a copy of the repository. In Xcode, the example app
 adds the package by its local path (`../..`) under the project's package dependencies, and links
 `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning` and `NopeViewfinder`.
@@ -344,6 +344,8 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Point | What you pass | In the example |
 | --- | --- | --- |
 | Settings store | Any `SettingsStoring`. The package has `UserDefaultsSettingsStore` and `InMemorySettingsStore` | `settingsStore(arguments:)` below |
+| Settings of your own | An `AppSetting` for each, read and changed through `NopeSettings` ([STORED-DATA.md](STORED-DATA.md)) | Not used |
+| Updates of your stored data | A list of `StoredDataUpdate`, run before `NopeSettings` is created ([STORED-DATA.md](STORED-DATA.md)) | Not used |
 | Configuration | `NopeConfiguration`, every value required | `ExampleConfiguration.configuration` (above) |
 | Metadata policy | A `MetadataPolicy`. The package names one, `MetadataPolicy.documented`, the allowlist that [PRIVACY.md](PRIVACY.md) documents | `.documented` |
 | Factory settings | A `NopeSettingsSnapshot`; `NopeSettingsSnapshot.empty` leaves every setting at its built-in value | HEIF only (above) |
@@ -363,6 +365,9 @@ static func settingsStore(arguments: [String]) -> any SettingsStoring {
     arguments.contains(inMemorySettingsArgument) ? InMemorySettingsStore() : UserDefaultsSettingsStore(.standard)
 }
 ```
+
+How to read, change, extend, update and delete what is stored is in
+[STORED-DATA.md](STORED-DATA.md), with a list of every stored value.
 
 **Save destination.** [`FolderLibrary.swift`](../Examples/ExampleCamera/ExampleCamera/FolderLibrary.swift)
 writes each file into a folder of the app's container, with complete file protection, instead of
@@ -535,6 +540,9 @@ such as `v1.2.0`. [PACKAGE.md](PACKAGE.md) has the full rules and the list. In s
 - **Public, not promised** declarations are marked `@_spi(NopeInternals)`. They may change in any
   release.
 - **Raising a minimum platform** is a breaking change.
+- **A new case** of a stable enumeration is an addition: write `@unknown default` in a `switch` over
+  one.
+- [UPGRADING.md](UPGRADING.md) says what to change in your app for each version.
 - Each release's notes in `CHANGELOG.md` have a "For developers" part that lists what changed.
 
 `scripts/check-package-api.sh` fails when the stable tier changes without a new baseline, and the
@@ -544,6 +552,7 @@ outside-consumer project fails to build when the stable tier loses something it 
 
 - The package's tiers, version rules and built-in values: [PACKAGE.md](PACKAGE.md)
 - Writing an interface: [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md)
+- Stored data, and settings of your own: [STORED-DATA.md](STORED-DATA.md)
 - Modules and data flow: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Tests and checks: [TESTING.md](TESTING.md)
 - The API, one file per module: [api/](api/)

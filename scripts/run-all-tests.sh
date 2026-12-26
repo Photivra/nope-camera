@@ -306,7 +306,8 @@ step_file_compat() {
 # Tools/PackageConsumer builds from its own folder, as build.yml's job does (working-directory).
 step_package_consumer() {
   part package-consumer - in_folder Tools/PackageConsumer xcodebuild build -quiet -scheme PackageConsumer \
-    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO
+    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO || return 1
+  part "package-consumer: tested versions" - scripts/check-package-adoption.sh
 }
 in_folder() { # in_folder <folder> <command…>: runs the command in that folder of the repository
   local folder=$1
@@ -319,7 +320,8 @@ step_example_app() {
   local derived="$out/DerivedData-example-app"
   part "example-app: build" - xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj \
     -scheme ExampleCamera -destination generic/platform=iOS -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
-  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app"
+  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app" || return 1
+  part "example-app: tested versions" - scripts/check-package-adoption.sh
 }
 
 products="$out/DerivedData-ui/Build/Products"

@@ -84,7 +84,8 @@ two kept on purpose: "Dismiss" (the manual's `{ui:Dismiss}`, as NA asked) and "B
   Simulator `accessibilityHidden(_:)` alone, on the button, its label or the column's container,
   left the button in the tree XCTest reads (two elements named Settings), as the camera's rows
   under Q's panel were before; `HiddenFromAssistiveTechnologies` replaces its accessibility with a
-  clear view's, which has none, and the button still takes a tap;
+  clear view's, which has none, and the button still takes a tap (since 1.2.0 the plain drawing
+  `SettingsGear` stands in for the button instead: the audit found that element without a name);
   `testQuickMenuOpenNamesOneControlSettings` asserts that no App Settings button exists and that
   one button has "Settings" in its name. `CameraModelFocusBracketTests` still expected the
   part-saved bracket to be "not saved" on the watch (BF's bug); it now expects `savedSome`.

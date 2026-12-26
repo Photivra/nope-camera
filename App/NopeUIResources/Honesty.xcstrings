@@ -161,6 +161,10 @@
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it." : {
+      "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "A RAW editor can apply them or turn them off. The RAW data is not changed." : {
       "comment" : "Note under the LUT row in the photo details. \"Them\" is the settings that hold the LUT. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
@@ -391,6 +395,10 @@
     },
     "Custom, Location On" : {
       "comment" : "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Date and Time" : {
+      "comment" : "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Approved by the maintainer, 2026-12-25. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Date and Time Taken" : {
@@ -636,6 +644,10 @@
       "comment" : "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is known, and the values are in memory only.",
       "extractionState" : "manual"
     },
+    "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT." : {
+      "comment" : "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Guide picture: Processed" : {
       "comment" : "The camera's format status, shown in the Quick Start guide's picture on a device whose lenses can't save RAW. Use the same translation as the camera's \"Processed\" marker. Must not claim more than the English.",
       "extractionState" : "manual",
@@ -662,6 +674,10 @@
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
       "comment" : "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way." : {
+      "comment" : "Why lens correction instructions are off by default, and what turning them off costs. Must not claim more than the English: it is not known whether the values identify a device. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-25.",
       "extractionState" : "manual"
     },
     "Honesty" : {
@@ -1268,10 +1284,6 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Off: editors can't use them to correct this lens's vignetting (darker corners). The RAW's pixels are never corrected either way." : {
-      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-24.",
-      "extractionState" : "manual"
-    },
     "Off: nothing is lost. Only written if you enter them." : {
       "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1376,7 +1388,7 @@
       "extractionState" : "manual"
     },
     "Other Details" : {
-      "comment" : "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Section header on Details in Each File, above the switches for the optional details other than Location and those under Date and Time. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken, %lld missed" : {

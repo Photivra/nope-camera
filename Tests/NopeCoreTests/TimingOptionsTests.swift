@@ -26,6 +26,7 @@ struct TimingOptionsTests {
         #expect(timing.liveActivityUnattendedStaleSeconds == 100)
         #expect(timing.liveActivityMinimumUpdateInterval == 7)
         #expect(timing.liveActivityEndedDuration == 15)
+        #expect(timing.steadyHintQuietTime == .seconds(600))
     }
 
     /// A value below its bounds is read as the lowest, above them as the highest, and a level that
@@ -35,7 +36,7 @@ struct TimingOptionsTests {
             idlePause: .zero, previewIdleDelay: .zero, constrainedPreviewIdleDelay: .zero, lowStoragePhotoCount: 0,
             lowBatteryLevel: 0, seriesStopBatteryLevel: -1, dimmedBrightness: 0, liveActivityStaleMarginSeconds: -1,
             liveActivitySavingStaleSeconds: 0, liveActivityUnattendedStaleSeconds: 0, liveActivityMinimumUpdateInterval: 0,
-            liveActivityEndedDuration: -1)
+            liveActivityEndedDuration: -1, steadyHintQuietTime: .seconds(-1))
         #expect(low.idlePause == .seconds(10))
         #expect(low.previewIdleDelay == .seconds(1))
         #expect(low.constrainedPreviewIdleDelay == .seconds(1))
@@ -48,13 +49,15 @@ struct TimingOptionsTests {
         #expect(low.liveActivityUnattendedStaleSeconds == 1)
         #expect(low.liveActivityMinimumUpdateInterval == 1)
         #expect(low.liveActivityEndedDuration == 0)
+        #expect(low.steadyHintQuietTime == .zero)
 
         let high = TimingOptions(
             idlePause: .seconds(100_000), previewIdleDelay: .seconds(100_000),
             constrainedPreviewIdleDelay: .seconds(100_000), lowStoragePhotoCount: 100_000, lowBatteryLevel: 1,
             seriesStopBatteryLevel: 1, dimmedBrightness: 2, liveActivityStaleMarginSeconds: 100_000,
             liveActivitySavingStaleSeconds: 100_000, liveActivityUnattendedStaleSeconds: 1_000_000,
-            liveActivityMinimumUpdateInterval: 100_000, liveActivityEndedDuration: 100_000)
+            liveActivityMinimumUpdateInterval: 100_000, liveActivityEndedDuration: 100_000,
+            steadyHintQuietTime: .seconds(100_000))
         #expect(high.idlePause == .seconds(3600))
         #expect(high.previewIdleDelay == .seconds(600))
         #expect(high.constrainedPreviewIdleDelay == .seconds(600))
@@ -67,6 +70,7 @@ struct TimingOptionsTests {
         #expect(high.liveActivityUnattendedStaleSeconds == 86_400)
         #expect(high.liveActivityMinimumUpdateInterval == 3600)
         #expect(high.liveActivityEndedDuration == 14_400)
+        #expect(high.steadyHintQuietTime == .seconds(86_400))
 
         let unknown = TimingOptions(
             idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
@@ -97,6 +101,7 @@ struct TimingOptionsTests {
         #expect(timing.liveActivityUnattendedStaleSeconds == 600)
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
+        #expect(timing.steadyHintQuietTime == .zero, "left out: a closed hint returns as in 1.2")
     }
 
     // MARK: - Another app's values reach each rule
@@ -108,6 +113,7 @@ struct TimingOptionsTests {
         #expect(model.timingOptions == Self.second)
         #expect(model.idlePause.pauseAfter == .seconds(60))
         #expect(model.deviceStatus.timing == Self.second)
+        #expect(model.manual.steadyHintQuietTime == .seconds(600))
     }
 
     /// The storage and battery warnings show at the app's thresholds.

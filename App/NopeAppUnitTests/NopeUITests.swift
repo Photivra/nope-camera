@@ -198,6 +198,31 @@ struct SettingsTextTests {
         #expect(FormatsSettingsView.name(of: .jpeg) == "JPEG")
     }
 
+    @Test func formatsNotesSayWhyARAWLooksBrighterOrThatThereIsNone() throws {
+        #expect(
+            try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: true).map(FactWords.english(_:)) == [
+                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
+                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT.",
+            ])
+        #expect(
+            try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: false).map(FactWords.english(_:)) == [
+                "This device's cameras don't provide unprocessed RAW."
+            ])
+    }
+
+    /// Details in Each File shows the switches about time together, and every offered detail in
+    /// exactly one place.
+    @Test func timeDetailsAreTogether() {
+        #expect(PrivacySettingsView.dateAndTimeItems(outside: []) == [.dateAndTime, .subSecondTime, .timeZone])
+        for outside: Set<MetadataItem> in [[], NopeConfiguration.app.itemsOutsideRemoveAll, [.timeZone]] {
+            let time = PrivacySettingsView.dateAndTimeItems(outside: outside)
+            let other = PrivacySettingsView.otherItems(outside: outside)
+            #expect(Set(time).isDisjoint(with: other))
+            #expect(outside.isDisjoint(with: time + other))
+            #expect(Set(time + other).union(outside).union([.location]) == Set(MetadataItem.offeredInSettings))
+        }
+    }
+
     @Test(arguments: LocalizationTests.launchLocales)
     func privacyTextsAreTranslated(locale: String) {
         var resources = MetadataItem.allCases.flatMap { [PrivacySettingsView.title(of: $0), PrivacySettingsView.explanation(of: $0)] }

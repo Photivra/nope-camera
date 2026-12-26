@@ -92,7 +92,7 @@ struct NopeControlAppearance: Equatable {
     /// The label's primary color: its symbol and main text.
     let label: Color
 
-    /// The label's secondary color, for a tile's name or a readout's mode letter.
+    /// The label's secondary color, such as for a tile's name.
     let secondaryLabel: Color
 
     /// The outline, or `nil` for none. Its width is ``outlineWidth``.
@@ -665,8 +665,8 @@ struct NopeTileStyle: ButtonStyle {
 }
 
 extension EnvironmentValues {
-    /// The color of secondary text inside a custom button, such as a tile's name or a readout's
-    /// mode letter, for the button's state: set by the button styles from
+    /// The color of secondary text inside a custom button, such as a tile's name,
+    /// for the button's state: set by the button styles from
     /// ``NopeControlAppearance/secondaryLabel``. A view inside the button's label reads it; the
     /// hierarchical `.secondary` style would instead fade the primary color, which the
     /// accessibility audit reported as low contrast on a selected tile.
@@ -1102,9 +1102,6 @@ struct GalleryReadoutLabel: View {
     /// The value.
     let value: String
 
-    /// The color of the mode letter, set by the tile style.
-    @Environment(\.nopeSecondaryLabel) private var secondaryLabel
-
     /// Creates the readout's content.
     ///
     /// - Parameters:
@@ -1118,7 +1115,7 @@ struct GalleryReadoutLabel: View {
     /// The mode letter over the value.
     var body: some View {
         VStack(spacing: NopeSpace.xxs) {
-            Text(verbatim: mode).font(NopeFont.readoutMode).foregroundStyle(secondaryLabel)
+            Text(verbatim: mode).font(NopeFont.readoutMode)
             Text(verbatim: value).font(NopeFont.tileName)
         }
     }

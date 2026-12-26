@@ -17,6 +17,9 @@ struct OverlayContrastTests {
     /// WCAG 2.2's minimum for text (1.4.3).
     static let textMinimum = 4.5
 
+    /// What the manual controls' small text keeps: 7:1, WCAG 2.2's enhanced contrast (1.4.6).
+    static let smallTextMinimum = 7.0
+
     /// The floor of disabled text and symbols (issue #142, decision 51).
     static let disabledMinimum = 3.0
 
@@ -110,6 +113,29 @@ struct OverlayContrastTests {
             let onRow = Self.worst(color, on: palette.background, opacity: opacity)
             #expect(onRow >= minimum, "\(theme.identifier) \(name) on the rows: \(onRow)")
         }
+    }
+
+    /// The small text of the manual controls (a readout's "A" and "M", the meter scale's word and
+    /// numbers, and the dial's range line, notes and meter) is in the text color and keeps 7:1,
+    /// the least at which a finding of the accessibility audit is set aside (WCAG 2.2, 1.4.6), in
+    /// every provided theme: on the panel and on a tile over a white and a black scene, and on an
+    /// open readout, filled with the text color. The secondary text and the tile names' color
+    /// don't, which is why this text doesn't take them (the maintainer's decision of 2026-12-26).
+    @Test(arguments: NopeTheme.provided)
+    func theManualControlsSmallTextHoldsSevenToOne(theme: NopeTheme) {
+        let palette = theme.palette
+        let opacity = NopeMaterial.backingDimming(for: theme.identifier)
+        // Standard draws a black panel and the system gray's tiles (`standardTilesHold`).
+        let panel = theme.isStandard ? NopeRGB.black : palette.panel
+        let tileGray = theme.isStandard ? NopeRGB(hex: 0x8E8E93) : palette.controlFill
+        for scene in Self.scenes {
+            let backing = panel.mixed(toward: scene, by: 1 - opacity)
+            let tile = tileGray.mixed(toward: backing, by: 1 - NopeMaterial.tileFillOpacity)
+            #expect(palette.label.contrast(with: backing) >= Self.smallTextMinimum, "\(theme.identifier) on the panel")
+            #expect(palette.label.contrast(with: tile) >= Self.smallTextMinimum, "\(theme.identifier) on a tile")
+        }
+        #expect(palette.selectedLabel.contrast(with: palette.selectedFill) >= Self.smallTextMinimum, "\(theme.identifier) open")
+        #expect(Self.worst(palette.labelSecondary, on: panel, opacity: opacity) < Self.smallTextMinimum)
     }
 
     /// The meter scale's line marks the match in the accent color, a symbol that keeps 3:1 on the

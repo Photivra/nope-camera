@@ -38,6 +38,8 @@ jobs:
         run: scripts/check-architecture.sh
       - name: Test the package API check, then check the package's stable tier against its baseline
         run: scripts/test-check-package-api.sh && scripts/check-package-api.sh
+      - name: Test the package adoption check, then check the dependency ranges, the quick start, .spi.yml and the upgrade guide
+        run: scripts/test-check-package-adoption.sh && scripts/check-package-adoption.sh
       - name: Test the file compatibility check
         run: scripts/test-check-file-compat.sh
       - name: Test the localization checks

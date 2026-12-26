@@ -291,12 +291,36 @@ public final class SettingsPresets {
     public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
         self.pictureStyles = pictureStyles
+        saved = Self.usablePresets(in: settings)
+    }
+
+    /// Reads the saved presets from the store again, for an app whose store changed without this
+    /// object: another process of the app saved a preset, or the app's own ``SettingsStoring``
+    /// received one from elsewhere. ``NopeSettings/reload()`` does the same for the settings.
+    ///
+    /// The settings don't change, and neither does what ``undo(camera:location:)`` restores.
+    ///
+    /// - Returns: `true` when the list changed.
+    @discardableResult
+    public func reload() -> Bool {
+        let stored = Self.usablePresets(in: settings)
+        guard stored != saved else { return false }
+        saved = stored
+        return true
+    }
+
+    /// The saved presets in the settings' store, with names an interface can show.
+    ///
+    /// Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
+    /// name that reads differently from what it holds, or one too long to show.
+    ///
+    /// - Parameter settings: The person's settings.
+    /// - Returns: The presets, sorted by name.
+    private static func usablePresets(in settings: NopeSettings) -> [SettingsPreset] {
         let longest = settings.configuration.drive.maximumPresetNameLength
-        // Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
-        // name that reads differently from what it holds, or one too long to show.
-        saved = Self.load(from: settings.store).compactMap { preset in
+        return load(from: settings.store).compactMap { preset in
             var preset = preset
-            preset.name = String(Self.trimmed(preset.name).prefix(longest))
+            preset.name = String(trimmed(preset.name).prefix(longest))
             return preset.name.isEmpty ? nil : preset
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

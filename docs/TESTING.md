@@ -986,6 +986,11 @@ The failures, by cause. Each passes on iOS 27.2.
   once on the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…";
   a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
   default and at the largest text size.
+  On 2026-12-25 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped" on
+  the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…"
+  in all three rounds of one run. A picture of the page with the sentence at the same place shows all
+  five lines. On iPhone on iOS 27, at the default size, the test now measures that sentence instead
+  (`measuredDefaultTexts(onPad:)`). Test only.
 - **Bracket Settings' footer, one test** (`testFocusNotOfferedWithoutManualFocus`): on the iPhone 17
   Pro (iOS 26.5) the audit reported "Potentially inaccessible text" with no element in three of three
   rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
@@ -1174,8 +1179,8 @@ recorded in AGENTS.md; the release audit is unchanged for later releases.
 
 #### The merge gate of 1.2.0 (the maintainer's decisions, 2026-12-24)
 
-The 1.2.0 release pull request merges into `main` without a full UI run on its final commit. The
-maintainer decided on 2026-12-24 that the UI results of pull request #400 count, that the changes
+The 1.2.0 release pull request was to merge into `main` without a full UI run on its final commit;
+the last paragraphs here say why it has one after all. The maintainer decided on 2026-12-24 that the UI results of pull request #400 count, that the changes
 after it run the tests they can affect, and that the pull request's own UI run is canceled once
 its unit tests, docs and builds have passed. The full run on `main` after the merge stays, and it
 must pass before the app is submitted to the App Store.
@@ -1226,10 +1231,30 @@ layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared
   none failed (runs 51712749640, 51712760648, 51712771768, 51712783552, 51712794758 and
   51712805407). The package's 2,883 unit tests and the app's 846 passed with 100% coverage.
 
-After that only UI tests and documentation changed. The pull request needs a one-time exception
-to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
-(owner Mac)` proof was made. This is an exception for this pull request only, recorded in
-AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
+- **The notes in Formats** (why a RAW can look brighter than its HEIF and JPEG copies): the script
+  names the whole suite again, because the texts are in a shared catalog. The maintainer decided that
+  the closest tests are enough: 228 tests each on iPhone and iPad (Formats, the format sheet, the
+  other settings pages, Help, text size, themes and Night Mode), beside the unit tests. Pull request
+  #410 names the runs and their results.
+
+On 2026-12-25 the audit helper turned out to drop a finding that lasted when its element couldn't be
+looked up in a later round, so the runs above could pass with real findings. 49 pairs of test and
+device in run 51694004806 had one. Run again with the corrected helper on a Mac (Simulator, iOS
+27.2), they showed three faults, which the maintainer decided to fix in 1.2.0:
+
+- the exposure meter's scale and the lens label in Night Mode, 2.85:1, now 5.25:1;
+- the camera's Settings button on iPad while Q is open, an element with no name, now none. VoiceOver
+  on an iPad has not been tried;
+- gray text in dark iPad popovers with the Standard theme, 3.21:1, now 5.29:1.
+
+With these fixes, at `f83f999f` on a Mac, the unit tests with the coverage gate passed, and so did 21
+of 22 runs of the related UI tests (all 9 on iPhone, 12 of 13 on iPad).
+`testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on iPad on a row below the Help sheet's edge. The
+audit now leaves such rows out, and the test passed with that change. This rule and the measured
+Assistant Access sentence ("The failures, by cause", above) are the maintainer's decisions of
+2026-12-25. The maintainer then turned Lens Correction Instructions off by default, with new texts.
+All UI tests run once more on the pull request's final commit, with the corrected helper, and that run decides the merge; pull request #410 names it. No `ui-tests (owner Mac)` proof
+was made. The release steps in `docs/RELEASING.md` are unchanged.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
@@ -1612,6 +1637,12 @@ other finding fails the test:
   are partially unsupported" on the Choose Details header "In Each Photo", whose frame (695.5
   to 779 points down) ran 27 points past the popover's lower edge (752); the build before it
   passed with the same code in Settings. It wasn't reproduced locally;
+- on Help's pages on iPad, the same for a row that the sheet's lower edge cuts or hides
+  (`NopeAppUITests.isPastTheSheetsLowerEdge`, tested in `HelpSheetAuditRuleTests`): the list keeps
+  the row in the accessibility tree while the sheet doesn't draw it. On 2026-12-25
+  `testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on the iPad Air 11-inch (M4) Simulator with
+  "Contrast failed" on a line 922.5 points down, 1.02:1, below the sheet's edge at about 919. A row
+  wholly in the sheet still fails, and iPhone is unchanged;
 - in `OverlayUITests`, a finding on text that was below the fold before the audit: the audit
   scrolls such text into view itself and measures it while the scroll view moves (on iPad at the
   largest text size it reported a manual control row 1,324 points down as low contrast at the
@@ -2570,11 +2601,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
 | Camera | front camera in use, one front camera (Switch Camera selected) | default | left to right | Night Mode | both | all | `NopeAppUITests/testSwitchCameraSelectedInNightMode` |
 | Camera | front lens in use, two front views, only the uncropped one offered (rear lenses, none selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontDeviceOffersOneFrontView` |
-| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
-| Camera | one rear lens in use, the lens label (no RAW), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
-| Camera | front camera in use, one rear lens (the rear lens a button, not selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
-| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
-| Camera | one rear lens in use, the lens label (no RAW) | default | right to left | dark | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
+| Camera | one rear lens in use, no lens group (no RAW) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsNoLensGroup` |
+| Camera | one rear lens in use, no lens group (no RAW), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneRearLensShowsNoLensGroup` |
+| Camera | front camera in use, one rear lens (no lens group; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsNoLensGroup` |
+| Camera | one rear lens in use, no lens group (no RAW) | default | left to right | Night Mode | both | all | `NopeAppUITests/testOneRearLensInNightModeAndRightToLeft` |
+| Camera | one rear lens in use, no lens group (no RAW) | default | right to left | dark | both | all | `NopeAppUITests/testOneRearLensInNightModeAndRightToLeft` |
 | Camera | front camera in use during an interval series (Switch Camera selected and disabled, rear lenses disabled) | default | left to right | dark | both | all | `NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries` |
 | Camera | inner front camera in use after a change of display, iPhone Duo cameras (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheFrontCameraFollowsTheDisplay` |
 | Camera | front lens in use, two front views, only the uncropped one offered (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize` |
@@ -5432,8 +5463,8 @@ test target builds too; issue #336): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside
 only when the measured ratio is **7:1 or more**, WCAG 2.2's enhanced level for text (1.4.6). A
-finding measured below 7:1, one on an element that isn't wholly in the window, one with no
-element, and every finding of another type go on to the test's own rules as before, so text that
+finding measured below its minimum, one on an element that isn't wholly in the window, one with
+no element, and every finding of another type go on to the test's own rules as before, so text that
 is really low in contrast still fails.
 
 A finding on a control that isn't enabled is set aside at **3:1 or more** instead, the floor of
@@ -5452,10 +5483,17 @@ checks the measurement on drawn images: the WCAG formula's fixed points
 (21:1 for white on black, 5.25:1 for the night red on black), the background found by count, and
 that a few stray pixels can't raise the result.
 
-Night mode's form rows are not set aside this way: the night red is 5.0:1 on their
-`#1C0000` (`NopeColor.nightRowUnderMultiply`), below 7:1, so they pass the audit on their own
-or fail. Until 2026-11-19 they were `#2C0000` in sheets (4.74:1), which the iOS 26.5 audit reported
-as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
+In Night Mode the minimum is **4.5:1**, WCAG 2.2's minimum for text (the maintainer's decision of
+2026-12-25): the night red on black is 5.25:1 at best, so no finding there could ever reach 7:1.
+Night Mode is read from the picture: every pixel of the element's frame must be a shade of red or
+black (green and blue at most 2 of 255), and one pixel of another color keeps 7:1. The case behind
+it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "-2" on the meter
+scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
+the night red is 2.85:1.
+
+Night mode's form rows are judged at that minimum too: the night red is 5.0:1 on their
+`#1C0000` (`NopeColor.nightRowUnderMultiply`). Until 2026-11-19 they were `#2C0000` in sheets
+(4.74:1), which the iOS 26.5 audit reported as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
 `testProcessedMarkerOnALensWithoutRAW`).
 
 #### Backgrounds over the live picture
@@ -5477,7 +5515,8 @@ The values come from two checks:
   a black scene (`-NopeSimulatedViewfinder white|black`) with manual controls on. Each test cuts
   the ISO readout tile, the meter scale, the Shutter dial and the Timer card from a screenshot,
   takes the frame's most common color as the background as drawn, and checks each of the theme's
-  text colors against it: 4.5:1 for text, 3:1 for disabled text. Q's panel is measured in a band
+  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale and the dial
+  draw all their text in the text color and must keep 7:1, the scale's ticks 3:1. Q's panel is measured in a band
   inside its top padding and must be black. The tests run in Standard over both scenes; in
   Purple and Yellow and in Blue over white; in Hot Pink and in White over black; in Night Mode;
   with `-NopeSimulatedReduceTransparency YES`; and at the largest text size. Each audits the
@@ -5485,7 +5524,7 @@ The values come from two checks:
   as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
 
 Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
-text on the meter scale, the dial and the card; the disabled column is the high-contrast gray
+text, which since 2026-12-26 only the card draws; the disabled column is the high-contrast gray
 used for unfilled disabled words over the picture:
 
 | Theme, scene | Background | Text | Secondary text | Disabled |
@@ -5501,7 +5540,8 @@ used for unfilled disabled words over the picture:
 The material darkens a light scene more than the calculation assumes: over white, Standard
 measures `#232323` where 80% black alone would be `#333333`. The calculation is therefore the
 stricter of the two. The readout tiles, a 30% gray over the backing, measure `#434345` over
-white with Standard (white text 9.87:1, the tile names' gray 6.66:1). The iPad Air 11-inch (M4)
+white with Standard (white text 9.87:1; the readouts' letters were in the tile names' gray, 6.66:1,
+until 2026-12-26). The iPad Air 11-inch (M4)
 Simulator gives the same backgrounds (UI test results of the same commit).
 
 #### Continue on the first-run screen (open)
@@ -7238,15 +7278,21 @@ the style still chosen. Export the originals from Photos.
 
 ### The camera's lens correction instructions on a device (issue #58)
 
-Not done yet. The unit tests cover the check, the place in the file and the read-back. On an iPhone,
+Done in part, on 2026-12-25 with 1.2.0 (13) on an iPhone, iOS 27: six signed RAW photos from three
+cameras, exported through Photos. Each held a list, `FixVignetteRadial` in two cameras and `GainMap` in
+the third, and each signature was valid and failed after a change of one bit. A photo with the switch
+off, `dng_validate` and the second photo of one camera are left. After this check the switch was turned
+off by default ("Lens correction instructions" in docs/PRIVACY.md). The lists' values may be those of one
+device, so never record them here or in an issue.
+
+The unit tests cover the check, the place in the file and the read-back. On an iPhone,
 take two RAW photos with each camera with Lens Correction Instructions on, and one with it off, and
 export the originals.
 
 1. `exiftool -a -G1 -u` lists `OpcodeList3` for the photos taken with the switch on, and not for the
    one with it off. What's in This Photo says Stored, not applied, and Not stored.
 2. The list holds only `FixVignetteRadial` and `GainMap`. If a camera's photos have none, its list may
-   be a form the check refuses. Record the sizes and values, and compare the
-   two photos of each camera.
+   be a form the check refuses. Compare the two photos of each camera.
 3. `dng_validate` reports no error, and Photos and a RAW editor open every file.
 4. A signed RAW is valid in `c2patool`.
 

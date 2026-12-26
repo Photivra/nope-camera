@@ -8,7 +8,9 @@ extension XCUIApplication {
     /// Whether a contrast finding is set aside because the element, measured from a screenshot
     /// of its frame, has a contrast of at least ``MeasuredContrast/setAsideMinimum`` (7:1), or,
     /// for a control that isn't enabled, at least ``MeasuredContrast/disabledSetAsideMinimum``
-    /// (3:1, the floor of a disabled control; issue #142). Each finding set aside is written to
+    /// (3:1, the floor of a disabled control; issue #142), or, for an element whose frame is
+    /// drawn only in Night Mode's red and black, at least
+    /// ``MeasuredContrast/nightSetAsideMinimum`` (4.5:1). Each finding set aside is written to
     /// the test log with the element, the measured ratio and the iOS version, and its screenshot
     /// is attached to the test result.
     ///
@@ -36,10 +38,11 @@ extension XCUIApplication {
         ).integral
         guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else { return false }
         let system = "iOS \(UIDevice.current.systemVersion)"
-        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: element.isEnabled)
+        let minimum = MeasuredContrast.setAsideMinimum(
+            isEnabled: element.isEnabled, isNightRed: MeasuredContrast.isNightRed(image))
         guard measured >= minimum else {
             NSLog(
-                "Contrast finding kept: \"%@\" (%@) at %@, measured %.2f:1, below %.0f:1, %@", element.label,
+                "Contrast finding kept: \"%@\" (%@) at %@, measured %.2f:1, below %.1f:1, %@", element.label,
                 element.identifier, "\(frame)", measured, minimum, system)
             return false
         }
@@ -97,7 +100,8 @@ extension XCUIApplication {
         let measuredEnds = letterEnd.flatMap { image in MeasuredContrast.ratio(of: image).map { [(ratio: $0, image: image)] } } ?? []
         let best = measuredEnds.first
         let system = "iOS \(UIDevice.current.systemVersion)"
-        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: element.isEnabled)
+        let minimum = MeasuredContrast.setAsideMinimum(
+            isEnabled: element.isEnabled, isNightRed: best.map { MeasuredContrast.isNightRed($0.image) } ?? false)
         guard let best, best.ratio >= minimum else {
             NSLog(
                 "Letter header contrast finding kept: \"%@\" at %@, the letter's end measured %.2f:1, %@", element.label, "\(frame)",

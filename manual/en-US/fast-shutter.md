@@ -32,9 +32,10 @@ The default is {fact:fastShutter.default}.
 ## The steady hint {#steady}
 
 While Manual Controls are off, the camera shows **{ui:Hold it steady or use a tripod.}** when
-the shutter is slow for hand-holding. Tap × on the hint to close it. It stays closed until the
-shutter is fast enough again, and comes back the next time the shutter is too slow. Closing it
-doesn't change any setting. To hide this hint always, turn off
+the shutter is slow for hand-holding. Tap × on the hint to close it for
+{fact:steadyHint.quietTime}, or until the app is restarted. After that, it comes back the next
+time the shutter becomes too slow. Closing it doesn't change any setting. To hide this hint
+always, turn off
 [Show Steady Hint](settings:settings.showSteadyHint). Only the hint goes. Presets hold this switch.
 
 ## Good to know {#notes}

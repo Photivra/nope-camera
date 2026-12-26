@@ -179,8 +179,14 @@ extension NopeAppUITests {
         row.tap()
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)
-        XCTAssertTrue(app.staticTexts["Other Details"].exists || app.staticTexts["OTHER DETAILS"].exists)
+        XCTAssertTrue(app.staticTexts["Date and Time"].exists || app.staticTexts["DATE AND TIME"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        // The switches about time are together, above Other Details.
+        let timeZone = settingsElement(app, "settings.details.timeZone")
+        let subSecond = app.descendants(matching: .any).matching(identifier: "settings.details.subSecondTime").firstMatch
+        XCTAssertLessThan(subSecond.frame.minY, timeZone.frame.minY, "Sub-Second Time is right above Time Zone")
+        settingsElement(app, "settings.details.cameraMakeAndModel")
+        XCTAssertTrue(app.staticTexts["Other Details"].exists || app.staticTexts["OTHER DETAILS"].exists)
         // Location turns the master switch off, and the row says so.
         let location = settingsElement(app, "settings.details.location")
         XCTAssertTrue(location.exists)

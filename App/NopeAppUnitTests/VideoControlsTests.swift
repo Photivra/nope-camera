@@ -100,6 +100,20 @@ struct VideoControlsTests {
         #expect(VideoLensRow.origins(manual: 44, lenses: 200, flip: 44, mode: 44, width: 300) == [0, 44, 244, 288])
     }
 
+    @Test func withoutLensButtonsSwitchCameraSitsBeforeThePhotoAndVideoButton() {
+        // One rear lens: the lens buttons have no size (docs/design/one-rear-lens.md).
+        let origins = VideoLensRow.origins(manual: 84, lenses: 0, flip: 44, mode: 44, width: 366)
+        #expect(origins == [0, 183, 270, 322])
+        #expect(origins[3] - (origins[2] + 44) == VideoLensRow.gapWithoutLenses)
+        // No front camera: only the Photo and Video button at the end.
+        #expect(VideoLensRow.origins(manual: 84, lenses: 0, flip: 0, mode: 44, width: 366) == [0, 183, 314, 322])
+    }
+
+    @Test func withoutLensButtonsARowThatIsTooNarrowHasNoGaps() {
+        // Switch Camera 8 points before the last button would touch Manual Controls.
+        #expect(VideoLensRow.origins(manual: 44, lenses: 0, flip: 44, mode: 44, width: 132) == [0, 44, 44, 88])
+    }
+
     // MARK: - The record button
 
     @Test func theRecordButtonHasItsOwnNames() {

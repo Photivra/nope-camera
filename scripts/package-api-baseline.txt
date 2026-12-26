@@ -163,6 +163,23 @@ NopeCore	ApertureRange/isVariable	var isVariable: Bool { get }
 NopeCore	ApertureRange/maximumFNumber	let maximumFNumber: Double
 NopeCore	ApertureRange/minimumFNumber	let minimumFNumber: Double
 NopeCore	ApertureRange/recommendedStops	let recommendedStops: [Double]
+NopeCore	AppSetting	: Sendable
+NopeCore	AppSetting	: SendableMetatype
+NopeCore	AppSetting	struct AppSetting<Value> where Value : Decodable, Value : Encodable, Value : Sendable
+NopeCore	AppSetting/defaultValue	let defaultValue: Value
+NopeCore	AppSetting/init(name:defaultValue:scope:)	init(name: String, defaultValue: Value, scope: AppSettingScope)
+NopeCore	AppSetting/key	let key: String
+NopeCore	AppSetting/scope	let scope: AppSettingScope
+NopeCore	AppSetting/store(_:in:)	@discardableResult func store(_ value: Value, in store: any SettingsStoring) -> Bool
+NopeCore	AppSetting/storedValue(in:)	func storedValue(in store: any SettingsStoring) -> Value?
+NopeCore	AppSettingScope	: CaseIterable
+NopeCore	AppSettingScope	: Equatable
+NopeCore	AppSettingScope	: Hashable
+NopeCore	AppSettingScope	: Sendable
+NopeCore	AppSettingScope	: SendableMetatype
+NopeCore	AppSettingScope	enum AppSettingScope
+NopeCore	AppSettingScope/onItsOwn	case onItsOwn
+NopeCore	AppSettingScope/withSettings	case withSettings
 NopeCore	AppearanceIdentifier	: Decodable
 NopeCore	AppearanceIdentifier	: Encodable
 NopeCore	AppearanceIdentifier	: Equatable
@@ -1673,6 +1690,7 @@ NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
@@ -3859,6 +3877,7 @@ NopeCore	NopeSettings/rawPairing	@MainActor var rawPairing: RAWPairing { get }
 NopeCore	NopeSettings/rawPairingChoices	@MainActor var rawPairingChoices: [RAWPairing] { get }
 NopeCore	NopeSettings/reload()	@discardableResult @MainActor func reload() -> Bool
 NopeCore	NopeSettings/rememberedDrive	@MainActor var rememberedDrive: RememberedDrive { get }
+NopeCore	NopeSettings/resetValue(of:)	@MainActor func resetValue<Value>(of setting: AppSetting<Value>) where Value : Decodable, Value : Encodable, Value : Sendable
 NopeCore	NopeSettings/save	@MainActor var save: SaveSettings { get set }
 NopeCore	NopeSettings/savesDevelopedFormat	@MainActor var savesDevelopedFormat: Bool { get }
 NopeCore	NopeSettings/selectedFormats(deviceSupportsBayerRAW:)	@MainActor func selectedFormats(deviceSupportsBayerRAW: Bool) -> [PhotoFormat]
@@ -3916,6 +3935,7 @@ NopeCore	NopeSettings/setStoresPictureStyleInRAW(_:)	@MainActor func setStoresPi
 NopeCore	NopeSettings/setTintsViewfinderInNightMode(_:)	@MainActor func setTintsViewfinderInNightMode(_ isOn: Bool)
 NopeCore	NopeSettings/setToneCurveWithStyles(_:)	@MainActor func setToneCurveWithStyles(_ isOn: Bool)
 NopeCore	NopeSettings/setTorchLevel(_:)	@MainActor func setTorchLevel(_ level: Double)
+NopeCore	NopeSettings/setValue(_:of:)	@discardableResult @MainActor func setValue<Value>(_ value: Value, of setting: AppSetting<Value>) -> Bool where Value : Decodable, Value : Encodable, Value : Sendable
 NopeCore	NopeSettings/setVideo(_:)	@MainActor func setVideo(_ video: VideoSettings)
 NopeCore	NopeSettings/setVideoSwitch(_:isOn:)	@MainActor func setVideoSwitch(_ videoSwitch: VideoSwitch, isOn: Bool)
 NopeCore	NopeSettings/setWhenSharing(_:)	@MainActor func setWhenSharing(_ choice: WhenSharing)
@@ -3935,6 +3955,7 @@ NopeCore	NopeSettings/storeRememberedDrive(_:changedFrom:)	@MainActor func store
 NopeCore	NopeSettings/timerDelay	@MainActor var timerDelay: SelfTimerDelay { get set }
 NopeCore	NopeSettings/tintsViewfinderInNightMode	@MainActor var tintsViewfinderInNightMode: Bool { get set }
 NopeCore	NopeSettings/torchLevel	@MainActor var torchLevel: Double { get set }
+NopeCore	NopeSettings/value(of:)	@MainActor func value<Value>(of setting: AppSetting<Value>) -> Value where Value : Decodable, Value : Encodable, Value : Sendable
 NopeCore	NopeSettings/video	@MainActor var video: VideoSettings { get set }
 NopeCore	NopeSettings/whenSharing	@MainActor var whenSharing: WhenSharing { get set }
 NopeCore	NopeSettingsSnapshot	: Decodable
@@ -5338,6 +5359,7 @@ NopeCore	SettingsPresets/lastResult	@MainActor var lastResult: PresetApplyResult
 NopeCore	SettingsPresets/maximumNameLength	@MainActor var maximumNameLength: Int { get }
 NopeCore	SettingsPresets/preset(withID:)	@MainActor func preset(withID id: UUID) -> SettingsPreset?
 NopeCore	SettingsPresets/problem(withName:renaming:)	@MainActor func problem(withName name: String, renaming id: UUID? = nil) -> PresetNameProblem?
+NopeCore	SettingsPresets/reload()	@discardableResult @MainActor func reload() -> Bool
 NopeCore	SettingsPresets/rename(_:to:)	@MainActor func rename(_ id: UUID, to name: String) throws
 NopeCore	SettingsPresets/saveCurrent(named:camera:)	@discardableResult @MainActor func saveCurrent(named name: String, camera: CameraModel?) throws -> SettingsPreset
 NopeCore	SettingsPresets/saved	@MainActor var saved: [SettingsPreset] { get set }
@@ -5844,6 +5866,12 @@ NopeCore	StorageWarning	: SendableMetatype
 NopeCore	StorageWarning	enum StorageWarning
 NopeCore	StorageWarning/full	case full
 NopeCore	StorageWarning/low(photosThatFit:)	case low(photosThatFit: Int)
+NopeCore	StoredDataUpdate	: Sendable
+NopeCore	StoredDataUpdate	: SendableMetatype
+NopeCore	StoredDataUpdate	struct StoredDataUpdate
+NopeCore	StoredDataUpdate/init(to:change:)	init(to number: Int, change: @escaping @Sendable (any SettingsStoring) -> Void)
+NopeCore	StoredDataUpdate/number	let number: Int
+NopeCore	StoredDataUpdate/run(_:in:)	@discardableResult static func run(_ updates: [StoredDataUpdate], in store: any SettingsStoring) -> Int
 NopeCore	SystemBarsRule	enum SystemBarsRule
 NopeCore	SystemBarsRule/Bars	: Equatable
 NopeCore	SystemBarsRule/Bars	: Sendable
@@ -5930,7 +5958,7 @@ NopeCore	TimingOptions/dimmedBrightness	let dimmedBrightness: Double
 NopeCore	TimingOptions/dimmedBrightnessRange	static let dimmedBrightnessRange: ClosedRange<Double>
 NopeCore	TimingOptions/idlePause	let idlePause: Duration
 NopeCore	TimingOptions/idlePauseRange	static let idlePauseRange: ClosedRange<Duration>
-NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double)
+NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
 NopeCore	TimingOptions/liveActivityEndedDuration	let liveActivityEndedDuration: Double
 NopeCore	TimingOptions/liveActivityEndedDurationRange	static let liveActivityEndedDurationRange: ClosedRange<Double>
 NopeCore	TimingOptions/liveActivityMinimumUpdateInterval	let liveActivityMinimumUpdateInterval: Double
@@ -5946,6 +5974,8 @@ NopeCore	TimingOptions/lowStoragePhotoCountRange	static let lowStoragePhotoCount
 NopeCore	TimingOptions/previewIdleDelay	let previewIdleDelay: Duration
 NopeCore	TimingOptions/previewIdleDelayRange	static let previewIdleDelayRange: ClosedRange<Duration>
 NopeCore	TimingOptions/seriesStopBatteryLevel	let seriesStopBatteryLevel: Double
+NopeCore	TimingOptions/steadyHintQuietTime	let steadyHintQuietTime: Duration
+NopeCore	TimingOptions/steadyHintQuietTimeRange	static let steadyHintQuietTimeRange: ClosedRange<Duration>
 NopeCore	ToneCurve	: Equatable
 NopeCore	ToneCurve	: Sendable
 NopeCore	ToneCurve	: SendableMetatype

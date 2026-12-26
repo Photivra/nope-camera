@@ -72,6 +72,10 @@ struct SoundMeterView: View {
     /// Removes the clip mark.
     let clearClipping: () -> Void
 
+    /// Whether night mode is on: the marks are then white, shown as the full night red, because
+    /// the secondary gray is 2.85:1 on black there, below the 3:1 a symbol needs.
+    @Environment(\.isNightMode) private var isNightMode
+
     /// A bar's length, in points, without the clip block.
     static let barLength: CGFloat = 96
 
@@ -172,7 +176,7 @@ struct SoundMeterView: View {
                 Capsule()
                     .fill(NopeColor.label)
                     .frame(width: Self.barLength * SoundMeter.fraction(of: channel.level))
-                ForEach(Self.marks, id: \.self) { line(at: $0, color: NopeColor.labelSecondary) }
+                ForEach(Self.marks, id: \.self) { line(at: $0, color: isNightMode ? NopeColor.label : NopeColor.labelSecondary) }
                 line(at: channel.held, color: NopeColor.label)
                     .opacity(channel.held > SoundMeter.floor ? 1 : 0)
             }

@@ -112,7 +112,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
     /// Standard File Tags.
     case detailsStandardFileTags = "settings.details.standardFileTags"
-    /// The Neutral File Names switch (issue #133), under Date and Time (decision 40).
+    /// The Neutral File Names switch (issue #133), last under Date and Time (decision 40).
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"

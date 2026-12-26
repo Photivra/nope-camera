@@ -185,6 +185,8 @@ jobs:
           scripts/check-no-networking.sh DerivedData-link/Build/Products/Release-iphoneos/NopeSigningLinkCheck
       - name: The bundled third-party notices match the pinned Swift packages (BoringSSL included)
         run: python3 -I scripts/third_party_notices.py . --swift-checkouts DerivedData-link/SourcePackages/checkouts
+      - name: The build used the tested Swift package versions (no Package.resolved changed its pins)
+        run: scripts/check-package-adoption.sh
       - name: No networking code in the app, its extensions and the Apple Watch app (Release, device)
         run: |
           xcodebuild build -quiet -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
@@ -330,6 +332,8 @@ jobs:
         run: >
           xcodebuild build -quiet -scheme PackageConsumer -destination 'generic/platform=iOS'
           -derivedDataPath "$RUNNER_TEMP/package-consumer" CODE_SIGNING_ALLOWED=NO
+      - name: The build used the tested Swift package versions (no Package.resolved changed its pins)
+        run: scripts/check-package-adoption.sh
 
   # The example app (issue #206, part 5; docs/BUILDING-YOUR-OWN-CAMERA.md): Examples/ExampleCamera
   # builds for a generic iOS device on the stable tier, and scripts/check-brand.sh reads its built
@@ -352,6 +356,8 @@ jobs:
           -derivedDataPath "$RUNNER_TEMP/example-app" CODE_SIGNING_ALLOWED=NO
       - name: The example app's built products name no Photivra value (check-brand.sh --products)
         run: scripts/check-brand.sh --products "$RUNNER_TEMP/example-app/Build/Products/Debug-iphoneos/ExampleCamera.app"
+      - name: The build used the tested Swift package versions (no Package.resolved changed its pins)
+        run: scripts/check-package-adoption.sh
 
   # The UI tests are built once, then run in shards: nine on the iPhone Simulator and seven on
   # the iPad Simulator, each its own job. scripts/ui-test-shards.txt assigns every test to one

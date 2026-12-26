@@ -688,8 +688,8 @@ struct CameraHints: View {
     var body: some View {
         SteadyHint(isShown: showsSteadyHint) {
             // Hidden at once, without the minimum time shown, which is for a hint that leaves on
-            // its own; the model then keeps it away until the shutter is fast enough again
-            // (issue #258, decision 170 (a)).
+            // its own; the model then keeps it away for the app's quiet time
+            // (`TimingConfig`, issue #258).
             showsSteadyHint = false
             let model = model
             Task { await model.send(.auto(.dismissSteadyHint)) }
@@ -753,8 +753,8 @@ struct SteadyHintTiming: Equatable {
 
 /// "Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
 /// leaves with ``NopeMotion/fade``. Its close button, "Close Hint" (Voice Control: "Close"),
-/// hides it until the shutter is fast enough again (issue #258; docs/design/release-1.2.md,
-/// section 4). It doesn't change Show Steady Hint in Settings.
+/// hides it for at least the app's quiet time, an hour (`TimingConfig`; issue #258). It doesn't
+/// change Show Steady Hint in Settings.
 struct SteadyHint: View {
     /// Whether the hint shows (``SteadyHintPresence``).
     let isShown: Bool

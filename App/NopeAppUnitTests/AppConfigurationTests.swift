@@ -31,18 +31,18 @@ struct AppConfigurationTests {
     }
 
     /// Lens Correction Instructions has a switch of its own, outside Remove All Optional
-    /// Details, and starts on (the maintainer's decision of 2026-12-21).
-    @Test func lensCorrectionsAreOutsideTheMasterAndStartOn() {
+    /// Details, and starts off (the maintainer's decisions of 2026-12-21 and 2026-12-25).
+    @Test func lensCorrectionsAreOutsideTheMasterAndStartOff() {
         #expect(NopeConfiguration.app.itemsOutsideRemoveAll == [.lensCorrections, .noiseData])
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        #expect(settings.metadata.removesAllOptionalDetails && !settings.metadata.isOn(.lensCorrections))
+        settings.setMetadataItem(.lensCorrections, isIncluded: true)
         #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.isOn(.lensCorrections))
         settings.setRemovesAllOptionalDetails(false)
         settings.setRemovesAllOptionalDetails(true)
         #expect(settings.metadata.isOn(.lensCorrections))
         settings.setMetadataItem(.lensCorrections, isIncluded: false)
         #expect(settings.metadata.removesAllOptionalDetails && !settings.metadata.isOn(.lensCorrections))
-        settings.setMetadataItem(.lensCorrections, isIncluded: true)
-        #expect(settings.metadata.removesAllOptionalDetails)
         #expect(settings.itemsOutsideRemoveAll == [.lensCorrections, .noiseData])
     }
 
@@ -52,15 +52,15 @@ struct AppConfigurationTests {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.isOn(.noiseData))
         settings.setMetadataItem(.noiseData, isIncluded: false)
-        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.enabledItems == [.lensCorrections])
+        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.enabledItems.isEmpty)
         settings.setMetadataItem(.noiseData, isIncluded: true)
         #expect(settings.metadata.removesAllOptionalDetails)
-        // 1.2.0 stored only Lens Correction Instructions as chosen, here turned off.
+        // 1.2.0 stored only Lens Correction Instructions as chosen, here turned on.
         var stored = SaveSettings()
-        stored.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
+        stored.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         let store = InMemorySettingsStore()
         store.set(try JSONEncoder().encode(stored), forKey: "NopeSettings.save")
-        #expect(NopeSettings(store: store, configuration: .app).metadata.enabledItems == [.noiseData])
+        #expect(NopeSettings(store: store, configuration: .app).metadata.enabledItems == [.lensCorrections, .noiseData])
     }
 
     /// The RAW preview is on until the person turns it off (the maintainer's decision of
@@ -75,14 +75,14 @@ struct AppConfigurationTests {
     }
 
     /// No detail comes on when the master is turned off: the person turns on each one
-    /// (the maintainer's decision of 2026-12-21). Only Lens Correction Instructions and Noise
-    /// Data, which have switches of their own, are on, as they were before.
+    /// (the maintainer's decision of 2026-12-21). Lens Correction Instructions and Noise
+    /// Data, which have switches of their own, stay as they were: off and on.
     @Test func noDetailComesOnWhenCustomizing() {
         #expect(NopeConfiguration.app.itemsOnWhenCustomizing.isEmpty)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.setRemovesAllOptionalDetails(false)
         #expect(settings.metadata.isCustom)
-        #expect(settings.metadata.enabledItems == [.lensCorrections, .noiseData])
+        #expect(settings.metadata.enabledItems == [.noiseData])
     }
 
     // MARK: - Factory settings
@@ -92,14 +92,14 @@ struct AppConfigurationTests {
         let values = FactorySettingsConfig.values
         var save = SaveSettings()
         save.setFormat(.heif, isSelected: true)
-        save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
         save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
         #expect(values.save == save)
-        #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
+        #expect(values.save.metadata.removesAllOptionalDetails && !values.save.metadata.isOn(.lensCorrections))
         // RAW and HEIF from 1.2 (the maintainer's decision of 2026-12-23).
         #expect(values.save.formats == [.raw, .heif])
         #expect(values.save.metadata.removesAllOptionalDetails)
-        #expect(values.save.metadata.enabledItems == [.lensCorrections, .noiseData])
+        #expect(values.save.metadata.enabledItems == [.noiseData])
         #expect(!values.save.metadata.signsPhotos)
         #expect(values.save.metadata.ownerName.isEmpty && values.save.metadata.copyrightNotice.isEmpty)
         #expect(!values.showsManualControls)
@@ -211,9 +211,9 @@ struct AppConfigurationTests {
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
     /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
-    /// decision of 2026-12-23), Lens Correction Instructions is on (the decision of 2026-12-21) and
-    /// a video can finish saving while the device is locked (the decision of 2026-12-23); nothing
-    /// is written to the store.
+    /// decision of 2026-12-23), Lens Correction Instructions is set apart from the master, off (the
+    /// decision of 2026-12-25), Noise Data is on (2026-12-24) and a video can finish saving while the
+    /// device is locked (2026-12-23); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -223,7 +223,7 @@ struct AppConfigurationTests {
         var expected = FactorySettings(builtIn)
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
         expected.save.setFormat(.heif, isSelected: true)
-        expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        expected.save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
         expected.save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
         expected.video.finishesSavingWhileLocked = true
         #expect(FactorySettings(app) == expected)
@@ -412,7 +412,8 @@ struct AppConfigurationTests {
 
     // MARK: - Timings and thresholds (decision 211, item A18)
 
-    /// Every timing and threshold is 1.1.0's, and the app passes them as its configuration.
+    /// Every timing and threshold is 1.1.0's, but for the steady hint's quiet time of an hour, and
+    /// the app passes them as its configuration.
     @Test func theTimingsAre110s() {
         let timing = TimingConfig.options
         #expect(NopeConfiguration.app.timing == timing)
@@ -428,6 +429,7 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityUnattendedStaleSeconds == 600)
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
+        #expect(timing.steadyHintQuietTime == .seconds(3600))
     }
 
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs
