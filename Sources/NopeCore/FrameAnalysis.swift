@@ -5,7 +5,7 @@ import Foundation
 /// Stability: stable since 1.2.
 ///
 /// The capture adapter samples it from a reduced, preview-sized video frame at a low rate,
-/// only while the histogram, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
+/// only while the histogram, the waveform, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
 /// grid stays in memory for one analysis and is never stored, logged or written to a photo
 /// (issues #47 and #51).
 public struct LumaFrame: Equatable, Sendable {
@@ -22,6 +22,10 @@ public struct LumaFrame: Equatable, Sendable {
     /// cell's pixel and its neighbors in the full frame, row by row from the top.
     public let edges: [UInt8]
 
+    /// The color of each cell, or `nil` when it wasn't sampled: only the RGB waveform and the
+    /// vectorscope need it (issue #417), so it is read only while one of them is shown.
+    public let chroma: ChromaSamples?
+
     /// Creates a frame.
     ///
     /// - Parameters:
@@ -29,11 +33,13 @@ public struct LumaFrame: Equatable, Sendable {
     ///   - height: The number of rows.
     ///   - luma: The brightness of each cell; `width` × `height` values.
     ///   - edges: The sharpness of each cell; `width` × `height` values.
-    public init(width: Int, height: Int, luma: [UInt8], edges: [UInt8]) {
+    ///   - chroma: The color of each cell, or `nil` when it wasn't sampled. Defaults to `nil`.
+    public init(width: Int, height: Int, luma: [UInt8], edges: [UInt8], chroma: ChromaSamples? = nil) {
         self.width = width
         self.height = height
         self.luma = luma
         self.edges = edges
+        self.chroma = chroma
     }
 
     /// The frame turned and mirrored the way the viewfinder shows it.
@@ -59,13 +65,17 @@ public struct LumaFrame: Equatable, Sendable {
     private func turnedClockwise() -> LumaFrame {
         // The new row r, column c comes from the old row (height - 1 - c), column r.
         let indices = (0..<width).flatMap { row in (0..<height).map { column in (height - 1 - column) * width + row } }
-        return LumaFrame(width: height, height: width, luma: indices.map { luma[$0] }, edges: indices.map { edges[$0] })
+        return LumaFrame(
+            width: height, height: width, luma: indices.map { luma[$0] }, edges: indices.map { edges[$0] },
+            chroma: chroma?.reordered(indices))
     }
 
     /// The frame mirrored left to right.
     private func mirrored() -> LumaFrame {
         let indices = (0..<height).flatMap { row in (0..<width).map { column in row * width + (width - 1 - column) } }
-        return LumaFrame(width: width, height: height, luma: indices.map { luma[$0] }, edges: indices.map { edges[$0] })
+        return LumaFrame(
+            width: width, height: height, luma: indices.map { luma[$0] }, edges: indices.map { edges[$0] },
+            chroma: chroma?.reordered(indices))
     }
 }
 
@@ -242,8 +252,26 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     /// The false-color map (issue #207): each cell's brightness band.
     public static let falseColor = LiveAnalysisNeeds(rawValue: 1 << 3)
 
-    /// What the camera screen needs now: the histogram while it is on, outside clean
-    /// view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+    /// The waveform (issue #417): the brightness levels in each column of the picture.
+    public static let waveform = LiveAnalysisNeeds(rawValue: 1 << 4)
+
+    /// The RGB waveform (issue #417): the red, green and blue levels in each column of the picture.
+    public static let rgbParade = LiveAnalysisNeeds(rawValue: 1 << 5)
+
+    /// The vectorscope (issue #417): how much of the picture has each color.
+    public static let vectorscope = LiveAnalysisNeeds(rawValue: 1 << 6)
+
+    /// The needs that read each cell's color as well as its brightness. A backend samples the
+    /// color only while one of them is asked for (AGENTS.md, "Battery").
+    public static let colorScopes: LiveAnalysisNeeds = [.rgbParade, .vectorscope]
+
+    /// Whether any of these needs reads each cell's color (``colorScopes``).
+    public var needsColor: Bool {
+        !isDisjoint(with: Self.colorScopes)
+    }
+
+    /// What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
+    /// while they are on, outside clean view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
     /// while both are on, false color is drawn and zebras are not, so only false color is
     /// measured.
     ///
@@ -254,6 +282,10 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     public static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds {
         var needs: LiveAnalysisNeeds = []
         if options.showsHistogram && !isCleanView { needs.insert(.histogram) }
+        if options.showsWaveform && !isCleanView {
+            needs.insert(options.waveformStyle == .rgb ? .rgbParade : .waveform)
+        }
+        if options.showsVectorscope && !isCleanView { needs.insert(.vectorscope) }
         if options.showsFocusPeaking { needs.insert(.focusPeaking) }
         if options.showsFalseColor {
             needs.insert(.falseColor)
@@ -280,6 +312,15 @@ public struct FrameAnalysis: Equatable, Sendable {
     /// The false-color map, or `nil` when it wasn't asked for.
     public let falseColor: FalseColorMap?
 
+    /// The waveform, or `nil` when it wasn't asked for.
+    public let waveform: Waveform?
+
+    /// The RGB waveform, or `nil` when it wasn't asked for or the frame's color wasn't sampled.
+    public let rgbParade: RGBParade?
+
+    /// The vectorscope, or `nil` when it wasn't asked for or the frame's color wasn't sampled.
+    public let vectorscope: Vectorscope?
+
     /// Creates an analysis.
     ///
     /// - Parameters:
@@ -287,17 +328,25 @@ public struct FrameAnalysis: Equatable, Sendable {
     ///   - focusPeaking: The focus peaking map, or `nil`.
     ///   - zebras: The zebra cells, or `nil`.
     ///   - falseColor: The false-color map, or `nil`.
+    ///   - waveform: The waveform, or `nil`.
+    ///   - rgbParade: The RGB waveform, or `nil`.
+    ///   - vectorscope: The vectorscope, or `nil`.
     public init(
-        histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil
+        histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil,
+        waveform: Waveform? = nil, rgbParade: RGBParade? = nil, vectorscope: Vectorscope? = nil
     ) {
         self.histogram = histogram
         self.focusPeaking = focusPeaking
         self.zebras = zebras
         self.falseColor = falseColor
+        self.waveform = waveform
+        self.rgbParade = rgbParade
+        self.vectorscope = vectorscope
     }
 
     /// Analyzes a frame for what is needed. Every part reads the same frame, so the zebras at
-    /// Clipping and the clipped bands agree with the histogram by construction (design 12.1).
+    /// Clipping, the clipped bands and the waveform's top and bottom levels agree with the
+    /// histogram by construction (design 12.1; docs/design/waveform.md, section 2).
     ///
     /// - Parameters:
     ///   - frame: The frame, as the viewfinder shows it.
@@ -308,7 +357,10 @@ public struct FrameAnalysis: Equatable, Sendable {
             histogram: needs.contains(.histogram) ? Histogram(luma: frame.luma) : nil,
             focusPeaking: needs.contains(.focusPeaking) ? FocusPeakingMap(frame: frame) : nil,
             zebras: needs.contains(.zebras) ? ZebraMap(frame: frame) : nil,
-            falseColor: needs.contains(.falseColor) ? FalseColorMap(frame: frame, signal: signal) : nil)
+            falseColor: needs.contains(.falseColor) ? FalseColorMap(frame: frame, signal: signal) : nil,
+            waveform: needs.contains(.waveform) ? Waveform(frame: frame) : nil,
+            rgbParade: needs.contains(.rgbParade) ? RGBParade(frame: frame) : nil,
+            vectorscope: needs.contains(.vectorscope) ? Vectorscope(frame: frame) : nil)
     }
 
     /// The analysis without the parts that are no longer needed, or `nil` if nothing is left.
@@ -319,8 +371,13 @@ public struct FrameAnalysis: Equatable, Sendable {
             histogram: needs.contains(.histogram) ? histogram : nil,
             focusPeaking: needs.contains(.focusPeaking) ? focusPeaking : nil,
             zebras: needs.contains(.zebras) ? zebras : nil,
-            falseColor: needs.contains(.falseColor) ? falseColor : nil)
-        let isEmpty = kept.histogram == nil && kept.focusPeaking == nil && kept.zebras == nil && kept.falseColor == nil
+            falseColor: needs.contains(.falseColor) ? falseColor : nil,
+            waveform: needs.contains(.waveform) ? waveform : nil,
+            rgbParade: needs.contains(.rgbParade) ? rgbParade : nil,
+            vectorscope: needs.contains(.vectorscope) ? vectorscope : nil)
+        let isEmpty =
+            kept.histogram == nil && kept.focusPeaking == nil && kept.zebras == nil && kept.falseColor == nil
+            && kept.waveform == nil && kept.rgbParade == nil && kept.vectorscope == nil
         return isEmpty ? nil : kept
     }
 }

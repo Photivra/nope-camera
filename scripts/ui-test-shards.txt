@@ -633,6 +633,7 @@
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 3 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
+3 4 OverlayUITests/testWaveformAndVectorscopeShow 45e 45e
 6 4 OverlapUITests/testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling 12e 12e
 2 2 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 8 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -

@@ -25,13 +25,14 @@ struct OverlayOptionsTests {
         settings.setShowsLevel(true)
         settings.setShowsFocusPeaking(true)
         settings.setShowsHistogram(true)
+        settings.setShowsWaveform(true)
         settings.setShowsLiveReadout(true)
         #expect(settings.overlays.isAnyOn)
 
         let reloaded = NopeSettings(defaults: scratch.defaults).overlays
         #expect(reloaded == settings.overlays)
         #expect(reloaded.showsGrid && reloaded.showsLevel && reloaded.showsFocusPeaking)
-        #expect(reloaded.showsHistogram && reloaded.showsLiveReadout)
+        #expect(reloaded.showsHistogram && reloaded.showsWaveform && reloaded.showsLiveReadout)
         #expect(reloaded.gridStyle == .square)
     }
 
@@ -62,7 +63,7 @@ struct OverlayOptionsTests {
     @Test func eachOptionAloneTurnsTheSummaryOn() {
         let setters: [(inout OverlayOptions) -> Void] = [
             { $0.showsGrid = true }, { $0.showsLevel = true }, { $0.showsFocusPeaking = true },
-            { $0.showsHistogram = true }, { $0.showsLiveReadout = true },
+            { $0.showsHistogram = true }, { $0.showsWaveform = true }, { $0.showsLiveReadout = true },
         ]
         for set in setters {
             var options = OverlayOptions()

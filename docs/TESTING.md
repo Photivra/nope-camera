@@ -2829,6 +2829,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls readout row, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldInChangingLight` |
 | Camera | manual controls readout row, ultra wide lens, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldWhenAControlMovesAndTheLensChanges` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | left to right | dark | both | all | `OverlayUITests/testHistogramAndReadoutShowWithTheManualControls` |
+| Camera | waveform on, Brightness style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
+| Camera | waveform on, RGB style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
+| Camera | vectorscope on | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | right to left | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
 | Camera | manual controls with histogram, live readout and focus peaking | largest | left to right | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
 | Camera | manual controls, Aperture dial open | default | left to right | dark | both | all (f-number element description findings ignored) | `NopeAppUITests/testManualDialForEachControl` |
@@ -8210,6 +8213,15 @@ of "External drives" above.
 8. **The Lock Screen camera** saves to Photos while a drive is chosen and connected.
 9. **Leaving the app** and locking the iPhone right after a photo: the photo is on the drive or in
    Photos, whole.
+
+### Waveform and vectorscope on a device (issue #417, to be run)
+
+Not run yet. The thirteen checks are in `docs/design/waveform.md`, section 9: levels against the
+histogram and false color, the Log signal, switching while recording, the rate, legibility, room
+with every aid on, ProRes RAW, energy, the front camera's sides, that every format's frames have a
+color plane and name their color standard, color against a chart, the cost of reading color, and
+the detail of the RGB graphs and the vectorscope. The second sentences under the Waveform and
+Vectorscope switches rest on check 3 of the next section, as the Histogram's does.
 
 ### Live aids in Video on a device (issue #22, to be run)
 

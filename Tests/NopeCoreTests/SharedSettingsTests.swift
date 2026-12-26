@@ -469,6 +469,9 @@ struct NopeSettingsSnapshotTests {
         overlays.showsLevel = true
         overlays.showsFocusPeaking = true
         overlays.showsHistogram = true
+        overlays.showsWaveform = true
+        overlays.waveformStyle = Self.longest(WaveformStyle.self)
+        overlays.showsVectorscope = true
         overlays.showsLiveReadout = true
         overlays.showsZebras = true
         overlays.zebraLevel = Self.longest(ZebraLevel.self)
@@ -530,6 +533,17 @@ struct NopeSettingsSnapshotTests {
 
         var values = try #require(
             PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
+        // The waveform's and the vectorscope's places stay out of this copy, to keep it under the
+        // limit; the other overlays' places, and the two graphs' switches and style, are in it.
+        let places = try #require(values[OverlayOptions.placesKey] as? String)
+        #expect(!places.contains("wave@") && !places.contains("scope@"))
+        #expect(places.contains("histogram@upright=") && places.contains("legend@") && places.contains("readout@"))
+        #expect(values["NopeSettings.overlays.showsWaveform"] as? Bool == true)
+        #expect(values["NopeSettings.overlays.waveformStyle"] as? String == Self.longest(WaveformStyle.self).rawValue)
+        #expect(values["NopeSettings.overlays.showsVectorscope"] as? Bool == true)
+        let whole = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
+        #expect((whole[OverlayOptions.placesKey] as? String)?.contains("wave@sideways=") == true, "presets keep them")
         // The placeholder is longer than every value this test set that isn't JSON or a list of places.
         for (key, value) in values where !(value is Data) && key != OverlayOptions.placesKey {
             #expect(String(describing: value).count < Self.placeholder.count)

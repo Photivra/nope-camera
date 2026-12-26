@@ -21,7 +21,7 @@ private let pictureRowsSpace = "PictureOverlay.rows"
 ///
 /// Rows 1 and 2 are measured first and never removed; then the bottom stack, which scrolls
 /// when it is taller than the space left; then the aids, which lose parts when they don't fit:
-/// first the readout, then the histogram, then the zebra line, then the legend. A removed aid
+/// first the readout, then the histogram, the vectorscope, the waveform, the zebra line, then the legend. A removed aid
 /// leaves the accessibility tree, its switch keeps its value, and it returns when there is room.
 /// The guides (grid, level, zebra stripes, the false color map, peaking, the focus square) lie
 /// under everything, as they are drawn on the picture itself.
@@ -367,8 +367,9 @@ struct AidsArrangement: Hashable {
         self.showsLegend = showsLegend
     }
 
-    /// The arrangements to try, most first: all; no readout; no histogram; no zebra line; no
-    /// legend (docs/design/BUILD-SPEC.md, 3.1). Arrangements that repeat the one before are
+    /// The arrangements to try, most first: all; no readout; no histogram; no vectorscope; no
+    /// waveform; no zebra line; no legend (docs/design/BUILD-SPEC.md, 3.1; docs/design/waveform.md,
+    /// section 6). Arrangements that repeat the one before are
     /// left out, and the last always shows nothing, so one always fits. An overlay the person
     /// moved is never in the row (issue #259).
     ///
@@ -382,10 +383,12 @@ struct AidsArrangement: Hashable {
     {
         var parts = shown
         if moved.contains(.histogram) { parts.remove(.histogram) }
+        if moved.contains(.waveform) { parts.remove(.waveform) }
+        if moved.contains(.vectorscope) { parts.remove(.vectorscope) }
         if moved.contains(.liveReadout) { parts.remove(.readout) }
         let showsLegend = showsLegend && !moved.contains(.falseColorLegend)
         var order = [AidsArrangement(parts: parts, showsLegend: showsLegend)]
-        for removed in [LiveAidsPanel.Parts.readout, .histogram, .zebraLine] {
+        for removed in [LiveAidsPanel.Parts.readout, .histogram, .vectorscope, .waveform, .zebraLine] {
             parts.remove(removed)
             order.append(AidsArrangement(parts: parts, showsLegend: showsLegend))
         }

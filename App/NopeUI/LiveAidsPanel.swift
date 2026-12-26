@@ -40,8 +40,12 @@ struct LiveAidsPanel: View {
         static let readout = Parts(rawValue: 1 << 1)
         /// The zebra line.
         static let zebraLine = Parts(rawValue: 1 << 2)
+        /// The waveform (issue #417).
+        static let waveform = Parts(rawValue: 1 << 3)
+        /// The vectorscope (issue #417).
+        static let vectorscope = Parts(rawValue: 1 << 4)
         /// Every part.
-        static let all: Parts = [.histogram, .readout, .zebraLine]
+        static let all: Parts = [.histogram, .waveform, .vectorscope, .readout, .zebraLine]
     }
 
     /// The current text size: at accessibility sizes the panel is under the picture and holds
@@ -69,9 +73,20 @@ struct LiveAidsPanel: View {
     static func shownParts(_ model: CameraModel) -> Parts {
         var parts: Parts = []
         if model.live.needs.contains(.histogram), model.live.analysis?.histogram != nil { parts.insert(.histogram) }
+        if waveformContent(model) != nil { parts.insert(.waveform) }
+        if model.live.needs.contains(.vectorscope), model.live.analysis?.vectorscope != nil { parts.insert(.vectorscope) }
         if model.live.showsStats, model.live.stats != nil { parts.insert(.readout) }
         if showsZebraLine(model) { parts.insert(.zebraLine) }
         return parts
+    }
+
+    /// What the waveform shows now: the brightness graph or the three color graphs, by the style
+    /// that is measured, or `nil` while the waveform is off or has nothing to show. The color
+    /// graphs have nothing to show for frames whose color can't be read.
+    ///
+    /// - Parameter model: The camera model.
+    static func waveformContent(_ model: CameraModel) -> WaveformView.Content? {
+        WaveformView.Content(needs: model.live.needs, analysis: model.live.analysis)
     }
 
     /// Whether the panel has anything to show, so a layout can leave it out (and its spacing)
@@ -79,7 +94,8 @@ struct LiveAidsPanel: View {
     ///
     /// - Parameter model: The camera model.
     static func isShown(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.histogram) || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
+        model.live.needs.contains(.histogram) || !model.live.needs.isDisjoint(with: [.waveform, .rgbParade, .vectorscope])
+            || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
     }
 
     /// Whether the zebra line is shown: while zebras are measured, outside clean view, which
@@ -104,6 +120,12 @@ struct LiveAidsPanel: View {
             if parts.contains(.histogram) {
                 movable(.histogram)
             }
+            if parts.contains(.waveform) {
+                movable(.waveform)
+            }
+            if parts.contains(.vectorscope) {
+                movable(.vectorscope)
+            }
             if parts.contains(.readout) {
                 movable(.liveReadout)
             }
@@ -123,9 +145,10 @@ struct LiveAidsPanel: View {
 }
 
 extension LiveAidsPanel {
-    /// The histogram or the readout, or its slot for ``MovableOverlaysLayer``.
+    /// The histogram, the waveform, the vectorscope or the readout, or its slot for
+    /// ``MovableOverlaysLayer``.
     ///
-    /// - Parameter overlay: The histogram or the readout.
+    /// - Parameter overlay: The overlay.
     @ViewBuilder private func movable(_ overlay: MovableOverlay) -> some View {
         if holdsSlots {
             MovableOverlayContent(overlay, model: model, settings: settings)

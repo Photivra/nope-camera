@@ -204,6 +204,41 @@ final class OverlayUITests: XCTestCase {
         XCTAssertFalse(app.otherElements["Live Camera Readout"].exists)
     }
 
+    /// The waveform and the vectorscope (issue #417): each switch shows its graph on the camera
+    /// with its text equivalent, the RGB style reads each color, and both hide with the controls.
+    /// A UI test because only the running app shows that the switches reach the camera's layout,
+    /// and for the audits.
+    @MainActor
+    func testWaveformAndVectorscopeShow() throws {
+        let app = launch("manual", ["-NopeSettings.overlays.showsWaveform", "YES"])
+        let waveform = app.otherElements["Waveform"]
+        XCTAssertTrue(waveform.appears(timeout: 10))
+        let levels = try XCTUnwrap(waveform.value as? String)
+        XCTAssertTrue(levels.hasPrefix("Left: "), levels)
+        XCTAssertTrue(levels.contains("Right: "), levels)
+        try audit(app)
+        openTray(app)
+        app.buttons["Hide Controls"].tap()
+        XCTAssertFalse(waveform.appears(timeout: 2))
+        app.terminate()
+
+        let color = launch("manual", ["-NopeSettings.overlays.showsWaveform", "YES", "-NopeSettings.overlays.waveformStyle", "rgb"])
+        let parade = color.otherElements["Waveform"]
+        XCTAssertTrue(parade.appears(timeout: 10))
+        let colors = try XCTUnwrap(parade.value as? String)
+        XCTAssertTrue(colors.hasPrefix("Red: "), colors)
+        XCTAssertTrue(colors.contains("Blue: "), colors)
+        try audit(color)
+        color.terminate()
+
+        let scope = launch("manual", ["-NopeSettings.overlays.showsVectorscope", "YES"])
+        let vectorscope = scope.otherElements["Vectorscope"]
+        XCTAssertTrue(vectorscope.appears(timeout: 10))
+        XCTAssertTrue((vectorscope.value as? String)?.contains("Strongest color: ") == true)
+        XCTAssertFalse(scope.otherElements["Waveform"].exists)
+        try audit(scope)
+    }
+
     @MainActor
     func testHistogramShowsInFullAuto() throws {
         let app = launch("manual", ["-NopeSettings.overlays.showsHistogram", "YES", "-NopeSettings.overlays.showsLiveReadout", "YES"])
