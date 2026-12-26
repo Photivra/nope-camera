@@ -150,6 +150,9 @@ enum NopeSize {
     /// released (docs/design/BUILD-SPEC.md, 3.14).
     static let viewerFallback: CGFloat = 160
 
+    /// 48 points: the photo button while recording (docs/design/release-1.3-ux.md, F7).
+    static let photoWhileRecording: CGFloat = 48
+
     /// 44 points: round symbol buttons (``NopeIconButtonStyle``).
     static let iconButton: CGFloat = 44
 
@@ -256,7 +259,7 @@ enum NopeSize {
     static var all: [(name: String, value: CGFloat)] {
         [
             ("minTarget", minTarget), ("targetGap", targetGap), ("shutter", shutter), ("quick", quick),
-            ("thumbnail", thumbnail), ("viewerFallback", viewerFallback), ("iconButton", iconButton), ("capsule", capsule), ("lensItem", lensItem),
+            ("thumbnail", thumbnail), ("viewerFallback", viewerFallback), ("photoWhileRecording", photoWhileRecording), ("iconButton", iconButton), ("capsule", capsule), ("lensItem", lensItem),
             ("driveWord", driveWord), ("pill", pill), ("tileMin", tileMin), ("readout", readout),
             ("statusRow", statusRow), ("lensRow", lensRow), ("driveRow", driveRow),
             ("shutterRowMin", shutterRowMin), ("column", column), ("scrollingPicture", scrollingPicture),

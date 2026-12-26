@@ -93,6 +93,11 @@ final class SystemVideo: @unchecked Sendable {
         sound = SystemSound(session: session, queue: queue, soundQueueLabel: soundQueueLabel, logger: logger)
     }
 
+    /// Whether the session is configured to record: one of the outputs is in it. Call only on `queue`.
+    var isInSession: Bool {
+        session.outputs.contains(movieOutput) || session.outputs.contains(frames.output)
+    }
+
     // MARK: - Formats
 
     /// A camera's video formats, as plain values.
@@ -145,6 +150,10 @@ final class SystemVideo: @unchecked Sendable {
             guard session.canAddOutput(output) else { throw refused("the movie output was refused") }
             session.addOutput(output)
         }
+        // An app built for iOS 26 or later starts file outputs only after the preview shows, and a
+        // recording asked for sooner waits for that (AVCaptureOutput.isDeferredStartEnabled; Apple's
+        // engineers, Apple Developer Forums, thread 839021). Video opens to record, so nothing is put off.
+        for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
         try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused("the video format is gone")

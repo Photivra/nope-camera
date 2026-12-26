@@ -441,6 +441,11 @@ public struct VideoRequest: Equatable, Sendable {
     /// look, so it is always ``RecordingLookUse/off`` there.
     public let lookUse: RecordingLookUse
 
+    /// What a photo taken during a recording is to be, so that the camera is ready for one (decision
+    /// V18). Always ``VideoSettings/PhotoWhileRecording/off`` for a plan that allows none
+    /// (``VideoPlan/allowsPhotos``).
+    public let photos: VideoSettings.PhotoWhileRecording
+
     /// Creates a request.
     ///
     /// - Parameters:
@@ -450,15 +455,17 @@ public struct VideoRequest: Equatable, Sendable {
     ///   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
     ///   - microphoneID: The chosen microphone, or `nil`.
     ///   - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
+    ///   - photos: What a photo taken during a recording is to be. Defaults to none.
     public init(
         lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?,
-        lookUse: RecordingLookUse = .off
+        lookUse: RecordingLookUse = .off, photos: VideoSettings.PhotoWhileRecording = .off
     ) {
         self.lens = lens
         self.plan = plan
         self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
         self.lookUse = plan.timeLapse == nil ? lookUse : .off
+        self.photos = plan.allowsPhotos ? photos : .off
     }
 }
 
@@ -520,6 +527,29 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.
     func stopRecording() async
+
+    /// The format of a photo the camera can take while it records, as it is configured now
+    /// (``VideoRequest/photos``). It is known only once the camera runs: what a camera gives beside a
+    /// recording depends on the format it records.
+    ///
+    /// - Returns: The format, or `nil` when it takes none, which never keeps it from recording.
+    func videoPhotoFormat() async -> CaptureFormat?
+
+    /// Takes one photo while the camera runs in Video, without touching the recording.
+    ///
+    /// - Parameter request: The photo, in the format ``videoPhotoFormat()`` gave.
+    /// - Returns: The photo, in memory.
+    /// - Throws: ``CaptureError/notRunning`` when the camera isn't ready for that format, or why the
+    ///   photo wasn't taken.
+    func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+}
+
+extension VideoCaptureBackend {
+    /// None: a camera that takes no photo while it records needs nothing more.
+    public func videoPhotoFormat() async -> CaptureFormat? { nil }
+
+    /// Takes none.
+    public func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .notRunning }
 }
 
 /// Checks, signs and saves a finished recording.

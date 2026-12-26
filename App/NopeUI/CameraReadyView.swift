@@ -1219,10 +1219,15 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The thumbnail slot, or in clean view the Show Controls button in its place.
+    /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
+    /// the photo button.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+        } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
+            PhotoWhileRecordingButton(model: model)
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {

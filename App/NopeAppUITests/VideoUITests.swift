@@ -7,7 +7,8 @@ import XCTest
 extension NopeAppUITests {
     /// The Photo and Video button changes the camera to Video, where the format line replaces the
     /// drive strip and the shutter records; while recording the button and the other lenses are
-    /// disabled and the clock shows; after the stop they are free again.
+    /// disabled and the clock shows, and Take Photo in Last Photo's place saves a photo while the
+    /// recording goes on; after the stop they are free again.
     @MainActor
     func testVideoRecordsAndReturnsToPhoto() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
@@ -46,7 +47,14 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5))
         XCTAssertFalse(mode.isEnabled, "the mode can't change while recording")
         XCTAssertFalse(app.buttons["Switch Camera"].isEnabled, "nor the lens")
+        let photo = app.buttons["photoWhileRecording"]
+        XCTAssertTrue(photo.appears(timeout: 5))
+        XCTAssertEqual(photo.label, "Take Photo")
+        XCTAssertEqual(photo.value as? String, "HEIF")
         try audit(app)
+        photo.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { photo.isEnabled }, "the photo wasn't saved")
+        XCTAssertTrue(stop.exists, "the recording goes on")
 
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))

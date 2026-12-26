@@ -29,6 +29,10 @@ public enum VideoIntent: Equatable, Sendable {
     /// Stop recording. Ignored while nothing records.
     case stopRecording
 
+    /// Take one photo during the recording, which goes on. Ignored unless
+    /// ``CameraModel/canTakePhotoWhileRecording``.
+    case takePhoto
+
     /// Look for external drives, for ``VideoModel/drives``. The first time it shows the system's
     /// question about access, so send it only for the person's own tap in Settings.
     case findDrives
@@ -98,6 +102,11 @@ public final class VideoModel {
     /// What the camera is configured to record while it runs in Video, or `nil`: the format line
     /// shows it.
     public internal(set) var plan: VideoPlan?
+
+    /// The format of a photo taken while the camera records (decision V18), or `nil` when it takes
+    /// none: the person turned it off, the camera records Apple Log 2 or takes no photo beside this
+    /// recording, or it doesn't run in Video.
+    public internal(set) var photoFormat: CaptureFormat?
 
     /// The level meter, the microphones and the headphones.
     public let sound = SoundModel()

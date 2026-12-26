@@ -1034,14 +1034,7 @@ public final class CameraModel {
         lastPressPhotos = []
         captureStatus = .capturing
         let settings = saveSettings
-        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
-        // carries the mirroring and location fields below.
-        var plan = saver?.plan(for: settings.metadata)
-            ?? MetadataPlan(
-                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
-                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
-        plan.location = location?.location(isOn: settings.metadata.isOn(.location))
-        plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
+        let plan = photoMetadataPlan(settings, lens: lens)
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
         let request = captureRequest(for: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
@@ -1069,6 +1062,49 @@ public final class CameraModel {
             await save(photo, lens: lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch .blankPicture {
             await recoverFromBlankPicture(request, settings: settings)
+        } catch {
+            await reportCaptureFailure(error)
+        }
+    }
+
+    /// What a photo's file may say, with a lens and the settings it is taken with.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's saving choices.
+    ///   - lens: The lens.
+    /// - Returns: The plan.
+    private func photoMetadataPlan(_ settings: SaveSettings, lens: Lens) -> MetadataPlan {
+        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
+        // carries the mirroring and location fields below.
+        var plan = saver?.plan(for: settings.metadata)
+            ?? MetadataPlan(
+                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
+                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
+        plan.location = location?.location(isOn: settings.metadata.isOn(.location))
+        plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
+        return plan
+    }
+
+    /// Takes one photo during a recording and saves it as any other photo: the same details, signing,
+    /// copies and place in Last Photo (decision V18). Nothing is done to the camera for it, so a photo
+    /// that comes back blank is reported and not taken again: that would restart the camera and end the
+    /// recording. No flash fires.
+    ///
+    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
+    func takePhotoWhileRecording() async {
+        guard canTakePhotoWhileRecording, let lens = selectedLens, let format = video.photoFormat, let videoBackend = video.backend
+        else { return }
+        deviceStatus.refresh()
+        lastPressPhotos = []
+        captureStatus = .capturing
+        let settings = saveSettings
+        let request = CaptureRequest(captureRequest(for: lens, metadata: photoMetadataPlan(settings, lens: lens)), format: format)
+        do {
+            let start = now()
+            let takenAt = wallClock()
+            let photo = try await videoBackend.captureVideoPhoto(request)
+            beginPending(photo)
+            await save(photo, lens: lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch {
             await reportCaptureFailure(error)
         }

@@ -244,17 +244,43 @@ enum VideoText {
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
+    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
     ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
         _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
-        keepsLensData: Bool = false, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+        keepsLensData: Bool = false, photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
-        let after = [keepsLensData ? lensDataKept : nil, style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        let after = [
+            keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
+            secondsLeft.map { timeLeft($0) },
+        ].compactMap { $0 }
         return FactLine.joined(before + formatValues(plan) + after)
+    }
+
+    /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The value; its space doesn't break.
+    static func photosAre(_ format: CaptureFormat) -> String {
+        let name = photoFormatName(format)
+        return String(localized: "Video line photos: %@", defaultValue: "Photos \(name)", bundle: .module, comment: "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.")
+            .replacing(" ", with: "\u{00A0}")
+    }
+
+    /// The short name of a photo's format, the same in every language.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: "RAW", "HEIF" or "JPEG".
+    static func photoFormatName(_ format: CaptureFormat) -> String {
+        switch format {
+        case .bayerRAW: "RAW"
+        case .processedFallback(.heif): "HEIF"
+        case .processedFallback(.jpeg): "JPEG"
+        }
     }
 
     /// "Lens data kept", on the format line of ProRes RAW (string VT10a).

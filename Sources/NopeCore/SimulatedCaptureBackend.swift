@@ -107,6 +107,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// look.
     let recordingInProgress = OSAllocatedUnfairLock<(file: URL?, look: RecordingLook?)>(initialState: (nil, nil))
 
+    /// The format of a photo during a recording, from the last video request.
+    let videoPhotos = OSAllocatedUnfairLock<CaptureFormat?>(initialState: nil)
+
     /// How far short of a focus position the simulated lens stops, on the 0 to 1 scale
     /// (``setFocus(lensPosition:)``): 0 reaches every position, so tests can also cover a lens
     /// whose reported focus differs from the plan.

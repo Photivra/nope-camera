@@ -55,13 +55,21 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
 
     let capabilities: DeviceCapabilities
 
+    /// The photo the camera gives beside a recording, unless the request asks for none.
+    private let photoFormat: CaptureFormat?
+    private let photoError: CaptureError?
+    private(set) var videoPhotos: [CaptureRequest] = []
+
     init(
         capabilities: DeviceCapabilities = DeviceCapabilities(lenses: [
             Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"),
             Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 5),
         ]), recordable: VideoCapabilities = VideoFixture.capabilities, microphone: MicrophoneAccess = .allowed,
-        answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil
+        answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil, photoFormat: CaptureFormat? = nil,
+        photoError: CaptureError? = nil
     ) {
+        self.photoFormat = photoFormat
+        self.photoError = photoError
         self.capabilities = capabilities
         self.recordable = recordable
         self.microphone = microphone
@@ -100,6 +108,16 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { recordingStops += 1 }
+    func videoPhotoFormat() async -> CaptureFormat? { videoStarts.last?.photos == .off ? nil : photoFormat }
+    func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        videoPhotos.append(request)
+        if let photoError { throw photoError }
+        let allowlist = request.metadata.allowlist(for: .heif, signed: false)
+        return CapturedPhoto(
+            data: request.format.isBayerRAW ? Data([1]) : FakeFiles.heif(for: allowlist), format: request.format, lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
+            exposureDuration: 0.01, iso: 100, rawImageData: request.format.isBayerRAW ? Data([1]) : nil,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens), mayMergeFrames: false)
+    }
 }
 
 /// A saver that records what it was given and deletes nothing.

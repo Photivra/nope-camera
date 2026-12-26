@@ -1248,6 +1248,13 @@ documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent
 the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
 when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
 
+**A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
+keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
+`VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
+otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sends it through the same
+`PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
+again. Apple Log 2 and Video Only have none.
+
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
 rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an

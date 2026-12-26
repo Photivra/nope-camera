@@ -184,11 +184,16 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     private(set) var recordingFile: URL?
     private(set) var isReadableWhileLocked: Bool?
     private(set) var recordingLook: RecordingLook?
+    /// What the photo output gives beside a recording.
+    private let photoOffer: VideoPhotoOffer?
+    private(set) var photoSwitches: ProcessingSwitches?
+    private(set) var photoPlans: [PhotoSettingsPlan] = []
 
     init(
         formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
-        recordingError: RecordingError? = nil
+        recordingError: RecordingError? = nil, photoOffer: VideoPhotoOffer? = nil
     ) {
+        self.photoOffer = photoOffer
         self.formats = formats
         self.configureError = configureError
         self.recordingError = recordingError
@@ -197,9 +202,13 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     func videoFormats() async -> [String: [CameraVideoFormat]] { formats }
     func microphoneAccess() async -> MicrophoneAccess { .notDetermined }
     func requestMicrophoneAccess() async -> MicrophoneAccess { .allowed }
-    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
+    func configureVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) async throws(CaptureError) -> VideoPhotoOffer? {
         configurations.append(configuration)
+        self.photoSwitches = photoSwitches
         if let configureError { throw configureError }
+        return photoOffer
     }
     func startRecording(
         metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
@@ -220,7 +229,10 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {}
     func stop() async {}
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
-        throw .captureFailed
+        photoPlans.append(plan)
+        guard photoOffer != nil else { throw .captureFailed }
+        return HardwarePhoto(
+            data: Data([1]), dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 100, pixelSample: nil)
     }
     func apply(_ controls: DeviceControls) async throws(CaptureError) {}
     func setFocus(lensPosition: Double) async throws(CaptureError) -> Double { lensPosition }

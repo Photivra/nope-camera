@@ -752,6 +752,10 @@
       "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
       "extractionState" : "manual"
     },
+    "Least Processed" : {
+      "comment" : "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).",
+      "extractionState" : "manual"
+    },
     "Less than 1 min left" : {
       "comment" : "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.",
       "extractionState" : "manual"
@@ -1055,6 +1059,22 @@
     "Photo Only" : {
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
+    },
+    "Photo While Recording" : {
+      "comment" : "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are Least Processed, HEIF and Off.",
+      "extractionState" : "manual"
+    },
+    "Photo While Recording: Off" : {
+      "comment" : "Choice of Photo While Recording on the Video page in Settings: no photo can be taken during a recording (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
     },
     "Photos and Video" : {
       "comment" : "Section header on the LUTs page in Settings, above a sentence that says which LUTs photos and videos use.",
@@ -1380,6 +1400,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
+    "Search keywords: Photo While Recording" : {
+      "comment" : "Settings search keywords for Photo While Recording, separated by commas. Not shown on screen: include other spellings (issue #22). RAW and HEIF are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, still, snapshot, picture, frame, RAW, HEIF"
           }
         }
       }
@@ -1864,8 +1896,16 @@
       "comment" : "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.",
       "extractionState" : "manual"
     },
+    "The camera is set to Video Only." : {
+      "comment" : "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).",
+      "extractionState" : "manual"
+    },
     "The camera is set to Video Only. Change Camera in Shooting Modes." : {
       "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.",
+      "extractionState" : "manual"
+    },
+    "The camera takes no photos while it records Apple Log 2." : {
+      "comment" : "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.",
       "extractionState" : "manual"
     },
     "The last change couldn't be saved on this device. It applies until the app closes." : {
@@ -2266,6 +2306,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
+          }
+        }
+      }
+    },
+    "Video line photos: %@" : {
+      "comment" : "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos %@"
           }
         }
       }

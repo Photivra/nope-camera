@@ -484,7 +484,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// - Parameter device: The camera.
     /// - Returns: `false` if the session refused the camera or the output.
     private func attach(_ device: AVCaptureDevice) -> Bool {
-        if currentInput?.device.uniqueID == device.uniqueID, session.outputs.contains(photoOutput) {
+        if currentInput?.device.uniqueID == device.uniqueID, session.outputs.contains(photoOutput), !video.isInSession {
             return true
         }
         session.beginConfiguration()
@@ -1353,16 +1353,17 @@ extension SystemCaptureHardware: VideoHardware {
     }
 
     /// Configures and starts the session for video, on `queue`.
-    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
-        let result: Result<Void, CaptureError> = await perform {
+    func configureVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) async throws(CaptureError) -> VideoPhotoOffer? {
+        let result: Result<VideoPhotoOffer?, CaptureError> = await perform {
             do throws(CaptureError) {
-                try self.applyVideo(configuration)
-                return .success(())
+                return .success(try self.applyVideo(configuration, photoSwitches: photoSwitches))
             } catch {
                 return .failure(error)
             }
         }
-        try result.get()
+        return try result.get()
     }
 
     /// Starts recording; returns once the output reports that it writes the file.
@@ -1391,16 +1392,20 @@ extension SystemCaptureHardware: VideoHardware {
         await perform { self.video.stop() }
     }
 
-    /// Applies a video configuration: attaches the camera without the photo output, commits its
-    /// video format, then sets the movie output's codec and starts the session. Call only on
-    /// `queue`.
+    /// Applies a video configuration: attaches the camera, commits its video format, then sets the
+    /// movie output's codec and starts the session. Call only on `queue`.
     ///
-    /// Photos during a recording are group VQ (docs/plans/1.3.0.md): until then no photo output is
-    /// in the session, which Apple Log 2 makes inactive anyway (`AVCaptureColorSpace.appleLog2`).
+    /// The photo output stays in the session only while photos are asked for (docs/plans/1.3.0.md,
+    /// group VQ). A recording comes first: where the camera can't run both, the photo output leaves.
     ///
-    /// - Parameter configuration: What to apply.
+    /// - Parameters:
+    ///   - configuration: What to apply.
+    ///   - photoSwitches: The processing switches of the photo output.
+    /// - Returns: What the photo output gives, or `nil` when it left.
     /// - Throws: `CaptureError.configurationFailed` on any refusal.
-    private func applyVideo(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
+    private func applyVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) throws(CaptureError) -> VideoPhotoOffer? {
         guard let device = AVCaptureDevice(uniqueID: configuration.deviceID), attach(device) else {
             logger.error("Capture: the camera could not be attached")
             throw .configurationFailed
@@ -1411,7 +1416,7 @@ extension SystemCaptureHardware: VideoHardware {
         observeAdjusting()
         sessionSwitches = nil
         session.beginConfiguration()
-        session.removeOutput(photoOutput)
+        if configuration.photos == .off { session.removeOutput(photoOutput) }
         appliedMaxDimensions = nil
         do throws(CaptureError) {
             try video.attach(configuration, device: device)
@@ -1422,16 +1427,64 @@ extension SystemCaptureHardware: VideoHardware {
         live.enterVideo(device, signal: configuration.format.liveSignal)
         live.updateVideoOutput()
         session.commitConfiguration()
-        try video.prepareOutput(configuration)
+        do throws(CaptureError) {
+            // More than 1 and the session can't run (AVCaptureSession.hardwareCost).
+            if session.outputs.contains(photoOutput), session.hardwareCost > 1 { throw .configurationFailed }
+            try video.prepareOutput(configuration)
+        } catch {
+            guard session.outputs.contains(photoOutput) else { throw error }
+            logger.error("Video: no photos beside this recording")
+            session.beginConfiguration()
+            session.removeOutput(photoOutput)
+            session.commitConfiguration()
+            try video.prepareOutput(configuration)
+        }
         if !session.isRunning { session.startRunning() }
         guard session.isRunning || session.isInterrupted else {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
         whiteBalanceHold.cameraChanged(isNeeded: configuration.format.codec == .proResRAW)
-        guard whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil else { return }
-        defer { device.unlockForConfiguration() }
-        applyWhiteBalance(.automatic, to: device)
+        if whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil {
+            applyWhiteBalance(.automatic, to: device)
+            device.unlockForConfiguration()
+        }
+        return photoOffer(photoSwitches, device: device)
+    }
+
+    /// Makes the photo output ready for photos beside a recording, once the session runs in its video
+    /// format, and reads what it gives. Call only on `queue`.
+    ///
+    /// The size is the smallest the video's format has, as for photos (``CapturePolicy``).
+    ///
+    /// - Parameters:
+    ///   - switches: The processing switches.
+    ///   - device: The attached camera.
+    /// - Returns: What it gives, or `nil` when it isn't in the session or gets no picture.
+    private func photoOffer(_ switches: ProcessingSwitches, device: AVCaptureDevice) -> VideoPhotoOffer? {
+        guard session.outputs.contains(photoOutput), let connection = photoOutput.connection(with: .video), connection.isActive
+        else { return nil }
+        session.beginConfiguration()
+        photoOutput.isAppleProRAWEnabled = false
+        photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
+        // Each builds on the next (``applyZeroShutterLag(_:cameraID:)``): turned off from the top.
+        if photoOutput.isFastCapturePrioritizationSupported { photoOutput.isFastCapturePrioritizationEnabled = false }
+        photoOutput.isResponsiveCaptureEnabled = false
+        photoOutput.isZeroShutterLagEnabled = false
+        if photoOutput.isAutoDeferredPhotoDeliverySupported { photoOutput.isAutoDeferredPhotoDeliveryEnabled = false }
+        if photoOutput.isConstantColorSupported { photoOutput.isConstantColorEnabled = switches.constantColor }
+        if photoOutput.isContentAwareDistortionCorrectionSupported {
+            photoOutput.isContentAwareDistortionCorrectionEnabled = switches.contentAwareDistortionCorrection
+        }
+        if let size = device.activeFormat.supportedMaxPhotoDimensions.first {
+            photoOutput.maxPhotoDimensions = size
+            appliedMaxDimensions = PhotoDimensions(width: Int(size.width), height: Int(size.height))
+        }
+        session.commitConfiguration()
+        let formats = photoOutput.availableRawPhotoPixelFormatTypes
+        return VideoPhotoOffer(
+            rawPixelFormats: formats, bayerPixelFormats: Set(formats.filter(AVCapturePhotoOutput.isBayerRAWPixelFormat)),
+            hasHEIF: photoOutput.availablePhotoCodecTypes.contains(.hevc))
     }
 }
 

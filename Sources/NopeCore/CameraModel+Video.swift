@@ -18,6 +18,17 @@ extension CameraModel {
         video.isOn && video.plan != nil && sessionStatus.canCapture && video.state.canStart
     }
 
+    /// Whether a photo can be taken now, during the recording: the camera gives one beside it
+    /// (``VideoModel/photoFormat``), and the photos before it leave room (``SaveQueue``). An interface
+    /// shows its button while a recording is in progress and ``VideoModel/photoFormat`` isn't `nil`, and
+    /// enables it while this is `true`.
+    public var canTakePhotoWhileRecording: Bool {
+        guard case .recording = video.state, video.photoFormat != nil, sessionStatus.canCapture, captureStatus != .capturing,
+            let lens = selectedLens
+        else { return false }
+        return saveQueue.hasRoom(nextPhotoSize: lens.photoSize(for: photoSizes[lens.id]))
+    }
+
     /// Whether a recording is in progress while the battery is at or below the app's
     /// ``TimingOptions/seriesStopBatteryLevel`` and not charging (decision V37): an interface tells the
     /// person to stop soon, so that the recording is saved before the device turns off. Nothing stops
@@ -162,6 +173,8 @@ extension CameraModel {
             await startRecording()
         case .stopRecording:
             await video.requestStop(.person)
+        case .takePhoto:
+            await takePhotoWhileRecording()
         case .findDrives:
             await findDrives()
         case .clearClipping:
@@ -272,7 +285,9 @@ extension CameraModel {
                 lens: lens, plan: plan, correctsDistortion: correctsDistortion,
                 keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
                 microphoneID: video.settings.microphoneID,
-                lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone)
+                lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone,
+                // Video Only takes no photo, also while recording (decision V29).
+                photos: video.offer.allows(.photo) ? video.settings.photoWhileRecording : .off)
         }
     }
 
@@ -283,6 +298,7 @@ extension CameraModel {
     ///   record nothing.
     func startBackend(for lens: Lens) async throws(CaptureError) {
         runningVideoRequest = nil
+        video.photoFormat = nil
         video.sound.cameraChanges(recordsSound: video.recordsSound)
         guard video.isOn else {
             try await backend.startSession(captureRequest(for: lens))
@@ -291,6 +307,7 @@ extension CameraModel {
         guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
+        video.photoFormat = await videoBackend.videoPhotoFormat()
         await applySoundControls()
     }
 

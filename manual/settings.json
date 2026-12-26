@@ -339,6 +339,10 @@
     "title": "Time-lapse",
     "place": "Camera › Video"
   },
+  "settings.video.photoWhileRecording": {
+    "title": "Photo While Recording",
+    "place": "Camera › Video"
+  },
   "settings.video.slowMotionPlayback": {
     "title": "Slow Motion Playback",
     "place": "Camera › Video"

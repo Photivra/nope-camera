@@ -89,6 +89,22 @@ public struct CaptureRequest: Equatable, Sendable {
         self.correctsDistortion = correctsDistortion
     }
 
+    /// The same request in another format: a photo during a recording, whose format the camera
+    /// reports (``VideoCaptureBackend/videoPhotoFormat()``).
+    ///
+    /// - Parameters:
+    ///   - request: The request.
+    ///   - format: The format to capture. A Bayer RAW format must be one the lens supports.
+    init(_ request: CaptureRequest, format: CaptureFormat) {
+        lens = request.lens
+        self.format = format
+        metadata = request.metadata
+        flashMode = request.flashMode
+        photoSize = request.photoSize
+        silent = request.silent
+        correctsDistortion = request.correctsDistortion
+    }
+
     /// Creates a request for a lens with an explicit format.
     ///
     /// ``CameraModel`` never uses it: it always lets ``CaptureFormat/init(for:preference:)`` decide. It

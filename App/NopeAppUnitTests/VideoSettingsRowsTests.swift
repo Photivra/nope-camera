@@ -34,7 +34,8 @@ struct VideoSettingsRowsTests {
                     .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked], [.videoTimeLapse],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
+                [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
@@ -72,6 +73,27 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoSlowMotionPlayback.scrollTarget == .videoSlowMotionPlayback)
         let names = VideoSettings.SlowMotionPlayback.allCases.map(VideoSettingsText.name(of:))
         #expect(names == ["At the Rate Recorded", "Marked as Slow Motion"])
+    }
+
+    /// Photo While Recording is one of the other ways to shoot, and says why none can be taken.
+    @Test func photoWhileRecordingSaysWhyThereIsNone() throws {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        for word in ["still", "HEIF"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoPhotoWhileRecording), "\(word)")
+        }
+        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.videoPhotoWhileRecording))
+        #expect(SettingsID.videoPhotoWhileRecording.navigationPath == [.video])
+        #expect(SettingsID.videoPhotoWhileRecording.scrollTarget == .videoPhotoWhileRecording)
+        let names = VideoSettings.PhotoWhileRecording.allCases.map(VideoSettingsText.name(of:))
+        #expect(names == ["Least Processed", "HEIF", "Off"])
+        let reason = { (offer: CameraModeOffer, plan: VideoPlan?) in
+            VideoSettingsText.noPhotoReason(offer: offer, plan: plan).map { String(localized: $0) }
+        }
+        let log2 = try #require(VideoControlsTests.plan(.appleLog2ProRes))
+        #expect(reason(.videoOnly, log2) == "The camera is set to Video Only.")
+        #expect(reason(.photoAndVideo, log2) == "The camera takes no photos while it records Apple Log 2.")
+        #expect(reason(.photoAndVideo, VideoControlsTests.plan(.standard)) == nil)
+        #expect(reason(.photoAndVideo, nil) == nil)
     }
 
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.

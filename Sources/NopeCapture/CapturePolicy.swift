@@ -503,6 +503,42 @@ enum CapturePolicy {
             silent: plan.silent)
     }
 
+    /// What a photo taken during a recording asks for (decision V18): the least processed photo the
+    /// photo output gives beside the recording, which is Bayer RAW where there is one, else HEIF. Apple
+    /// ProRAW is never taken. Whether a camera gives Bayer RAW then isn't documented, so the output is
+    /// asked each time (`AVCapturePhotoOutput.availableRawPhotoPixelFormatTypes`).
+    ///
+    /// The photo gets the switches of any photo in its format, without zero shutter lag: nothing is
+    /// buffered beside the recording.
+    ///
+    /// - Parameters:
+    ///   - offer: What the photo output gives.
+    ///   - wanted: The person's choice.
+    ///   - lens: The lens.
+    ///   - options: The app's capture options.
+    /// - Returns: The plan, or `nil` when no photo can or should be taken.
+    static func videoPhoto(
+        _ offer: VideoPhotoOffer, wanted: VideoSettings.PhotoWhileRecording, lens: Lens, options: CaptureOptions
+    ) -> PhotoSettingsPlan? {
+        // An app that never takes RAW, or a lens it doesn't offer RAW on, doesn't get it here either.
+        let takesRAW = wanted == .leastProcessed && CaptureFormat(for: lens, preference: options.preference).isBayerRAW
+        let raw = takesRAW ? offer.rawPixelFormats.first(where: offer.bayerPixelFormats.contains) : nil
+        guard wanted != .off, raw != nil || offer.hasHEIF else { return nil }
+        return PhotoSettingsPlan(
+            rawPixelFormat: raw, processedFormat: raw == nil ? .heif : nil,
+            switches: raw == nil ? .processed(options) : .bayerRAWPhoto(options), deviceID: lens.id)
+    }
+
+    /// The format a photo plan takes, as `NopeCore` names it: the other way round from
+    /// ``photoSettings(for:options:)``.
+    ///
+    /// - Parameter plan: The plan.
+    /// - Returns: The format.
+    static func captureFormat(of plan: PhotoSettingsPlan) -> CaptureFormat {
+        plan.rawPixelFormat.map { .bayerRAW(pixelFormat: FourCharacterCode.string($0)) }
+            ?? .processedFallback(plan.processedFormat ?? .heif)
+    }
+
     /// Whether the attached camera is the one a photo was planned for, so the hardware may take
     /// it.
     ///

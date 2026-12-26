@@ -2935,7 +2935,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
-| Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
@@ -8278,6 +8278,25 @@ plan). Use an iPhone with the app in Video.
    that touching it brings the brightness back.
 8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
    the reason shown.
+
+### A photo while recording on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VS11 of the 1.3.0
+plan). Use an iPhone with the app in Video.
+
+1. **Which format.** For each lens, video format, size and frame rate: whether the button is there while
+   recording, and whether it says RAW or HEIF. Apple documents no list.
+2. **The recording is whole.** Record a clock with a sweeping hand for a minute, with ten photos: the
+   frames are evenly spaced, none missing, in each format, and with a LUT.
+3. **The photo.** Upright however the device is held, on the front camera too; its size; the file passes
+   the tag check with every switch off and on; a signed one verifies.
+4. **The sound.** Whether the shutter sound is in the recording, with Shutter Sound on and off.
+5. **The camera's limits.** The camera starts in every format with Photo While Recording on, and the
+   device's heat after ten minutes of 4K at 60 fps with it on and off.
+6. **Off.** The button is gone, and so it is in Apple Log 2, with Video Only and in a time-lapse the
+   camera can't take a photo beside.
+7. **The first recording.** The first press of the record button after the app opens starts at once: the
+   camera's outputs are told not to start late (`isDeferredStartEnabled`).
 
 ### A LUT in a video on a device (issue #362, to be run)
 

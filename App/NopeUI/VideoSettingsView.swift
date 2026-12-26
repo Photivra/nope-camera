@@ -46,6 +46,43 @@ enum VideoSettingsText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// The line under Photo While Recording.
+    static let photoWhileRecordingExplanation = LocalizedStringResource(
+        "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.")
+
+    /// Why Photo While Recording changes nothing now, or `nil` when it does.
+    ///
+    /// - Parameters:
+    ///   - offer: What the camera offers.
+    ///   - plan: What the lens records, or `nil` when it can record nothing.
+    /// - Returns: The reason.
+    static func noPhotoReason(offer: CameraModeOffer, plan: VideoPlan?) -> LocalizedStringResource? {
+        if !offer.allows(.photo) {
+            return LocalizedStringResource("The camera is set to Video Only.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).")
+        }
+        if plan?.allowsPhotos == false {
+            return LocalizedStringResource("The camera takes no photos while it records Apple Log 2.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.")
+        }
+        return nil
+    }
+
+    /// A choice of Photo While Recording.
+    ///
+    /// - Parameter choice: The choice.
+    /// - Returns: Its name.
+    static func name(of choice: VideoSettings.PhotoWhileRecording) -> String {
+        switch choice {
+        case .leastProcessed:
+            String(localized: "Least Processed", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).")
+        case .heif:
+            FormatsSettingsView.name(of: .heif)
+        case .off:
+            String(localized: "Photo While Recording: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: no photo can be taken during a recording (issue #22).")
+        }
+    }
+
     /// The line under Slow Motion Playback.
     static let slowMotionExplanation = LocalizedStringResource(
         "For videos above 60 fps. Tells other apps how to play them. Not every app follows it.", bundle: SettingsText.bundle,
@@ -242,6 +279,20 @@ struct VideoSettingsView: View {
             toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
             SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
+        case .videoPhotoWhileRecording:
+            let reason = VideoSettingsText.noPhotoReason(
+                offer: settings.cameraModeOffer, plan: camera.videoChoices(settings.video)?.plan)
+            SettingsChoiceRow(
+                title: SettingsText.videoPhotoWhileRecording,
+                selection: Binding(
+                    get: { settings.video.photoWhileRecording },
+                    set: { choice in settings.changeVideo { $0.photoWhileRecording = choice } }),
+                choices: [VideoSettings.PhotoWhileRecording.allCases],
+                details: [VideoSettingsText.photoWhileRecordingExplanation] + [reason].compactMap { $0 },
+                menuName: { VideoSettingsText.name(of: $0) })
+            // Apple Log 2 only sets it aside: another format uses it again.
+            .disabled(!settings.cameraModeOffer.allows(.photo))
+            .settingsContainerRow(id)
         case .videoSlowMotionPlayback:
             SettingsChoiceRow(
                 title: SettingsText.videoSlowMotionPlayback,

@@ -171,6 +171,27 @@ struct VideoControlsTests {
         #expect(!VideoText.formatLine(plan).contains(VideoText.lensDataKept))
     }
 
+    /// While recording the line says what a photo taken now is saved as.
+    @Test func theLineSaysThePhotosFormat() throws {
+        let plan = try #require(Self.plan(.standard))
+        for (format, name) in [
+            (CaptureFormat.bayerRAW, "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
+        ] {
+            #expect(VideoText.photoFormatName(format) == name)
+            #expect(VideoText.formatLine(plan, photo: format).hasSuffix(" · Photos\u{A0}\(name)"))
+        }
+        #expect(!VideoText.formatLine(plan).contains("Photos"))
+    }
+
+    /// The photo button is on the camera only during a recording the camera gives a photo beside.
+    @Test func thePhotoButtonIsForARecording() throws {
+        let heif = CaptureFormat.processedFallback(.heif)
+        #expect(PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: heif))
+        #expect(!PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: nil))
+        #expect(!PhotoWhileRecordingButton.isShown(state: .idle, photoFormat: heif))
+        #expect(!PhotoWhileRecordingButton.isShown(state: try Self.saved(.person), photoFormat: heif))
+    }
+
     @Test func theLineEndsWithTheTimeLeft() throws {
         let english = Locale(identifier: "en_US")
         #expect(VideoText.timeLeft(2400, locale: english) == "40\u{A0}min\u{A0}left")

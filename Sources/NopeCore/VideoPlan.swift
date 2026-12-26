@@ -111,6 +111,10 @@ public struct VideoPlan: Equatable, Sendable {
     /// The format.
     public var format: VideoFormat { option.format }
 
+    /// Whether a photo can be taken while this is recorded. Not in Apple Log 2: the photo output is
+    /// inactive while a camera records it (Apple, `AVCaptureColorSpace.appleLog2`).
+    public var allowsPhotos: Bool { format.logCurve != .appleLog2 }
+
     /// Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
     /// leaves the white balance to the editor.
     public var holdsWhiteBalance: Bool { format == .proResRAW }

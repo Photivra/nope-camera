@@ -68,6 +68,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// Whether the session runs configured for video (``startVideoSession(_:)``).
     private(set) var isVideoSession = false
 
+    /// What a photo during a recording asks for, or `nil` when the video session takes none.
+    private(set) var videoPhotoPlan: PhotoSettingsPlan?
+
     /// Creates a backend from its parts. The app uses ``init(brand:capture:makeRenderer:)``; tests pass fakes.
     ///
     /// - Parameters:
@@ -137,11 +140,15 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     func sessionWillStart() {
         activeConfiguration = nil
         isVideoSession = false
+        videoPhotoPlan = nil
     }
 
     /// Records that the session now runs configured for video.
-    func videoSessionDidStart() {
+    ///
+    /// - Parameter photo: What a photo during a recording asks for, or `nil` for none.
+    func videoSessionDidStart(photo: PhotoSettingsPlan?) {
         isVideoSession = true
+        videoPhotoPlan = photo
     }
 
     /// Whether the session runs, for photos or for video.
@@ -163,8 +170,18 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         guard let configuration = activeConfiguration,
             configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
-        let plan = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: request.flashMode)
-            .askingForSilence(request.silent)
+        return try await takePhoto(configuration.photoSettings, request: request)
+    }
+
+    /// Takes one photo with the flash and the silence its request asks for, and rejects a blank one.
+    ///
+    /// - Parameters:
+    ///   - settings: What the session is ready to take.
+    ///   - request: The photo's lens, format and details.
+    /// - Returns: The photo.
+    /// - Throws: `CaptureError.blankPicture` for a zero-filled buffer, or the hardware's error.
+    func takePhoto(_ settings: PhotoSettingsPlan, request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        let plan = CapturePolicy.photoSettings(settings, flashMode: request.flashMode).askingForSilence(request.silent)
         let photo = try await hardware.capture(plan, metadata: request.metadata)
         guard !PictureCheck.isBlank(photo.pixelSample) else { throw .blankPicture }
         return CapturedPhoto(
