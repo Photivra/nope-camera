@@ -17,7 +17,7 @@ of 1.3.0.
 ### In short
 
 - An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
-- An app that switches over one of 14 enumerations without a `default` handles their new cases.
+- An app that switches over one of 16 enumerations without a `default` handles their new cases.
 - An app that also depends on swift-crypto allows version 5.
 - Everything else compiles as before. Video is new, and stays off until an app turns it on.
 
@@ -30,21 +30,23 @@ advisories (issue #409).
 | Declaration | What changed | What to do |
 | --- | --- | --- |
 | `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 14 enumerations (next table) | 53 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| 16 enumerations (next table) | 63 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
 
 | Enumeration | New cases |
 | --- | --- |
-| `AssistantAction` | `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
+| `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
 | `CameraIntent` | `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `ExposureMode` | `aperturePriority` |
 | `LensChangeBlocker` | `recording` |
+| `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `takeWhiteBalanceMeasurement` |
 | `MetadataItem` | `noiseData` |
-| `ShortcutOutcome` | `alreadyRecording`, `cameraIsInPhoto`, `cameraIsInVideo`, `cameraIsPhotoOnly`, `cameraIsVideoOnly`, `cameraModeLockedByRecording`, `cameraModeSet(_:)`, `noRecording`, `recordingCancelled`, `recordingNotStarted(_:)`, `recordingStarted`, `recordingTimerStarted(seconds:)`, `soundSet(isOn:)`, `videoNotSaved(_:)`, `videoSaved(_:lacksMicrophone:)`, `videoStillSaving`, `videoUnavailable` |
-| `ShortcutRequest` | `setCameraMode(_:)`, `setSound(isOn:)`, `startRecording(delaySeconds:)`, `stopRecording` |
+| `MovableOverlay` | `vectorscope`, `waveform` |
+| `ShortcutOutcome` | `alreadyRecording`, `cameraIsInPhoto`, `cameraIsInVideo`, `cameraIsPhotoOnly`, `cameraIsVideoOnly`, `cameraModeLockedByRecording`, `cameraModeSet(_:)`, `noRecording`, `recordingCancelled`, `recordingNotStarted(_:)`, `recordingStarted`, `recordingTimerStarted(seconds:)`, `soundSet(isOn:)`, `videoNotSaved(_:)`, `videoSaved(_:lacksMicrophone:)`, `videoStillSaving`, `videoUnavailable`, `whiteBalanceMeasured(isAtCameraLimit:)`, `whiteBalanceMeasurementUnavailable`, `whiteBalanceNotMeasured` |
+| `ShortcutRequest` | `measureWhiteBalance`, `setCameraMode(_:)`, `setSound(isOn:)`, `startRecording(delaySeconds:)`, `stopRecording` |
 | `WatchCommand` | `startRecording(delay:)`, `stopRecording` |
 | `WatchRemote.Display` | `countingDownToRecording(secondsLeft:)`, `recording(_:)`, `savingVideo`, `startingRecording`, `videoReady(_:)` |
 | `WatchRemote.MainAction` | `startRecording`, `startTimeLapse`, `stopRecording` |
@@ -72,10 +74,11 @@ name.
 | `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:)`; `steadyHintQuietTime` is zero by default, and a closed steady hint then returns as in 1.2 |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
 
-Two protocols have a new requirement with a default implementation, so a type of your own that
+Three protocols have a new requirement with a default implementation, so a type of your own that
 conforms compiles as before: `LocationProviding.locationUpdates()` (the default passes on
-`locations()`) and `PhotoPreviewing.preview(of:)` (the default returns `nil`, and Last Photo then
-shows a video without its picture).
+`locations()`), `ManualCaptureBackend.measureWhiteBalance()` (the default fails, and the white
+balance stays as it is) and `PhotoPreviewing.preview(of:)` (the default returns `nil`, and Last
+Photo then shows a video without its picture).
 
 `AVFoundationCaptureBackend` and `SimulatedCaptureBackend` now also conform to
 `VideoCaptureBackend` and `SoundCaptureBackend`, and `ContentCredentialsSigner` to
