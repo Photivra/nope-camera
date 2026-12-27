@@ -339,6 +339,36 @@ extension NopeAppUITests {
         return measured
     }
 
+    /// The least room, in points, between a measured switch row and the foot of Settings' list.
+    ///
+    /// The iPad sheet's foot is rounded, with a thin light rim. A row that stopped exactly on it
+    /// had the corner, the rim and the black behind them in its screenshot, and they were read as
+    /// part of the switch: 112 points high and 42.5 points off the title, for a switch that the
+    /// same picture showed level with it (Live Activity, dark, iPad Air 11-inch Simulator).
+    static let roomUnderASwitchRow: CGFloat = 20
+
+    /// Scrolls Settings' list on until a row in view has ``roomUnderASwitchRow`` under it. A row
+    /// at the list's end, which can't go higher, is left where it is.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the row's page open.
+    ///   - row: The row, in view.
+    @MainActor
+    func liftOffTheFoot(_ app: XCUIApplication, _ row: XCUIElement) {
+        guard row.exists, let list = settingsList(app) else { return }
+        for _ in 0..<3 {
+            let visible = visibleSettingsFrame(list.frame, in: app)
+            let missing = row.frame.maxY + Self.roomUnderASwitchRow - visible.maxY
+            guard missing > 0 else { return }
+            // A slow drag that ends held, so the list doesn't coast; far enough to count as a drag.
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: visible.midX, dy: visible.midY))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -max(60, missing + 20))), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            settle()
+        }
+    }
+
     /// Checks the switch rows of the open Settings page: each is the same switch for VoiceOver
     /// and Voice Control (a switch named by its title), its switch is centered on the title's
     /// first line within 2 points, and every switch ends at one trailing edge.
@@ -357,6 +387,7 @@ extension NopeAppUITests {
         for (identifier, title) in rows {
             let row = settingsElement(app, identifier)
             if optional.contains(identifier), !row.exists { continue }
+            liftOffTheFoot(app, row)
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
             // One element, the system's switch, named by its title, as before (design 33).
             XCTAssertEqual(row.elementType, .switch, "\(identifier) is a switch", file: file, line: line)
