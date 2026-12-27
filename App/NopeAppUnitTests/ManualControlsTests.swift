@@ -76,4 +76,12 @@ struct ManualControlsTests {
         let withMeter = ManualControl.allCases.filter { ControlDial.showsMeter(for: $0) }
         #expect(withMeter == [.exposureCompensation, .iso, .shutter, .aperture])
     }
+
+    /// The aperture's stops are segments while they are few; a lens with more gets the slider, so
+    /// no f-number is cut short.
+    @Test func theAperturePickerTakesUpToFiveStops() {
+        #expect(AperturePicker.fits(2))
+        #expect(AperturePicker.fits(AperturePicker.mostStops))
+        #expect(!AperturePicker.fits(AperturePicker.mostStops + 1))
+    }
 }

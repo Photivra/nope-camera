@@ -8339,6 +8339,9 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
    `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops`, and which of the shutter, ISO
    and aperture priority modes `supportsExposureModeCustom(lensAperture:duration:iso:)` allows. Note any
    video format that differs from the photo format, and any without a priority mode.
+   Note how many stops the lens recommends: up to five the aperture dial shows them as segments, with
+   more as a slider (`AperturePicker.mostStops`). Look at the dial with that number, also at the
+   largest text size.
 2. **Photos.** Each stop, with ISO and the shutter on Auto and then set: the picture's depth of field
    changes, the meter stays near 0 on Auto, and the DNG's `FNumber` (with Exposure Settings on) is the
    stop set.

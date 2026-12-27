@@ -25,20 +25,21 @@ Each photo is checked, and signed if signing is on.
 
 While photos go there, the top of the camera shows **{ui:Video: Drive}** after the format.
 
-The files of one photo have the same name. [Paired with RAW](topic:paired-with-raw) changes nothing on
+One photo's files share a name. [Paired with RAW](topic:paired-with-raw) changes nothing on
 a drive. For videos, see [Record to a Drive](topic:record-to-a-drive).
+
+A drive can keep its own date and time for each file, also while **{ui:Date and Time Taken}** is off.
 
 ## If the drive can't take a photo {#missing}
 
 - **{ui:Saving to Photos}**, on the camera: the drive isn't connected, the app isn't allowed to use
-  it, or the last photo didn't fit or couldn't be saved there. Tap it to read which. No photo is
-  left out: it is in Photos instead.
-- **{ui:Drive Almost Full}**: only a few more photos fit on the drive.
+  it, or the last photo didn't fit or couldn't be saved there. Tap it to read which.
+- **{ui:Drive Almost Full}**: only a few more photos fit.
 
 Keep the drive connected until the ring by the shutter is gone. If you remove it earlier, the photo is
 saved to Photos, and an unfinished file may stay on the drive.
 
 ## In Last Photo {#last-photo}
 
-A photo on a drive says which drive it is on, and a tap on **{ui:Last Photo}** opens the viewer, not
-Photos. To open the full photo, use the Files app or another device.
+A photo on a drive names the drive, and a tap on **{ui:Last Photo}** opens the viewer, not
+Photos. Open the full photo in the Files app or on another device.
