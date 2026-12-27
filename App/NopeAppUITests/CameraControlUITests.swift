@@ -16,7 +16,8 @@ extension NopeAppUITests {
     func openCameraControl(
         _ app: XCUIApplication, value: String = "Off", file: StaticString = #filePath, line: UInt = #line
     ) {
-        openSettingsScreen(app, file: file, line: line)
+        // At the largest text sizes Settings is the last row of Q's list, which this scrolls to.
+        openSettings(app, file: file, line: line)
         let row = settingsElement(app, "settings.cameraControl")
         XCTAssertTrue(row.exists, "Camera Control is in Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Camera Control"), row.debugDescription, file: file, line: line)
