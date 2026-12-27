@@ -105,7 +105,7 @@ extension NopeAppUITests {
         let row = settingsElement(app, "settings.assistantAccess.switch")
         let toggle = row.switches.firstMatch.exists ? row.switches.firstMatch : row
         XCTAssertEqual(toggle.value as? String, "1")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
     }
 
     @MainActor
