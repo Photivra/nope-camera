@@ -920,3 +920,5 @@
 6 5 NopeAppUITests/testTheDimmedMessageIsClearOfTheRunningCard 60e 60e
 7 2 NopeAppUITests/testPhotosAreSavedToADrive 90e 100e
 4 7 NopeAppUITests/testTheCopyrightLineIsTypedAndKept 90e 90e
+8 7 NopeAppUITests/testClosingTheFlickerHint 60e 60e
+9 2 NopeAppUITests/testFlickerHintSwitch 60e 60e
