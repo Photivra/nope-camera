@@ -74,7 +74,8 @@ public struct ContentCredentialsSigner: PhotoSigning {
                 isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames,
                 contentCredentials: summary(
                     of: kind, manifestStore: signed.manifestStore, storesPictureStyle: file.storesPictureStyle),
-                pictureStyle: file.pictureStyle)
+                pictureStyle: file.pictureStyle
+            ).inAddedFormat(file.addedFormat)
             return file.storesPictureStyle ? result.storingPictureStyle(name: file.storedPictureStyleName) : result
         } catch {
             throw .signingFailed

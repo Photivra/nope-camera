@@ -236,6 +236,11 @@ struct SessionConfiguration: Equatable, Sendable {
     let photoSettings: PhotoSettingsPlan
     /// The processing switches.
     let switches: ProcessingSwitches
+    /// The format the app added that the session takes, and its size, or `nil` for one of the
+    /// package's own formats. With it, the camera is first set up as for a processed photo
+    /// (``photoSettings``, ``switches``), and the app's capture step then prepares the photo
+    /// output (``AddedPhotoCapturing``).
+    let added: AddedFormatSession?
 
     /// Creates a session configuration.
     ///
@@ -244,14 +249,37 @@ struct SessionConfiguration: Equatable, Sendable {
     ///   - maxPhotoDimensions: The photo output's maximum photo size, or `nil`.
     ///   - photoSettings: The photo settings to prepare.
     ///   - switches: The processing switches.
+    ///   - added: The format the app added that the session takes. Defaults to `nil`, one of
+    ///     the package's own formats.
     init(
         deviceID: String, maxPhotoDimensions: PhotoDimensions?, photoSettings: PhotoSettingsPlan,
-        switches: ProcessingSwitches
+        switches: ProcessingSwitches, added: AddedFormatSession? = nil
     ) {
         self.deviceID = deviceID
         self.maxPhotoDimensions = maxPhotoDimensions
         self.photoSettings = photoSettings
         self.switches = switches
+        self.added = added
+    }
+}
+
+/// The format an app added that a session takes (`AddedPhotoFormat`), with the size the app
+/// chose.
+struct AddedFormatSession: Equatable, Sendable {
+    /// The format.
+    let format: AddedPhotoFormat
+    /// The photo size, one of the format's sizes, or `nil` to leave the size to the app's capture
+    /// step.
+    let size: PhotoDimensions?
+
+    /// Creates the value.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - size: The photo size, or `nil`.
+    init(format: AddedPhotoFormat, size: PhotoDimensions?) {
+        self.format = format
+        self.size = size
     }
 }
 
@@ -333,27 +361,39 @@ enum CapturePolicy {
     /// - Parameters:
     ///   - request: The lens and format.
     ///   - options: The app's capture options.
+    ///
+    /// For a format the app added (`CaptureFormat.added`), the camera is set up as for a processed
+    /// photo at the lens's default size, with the distortion correction off, and the configuration
+    /// names the format and the size the app chose (``SessionConfiguration/added``): the app's
+    /// capture step prepares the photo output for it afterwards, the size included.
+    ///
     /// - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
     static func sessionConfiguration(for request: CaptureRequest, options: CaptureOptions) -> SessionConfiguration? {
         guard let plan = photoSettings(for: request.format, options: options) else { return nil }
         let correctsDistortion = correctsDistortion(for: request)
         let session: ProcessingSwitches = plan.rawPixelFormat == nil ? .processed(options) : .bayerRAWSession(options)
+        let added = request.format.addedFormat.map { AddedFormatSession(format: $0, size: request.photoSize) }
         return SessionConfiguration(
             deviceID: request.lens.id,
-            maxPhotoDimensions: request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
-                ?? request.lens.defaultPhotoSize,
+            // An added format's size is its own, not one of the lens's: the app's step sets it.
+            maxPhotoDimensions: added == nil
+                ? request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
+                    ?? request.lens.defaultPhotoSize
+                : request.lens.defaultPhotoSize,
             photoSettings: PhotoSettingsPlan(
                 rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
                 switches: plan.switches.correctingDistortion(correctsDistortion), deviceID: request.lens.id,
                 silent: plan.silent),
-            switches: session.correctingDistortion(correctsDistortion)
+            switches: session.correctingDistortion(correctsDistortion),
+            added: added
         )
     }
 
     /// Whether the camera's geometric distortion correction is on for a request (decision 211,
     /// item A7): only for a processed photo, on a lens whose camera lets apps turn it off
     /// (`Lens.distortionCorrection`), when the request asks for it
-    /// (`CaptureRequest.correctsDistortion`). Never for Bayer RAW: Apple's header says "RAW photo
+    /// (`CaptureRequest.correctsDistortion`). Never for a format the app added, whose own capture
+    /// step configures the camera. Never for Bayer RAW: Apple's header says "RAW photo
     /// captures never have GDC applied" (`AVCaptureDevice.h`), and keeping it off on a Bayer RAW
     /// session leaves the DNG and the viewfinder as they were. On a lens without the switch the
     /// value would not be applied (``SystemCaptureHardware`` sets it only where
@@ -363,7 +403,7 @@ enum CapturePolicy {
     /// - Parameter request: The request.
     /// - Returns: The value of ``ProcessingSwitches/geometricDistortionCorrection``.
     static func correctsDistortion(for request: CaptureRequest) -> Bool {
-        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
+        request.format.isProcessedFallback && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     /// Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
@@ -612,6 +652,11 @@ enum CapturePolicy {
     ///   - format: The format the model chose.
     ///   - options: The app's capture options: ``ProcessingSwitches/bayerRAWPhoto(_:)`` for Bayer
     ///     RAW, ``ProcessingSwitches/processed(_:)`` for the processed path.
+    ///
+    /// A format the app added gets the processed path's plan, in JPEG when its file is a JPEG and
+    /// otherwise in HEIF: the photo output is prepared with it before the app's capture step sets
+    /// the output up for the format itself, and no photo of an added format is taken with it.
+    ///
     /// - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
     static func photoSettings(for format: CaptureFormat, options: CaptureOptions) -> PhotoSettingsPlan? {
         switch format {
@@ -620,6 +665,9 @@ enum CapturePolicy {
             return PhotoSettingsPlan(rawPixelFormat: code, processedFormat: nil, switches: .bayerRAWPhoto(options))
         case .processedFallback(let fallback):
             return PhotoSettingsPlan(rawPixelFormat: nil, processedFormat: fallback, switches: .processed(options))
+        case .added(let added):
+            return PhotoSettingsPlan(
+                rawPixelFormat: nil, processedFormat: added.container == .jpeg ? .jpeg : .heif, switches: .processed(options))
         }
     }
 }

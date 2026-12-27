@@ -182,6 +182,10 @@ struct CameraDeviceDescription: Equatable, Sendable {
     /// 2026-12-09). ``LensCatalog`` names front lenses with it when a device has two or more.
     let displayVideoZoomFactorMultiplier: Double?
 
+    /// The photo formats the app's capture step offers with this camera (``AddedPhotoCapturing``),
+    /// in its order; empty for an app that adds none.
+    let addedFormats: [AddedPhotoFormat]
+
     /// Creates a camera description.
     ///
     /// - Parameters:
@@ -210,6 +214,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
     ///     `false`.
     ///   - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
     ///     Defaults to `nil`.
+    ///   - addedFormats: The formats the app's capture step offers with this camera. Defaults to
+    ///     none.
     init(
         uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool,
         rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>,
@@ -218,7 +224,7 @@ struct CameraDeviceDescription: Equatable, Sendable {
         manualControls: ManualControlSupport = .none,
         flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1,
         reportsStabilization: Bool = false, reportsFlicker: Bool = false,
-        displayVideoZoomFactorMultiplier: Double? = nil
+        displayVideoZoomFactorMultiplier: Double? = nil, addedFormats: [AddedPhotoFormat] = []
     ) {
         self.uniqueID = uniqueID
         self.deviceType = deviceType
@@ -240,6 +246,7 @@ struct CameraDeviceDescription: Equatable, Sendable {
         self.reportsStabilization = reportsStabilization
         self.reportsFlicker = reportsFlicker
         self.displayVideoZoomFactorMultiplier = displayVideoZoomFactorMultiplier
+        self.addedFormats = addedFormats
     }
 }
 

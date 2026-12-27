@@ -355,6 +355,7 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
+| A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
 **Settings store.** The example keeps the settings in memory for one launch when a launch argument
@@ -410,6 +411,53 @@ Photivra Nope Camera builds its Red Viewfinder table in code instead
 (`App/NopeUI/Configs/RedViewfinderConfig.swift`). Motion and the Watch link are not in the
 example; Photivra Nope Camera wires them in `App/NopeApp/NopeApp.swift` (`MotionGravitySource`
 for the level, `PhoneWatchSession` for the watch).
+
+### A photo format of your own
+
+The package captures one kind of RAW itself, single-frame Bayer RAW, and the camera's processed
+HEIF or JPEG on a lens without it. An app that wants another photo format the device has adds it
+with two pieces of its own code. The package holds no code for any such format, and what it says
+about its own photos is never said of yours.
+
+1. **The capture step,** an `AddedPhotoCapturing` (`NopeCapture`), passed to
+   `AVFoundationCaptureBackend.init(brand:capture:addedFormats:makeRenderer:)`. It has four
+   methods, each called on the capture session's queue:
+   - `formats(of:camera:)` names the formats a camera offers, each an `AddedPhotoFormat`: an
+     identifier of yours, the file's kind (`.raw` for a DNG, `.heif` or `.jpeg`), whether the
+     device may merge frames for it, and its photo sizes. They appear as `Lens.addedFormats`.
+   - `prepare(_:camera:for:size:)` sets the photo output up for the format, inside the session's
+     configuration; return `false` and the session fails to start rather than take another format.
+   - `photoSettings(for:size:output:)` returns the settings of one photo.
+   - `file(of:in:metadata:)` returns the file of the photo the camera delivered.
+2. **The file check,** an `AddedFileChecking`, passed with
+   `PhotoSaver.checkingAddedFormats(with:)`. `prepared(_:plan:)` is handed the captured file and
+   returns the file to save, with everything removed that your policy doesn't allow.
+   `accepts(_:signed:plan:)` is then asked about each file as it was read back, before and after
+   signing. The saver fails closed: without a checker, or when either method refuses, the photo is
+   not saved.
+
+The person, or your app, chooses the format with `CameraIntent.setAddedFormat(_:)` and an
+`AddedFormatChoice` (the identifier and a photo size); `nil` returns to the package's formats.
+`CameraModel.offeredAddedFormats` lists what the selected lens offers and `CameraModel.addedFormat`
+is the one in use. The package doesn't store the choice: send it again after each launch.
+
+What the package does with such a photo:
+
+- A DNG is developed to the HEIF and JPEG copies the person selected, by the same `PhotoDeveloping`
+  as any RAW, and each copy is checked against your metadata policy as every copy is. A HEIF or
+  JPEG is saved as that one file.
+- Nothing is written into the captured file: no preview, lens correction instructions or LUT.
+- A signed file says "Captured by … in a format the app added, which the device's camera may have
+  processed.", and a copy "Developed by … on the device from a photo in a format the app added, which
+  the device's camera may have processed." Where `mayMergeFrames` is `true`, its source type is
+  the one for a picture computed from several frames.
+- `CaptureFormat.isBayerRAW` is `false`. Write your own name and statement for the format in your
+  interface, and say only what your capture step does.
+- An exposure bracket and the comparison shot are not taken in an added format, and
+  `CameraModel.selectedLensDistortionCorrection` is `nil`.
+
+Photivra Nope Camera adds no format. `Tools/PackageConsumer` holds a capture step and a checker
+that compile against the stable tier.
 
 An app that passes its own `PhotoDeveloping`, `SigningKeyProvider` or `PhotoLibrary` owns what that
 code does: the package's guarantees bind its own implementations. What any adapter writes is still

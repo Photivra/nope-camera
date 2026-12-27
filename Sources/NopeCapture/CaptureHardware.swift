@@ -150,6 +150,30 @@ extension CaptureHardware {
     }
 }
 
+/// The camera calls for a photo format the app added (`AddedPhotoFormat`), which only hardware
+/// that was given the app's capture step has (``AddedPhotoCapturing``).
+///
+/// ``CaptureHardware/discoverCameras()`` lists each camera's added formats, and
+/// ``CaptureHardware/configure(_:)`` prepares the photo output for the one a configuration names
+/// (``SessionConfiguration/added``).
+protocol AddedFormatHardware: Sendable {
+    /// Takes one photo in the added format the session was configured for, with the app's capture
+    /// step, in memory only.
+    ///
+    /// - Parameters:
+    ///   - added: The format and size the session was configured for.
+    ///   - plan: The session's photo plan, with the photo's flash mode and silence; its
+    ///     ``PhotoSettingsPlan/deviceID`` names the camera the photo is for.
+    ///   - metadata: The plan the file's metadata is built from.
+    /// - Returns: The file bytes and the photo's size; no RAW reference data, lens corrections,
+    ///   pixel sample or clipping, which the package reads only of its own formats.
+    /// - Throws: `CaptureError.notRunning` if the session isn't running or the attached camera
+    ///   isn't the plan's, or `CaptureError.captureFailed` if the step gives no settings or no
+    ///   file, or the system reports an error.
+    func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan)
+        async throws(CaptureError) -> HardwarePhoto
+}
+
 /// One photo as the hardware returned it.
 struct HardwarePhoto: Equatable, Sendable {
     /// The file bytes from `AVCapturePhoto.fileDataRepresentation(with:)`, with metadata built

@@ -274,12 +274,20 @@ enum VideoText {
     /// The short name of a photo's format, the same in every language.
     ///
     /// - Parameter format: The format.
-    /// - Returns: "RAW", "HEIF" or "JPEG".
+    /// - Returns: "RAW", "HEIF" or "JPEG"; for a format an app adds to the package
+    ///   (`AddedPhotoFormat`), the kind of its file, with "DNG" for a DNG: "RAW" is said only of
+    ///   single-frame Bayer RAW.
     static func photoFormatName(_ format: CaptureFormat) -> String {
         switch format {
         case .bayerRAW: "RAW"
         case .processedFallback(.heif): "HEIF"
         case .processedFallback(.jpeg): "JPEG"
+        case .added(let added):
+            switch added.container {
+            case .raw: "DNG"
+            case .heif: "HEIF"
+            case .jpeg: "JPEG"
+            }
         }
     }
 
