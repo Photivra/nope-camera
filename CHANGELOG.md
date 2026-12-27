@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Honesty's Stabilization Is Your Choice says that Stabilization also uses optical stabilization on a lens that has it, in development for 1.3.0. It rests on Apple's documentation and is not checked on a device.
 - Help's Video Settings topic says that Stabilization also uses a lens's optical stabilization, in development for 1.3.0. `docs/research/capture-and-file-settings.md` lists video stabilization with Apple's statements on it.
 - Lens Correction, a switch in Settings > HEIF and JPEG Copies, in development for 1.3.0. On, the HEIF and JPEG copies are developed with the camera's lens correction data, where the camera gives any; it is processing, off by default, and the RAW is never changed. How much a copy changes is not measured yet. Help's topic on how copies are developed describes it.
 - Package: LUTs an app comes with, and a store of an app's own, in development for 1.3.0. `PictureStyle.builtIn(named:id:isEnabled:table:)` and `PictureStyles(store:capacity:builtIn:)` list an app's own LUTs beside the person's; such a LUT (`PictureStyle.isBuiltIn`) can be turned off and moved but not renamed or deleted, takes none of the capacity and is in no backup. `PictureStyle(named:id:isEnabled:table:)` makes a style for a `PictureStyleStoring` of the app's own, and `PictureStyles.reload()` reads a store again after something else wrote it. Photivra Nope Camera still comes with no LUT.
