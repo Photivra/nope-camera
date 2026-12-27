@@ -84,7 +84,12 @@ extension NopeAppUITests {
         settle()
         // The topic's list: the sheet's area below its bar, where its rows can be seen.
         let list = app.collectionViews.containing(.any, identifier: "help.title").firstMatch
-        let shown = list.exists ? visibleSettingsFrame(list.frame, in: app) : nil
+        // Below the topic's own bar. The first bar the app reports is the page's under the topic, whose
+        // edge is higher on iPad: a bullet that had scrolled under the topic's bar, blurred, was then
+        // judged as in view (build run 52138370497). A page can have the topic's title too; the
+        // topic's bar is the one drawn lowest.
+        let bar = app.navigationBars.matching(identifier: title).allElementsBoundByIndex.map(\.frame).max { $0.minY < $1.minY }
+        let shown = list.exists ? Self.frame(list.frame, below: bar) : nil
         // On iPhone the first pass only looks for cut rows: everything else was judged above.
         if isPad, inNightMode {
             _ = try helpTopicAuditPass(
@@ -121,6 +126,18 @@ extension NopeAppUITests {
             }
             pending = next
         }
+    }
+
+    /// The part of a list's frame below a bar's lower edge.
+    ///
+    /// - Parameters:
+    ///   - list: The list's frame.
+    ///   - bar: The bar's frame, or `nil` without one.
+    /// - Returns: The visible part, or the whole frame where the bar doesn't cover it.
+    private static func frame(_ list: CGRect, below bar: CGRect?) -> CGRect {
+        let top = max(list.minY, bar?.maxY ?? list.minY)
+        guard top < list.maxY else { return list }
+        return CGRect(x: list.minX, y: top, width: list.width, height: list.maxY - top)
     }
 
     /// A row whose contrast finding was set aside because the list's lower edge cuts it.

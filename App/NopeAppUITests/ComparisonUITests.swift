@@ -494,6 +494,11 @@ extension NopeAppUITests {
         // A swipe from the leading edge goes back too, in Night Mode with the app's own button.
         compareBar.buttons["Details"].tap()
         if detailsBar.appears(timeout: 5) {
+            // Once the page has finished opening: its bar exists before the push has settled. In
+            // build run 52138370497 the page followed the finger to 294 of 402 points and iOS then
+            // sent it back, once in six appearances; that the push was still settling is an
+            // assumption.
+            settle()
             let edge = app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.995 : 0.005, dy: 0.5))
             edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.2 : 0.8, dy: 0.5)))
             if !compareBar.appears(timeout: 3) || detailsBar.exists {
