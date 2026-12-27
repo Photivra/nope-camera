@@ -44,8 +44,8 @@ public struct WatchRecording: Equatable, Codable, Sendable {
     }
 }
 
-/// The phone's summary of a saved recording. Only its length and whether it is signed, never
-/// image data or metadata.
+/// The phone's summary of a saved recording. Only its length, whether it is signed and
+/// whether frames are missing, never image data or metadata.
 ///
 /// Stability: stable since 1.3.
 public struct WatchVideoSummary: Equatable, Codable, Sendable {
@@ -55,14 +55,20 @@ public struct WatchVideoSummary: Equatable, Codable, Sendable {
     /// Whether it is signed.
     public let isSigned: Bool
 
+    /// Whether frames were found missing from it (``SavedRecording/droppedFrames``). Say so when `true`;
+    /// when `false`, say nothing about frames: the phone may not have been able to tell.
+    public let missesFrames: Bool
+
     /// Creates a summary.
     ///
     /// - Parameters:
     ///   - seconds: How long the recording is, in seconds.
     ///   - isSigned: Whether it is signed.
-    public init(seconds: Double, isSigned: Bool) {
+    ///   - missesFrames: Whether frames were found missing. Defaults to `false`.
+    public init(seconds: Double, isSigned: Bool, missesFrames: Bool = false) {
         self.seconds = seconds
         self.isSigned = isSigned
+        self.missesFrames = missesFrames
     }
 }
 
@@ -101,7 +107,10 @@ struct WatchRecordingEvent: Equatable {
             unsignedReason = nil
             haptic = haptics.pattern(for: \.started)
         case .saved(let recording) where recording.end != .driveDisconnected:
-            result = .savedVideo(WatchVideoSummary(seconds: recording.duration, isSigned: recording.signature == .signed))
+            result = .savedVideo(
+                WatchVideoSummary(
+                    seconds: recording.duration, isSigned: recording.signature == .signed,
+                    missesFrames: recording.missesFrames))
             unsignedReason =
                 switch recording.signature {
                 case .signed: nil

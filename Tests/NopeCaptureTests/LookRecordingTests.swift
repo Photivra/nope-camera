@@ -43,6 +43,16 @@ struct LookRecordingTests {
             unmodified: .recorded(url(.unmodified), selection: selection))
     }
 
+    /// Of two time-lapses, the one that misses more frames says how many.
+    @Test func theHigherCountOfMissedFramesIsKept() throws {
+        func lapse(_ file: File, _ missed: Int?) -> Result<RecordedMovie, RecordingError> {
+            .success(RecordedMovie(url: Self.url(file), duration: 1, byteCount: 1, missedFrames: missed))
+        }
+        #expect(try LookRecording.joined([.look: lapse(.look, 2), .unmodified: lapse(.unmodified, 5)]).get().missedFrames == 5)
+        #expect(try LookRecording.joined([.look: lapse(.look, 0)]).get().missedFrames == 0)
+        #expect(try LookRecording.joined([.look: lapse(.look, nil), .unmodified: lapse(.unmodified, nil)]).get().missedFrames == nil)
+    }
+
     @Test func oneFileIsReportedAsItIs() {
         let (recording, log) = Self.recording([.look])
         recording.started(.look, nil)

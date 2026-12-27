@@ -13,6 +13,30 @@
       "comment" : "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "%lld frames are missing from this video." : {
+      "comment" : "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Awaiting the maintainer's approval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frame is missing from this video."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frames are missing from this video."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld Photos Not Saved" : {
       "comment" : "Title of the banner when some of several photos waiting to be saved could not be saved (issue #221, design string 403): how many were not saved, of how many. The sentence under it says why the first one wasn't. Honesty wording: never implies the other photos were lost.",
       "extractionState" : "manual",
@@ -381,6 +405,10 @@
       "comment" : "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted." : {
+      "comment" : "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Counted on the RAW sensor data when the photo was taken, over every photosite of the active area. Clipped highlights are within 0.5% of the white level or above it; clipped shadows are within 0.5% of the black level or below it, where 0.5% is of the range between the two levels." : {
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -740,6 +768,10 @@
       "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
+    "Missing Frames" : {
+      "comment" : "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
       "comment" : "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -1068,6 +1100,14 @@
       "comment" : "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
+    "The count is for the unmodified video." : {
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "The count is for the video with the LUT." : {
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
       "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
@@ -1346,6 +1386,10 @@
     },
     "Off: the file doesn't name the lens." : {
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+      "extractionState" : "manual"
+    },
+    "Video Saved With Dropped Frames" : {
+      "comment" : "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Writes the text you enter into every photo and video you save, or nothing while it's empty. Usually ©, the year and your name. It can link your files to you. Off: nothing is lost." : {

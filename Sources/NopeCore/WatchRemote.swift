@@ -705,8 +705,11 @@ public struct WatchResultPresentation: Equatable, Sendable {
             lines = [.othersShownOnPhone]
             burst = nil
         case .savedVideo(let summary):
-            mark = summary.isSigned ? .seal : unsignedMark
-            lines = [.videoLength(RecordingLength.limited(summary.seconds))] + (mark == .warning ? [.videoNotSigned] : [])
+            let signingFailed = !summary.isSigned && unsignedMark == .warning
+            mark = summary.missesFrames ? .warning : summary.isSigned ? .seal : unsignedMark
+            // The words then say that frames are missing, so a line says that signing is off.
+            let unsignedLines = summary.missesFrames && !summary.isSigned ? reasonLines : []
+            lines = [.videoLength(RecordingLength.limited(summary.seconds))] + (signingFailed ? [.videoNotSigned] : unsignedLines)
             burst = nil
         case .cancelled, .recordingCancelled:
             mark = .timer

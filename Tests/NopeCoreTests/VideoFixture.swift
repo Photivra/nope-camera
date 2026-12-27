@@ -168,6 +168,7 @@ actor FakeRecordingSaver: RecordingSaving {
         }
         if let error { throw error }
         return SavedRecording(
-            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)
+            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off,
+            droppedFrames: movie.missedFrames)
     }
 }

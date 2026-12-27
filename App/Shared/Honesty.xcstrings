@@ -101,6 +101,14 @@
         }
       }
     },
+    "Video saved, frames missing." : {
+      "comment" : "Siri's answer after a video was saved and frames were found missing from it: the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Video saved, not signed, frames missing." : {
+      "comment" : "Siri's answer after a video was saved without a signature although signing is on, and frames are missing from it because the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "You can change this in nope. › Settings › Privacy." : {
       "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",

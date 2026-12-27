@@ -24,7 +24,7 @@ struct TimeLapseTests {
         let (times, schedule) = Self.run(interval, seconds: interval * 5)
         #expect(times.count == 5 && schedule.count == 5)
         for (index, time) in times.enumerated() { #expect(abs(time - Double(index) * interval) < 1.0 / 60) }
-        #expect(schedule.selection == nil)
+        #expect(schedule.selection == nil && schedule.missedCount == 0)
     }
 
     /// The camera's frames don't fall on the interval: the error doesn't add up.
@@ -36,8 +36,9 @@ struct TimeLapseTests {
 
     /// A late frame fills its slot; a slot without any stays empty and later ones keep their time.
     @Test func droppedFramesLeaveNoCopies() {
-        let (times, _) = Self.run(1, seconds: 6) { (1.9..<2.5).contains($0) || (2.95..<4.5).contains($0) }
+        let (times, schedule) = Self.run(1, seconds: 6) { (1.9..<2.5).contains($0) || (2.95..<4.5).contains($0) }
         #expect(times.count == 5, "the slot at 3 s stays empty")
+        #expect(schedule.missedCount == 1)
         #expect(times.prefix(2) == [0, 1])
         #expect(abs(times[2] - 2.5) < 0.04 && abs(times[3] - 4.5) < 0.04 && times[4] == 5)
     }
@@ -60,6 +61,18 @@ struct TimeLapseTests {
         #expect(kept.first == 0)
         #expect((gaps.max() ?? 0) - (gaps.min() ?? 1) < 1e-6)
         #expect(times.count < 6000, "the file stays small")
+    }
+
+    /// Of an automatic time-lapse, only the frames missing at the last spacing count: the others are left
+    /// out of the file anyway.
+    @Test func anAutomaticTimeLapseCountsWhatIsMissingAtItsLastSpacing() {
+        #expect(TimeLapseSchedule(TimeLapse(interval: nil, playbackRate: 30), cameraFrameRate: 30).missedCount == 0)
+        #expect(Self.run(nil, seconds: 100, cameraFrameRate: 10).schedule.missedCount == 0)
+        #expect(Self.run(nil, seconds: 100, cameraFrameRate: 10) { (9.9..<11.5).contains($0) }.schedule.missedCount == 3)
+        // Doubled once: a frame a second. Seconds 10 and 11 are missing.
+        let (_, long) = Self.run(nil, seconds: 700, cameraFrameRate: 10) { (9.9..<11.5).contains($0) }
+        #expect(long.selection != nil && long.missedCount == 2)
+        #expect(Self.run(nil, seconds: 700, cameraFrameRate: 10).schedule.missedCount == 0)
     }
 
     @Test func unusableValuesAreRepaired() {

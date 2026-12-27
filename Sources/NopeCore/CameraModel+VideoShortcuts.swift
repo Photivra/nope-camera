@@ -56,7 +56,8 @@ extension CameraModel {
         await video.requestStop(.person)
         _ = await inbox.wait(timeoutSeconds: Self.shortcutTotalWaitSeconds) { self.video.state.canStart }
         switch video.state {
-        case .saved(let recording): return .videoSaved(recording.signature, lacksMicrophone: lacksMicrophone)
+        case .saved(let recording): 
+            return .videoSaved(recording.signature, lacksMicrophone: lacksMicrophone, missesFrames: recording.missesFrames)
         case .failed(let error, _): return .videoNotSaved(error)
         case .idle, .starting, .recording, .stopping, .saving: return .videoStillSaving
         }

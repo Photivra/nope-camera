@@ -1,0 +1,103 @@
+import Foundation
+
+/// When the frames of a movie's picture play, as the file itself says, and from that how many the
+/// camera or the app left out.
+///
+/// A camera at a fixed rate gives each frame its time. A frame that never reached the file leaves a
+/// gap there, whoever wrote it: iOS's movie output or the app. The movie output reports no dropped
+/// frames, so the finished file is the one place that shows them for every format.
+///
+/// It finds only what the file shows. Frames missing before the first one or after the last leave no
+/// gap. **Assumption:** that iOS's movie output leaves a gap for every frame it drops, and none
+/// otherwise, isn't shown on a device yet (docs/TESTING.md, "Dropped frames on a device").
+struct MovieFrameTimes: Equatable, Sendable {
+    /// Neighboring frames with the same value: a duration, or an offset.
+    struct Run: Equatable, Sendable {
+        /// How many frames.
+        let count: Int
+        /// The value of each, in the track's time scale.
+        let value: Int
+    }
+
+    /// The most frames looked at: more than nine hours at 120 frames a second.
+    static let maximumFrames = 1 << 22
+
+    /// The units of time in a second.
+    let timescale: Int
+    /// How long each frame lasts, in the order they are decoded (ISO/IEC 14496-12, 8.6.1.2, `stts`).
+    let durations: [Run]
+    /// How much later than it is decoded each frame is shown, or `nil` when they are shown in that
+    /// order (8.6.1.3, `ctts`).
+    let offsets: [Run]?
+    /// The time the movie starts at, or `nil` for the first frame (8.6.6, `elst`).
+    let start: Int?
+
+    /// How many frames are missing between the first and the last.
+    ///
+    /// A gap counts from one and a half frames on, so the camera's small variations aren't taken for
+    /// missing frames.
+    ///
+    /// - Parameter frameRate: The frames the camera gave each second.
+    /// - Returns: The count, or `nil` when the times don't say: never take that for none.
+    func droppedFrames(frameRate: Int) -> Int? {
+        guard timescale > 0, frameRate > 0, let times = shownTimes(), times.count > 1 else { return nil }
+        var dropped = 0
+        for (earlier, later) in zip(times, times.dropFirst()) where later > start ?? .min {
+            let frames = Double(later - earlier) * Double(frameRate) / Double(timescale)
+            dropped += max(Int(frames.rounded()) - 1, 0)
+        }
+        return dropped
+    }
+
+    /// The time each frame is shown at, rising.
+    ///
+    /// - Returns: The times, or `nil` for more frames than are looked at, and when the two tables
+    ///   don't cover the same ones.
+    private func shownTimes() -> [Int]? {
+        guard let count = Self.frameCount(durations) else { return nil }
+        var times: [Int] = []
+        times.reserveCapacity(count)
+        var time = 0
+        for run in durations {
+            for _ in 0..<run.count {
+                times.append(time)
+                time += run.value
+            }
+        }
+        guard let offsets else { return times }
+        guard Self.frameCount(offsets) == count else { return nil }
+        var index = 0
+        for run in offsets {
+            for _ in 0..<run.count {
+                times[index] += run.value
+                index += 1
+            }
+        }
+        return times.sorted()
+    }
+
+    /// The frames a table covers.
+    ///
+    /// - Parameter runs: The table.
+    /// - Returns: The count, or `nil` past ``maximumFrames``.
+    private static func frameCount(_ runs: [Run]) -> Int? {
+        var count = 0
+        for run in runs {
+            count += run.count
+            guard count <= maximumFrames else { return nil }
+        }
+        return count
+    }
+
+    /// Joins what is known of the two files of one recording.
+    ///
+    /// - Parameters:
+    ///   - first: The frames missing from one, or `nil` when unknown.
+    ///   - second: The frames missing from the other, or `nil` when unknown.
+    /// - Returns: The higher count. `nil` when one is unknown and nothing is missing from the other, so
+    ///   that nobody takes it for none.
+    static func most(_ first: Int?, _ second: Int?) -> Int? {
+        guard let first, let second else { return [first, second].compactMap(\.self).first { $0 > 0 } }
+        return max(first, second)
+    }
+}

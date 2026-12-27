@@ -95,6 +95,9 @@ public struct MovieFrameSelection: Equatable, Sendable {
     /// The evenly spaced frames so far, for an automatic time-lapse only.
     private var evenlySpacedCount = 0
 
+    /// The slots left empty between two frames, for a fixed interval only.
+    private var emptySlots = 0
+
     /// The number of frames taken.
     public private(set) var count = 0
 
@@ -122,6 +125,7 @@ public struct MovieFrameSelection: Equatable, Sendable {
     public mutating func take(at seconds: Double) {
         let slot = slot(at: seconds)
         count += 1
+        emptySlots += slot - nextSlot
         nextSlot = slot + step
         guard timeLapse.interval == nil else { return }
         slots.append(slot)
@@ -138,6 +142,14 @@ public struct MovieFrameSelection: Equatable, Sendable {
         guard step > 1 else { return nil }
         return MovieFrameSelection(
             frames: slots.indices.filter { slots[$0].isMultiple(of: step) }, playbackRate: timeLapse.playbackRate)
+    }
+
+    /// The frames missing between the first and the last taken: slots during which none could be. In an
+    /// automatic time-lapse, of those at the last spacing.
+    public var missedCount: Int {
+        guard timeLapse.interval == nil else { return emptySlots }
+        guard let last = slots.last(where: { $0.isMultiple(of: step) }) else { return 0 }
+        return max(last / step + 1 - evenlySpacedCount, 0)
     }
 
     /// The latest slot that has begun, of those that take a frame.

@@ -354,13 +354,13 @@ struct VideoControlsTests {
     /// The notice of a recording saved with this LUT, and this unmodified one.
     static func notice(
         _ style: RecordingStyle, _ unmodified: UnmodifiedRecording = .off, end: RecordingEnd = .person,
-        signature: RecordingSignature = .off
+        signature: RecordingSignature = .off, droppedFrames: Int? = nil
     ) throws -> RecordingNotice? {
         RecordingNotice(
             .saved(
                 SavedRecording(
                     duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature, style: style,
-                    unmodified: unmodified)))
+                    unmodified: unmodified, droppedFrames: droppedFrames)))
     }
 
     @Test func aMissingLUTIsAlwaysSaid() throws {
@@ -383,6 +383,25 @@ struct VideoControlsTests {
         #expect(unsigned.title == "Video Saved, Not Signed" && unsigned.sentence == "The unmodified video isn't signed.")
         let both = try #require(try Self.notice(.applied(name: "Warm"), .saved(.failed), signature: .failed))
         #expect(both.sentence == VideoText.notSigned(.failed), "said once for both")
+    }
+
+    /// Dropped frames are said, and nothing is when there are none or the app couldn't tell.
+    @Test func droppedFramesAreSaidOnlyWhenFound() throws {
+        #expect(try Self.notice(.off, droppedFrames: nil) == nil)
+        #expect(try Self.notice(.off, droppedFrames: 0) == nil)
+        let one = try #require(try Self.notice(.off, droppedFrames: 1))
+        #expect(one.title == "Video Saved With Dropped Frames" && one.severity == .warning)
+        #expect(one.sentence == "1 frame is missing from this video.")
+        let several = try #require(try Self.notice(.off, .failed, droppedFrames: 12))
+        #expect(several.title == "Unmodified Video Not Saved")
+        #expect(several.sentence.hasSuffix(" 12 frames are missing from this video."))
+        let unsigned = try #require(try Self.notice(.off, signature: .failed, droppedFrames: 12))
+        #expect(unsigned.title == "Video Saved, Not Signed", "a missing signature comes first")
+        #expect(unsigned.sentence.hasSuffix(" 12 frames are missing from this video."))
+        let both = try #require(try Self.notice(.applied(name: "Warm"), .saved(.off), droppedFrames: 12))
+        #expect(both.sentence == "12 frames are missing from this video.")
+        let stopped = try #require(try Self.notice(.off, end: .tooHot, droppedFrames: 12))
+        #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(" 12 frames are missing from this video."))
     }
 
     @Test func anUnevenTimeLapseIsAlwaysSaid() throws {

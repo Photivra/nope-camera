@@ -186,6 +186,7 @@
       "topics": [
         "photo-not-saved",
         "video-not-saved",
+        "dropped-frames",
         "cube-file-not-imported",
         "style-missing-in-editor",
         "not-signed",
