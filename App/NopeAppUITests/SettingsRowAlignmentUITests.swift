@@ -357,7 +357,10 @@ extension NopeAppUITests {
     func liftOffTheFoot(_ app: XCUIApplication, _ row: XCUIElement) {
         guard row.exists, let list = settingsList(app) else { return }
         for _ in 0..<3 {
-            let visible = visibleSettingsFrame(list.frame, in: app)
+            var visible = visibleSettingsFrame(list.frame, in: app)
+            // On iPad the list can run on under the popover's rounded foot.
+            let popover = app.popovers.firstMatch
+            if popover.exists, popover.frame.intersects(visible) { visible = visible.intersection(popover.frame) }
             let missing = row.frame.maxY + Self.roomUnderASwitchRow - visible.maxY
             guard missing > 0 else { return }
             // A slow drag that ends held, so the list doesn't coast; far enough to count as a drag.
