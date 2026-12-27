@@ -1301,6 +1301,25 @@ text on a sheet" in `testAstroHelperIsRedOnBlackAndSetsUpTheFrames` (both descri
 slider's end. The fixes change shared test helpers, so every UI test runs again on the pull request
 before the merge.
 
+Build run 52027795351 (`b9bb6110`) and build run 52073323885 (`e910a343`) found more faults in tests
+and none in the app. The first run's two were a button cut off by a sheet's edge and a tap lost while
+a bar was still appearing. The second run's fixes, approved by the maintainer on 2026-12-27:
+
+- `testHelpHomeShowsSearchTheGroupsAndTheAToZ` (iPad) and `testNoRAWSwitchDrawsTheLensOnOneLine`
+  (iPhone) checked contrast after a scroll. Both now follow the rule "after a scroll" ("Audit
+  coverage", below). The Help rows were under the top bar, which blurs them; the gray "Off" in
+  Settings measured 5.71:1. So the baseline's row of Help scrolled to its foot leaves contrast out.
+- `testSettingsPagesHaveNoClippedTextAtTheDefaultSize` (iPad, iOS 27.2) reported "Shutter Sound" on the
+  Accessibility page as clipped, while the recording shows it whole. On iPad the row's title is now
+  measured on iOS 27 as well as before it, here and in
+  `testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize`.
+- `testRateOrReviewInNightModeIsAllRed` (iPhone, iOS 27.2) reported "Send Feedback" as clipped in three
+  of three rounds, as earlier runs did left to right and right to left. Every audit of About and
+  Licenses at the default text size on iPhone now measures the row instead (`measuredSendFeedback`).
+
+After that run the pull request runs only the fixed tests ("A test-only fix after a failed run"), by
+the maintainer's decision of 2026-12-27; the run on `main` after the merge runs every test.
+
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
 1.2.0 is released without the manual accessibility pass of issue #320 that AGENTS.md
