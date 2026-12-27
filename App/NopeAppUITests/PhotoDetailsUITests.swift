@@ -160,7 +160,7 @@ extension NopeAppUITests {
         XCTAssertTrue(shutter.label.contains("Not in the files"), shutter.label)
         XCTAssertTrue(element(app, containing: "100, Not in the files").exists)
         XCTAssertTrue(element(app, containing: "Exposure Settings is off").exists)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         let lens = element(app, containing: "Lens, 1×")
         XCTAssertTrue(scrollDetails(app, to: lens))
         XCTAssertTrue(lens.label.contains("Not in the files"), lens.label)

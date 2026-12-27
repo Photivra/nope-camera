@@ -3210,8 +3210,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details | beside the viewer, portrait | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons` |
 | Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testBracketDetailsChooseEachFrame` |
 | Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketDetailsChooseEachFrame` |
-| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
-| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
+| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
 | Photo Details | default photo, scrolled to the Lens row | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
 | Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testBracketDetailsGroup` |
 | Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketDetailsGroup` |
@@ -3506,8 +3505,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Switch Lenses (pinch) from search | default | right to left | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
 | Settings | scrolled to Switch Lenses (pinch) from search | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
 | Settings | scrolled to the Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessRowAndNote` |
-| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
-| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
+| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
 | Settings | searched for "machine learning" (Honesty found) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords` |
 | Settings | searched for "machine learning" (Honesty found) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords` |
 | Settings | searched for "flash" | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsRedesignAtTheLargestTextSize` |
@@ -3809,22 +3807,17 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › LUTs | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
-| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | no saved presets | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | no saved presets | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | no saved presets | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | one saved preset (Street) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDeletePresetAsksFirst` |
 | Settings › Presets | one saved preset (Street) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testDeletePresetAsksFirst` |
-| Settings › Presets | preset renamed | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | preset renamed | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | preset renamed | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | preset saved and applied | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsInRightToLeftLayout` |
 | Settings › Presets | preset saved and applied | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsInRightToLeftLayout` |
-| Settings › Presets › Rename Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets › Rename Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets › Rename Preset | default | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
-| Settings › Presets › Save Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets › Save Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets › Save Preset | default | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Save Photos To | a drive chosen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testPhotosAreSavedToADrive` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
@@ -3887,8 +3880,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video › Watch Haptics | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
-| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
+| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |

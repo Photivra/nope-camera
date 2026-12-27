@@ -101,7 +101,7 @@ extension NopeAppUITests {
         let app = launch("allow")
         continuePastFirstRun(app)
         openPresetsInSettings(app)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
 
         // Save the settings with Mirror Front Camera on.
         backOneScreen(app)
@@ -111,7 +111,7 @@ extension NopeAppUITests {
         openPresetsRow(app)
         tapListButton(app, "Save Current Settings")
         XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         backOneScreen(app)
         savePreset(app, named: "Selfie")
 
@@ -120,7 +120,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Selfie"].exists)
         XCTAssertTrue(app.buttons["Undo"].exists)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "0")
 
@@ -146,13 +146,13 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         // Tap the field's trailing end, so the cursor is after the name, and add an "s".
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText("s")
         app.navigationBars["Rename Preset"].buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Selfies"].appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         tapListButton(app, "More for Selfies")
         let delete = app.buttons["Delete"]
         XCTAssertTrue(delete.appears(timeout: 5))

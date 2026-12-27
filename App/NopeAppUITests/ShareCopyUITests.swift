@@ -473,7 +473,7 @@ extension NopeAppUITests {
         XCTAssertFalse(proceed.isEnabled, "Continue waits for a choice")
         XCTAssertTrue(shareElement(app, "share.chooseOne").exists || element(app, containing: "Choose one to continue.").exists)
         XCTAssertFalse(shareElement(app, "share.fileName").exists, "no name before a choice")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
 
         // As Saved: the saved files' dated name.
         asSaved.tap()
@@ -490,7 +490,7 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { without.isSelected })
         XCTAssertEqual(name.label, "File name, random")
         XCTAssertEqual(name.value as? String, "KHDSGXUT.dng, KHDSGXUT.heic")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false)
 
         // Cancel closes the step and shares nothing.
         shareElement(app, "share.cancel").tap()
