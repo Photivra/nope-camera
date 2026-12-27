@@ -651,7 +651,12 @@ On a Mac (Xcode 27.3) the limit reaches the tests through `xcodebuild`: the firs
 `NopeCoreTests` finished after 0.04 s with it and 1.8 s without it, the 500th after 3.3 s and 2.4 s,
 and the last after 39.6 s and 39.7 s. All 3,416 tests of the package passed with it. The two runs
 were of different commits, so the times show the order of the tests, not a change in speed. On that
-Mac no test had come near its time limit before. A run on GitHub's slower Macs is still to be seen.
+Mac no test had come near its time limit before.
+
+On GitHub's Macs, the first run with the limit (build run 52027795351, 2026-12-26) passed with no time
+limit exceeded, against 14 in run 51960068108. The first, 500th and 1,000th test of `NopeCoreTests`
+finished after 0.2 s, 12 s and 28 s, against 15 s, 37 s and 50 s, and all 2,369 after 68 s, against 97 s.
+That is one run of each, on different runners, so it doesn't prove that the limit makes the run faster.
 
 In 1.2.0, all 2,878 package tests passed with the setting on a Mac with `xcodebuild` (2026-12-26). 80
 temporary test cases that counted themselves showed that it reaches the tests: at most 6 ran at once
