@@ -187,6 +187,7 @@ extension SettingsSearch.Availability {
         case "offersWatchHaptics": offersWatchHaptics
         case "offersSmoothPhotoFocus": offersSmoothPhotoFocus
         case "offersVideoSmoothFocus": offersVideoSmoothFocus
+        case "offersFlickerHint": offersFlickerHint
         default: true
         }
     }

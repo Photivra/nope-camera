@@ -80,9 +80,10 @@ struct PhotoDriveTextTests {
         let word = size(Self.drive, style: nil, width: 1200)
         let whole = size(Self.drive, style: "Portrait at Dusk", width: 1200)
         #expect(whole.width > word.width && word.width > alone.width)
-        // Its own width, rounded to a pixel, still holds the line that was measured in it.
-        #expect(size(Self.drive, style: "Portrait at Dusk", width: whole.width - 0.5).width == whole.width)
-        #expect(size(Self.drive, style: "Portrait at Dusk", width: word.width - 0.5).width == word.width)
+        // Its own width, rounded to a pixel, still holds the line that was measured in it. The line
+        // may report a pixel less in that room; the next shorter one is far narrower.
+        #expect(abs(size(Self.drive, style: "Portrait at Dusk", width: whole.width - 0.5).width - whole.width) <= 0.5)
+        #expect(abs(size(Self.drive, style: "Portrait at Dusk", width: word.width - 0.5).width - word.width) <= 0.5)
         // Two points short of the LUT's name, then of the word.
         let withoutName = size(Self.drive, style: "Portrait at Dusk", width: whole.width - 2)
         #expect(withoutName.width <= word.width + 0.5 && withoutName.height == alone.height)

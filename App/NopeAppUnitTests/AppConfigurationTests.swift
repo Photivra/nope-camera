@@ -218,8 +218,8 @@ struct AppConfigurationTests {
     /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
     /// decision of 2026-12-23), Lens Correction Instructions is set apart from the master, off (the
     /// decision of 2026-12-25), Noise Data is on (2026-12-24), a video can finish saving while the
-    /// device is locked (2026-12-23) and a shutter speed set by hand keeps its angle; nothing is
-    /// written to the store.
+    /// device is locked (2026-12-23), a shutter speed set by hand keeps its angle, and the autofocus
+    /// moves smoothly in Video (2026-12-27); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -233,6 +233,7 @@ struct AppConfigurationTests {
         expected.save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
         expected.video.finishesSavingWhileLocked = true
         expected.video.keepsShutterAngle = true
+        expected.video.smoothsFocus = true
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
