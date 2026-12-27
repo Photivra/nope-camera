@@ -452,7 +452,9 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
         if frameFeed.wantsFrames, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
             let mirrored = state.withLock { $0.mirrored }
             frameFeed.deliver(
-                PreviewFrame(pixelBuffer: pixelBuffer, rotationAngle: Double(rotation.previewAngle ?? 0), isMirrored: mirrored))
+                PreviewFrame(
+                    pixelBuffer: pixelBuffer, rotationAngle: Double(rotation.previewAngle ?? 0), isMirrored: mirrored,
+                    time: sampleBuffer.presentationTimeStamp))
         }
         let now = ProcessInfo.processInfo.systemUptime
         let interval = LiveUpdateRate.interval(

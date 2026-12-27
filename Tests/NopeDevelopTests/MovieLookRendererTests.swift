@@ -67,6 +67,41 @@ struct MovieLookRendererTests {
         }
     }
 
+    /// A frame drawn with the look's data made once has exactly the pixels of one drawn with the data
+    /// made for it alone, from the first frame to the last.
+    @Test func everyFrameIsDrawnAsWithItsOwnData() throws {
+        let curve = try ToneCurve(points: [
+            .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
+        ])
+        let look = CopyLook(toneCurve: curve, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .sRGB)
+        let renderer = MovieLookRenderer(look: look)
+        let context = CIContext(options: [.cacheIntermediates: false])
+        for value in [UInt16(64), 300, 502, 800, 940] {
+            let frame = try Self.frame(luma: value)
+            let target = try Self.frame(luma: 100), expected = try Self.frame(luma: 100)
+            try renderer.render(frame, into: target)
+            let image = CIImage(cvPixelBuffer: frame)
+            let destination = CIRenderDestination(pixelBuffer: expected)
+            destination.colorSpace = MovieLookRenderer.colorSpace(image.colorSpace)
+            let ownData = image.applyingFilter(
+                "CIColorCurves",
+                parameters: [
+                    "inputCurvesData": ToneCurveTable.curvesData(for: curve), "inputCurvesDomain": CIVector(x: 0, y: 1),
+                    "inputColorSpace": CGColorSpace(name: CGColorSpace.linearDisplayP3) as Any,
+                ]
+            ).applyingFilter(
+                "CIColorCubeWithColorSpace",
+                parameters: [
+                    "inputCubeDimension": try #require(look.colorTable).size,
+                    "inputCubeData": try #require(look.colorTable).cubeData,
+                    "inputColorSpace": CGColorSpace(name: CGColorSpace.sRGB) as Any,
+                ])
+            _ = try context.startTask(toRender: ownData, to: destination).waitUntilCompleted()
+            #expect(try Self.luma(target) == Self.luma(expected), "\(value)")
+            #expect(try Self.color(target) == Self.color(expected), "\(value)")
+        }
+    }
+
     /// A frame's own color space is used, and Rec. 709 for one that names none.
     @Test func aFrameWithoutAColorSpaceIsRec709() throws {
         let own = try #require(CGColorSpace(name: CGColorSpace.displayP3))
