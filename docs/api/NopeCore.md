@@ -5095,7 +5095,7 @@ var isActivity: Bool { get }
 Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
 Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
 activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-permission, the foreground, the photo sizes, Distortion Correction, the format the app added,
+permission, the foreground, the photo sizes, Distortion Correction, the capture button's items, the format the app added,
 releasing previews)
 isn't.
 
@@ -5210,6 +5210,22 @@ runs, and the paused message's Voice Control name resumes the camera (decision 7
 changed by the owner on 2026-12-05).
 
 - Parameter isRunning: Whether either is running now.
+
+## `CameraIntent/setCaptureControlItems(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setCaptureControlItems([CaptureControlItem])
+```
+
+Choose what a light press of the capture button offers (the Camera Control;
+``CaptureControlItem``; ``NopeSettings/captureControlItems``). New in 1.3. Send it when the
+camera screen appears and whenever the choice changes. With no item, the default, nothing
+is added to the button, which stays the shutter only. It never restarts the camera; the
+pickers follow while ``CameraModel/observeCaptureControls()`` runs.
+
+- Parameter items: The items, in any order; each is used once.
 
 ## `CameraIntent/setCleanView(_:)`
 
@@ -6352,6 +6368,64 @@ bracket on no photo fires the flash (``shutterUsesFlash``).
     Siri and Shortcuts' Take Photo, which always takes one photo
     (``PhotoShortcut/appliesBracketInApp``). The flash stays off while a bracket is on
     either way, as the flash control is hidden then.
+
+## `CameraModel/captureControlIntent(for:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func captureControlIntent(for pick: CaptureControlPick) -> CameraIntent?
+```
+
+The intent a pick stands for, or `nil` when the picker has no such option any more, as
+after a change of lens.
+
+- Parameter pick: The option the person chose.
+- Returns: The intent: a lens, exposure compensation (which works in full auto too), or
+  a manual control's value.
+
+## `CameraModel/captureControlPickers()`
+
+public, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func captureControlPickers() -> [CaptureControlPicker]
+```
+
+The pickers the capture button should show now, from the person's choice of items
+(``CaptureControlsModel/items``) and the camera's state.
+
+The rules are those of the interface's own controls, so the button never offers what
+the screen doesn't:
+
+- Exposure compensation is offered on every lens that has it, in full auto too. It is
+  shown disabled while it can't change the exposure
+  (``ControlAvailability/blockedByManualExposure``).
+- ISO, shutter and aperture are offered only while manual controls are on
+  (``ManualControlsModel/isEnabled``) and the lens can set them. A fixed aperture has no
+  picker.
+- The lens is offered where the lens buttons show two lenses or more and the lens in use
+  is one of them (``CameraSwitch/lensGroup(lenses:selected:)``), and is disabled while the
+  lens can't be changed (``lensChangeBlocker``).
+- Each value picker's options are the control's steps on the lens in use
+  (``ManualControlsModel/scale(for:)``), and its selection is the step nearest to the
+  value in use.
+- Every picker is disabled while the camera isn't running.
+
+- Returns: The pickers, in the order of `CaptureControlItem.allCases`. None without
+  labels (``CaptureControlsModel/labels``) or before the camera is ready.
+
+## `CameraModel/captureControls`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor let captureControls: CaptureControlsModel
+```
+
+What a light press of the capture button offers (the Camera Control; new in 1.3): the
+person's choice of items, which arrives as ``CameraIntent/setCaptureControlItems(_:)``,
+and the pickers shown for them (``observeCaptureControls()``).
 
 ## `CameraModel/captureFormat`
 
@@ -7936,6 +8010,23 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 Reads the monotonic clock, to time each capture for the photo's details (issue #53):
 ``clock``'s, unless the model was made with the older seconds sleep and its own clock.
 
+## `CameraModel/observeCaptureControls()`
+
+public, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func observeCaptureControls() async
+```
+
+Shows the capture button's pickers and keeps them in step with the camera until the task
+is cancelled. Interfaces run it in a `.task` while the camera screen is shown. Returns at
+once with a backend that has no such button (``CaptureControlsBackend``) or on a device
+without one; ``CaptureControlsModel/isSupported`` says which.
+
+Nothing polls: it waits for Observation's change notifications, and sends the backend
+only what changed. A change of lens, of the items or of manual controls replaces the
+pickers; a change of a value only moves a picker's selection.
+
 ## `CameraModel/observeDrives()`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -8247,6 +8338,25 @@ Performs one request.
   - settings: The person's settings, or `nil`.
   - presets: The person's settings presets, or `nil`.
 - Returns: How it ended.
+
+## `CameraModel/performCaptureControlPick(_:on:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func performCaptureControlPick(_ pick: CaptureControlPick, on backend: any CaptureControlsBackend) async
+```
+
+Performs one pick as the intent it stands for, then brings the picker in line with the
+camera, so a pick the camera refused goes back to the value in use.
+
+A pick of the option the picker already shows is ignored: the person changed nothing,
+and a picker whose selection the package itself moved (as an automatic ISO changes) must
+never count as the person's choice, which would switch the control to Manual.
+
+- Parameters:
+  - pick: The option chosen.
+  - backend: The backend.
 
 ## `CameraModel/photoDrive`
 
@@ -8956,6 +9066,19 @@ Whether an astro run or an interval series should pause: the app is out of the
 foreground, or the camera is paused for a while (an interruption, heat, or starting
 again).
 
+## `CameraModel/serveCaptureControlPicks()`
+
+public, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func serveCaptureControlPicks() async
+```
+
+Performs each option the person chooses on the capture button until the backend's stream
+ends or the task is cancelled. Interfaces run it in a `.task` while the camera screen is
+shown, beside ``observeCaptureControls()``. Returns at once with a backend that has no
+such button.
+
 ## `CameraModel/serveShortcuts(from:settings:presets:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
@@ -9243,6 +9366,23 @@ nonisolated static let shortcutWaitMarginSeconds: Double
 The time added once to each wait of a Siri, Shortcuts or Apple Watch request, in seconds:
 to a countdown's delay, and to its photos' exposures and save allowances (issue #149).
 Provisional, as ``photoSaveAllowanceSeconds`` is, until research step R3.
+
+## `CameraModel/showCaptureControls(_:on:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+CaptureControls.swift`
+
+```swift
+@MainActor func showCaptureControls(_ pickers: [CaptureControlPicker], on backend: any CaptureControlsBackend) async
+```
+
+Sends the backend what differs between the pickers last sent and new ones.
+
+The pickers are recorded as sent before the backend is called, so a pick or a change
+that arrives during the call is compared with them and not with older ones.
+
+- Parameters:
+  - pickers: The pickers the state asks for now.
+  - backend: The backend.
 
 ## `CameraModel/showsFlickerHint`
 
@@ -11486,6 +11626,556 @@ func stopSession() async
 ```
 
 Stops the camera. Does nothing if it isn't running.
+
+## `CaptureControlItem`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum CaptureControlItem
+```
+
+A setting the person can change from the device's capture button: the Camera Control on
+iPhones that have one (new in 1.3).
+
+Stability: stable since 1.3.
+
+A light press on the Camera Control shows a small overlay the system draws; sliding a finger
+along the button changes the value, and a light double press chooses another item
+(Apple, "Enhancing your app experience with the Camera Control"). The package offers the items
+below as index pickers over the same steps the interface's own controls use
+(``ControlScale``), so the button and the screen always set the same values. A full press is
+the shutter, as before; that is not an item.
+
+The person chooses the items (``NopeSettings/captureControlItems``); none is chosen until
+they do. The cases are listed in the order the overlay shows them.
+
+## `CaptureControlItem/aperture`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case aperture
+```
+
+The aperture, on a lens whose aperture can change. Offered while manual controls are on.
+
+## `CaptureControlItem/exposureCompensation`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case exposureCompensation
+```
+
+Exposure compensation, in EV. Works in full auto and with manual controls on.
+
+## `CaptureControlItem/iso`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case iso
+```
+
+The ISO. Offered while manual controls are on.
+
+## `CaptureControlItem/lens`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case lens
+```
+
+The lens, among those the lens buttons show (``CameraSwitch/lensGroup(lenses:selected:)``).
+
+## `CaptureControlItem/manualControl`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var manualControl: ManualControl? { get }
+```
+
+The manual control the item sets, or `nil` for ``lens``.
+
+## `CaptureControlItem/ordered(_:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+static func ordered(_ items: [CaptureControlItem]) -> [CaptureControlItem]
+```
+
+Items as they are stored and shown: each at most once, in the order of the cases.
+
+- Parameter items: Items in any order, with or without repeats.
+- Returns: The same items, once each, in the order of `allCases`.
+
+## `CaptureControlItem/shutter`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case shutter
+```
+
+The shutter speed. Offered while manual controls are on.
+
+## `CaptureControlLabels`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+struct CaptureControlLabels
+```
+
+The words and symbols of the capture button's pickers, which the app supplies: the package
+holds no interface text.
+
+Stability: stable since 1.3.
+
+Set it once on ``CaptureControlsModel/labels`` before the camera screen appears. Each closure
+runs on the main actor.
+
+## `CaptureControlLabels/init(title:symbolName:value:lens:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+init(title: @escaping @MainActor (CaptureControlItem) -> String, symbolName: @escaping @MainActor (CaptureControlItem) -> String, value: @escaping @MainActor (ManualControl, Double) -> String, lens: @escaping @MainActor (Lens) -> String)
+```
+
+Creates the labels.
+
+- Parameters:
+  - title: The short title of an item's picker.
+  - symbolName: The name of an item's symbol.
+  - value: The text of one value of a manual control.
+  - lens: The text of a lens.
+
+## `CaptureControlLabels/lens`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var lens: @MainActor (Lens) -> String
+```
+
+The text of a lens, such as "0.5×" or "Wide".
+
+## `CaptureControlLabels/symbolName`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var symbolName: @MainActor (CaptureControlItem) -> String
+```
+
+The name of an item's symbol (``CaptureControlPicker/symbolName``).
+
+## `CaptureControlLabels/title`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var title: @MainActor (CaptureControlItem) -> String
+```
+
+The short title of an item's picker, such as "ISO".
+
+## `CaptureControlLabels/value`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var value: @MainActor (ManualControl, Double) -> String
+```
+
+The text of one value of a manual control, in the control's unit
+(``ManualControlIntent/setValue(_:_:)``), such as "1/125" for a shutter of 0.008 seconds.
+
+## `CaptureControlPick`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct CaptureControlPick
+```
+
+An option the person chose on the capture button.
+
+Stability: stable since 1.3.
+
+## `CaptureControlPick/index`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let index: Int
+```
+
+The option chosen, an index into the picker's ``CaptureControlPicker/optionTitles``.
+
+## `CaptureControlPick/init(item:index:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+init(item: CaptureControlItem, index: Int)
+```
+
+Creates a pick.
+
+- Parameters:
+  - item: The picker the person used.
+  - index: The option chosen.
+
+## `CaptureControlPick/item`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let item: CaptureControlItem
+```
+
+The picker the person used.
+
+## `CaptureControlPicker`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct CaptureControlPicker
+```
+
+One picker of the capture button's overlay, as plain values: what a
+``CaptureControlsBackend`` shows.
+
+Stability: stable since 1.3.
+
+The system draws the picker; an app supplies only its title, the name of its symbol and the
+text of each option (``CaptureControlLabels``).
+
+## `CaptureControlPicker/hasSameOptions(as:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+func hasSameOptions(as other: CaptureControlPicker) -> Bool
+```
+
+Whether another picker is the same control with the same options, whatever each one's
+selection and enabled state. Pickers that differ here have to be made again; the others
+are only updated (``CaptureControlsBackend/updateCaptureControl(_:selectedIndex:isEnabled:)``).
+
+- Parameter other: Another picker.
+- Returns: `true` when item, title, symbol and options are equal.
+
+## `CaptureControlPicker/init(item:title:symbolName:optionTitles:selectedIndex:isEnabled:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+init(item: CaptureControlItem, title: String, symbolName: String, optionTitles: [String], selectedIndex: Int, isEnabled: Bool)
+```
+
+Creates a picker.
+
+- Parameters:
+  - item: What the picker changes.
+  - title: The picker's short title.
+  - symbolName: The name of the picker's symbol.
+  - optionTitles: The text of each option, in order.
+  - selectedIndex: The option in use, an index into `optionTitles`.
+  - isEnabled: Whether the person can change the picker now.
+
+## `CaptureControlPicker/isEnabled`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var isEnabled: Bool
+```
+
+Whether the person can change the picker now.
+
+## `CaptureControlPicker/item`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let item: CaptureControlItem
+```
+
+What the picker changes.
+
+## `CaptureControlPicker/optionTitles`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let optionTitles: [String]
+```
+
+The text of each option, in order.
+
+## `CaptureControlPicker/selectedIndex`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var selectedIndex: Int
+```
+
+The option in use, an index into ``optionTitles``.
+
+## `CaptureControlPicker/symbolName`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let symbolName: String
+```
+
+The name of the picker's symbol. On Apple's platforms, an SF Symbol's name: the system
+takes no other picture there (Human Interface Guidelines, "Camera Control").
+
+## `CaptureControlPicker/title`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+let title: String
+```
+
+The picker's short title, in the person's language.
+
+## `CaptureControlsBackend`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `CaptureBackend`, `Sendable`, `SendableMetatype`.
+
+```swift
+protocol CaptureControlsBackend : CaptureBackend
+```
+
+A ``CaptureBackend`` whose device has a capture button that can show pickers: the Camera
+Control.
+
+Stability: stable since 1.3.
+
+`NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. With a
+backend that doesn't, ``CaptureControlsModel/isSupported`` stays `false` and nothing is shown.
+
+## `CaptureControlsBackend/captureControlPicks`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+var captureControlPicks: AsyncStream<CaptureControlPick> { get }
+```
+
+Each option the person chooses on the button, as it is chosen.
+``CameraModel/serveCaptureControlPicks()`` is its only consumer. The stream ends when the
+backend is released.
+
+## `CaptureControlsBackend/setCaptureControls(_:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Replaces the button's pickers. An empty list removes them all, which leaves the button
+as the shutter only.
+
+The system limits how many controls an app may add; pickers past the limit are left out.
+
+- Parameter pickers: The pickers, in the order to show them.
+- Returns: The items of the pickers the system took, in order.
+
+## `CaptureControlsBackend/supportsCaptureControls()`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+func supportsCaptureControls() async -> Bool
+```
+
+Whether this device's button can show pickers at all. `false` on a device without the
+button.
+
+- Returns: Whether pickers can be shown.
+
+## `CaptureControlsBackend/updateCaptureControl(_:selectedIndex:isEnabled:)`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Changes the selection and the enabled state of a picker that is shown. Does nothing for
+an item that has no picker.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use. An index the picker doesn't have is ignored.
+  - isEnabled: Whether the person can change the picker now.
+
+## `CaptureControlsModel`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
+
+```swift
+@MainActor final class CaptureControlsModel
+```
+
+What the capture button's light press offers: the person's choice of items, and the pickers
+shown for them (new in 1.3).
+
+Stability: stable since 1.3.
+
+``CameraModel`` owns one as ``CameraModel/captureControls``. An app sets ``labels`` once, sends
+the person's choice with ``CameraIntent/setCaptureControlItems(_:)``, and runs
+``CameraModel/observeCaptureControls()`` and ``CameraModel/serveCaptureControlPicks()`` while
+the camera screen is shown. With no item chosen nothing is added to the button, which is the
+state before the person chooses.
+
+Isolated to the main actor, like ``CameraModel``.
+
+## `CaptureControlsModel/Change`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+enum Change
+```
+
+What has to be sent to the backend to go from the pickers last sent to new ones.
+
+## `CaptureControlsModel/Change/none`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case none
+```
+
+Nothing differs.
+
+## `CaptureControlsModel/Change/replace`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case replace
+```
+
+The set of pickers or their options differ: replace them all.
+
+## `CaptureControlsModel/Change/update(_:)`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+case update([CaptureControlPicker])
+```
+
+Only selections or enabled states differ: update these pickers.
+
+## `CaptureControlsModel/change(from:to:)`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+nonisolated static func change(from old: [CaptureControlPicker], to new: [CaptureControlPicker]) -> Change
+```
+
+Compares new pickers with those last sent.
+
+- Parameters:
+  - old: The pickers last sent.
+  - new: The pickers the camera's state asks for now.
+- Returns: The change to send.
+
+## `CaptureControlsModel/init()`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the model with nothing chosen and no labels.
+
+## `CaptureControlsModel/isSupported`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor var isSupported: Bool { get set }
+```
+
+Whether this device's button can show pickers. `false` until
+``CameraModel/observeCaptureControls()`` has asked the backend; an interface offers the
+setting only while it is `true`.
+
+## `CaptureControlsModel/items`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor var items: [CaptureControlItem] { get set }
+```
+
+The items the person chose, in the order of `CaptureControlItem.allCases`. Empty until
+the app sends its value.
+
+## `CaptureControlsModel/labels`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor var labels: CaptureControlLabels? { get set }
+```
+
+The app's words and symbols, or `nil`, with which no picker is shown.
+
+## `CaptureControlsModel/requested`
+
+internal, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor var requested: [CaptureControlPicker]
+```
+
+The pickers last sent to the backend, whether or not the system took each one. Not
+observed: the loop that follows the camera's state writes it.
+
+## `CaptureControlsModel/shown`
+
+public, declared in `Sources/NopeCore/CaptureControls.swift`
+
+```swift
+@MainActor var shown: [CaptureControlPicker] { get set }
+```
+
+The pickers the system took, as last sent to it.
 
 ## `CaptureDimming`
 
@@ -21101,6 +21791,16 @@ var cameraModeOffer: CameraModeOffer
 
 The modes the camera offers (``NopeSettings/cameraModeOffer``).
 
+## `FactorySettings/captureControlItems`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var captureControlItems: [CaptureControlItem]
+```
+
+What a light press of the capture button offers (``NopeSettings/captureControlItems``).
+
 ## `FactorySettings/correctsDistortion`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
@@ -21197,8 +21897,8 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the five that 1.3 added. They get the package's
-built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, ``VideoSettings/neutral``,
+Creates the values as 1.2 did, without the six that 1.3 added. They get the package's
+built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``, ``VideoSettings/neutral``,
 ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
 
 - Parameters:
@@ -21237,12 +21937,12 @@ built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, ``VideoSettin
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -21265,6 +21965,7 @@ Creates the values. Every argument is required: the package chooses none.
   - followsFaces: See ``followsFaces``.
   - smoothsPhotoFocus: See ``smoothsPhotoFocus``.
   - stabilizesLens: See ``stabilizesLens``.
+  - captureControlItems: See ``captureControlItems``.
   - pinch: See ``pinch``.
   - hiddenDriveModes: See ``hiddenDriveModes``.
   - timerDelay: See ``timerDelay``.
@@ -45816,6 +46517,17 @@ static let cameraModeOffer: String
 
 The modes the camera offers, a ``CameraModeOffer`` raw value.
 
+## `NopeSettings/Key/captureControlItems`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let captureControlItems: String
+```
+
+What a light press of the capture button offers, an array of ``CaptureControlItem``
+raw values in the order of its cases.
+
 ## `NopeSettings/Key/correctsDistortion`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -46403,6 +47115,21 @@ turned off.
   - format: A selected format.
   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: `false` when the format is the only one left that the device can save.
+
+## `NopeSettings/captureControlItems`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var captureControlItems: [CaptureControlItem] { get set }
+```
+
+What a light press of the capture button offers (the Camera Control; new in 1.3), in the
+order of `CaptureControlItem.allCases`. Its first value is the app's
+(``FactorySettings/captureControlItems``); a value neither the store nor the factory
+settings hold is no item, with which the button is the shutter only, as before the choice
+existed. The app passes it to ``CameraModel`` with
+``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
 
 ## `NopeSettings/configuration`
 
@@ -47189,6 +47916,22 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Sets which modes the camera offers, and saves the change.
 
 - Parameter offer: Photo and Video, Photo Only or Video Only.
+
+## `NopeSettings/setCaptureControl(_:isOn:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setCaptureControl(_ item: CaptureControlItem, isOn: Bool)
+```
+
+Adds an item to what a light press of the capture button offers, or takes it away, and
+saves the change. The app then sends ``captureControlItems`` to the camera
+(``CameraIntent/setCaptureControlItems(_:)``).
+
+- Parameters:
+  - item: The item.
+  - isOn: Whether the button offers it.
 
 ## `NopeSettings/setChosenPictureStyle(_:)`
 
@@ -68193,7 +68936,7 @@ At least one file has no manifest, for this reason.
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
-Conforms to: `CaptureBackend`, `ComparisonCaptureBackend`, `Copyable`, `Escapable`, `LightCaptureBackend`, `LiveViewBackend`, `ManualCaptureBackend`, `Sendable`, `SendableMetatype`, `SoundCaptureBackend`, `VideoCaptureBackend`.
+Conforms to: `CaptureBackend`, `CaptureControlsBackend`, `ComparisonCaptureBackend`, `Copyable`, `Escapable`, `LightCaptureBackend`, `LiveViewBackend`, `ManualCaptureBackend`, `Sendable`, `SendableMetatype`, `SoundCaptureBackend`, `VideoCaptureBackend`.
 
 ```swift
 struct SimulatedCaptureBackend
@@ -68302,6 +69045,16 @@ Returns a placeholder phone-processed photo for the request, or throws
   JPEG), the lens's largest photo size (or ``placeholderDimensions``), and
   ``placeholderComparisonMetadata``.
 - Throws: ``comparisonError``.
+
+## `SimulatedCaptureBackend/captureControlPicks`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+CaptureControls.swift`
+
+```swift
+var captureControlPicks: AsyncStream<CaptureControlPick> { get }
+```
+
+No picks: the stream is already finished.
 
 ## `SimulatedCaptureBackend/captureError`
 
@@ -68991,6 +69744,19 @@ func reservedVideoStorage() async -> ReservedVideoStorage?
 
 Returns ``reservedStorage``.
 
+## `SimulatedCaptureBackend/setCaptureControls(_:)`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+CaptureControls.swift`
+
+```swift
+func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Takes every picker.
+
+- Parameter pickers: The pickers.
+- Returns: The item of each picker, in order.
+
 ## `SimulatedCaptureBackend/setExposureReadingsEnabled(_:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -69174,6 +69940,18 @@ func stopSession() async
 
 Does nothing: there is no camera to stop.
 
+## `SimulatedCaptureBackend/supportsCaptureControls()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+CaptureControls.swift`
+
+```swift
+func supportsCaptureControls() async -> Bool
+```
+
+The simulated button shows pickers.
+
+- Returns: `true`.
+
 ## `SimulatedCaptureBackend/torchAvailable`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -69183,6 +69961,21 @@ let torchAvailable: Bool
 ```
 
 Whether the system allows the torch; `false` simulates a device too hot for it.
+
+## `SimulatedCaptureBackend/updateCaptureControl(_:selectedIndex:isEnabled:)`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+CaptureControls.swift`
+
+```swift
+func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Does nothing: the simulated button draws no picker.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use.
+  - isEnabled: Whether the person can change the picker.
 
 ## `SimulatedCaptureBackend/videoCapabilities()`
 

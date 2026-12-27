@@ -34,7 +34,7 @@ before the focus mode. Call only with the camera locked for configuration.
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 
-Conforms to: `Actor`, `CaptureBackend`, `ComparisonCaptureBackend`, `Copyable`, `Escapable`, `LightCaptureBackend`, `LiveViewBackend`, `ManualCaptureBackend`, `PreviewRateBackend`, `Sendable`, `SendableMetatype`, `SoundCaptureBackend`, `VideoCaptureBackend`.
+Conforms to: `Actor`, `CaptureBackend`, `CaptureControlsBackend`, `ComparisonCaptureBackend`, `Copyable`, `Escapable`, `LightCaptureBackend`, `LiveViewBackend`, `ManualCaptureBackend`, `PreviewRateBackend`, `Sendable`, `SendableMetatype`, `SoundCaptureBackend`, `VideoCaptureBackend`.
 
 ```swift
 actor AVFoundationCaptureBackend
@@ -157,6 +157,16 @@ is never saved, signed or logged. Its metadata is read with the project's own ta
   `CaptureError.captureFailed` if the hardware can't take it or the session takes a format
   the app added, or the hardware's error.
 
+## `AVFoundationCaptureBackend/captureControlPicks`
+
+public, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+nonisolated var captureControlPicks: AsyncStream<CaptureControlPick> { get }
+```
+
+The picks of the hardware; a stream that ends at once if it has no capture button calls.
+
 ## `AVFoundationCaptureBackend/capturePhoto(_:)`
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -213,6 +223,16 @@ nonisolated let comparisonHardware: (any ComparisonHardware)?
 ```
 
 The comparison shot's camera call (issue #55), or `nil` when the hardware has none.
+
+## `AVFoundationCaptureBackend/controlsHardware`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated let controlsHardware: (any CaptureControlsHardware)?
+```
+
+The capture button's picker calls (the Camera Control), or `nil` when the hardware has none.
 
 ## `AVFoundationCaptureBackend/currentPermission()`
 
@@ -486,6 +506,19 @@ func sessionWillStart()
 
 Forgets the session as it was configured, before it is configured again or stopped.
 
+## `AVFoundationCaptureBackend/setCaptureControls(_:)`
+
+public, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Replaces the button's pickers. Adds none with hardware that has no such calls.
+
+- Parameter pickers: The pickers, in the order to show them.
+- Returns: The items of the pickers the system took.
+
 ## `AVFoundationCaptureBackend/setExposureReadingsEnabled(_:)`
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -676,6 +709,19 @@ func stopSession() async
 Stops the session and tears it down; returns once the hardware has finished
 (``CaptureHardware/stop()``).
 
+## `AVFoundationCaptureBackend/supportsCaptureControls()`
+
+public, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func supportsCaptureControls() async -> Bool
+```
+
+Whether the device's capture button can show pickers. `false` with hardware that has no
+such calls.
+
+- Returns: Whether pickers can be shown.
+
 ## `AVFoundationCaptureBackend/takeAddedPhoto(_:plan:request:)`
 
 internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -719,6 +765,21 @@ and rejects a blank one.
   - request: The photo's lens, format and details.
 - Returns: The photo.
 - Throws: `CaptureError.blankPicture` for a zero-filled buffer, or the hardware's error.
+
+## `AVFoundationCaptureBackend/updateCaptureControl(_:selectedIndex:isEnabled:)`
+
+public, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Changes the selection and the enabled state of a picker that is shown.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use.
+  - isEnabled: Whether the person can change the picker now.
 
 ## `AVFoundationCaptureBackend/videoCapabilities()`
 
@@ -1823,6 +1884,75 @@ let supportsStandardRange: Bool
 
 Whether the format can record in a standard dynamic range color space (sRGB, which the
 camera records as Rec. 709, or Display P3).
+
+## `CaptureControlsHardware`
+
+internal, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol CaptureControlsHardware : Sendable
+```
+
+The hardware calls behind ``AVFoundationCaptureBackend``'s capture button pickers (the Camera
+Control). A separate protocol from ``CaptureHardware``, so a fake without it needs nothing
+extra.
+
+``SystemCaptureHardware`` implements it with `AVCaptureIndexPicker` and is verified on a
+device (docs/TESTING.md, "Camera Control on a device").
+
+## `CaptureControlsHardware/controlPicks`
+
+internal, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+var controlPicks: AsyncStream<CaptureControlPick> { get }
+```
+
+Each option the person chooses on the button.
+
+## `CaptureControlsHardware/setControls(_:)`
+
+internal, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func setControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Replaces the session's controls with one index picker per picker given, as far as the
+system takes them (`AVCaptureSession.canAddControl(_:)`).
+
+- Parameter pickers: The pickers, in order.
+- Returns: The items of the pickers added.
+
+## `CaptureControlsHardware/supportsControls()`
+
+internal, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func supportsControls() async -> Bool
+```
+
+Whether the system lets this device's capture session hold controls
+(`AVCaptureSession.supportsControls`).
+
+- Returns: Whether controls can be added.
+
+## `CaptureControlsHardware/updateControl(_:selectedIndex:isEnabled:)`
+
+internal, declared in `Sources/NopeCapture/CaptureControlsHardware.swift`
+
+```swift
+func updateControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Sets the selection and the enabled state of an item's picker, if the session holds one.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use.
+  - isEnabled: Whether the person can change the picker.
 
 ## `CaptureHardware`
 
@@ -8774,11 +8904,143 @@ Side effect: shows the system prompt the first time, with the localized
 
 - Returns: The permission after the person answers.
 
+## `SystemCaptureControls`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+Conforms to: `AVCaptureSessionControlsDelegate`, `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`.
+
+```swift
+final class SystemCaptureControls
+```
+
+The capture button's pickers on a real device: one `AVCaptureIndexPicker` per picker, added
+to the capture session (the Camera Control, on iPhones that have one).
+
+Written from Apple's article "Enhancing your app experience with the Camera Control":
+
+- Controls are added only where `AVCaptureSession.supportsControls` is `true`, each after
+  `canAddControl(_:)`, which is `false` once the session holds `maxControlsCount` controls,
+  inside one configuration transaction that first removes the controls from before.
+- The system shows the controls only when the session has a controls delegate
+  (`setControlsDelegate(_:queue:)`). This class is that delegate; its methods do nothing,
+  because the pickers lie over the viewfinder and change no layout.
+- Each picker reports a pick on the session's queue (`setActionQueue(_:action:)`).
+
+It holds no decision: which pickers exist, their options and what a pick does are
+`CameraModel`'s, tested there. This file needs a device with the button, so it is
+excluded from the coverage gate and verified on a device (docs/TESTING.md, "Camera Control on
+a device").
+
+`@unchecked Sendable`: every mutable property and every session call is confined to `queue`.
+
+## `SystemCaptureControls/init(session:queue:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+init(session: AVCaptureSession, queue: DispatchQueue)
+```
+
+Creates the adapter.
+
+- Parameters:
+  - session: The capture session.
+  - queue: The serial queue every session call runs on.
+
+## `SystemCaptureControls/isSupported()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func isSupported() async -> Bool
+```
+
+Whether the session can hold controls, read on `queue`.
+
+## `SystemCaptureControls/picks`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+let picks: AsyncStream<CaptureControlPick>
+```
+
+Each option the person chooses.
+
+## `SystemCaptureControls/sessionControlsDidBecomeActive(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func sessionControlsDidBecomeActive(_ session: AVCaptureSession)
+```
+
+The system showed the controls. Nothing to do.
+
+## `SystemCaptureControls/sessionControlsDidBecomeInactive(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func sessionControlsDidBecomeInactive(_ session: AVCaptureSession)
+```
+
+The system dismissed the controls. Nothing to do.
+
+## `SystemCaptureControls/sessionControlsWillEnterFullscreenAppearance(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func sessionControlsWillEnterFullscreenAppearance(_ session: AVCaptureSession)
+```
+
+The controls will fill the screen. Nothing to do.
+
+## `SystemCaptureControls/sessionControlsWillExitFullscreenAppearance(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func sessionControlsWillExitFullscreenAppearance(_ session: AVCaptureSession)
+```
+
+The controls will leave the full screen. Nothing to do.
+
+## `SystemCaptureControls/set(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func set(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Replaces the session's controls, on `queue`.
+
+- Parameter pickers: The pickers, in order.
+- Returns: The items of the pickers the session took.
+
+## `SystemCaptureControls/update(_:selectedIndex:isEnabled:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func update(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Sets a picker's selection and enabled state, on `queue`.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use; ignored if the picker has no such option.
+  - isEnabled: Whether the person can change the picker.
+
 ## `SystemCaptureHardware`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
-Conforms to: `AddedFormatHardware`, `CaptureHardware`, `ComparisonHardware`, `Copyable`, `Escapable`, `LiveViewHardware`, `PreviewRateHardware`, `Sendable`, `SendableMetatype`, `SoundHardware`, `VideoHardware`.
+Conforms to: `AddedFormatHardware`, `CaptureControlsHardware`, `CaptureHardware`, `ComparisonHardware`, `Copyable`, `Escapable`, `LiveViewHardware`, `PreviewRateHardware`, `Sendable`, `SendableMetatype`, `SoundHardware`, `VideoHardware`.
 
 ```swift
 final class SystemCaptureHardware
@@ -8822,6 +9084,16 @@ func applySound(_ controls: SoundControls) async
 ```
 
 Applies the gain and the monitoring, on `queue`.
+
+## `SystemCaptureHardware/buttonControls`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+let buttonControls: SystemCaptureControls
+```
+
+The capture button's pickers (``SystemCaptureControls``).
 
 ## `SystemCaptureHardware/capture(_:metadata:)`
 
@@ -8887,6 +9159,16 @@ func configureVideo(_ configuration: VideoSessionConfiguration, photoSwitches: P
 ```
 
 Configures and starts the session for video, on `queue`.
+
+## `SystemCaptureHardware/controlPicks`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+var controlPicks: AsyncStream<CaptureControlPick> { get }
+```
+
+Each option the person chooses on the button.
 
 ## `SystemCaptureHardware/discoverCameras()`
 
@@ -9069,6 +9351,19 @@ func reservedVideoStorage() async -> ReservedVideoStorage?
 
 Reads Pro Video Storage.
 
+## `SystemCaptureHardware/setControls(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func setControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+```
+
+Replaces the session's controls.
+
+- Parameter pickers: The pickers, in order.
+- Returns: The items of the pickers the session took.
+
 ## `SystemCaptureHardware/setFocus(lensPosition:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -9220,6 +9515,31 @@ func stopRecording() async
 ```
 
 Asks the recording to end, on `queue`.
+
+## `SystemCaptureHardware/supportsControls()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func supportsControls() async -> Bool
+```
+
+Whether the session can hold controls.
+
+## `SystemCaptureHardware/updateControl(_:selectedIndex:isEnabled:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureControls.swift`
+
+```swift
+func updateControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+```
+
+Sets a picker's selection and enabled state.
+
+- Parameters:
+  - item: The picker.
+  - selectedIndex: The option in use.
+  - isEnabled: Whether the person can change the picker.
 
 ## `SystemCaptureHardware/videoFormats()`
 

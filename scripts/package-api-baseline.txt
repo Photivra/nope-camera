@@ -2,6 +2,7 @@
 # A change here is a change to what the package promises: review it as one.
 NopeCapture	AVFoundationCaptureBackend	: Actor
 NopeCapture	AVFoundationCaptureBackend	: CaptureBackend
+NopeCapture	AVFoundationCaptureBackend	: CaptureControlsBackend
 NopeCapture	AVFoundationCaptureBackend	: ComparisonCaptureBackend
 NopeCapture	AVFoundationCaptureBackend	: Copyable
 NopeCapture	AVFoundationCaptureBackend	: Escapable
@@ -18,6 +19,7 @@ NopeCapture	AVFoundationCaptureBackend/applyControls(_:)	func applyControls(_ co
 NopeCapture	AVFoundationCaptureBackend/applySound(_:)	func applySound(_ controls: SoundControls) async
 NopeCapture	AVFoundationCaptureBackend/captureBracket(_:frames:)	func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError) -> [CapturedPhoto]
 NopeCapture	AVFoundationCaptureBackend/captureComparison(_:)	func captureComparison(_ request: CaptureRequest) async throws(CaptureError) -> PhoneProcessedPhoto
+NopeCapture	AVFoundationCaptureBackend/captureControlPicks	nonisolated var captureControlPicks: AsyncStream<CaptureControlPick> { get }
 NopeCapture	AVFoundationCaptureBackend/capturePhoto(_:)	func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
 NopeCapture	AVFoundationCaptureBackend/capturePreference	nonisolated var capturePreference: CapturePreference { get }
 NopeCapture	AVFoundationCaptureBackend/captureVideoPhoto(_:)	func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
@@ -37,6 +39,7 @@ NopeCapture	AVFoundationCaptureBackend/previewSource	nonisolated let previewSour
 NopeCapture	AVFoundationCaptureBackend/requestMicrophoneAccess()	func requestMicrophoneAccess() async -> MicrophoneAccess
 NopeCapture	AVFoundationCaptureBackend/requestPermission()	func requestPermission() async -> CameraPermission
 NopeCapture	AVFoundationCaptureBackend/reservedVideoStorage()	func reservedVideoStorage() async -> ReservedVideoStorage?
+NopeCapture	AVFoundationCaptureBackend/setCaptureControls(_:)	func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
 NopeCapture	AVFoundationCaptureBackend/setExposureReadingsEnabled(_:)	func setExposureReadingsEnabled(_ enabled: Bool) async
 NopeCapture	AVFoundationCaptureBackend/setFocus(lensPosition:)	func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
 NopeCapture	AVFoundationCaptureBackend/setFrameAnalysis(_:)	func setFrameAnalysis(_ needs: LiveAnalysisNeeds) async
@@ -50,6 +53,8 @@ NopeCapture	AVFoundationCaptureBackend/startVideoSession(_:)	func startVideoSess
 NopeCapture	AVFoundationCaptureBackend/statsReadings	nonisolated var statsReadings: AsyncStream<CameraStatsReading> { get }
 NopeCapture	AVFoundationCaptureBackend/stopRecording()	func stopRecording() async
 NopeCapture	AVFoundationCaptureBackend/stopSession()	func stopSession() async
+NopeCapture	AVFoundationCaptureBackend/supportsCaptureControls()	func supportsCaptureControls() async -> Bool
+NopeCapture	AVFoundationCaptureBackend/updateCaptureControl(_:selectedIndex:isEnabled:)	func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
 NopeCapture	AVFoundationCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
 NopeCapture	AVFoundationCaptureBackend/videoPhotoFormat()	func videoPhotoFormat() async -> CaptureFormat?
 NopeCapture	AVFoundationCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
@@ -706,6 +711,7 @@ NopeCore	CameraIntent/resumeCamera	case resumeCamera
 NopeCore	CameraIntent/selectLens(_:)	case selectLens(Lens.ID)
 NopeCore	CameraIntent/setAddedFormat(_:)	case setAddedFormat(AddedFormatChoice?)
 NopeCore	CameraIntent/setAssistiveTechnologyRunning(_:)	case setAssistiveTechnologyRunning(Bool)
+NopeCore	CameraIntent/setCaptureControlItems(_:)	case setCaptureControlItems([CaptureControlItem])
 NopeCore	CameraIntent/setCleanView(_:)	case setCleanView(Bool)
 NopeCore	CameraIntent/setDisplay(_:)	case setDisplay(Lens.Display?)
 NopeCore	CameraIntent/setDistortionCorrection(_:)	case setDistortionCorrection(Bool)
@@ -783,6 +789,8 @@ NopeCore	CameraModel/canTakePhotoWhileRecording	@MainActor var canTakePhotoWhile
 NopeCore	CameraModel/canUseAstro	@MainActor var canUseAstro: Bool { get }
 NopeCore	CameraModel/cancelShutterHolds()	@MainActor func cancelShutterHolds()
 NopeCore	CameraModel/capabilities	@MainActor var capabilities: DeviceCapabilities? { get }
+NopeCore	CameraModel/captureControlPickers()	@MainActor func captureControlPickers() -> [CaptureControlPicker]
+NopeCore	CameraModel/captureControls	@MainActor let captureControls: CaptureControlsModel
 NopeCore	CameraModel/captureFormat	@MainActor var captureFormat: CaptureFormat? { get }
 NopeCore	CameraModel/captureStatus	@MainActor var captureStatus: CaptureStatus { get set }
 NopeCore	CameraModel/clock	@MainActor var clock: NopeClock { get }
@@ -837,6 +845,7 @@ NopeCore	CameraModel/light	@MainActor let light: LightModel
 NopeCore	CameraModel/live	@MainActor let live: LiveViewModel
 NopeCore	CameraModel/location	@MainActor var location: LocationTagging? { get set }
 NopeCore	CameraModel/manual	@MainActor let manual: ManualControlsModel
+NopeCore	CameraModel/observeCaptureControls()	@MainActor func observeCaptureControls() async
 NopeCore	CameraModel/observeDrives()	@MainActor func observeDrives() async
 NopeCore	CameraModel/observeEvents()	@MainActor func observeEvents() async
 NopeCore	CameraModel/observeSound()	@MainActor func observeSound() async
@@ -868,6 +877,7 @@ NopeCore	CameraModel/selectedLens	@MainActor var selectedLens: Lens? { get }
 NopeCore	CameraModel/selectedLensDistortionCorrection	@MainActor var selectedLensDistortionCorrection: DistortionCorrection? { get }
 NopeCore	CameraModel/selectedLensID	@MainActor var selectedLensID: Lens.ID? { get set }
 NopeCore	CameraModel/send(_:)	@MainActor func send(_ intent: CameraIntent) async
+NopeCore	CameraModel/serveCaptureControlPicks()	@MainActor func serveCaptureControlPicks() async
 NopeCore	CameraModel/serveShortcuts(from:settings:presets:)	@MainActor func serveShortcuts(from inbox: ShortcutInbox, settings: NopeSettings? = nil, presets: SettingsPresets? = nil) async
 NopeCore	CameraModel/sessionPhotos	@MainActor let sessionPhotos: SessionPhotos
 NopeCore	CameraModel/sessionStatus	@MainActor var sessionStatus: SessionStatus { get set }
@@ -1032,6 +1042,65 @@ NopeCore	CaptureBackend/previewSource	var previewSource: (any CameraPreviewSourc
 NopeCore	CaptureBackend/requestPermission()	func requestPermission() async -> CameraPermission
 NopeCore	CaptureBackend/startSession(_:)	func startSession(_ request: CaptureRequest) async throws(CaptureError)
 NopeCore	CaptureBackend/stopSession()	func stopSession() async
+NopeCore	CaptureControlItem	: CaseIterable
+NopeCore	CaptureControlItem	: Decodable
+NopeCore	CaptureControlItem	: Encodable
+NopeCore	CaptureControlItem	: Equatable
+NopeCore	CaptureControlItem	: Hashable
+NopeCore	CaptureControlItem	: RawRepresentable
+NopeCore	CaptureControlItem	: Sendable
+NopeCore	CaptureControlItem	: SendableMetatype
+NopeCore	CaptureControlItem	enum CaptureControlItem
+NopeCore	CaptureControlItem/aperture	case aperture
+NopeCore	CaptureControlItem/exposureCompensation	case exposureCompensation
+NopeCore	CaptureControlItem/iso	case iso
+NopeCore	CaptureControlItem/lens	case lens
+NopeCore	CaptureControlItem/manualControl	var manualControl: ManualControl? { get }
+NopeCore	CaptureControlItem/ordered(_:)	static func ordered(_ items: [CaptureControlItem]) -> [CaptureControlItem]
+NopeCore	CaptureControlItem/shutter	case shutter
+NopeCore	CaptureControlLabels	struct CaptureControlLabels
+NopeCore	CaptureControlLabels/init(title:symbolName:value:lens:)	init(title: @escaping @MainActor (CaptureControlItem) -> String, symbolName: @escaping @MainActor (CaptureControlItem) -> String, value: @escaping @MainActor (ManualControl, Double) -> String, lens: @escaping @MainActor (Lens) -> String)
+NopeCore	CaptureControlLabels/lens	var lens: @MainActor (Lens) -> String
+NopeCore	CaptureControlLabels/symbolName	var symbolName: @MainActor (CaptureControlItem) -> String
+NopeCore	CaptureControlLabels/title	var title: @MainActor (CaptureControlItem) -> String
+NopeCore	CaptureControlLabels/value	var value: @MainActor (ManualControl, Double) -> String
+NopeCore	CaptureControlPick	: Equatable
+NopeCore	CaptureControlPick	: Sendable
+NopeCore	CaptureControlPick	: SendableMetatype
+NopeCore	CaptureControlPick	struct CaptureControlPick
+NopeCore	CaptureControlPick/index	let index: Int
+NopeCore	CaptureControlPick/init(item:index:)	init(item: CaptureControlItem, index: Int)
+NopeCore	CaptureControlPick/item	let item: CaptureControlItem
+NopeCore	CaptureControlPicker	: Equatable
+NopeCore	CaptureControlPicker	: Sendable
+NopeCore	CaptureControlPicker	: SendableMetatype
+NopeCore	CaptureControlPicker	struct CaptureControlPicker
+NopeCore	CaptureControlPicker/hasSameOptions(as:)	func hasSameOptions(as other: CaptureControlPicker) -> Bool
+NopeCore	CaptureControlPicker/init(item:title:symbolName:optionTitles:selectedIndex:isEnabled:)	init(item: CaptureControlItem, title: String, symbolName: String, optionTitles: [String], selectedIndex: Int, isEnabled: Bool)
+NopeCore	CaptureControlPicker/isEnabled	var isEnabled: Bool
+NopeCore	CaptureControlPicker/item	let item: CaptureControlItem
+NopeCore	CaptureControlPicker/optionTitles	let optionTitles: [String]
+NopeCore	CaptureControlPicker/selectedIndex	var selectedIndex: Int
+NopeCore	CaptureControlPicker/symbolName	let symbolName: String
+NopeCore	CaptureControlPicker/title	let title: String
+NopeCore	CaptureControlsBackend	: CaptureBackend
+NopeCore	CaptureControlsBackend	: Sendable
+NopeCore	CaptureControlsBackend	: SendableMetatype
+NopeCore	CaptureControlsBackend	protocol CaptureControlsBackend : CaptureBackend
+NopeCore	CaptureControlsBackend/captureControlPicks	var captureControlPicks: AsyncStream<CaptureControlPick> { get }
+NopeCore	CaptureControlsBackend/setCaptureControls(_:)	func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
+NopeCore	CaptureControlsBackend/supportsCaptureControls()	func supportsCaptureControls() async -> Bool
+NopeCore	CaptureControlsBackend/updateCaptureControl(_:selectedIndex:isEnabled:)	func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
+NopeCore	CaptureControlsModel	: Copyable
+NopeCore	CaptureControlsModel	: Escapable
+NopeCore	CaptureControlsModel	: Observable
+NopeCore	CaptureControlsModel	: Sendable
+NopeCore	CaptureControlsModel	@MainActor final class CaptureControlsModel
+NopeCore	CaptureControlsModel/init()	@MainActor init()
+NopeCore	CaptureControlsModel/isSupported	@MainActor var isSupported: Bool { get set }
+NopeCore	CaptureControlsModel/items	@MainActor var items: [CaptureControlItem] { get set }
+NopeCore	CaptureControlsModel/labels	@MainActor var labels: CaptureControlLabels? { get set }
+NopeCore	CaptureControlsModel/shown	@MainActor var shown: [CaptureControlPicker] { get set }
 NopeCore	CaptureError	: CaseIterable
 NopeCore	CaptureError	: Equatable
 NopeCore	CaptureError	: Error
@@ -1775,6 +1844,7 @@ NopeCore	FactorySettings/assistantAsk	var assistantAsk: AssistantAskLevel
 NopeCore	FactorySettings/burstSpeed	var burstSpeed: BurstSpeed
 NopeCore	FactorySettings/cameraMode	var cameraMode: CameraMode
 NopeCore	FactorySettings/cameraModeOffer	var cameraModeOffer: CameraModeOffer
+NopeCore	FactorySettings/captureControlItems	var captureControlItems: [CaptureControlItem]
 NopeCore	FactorySettings/correctsDistortion	var correctsDistortion: Bool
 NopeCore	FactorySettings/customColors	var customColors: ThemeCustomColors
 NopeCore	FactorySettings/dimAfter	var dimAfter: DimAfter
@@ -1784,7 +1854,7 @@ NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -3990,6 +4060,7 @@ NopeCore	NopeSettings/burstSpeed	@MainActor var burstSpeed: BurstSpeed { get set
 NopeCore	NopeSettings/cameraMode	@MainActor var cameraMode: CameraMode { get set }
 NopeCore	NopeSettings/cameraModeOffer	@MainActor var cameraModeOffer: CameraModeOffer { get set }
 NopeCore	NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)	@MainActor func canTurnOff(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
+NopeCore	NopeSettings/captureControlItems	@MainActor var captureControlItems: [CaptureControlItem] { get set }
 NopeCore	NopeSettings/correctsDistortion	@MainActor var correctsDistortion: Bool { get set }
 NopeCore	NopeSettings/customColors	@MainActor var customColors: ThemeCustomColors { get set }
 NopeCore	NopeSettings/dimAfter	@MainActor var dimAfter: DimAfter { get set }
@@ -4036,6 +4107,7 @@ NopeCore	NopeSettings/setAssistantAccess(_:)	@MainActor func setAssistantAccess(
 NopeCore	NopeSettings/setAssistantAsk(_:)	@MainActor func setAssistantAsk(_ level: AssistantAskLevel)
 NopeCore	NopeSettings/setCameraMode(_:)	@MainActor func setCameraMode(_ mode: CameraMode)
 NopeCore	NopeSettings/setCameraModeOffer(_:)	@MainActor func setCameraModeOffer(_ offer: CameraModeOffer)
+NopeCore	NopeSettings/setCaptureControl(_:isOn:)	@MainActor func setCaptureControl(_ item: CaptureControlItem, isOn: Bool)
 NopeCore	NopeSettings/setChosenPictureStyle(_:)	@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
 NopeCore	NopeSettings/setCopyrightNotice(_:)	@MainActor func setCopyrightNotice(_ line: String)
 NopeCore	NopeSettings/setCorrectsDistortion(_:)	@MainActor func setCorrectsDistortion(_ isOn: Bool)
@@ -5925,6 +5997,7 @@ NopeCore	SignatureStatus/UnsignedReason/unavailable	case unavailable
 NopeCore	SignatureStatus/signed	case signed
 NopeCore	SignatureStatus/unsigned(_:)	case unsigned(UnsignedReason)
 NopeCore	SimulatedCaptureBackend	: CaptureBackend
+NopeCore	SimulatedCaptureBackend	: CaptureControlsBackend
 NopeCore	SimulatedCaptureBackend	: ComparisonCaptureBackend
 NopeCore	SimulatedCaptureBackend	: Copyable
 NopeCore	SimulatedCaptureBackend	: Escapable
@@ -5941,6 +6014,7 @@ NopeCore	SimulatedCaptureBackend/applySound(_:)	func applySound(_ controls: Soun
 NopeCore	SimulatedCaptureBackend/capabilities	let capabilities: DeviceCapabilities
 NopeCore	SimulatedCaptureBackend/captureBracket(_:frames:)	func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError) -> [CapturedPhoto]
 NopeCore	SimulatedCaptureBackend/captureComparison(_:)	func captureComparison(_ request: CaptureRequest) async throws(CaptureError) -> PhoneProcessedPhoto
+NopeCore	SimulatedCaptureBackend/captureControlPicks	var captureControlPicks: AsyncStream<CaptureControlPick> { get }
 NopeCore	SimulatedCaptureBackend/captureError	let captureError: CaptureError?
 NopeCore	SimulatedCaptureBackend/capturePhoto(_:)	func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
 NopeCore	SimulatedCaptureBackend/capturePreference	let capturePreference: CapturePreference
@@ -5996,6 +6070,7 @@ NopeCore	SimulatedCaptureBackend/requestMicrophoneAccess()	func requestMicrophon
 NopeCore	SimulatedCaptureBackend/requestPermission()	func requestPermission() async -> CameraPermission
 NopeCore	SimulatedCaptureBackend/reservedStorage	let reservedStorage: ReservedVideoStorage?
 NopeCore	SimulatedCaptureBackend/reservedVideoStorage()	func reservedVideoStorage() async -> ReservedVideoStorage?
+NopeCore	SimulatedCaptureBackend/setCaptureControls(_:)	func setCaptureControls(_ pickers: [CaptureControlPicker]) async -> [CaptureControlItem]
 NopeCore	SimulatedCaptureBackend/setExposureReadingsEnabled(_:)	func setExposureReadingsEnabled(_ enabled: Bool) async
 NopeCore	SimulatedCaptureBackend/setFocus(lensPosition:)	func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
 NopeCore	SimulatedCaptureBackend/setFrameAnalysis(_:)	func setFrameAnalysis(_ needs: LiveAnalysisNeeds) async
@@ -6009,7 +6084,9 @@ NopeCore	SimulatedCaptureBackend/startVideoSession(_:)	func startVideoSession(_ 
 NopeCore	SimulatedCaptureBackend/statsReadings	let statsReadings: AsyncStream<CameraStatsReading>
 NopeCore	SimulatedCaptureBackend/stopRecording()	func stopRecording() async
 NopeCore	SimulatedCaptureBackend/stopSession()	func stopSession() async
+NopeCore	SimulatedCaptureBackend/supportsCaptureControls()	func supportsCaptureControls() async -> Bool
 NopeCore	SimulatedCaptureBackend/torchAvailable	let torchAvailable: Bool
+NopeCore	SimulatedCaptureBackend/updateCaptureControl(_:selectedIndex:isEnabled:)	func updateCaptureControl(_ item: CaptureControlItem, selectedIndex: Int, isEnabled: Bool) async
 NopeCore	SimulatedCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
 NopeCore	SimulatedCaptureBackend/videoPhotoFormat()	func videoPhotoFormat() async -> CaptureFormat?
 NopeCore	SimulatedCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
