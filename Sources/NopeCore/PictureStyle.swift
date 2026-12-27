@@ -21,13 +21,15 @@ public struct PictureStyleID: Hashable, Codable, Sendable, RawRepresentable {
     }
 }
 
-/// A picture style the person imported: a named color table that changes the copies and the
-/// viewfinder (plan decision PS2), never the RAW data.
+/// A picture style: a named color table that changes the copies and the viewfinder (plan
+/// decision PS2), never the RAW data.
 ///
-/// The app adds no style of its own (PS4, PS11). A style is made only by
-/// ``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, restored from a
-/// backup, or read back from the app's own store, which reads a table only when it is first
-/// needed (``table``).
+/// A style the person imported is made by ``PictureStyleLibrary/importFiles(_:newID:)`` from a
+/// checked `.cube` file, restored from a backup, or read back from the app's store, which reads a
+/// table only when it is first needed (``table``). The package has no style of its own (PS4,
+/// PS11). An app can make styles itself, from tables it has checked as ``ColorLookupTable``:
+/// ``init(named:id:isEnabled:table:)`` for a store of its own (``PictureStyleStoring``), and
+/// ``builtIn(named:id:isEnabled:table:)`` for the styles it comes with.
 public struct PictureStyle: Identifiable, Equatable, Sendable {
     /// The style's identifier.
     public let id: PictureStyleID
@@ -36,6 +38,12 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
     /// Whether the style is one of the steps of the viewfinder's swipe and the format menu
     /// (PS5).
     public internal(set) var isEnabled: Bool
+    /// Whether the style is one the app comes with (``builtIn(named:id:isEnabled:table:)``),
+    /// not one the person imported. Such a style can be turned off and moved, but not renamed
+    /// or deleted, takes none of the library's room, and is in no backup.
+    ///
+    /// Stability: stable since 1.3.
+    public let isBuiltIn: Bool
     /// Where the table comes from.
     let source: PictureStyleTableSource
 
@@ -60,6 +68,51 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
         self.init(id: id, name: name, isEnabled: isEnabled, source: PictureStyleTableSource(table: table))
     }
 
+    /// Creates a style from a table the app has, for a store of the app's own
+    /// (``PictureStyleStoring``), such as one that keeps the person's styles in step between
+    /// their devices.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// The table is a ``ColorLookupTable``, so it has passed the same checks as a picked file.
+    ///
+    /// - Parameters:
+    ///   - name: The style's name. It is cleaned as a picked file's is (``PictureStyleName``).
+    ///   - id: The identifier, the same each time the style is read.
+    ///   - isEnabled: Whether the style is enabled; `true` by default.
+    ///   - table: The table.
+    /// - Returns: The style, or `nil` when nothing is left of the name.
+    public init?(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable) {
+        guard let cleaned = PictureStyleName.cleaned(name) else { return nil }
+        self.init(id: id, name: cleaned, isEnabled: isEnabled, source: PictureStyleTableSource(table: table))
+    }
+
+    /// A style the app comes with, passed to ``PictureStyles/init(store:capacity:builtIn:)``.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// ```swift
+    /// let warm = PictureStyle.builtIn(named: "Warm", id: warmID, table: warmTable)
+    /// let styles = PictureStyles(store: store, capacity: 25, builtIn: [warm].compactMap(\.self))
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - name: The style's name, in the person's language. It is cleaned
+    ///     (``PictureStyleName``).
+    ///   - id: The identifier: a fixed value of the app's, the same in every version, because
+    ///     the person's choice, order and switch are kept under it.
+    ///   - isEnabled: Whether the style is enabled until the person changes it; `true` by
+    ///     default.
+    ///   - table: The table.
+    /// - Returns: The style, or `nil` when nothing is left of the name.
+    public static func builtIn(
+        named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable
+    ) -> PictureStyle? {
+        PictureStyleName.cleaned(name).map {
+            PictureStyle(id: id, name: $0, isEnabled: isEnabled, source: PictureStyleTableSource(table: table), isBuiltIn: true)
+        }
+    }
+
     /// Creates a style whose table comes from a source.
     ///
     /// - Parameters:
@@ -67,14 +120,30 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
     ///   - name: The cleaned name.
     ///   - isEnabled: Whether the style is enabled.
     ///   - source: Where the table comes from.
-    init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource) {
+    ///   - isBuiltIn: Whether the app comes with the style; `false` by default.
+    init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource, isBuiltIn: Bool = false) {
         self.id = id
         self.name = name
         self.isEnabled = isEnabled
         self.source = source
+        self.isBuiltIn = isBuiltIn
     }
 
-    /// Whether two styles are the same: identifier, name, switch and table. Two styles with the
+    /// The place a store keeps for a style the app comes with: its identifier and switch, with
+    /// no table of its own. ``PictureStyles`` puts the app's style in its place, or leaves it
+    /// out when the app no longer has the style.
+    ///
+    /// - Parameters:
+    ///   - id: The built-in style's identifier.
+    ///   - name: The name it was stored with.
+    ///   - isEnabled: Whether the person has it enabled.
+    /// - Returns: A built-in style without a table.
+    static func builtInPlace(id: PictureStyleID, name: String, isEnabled: Bool) -> PictureStyle {
+        PictureStyle(
+            id: id, name: name, isEnabled: isEnabled, source: PictureStyleTableSource(reading: { .damaged }), isBuiltIn: true)
+    }
+
+    /// Whether two styles are the same: identifier, name, switch, kind and table. Two styles with the
     /// same source are equal without reading it.
     ///
     /// - Parameters:
@@ -82,7 +151,7 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
     ///   - rhs: Another style.
     /// - Returns: Whether they are equal.
     public static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool {
-        lhs.id == rhs.id && lhs.name == rhs.name && lhs.isEnabled == rhs.isEnabled
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.isEnabled == rhs.isEnabled && lhs.isBuiltIn == rhs.isBuiltIn
             && (lhs.source === rhs.source || lhs.table == rhs.table)
     }
 }

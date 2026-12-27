@@ -72,6 +72,9 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         var name: String
         /// Whether the style is enabled.
         var isEnabled: Bool
+        /// `true` for a style the app comes with (``PictureStyle/isBuiltIn``), which has no table
+        /// file; `nil` for an imported style, as in an index written before 1.3.
+        var isBuiltIn: Bool?
 
         /// Creates an entry.
         ///
@@ -79,10 +82,12 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         ///   - id: The style's identifier.
         ///   - name: The style's name.
         ///   - isEnabled: Whether the style is enabled.
-        init(id: PictureStyleID, name: String, isEnabled: Bool) {
+        ///   - isBuiltIn: Whether the app comes with the style; `false` by default.
+        init(id: PictureStyleID, name: String, isEnabled: Bool, isBuiltIn: Bool = false) {
             self.id = id
             self.name = name
             self.isEnabled = isEnabled
+            self.isBuiltIn = isBuiltIn ? true : nil
         }
     }
 
@@ -163,9 +168,10 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         guard let entries = readIndex() else { return recovered() }
         var seen: Set<PictureStyleID> = []
         return entries.compactMap { entry in
-            guard seen.insert(entry.id).inserted, let name = PictureStyleName.cleaned(entry.name),
-                let source = tableSource(entry.id)
-            else { return nil }
+            guard seen.insert(entry.id).inserted, let name = PictureStyleName.cleaned(entry.name) else { return nil }
+            // A style the app comes with has no table file: only its place and switch are kept.
+            if entry.isBuiltIn == true { return .builtInPlace(id: entry.id, name: name, isEnabled: entry.isEnabled) }
+            guard let source = tableSource(entry.id) else { return nil }
             return PictureStyle(id: entry.id, name: name, isEnabled: entry.isEnabled, source: source)
         }
     }
@@ -263,7 +269,8 @@ public struct PictureStyleFileStore: PictureStyleStoring {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
             var kept: [PictureStyle] = []
             for style in styles {
-                if !files.fileExists(atPath: tableURL(style.id).path)
+                // The table of a style the app comes with stays the app's: it is never stored.
+                if !style.isBuiltIn, !files.fileExists(atPath: tableURL(style.id).path)
                     && !files.fileExists(atPath: legacyTableURL(style.id).path)
                 {
                     guard let table = style.table else { continue }
@@ -271,7 +278,7 @@ public struct PictureStyleFileStore: PictureStyleStoring {
                 }
                 kept.append(style)
             }
-            let entries = kept.map { Entry(id: $0.id, name: $0.name, isEnabled: $0.isEnabled) }
+            let entries = kept.map { Entry(id: $0.id, name: $0.name, isEnabled: $0.isEnabled, isBuiltIn: $0.isBuiltIn) }
             try JSONEncoder().encode(entries).write(to: indexURL, options: [.atomic, .completeFileProtection])
             let keptIDs = Set(kept.map(\.id))
             for id in Set((previous ?? []).map(\.id)).subtracting(keptIDs) {
