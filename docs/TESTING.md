@@ -4350,6 +4350,12 @@ come first; neither uses a plan.
 `scripts/test_ui_test_plan.py` (in `repo-checks`) covers all of these rules, and evaluates `build.yml`'s
 conditions for each result.
 
+**First run of a test fix on GitHub, 2026-12-27.** 1.2.0's full run 52073323885 (e910a343) took 8 h 31 min
+and failed 4 tests, all for faults of the tests. The run of their fix, 52132046899 (de2f5126), took 50 min:
+11 tests on each device, the 4 failed ones and 7 whose code the fix changed (iPhone 42 min, iPad 30 min).
+The required checks passed without a change to the ruleset. 1.2.0 still used the targeted run of its own
+`build.yml`, not this plan; both compare the test sources with `scripts/changed_tests.py`.
+
 **Checked on real results, 2026-12-25.** With the logs of run 51140403445 (commit bdb2eccc, two
 attempts), a second run of that commit would run none of its 858 iPhone, 762 iPad and 48 watch tests.
 It would fail for the two iPad tests and the one watch test that failed. The watch test passed in the
