@@ -15,7 +15,7 @@ import NopeCore
 /// - Each picker reports a pick on the session's queue (`setActionQueue(_:action:)`).
 ///
 /// It holds no decision: which pickers exist, their options and what a pick does are
-/// ``NopeCore/CameraModel``'s, tested there. This file needs a device with the button, so it is
+/// `CameraModel`'s, tested there. This file needs a device with the button, so it is
 /// excluded from the coverage gate and verified on a device (docs/TESTING.md, "Camera Control on
 /// a device").
 ///

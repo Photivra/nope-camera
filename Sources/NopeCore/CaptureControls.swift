@@ -40,7 +40,7 @@ public enum CaptureControlItem: String, Codable, CaseIterable, Equatable, Hashab
     /// Items as they are stored and shown: each at most once, in the order of the cases.
     ///
     /// - Parameter items: Items in any order, with or without repeats.
-    /// - Returns: The same items, once each, in the order of ``allCases``.
+    /// - Returns: The same items, once each, in the order of `allCases`.
     public static func ordered(_ items: [CaptureControlItem]) -> [CaptureControlItem] {
         allCases.filter(items.contains)
     }
@@ -220,7 +220,7 @@ public protocol CaptureControlsBackend: CaptureBackend {
 @MainActor
 @Observable
 public final class CaptureControlsModel {
-    /// The items the person chose, in the order of ``CaptureControlItem/allCases``. Empty until
+    /// The items the person chose, in the order of `CaptureControlItem.allCases`. Empty until
     /// the app sends its value.
     public internal(set) var items: [CaptureControlItem] = []
 

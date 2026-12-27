@@ -25,7 +25,7 @@ extension CameraModel {
     ///   value in use.
     /// - Every picker is disabled while the camera isn't running.
     ///
-    /// - Returns: The pickers, in the order of ``CaptureControlItem/allCases``. None without
+    /// - Returns: The pickers, in the order of `CaptureControlItem.allCases`. None without
     ///   labels (``CaptureControlsModel/labels``) or before the camera is ready.
     public func captureControlPickers() -> [CaptureControlPicker] {
         guard let labels = captureControls.labels, let capabilities, let lens = selectedLens else { return [] }
