@@ -1,18 +1,16 @@
 import XCTest
 
 /// UI tests for the Rate or Review row, the last section of About and Licenses
-/// (`docs/store/STORE-PAGE-PLAN.md`, section 12): hidden while the app has no App Store ID, and,
-/// with one (`-NopeSimulatedAppStoreID`, Debug builds only), a plain link with its header and
-/// footer, found by search, audited at the default and largest text sizes, right to left and in
-/// night mode. The tests never tap the link: the Simulator has no App Store, and opening it is a
-/// device check (`docs/TESTING.md`). XCUITest can't read an element's VoiceOver hint, so the
-/// hint ("Opens the App Store.") is checked on the manual VoiceOver pass.
+/// (`docs/store/STORE-PAGE-PLAN.md`, section 12), with an App Store ID (`-NopeSimulatedAppStoreID`,
+/// Debug builds only): a plain link with its header and footer, found by search, audited at the
+/// default and largest text sizes, right to left and in night mode. That an app with no ID has no row
+/// and no search result is unit-tested (`AboutScreenTests`, `SettingsSearchTests`). The tests never tap
+/// the link: the Simulator has no App Store, and opening it is a device check (`docs/TESTING.md`).
+/// XCUITest can't read an element's VoiceOver hint, so the hint ("Opens the App Store.") is checked on
+/// the manual VoiceOver pass.
 extension NopeAppUITests {
     /// An App Store ID for the tests: any digits make the row show.
     static let testAppStoreID = ["-NopeSimulatedAppStoreID", "1234567890"]
-
-    /// Launch arguments that simulate an app with no App Store ID (the real one is set).
-    static let noAppStoreID = ["-NopeSimulatedAppStoreID", "none"]
 
     /// The row's identifier (`SettingsID.rateOrReview`).
     static let rateOrReviewRow = "settings.about.rateOrReview"
@@ -86,20 +84,6 @@ extension NopeAppUITests {
     @MainActor
     func reportProblemLink(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
-    }
-
-    @MainActor
-    func testRateOrReviewIsHiddenWithoutAnAppStoreID() throws {
-        let app = openAbout(Self.noAppStoreID)
-        scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(reportProblemLink(app).exists, "the page's end is on screen")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch.exists)
-        XCTAssertFalse(element(app, containing: Self.rateOrReviewFooter).exists)
-        XCTAssertFalse(app.staticTexts["App Store"].exists)
-        // Search doesn't list a row that isn't there.
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        searchSettings(app, for: "review")
-        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].appears(timeout: 2))
     }
 
     @MainActor

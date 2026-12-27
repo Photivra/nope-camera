@@ -1496,40 +1496,6 @@ final class NopeAppUITests: XCTestCase {
         try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// The source address is a link to the https address; the test doesn't tap it, so no
-    /// browser opens and nothing goes online.
-    @MainActor
-    func testSourceCodeIsAnHTTPSLink() throws {
-        let app = launch("denied")
-        openSettings(app)
-        open(app, row: "About and Licenses")
-        // Scrolled inside the list (issue #147): on iPad, About is in the Settings popover, where
-        // a swipe over the window's middle can land outside the popover and leave the link, the
-        // page's last row, below its lower edge, so it was never found.
-        let link = scrollSettings(app, to: app.links["Source code address"])
-        XCTAssertTrue(link.exists)
-        XCTAssertEqual(link.value as? String, "https://github.com/Photivra/nope-camera")
-        XCTAssertTrue(element(app, containing: "Opens in your browser").exists)
-    }
-
-    /// The privacy policy row is a link to its https address (App Review Guideline 5.1.1(i));
-    /// the test doesn't tap it, so no browser opens and nothing goes online.
-    @MainActor
-    func testPrivacyPolicyIsAnHTTPSLink() throws {
-        let app = launch("denied")
-        openSettings(app)
-        open(app, row: "About and Licenses")
-        let link = app.links["Privacy Policy"]
-        var swipes = 0
-        while !link.isHittable && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(link.exists)
-        XCTAssertEqual(link.value as? String, "https://nope.photivra.com/privacy/")
-        XCTAssertEqual(link.label, "Privacy Policy")
-    }
-
     @MainActor
     func testFormatsAndPrivacySwitchesFollowTheRules() throws {
         let app = launch("denied")

@@ -282,4 +282,34 @@ struct VideoSettingsRowsTests {
         #expect(settings.video.stabilizes)
         #expect(settings.video.recordsSound)
     }
+
+    /// Each switch row changes its own setting and no other (issue #22). With `LightFlickerTests`,
+    /// which checks that the setting hides the hint and brings it back, this replaced the UI test
+    /// `testFlickerHintSwitch`.
+    @Test func eachSwitchChangesItsOwnSettingOnly() throws {
+        let switches: [(SettingsID, WritableKeyPath<VideoSettings, Bool>)] = [
+            (.videoKeepShutterAngle, \.keepsShutterAngle),
+            (.videoStabilization, \.stabilizes),
+            (.videoSmoothFocus, \.smoothsFocus),
+            (.videoLockExposureAndWhiteBalance, \.locksExposureAndWhiteBalance),
+            (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),
+            (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
+            (.videoShowTimecode, \.showsTimecode),
+            (.videoRedFrame, \.showsRedFrame),
+            (.videoFlickerHint, \.showsFlickerHint),
+            (.videoThemeColor, \.recordsInThemeColor),
+        ]
+        for (id, setting) in switches {
+            let value = try #require(VideoSettingsRows.switchedSetting(of: id), "\(id)")
+            let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+            var expected = settings.video
+            expected[keyPath: setting].toggle()
+            settings.changeVideo { $0[keyPath: value].toggle() }
+            #expect(settings.video == expected, "\(id)")
+        }
+        let rows = VideoSettingsRows.Group.allCases.flatMap(VideoSettingsRows.all(in:))
+        #expect(rows.filter { VideoSettingsRows.switchedSetting(of: $0) != nil }.count == switches.count)
+        #expect(VideoSettingsRows.switchedSetting(of: .videoFalseColor) == nil, "photos use it too")
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsFlickerHint, "on by default")
+    }
 }

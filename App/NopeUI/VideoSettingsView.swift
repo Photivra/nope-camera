@@ -308,15 +308,15 @@ struct VideoSettingsView: View {
                 .settingsContainerRow(id)
             }
         case .videoKeepShutterAngle:
-            toggle(id, \.keepsShutterAngle, explanation: VideoSettingsText.keepShutterAngleExplanation)
+            toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
-            toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+            toggle(id, explanation: VideoSettingsText.stabilizationExplanation)
         case .videoSmoothFocus:
-            toggle(id, \.smoothsFocus, explanation: VideoSettingsText.smoothFocusExplanation)
+            toggle(id, explanation: VideoSettingsText.smoothFocusExplanation)
         case .videoLockExposureAndWhiteBalance:
-            toggle(id, \.locksExposureAndWhiteBalance, explanation: VideoSettingsText.lockExposureAndWhiteBalanceExplanation)
+            toggle(id, explanation: VideoSettingsText.lockExposureAndWhiteBalanceExplanation)
         case .videoAlsoSaveUnmodified:
-            toggle(id, \.alsoSavesUnmodified, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
+            toggle(id, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
         case .videoTimecode:
             TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
                 .settingsContainerRow(id)
@@ -344,7 +344,7 @@ struct VideoSettingsView: View {
                 .settingsRow(id)
             }
         case .videoFinishSavingWhileLocked:
-            toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
+            toggle(id, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
             SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
         case .videoPhotoWhileRecording:
@@ -388,13 +388,13 @@ struct VideoSettingsView: View {
                 title: Text(SettingsText.title(of: id)), explanation: VideoSettingsText.falseColorExplanation)
             .settingsRow(id)
         case .videoShowTimecode:
-            toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
+            toggle(id, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
-            toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+            toggle(id, explanation: VideoSettingsText.redFrameExplanation)
         case .videoFlickerHint:
-            toggle(id, \.showsFlickerHint, explanation: VideoSettingsText.flickerHintExplanation)
+            toggle(id, explanation: VideoSettingsText.flickerHintExplanation)
         case .videoThemeColor:
-            toggle(id, \.recordsInThemeColor, explanation: VideoSettingsText.themeColorExplanation)
+            toggle(id, explanation: VideoSettingsText.themeColorExplanation)
         case .videoWatchHaptics:
             SettingsPageRow(page: .videoWatchHaptics, value: WatchHapticsText.value(isOn: settings.video.watchHaptics.isOn))
         default:
@@ -402,17 +402,18 @@ struct VideoSettingsView: View {
         }
     }
 
-    /// A row that is a switch.
+    /// A row that is a switch, of the setting ``VideoSettingsRows/switchedSetting(of:)`` names.
     ///
     /// - Parameters:
     ///   - id: The row.
-    ///   - value: The setting it turns on and off.
     ///   - explanation: What it does.
-    private func toggle(_ id: SettingsID, _ value: WritableKeyPath<VideoSettings, Bool>, explanation: Text) -> some View {
-        ExplainedToggle(
-            isOn: Binding(get: { settings.video[keyPath: value] }, set: { isOn in settings.changeVideo { $0[keyPath: value] = isOn } }),
-            title: Text(SettingsText.title(of: id)), explanation: explanation)
-        .settingsRow(id)
+    @ViewBuilder private func toggle(_ id: SettingsID, explanation: Text) -> some View {
+        if let value = VideoSettingsRows.switchedSetting(of: id) {
+            ExplainedToggle(
+                isOn: Binding(get: { settings.video[keyPath: value] }, set: { isOn in settings.changeVideo { $0[keyPath: value] = isOn } }),
+                title: Text(SettingsText.title(of: id)), explanation: explanation)
+            .settingsRow(id)
+        }
     }
 }
 

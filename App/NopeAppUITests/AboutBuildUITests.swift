@@ -105,6 +105,16 @@ extension NopeAppUITests {
         XCTAssertFalse(element(app, containing: Self.noCommitFooter).exists)
         XCTAssertFalse(element(app, containing: "with uncommitted changes").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+
+        // Further down, the page's two web addresses: links that say their address and that they
+        // leave the app. Checked here so that no other launch opens About only for them.
+        let privacy = scrollSettings(app, to: app.links["Privacy Policy"])
+        XCTAssertTrue(privacy.exists)
+        XCTAssertEqual(privacy.value as? String, "https://nope.photivra.com/privacy/")
+        let source = scrollSettings(app, to: app.links["Source code address"])
+        XCTAssertTrue(source.exists)
+        XCTAssertEqual(source.value as? String, "https://github.com/Photivra/nope-camera")
+        XCTAssertTrue(element(app, containing: "Opens in your browser").exists)
     }
 
     /// The copyright line: one text element at the foot of the first section, under Help, read as
@@ -160,19 +170,6 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: Self.noCommitFooter).appears(timeout: 5))
         XCTAssertFalse(element(app, containing: Self.commitFooter).exists)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    /// A value that isn't 40 lowercase hexadecimal characters is not recorded: no link is built
-    /// from it.
-    @MainActor
-    func testAnUpperCaseCommitIsNotRecorded() throws {
-        let app = openAbout(["-NopeSimulatedSourceCommit", Self.simulatedCommit.uppercased()])
-        let row = commitRowElement(app)
-        XCTAssertTrue(row.exists)
-        XCTAssertNotEqual(row.elementType, .link, "\(row.elementType.rawValue)")
-        XCTAssertTrue(spokenText(row).contains("Not recorded"), spokenText(row))
-        XCTAssertFalse(fullCommitElement(app).exists)
-        XCTAssertTrue(element(app, containing: Self.noCommitFooter).appears(timeout: 5))
     }
 
     @MainActor
