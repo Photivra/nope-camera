@@ -2965,7 +2965,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpFileThatCantBeRead` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
-| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
+| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
 | Help | searched for "raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
 | Help | searched for "raw", scrolled to the In Settings results | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
@@ -3371,7 +3371,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
+| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |

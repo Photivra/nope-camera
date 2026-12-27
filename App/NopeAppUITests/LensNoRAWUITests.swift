@@ -253,7 +253,9 @@ extension NopeAppUITests {
         scrollSettings(app, to: toggle)
         XCTAssertTrue(toggle.exists, "Show No RAW on Lens Buttons isn't in Settings")
         XCTAssertEqual(toggle.value as? String, "1")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        // After a scroll, contrast isn't checked, as in every audit of a scrolled list: build run
+        // 52073323885 reported the secondary gray "Off" of Viewfinder Overlays, measured at 5.71:1.
+        try audit(app, afterScrolling: true, checksDynamicType: false)
         // The audit's text size changes can scroll the list: scroll to the switch again before
         // the tap (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
         scrollSettings(app, to: toggle)
