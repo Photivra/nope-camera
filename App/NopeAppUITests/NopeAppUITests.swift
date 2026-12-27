@@ -1469,7 +1469,7 @@ final class NopeAppUITests: XCTestCase {
         // iOS 27.2 Simulator reported system form section headers and footers (such as "At least
         // one format is required.") as "partially unsupported";
         // the cause isn't known, and it is on the manual accessibility pass (docs/TESTING.md).
-        try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
+        try auditSettingsScreens(app, checksDynamicType: false)
     }
 
     @MainActor

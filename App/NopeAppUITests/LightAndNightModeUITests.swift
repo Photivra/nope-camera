@@ -182,7 +182,7 @@ extension NopeAppUITests {
         app.buttons["Done"].tap()
         // As in testSettingsScreensPassAccessibilityAudits: Dynamic Type is checked at the
         // largest size below.
-        try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
+        try auditSettingsScreens(app, checksDynamicType: false)
     }
 
     // The largest text size and right to left are separate tests: together with the default
