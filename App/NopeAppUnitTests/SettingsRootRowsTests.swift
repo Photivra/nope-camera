@@ -41,8 +41,8 @@ struct SettingsRootRowsTests {
     /// shown, each below the one before.
     static let checkedOnTheSimulator: [SettingsID] = [
         .presets, .formats, .copies, .mirrorFrontCamera,
-        .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces,
-        .shootingModes, .shutterSound,
+        .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
+        .shootingModes, .shutterSound, .fastShutter,
         .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
         .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
     ]
@@ -50,14 +50,15 @@ struct SettingsRootRowsTests {
     @Test("With everything offered, every row in its group, in order")
     func everyRowInOrder() {
         let groups = SettingsRootRows.groups(availability: Self.everything)
-        #expect(groups.map(\.header) == [nil, .photos, .privacy, .camera, .screen, .lightMeter, .more])
+        #expect(groups.map(\.header) == [nil, .photos, nil, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
             .presets,
-            .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
+            .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera,
+            .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch,
-            .showNoRAWOnLensButtons, .shutterSound,
-            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
+            .focusOnFaces, .shootingModes, .pinch, .shutterSound, .distortionCorrection,
+            .opticalStabilization, .fastShutter, .smoothPhotoFocus,
+            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
@@ -79,7 +80,7 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .copies,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .fastShutter, .focusOnFaces, .shootingModes,
+            .focusOnFaces, .shootingModes, .fastShutter,
             .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
@@ -91,6 +92,35 @@ struct SettingsRootRowsTests {
         var lockScreen = Self.everything
         lockScreen.offersAssistantAccessPage = false
         #expect(SettingsRootRows.rows(in: .privacy, availability: lockScreen).last == .assistantAccess)
+    }
+
+    @Test("Video has a place of its own, under no header, directly below Photos")
+    func videoHasItsOwnPlace() throws {
+        let groups = SettingsRootRows.groups(availability: Self.everything)
+        let video = try #require(groups.firstIndex { $0.rows == [.video] })
+        #expect(groups[video].header == nil)
+        #expect(groups[video - 1].header == .photos)
+        #expect(groups[video + 1].header == .privacy)
+        // The rows under no header: Presets and Video, each where the device and screen offer it.
+        #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets, .video])
+        var withoutPresets = Self.everything
+        withoutPresets.hasPresets = false
+        #expect(SettingsRootRows.rows(in: nil, availability: withoutPresets) == [.video])
+        var withoutVideo = Self.everything
+        withoutVideo.offersVideo = false
+        #expect(SettingsRootRows.rows(in: nil, availability: withoutVideo) == [.presets])
+    }
+
+    @Test("The Camera group has the rows photos and videos both use first, then the rows only photos use")
+    func theCameraGroupsOrder() {
+        let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
+        let onlyPhotos: [SettingsID] = [.opticalStabilization, .fastShutter, .smoothPhotoFocus]
+        #expect(Array(rows.suffix(onlyPhotos.count)) == onlyPhotos)
+        // What search treats as a photo setting in Video Only is exactly the group's last rows.
+        for row in rows {
+            #expect((SettingsSearch.offerToName(for: [row], offer: .videoOnly) != nil) == onlyPhotos.contains(row), "\(row)")
+        }
+        #expect(rows.firstIndex(of: .distortionCorrection).map { rows[$0 + 1] } == .opticalStabilization)
     }
 
     @Test("Each row that comes and goes follows only what the device or screen offers")

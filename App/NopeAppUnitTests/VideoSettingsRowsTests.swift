@@ -53,7 +53,7 @@ struct VideoSettingsRowsTests {
     @Test func keepShutterAngleIsOnTheVideoPage() {
         #expect(SettingsID.videoKeepShutterAngle.navigationPath == [.video])
         #expect(SettingsID.videoKeepShutterAngle.scrollTarget == .videoKeepShutterAngle)
-        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Camera › Video")
+        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Video")
     }
 
     /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
@@ -238,7 +238,7 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
-        #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video")
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),

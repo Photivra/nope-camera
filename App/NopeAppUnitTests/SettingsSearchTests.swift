@@ -55,7 +55,7 @@ struct SettingsSearchTests {
         #expect(SettingsID.photos.navigationPath.isEmpty)
         #expect(SettingsID.photos.scrollTarget == .formats)
         #expect(SettingsID.privacy.scrollTarget == .details)
-        #expect(SettingsID.camera.scrollTarget == .fastShutter)
+        #expect(SettingsID.camera.scrollTarget == .focusOnFaces)
         #expect(SettingsID.screen.scrollTarget == .startInCleanView)
         #expect(SettingsID.more.scrollTarget == .howToUse)
         #expect(SettingsID.copies.navigationPath == [.copies])
@@ -67,8 +67,9 @@ struct SettingsSearchTests {
     }
 
     @Test func everyItemButPresetsHasAGroup() {
+        // Presets and Video have a place of their own on the list, under no header.
         for id in SettingsID.allCases where ![.presets, .factoryDefaults, .saveCurrentSettings].contains(id) {
-            #expect(id.group != nil, "\(id)")
+            #expect((id.group == nil) == (id == .video || id.page == .video || id.page?.id.page == .video), "\(id)")
         }
     }
 
@@ -419,9 +420,9 @@ struct SettingsSearchTests {
         for word in ["Distortion Correction", "lens correction", "barrel", "wide angle"] {
             #expect(SettingsSearch.settings(matching: word, availability: shown).contains(.distortionCorrection), "\(word)")
         }
-        #expect(SettingsSearch.place(of: .distortionCorrection) == "Photos")
+        #expect(SettingsSearch.place(of: .distortionCorrection) == "Camera")
         #expect(SettingsID.distortionCorrection.page == nil)
-        #expect(SettingsID.distortionCorrection.group == .photos)
+        #expect(SettingsID.distortionCorrection.group == .camera)
         #expect(String(localized: SettingsText.title(of: .distortionCorrection)) == "Distortion Correction")
     }
 

@@ -8,6 +8,8 @@ A diagram of the tree is in [settings-tree.html](settings-tree.html).
 
 **Renamed in 1.1.0:** Pro Tools is now Manual Tools, and `ProToolsSheet.swift` is `ManualToolsSheet.swift` ([release-1.1-final.md](release-1.1-final.md), section 16). This record keeps the old name where it describes 1.0.0.
 
+**Regrouped in 1.3.0** (the maintainer's decision of 2026-12-27, by the rule of finding 6: Camera is how the camera behaves, Screen is what the screen shows): Video is a row of its own directly under the Photos group, under no header, as Presets is; Show No RAW on Lens Buttons is in Screen, after Show Processed Marker; Distortion Correction, which photos and videos both use, is in Camera; and Camera lists the rows photos and videos both use before the rows only photos use. The order is in `App/NopeUI/Logic/SettingsRootRows.swift`.
+
 Sources: issue 74 and its comments (menus and paths, no burying in Settings, two levels at most, accessibility, Siri names, Q), issues 75 to 81 (release 1.0.0), issues 82 and 83 (release 1.1.0, read only to leave room), the direction B set in this folder, and the code (`App/NopeUI/SettingsScreen.swift` and the pages it opens, `Sources/NopeCore/NopeSettings.swift`, `SaveSettings`, `MetadataSettings`, `OverlayOptions`, `DevelopedFileOptions`, `SettingsPresets`, the App Intents, the watch app, and the string catalogs).
 
 Scope rule: release 1.0.0 changes only the interface of features that already exist. Every proposal below moves, renames, merges or rewords an existing setting. None adds a capability.

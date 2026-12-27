@@ -8,18 +8,21 @@ extension EnvironmentValues {
     @Entry public var offersLiveActivity = false
 }
 
-/// The settings: a search field, then Presets and six groups in an inset grouped list in a
+/// The settings: a search field, then Presets, Video and six groups in an inset grouped list in a
 /// navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
-/// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
+/// - Photos: Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera;
+/// - Video (issue #22), a row of its own under Photos, where the camera records video;
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
-/// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Video (issue #22), Pinch (with two or more
-///   rear lenses), Shutter Sound;
+/// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
+///   Pinch (with two or more rear lenses), Shutter Sound and Distortion Correction; then the rows
+///   only photos use, Optical Stabilization, Fast Shutter and Smooth Autofocus in Photos;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
-///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
+///   Viewfinder Overlays, Show Processed Marker, Show No RAW on Lens Buttons (issue #267), Show
+///   Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
 /// - Light Meter: Calibration (issue #391), where the camera reports exposure readings;
@@ -336,6 +339,9 @@ public struct SettingsScreen: View {
                 }
             }
             photosSection
+            if rows(in: nil).contains(.video) {
+                videoSection
+            }
             privacySection
             cameraSection
             screenSection
@@ -349,7 +355,8 @@ public struct SettingsScreen: View {
 
     /// The rows of one group that this device and screen show, in order (``SettingsRootRows``).
     ///
-    /// - Parameter header: The group's header, or `nil` for the Presets group.
+    /// - Parameter header: The group's header, or `nil` for the rows under no header, Presets and
+    ///   Video.
     private func rows(in header: SettingsID?) -> [SettingsID] {
         SettingsRootRows.rows(in: header, availability: availability)
     }
@@ -471,8 +478,8 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.")
 
-    /// Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera and
-    /// Distortion Correction: what each photo is saved as, and where.
+    /// Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size and Mirror Front Camera: what
+    /// each photo is saved as, and where.
     private var photosSection: some View {
         Section {
             ForEach(rows(in: .photos), id: \.self) { id in
@@ -513,14 +520,19 @@ public struct SettingsScreen: View {
                     "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
                     comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.mirrorFrontCamera, learnMore: nil)
-        case .distortionCorrection:
-            ExplainedToggle(
-                isOn: Binding(get: { settings.correctsDistortion }, set: { settings.setCorrectsDistortion($0) }),
-                title: Text(SettingsText.distortionCorrection),
-                explanation: Self.distortionCorrectionExplanation)
-            .settingsRow(.distortionCorrection)
         default:
             EmptyView()
+        }
+    }
+
+    /// Video (issue #22), in a place of its own under Photos, with the format in use as its value:
+    /// what a recording is saved as. It has no header: the group is one row, which names itself
+    /// (the maintainer's decision of 2026-12-27).
+    private var videoSection: some View {
+        Section {
+            pageRow(
+                .video,
+                value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
         }
     }
 
@@ -583,9 +595,10 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Fast Shutter, Focus on Faces, Shooting Modes, Video, Pinch, Show No RAW on Lens Buttons and
-    /// Shutter Sound: how the camera focuses and exposes, which modes its row shows, how it
-    /// answers a pinch, whether the lens buttons say "No RAW" and whether it asks for silence.
+    /// Focus on Faces, Shooting Modes, Pinch, Shutter Sound and Distortion Correction, which photos
+    /// and videos both use, then Optical Stabilization, Fast Shutter and Smooth Autofocus in Photos,
+    /// which only photos use: how the camera focuses and exposes, which modes its row shows, how it
+    /// answers a pinch, whether it asks for silence and what the lens does.
     private var cameraSection: some View {
         Section {
             ForEach(rows(in: .camera), id: \.self) { id in
@@ -633,23 +646,16 @@ public struct SettingsScreen: View {
                 .shootingModes,
                 value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
                 note: ShootingModesText.rowExplanation)
-        case .video:
-            pageRow(
-                .video,
-                value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
         case .pinch:
             PinchSettingRow(settings: settings)
-        case .showNoRAWOnLensButtons:
-            ExplainedToggle(
-                isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
-                title: Text(SettingsText.showNoRAWOnLensButtons),
-                explanation: Text(
-                    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
-                    tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
-            .settingsRow(.showNoRAWOnLensButtons)
         case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
+        case .distortionCorrection:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.correctsDistortion }, set: { settings.setCorrectsDistortion($0) }),
+                title: Text(SettingsText.distortionCorrection),
+                explanation: Self.distortionCorrectionExplanation)
+            .settingsRow(.distortionCorrection)
         default:
             EmptyView()
         }
@@ -668,7 +674,7 @@ public struct SettingsScreen: View {
     }
 
     /// What the camera screen shows: clean view, what Last Photo opens, overlays, the Processed
-    /// marker, night mode, whether night mode stays on after Astro, Red Viewfinder, Keep Screen On
+    /// marker, "No RAW" on the lens buttons, night mode, whether night mode stays on after Astro, Red Viewfinder, Keep Screen On
     /// with Dim After, and the Live Activity. Red Viewfinder is always shown, so it can be set
     /// before going out in the dark.
     private var screenSection: some View {
@@ -707,6 +713,15 @@ public struct SettingsScreen: View {
                     "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
                     comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.showProcessedMarker)
+        case .showNoRAWOnLensButtons:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
+                title: Text(SettingsText.showNoRAWOnLensButtons),
+                explanation: Text(
+                    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+            .settingsRow(.showNoRAWOnLensButtons)
         case .showSteadyHint:
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsSteadyHint }, set: { settings.setShowsSteadyHint($0) }),

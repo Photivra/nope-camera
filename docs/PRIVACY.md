@@ -722,7 +722,7 @@ and zoom 1.0.
   corrected, so the note says its photos may be corrected. The processing note and "What's in
   This Photo" (for a processed fallback) show it, with the setting applied
   (`CameraModel.selectedLensDistortionCorrection`).
-- **Distortion Correction (decision 211, item A7):** Settings › Photos › Distortion Correction,
+- **Distortion Correction (decision 211, item A7):** Settings › Camera › Distortion Correction,
   off by default (`FactorySettingsConfig`, `NopeSettings.correctsDistortion`); offered only on a
   device with a lens without Bayer RAW that has the switch. On, the app leaves the camera's
   geometric distortion correction on for a processed photo on such a lens

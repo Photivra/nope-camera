@@ -19,7 +19,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case photos = "settings.photos"
     /// The Privacy group: what each photo says.
     case privacy = "settings.privacy"
-    /// The Camera group: how the camera focuses and exposes.
+    /// The Camera group: how the camera focuses and exposes, and how it answers a pinch.
     case camera = "settings.camera"
     /// The Screen group: what the screen shows.
     case screen = "settings.screen"
@@ -60,8 +60,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case photoSize = "settings.photoSize"
     /// The Mirror Front Camera switch.
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
-    /// The Distortion Correction switch.
-    case distortionCorrection = "settings.distortionCorrection"
     /// The LUTs row and page (issue #362).
     case pictureStyles = "settings.pictureStyles"
     /// The style in use, on LUTs.
@@ -80,6 +78,66 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case showStyleName = "settings.pictureStyles.showStyleName"
     /// Show Swipe Hint, on LUTs.
     case showSwipeHint = "settings.pictureStyles.showSwipeHint"
+
+    // Video.
+
+    /// The Video row and page (issue #22), in a place of its own under the Photos group, where the
+    /// camera records video.
+    case video = "settings.video"
+    /// The Format row, on Video, and its page.
+    case videoFormat = "settings.video.format"
+    /// Resolution, on Video.
+    case videoResolution = "settings.video.resolution"
+    /// Frame Rate, on Video.
+    case videoFrameRate = "settings.video.frameRate"
+    /// Keep Shutter Angle, on Video.
+    case videoKeepShutterAngle = "settings.video.keepShutterAngle"
+    /// Stabilization, on Video, where the format supports it.
+    case videoStabilization = "settings.video.stabilization"
+    /// Smooth Autofocus, on Video, where a lens can.
+    case videoSmoothFocus = "settings.video.smoothFocus"
+    /// Lock Exposure and White Balance, on Video.
+    case videoLockExposureAndWhiteBalance = "settings.video.lockExposureAndWhiteBalance"
+    /// Also Save Unmodified, on Video, where the format takes a LUT.
+    case videoAlsoSaveUnmodified = "settings.video.alsoSaveUnmodified"
+    /// Timecode, on Video.
+    case videoTimecode = "settings.video.timecode"
+    /// Sound, on Video.
+    case videoSound = "settings.video.sound"
+    /// The Microphone row, on Video, and its page: the microphone, its channels and its gain.
+    case videoMicrophone = "settings.video.microphone"
+    /// The Headphone Monitoring row, on Video, and its page.
+    case videoMonitoring = "settings.video.monitoring"
+    /// The Record To row, on Video where the device can record to a drive, and its page (issue #251).
+    case videoRecordTo = "settings.video.recordTo"
+    /// Clip Names, on Video, for recordings to a drive.
+    case videoClipNames = "settings.video.clipNames"
+    /// Pro Video Storage, on the Video page where the device has it.
+    case videoReservedStorage = "settings.video.proVideoStorage"
+    /// Finish Saving While Locked, on the Video page.
+    case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
+    /// The Time-lapse row, on Video, and its page.
+    case videoTimeLapse = "settings.video.timeLapse"
+    /// Photo While Recording, on Video.
+    case videoPhotoWhileRecording = "settings.video.photoWhileRecording"
+    /// Slow Motion Playback, on Video where the format and size have a rate above 60 fps.
+    case videoSlowMotionPlayback = "settings.video.slowMotionPlayback"
+    /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
+    case videoViewfinderLook = "settings.video.viewfinderLook"
+    /// The Frame Guides row, on Video.
+    case videoFrameGuides = "settings.video.frameGuides"
+    /// False Color, on Video: the same setting as ``overlaysFalseColor``.
+    case videoFalseColor = "settings.video.falseColor"
+    /// Show Timecode, on Video.
+    case videoShowTimecode = "settings.video.showTimecode"
+    /// Red Frame While Recording, on Video.
+    case videoRedFrame = "settings.video.redFrame"
+    /// Flicker Hint, on the Video page, where a camera reports flicker.
+    case videoFlickerHint = "settings.video.flickerHint"
+    /// Theme Color for Recording, on the Video page.
+    case videoThemeColor = "settings.video.themeColor"
+    /// The Watch Haptics row, on Video, and its page.
+    case videoWatchHaptics = "settings.video.watchHaptics"
 
     // Privacy.
 
@@ -138,81 +196,25 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // Camera.
 
-    /// The Fast Shutter row and page.
-    case fastShutter = "settings.fastShutter"
-    /// The Optical Stabilization switch, after Fast Shutter, where a lens reports stabilization.
-    case opticalStabilization = "settings.opticalStabilization"
     /// The Focus on Faces switch.
     case focusOnFaces = "settings.focusOnFaces"
-    /// The Smooth Autofocus in Photos switch, after Focus on Faces, where a lens can.
-    case smoothPhotoFocus = "settings.smoothPhotoFocus"
-    /// The Shooting Modes row and page (issue #172), after the focus switches: which modes the
+    /// The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
     /// camera's row shows.
     case shootingModes = "settings.shootingModes"
-    /// The Video row and page (issue #22), after Shooting Modes, where the camera records video.
-    case video = "settings.video"
-    /// The Format row, on Video, and its page.
-    case videoFormat = "settings.video.format"
-    /// Resolution, on Video.
-    case videoResolution = "settings.video.resolution"
-    /// Frame Rate, on Video.
-    case videoFrameRate = "settings.video.frameRate"
-    /// Keep Shutter Angle, on Video.
-    case videoKeepShutterAngle = "settings.video.keepShutterAngle"
-    /// Stabilization, on Video, where the format supports it.
-    case videoStabilization = "settings.video.stabilization"
-    /// Smooth Autofocus, on Video, where a lens can.
-    case videoSmoothFocus = "settings.video.smoothFocus"
-    /// Lock Exposure and White Balance, on Video.
-    case videoLockExposureAndWhiteBalance = "settings.video.lockExposureAndWhiteBalance"
-    /// Also Save Unmodified, on Video, where the format takes a LUT.
-    case videoAlsoSaveUnmodified = "settings.video.alsoSaveUnmodified"
-    /// Timecode, on Video.
-    case videoTimecode = "settings.video.timecode"
-    /// Sound, on Video.
-    case videoSound = "settings.video.sound"
-    /// The Microphone row, on Video, and its page: the microphone, its channels and its gain.
-    case videoMicrophone = "settings.video.microphone"
-    /// The Headphone Monitoring row, on Video, and its page.
-    case videoMonitoring = "settings.video.monitoring"
-    /// The Record To row, on Video where the device can record to a drive, and its page (issue #251).
-    case videoRecordTo = "settings.video.recordTo"
-    /// Clip Names, on Video, for recordings to a drive.
-    case videoClipNames = "settings.video.clipNames"
-    /// Pro Video Storage, on the Video page where the device has it.
-    case videoReservedStorage = "settings.video.proVideoStorage"
-    /// Finish Saving While Locked, on the Video page.
-    case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
-    /// The Time-lapse row, on Video, and its page.
-    case videoTimeLapse = "settings.video.timeLapse"
-    /// Photo While Recording, on Video.
-    case videoPhotoWhileRecording = "settings.video.photoWhileRecording"
-    /// Slow Motion Playback, on Video where the format and size have a rate above 60 fps.
-    case videoSlowMotionPlayback = "settings.video.slowMotionPlayback"
-    /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
-    case videoViewfinderLook = "settings.video.viewfinderLook"
-    /// The Frame Guides row, on Video.
-    case videoFrameGuides = "settings.video.frameGuides"
-    /// False Color, on Video: the same setting as ``overlaysFalseColor``.
-    case videoFalseColor = "settings.video.falseColor"
-    /// Show Timecode, on Video.
-    case videoShowTimecode = "settings.video.showTimecode"
-    /// Red Frame While Recording, on Video.
-    case videoRedFrame = "settings.video.redFrame"
-    /// Flicker Hint, on the Video page, where a camera reports flicker.
-    case videoFlickerHint = "settings.video.flickerHint"
-    /// Theme Color for Recording, on the Video page.
-    case videoThemeColor = "settings.video.themeColor"
-    /// The Watch Haptics row, on Video, and its page.
-    case videoWatchHaptics = "settings.video.watchHaptics"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
-    /// The Show No RAW on Lens Buttons switch (issue #267), after Pinch, where a lens can't save
-    /// Bayer RAW.
-    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
     /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
+    /// The Distortion Correction switch, for photos and videos: the last of the rows both use.
+    case distortionCorrection = "settings.distortionCorrection"
+    /// The Optical Stabilization switch, the first of the rows only photos use, where a lens
+    /// reports stabilization.
+    case opticalStabilization = "settings.opticalStabilization"
+    /// The Fast Shutter row and page, used only for photos.
+    case fastShutter = "settings.fastShutter"
+    /// The Smooth Autofocus in Photos switch, last in the group, where a lens can.
+    case smoothPhotoFocus = "settings.smoothPhotoFocus"
 
     // Screen.
 
@@ -249,7 +251,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysFalseColor = "settings.overlays.falseColor"
     /// The Show Processed Marker switch.
     case showProcessedMarker = "settings.showProcessedMarker"
-    /// The Show Steady Hint switch (issue #178), after Show Processed Marker.
+    /// The Show No RAW on Lens Buttons switch (issue #267), after Show Processed Marker, where a
+    /// lens can't save Bayer RAW.
+    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
+    /// The Show Steady Hint switch (issue #178), after the two switches about lenses without RAW.
     case showSteadyHint = "settings.showSteadyHint"
     /// The Night Mode switch.
     case nightMode = "settings.nightMode"
@@ -376,13 +381,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         SettingsPage(rawValue: rawValue)
     }
 
-    /// The group this item belongs to, or `nil` for Presets, which has none.
+    /// The group this item belongs to, or `nil` for Presets and Video, which have a place of their
+    /// own on the list, under no header.
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection:
+            .mirrorFrontCamera:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -390,25 +396,27 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
-            .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
-            .videoFalseColor, .videoShowTimecode,
-            .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+        case .camera, .focusOnFaces, .shootingModes, .pinch, .shutterSound, .distortionCorrection, .opticalStabilization,
+            .fastShutter, .smoothPhotoFocus:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
             .honestyShutterSound, .honestyVideo, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
-        case .presets, .factoryDefaults, .saveCurrentSettings: nil
+        case .presets, .factoryDefaults, .saveCurrentSettings, .video, .videoFormat, .videoResolution, .videoFrameRate,
+            .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
+            .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
+            .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
+            .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoLockExposureAndWhiteBalance,
+            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics:
+            nil
         }
     }
 
@@ -424,7 +432,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos: .formats
         case .privacy: .details
-        case .camera: .fastShutter
+        case .camera: .focusOnFaces
         case .screen: .startInCleanView
         case .lightMeter: .matchYourMeter
         case .more: .howToUse
@@ -855,7 +863,7 @@ enum SettingsText {
     /// "Shooting Modes" (issue #172, string 169).
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Video".
-    static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: every choice for recording video (issue #22).")
+    static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Row of its own on the Settings list, under the Photos group, its page's title and its Voice Control name: every choice for recording video (issue #22).")
     /// "Format".
     static let videoFormat = LocalizedStringResource("Video: Format", defaultValue: "Format", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).")
     /// "Resolution".
@@ -923,7 +931,7 @@ enum SettingsText {
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
-    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
+    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".

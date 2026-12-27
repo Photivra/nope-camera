@@ -20,7 +20,7 @@ struct ShootingModesSettingsTests {
         #expect(String(localized: SettingsText.title(of: .shootingModes)) == "Shooting Modes")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .shootingModes))
-        #expect(order[row - 1] == .smoothPhotoFocus)
+        #expect(order[row - 1] == .focusOnFaces)
         #expect(SettingsSearch.Availability().offers(.shootingModes), "on every device, the Lock Screen camera too")
     }
 
@@ -84,7 +84,7 @@ struct ShootingModesSettingsTests {
         #expect(String(localized: SettingsText.title(of: .showSteadyHint)) == "Show Steady Hint")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .showSteadyHint))
-        #expect(order[row - 1] == .showProcessedMarker)
+        #expect(order[row - 1] == .showNoRAWOnLensButtons)
         #expect(SettingsSearch.Availability().offers(.showSteadyHint))
     }
 

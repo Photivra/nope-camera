@@ -1933,7 +1933,7 @@
       }
     },
     "Settings: Video" : {
-      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: every choice for recording video (issue #22).",
+      "comment" : "Row of its own on the Settings list, under the Photos group, its page's title and its Voice Control name: every choice for recording video (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7366,7 +7366,7 @@
       }
     },
     "Show No RAW on Lens Buttons" : {
-      "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "comment" : "Switch in Settings › Screen and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Search keywords: Show No RAW on Lens Buttons" : {

@@ -13,7 +13,7 @@
   },
   "settings.distortionCorrection": {
     "title": "Distortion Correction",
-    "place": "Photos"
+    "place": "Camera"
   },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
@@ -21,7 +21,7 @@
   },
   "settings.showNoRAWOnLensButtons": {
     "title": "Show No RAW on Lens Buttons",
-    "place": "Camera"
+    "place": "Screen"
   },
   "settings.honesty": {
     "title": "Honesty",
@@ -317,115 +317,115 @@
   },
   "settings.video": {
     "title": "Video",
-    "place": "Camera"
+    "place": "Settings"
   },
   "settings.video.format": {
     "title": "Format",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.resolution": {
     "title": "Resolution",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.frameRate": {
     "title": "Frame Rate",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.keepShutterAngle": {
     "title": "Keep Shutter Angle",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.stabilization": {
     "title": "Stabilization",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.smoothFocus": {
     "title": "Smooth Autofocus",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.lockExposureAndWhiteBalance": {
     "title": "Lock Exposure and White Balance",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.timecode": {
     "title": "Timecode",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.sound": {
     "title": "Sound",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.microphone": {
     "title": "Microphone",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.monitoring": {
     "title": "Headphone Monitoring",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.recordTo": {
     "title": "Record To",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.clipNames": {
     "title": "Clip Names",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.proVideoStorage": {
     "title": "Pro Video Storage",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.finishSavingWhileLocked": {
     "title": "Finish Saving While Locked",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.timeLapse": {
     "title": "Time-lapse",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.photoWhileRecording": {
     "title": "Photo While Recording",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.slowMotionPlayback": {
     "title": "Slow Motion Playback",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.viewfinderLook": {
     "title": "Viewfinder Look",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.frameGuides": {
     "title": "Frame Guides",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.falseColor": {
     "title": "False Color",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.flickerHint": {
     "title": "Flicker Hint",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.themeColor": {
     "title": "Theme Color for Recording",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.watchHaptics": {
     "title": "Watch Haptics",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",

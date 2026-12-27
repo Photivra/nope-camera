@@ -32,18 +32,18 @@ struct LensNoRAWLabelTests {
         #expect(EnvironmentValues().showsNoRAWOnLensButtons)
     }
 
-    @Test func theRowIsInTheCameraGroupAfterPinchWithAStableIdentifier() throws {
+    @Test func theRowIsInTheScreenGroupAfterShowProcessedMarkerWithAStableIdentifier() throws {
         let id = SettingsID.showNoRAWOnLensButtons
         #expect(id.rawValue == "settings.showNoRAWOnLensButtons")
-        #expect(id.group == .camera)
+        #expect(id.group == .screen)
         #expect(id.page == nil)
         #expect(id.navigationPath.isEmpty)
         #expect(String(localized: SettingsText.title(of: id)) == "Show No RAW on Lens Buttons")
-        #expect(SettingsSearch.place(of: id) == String(localized: SettingsText.camera))
+        #expect(SettingsSearch.place(of: id) == String(localized: SettingsText.screen))
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: id))
-        #expect(order[row - 1] == .pinch)
-        #expect(order[row + 1] == .shutterSound)
+        #expect(order[row - 1] == .showProcessedMarker)
+        #expect(order[row + 1] == .showSteadyHint)
     }
 
     @Test(arguments: ["no raw", "lens labels", "lens buttons", "Show No RAW"])
