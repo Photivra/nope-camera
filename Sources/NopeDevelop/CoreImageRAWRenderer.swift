@@ -46,8 +46,12 @@ struct CoreImageRAWRenderer: RAWRendering {
     ///   - filter: The RAW filter for the DNG.
     ///   - toneCurveAmount: The global tone curve, 0 to 1.
     ///   - options: The app's development options.
-    static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions) {
-        NeutralDevelopment.apply(to: filter, toneCurveAmount: toneCurveAmount, options: options)
+    ///   - lensCorrection: The person's choice for lens correction, or `nil`, the default, for
+    ///     the app's.
+    static func configure(
+        _ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil
+    ) {
+        NeutralDevelopment.apply(to: filter, toneCurveAmount: toneCurveAmount, options: options, lensCorrection: lensCorrection)
     }
 
     /// Renders a DNG for one copy.
@@ -58,12 +62,24 @@ struct CoreImageRAWRenderer: RAWRendering {
     /// - Returns: The upright image and the DNG's ImageIO properties.
     /// - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
     func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
+        try render(dng, rendering: rendering, lensCorrection: nil)
+    }
+
+    /// Renders a DNG for one copy, with the person's choice for lens correction.
+    ///
+    /// - Parameters:
+    ///   - dng: The DNG's bytes.
+    ///   - rendering: This copy's tone curve amount and look.
+    ///   - lensCorrection: Whether the decoder corrects the pixels, or `nil` for the app's value.
+    /// - Returns: The upright image and the DNG's ImageIO properties.
+    /// - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
+    func render(_ dng: Data, rendering: CopyRendering, lensCorrection: Bool?) throws(CaptureError) -> RenderedRAW {
         guard let filter = CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"),
             let source = CGImageSourceCreateWithData(dng as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let colorSpace = CGColorSpace(name: CGColorSpace.displayP3)
         else { throw .developmentFailed }
-        Self.configure(filter, toneCurveAmount: rendering.toneCurveAmount, options: options)
+        Self.configure(filter, toneCurveAmount: rendering.toneCurveAmount, options: options, lensCorrection: lensCorrection)
         guard let image = filter.outputImage,
             let cgImage = CopyLookFilter.render(image, look: rendering.look, colorSpace: colorSpace)
         else { throw .developmentFailed }
