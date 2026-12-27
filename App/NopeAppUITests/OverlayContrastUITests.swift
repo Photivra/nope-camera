@@ -403,7 +403,17 @@ extension NopeAppUITests {
         word.tap()
         let card = app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
         XCTAssertTrue(card.appears(timeout: 10), "no Timer card")
-        scrollUntilHittable(app, card)
+        // The card opens above the mode rows, so it can be off the top of the screen: slow held
+        // drags bring its middle to the window's, whichever way that is. Swiping up only moved it
+        // farther away (build run 52138370497).
+        let window = app.windows.firstMatch.frame
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where !(window.contains(card.frame) && card.isHittable) {
+            let distance = max(-window.height * 0.35, min(window.height * 0.35, window.midY - card.frame.midY))
+            middle.press(
+                forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(window.contains(card.frame), "the Timer card can't be scrolled into view: \(card.frame)")
         settle()
         try checkOverlay(app, card, "Timer card, largest, white", text: Self.standardOverlayText)
         try audit(app)

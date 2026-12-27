@@ -1239,6 +1239,15 @@ final class NopeAppUITests: XCTestCase {
             let frame = element.frame, edges = popover.frame
             let withinSides = frame.minX >= edges.minX && frame.maxX <= edges.maxX
             if withinSides && edges.intersects(frame) && !edges.contains(frame) { return true }
+            // A row of the popover wholly past its edge isn't on screen: the audit measured the
+            // camera screen there (build run 52138370497: "Off: the file doesn't name the device.",
+            // 90 points below the popover). Only a text of the popover; the camera's still fails.
+            if withinSides && !edges.intersects(frame)
+                && popover.descendants(matching: .any).matching(NSPredicate(format: "label == %@", element.label))
+                    .allElementsBoundByIndex.contains(where: { $0.frame == frame })
+            {
+                return true
+            }
         }
         // A Dynamic Type finding on text in the bottom fifth of the window: the audit enlarges
         // the text, pushes it past the edge and can't measure it. The same text styles are
@@ -1301,7 +1310,9 @@ final class NopeAppUITests: XCTestCase {
                     .contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
                 && steps < Self.maximumSettingsDrags
             {
-                point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
+                // After a drag that didn't move the list, from another place (``scrollSettings(_:to:)``).
+                let shift = unmovedDrags == 0 ? 0 : 0.15
+                point((towardEnd ? 0.7 : 0.4) - shift).press(forDuration: 0.05, thenDragTo: point((towardEnd ? 0.4 : 0.7) - shift))
                 steps += 1
                 let next = settingsListPosition(list)
                 if let next, next == position {
