@@ -303,7 +303,8 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// Whether the photo asks the camera to hold its lens steady (`CaptureRequest.stabilizesLens`).
     /// Not a processing switch: the lens moves, and nothing in the file is changed.
     /// ``PhotoSettingsFactory`` asks only where the photo output reports
-    /// `isLensStabilizationDuringBracketedCaptureSupported` (``PhotoSettingsFactory/stabilizesPhoto(_:supported:)``,
+    /// `isLensStabilizationDuringBracketedCaptureSupported`
+    /// (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``,
     /// ``PhotoSettingsFactory/stabilizesBracket(_:supported:)``).
     let stabilizesLens: Bool
 
