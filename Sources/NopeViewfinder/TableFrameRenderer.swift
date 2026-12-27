@@ -1,6 +1,6 @@
 import CoreImage
 import Metal
-import NopeCapture
+@_spi(NopeInternals) import NopeCapture
 @_spi(NopeInternals) import NopeCore
 import UIKit
 import os

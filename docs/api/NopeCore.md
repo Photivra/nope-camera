@@ -619,12 +619,23 @@ var followsFaces: Bool
 Whether faces the camera detects steer autofocus and auto exposure. `true` by default, the
 system's own behavior (`AVCaptureDevice.isFaceDrivenAutoFocusEnabled`).
 
-## `AssistSettings/init(focusTarget:nearFocusLimit:longestShutter:farFocusLimit:followsFaces:)`
+## `AssistSettings/holdsAutomaticValues`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
 
 ```swift
-init(focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true)
+var holdsAutomaticValues: Bool
+```
+
+Whether the exposure and the white balance the camera sets by itself stay where they are now
+(``ManualControlsModel/holdsForRecording``).
+
+## `AssistSettings/init(focusTarget:nearFocusLimit:longestShutter:farFocusLimit:followsFaces:smoothsFocus:holdsAutomaticValues:)`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+init(focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false, holdsAutomaticValues: Bool = false)
 ```
 
 Creates aids. With no arguments, none.
@@ -637,6 +648,9 @@ Creates aids. With no arguments, none.
     `nearFocusLimit` is on.
   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     `true`.
+  - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`.
+  - holdsAutomaticValues: Whether automatic exposure and white balance stay where they are
+    now. Defaults to `false`.
 
 ## `AssistSettings/longestShutter`
 
@@ -668,6 +682,16 @@ static let none: AssistSettings
 ```
 
 No aids: the camera's defaults.
+
+## `AssistSettings/smoothsFocus`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+var smoothsFocus: Bool
+```
+
+Whether autofocus moves the lens more slowly (`AVCaptureDevice.isSmoothAutoFocusEnabled`).
 
 ## `AssistantAccess`
 
@@ -2280,6 +2304,19 @@ case dismissCloseUpSuggestion
 
 Hide the suggestion to switch to the ultra wide lens until the lens changes.
 
+## `AutoControlIntent/dismissFlickerHint`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case dismissFlickerHint
+```
+
+Hide the hint that the lights may flicker in the video (``CameraModel/showsFlickerHint``) for at
+least the app's ``TimingOptions/flickerHintQuietTime``, and until the camera no longer finds
+flicker: after both, it returns the next time it does. It doesn't change
+``VideoSettings/showsFlickerHint``. Ignored while the camera finds no flicker.
+
 ## `AutoControlIntent/dismissSteadyHint`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -2406,6 +2443,18 @@ case setNearFocusLimit(Bool)
 
 Limit autofocus to near subjects, or lift the limit (Close-Up). Turning it on lifts the
 far limit.
+
+## `AutoControlIntent/setSmoothsPhotoFocus(_:)`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case setSmoothsPhotoFocus(Bool)
+```
+
+Move the lens more slowly while autofocus works in Photo, or as fast as the camera does by
+itself (``NopeSettings/smoothsPhotoFocus``). Video has its own choice,
+``VideoSettings/smoothsFocus``.
 
 ## `AutoControlIntent/stepExposureCompensation(by:)`
 
@@ -6348,6 +6397,17 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 The restarts made after runtime errors (`restartAfterError()`, issue #402).
 
+## `CameraModel/evenShutters`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+@MainActor var evenShutters: [Double] { get }
+```
+
+The shutter speeds that even out mains light and fit the recording and the lens, for the hint to
+name (``LightFlicker/evenShutters(frameRate:in:)``). Empty in Photo, and where none fits.
+
 ## `CameraModel/exposureDimmings`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6725,9 +6785,10 @@ public, declared in `Sources/NopeCore/CameraModel+Video.swift`
 @MainActor var holdsAutomaticWhiteBalance: Bool { get }
 ```
 
-Whether the camera measured the white balance once and holds it, though the person left it on
-automatic: in Video, with a format that needs it (``VideoPlan/holdsWhiteBalance``). Choosing
-automatic again measures the scene again.
+Whether the camera holds the white balance, though the person left it on automatic: in Video
+with a format that needs it (``VideoPlan/holdsWhiteBalance``), where choosing automatic again
+measures the scene again, and while a recording locks it
+(``VideoSettings/locksExposureAndWhiteBalance``).
 
 ## `CameraModel/holdsBackLevelTap`
 
@@ -8782,6 +8843,23 @@ The time added once to each wait of a Siri, Shortcuts or Apple Watch request, in
 to a countdown's delay, and to its photos' exposures and save allowances (issue #149).
 Provisional, as ``photoSaveAllowanceSeconds`` is, until research step R3.
 
+## `CameraModel/showsFlickerHint`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+@MainActor var showsFlickerHint: Bool { get }
+```
+
+Whether to say that the lights may flicker in the video: the camera runs in Video, finds
+flickering light (``ExposureReading/findsFlicker``), and the shutter in use shows it at either
+mains frequency (``LightFlicker/showsFlicker(exposureDuration:)``).
+
+`false` while the person's setting is off (``VideoSettings/showsFlickerHint``), and once they
+closed the hint (``AutoControlIntent/dismissFlickerHint``), for at least
+``TimingOptions/flickerHintQuietTime``. Say "may": the camera reports the scene, not the
+recording. The hint changes nothing by itself.
+
 ## `CameraModel/showsSteadyHint`
 
 public, declared in `Sources/NopeCore/CameraModel+Astro.swift`
@@ -8879,6 +8957,28 @@ with the astro helper on, whose frames are taken without it as a burst's are
 An interface shows the flash control and its state only while this is `true` (issue #92,
 docs/design/SETTING-SCOPE.md, 6). The person's choice (``LightModel/flashMode``) is kept
 and is used again in the other modes.
+
+## `CameraModel/smoothsFocusInMode`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var smoothsFocusInMode: Bool { get }
+```
+
+Whether autofocus moves the lens more slowly in the mode the camera is in: Photo and Video each
+have their own choice.
+
+## `CameraModel/smoothsPhotoFocus`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var smoothsPhotoFocus: Bool { get set }
+```
+
+Whether autofocus moves the lens more slowly in Photo
+(``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
 
 ## `CameraModel/startBackend(for:)`
 
@@ -17422,6 +17522,16 @@ case current
 
 Keep the value the camera is using now (`AVCaptureDevice.currentLensAperture`).
 
+## `DeviceControls/Parameter/held`
+
+internal, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+var held: Parameter { get }
+```
+
+The parameter with the camera's own choice kept at the value in use.
+
 ## `DeviceControls/Parameter/value(_:)`
 
 public, declared in `Sources/NopeCore/DeviceControls.swift`
@@ -17546,6 +17656,21 @@ static let automatic: DeviceControls
 
 Everything automatic: how the camera starts.
 
+## `DeviceControls/differsOnlyInHold(from:)`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+func differsOnlyInHold(from other: DeviceControls) -> Bool
+```
+
+Whether these controls differ from others only in what is held: a backend then changes the
+exposure and the white balance alone, and a focus or exposure lock at a point isn't carried out
+again.
+
+- Parameter other: The controls applied before.
+- Returns: `true` when nothing else differs; also for equal controls.
+
 ## `DeviceControls/exposure`
 
 public, declared in `Sources/NopeCore/DeviceControls.swift`
@@ -17607,12 +17732,53 @@ Whether faces the camera detects steer autofocus and auto exposure
 system's automatic choice; `false` turns both off. A backend sets each only where the lens
 focuses or exposes automatically, because AVFoundation raises an exception otherwise.
 
-## `DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:meteringSpot:)`
+## `DeviceControls/heldExposure`
 
 public, declared in `Sources/NopeCore/DeviceControls.swift`
 
 ```swift
-init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil)
+var heldExposure: Exposure { get }
+```
+
+The exposure to set on the camera: ``exposure``, or while ``holdsExposure`` the same with
+everything automatic kept at the value in use.
+
+A held continuous auto exposure is ``Exposure/locked``. A backend still applies its
+compensation: Apple documents that the bias changes the exposure in the locked mode too
+(`AVCaptureDevice.exposureTargetBias`), so the person can still brighten or darken the video.
+
+## `DeviceControls/holdsExposure`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+let holdsExposure: Bool
+```
+
+Whether the parts of ``exposure`` the camera sets by itself stay where they are now, for a
+recording that locks them (``VideoSettings/locksExposureAndWhiteBalance``). ``exposure`` still
+says what the camera returns to afterwards; ``heldExposure`` is what a backend sets meanwhile.
+
+`false` when nothing of the exposure is automatic, or the person locked it themselves, with
+AE-L or at a point: that lock is left alone.
+
+## `DeviceControls/holdsWhiteBalance`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+let holdsWhiteBalance: Bool
+```
+
+Whether automatic white balance stays where it is now, for a recording that locks it. `false`
+when the person set the white balance.
+
+## `DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil, smoothsFocus: Bool = false, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false)
 ```
 
 Creates controls from their parts. ``ManualControlsModel`` uses ``init(settings:lens:assist:)``.
@@ -17631,6 +17797,11 @@ Creates controls from their parts. ``ManualControlsModel`` uses ``init(settings:
     `true`.
   - meteringSpot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
     Defaults to `nil`; ignored unless `metering` is Spot.
+  - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`; ignored
+    unless `focus` is automatic.
+  - holdsExposure: Whether the exposure's automatic parts stay where they are. Defaults to
+    `false`.
+  - holdsWhiteBalance: Whether automatic white balance stays where it is. Defaults to `false`.
 
 ## `DeviceControls/init(settings:lens:assist:)`
 
@@ -17651,12 +17822,15 @@ Builds the controls for settings on a lens.
 
 - The automatic aids apply only to what is automatic: the tapped point aims autofocus
   only while focus is automatic, and auto exposure only while exposure is automatic; the
-  near and far focus limits need autofocus; the longest shutter needs auto exposure. Each
+  near and far focus limits and smooth autofocus need autofocus; the longest shutter needs auto
+  exposure. Each
   needs the lens to support it. Face detection is passed on as it is; the backend applies
   it to whatever is automatic.
 - In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an
   exposure point. A point placed on the Light Meter's picture
   doesn't aim autofocus (``FocusTarget/movesFocus``).
+- ``AssistSettings/holdsAutomaticValues`` holds only what is automatic and not locked by the
+  person, on a lens whose exposure or white balance can be locked.
 
 - Parameters:
   - settings: The person's settings.
@@ -17720,6 +17894,19 @@ let pointOfInterest: PointOfInterest?
 ```
 
 The tapped point, or `nil` for the camera's default (the center).
+
+## `DeviceControls/smoothsFocus`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+let smoothsFocus: Bool
+```
+
+Whether autofocus moves the lens more slowly, so that a change of focus stands out less
+(`isSmoothAutoFocusEnabled`). Never on while focus is set by hand or locked, or on a lens
+that can't (``ManualCapabilities/supportsSmoothFocus``). A backend sets it before the focus
+mode.
 
 ## `DeviceControls/whiteBalance`
 
@@ -19798,12 +19985,25 @@ How far the scene's metered exposure is from the camera's target, in EV
 (`AVCaptureDevice.exposureTargetOffset`): 0 when the exposure matches the meter, negative
 when the photo will be darker than the meter's reading.
 
-## `ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:longestAutoShutter:)`
+## `ExposureReading/findsFlicker`
 
 public, declared in `Sources/NopeCore/ManualSettings.swift`
 
 ```swift
-init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil)
+let findsFlicker: Bool
+```
+
+Whether the camera finds artificial light that flickers
+(`AVCaptureDevice.activeExposureSignals`, iOS 27: "which characteristics the auto exposure
+system associates with the current scene"). `false` on a camera that doesn't say
+(``Lens/reportsFlicker``).
+
+## `ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:longestAutoShutter:findsFlicker:)`
+
+public, declared in `Sources/NopeCore/ManualSettings.swift`
+
+```swift
+init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil, findsFlicker: Bool = false)
 ```
 
 Creates a reading.
@@ -19817,6 +20017,7 @@ Creates a reading.
   - whiteBalance: The white balance in use, or `nil`.
   - isAdjustingFocus: Whether autofocus is moving the lens. Defaults to `false`.
   - longestAutoShutter: The longest shutter auto exposure may use, in seconds, or `nil`.
+  - findsFlicker: Whether the camera finds light that flickers. Defaults to `false`.
 
 ## `ExposureReading/isAdjustingFocus`
 
@@ -20491,8 +20692,8 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the three that 1.3 added. They get the package's
-built-in values: ``VideoSettings/neutral``, ``CameraMode/photo`` and
+Creates the values as 1.2 did, without the four that 1.3 added. They get the package's
+built-in values: ``smoothsPhotoFocus`` off, ``VideoSettings/neutral``, ``CameraMode/photo`` and
 ``CameraModeOffer/photoAndVideo``.
 
 - Parameters:
@@ -20531,12 +20732,12 @@ built-in values: ``VideoSettings/neutral``, ``CameraMode/photo`` and
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -20557,6 +20758,7 @@ Creates the values. Every argument is required: the package chooses none.
   - keepsNightModeAfterAstro: See ``keepsNightModeAfterAstro``.
   - showsLiveActivity: See ``showsLiveActivity``.
   - followsFaces: See ``followsFaces``.
+  - smoothsPhotoFocus: See ``smoothsPhotoFocus``.
   - pinch: See ``pinch``.
   - hiddenDriveModes: See ``hiddenDriveModes``.
   - timerDelay: See ``timerDelay``.
@@ -20755,6 +20957,16 @@ var shutterSound: Bool
 ```
 
 Whether the shutter makes its sound (``NopeSettings/shutterSound``).
+
+## `FactorySettings/smoothsPhotoFocus`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var smoothsPhotoFocus: Bool
+```
+
+Whether autofocus moves the lens more slowly in Photo (``NopeSettings/smoothsPhotoFocus``).
 
 ## `FactorySettings/startsInCleanView`
 
@@ -28472,12 +28684,12 @@ A stable identifier for this lens on this device, supplied by the backend.
 
 It identifies the lens only within the app and is never written to a photo.
 
-## `Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:display:)`
+## `Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:reportsFlicker:display:)`
 
 public, declared in `Sources/NopeCore/Lens.swift`
 
 ```swift
-init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, display: Display? = nil)
+init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, reportsFlicker: Bool = false, display: Display? = nil)
 ```
 
 Creates a lens description.
@@ -28505,6 +28717,8 @@ Creates a lens description.
     unknown. Defaults to `nil`.
   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     Defaults to `false`, which claims least.
+  - reportsFlicker: Whether the camera says when it finds light that flickers. Defaults to
+    `false`, which claims least.
   - display: The display a front camera sits beside on a device with two displays, or
     `nil`. Defaults to `nil`.
 
@@ -28676,6 +28890,18 @@ let processedFallback: ProcessedFallback
 ```
 
 The least-processed format the lens can give when it has no Bayer RAW.
+
+## `Lens/reportsFlicker`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+let reportsFlicker: Bool
+```
+
+Whether the camera says when it finds light that flickers (``ExposureReading/findsFlicker``):
+`AVCaptureDevice.supportedExposureSignals` holds `flicker`, from iOS 27 on. `false` when it
+isn't reported. Which cameras do is a device check (docs/TESTING.md).
 
 ## `Lens/reportsStabilization`
 
@@ -29522,6 +29748,98 @@ the start (issue #75).
 - Parameter level: The brightness, from just above 0 to 1, or `nil` to turn the light
   off.
 - Returns: The light's state afterwards.
+
+## `LightFlicker`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+enum LightFlicker
+```
+
+Which shutter speeds even out the flicker of lights on mains power.
+
+Stability: stable since 1.3.
+
+Lights on mains power pulse twice per cycle: 100 times a second at 50 Hz and 120 times at 60 Hz.
+A shutter open for whole pulses collects the same light in every row and frame; another leaves
+bands, or a picture that pulses
+([RED, "Flicker-Free Video"](https://www.reddigitalcinema.com/red-101/flicker-free-video-tutorial)).
+
+It is an approximation: it takes the light to pulse as a sine wave at the mains rate. An LED
+dimmed at a rate of its own can flicker at any shutter speed.
+
+## `LightFlicker/evenShutters(frameRate:in:)`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+static func evenShutters(frameRate: Int, in range: ClosedRange<Double>?) -> [Double]
+```
+
+The shutter speeds to suggest, longest first: for each mains frequency two pulses (1/50 s and
+1/60 s), or one (1/100 s and 1/120 s) where a frame is too short for two.
+
+- Parameters:
+  - frameRate: The frame rate, in frames per second. No exposure is longer than a frame.
+  - range: The exposure times the lens has, in seconds, or `nil` when unknown.
+- Returns: The times, in seconds; empty when a frame is shorter than one pulse, as at 240
+  frames a second.
+
+## `LightFlicker/mainsFrequencies`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+static let mainsFrequencies: [Double]
+```
+
+The mains frequencies in use, in hertz. No system API says which one the lights are on.
+
+## `LightFlicker/ripple(exposureDuration:mainsFrequency:)`
+
+internal, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+static func ripple(exposureDuration: Double, mainsFrequency: Double) -> Double
+```
+
+How much of a light's pulsing is left in the picture: `|sin(πn) / (πn)|` for a shutter open for
+`n` pulses, the average of a sine wave over that time.
+
+- Parameters:
+  - exposureDuration: The exposure time, in seconds.
+  - mainsFrequency: The mains frequency, in hertz.
+- Returns: The share, from 0 (evened out) to 1; 1 for a time that isn't a number above 0.
+
+## `LightFlicker/showsFlicker(exposureDuration:)`
+
+public, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+static func showsFlicker(exposureDuration: Double) -> Bool
+```
+
+Whether a shutter speed shows the flicker of mains light whatever the frequency.
+
+A speed that evens out either one doesn't count: which one the lights are on isn't known, and
+1/60 s is right for most people at 60 Hz. So flicker at 1/60 s under 50 Hz light, and at
+1/50 s under 60 Hz light, isn't found.
+
+- Parameter exposureDuration: The exposure time, in seconds.
+- Returns: `false` for a time that isn't a number above 0, as before the first reading.
+
+## `LightFlicker/visibleRipple`
+
+internal, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+static let visibleRipple: Double
+```
+
+The most ripple taken as not visible: 5% of the light's own. A choice, not a measured value,
+until a device check: it lets 1/48 s, film's usual shutter at 24 frames a second, pass under
+50 Hz light, where 4% is left.
 
 ## `LightIntent`
 
@@ -34218,12 +34536,12 @@ var exposureModes: [ExposureMode] { get }
 The exposure modes the lens supports, in the order P, A, S, I, M. Program is always
 offered: it is the camera's own auto exposure.
 
-## `ManualCapabilities/init(supportsManualExposure:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:exposureCompensationRange:supportsExposureLock:supportsAutoFocus:supportsFocusLock:supportsManualFocus:supportsManualWhiteBalance:meteringModes:supportsFocusPoint:supportsExposurePoint:supportsNearFocusLimit:)`
+## `ManualCapabilities/init(supportsManualExposure:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:exposureCompensationRange:supportsExposureLock:supportsAutoFocus:supportsFocusLock:supportsManualFocus:supportsManualWhiteBalance:meteringModes:supportsFocusPoint:supportsExposurePoint:supportsNearFocusLimit:supportsSmoothFocus:)`
 
 public, declared in `Sources/NopeCore/ManualCapabilities.swift`
 
 ```swift
-init(supportsManualExposure: Bool, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool, exposureCompensationRange: ClosedRange<Double>?, supportsExposureLock: Bool, supportsAutoFocus: Bool, supportsFocusLock: Bool, supportsManualFocus: Bool, supportsManualWhiteBalance: Bool, meteringModes: [MeteringMode], supportsFocusPoint: Bool = false, supportsExposurePoint: Bool = false, supportsNearFocusLimit: Bool = false)
+init(supportsManualExposure: Bool, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool, exposureCompensationRange: ClosedRange<Double>?, supportsExposureLock: Bool, supportsAutoFocus: Bool, supportsFocusLock: Bool, supportsManualFocus: Bool, supportsManualWhiteBalance: Bool, meteringModes: [MeteringMode], supportsFocusPoint: Bool = false, supportsExposurePoint: Bool = false, supportsNearFocusLimit: Bool = false, supportsSmoothFocus: Bool = false)
 ```
 
 Creates a capability description.
@@ -34245,6 +34563,8 @@ Creates a capability description.
     `false`.
   - supportsNearFocusLimit: Whether autofocus can be limited to near subjects. Defaults
     to `false`.
+  - supportsSmoothFocus: Whether autofocus can move the lens more slowly. Defaults to
+    `false`.
 
 ## `ManualCapabilities/meteringModes`
 
@@ -34407,6 +34727,17 @@ let supportsShutterPriority: Bool
 Whether the shutter can be set while the camera keeps setting ISO (iOS 27 and later,
 `AVCaptureDevice.autoISO`, checked per format).
 
+## `ManualCapabilities/supportsSmoothFocus`
+
+public, declared in `Sources/NopeCore/ManualCapabilities.swift`
+
+```swift
+let supportsSmoothFocus: Bool
+```
+
+Whether autofocus can move the lens more slowly (`isSmoothAutoFocusSupported`), for smooth
+autofocus.
+
 ## `ManualCapabilities/supportsTapToFocus`
 
 public, declared in `Sources/NopeCore/ManualCapabilities.swift`
@@ -34540,6 +34871,18 @@ A backend whose focus can't be locked at a position: every request fails with
 - Parameter lensPosition: The position asked for.
 - Returns: Never returns.
 - Throws: ``CaptureError/configurationFailed``, always.
+
+## `ManualCaptureBackend/waitUntilSteady(atMost:)`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+func waitUntilSteady(atMost longest: Duration) async
+```
+
+A backend that doesn't say when it adjusts: nothing is waited for.
+
+- Parameter longest: Not used.
 
 ## `ManualControl`
 
@@ -35162,6 +35505,17 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Hides the close-up suggestion until the lens changes.
 
+## `ManualControlsModel/dismissFlickerHint()`
+
+internal, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+@MainActor func dismissFlickerHint()
+```
+
+Hides the flicker hint until `endFlickerHintClosingIfDue()` ends the closing. Only while it is
+wanted: closing it can't hide a hint that hasn't come yet.
+
 ## `ManualControlsModel/dismissSteadyHint()`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -35196,6 +35550,16 @@ Clears a spot placed on the Light Meter's picture, and leaves a point tapped on 
 camera's picture as it is. The caller applies the controls.
 
 - Returns: Whether there was one.
+
+## `ManualControlsModel/endHoldForRecording()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func endHoldForRecording()
+```
+
+Returns what ``holdForRecording(while:)`` held to automatic. Does nothing when nothing is held.
 
 ## `ManualControlsModel/endSteadyHintClosingIfDue()`
 
@@ -35281,6 +35645,39 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
 
+## `ManualControlsModel/findsFlicker`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var findsFlicker: Bool { get set }
+```
+
+Whether the camera finds flickering light and the shutter in use shows it
+(``updateFlicker(_:)``), in Photo too: ``CameraModel/showsFlickerHint`` asks for Video.
+
+## `ManualControlsModel/flickerHintClosedAt`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var flickerHintClosedAt: ContinuousClock.Instant? { get set }
+```
+
+When the person closed the flicker hint (``AutoControlIntent/dismissFlickerHint``), on the
+monotonic clock, or `nil` while no closing holds. Kept in memory only.
+
+## `ManualControlsModel/flickerHintQuietTime`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var flickerHintQuietTime: Duration { get set }
+```
+
+The shortest time that closing holds: the app's ``TimingOptions/flickerHintQuietTime``, which
+``CameraModel`` sets. Zero in a model made without one.
+
 ## `ManualControlsModel/focus(at:devicePoint:locks:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -35344,6 +35741,40 @@ planned around the camera's reading), so they always apply.
   - capture: Takes one photo of an interval series the way the shutter does, waiting
     while the series is paused, and says what came of it.
 
+## `ManualControlsModel/holdForRecording(while:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func holdForRecording(while isWanted: () -> Bool) async
+```
+
+Holds the exposure and the white balance the camera sets by itself, for a recording that starts
+(``VideoSettings/locksExposureAndWhiteBalance``). What the person set or locked stays theirs.
+
+The camera first gets a short time to finish adjusting
+(``ManualCaptureBackend/waitUntilSteady(atMost:)``). If it then refuses to hold them, the recording goes
+on without, and ``holdsForRecording`` stays `false`, so that no interface says otherwise.
+
+- Parameter isWanted: Whether the recording is still starting, asked after the wait.
+
+## `ManualControlsModel/holdsAutomatic(_:)`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor func holdsAutomatic(_ control: ManualControl) -> Bool
+```
+
+Whether the camera holds a control where it was, though the person left it on automatic: the
+aperture as ``holdsAutomaticAperture`` says, and ISO, the shutter and the white balance while a
+recording holds them (``holdsForRecording``). An interface shows it in place of Auto.
+
+ProRes RAW holds the white balance too; ``CameraModel/holdsAutomaticWhiteBalance`` counts both.
+
+- Parameter control: A control.
+- Returns: `false` for a value the person set, for focus and for exposure compensation.
+
 ## `ManualControlsModel/holdsAutomaticAperture`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -35352,9 +35783,10 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 @MainActor var holdsAutomaticAperture: Bool { get }
 ```
 
-Whether the camera holds the aperture where it was, though the person left it on automatic: ISO
-and the shutter are both set, on a lens that can change its aperture
-(``DeviceControls/Parameter/current``). With either back on Auto, the camera sets it again.
+Whether the camera holds the aperture where it was, though the person left it on automatic: on a
+lens that can change its aperture, while ISO and the shutter are both set
+(``DeviceControls/Parameter/current``) or a recording holds the exposure
+(``holdsForRecording``). Afterwards the camera sets it again.
 
 ## `ManualControlsModel/holdsControls`
 
@@ -35367,6 +35799,18 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 Whether the camera's controls are held by a focus bracket, which sets focus, exposure and
 white balance itself while it runs or while an end of its range is set. Changes to the
 settings are kept, and applied when the hold ends.
+
+## `ManualControlsModel/holdsForRecording`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var holdsForRecording: Bool { get set }
+```
+
+Whether a recording in progress holds the exposure and the white balance the camera sets by
+itself (``VideoSettings/locksExposureAndWhiteBalance``). ``holdsAutomatic(_:)`` says it for one
+control. A value left or put on Auto meanwhile stays as it is until the recording ends.
 
 ## `ManualControlsModel/init(driveOptions:backend:clock:)`
 
@@ -35760,10 +36204,22 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 @MainActor func record(_ reading: ExposureReading) async
 ```
 
-Applies one reading to the aids: the fast shutter limit in full auto, the steady hint and
-the close-up suggestion.
+Applies one reading to the aids: the fast shutter limit in full auto, the steady hint, the
+flicker hint and the close-up suggestion.
 
 - Parameter reading: What the camera is using now.
+
+## `ManualControlsModel/recordingLockSettleTime`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var recordingLockSettleTime: Duration { get set }
+```
+
+The longest wait before a recording's values are held (``holdForRecording(while:)``): the app's
+``TimingOptions/recordingLockSettleTime``, which ``CameraModel`` sets. Zero in a model made
+without one.
 
 ## `ManualControlsModel/resetAids()`
 
@@ -35947,6 +36403,18 @@ has one range restriction (`AVCaptureDevice.autoFocusRangeRestriction`).
 - Parameter isOn: Whether autofocus is limited to near subjects. Turning it on does
   nothing on a lens that can't limit its range.
 
+## `ManualControlsModel/setSmoothsFocus(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func setSmoothsFocus(_ isOn: Bool) async
+```
+
+Makes autofocus move the lens more slowly, or as fast as the camera does by itself.
+
+- Parameter isOn: Whether it moves more slowly.
+
 ## `ManualControlsModel/settings`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -35986,6 +36454,19 @@ the light is too low for the fast shutter limit and the camera's shutter is slow
 the lens's steady limit (``updateSteadyHint()``). Never with manual controls on. It
 follows only readings taken in the current mode and lens. Interfaces show the hint from ``CameraModel/showsSteadyHint``, which leaves it
 to the astro helper's own guidance while that is on.
+
+## `ManualControlsModel/smoothsFocus`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var smoothsFocus: Bool { get set }
+```
+
+Whether autofocus moves the lens more slowly now: the person's choice for the mode the camera
+is in, which ``CameraModel`` sets (``NopeSettings/smoothsPhotoFocus`` in Photo,
+``VideoSettings/smoothsFocus`` in Video). It has no effect on a lens that can't
+(``ManualCapabilities/supportsSmoothFocus``). All Auto doesn't change it.
 
 ## `ManualControlsModel/startReadings()`
 
@@ -36099,6 +36580,18 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Returns focus and exposure to continuous auto at the center.
+
+## `ManualControlsModel/updateFlicker(_:)`
+
+internal, declared in `Sources/NopeCore/LightFlicker.swift`
+
+```swift
+@MainActor func updateFlicker(_ reading: ExposureReading?)
+```
+
+Follows a reading: whether the light flickers at the shutter in use.
+
+- Parameter reading: The reading, or `nil` once the readings start over.
 
 ## `ManualControlsModel/updateSteadyHint()`
 
@@ -45059,6 +45552,16 @@ never written at launch (issue #233). Inside ``SharedSettingsStore/keyPrefix``, 
 the Lock Screen camera's snapshot carries it; presets leave it out
 (``presetExcludedKeys``).
 
+## `NopeSettings/Key/smoothsPhotoFocus`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let smoothsPhotoFocus: String
+```
+
+Whether autofocus moves the lens more slowly in Photo, a Boolean.
+
 ## `NopeSettings/Key/startsInCleanView`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -46743,6 +47246,18 @@ Turns signing on or off, and saves the change.
 
 - Parameter isOn: Whether each photo is signed.
 
+## `NopeSettings/setSmoothsPhotoFocus(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setSmoothsPhotoFocus(_ isOn: Bool)
+```
+
+Turns smooth autofocus in Photo on or off, and saves the change.
+
+- Parameter isOn: Whether autofocus moves the lens more slowly in Photo.
+
 ## `NopeSettings/setStartsInCleanView(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -47003,6 +47518,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Whether each photo is signed with Content Credentials. Off by default, and separate from
 the metadata master switch (`docs/PRIVACY.md`, "Metadata plan").
+
+## `NopeSettings/smoothsPhotoFocus`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var smoothsPhotoFocus: Bool { get set }
+```
+
+Whether autofocus moves the lens more slowly in Photo. Off by default: the slower movement is
+meant for video (`AVCaptureDevice.isSmoothAutoFocusEnabled`), which has its own choice
+(``VideoSettings/smoothsFocus``). The app passes it to ``CameraModel`` with
+``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
 
 ## `NopeSettings/startsInCleanView`
 
@@ -67786,6 +68314,18 @@ let videoPhotos: OSAllocatedUnfairLock<CaptureFormat?>
 
 The format of a photo during a recording, from the last video request.
 
+## `SimulatedCaptureBackend/waitUntilSteady(atMost:)`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+func waitUntilSteady(atMost longest: Duration) async
+```
+
+A backend that doesn't say when it adjusts: nothing is waited for.
+
+- Parameter longest: Not used.
+
 ## `SimulatedExternalStorage`
 
 public, declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
@@ -70579,13 +71119,14 @@ struct TimingOptions
 The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
 when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
 at which a series stops, how dim the screen goes during a series, the Live Activity's times, and
-how long a closed steady hint stays away.
+how long a closed hint stays away.
 
 Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
-``steadyHintQuietTime``, added in 1.3, has a default, so that calls written for 1.2 compile.
+``steadyHintQuietTime``, ``flickerHintQuietTime`` and ``recordingLockSettleTime``, added in 1.3,
+have a default, so that calls written for 1.2 compile.
 
 What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -70666,6 +71207,29 @@ static let dimmedBrightnessRange: ClosedRange<Double>
 The dimmed brightness's bounds: 0.01 to 1. Above 0, so the screen still shows the
 series' progress.
 
+## `TimingOptions/flickerHintQuietTime`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let flickerHintQuietTime: Duration
+```
+
+The shortest time the hint that the lights may flicker in the video stays away once the person
+closed it (``AutoControlIntent/dismissFlickerHint``), whatever the light, the shutter, the lens
+or the mode does meanwhile. After it, the hint returns the next time the camera finds flicker.
+Measured and kept as ``steadyHintQuietTime`` is, and apart from it.
+
+## `TimingOptions/flickerHintQuietTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let flickerHintQuietTimeRange: ClosedRange<Duration>
+```
+
+The bounds of the time a closed flicker hint stays away: 0 to 1 day.
+
 ## `TimingOptions/idlePause`
 
 public, declared in `Sources/NopeCore/TimingOptions.swift`
@@ -70687,15 +71251,15 @@ static let idlePauseRange: ClosedRange<Duration>
 The idle pause's bounds: 10 seconds to 1 hour. The upper bound keeps the camera from
 running unused for long (AGENTS.md, "Battery").
 
-## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)`
+## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:recordingLockSettleTime:)`
 
 public, declared in `Sources/NopeCore/TimingOptions.swift`
 
 ```swift
-init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
+init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero)
 ```
 
-Creates options. Every argument but the last is required: the package chooses none.
+Creates options. Every argument but the last three is required: the package chooses none.
 
 - Parameters:
   - idlePause: The time without activity before the camera pauses, within
@@ -70723,6 +71287,10 @@ Creates options. Every argument but the last is required: the package chooses no
     ``liveActivityEndedDurationRange``.
   - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
     ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
+  - flickerHintQuietTime: The shortest time a closed flicker hint stays away, within
+    ``flickerHintQuietTimeRange``. Zero by default.
+  - recordingLockSettleTime: The longest wait before a recording locks exposure and white
+    balance, within ``recordingLockSettleTimeRange``. Zero by default: no wait.
 
 ## `TimingOptions/liveActivityEndedDuration`
 
@@ -70874,6 +71442,29 @@ static let previewIdleDelayRange: ClosedRange<Duration>
 ```
 
 The bounds of both viewfinder idle delays: 1 second to 10 minutes.
+
+## `TimingOptions/recordingLockSettleTime`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let recordingLockSettleTime: Duration
+```
+
+The longest time a recording waits for the camera to finish adjusting before its exposure and
+white balance are locked (``VideoSettings/locksExposureAndWhiteBalance``), as when it starts just
+after the camera opened. A camera that isn't adjusting is locked at once. Zero: always at once.
+
+## `TimingOptions/recordingLockSettleTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let recordingLockSettleTimeRange: ClosedRange<Duration>
+```
+
+The bounds of the time the camera gets to finish adjusting before a recording locks its values:
+0 to 5 seconds.
 
 ## `TimingOptions/seriesStopBatteryLevel`
 
@@ -73348,6 +73939,16 @@ internal, declared in `Sources/NopeCore/VideoModel.swift`
 
 The lens and the microphone the last recording started with, for its details in Last Photo.
 
+## `VideoModel/recordingDidEnd`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var recordingDidEnd: @MainActor () -> Void
+```
+
+Called when a recording has ended or couldn't start, before its save.
+
 ## `VideoModel/recordingPlace`
 
 internal, declared in `Sources/NopeCore/VideoModel.swift`
@@ -74234,6 +74835,16 @@ case keepsShutterAngle
 
 ``VideoSettings/keepsShutterAngle``.
 
+## `VideoSettings/CodingKeys/locksExposureAndWhiteBalance`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case locksExposureAndWhiteBalance
+```
+
+``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
+
 ## `VideoSettings/CodingKeys/microphoneID`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -74314,6 +74925,16 @@ case resolution
 
 ``VideoSettings/resolution``.
 
+## `VideoSettings/CodingKeys/showsFlickerHint`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case showsFlickerHint
+```
+
+``VideoSettings/showsFlickerHint``.
+
 ## `VideoSettings/CodingKeys/showsRedFrame`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -74343,6 +74964,16 @@ case slowMotionPlayback
 ```
 
 ``VideoSettings/slowMotionPlayback``.
+
+## `VideoSettings/CodingKeys/smoothsFocus`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case smoothsFocus
+```
+
+``VideoSettings/smoothsFocus``.
 
 ## `VideoSettings/CodingKeys/soundChannels`
 
@@ -74928,6 +75559,18 @@ Privacy: names a person types and the drive's identifier never leave the app's o
 - Returns: The JSON, or `nil` when nothing differs.
 - Throws: An encoding error, which these values never give.
 
+## `VideoSettings/locksExposureAndWhiteBalance`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var locksExposureAndWhiteBalance: Bool
+```
+
+Whether the exposure and the white balance the camera sets by itself are held from the start of
+a recording to its end, so neither changes while it records. What the person set or locked is
+left alone, and focus isn't held. Read when a recording starts.
+
 ## `VideoSettings/maximumSceneLength`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -75064,6 +75707,17 @@ Changes the scene; a new scene starts again at take 1.
 
 - Parameter scene: The scene as typed.
 
+## `VideoSettings/showsFlickerHint`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var showsFlickerHint: Bool
+```
+
+Whether the camera may say that the lights may flicker in the video
+(``CameraModel/showsFlickerHint``).
+
 ## `VideoSettings/showsRedFrame`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -75093,6 +75747,18 @@ var slowMotionPlayback: VideoSettings.SlowMotionPlayback
 ```
 
 How a high frame rate recording plays.
+
+## `VideoSettings/smoothsFocus`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var smoothsFocus: Bool
+```
+
+Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
+recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
+(``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
 
 ## `VideoSettings/soundChannels`
 
@@ -75212,6 +75878,16 @@ Shortcuts").
 
 Stability: stable since 1.3.
 
+## `VideoSwitch/flickerHint`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case flickerHint
+```
+
+Flicker Hint (``VideoSettings/showsFlickerHint``).
+
 ## `VideoSwitch/keepShutterAngle`
 
 public, declared in `Sources/NopeCore/VideoSwitch.swift`
@@ -75232,6 +75908,16 @@ var keyPath: WritableKeyPath<VideoSettings, Bool> { get }
 
 The setting it changes.
 
+## `VideoSwitch/lockExposureAndWhiteBalance`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case lockExposureAndWhiteBalance
+```
+
+Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
+
 ## `VideoSwitch/redFrame`
 
 public, declared in `Sources/NopeCore/VideoSwitch.swift`
@@ -75251,6 +75937,16 @@ case showTimecode
 ```
 
 Show Timecode (``VideoSettings/showsTimecode``).
+
+## `VideoSwitch/smoothFocus`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case smoothFocus
+```
+
+Smooth Autofocus (``VideoSettings/smoothsFocus``), used where the lens can.
 
 ## `VideoSwitch/stabilization`
 

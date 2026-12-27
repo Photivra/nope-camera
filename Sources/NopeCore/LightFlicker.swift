@@ -102,7 +102,7 @@ extension ManualControlsModel {
         endFlickerHintClosingIfDue()
     }
 
-    /// Hides the flicker hint until ``endFlickerHintClosingIfDue()`` ends the closing. Only while it is
+    /// Hides the flicker hint until `endFlickerHintClosingIfDue()` ends the closing. Only while it is
     /// wanted: closing it can't hide a hint that hasn't come yet.
     func dismissFlickerHint() {
         guard findsFlicker else { return }

@@ -16,6 +16,20 @@ iOS 27 the aperture is fixed and there is no priority mode (``OlderSystemFallbac
 - Parameter lensAperture: The camera's own `lensAperture`, used where the format reports no range.
 - Returns: What the format supports.
 
+## `AVCaptureDevice/setSmoothAutoFocus(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func setSmoothAutoFocus(_ isOn: Bool)
+```
+
+Makes autofocus move the lens more slowly, or as fast as the camera does by itself, where the
+camera can (`isSmoothAutoFocusEnabled`; turning it on elsewhere raises an exception). Set it
+before the focus mode. Call only with the camera locked for configuration.
+
+- Parameter isOn: Whether the lens moves more slowly.
+
 ## `AVFoundationCaptureBackend`
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -584,6 +598,17 @@ nonisolated var statsReadings: AsyncStream<CameraStatsReading> { get }
 The live readout's values from the hardware; a stream that ends at once if the hardware
 has no live view.
 
+## `AVFoundationCaptureBackend/steadyCheckInterval`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+static let steadyCheckInterval: Duration
+```
+
+The time between two questions of ``waitUntilSteady(atMost:)``: about one and a half frames at 30
+frames a second, as the camera adjusts at most once a frame.
+
 ## `AVFoundationCaptureBackend/stopRecording()`
 
 public, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -676,6 +701,19 @@ func videoSessionDidStart(photo: PhotoSettingsPlan?)
 Records that the session now runs configured for video.
 
 - Parameter photo: What a photo during a recording asks for, or `nil` for none.
+
+## `AVFoundationCaptureBackend/waitUntilSteady(atMost:)`
+
+public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+func waitUntilSteady(atMost longest: Duration) async
+```
+
+Waits until the camera has finished adjusting exposure and white balance
+(`AVCaptureDevice.isAdjustingExposure` and `isAdjustingWhiteBalance`).
+
+- Parameter longest: The longest time to wait, in whole steps of ``steadyCheckInterval``.
 
 ## `CMSampleBuffer/lasting(_:)`
 
@@ -1087,12 +1125,12 @@ let hasTorch: Bool
 Whether the camera has a torch that can be turned on (`hasTorch` and
 `isTorchModeSupported(.on)`).
 
-## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:displayVideoZoomFactorMultiplier:)`
+## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:reportsFlicker:displayVideoZoomFactorMultiplier:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 
 ```swift
-init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
+init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, reportsFlicker: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
 ```
 
 Creates a camera description.
@@ -1119,6 +1157,8 @@ Creates a camera description.
     Defaults to −1.
   - reportsStabilization: Whether the photo output supports lens stabilization with this
     camera. Defaults to `false`.
+  - reportsFlicker: Whether the camera says when it finds light that flickers. Defaults to
+    `false`.
   - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
     Defaults to `nil`.
 
@@ -1203,6 +1243,17 @@ let rawPixelFormats: [RAWPixelFormat]
 ```
 
 The RAW pixel formats the photo output offers with this camera, Apple ProRAW off.
+
+## `CameraDeviceDescription/reportsFlicker`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let reportsFlicker: Bool
+```
+
+Whether the camera's `supportedExposureSignals` holds `flicker` (iOS 27): it then says when it
+finds light that flickers.
 
 ## `CameraDeviceDescription/reportsStabilization`
 
@@ -1551,6 +1602,16 @@ var exposureReadings: AsyncStream<ExposureReading> { get }
 
 What the camera is using now, at most one reading per ``ReadingThrottle/interval``,
 while readings are on.
+
+## `CaptureHardware/isAdjusting()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func isAdjusting() async -> Bool
+```
+
+A hardware that doesn't say when it adjusts.
 
 ## `CaptureHardware/measureWhiteBalance()`
 
@@ -4350,8 +4411,8 @@ var capabilities: ManualCapabilities { get }
 
 The `NopeCore` capabilities. Metering modes need auto exposure; spot and whole frame
 also need the exposure region of interest. Exposure compensation needs auto exposure and
-a bias range wider than 0. The focus point and the range restriction need autofocus, and
-the exposure point needs auto exposure.
+a bias range wider than 0. The focus point, the range restriction and smooth
+autofocus need autofocus, and the exposure point needs auto exposure.
 
 ## `ManualControlSupport/continuousAutoExposure`
 
@@ -4443,12 +4504,12 @@ let focusRangeRestriction: Bool
 
 `isAutoFocusRangeRestrictionSupported`.
 
-## `ManualControlSupport/init(customExposure:continuousAutoExposure:lockedExposure:shutterPriority:isoPriority:aperturePriority:exposureBiasRange:continuousAutoFocus:lockedFocus:lensPositionFocus:customWhiteBalance:exposureRegion:focusPoint:exposurePoint:focusRangeRestriction:)`
+## `ManualControlSupport/init(customExposure:continuousAutoExposure:lockedExposure:shutterPriority:isoPriority:aperturePriority:exposureBiasRange:continuousAutoFocus:lockedFocus:lensPositionFocus:customWhiteBalance:exposureRegion:focusPoint:exposurePoint:focusRangeRestriction:smoothFocus:)`
 
 internal, declared in `Sources/NopeCapture/ManualControlSupport.swift`
 
 ```swift
-init(customExposure: Bool, continuousAutoExposure: Bool, lockedExposure: Bool, shutterPriority: Bool, isoPriority: Bool, aperturePriority: Bool, exposureBiasRange: ClosedRange<Double>, continuousAutoFocus: Bool, lockedFocus: Bool, lensPositionFocus: Bool, customWhiteBalance: Bool, exposureRegion: Bool, focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false)
+init(customExposure: Bool, continuousAutoExposure: Bool, lockedExposure: Bool, shutterPriority: Bool, isoPriority: Bool, aperturePriority: Bool, exposureBiasRange: ClosedRange<Double>, continuousAutoFocus: Bool, lockedFocus: Bool, lensPositionFocus: Bool, customWhiteBalance: Bool, exposureRegion: Bool, focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false, smoothFocus: Bool = false)
 ```
 
 Creates a description; each parameter is the AVFoundation answer of the same name above.
@@ -4469,6 +4530,7 @@ Creates a description; each parameter is the AVFoundation answer of the same nam
   - focusPoint: The focus point of interest. Defaults to `false`.
   - exposurePoint: The exposure point of interest. Defaults to `false`.
   - focusRangeRestriction: The autofocus range restriction. Defaults to `false`.
+  - smoothFocus: Smooth autofocus. Defaults to `false`.
 
 ## `ManualControlSupport/isoPriority`
 
@@ -4529,6 +4591,16 @@ let shutterPriority: Bool
 ```
 
 iOS 27: `supportsExposureModeCustom(lensAperture: autoLensAperture, duration: currentExposureDuration, iso: autoISO)`.
+
+## `ManualControlSupport/smoothFocus`
+
+internal, declared in `Sources/NopeCapture/ManualControlSupport.swift`
+
+```swift
+let smoothFocus: Bool
+```
+
+`isSmoothAutoFocusSupported`.
 
 ## `MetadataCustomizer`
 
@@ -6120,12 +6192,28 @@ public, declared in `Sources/NopeCapture/PreviewFrames.swift`
 init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool)
 ```
 
-Creates a frame.
+Creates a frame whose time isn't known.
 
 - Parameters:
   - pixelBuffer: The frame's pixels.
   - rotationAngle: The clockwise angle to turn it by, in degrees.
   - isMirrored: Whether to mirror it after turning.
+
+## `PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:time:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, time: CMTime)
+```
+
+Creates a frame of the camera's.
+
+- Parameters:
+  - pixelBuffer: The frame's pixels.
+  - rotationAngle: The clockwise angle to turn it by, in degrees.
+  - isMirrored: Whether to mirror it after turning.
+  - time: The frame's presentation time.
 
 ## `PreviewFrame/isMirrored`
 
@@ -6159,6 +6247,17 @@ let rotationAngle: Double
 
 The clockwise angle, in degrees, to turn the frame by to show it upright: the
 viewfinder's rotation, 0 before one is known.
+
+## `PreviewFrame/time`
+
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+let time: Double?
+```
+
+The camera's time of the frame, in seconds, or `nil` when it isn't known. Unlike the moment the
+frame arrives, it doesn't depend on how busy the video queue is.
 
 ## `PreviewFrameFeed`
 
@@ -8393,6 +8492,16 @@ thermal state.
   - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
     queues' labels.
   - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
+
+## `SystemCaptureHardware/isAdjusting()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func isAdjusting() async -> Bool
+```
+
+Reads whether the camera is adjusting exposure or white balance, on `queue`.
 
 ## `SystemCaptureHardware/live`
 
@@ -11120,7 +11229,8 @@ struct WhiteBalanceHold
 ```
 
 Decides when automatic white balance is measured and then held, for a recording that needs fixed
-gains: ProRes RAW (`VideoPlan.holdsWhiteBalance`).
+gains, ProRes RAW (`VideoPlan.holdsWhiteBalance`), and keeps the gains in use for one that locks
+them (`DeviceControls.holdsWhiteBalance`).
 
 Apple's engineers name `AVCaptureDevice.setWhiteBalanceModeLocked(with:)` as what ProRes RAW is
 recorded with (Apple Developer Forums, thread 814335), so there is no continuous automatic white
@@ -11158,6 +11268,16 @@ case keep
 ```
 
 Nothing: the gains are held, or being measured.
+
+## `WhiteBalanceHold/Step/lock`
+
+internal, declared in `Sources/NopeCapture/WhiteBalanceHold.swift`
+
+```swift
+case lock
+```
+
+Keep the gains in use from now on.
 
 ## `WhiteBalanceHold/Step/measure(_:)`
 
@@ -11245,17 +11365,20 @@ static let measuringSeconds: Double
 How long the camera follows the scene before its gains are kept, in seconds. **Assumption:**
 long enough for automatic white balance to settle; device check VS2 measures it.
 
-## `WhiteBalanceHold/step(for:)`
+## `WhiteBalanceHold/step(for:isLocked:)`
 
 internal, declared in `Sources/NopeCapture/WhiteBalanceHold.swift`
 
 ```swift
-mutating func step(for control: DeviceControls.WhiteBalanceControl) -> Step
+mutating func step(for control: DeviceControls.WhiteBalanceControl, isLocked: Bool = false) -> Step
 ```
 
 The step for the person's white balance.
 
-- Parameter control: Automatic, or fixed at a value.
+- Parameters:
+  - control: Automatic, or fixed at a value.
+  - isLocked: Whether a recording locks automatic white balance where it is. A format that needs
+    fixed gains holds its own already. Defaults to `false`.
 - Returns: What to do now.
 
 ## `YCbCrMatrix/init(attachment:)`

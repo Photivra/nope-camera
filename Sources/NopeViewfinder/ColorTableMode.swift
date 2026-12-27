@@ -234,6 +234,9 @@ struct FramePacer: Sendable {
     /// When the next frame is due, in seconds, or `nil` before the first.
     private var due: Double?
 
+    /// Creates a pacer that draws the first frame it gets.
+    init() {}
+
     /// Whether a frame should be drawn, and records it if so.
     ///
     /// - Parameters:
