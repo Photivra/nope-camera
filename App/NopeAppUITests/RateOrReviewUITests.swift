@@ -37,25 +37,31 @@ extension NopeAppUITests {
         ]
     }
 
-    /// Checks that "Send Feedback" on About and Licenses holds its whole text, on iPhone from iOS
-    /// 27 on, and returns it as the text whose "Text clipped" finding the audit then skips.
+    /// Checks that the link rows at the foot of About and Licenses ("Send Feedback", "Report a Problem
+    /// on GitHub", "Rate or Review") hold their whole text, on iPhone from iOS 27 on, and returns them as
+    /// the texts whose "Text clipped" finding the audit then skips.
     ///
-    /// On iPhone (iOS 27.2) the audit reported it as clipped in all three rounds of build runs
-    /// 51382692666 (the left-to-right sweep), 51694004806 (right to left) and 52073323885 (Night
-    /// Mode), and the finding comes and goes. The recordings of the first two show it whole on one
-    /// line. So every audit of the page at the default size measures it instead.
+    /// On iPhone (iOS 27.2) the audit reported "Send Feedback" as clipped in all three rounds of build
+    /// runs 51382692666 (the left-to-right sweep), 51694004806 (right to left) and 52073323885 (Night
+    /// Mode), and "Report a Problem on GitHub" in run 52138370497, and the findings come and go. The
+    /// recordings show each whole on one line. So every audit of the page at the default size measures
+    /// the rows instead.
     ///
     /// - Parameter app: The app, showing About and Licenses at the default text size.
-    /// - Returns: The measured texts, none while the row is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``.
+    /// - Returns: The measured texts, without a row that is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``.
     @MainActor
     func measuredSendFeedback(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> [String] {
-        let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
-        guard link.exists else { return [] }
-        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
-        for text in measured {
+        guard !isPad, ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 else { return [] }
+        let rows = [
+            (Self.sendFeedbackRow, "Send Feedback"), (Self.reportProblemRow, "Report a Problem on GitHub"),
+            (Self.rateOrReviewRow, "Rate or Review"),
+        ]
+        return rows.compactMap { identifier, text in
+            let link = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            guard link.exists else { return nil }
             assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app, file: file, line: line)
+            return text
         }
-        return measured
     }
 
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
