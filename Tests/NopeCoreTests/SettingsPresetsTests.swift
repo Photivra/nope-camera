@@ -29,6 +29,7 @@ struct SettingsPresetsTests {
         "dimAfter": { $0.setDimAfter(.never) },
         "keepsNightModeAfterAstro": { $0.setKeepsNightModeAfterAstro(true) },
         "followsFaces": { $0.setFollowsFaces(true) },
+        "smoothsPhotoFocus": { $0.setSmoothsPhotoFocus(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
         "appearance": { $0.setAppearance("white") },

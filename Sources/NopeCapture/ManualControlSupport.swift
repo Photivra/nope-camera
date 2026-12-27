@@ -35,6 +35,8 @@ struct ManualControlSupport: Equatable, Sendable {
     let exposurePoint: Bool
     /// `isAutoFocusRangeRestrictionSupported`.
     let focusRangeRestriction: Bool
+    /// `isSmoothAutoFocusSupported`.
+    let smoothFocus: Bool
 
     /// A camera with no manual control.
     static let none = ManualControlSupport(
@@ -60,11 +62,13 @@ struct ManualControlSupport: Equatable, Sendable {
     ///   - focusPoint: The focus point of interest. Defaults to `false`.
     ///   - exposurePoint: The exposure point of interest. Defaults to `false`.
     ///   - focusRangeRestriction: The autofocus range restriction. Defaults to `false`.
+    ///   - smoothFocus: Smooth autofocus. Defaults to `false`.
     init(
         customExposure: Bool, continuousAutoExposure: Bool, lockedExposure: Bool, shutterPriority: Bool,
         isoPriority: Bool, aperturePriority: Bool, exposureBiasRange: ClosedRange<Double>, continuousAutoFocus: Bool,
         lockedFocus: Bool, lensPositionFocus: Bool, customWhiteBalance: Bool, exposureRegion: Bool,
-        focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false
+        focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false,
+        smoothFocus: Bool = false
     ) {
         self.customExposure = customExposure
         self.continuousAutoExposure = continuousAutoExposure
@@ -81,12 +85,13 @@ struct ManualControlSupport: Equatable, Sendable {
         self.focusPoint = focusPoint
         self.exposurePoint = exposurePoint
         self.focusRangeRestriction = focusRangeRestriction
+        self.smoothFocus = smoothFocus
     }
 
     /// The `NopeCore` capabilities. Metering modes need auto exposure; spot and whole frame
     /// also need the exposure region of interest. Exposure compensation needs auto exposure and
-    /// a bias range wider than 0. The focus point and the range restriction need autofocus, and
-    /// the exposure point needs auto exposure.
+    /// a bias range wider than 0. The focus point, the range restriction and smooth
+    /// autofocus need autofocus, and the exposure point needs auto exposure.
     var capabilities: ManualCapabilities {
         let compensates = continuousAutoExposure && exposureBiasRange.lowerBound < exposureBiasRange.upperBound
         let metering: [MeteringMode] =
@@ -105,7 +110,8 @@ struct ManualControlSupport: Equatable, Sendable {
             meteringModes: metering,
             supportsFocusPoint: focusPoint && continuousAutoFocus,
             supportsExposurePoint: exposurePoint && continuousAutoExposure,
-            supportsNearFocusLimit: focusRangeRestriction && continuousAutoFocus)
+            supportsNearFocusLimit: focusRangeRestriction && continuousAutoFocus,
+            supportsSmoothFocus: smoothFocus && continuousAutoFocus)
     }
 }
 

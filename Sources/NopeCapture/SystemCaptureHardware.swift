@@ -604,7 +604,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             exposureRegion: exposureRegion,
             focusPoint: device.isFocusPointOfInterestSupported && device.isFocusModeSupported(.autoFocus),
             exposurePoint: device.isExposurePointOfInterestSupported && device.isExposureModeSupported(.autoExpose),
-            focusRangeRestriction: device.isAutoFocusRangeRestrictionSupported)
+            focusRangeRestriction: device.isAutoFocusRangeRestrictionSupported,
+            smoothFocus: device.isSmoothAutoFocusSupported)
     }
 
     /// Applies controls to the attached camera. Call only on `queue`.
@@ -639,6 +640,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         applyExposure(controls.exposure, locksAtPoint: point.map { $0.exposes && $0.locks } ?? false, to: device)
         applyLongestAutoExposure(controls.longestAutoExposure, to: device)
         applyFocusAids(controls, to: device)
+        device.setSmoothAutoFocus(controls.smoothsFocus)
         applyFocus(controls.focus, locksAtPoint: point.map { $0.focuses && $0.locks } ?? false, to: device)
         // Following a tapped point ends when the scene changes; a lock doesn't
         // (AVCaptureDevice.subjectAreaDidChangeNotification).
@@ -1039,6 +1041,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             device.isGeometricDistortionCorrectionEnabled = switches.geometricDistortionCorrection
         }
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        // Off until the controls are applied, whatever this camera was last used with.
+        device.setSmoothAutoFocus(false)
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
             device.whiteBalanceMode = .continuousAutoWhiteBalance
@@ -1911,5 +1915,19 @@ extension SystemCaptureHardware: PreviewRateHardware {
             self.observeAdjusting()
             self.applyPreviewRate()
         }
+    }
+}
+
+// MARK: - Smooth autofocus
+
+extension AVCaptureDevice {
+    /// Makes autofocus move the lens more slowly, or as fast as the camera does by itself, where the
+    /// camera can (`isSmoothAutoFocusEnabled`; turning it on elsewhere raises an exception). Set it
+    /// before the focus mode. Call only with the camera locked for configuration.
+    ///
+    /// - Parameter isOn: Whether the lens moves more slowly.
+    func setSmoothAutoFocus(_ isOn: Bool) {
+        guard isSmoothAutoFocusSupported else { return }
+        isSmoothAutoFocusEnabled = isOn
     }
 }

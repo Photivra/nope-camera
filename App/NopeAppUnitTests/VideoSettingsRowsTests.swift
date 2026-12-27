@@ -124,6 +124,34 @@ struct VideoSettingsRowsTests {
         #expect(iPad.offers(.videoRedFrame))
     }
 
+    /// Smooth Autofocus is for a device with a lens that can, in its own group after what is recorded
+    /// (decision V44); the photo switch is in the Camera group.
+    @Test func smoothAutofocusNeedsALensThatCan() {
+        let lens = { (id: String, smooths: Bool) in
+            Lens(
+                id: id, kind: .wide, bayerRAWFormat: "bgg4",
+                manualControls: ManualCapabilities(
+                    supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+                    supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+                    supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: false,
+                    supportsManualWhiteBalance: false, meteringModes: [.center], supportsSmoothFocus: smooths))
+        }
+        #expect(SettingsSearch.Availability.offersSmoothFocus(on: [lens("a", false), lens("b", true)]))
+        #expect(!SettingsSearch.Availability.offersSmoothFocus(on: [lens("a", false)]))
+        for (choices, smooths, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
+            let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: false, smoothsFocus: smooths)
+            let others: [SettingsID] = choices == nil ? [] : [.videoKeepShutterAngle]
+            #expect(
+                VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
+            #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
+            #expect(!video.offers(.smoothPhotoFocus))
+        }
+        let photo = SettingsSearch.Availability(offersSmoothPhotoFocus: true)
+        #expect(SettingsSearch.settings(matching: "focus speed", availability: photo) == [.smoothPhotoFocus])
+        let groups = VideoSettingsRows.Group.allCases
+        #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
+    }
+
     /// The Lock Screen camera has no page of the person's tables, and always finishes a save.
     @Test func theLockScreenCameraHidesWhatChangesNothingThere() {
         for isLocked in [false, true] {
@@ -219,7 +247,7 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .copySize, .fastShutter] {
+        for photo in [SettingsID.formats, .copySize, .fastShutter, .smoothPhotoFocus] {
             #expect(offer([photo], .videoOnly) == .videoOnly)
             #expect(offer([photo], .photoOnly) == nil)
         }

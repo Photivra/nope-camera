@@ -133,6 +133,12 @@ public struct DeviceControls: Equatable, Sendable {
     /// focuses or exposes automatically, because AVFoundation raises an exception otherwise.
     public let followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less
+    /// (`isSmoothAutoFocusEnabled`). Never on while focus is set by hand or locked, or on a lens
+    /// that can't (``ManualCapabilities/supportsSmoothFocus``). A backend sets it before the focus
+    /// mode.
+    public let smoothsFocus: Bool
+
     /// The longest shutter auto exposure may use, in seconds (`activeMaxExposureDuration`), or
     /// `nil` for the camera's default. Set only with ``Exposure/automatic(compensation:)``.
     public let longestAutoExposure: Double?
@@ -157,10 +163,13 @@ public struct DeviceControls: Equatable, Sendable {
     ///     `true`.
     ///   - meteringSpot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
     ///     Defaults to `nil`; ignored unless `metering` is Spot.
+    ///   - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`; ignored
+    ///     unless `focus` is automatic.
     public init(
         exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode,
         pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil
+        farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil,
+        smoothsFocus: Bool = false
     ) {
         self.exposure = exposure
         self.focus = focus
@@ -172,6 +181,7 @@ public struct DeviceControls: Equatable, Sendable {
         self.longestAutoExposure = longestAutoExposure
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
         self.followsFaces = followsFaces
+        self.smoothsFocus = smoothsFocus && focus == .automatic
     }
 
     /// Builds the controls for settings on a lens.
@@ -185,7 +195,7 @@ public struct DeviceControls: Equatable, Sendable {
     ///
     /// - The automatic aids apply only to what is automatic: the tapped point aims autofocus
     ///   only while focus is automatic, and auto exposure only while exposure is automatic; the
-    ///   near and far focus limits need autofocus; the longest shutter needs auto exposure. Each
+    ///   near and far focus limits and smooth autofocus need autofocus; the longest shutter needs auto exposure. Each
     ///   needs the lens to support it. Face detection is passed on as it is; the backend applies
     ///   it to whatever is automatic.
     /// - In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an
@@ -228,6 +238,7 @@ public struct DeviceControls: Equatable, Sendable {
         nearFocusLimit = assist.nearFocusLimit && autoFocuses && capabilities.supportsNearFocusLimit
         farFocusLimit = assist.farFocusLimit && !nearFocusLimit && autoFocuses && capabilities.supportsFarFocusLimit
         followsFaces = assist.followsFaces
+        smoothsFocus = assist.smoothsFocus && autoFocuses && capabilities.supportsSmoothFocus
         longestAutoExposure =
             autoExposes
             ? lens.exposureDurationRange.flatMap { range in assist.longestShutter.map { $0.limited(to: range) } } : nil

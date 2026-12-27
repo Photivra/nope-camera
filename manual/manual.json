@@ -52,6 +52,7 @@
         "viewfinder-overlays",
         "move-overlays",
         "focus-on-faces",
+        "smooth-autofocus",
         "flash-and-light",
         "fast-shutter"
       ]

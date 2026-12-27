@@ -163,6 +163,10 @@
     "title": "Focus on Faces",
     "place": "Camera"
   },
+  "settings.smoothPhotoFocus": {
+    "title": "Smooth Autofocus in Photos",
+    "place": "Camera"
+  },
   "settings.keepNightModeAfterAstro": {
     "title": "Keep Night Mode After Astro",
     "place": "Screen"
@@ -325,6 +329,10 @@
   },
   "settings.video.stabilization": {
     "title": "Stabilization",
+    "place": "Camera › Video"
+  },
+  "settings.video.smoothFocus": {
+    "title": "Smooth Autofocus",
     "place": "Camera › Video"
   },
   "settings.video.alsoSaveUnmodified": {

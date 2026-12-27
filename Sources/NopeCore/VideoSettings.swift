@@ -109,6 +109,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the device's standard stabilization is on, where the format supports it. It crops
     /// and warps each frame, so it is processing (decision V4).
     public var stabilizes = false
+    /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
+    /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
+    /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
+    public var smoothsFocus = false
     /// Whether sound is recorded.
     public var recordsSound = true
     /// The channels sound is recorded in.
@@ -281,6 +285,8 @@ extension VideoSettings: Codable {
         case keepsShutterAngle
         /// ``VideoSettings/stabilizes``.
         case stabilizes
+        /// ``VideoSettings/smoothsFocus``.
+        case smoothsFocus
         /// ``VideoSettings/recordsSound``.
         case recordsSound
         /// ``VideoSettings/soundChannels``.
@@ -416,6 +422,7 @@ extension VideoSettings: Codable {
         frameRate = value(.frameRate, base.frameRate)
         keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
+        smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
         microphoneID = value(.microphoneID, base.microphoneID)
@@ -456,6 +463,7 @@ extension VideoSettings: Codable {
         try values.encode(frameRate, forKey: .frameRate)
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(smoothsFocus, forKey: .smoothsFocus)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)
         try values.encode(microphoneID, forKey: .microphoneID)

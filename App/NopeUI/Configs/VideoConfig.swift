@@ -54,6 +54,9 @@ enum VideoConfig {
         settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilizes = false
+        // The lens moves more slowly, so a change of focus stands out less in the recording (the
+        // maintainer's decision of 2026-12-27). It changes no pixel, so it isn't processing.
+        settings.smoothsFocus = true
         settings.recordsSound = true
         settings.soundChannels = .stereo
         settings.microphoneID = nil

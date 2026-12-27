@@ -307,7 +307,10 @@ when the camera opens and when the option changes.
 - **Close-Up** sets `autoFocusRangeRestriction = .near`; **Far Focus** (manual controls on, issue
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off
-  (`DeviceControls.followsFaces`). The **photo size** of a lens without Bayer RAW
+  (`DeviceControls.followsFaces`). **Smooth autofocus** (`DeviceControls.smoothsFocus`) moves the lens
+  more slowly while focus is automatic, where the lens can; Photo and Video each have their own
+  choice, and `CameraModel` applies the one of the mode it is in. A change of Video's waits for the
+  end of a recording. The **photo size** of a lens without Bayer RAW
   (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts;
   a new size while a photo or series is taken waits until the camera is free (`CameraModel.photoSizeChangeBlocker`).
 - The **close-up hint** suggests the ultra

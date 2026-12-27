@@ -1784,6 +1784,18 @@
         }
       }
     },
+    "Search keywords: Video Smooth Autofocus" : {
+      "comment" : "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus"
+          }
+        }
+      }
+    },
     "Search keywords: Video Sound" : {
       "comment" : "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -2462,6 +2474,10 @@
       "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
       "extractionState" : "manual"
     },
+    "Turn Off Smooth Autofocus" : {
+      "comment" : "Action of the Smooth AF pill on the camera: autofocus moves the lens at its usual speed again.",
+      "extractionState" : "manual"
+    },
     "Turn On Keep Shutter Angle" : {
       "comment" : "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.",
       "extractionState" : "manual"
@@ -2764,6 +2780,14 @@
     },
     "Focus bracketing needs a lens whose focus can be set. This lens’s focus can’t." : {
       "comment" : "Under the Type control in Bracket Settings, on a lens whose focus can't be set by the app.",
+      "extractionState" : "manual"
+    },
+    "Focus changes more slowly, so it looks smoother in a video." : {
+      "comment" : "Explains the Smooth Autofocus switch on the Video page in Settings (decision V44, string VT97). It changes how the lens moves, not the picture. Don't claim that focus is better, or that the video is processed more or less.",
+      "extractionState" : "manual"
+    },
+    "Focus changes more slowly. It can be too slow for moving subjects." : {
+      "comment" : "Explains the Smooth Autofocus in Photos switch (decision V44, string VT99). It changes how the lens moves, not the picture. Don't claim that focus is better, or that photos are processed more or less.",
       "extractionState" : "manual"
     },
     "Focus dial: Cancel" : {
@@ -5419,6 +5443,18 @@
         }
       }
     },
+    "Search keywords: Smooth Autofocus in Photos" : {
+      "comment" : "Settings search keywords for Smooth Autofocus in Photos, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves. AF is short for autofocus.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autofocus, focus speed, slow focus, AF, focus pull"
+          }
+        }
+      }
+    },
     "Search keywords: Start in Clean View" : {
       "comment" : "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
@@ -5537,6 +5573,22 @@
     },
     "Smaller copies are quicker to share and take less space. The RAW keeps every pixel." : {
       "comment" : "Explains the copy size picker. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
+    "Smooth AF" : {
+      "comment" : "Short text of the pill on the camera while autofocus moves the lens more slowly (string VT117). AF is short for autofocus. The setting's full name is Smooth Autofocus.",
+      "extractionState" : "manual"
+    },
+    "Smooth AF Off" : {
+      "comment" : "Short text of the pill on the camera in Video while Smooth Autofocus is off, so autofocus moves at its usual speed (string VT117). AF is short for autofocus.",
+      "extractionState" : "manual"
+    },
+    "Smooth Autofocus" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.",
+      "extractionState" : "manual"
+    },
+    "Smooth Autofocus in Photos" : {
+      "comment" : "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.",
       "extractionState" : "manual"
     },
     "Some camera values were changed to what this lens supports." : {
@@ -5909,6 +5961,10 @@
     },
     "Turn Off Magnifier" : {
       "comment" : "Action of the magnifier pill on the camera: shows the whole viewfinder again.",
+      "extractionState" : "manual"
+    },
+    "Turn On Smooth Autofocus" : {
+      "comment" : "Action of the Smooth AF Off pill on the camera in Video: autofocus moves the lens more slowly again.",
       "extractionState" : "manual"
     },
     "Ultra Wide" : {

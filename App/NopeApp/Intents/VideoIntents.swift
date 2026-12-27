@@ -309,6 +309,8 @@ enum CameraModeChoice: String, AppEnum {
 enum VideoOption: String, AppEnum {
     /// Stabilization.
     case stabilization
+    /// Smooth Autofocus.
+    case smoothFocus
     /// Keep Shutter Angle.
     case keepShutterAngle
     /// Show Timecode.
@@ -326,6 +328,8 @@ enum VideoOption: String, AppEnum {
     static let caseDisplayRepresentations: [VideoOption: DisplayRepresentation] = [
         .stabilization: DisplayRepresentation(
             title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
+        .smoothFocus: DisplayRepresentation(
+            title: LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")),
         .keepShutterAngle: DisplayRepresentation(
             title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
@@ -341,6 +345,8 @@ enum VideoOption: String, AppEnum {
         switch self {
         case .stabilization:
             LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
+        case .smoothFocus:
+            LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")
         case .keepShutterAngle:
             LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
         case .showTimecode:
@@ -356,6 +362,7 @@ enum VideoOption: String, AppEnum {
     var videoSwitch: VideoSwitch {
         switch self {
         case .stabilization: .stabilization
+        case .smoothFocus: .smoothFocus
         case .keepShutterAngle: .keepShutterAngle
         case .showTimecode: .showTimecode
         case .redFrame: .redFrame

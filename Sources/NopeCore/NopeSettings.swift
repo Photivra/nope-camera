@@ -124,6 +124,12 @@ public final class NopeSettings {
     /// app passes it to ``CameraModel/manual`` with ``AutoControlIntent/setFollowsFaces(_:)``.
     public private(set) var followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly in Photo. Off by default: the slower movement is
+    /// meant for video (`AVCaptureDevice.isSmoothAutoFocusEnabled`), which has its own choice
+    /// (``VideoSettings/smoothsFocus``). The app passes it to ``CameraModel`` with
+    /// ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
+    public private(set) var smoothsPhotoFocus: Bool
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -383,6 +389,7 @@ public final class NopeSettings {
         showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
+        smoothsPhotoFocus = reader.bool(forKey: Key.smoothsPhotoFocus)
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -897,6 +904,7 @@ public final class NopeSettings {
             update(\.isNightModeFromAstro, from: stored),
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
+            update(\.smoothsPhotoFocus, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.timerDelay, from: stored),
@@ -970,6 +978,14 @@ public final class NopeSettings {
     public func setFollowsFaces(_ isOn: Bool) {
         followsFaces = isOn
         store.set(isOn, forKey: Key.followsFaces)
+    }
+
+    /// Turns smooth autofocus in Photo on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether autofocus moves the lens more slowly in Photo.
+    public func setSmoothsPhotoFocus(_ isOn: Bool) {
+        smoothsPhotoFocus = isOn
+        store.set(isOn, forKey: Key.smoothsPhotoFocus)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -1380,6 +1396,8 @@ public final class NopeSettings {
         static let showsLiveActivity = "NopeSettings.showsLiveActivity"
         /// Whether detected faces steer autofocus and auto exposure, a Boolean.
         static let followsFaces = "NopeSettings.followsFaces"
+        /// Whether autofocus moves the lens more slowly in Photo, a Boolean.
+        static let smoothsPhotoFocus = "NopeSettings.smoothsPhotoFocus"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.

@@ -1646,6 +1646,10 @@
       "comment" : "Siri's answer after nope.'s Sound setting was turned on: videos are recorded with sound (issue #22, string VT82).",
       "extractionState" : "manual"
     },
+    "Smooth Autofocus" : {
+      "comment" : "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "Sound is off." : {
       "comment" : "Siri's answer after nope.'s Sound setting was turned off: videos are recorded without sound (issue #22, string VT82).",
       "extractionState" : "manual"

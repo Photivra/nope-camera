@@ -61,6 +61,11 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// stop them (issue #57). Applies only while focus or exposure is automatic.
     case setFollowsFaces(Bool)
 
+    /// Move the lens more slowly while autofocus works in Photo, or as fast as the camera does by
+    /// itself (``NopeSettings/smoothsPhotoFocus``). Video has its own choice,
+    /// ``VideoSettings/smoothsFocus``.
+    case setSmoothsPhotoFocus(Bool)
+
     /// Choose how fast a shutter full auto prefers.
     case setFastShutter(FastShutter)
 
@@ -163,6 +168,9 @@ public struct AssistSettings: Equatable, Sendable {
     /// system's own behavior (`AVCaptureDevice.isFaceDrivenAutoFocusEnabled`).
     public var followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly (`AVCaptureDevice.isSmoothAutoFocusEnabled`).
+    public var smoothsFocus: Bool
+
     /// No aids: the camera's defaults.
     public static let none = AssistSettings()
 
@@ -176,15 +184,17 @@ public struct AssistSettings: Equatable, Sendable {
     ///     `nearFocusLimit` is on.
     ///   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     ///     `true`.
+    ///   - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`.
     public init(
         focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true
+        farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false
     ) {
         self.focusTarget = focusTarget
         self.nearFocusLimit = nearFocusLimit
         self.longestShutter = longestShutter
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
         self.followsFaces = followsFaces
+        self.smoothsFocus = smoothsFocus
     }
 }
 

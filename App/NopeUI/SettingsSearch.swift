@@ -139,7 +139,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case fastShutter = "settings.fastShutter"
     /// The Focus on Faces switch.
     case focusOnFaces = "settings.focusOnFaces"
-    /// The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
+    /// The Smooth Autofocus in Photos switch, after Focus on Faces, where a lens can.
+    case smoothPhotoFocus = "settings.smoothPhotoFocus"
+    /// The Shooting Modes row and page (issue #172), after the focus switches: which modes the
     /// camera's row shows.
     case shootingModes = "settings.shootingModes"
     /// The Video row and page (issue #22), after Shooting Modes, where the camera records video.
@@ -154,6 +156,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoKeepShutterAngle = "settings.video.keepShutterAngle"
     /// Stabilization, on Video, where the format supports it.
     case videoStabilization = "settings.video.stabilization"
+    /// Smooth Autofocus, on Video, where a lens can.
+    case videoSmoothFocus = "settings.video.smoothFocus"
     /// Also Save Unmodified, on Video, where the format takes a LUT.
     case videoAlsoSaveUnmodified = "settings.video.alsoSaveUnmodified"
     /// Timecode, on Video.
@@ -325,7 +329,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -349,7 +353,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
             .videoWatchHaptics:
@@ -377,8 +381,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
+        case .camera, .fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
+            .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
@@ -826,6 +830,7 @@ enum SettingsText {
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
     /// "Focus on Faces".
+    static let smoothPhotoFocus = LocalizedStringResource("Smooth Autofocus in Photos", bundle: bundle, comment: "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.")
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
@@ -844,6 +849,8 @@ enum SettingsText {
     static let videoFrameRate = LocalizedStringResource("Frame Rate", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).")
     /// "Keep Shutter Angle".
     static let videoKeepShutterAngle = LocalizedStringResource("Keep Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.")
+    /// "Smooth Autofocus".
+    static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
     /// "Sound".
@@ -1009,6 +1016,7 @@ enum SettingsText {
         case .assistantAsk: askFirst
         case .fastShutter: fastShutter
         case .focusOnFaces: focusOnFaces
+        case .smoothPhotoFocus: smoothPhotoFocus
         case .shootingModes: shootingModes
         case .video: video
         case .videoFormat: videoFormat
@@ -1016,6 +1024,7 @@ enum SettingsText {
         case .videoFrameRate: videoFrameRate
         case .videoKeepShutterAngle: videoKeepShutterAngle
         case .videoStabilization: videoStabilization
+        case .videoSmoothFocus: videoSmoothFocus
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
@@ -1124,6 +1133,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Fast Shutter", defaultValue: "blur, motion, freeze, action, sports", bundle: bundle, comment: "Settings search keywords for Fast Shutter: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .focusOnFaces:
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
+        case .smoothPhotoFocus:
+            LocalizedStringResource("Search keywords: Smooth Autofocus in Photos", defaultValue: "autofocus, focus speed, slow focus, AF, focus pull", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus in Photos, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves. AF is short for autofocus.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
         case .showNoRAWOnLensButtons:
@@ -1142,6 +1153,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
         case .videoFrameRate:
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
+        case .videoSmoothFocus:
+            LocalizedStringResource("Search keywords: Video Smooth Autofocus", defaultValue: "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.")
         case .videoKeepShutterAngle:
             LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
@@ -1494,6 +1507,11 @@ enum SettingsSearch {
         /// Whether Settings › Video has Watch Haptics: where the camera records video and the
         /// device can be paired with an Apple Watch, which an iPad can't.
         var offersWatchHaptics = false
+        /// Whether a lens can move more slowly while it autofocuses in Photo
+        /// (``offersSmoothFocus(on:)``), so Smooth Autofocus in Photos applies.
+        var offersSmoothPhotoFocus = false
+        /// Whether the camera records video and a lens can move more slowly while it autofocuses.
+        var offersVideoSmoothFocus = false
 
         /// Creates the availability.
         ///
@@ -1530,6 +1548,8 @@ enum SettingsSearch {
         ///   - offersReservedStorage: Whether this device has Pro Video Storage.
         ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
+        ///   - offersSmoothPhotoFocus: Whether a lens can autofocus more slowly.
+        ///   - offersVideoSmoothFocus: Whether the camera records video and a lens can autofocus more slowly.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1546,7 +1566,9 @@ enum SettingsSearch {
             offersPhotoDrives: Bool = false,
             offersReservedStorage: Bool = false,
             offersFinishSaving: Bool = false,
-            offersWatchHaptics: Bool = false
+            offersWatchHaptics: Bool = false,
+            offersSmoothPhotoFocus: Bool = false,
+            offersVideoSmoothFocus: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1577,6 +1599,17 @@ enum SettingsSearch {
             self.offersReservedStorage = offersReservedStorage
             self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
+            self.offersSmoothPhotoFocus = offersSmoothPhotoFocus
+            self.offersVideoSmoothFocus = offersVideoSmoothFocus
+        }
+
+        /// Whether a smooth autofocus switch changes anything on these lenses: only where a camera
+        /// can move its lens more slowly (`AVCaptureDevice.isSmoothAutoFocusSupported`).
+        ///
+        /// - Parameter lenses: The device's lenses.
+        /// - Returns: `true` when at least one lens can.
+        static func offersSmoothFocus(on lenses: [Lens]) -> Bool {
+            lenses.contains { $0.manualControls.supportsSmoothFocus }
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1626,6 +1659,8 @@ enum SettingsSearch {
             case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics
+            case .smoothPhotoFocus: offersSmoothPhotoFocus
+            case .videoSmoothFocus: offersVideoSmoothFocus
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:

@@ -14,7 +14,7 @@ extension ManualControlsModel {
     var assist: AssistSettings {
         AssistSettings(
             focusTarget: focusTarget, nearFocusLimit: nearFocusLimit, longestShutter: isEnabled ? nil : longestAutoShutter,
-            farFocusLimit: farFocusLimit, followsFaces: followsFaces)
+            farFocusLimit: farFocusLimit, followsFaces: followsFaces, smoothsFocus: smoothsFocus)
     }
 
     /// Whether the selected lens is autofocusing now: it can autofocus, and focus is neither set
@@ -161,6 +161,15 @@ extension ManualControlsModel {
     func setFollowsFaces(_ isOn: Bool) async {
         guard isOn != followsFaces else { return }
         followsFaces = isOn
+        await applyCurrentControls()
+    }
+
+    /// Makes autofocus move the lens more slowly, or as fast as the camera does by itself.
+    ///
+    /// - Parameter isOn: Whether it moves more slowly.
+    func setSmoothsFocus(_ isOn: Bool) async {
+        guard isOn != smoothsFocus else { return }
+        smoothsFocus = isOn
         await applyCurrentControls()
     }
 

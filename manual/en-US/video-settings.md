@@ -41,6 +41,10 @@ another format. It ends with about how much time is left.
 {ui:Crops and steadies each frame. This is processing.} It is off until you turn it on; the camera's
 line then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
 
+## Focus {#focus}
+
+[Smooth Autofocus](topic:smooth-autofocus).
+
 ## Sound {#sound}
 
 The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
