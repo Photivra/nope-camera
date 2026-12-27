@@ -834,8 +834,9 @@ enum SettingsText {
     static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on the app's Assistant Access page: when the app asks before an assistant's action runs. A name in the app's Settings.")
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
-    /// "Focus on Faces".
+    /// "Smooth Autofocus in Photos".
     static let smoothPhotoFocus = LocalizedStringResource("Smooth Autofocus in Photos", bundle: bundle, comment: "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.")
+    /// "Focus on Faces".
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
