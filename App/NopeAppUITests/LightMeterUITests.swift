@@ -1044,7 +1044,7 @@ extension NopeAppUITests {
             assertStepperSignsAreSeen(app, in: row, name)
             if name.hasPrefix("Night Mode") {
                 settle()
-                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(app.frame)), 0, "\(name): light other than red")
+                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(visiblePage(app))), 0, "\(name): light other than red")
             }
             app.terminate()
         }

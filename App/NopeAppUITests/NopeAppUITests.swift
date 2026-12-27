@@ -1587,6 +1587,8 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertEqual(detailMaster.value as? String, "1")
         let timeZone = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Time Zone")).firstMatch
         XCTAssertEqual(timeZone.value as? String, "0")
+        // Not while the page's navigation still settles, as in the Location tests below.
+        settle()
         timeZone.switches.firstMatch.tap()
         XCTAssertEqual(timeZone.value as? String, "1")
         XCTAssertEqual(detailMaster.value as? String, "0")
@@ -2436,6 +2438,10 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(location.appears(timeout: 5))
         XCTAssertEqual(location.value as? String, "0")
         XCTAssertTrue(location.label.contains("Latitude, longitude and altitude"))
+        // A tap while the page's navigation still settles can be lost, as in the two tests below
+        // (build 52027795351, ui-tests-ipad 5/7: the rows were still, the bar's buttons were
+        // fading in, and the switch stayed off). So this compares pictures, not frames.
+        settle()
         location.switches.firstMatch.tap()
         XCTAssertTrue(hasValue(location, startingWith: "1"))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
