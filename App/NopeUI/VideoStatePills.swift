@@ -77,6 +77,16 @@ enum VideoStatePills {
                         $0.timecode = defaults.timecode
                     }
                 ])
+        case .keepsShutterSpeed:
+            return make(
+                "videoKeepShutterAngle", "camera.aperture",
+                text: Text("Keeps Shutter Speed", bundle: .module, comment: "Short text of the pill on the camera in Video while Keep Shutter Angle is off: a shutter speed set by hand stays the same when the frame rate changes (issue #22, string VT107)."),
+                label: Text(SettingsText.videoKeepShutterAngle),
+                actions: [
+                    action("on", Text("Turn On Keep Shutter Angle", bundle: .module, comment: "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.")) {
+                        $0.keepsShutterAngle = true
+                    }
+                ])
         case .frameGuide(let guide):
             return make(
                 "videoFrameGuide", "rectangle.center.inset.filled",

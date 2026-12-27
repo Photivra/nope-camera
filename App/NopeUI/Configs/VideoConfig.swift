@@ -50,6 +50,8 @@ enum VideoConfig {
         settings.format = nil
         settings.resolution = nil
         settings.frameRate = 30
+        // A shutter speed set by hand follows the frame rate. For another app: `false` leaves it as set.
+        settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilizes = false
         settings.recordsSound = true

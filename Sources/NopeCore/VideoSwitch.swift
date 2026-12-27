@@ -7,6 +7,8 @@ import Foundation
 public enum VideoSwitch: CaseIterable, Sendable {
     /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it.
     case stabilization
+    /// Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
+    case keepShutterAngle
     /// Show Timecode (``VideoSettings/showsTimecode``).
     case showTimecode
     /// Red Frame While Recording (``VideoSettings/showsRedFrame``).
@@ -18,6 +20,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
     var keyPath: WritableKeyPath<VideoSettings, Bool> {
         switch self {
         case .stabilization: \.stabilizes
+        case .keepShutterAngle: \.keepsShutterAngle
         case .showTimecode: \.showsTimecode
         case .redFrame: \.showsRedFrame
         case .watchHaptics: \.watchHaptics.isOn

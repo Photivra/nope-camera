@@ -12,6 +12,8 @@ enum VideoSettingsText {
         switch group {
         case .whatIsRecorded:
             LocalizedStringResource("What is recorded", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the format, size, frame rate and stabilization of a recording (issue #22, string VT85).")
+        case .focusAndExposure:
+            LocalizedStringResource("Focus and exposure", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over what focus and exposure do in a recording (issue #22, string VT111).")
         case .sound:
             LocalizedStringResource("Video section: Sound", defaultValue: "Sound", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the settings of a recording's sound (issue #22, string VT85).")
         case .whereItIsSaved:
@@ -34,6 +36,11 @@ enum VideoSettingsText {
     static let stabilizationExplanation = Text(
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+
+    /// The line under the Keep Shutter Angle switch.
+    static let keepShutterAngleExplanation = Text(
+        "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself.", bundle: .module,
+        comment: "Explains the Keep Shutter Angle switch on the Video page in Settings (issue #22, string VT106). It applies only to a shutter speed set in Manual Controls, not to one on Auto. The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term.")
 
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
@@ -283,6 +290,8 @@ struct VideoSettingsView: View {
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
+        case .videoKeepShutterAngle:
+            toggle(id, \.keepsShutterAngle, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
             toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
         case .videoAlsoSaveUnmodified:
