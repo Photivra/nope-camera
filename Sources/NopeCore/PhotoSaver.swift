@@ -784,7 +784,9 @@ public struct PhotoSaver: Sendable {
                 isProcessedByChoice: photo.isProcessedByChoice, mayMergeFrames: photo.mayMergeFrames)
             return BuiltFiles(files: [file], source: nil)
         case .bayerRAW:
-            return try await rawAndCopies(of: PhotoFile(format: .raw, data: photo.data), settings: settings, plan: plan, timings: &timings)
+            return try await rawAndCopies(
+                of: PhotoFile(format: .raw, data: photo.data), lensCorrections: photo.lensCorrections, settings: settings,
+                plan: plan, timings: &timings)
         case .added(let added):
             // Fail closed: without the app's check, or when it refuses the file, nothing is saved.
             let captured = Self.addedCapture(photo.data, in: added, mayMergeFrames: photo.mayMergeFrames)
@@ -794,7 +796,7 @@ public struct PhotoSaver: Sendable {
             // Only the bytes are taken from the app's code: what the file is stays as captured.
             let file = Self.addedCapture(prepared.data, in: added, mayMergeFrames: photo.mayMergeFrames)
             guard added.container == .raw else { return BuiltFiles(files: [file], source: nil) }
-            return try await rawAndCopies(of: file, settings: settings, plan: plan, timings: &timings)
+            return try await rawAndCopies(of: file, lensCorrections: nil, settings: settings, plan: plan, timings: &timings)
         }
     }
 
@@ -817,15 +819,17 @@ public struct PhotoSaver: Sendable {
     /// - Parameters:
     ///   - raw: The DNG: the package's single-frame Bayer RAW, or the checked file of a format
     ///     the app added, whose copies are marked as coming from it.
+    ///   - lensCorrections: The camera's lens correction instructions for the photo, or `nil`.
     ///   - settings: The selected formats, picture style and file options.
     ///   - plan: The metadata plan for developed files.
     ///   - timings: The timings, which get the development time.
-    /// - Returns: The files, RAW first, with `raw` as the DNG they come from.
+    /// - Returns: The files, RAW first, with the DNG their copies are developed from.
     /// - Throws: ``CaptureError/developmentFailed`` from the developer.
     private func rawAndCopies(
-        of raw: PhotoFile, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
+        of saved: PhotoFile, lensCorrections: Data?, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
     ) async throws(CaptureError) -> BuiltFiles {
-        var files = settings.formats.contains(.raw) ? [raw] : []
+        var files = settings.formats.contains(.raw) ? [saved] : []
+        let raw = developSource(for: saved, lensCorrections: lensCorrections, settings: settings)
         for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
             let start = now()
             let developed: PhotoFile
@@ -846,6 +850,31 @@ public struct PhotoSaver: Sendable {
             files.append(developed.inAddedFormat(raw.addedFormat))
         }
         return BuiltFiles(files: files, source: raw)
+    }
+
+    /// The DNG the HEIF and JPEG copies are developed from: the captured DNG, or, while the person
+    /// chose lens correction for the copies (``DevelopedFileOptions/lensCorrection`` is `true`),
+    /// the same DNG with the camera's lens correction instructions, which the system leaves out
+    /// of the file (``DNGLensCorrectionWriting``).
+    ///
+    /// Privacy rule (AGENTS.md, "Photos never linger"; "Metadata is allowlisted and verified"):
+    /// the DNG with the instructions exists only in memory, for the developer to read, and is
+    /// never saved, signed or written to disk. The saved RAW gets the instructions only through
+    /// the person's Lens Correction Instructions detail, and every copy is read back as before.
+    /// A list with anything but known corrections is not used (``DNGLensCorrections``). A photo
+    /// in a format the app added comes without a list.
+    ///
+    /// - Parameters:
+    ///   - raw: The captured DNG.
+    ///   - lensCorrections: The camera's lens correction instructions, or `nil`.
+    ///   - settings: The save settings, with the person's choice.
+    /// - Returns: The DNG to develop from; `raw` itself when nothing is added.
+    private func developSource(for raw: PhotoFile, lensCorrections: Data?, settings: SaveSettings) -> PhotoFile {
+        guard settings.fileOptions.lensCorrection == true, let lensCorrections,
+            DNGLensCorrections.isAllowed(lensCorrections),
+            let corrected = (developer as? any DNGLensCorrectionWriting)?.addingLensCorrections(lensCorrections, to: raw)
+        else { return raw }
+        return corrected
     }
 
     /// The files built for one photo.
