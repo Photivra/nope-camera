@@ -150,6 +150,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoResolution = "settings.video.resolution"
     /// Frame Rate, on Video.
     case videoFrameRate = "settings.video.frameRate"
+    /// Keep Shutter Angle, on Video.
+    case videoKeepShutterAngle = "settings.video.keepShutterAngle"
     /// Stabilization, on Video, where the format supports it.
     case videoStabilization = "settings.video.stabilization"
     /// Also Save Unmodified, on Video, where the format takes a LUT.
@@ -347,7 +349,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
             .videoWatchHaptics:
@@ -376,7 +378,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
+            .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
@@ -840,6 +842,8 @@ enum SettingsText {
     static let videoResolution = LocalizedStringResource("Resolution", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the size videos are recorded in, such as 4K (issue #22).")
     /// "Frame Rate".
     static let videoFrameRate = LocalizedStringResource("Frame Rate", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).")
+    /// "Keep Shutter Angle".
+    static let videoKeepShutterAngle = LocalizedStringResource("Keep Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.")
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
     /// "Sound".
@@ -1010,6 +1014,7 @@ enum SettingsText {
         case .videoFormat: videoFormat
         case .videoResolution: videoResolution
         case .videoFrameRate: videoFrameRate
+        case .videoKeepShutterAngle: videoKeepShutterAngle
         case .videoStabilization: videoStabilization
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
@@ -1137,6 +1142,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
         case .videoFrameRate:
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
+        case .videoKeepShutterAngle:
+            LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoAlsoSaveUnmodified:
@@ -1610,7 +1617,7 @@ enum SettingsSearch {
             case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor:
                 offersVideo
-            case .videoResolution, .videoFrameRate: hasVideoFormat
+            case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
             case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles

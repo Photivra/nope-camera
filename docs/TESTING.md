@@ -8399,6 +8399,15 @@ Not run yet: every line is an open question or an assumption until it is.
    optional detail with its switch on and off.
 4. **A video on a drive** names the drive, and has no Open in Photos.
 
+### Keep Shutter Angle on a device (issue #22, to be run)
+
+Not run yet. In Video at 30 fps, with Manual Controls on and the shutter at 1/60 (180°):
+
+1. Change the frame rate to 60, 24 and 120 fps: the shutter reads 1/120, 1/48 and 1/240, the angle
+   stays 180°, and a recording at each has that exposure time in the live readout.
+2. Turn Keep Shutter Angle off and go from 30 to 60 fps: the shutter stays 1/60, now 360°.
+3. With the shutter on Auto, the camera sets it at every rate.
+
 ### Slow motion and time-lapse on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0

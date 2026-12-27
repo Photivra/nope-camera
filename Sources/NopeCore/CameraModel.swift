@@ -991,7 +991,11 @@ public final class CameraModel {
         // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
         previewRate = .full
         // In Video the controls offer the video format's ranges.
+        let last = video.plan
         video.plan = video.isOn ? video.plan(for: lens) : nil
+        if video.settings.keepsShutterAngle, let last, let plan = video.plan {
+            manual.keepShutterAngle(from: last, to: plan)
+        }
         manual.lensWillStart(video.plan?.lens(lens) ?? lens)
         light.lensWillStart(lens)
         do {

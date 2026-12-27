@@ -12,6 +12,7 @@ struct VideoSettingsTests {
         video.format = .appleLog2HEVC
         video.resolution = .hd1080
         video.frameRate = 24
+        video.keepsShutterAngle = true
         video.stabilizes = true
         video.recordsSound = false
         video.soundChannels = .mono

@@ -1714,6 +1714,10 @@
       "comment" : "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"
     },
+    "Keep Shutter Angle" : {
+      "comment" : "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "Show Timecode" : {
       "comment" : "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"

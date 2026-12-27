@@ -319,6 +319,10 @@
     "title": "Frame Rate",
     "place": "Camera › Video"
   },
+  "settings.video.keepShutterAngle": {
+    "title": "Keep Shutter Angle",
+    "place": "Camera › Video"
+  },
   "settings.video.stabilization": {
     "title": "Stabilization",
     "place": "Camera › Video"

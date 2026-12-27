@@ -102,6 +102,10 @@ public struct VideoSettings: Equatable, Sendable {
     public var resolution: VideoResolution? = nil
     /// The frame rate, in frames per second. A format without it records at its nearest rate.
     public var frameRate = 30
+    /// Whether a shutter speed set by hand changes with the frame rate, so that its angle stays the
+    /// same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
+    /// shutter speed stays, up to the length of a frame.
+    public var keepsShutterAngle = false
     /// Whether the device's standard stabilization is on, where the format supports it. It crops
     /// and warps each frame, so it is processing (decision V4).
     public var stabilizes = false
@@ -273,6 +277,8 @@ extension VideoSettings: Codable {
         case resolution
         /// ``VideoSettings/frameRate``.
         case frameRate
+        /// ``VideoSettings/keepsShutterAngle``.
+        case keepsShutterAngle
         /// ``VideoSettings/stabilizes``.
         case stabilizes
         /// ``VideoSettings/recordsSound``.
@@ -408,6 +414,7 @@ extension VideoSettings: Codable {
         format = value(.format, base.format)
         resolution = value(.resolution, base.resolution)
         frameRate = value(.frameRate, base.frameRate)
+        keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
@@ -447,6 +454,7 @@ extension VideoSettings: Codable {
         try values.encode(format, forKey: .format)
         try values.encode(resolution, forKey: .resolution)
         try values.encode(frameRate, forKey: .frameRate)
+        try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)

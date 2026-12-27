@@ -1425,6 +1425,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
   (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  While `VideoSettings.keepsShutterAngle` is on, `CameraModel.startSession()` changes a shutter speed
+  set by hand with the frame rate (`ManualControlsModel.keepShutterAngle(from:to:)`), for whichever
+  reason the rate changes: the setting, the format or the lens. A time-lapse's rate doesn't count.
   The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.

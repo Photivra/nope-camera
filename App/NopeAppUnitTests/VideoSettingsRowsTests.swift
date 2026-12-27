@@ -34,6 +34,7 @@ struct VideoSettingsRowsTests {
                     .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
+                [.videoKeepShutterAngle],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
@@ -46,6 +47,13 @@ struct VideoSettingsRowsTests {
                 == [.videoFormat, .videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
+    }
+
+    /// Keep Shutter Angle is on the Video page, and search opens it there.
+    @Test func keepShutterAngleIsOnTheVideoPage() {
+        #expect(SettingsID.videoKeepShutterAngle.navigationPath == [.video])
+        #expect(SettingsID.videoKeepShutterAngle.scrollTarget == .videoKeepShutterAngle)
+        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Camera › Video")
     }
 
     /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
@@ -175,7 +183,7 @@ struct VideoSettingsRowsTests {
         let headings = VideoSettingsRows.Group.allCases.map { String(localized: VideoSettingsText.heading(of: $0)) }
         #expect(
             headings == [
-                "What is recorded", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
+                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
             ])
     }
 
@@ -190,6 +198,7 @@ struct VideoSettingsRowsTests {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
+            ("180", .videoKeepShutterAngle), ("motion blur", .videoKeepShutterAngle),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),

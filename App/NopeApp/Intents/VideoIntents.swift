@@ -309,6 +309,8 @@ enum CameraModeChoice: String, AppEnum {
 enum VideoOption: String, AppEnum {
     /// Stabilization.
     case stabilization
+    /// Keep Shutter Angle.
+    case keepShutterAngle
     /// Show Timecode.
     case showTimecode
     /// Red Frame While Recording.
@@ -324,6 +326,8 @@ enum VideoOption: String, AppEnum {
     static let caseDisplayRepresentations: [VideoOption: DisplayRepresentation] = [
         .stabilization: DisplayRepresentation(
             title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
+        .keepShutterAngle: DisplayRepresentation(
+            title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
@@ -337,6 +341,8 @@ enum VideoOption: String, AppEnum {
         switch self {
         case .stabilization:
             LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
+        case .keepShutterAngle:
+            LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
         case .showTimecode:
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .redFrame:
@@ -350,6 +356,7 @@ enum VideoOption: String, AppEnum {
     var videoSwitch: VideoSwitch {
         switch self {
         case .stabilization: .stabilization
+        case .keepShutterAngle: .keepShutterAngle
         case .showTimecode: .showTimecode
         case .redFrame: .redFrame
         case .watchHaptics: .watchHaptics
