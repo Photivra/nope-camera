@@ -10,7 +10,7 @@ enum ConsumerStyles {
     static let fadedID = PictureStyleID(rawValue: UUID(uuidString: "5F0C1E52-6C1B-4A52-9F0B-0B8B6E3A9D11") ?? UUID())
 
     /// A table made in code: every color moved a tenth of the way to mid gray.
-    static func fadedTable() -> ColorLookupTable? {
+    nonisolated static func fadedTable() -> ColorLookupTable? {
         let size = 2
         let steps = (0..<size).map { Float($0) / Float(size - 1) }
         var entries: [ColorLookupTable.Color] = []
