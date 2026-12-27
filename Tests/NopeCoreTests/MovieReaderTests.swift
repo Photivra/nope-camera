@@ -38,6 +38,28 @@ enum MovieBuilder {
         fixed[9] = UInt8(version)
         return box("lpcm", fixed, extensions)
     }
+    /// A picture track of an iPhone's time scale, 600, whose tables say when its frames play. A part passed
+    /// as `nil` is left out.
+    static func timed(
+        _ durations: [UInt8]?, offsets: [UInt8]? = nil, edits: [UInt8]? = nil, header: [UInt8]? = mediaHeader()
+    ) -> [UInt8] {
+        let table = box("stbl", box("stsd", zero4, be(1, 4), videoEntry()), durations ?? [], offsets ?? [])
+        return box(
+            "trak", MovieBuilder.header("tkhd"), edits.map { box("edts", $0) } ?? [],
+            box("mdia", header ?? [], handler("vide"), box("minf", dataReference(), table)))
+    }
+    static func mediaHeader(version: Int = 0, timescale: Int = 600) -> [UInt8] {
+        box("mdhd", [UInt8(version), 0, 0, 0], Array(repeating: 0, count: version == 1 ? 16 : 8), be(timescale, 4), zero4, zero4)
+    }
+    /// A `stts` or `ctts` table of frame counts and values.
+    static func runs(_ type: String, _ runs: [(Int, Int)]) -> [UInt8] {
+        box(type, zero4, be(runs.count, 4), runs.flatMap { be($0.0, 4) + be($0.1, 4) })
+    }
+    /// An edit list of these starts, version 0 or 1.
+    static func edits(_ starts: [Int], version: Int = 0) -> [UInt8] {
+        let size = version == 1 ? 8 : 4
+        return box("elst", [UInt8(version), 0, 0, 0], be(starts.count, 4), starts.flatMap { be(9, size) + be($0, size) + be(65_536, 4) })
+    }
     static func track(_ kind: String, entry: [UInt8], dated: Int = 0, extra: [UInt8] = [], reference: [UInt8]? = nil) -> [UInt8] {
         let table = box("stbl", box("stsd", zero4, be(1, 4), entry), box("stts", zero4))
         let media = box(

@@ -1710,7 +1710,7 @@ then name in their failure message.
 
 The Apple Watch app (issue #63) has its own UI tests on the watch Simulator, with a simulated
 phone (`-NopeSimulatedPhone ready|notSigned|notRunning|permissionDenied|unreachable|countdown`,
-and for Video `video|videoNoSound|videoNotSigned|videoDrive|videoNight|videoSaving|timeLapse`,
+and for Video `video|videoNoSound|videoNotSigned|videoFramesMissing|videoDrive|videoNight|videoSaving|timeLapse`,
 Debug builds only), because a UI test can't drive a paired iPhone:
 
 ```sh
@@ -3927,6 +3927,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Last Photo | recording stopped | default | left to right | dark | watch | all | `NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen` |
 | Watch › Last Photo | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
 | Watch › Last Photo | video not signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testAVideoNotSignedSaysWhy` |
+| Watch › Last Photo | video with missing frames | default | left to right | dark | watch | all | `NopeWatchUITests/testMissingFramesAreSaid` |
 | Watch › Last Photo | video saved and signed | default | left to right | dark | watch | all | `NopeWatchUITests/testStartRecordingAndStop` |
 | Watch › Remote Shutter | burst countdown | default | left to right | dark | watch | all | `NopeWatchUITests/testADelayedBurstCountsDownAndCanBeCancelled` |
 | Watch › Remote Shutter | burst ready | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
@@ -8407,6 +8408,25 @@ Not run yet. In Video at 30 fps, with Manual Controls on and the shutter at 1/60
    stays 180°, and a recording at each has that exposure time in the live readout.
 2. Turn Keep Shutter Angle off and go from 30 to 60 fps: the shutter stays 1/60, now 360°.
 3. With the shutter on Auto, the camera sets it at every rate.
+
+### Dropped frames on a device (issue #22, to be run)
+
+**Untested until this is run.** The app counts missing frames from the gaps in the finished file's frame
+times (`MovieFrameTimes`), because `AVCaptureMovieFileOutput` reports no dropped frame. That iOS leaves a
+gap for each dropped frame, and none otherwise, is an assumption. Use an iPhone, and a clock with
+hundredths of a second in the picture. Compare the app's count with the frame times from `ffprobe`.
+
+1. **No false notice.** Two minutes in every format at each rate it offers, on a cool device, with a slow
+   shutter and with a fast one, in full auto in low light, with stabilization on, and while the lens
+   focuses: when the clock shows no jump, the app says nothing.
+2. **A real drop.** Record until frames are lost: ProRes in 4K at the highest rate to a slow drive, or on
+   a hot device. The banner says "Video Saved With Dropped Frames", and the count equals the jumps of the
+   clock. If the clock jumps and the file has no gap, the count can't be trusted for that format.
+3. **With a LUT,** alone and with the unmodified video beside it: both files are counted, and What's in
+   This Video names the file with the higher count when they differ.
+4. **A time-lapse** that skips a frame says so; one that doesn't says nothing.
+5. **Apple Watch and Siri** say "Video saved, frames missing" for the same recording, and VoiceOver
+   reads the banner.
 
 ### Slow motion and time-lapse on a device (issue #22, to be run)
 

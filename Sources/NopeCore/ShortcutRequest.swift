@@ -632,8 +632,9 @@ public enum ShortcutOutcome: Equatable, Sendable {
 
     /// The recording stopped and was saved. Say whether it is signed when signing was on.
     /// `lacksMicrophone` is `true` when it has no sound only because the app may not use the
-    /// microphone: say so, and to open the app to allow it.
-    case videoSaved(RecordingSignature, lacksMicrophone: Bool)
+    /// microphone: say so, and to open the app to allow it. `missesFrames` is `true` when frames were found
+    /// missing from it: say so. When `false`, say nothing about frames.
+    case videoSaved(RecordingSignature, lacksMicrophone: Bool, missesFrames: Bool = false)
 
     /// The recording stopped and wasn't saved. Say so, and that the app shows why.
     case videoNotSaved(RecordingError)

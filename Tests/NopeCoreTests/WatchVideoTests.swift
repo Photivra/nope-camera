@@ -140,12 +140,23 @@ struct WatchVideoTests {
 
     // MARK: - Events
 
-    static func saved(_ signature: RecordingSignature, end: RecordingEnd = .person) throws -> RecordingState {
+    static func saved(
+        _ signature: RecordingSignature, end: RecordingEnd = .person, droppedFrames: Int? = nil
+    ) throws -> RecordingState {
         let plan = try #require(
             VideoPlan(
                 settings: VideoSettings(), options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: false,
                 microphoneIsAllowed: true))
-        return .saved(SavedRecording(duration: 4, byteCount: 1, plan: plan, end: end, signature: signature))
+        return .saved(SavedRecording(duration: 4, byteCount: 1, plan: plan, end: end, signature: signature, droppedFrames: droppedFrames))
+    }
+
+    /// Only frames found missing are told: neither none nor unknown is.
+    @Test func aSavedRecordingSaysWhetherFramesAreMissing() throws {
+        for (count, misses) in [(nil, false), (0, false), (2, true)] as [(Int?, Bool)] {
+            let event = try #require(
+                WatchRecordingEvent(from: .saving, to: Self.saved(.signed, droppedFrames: count), haptics: WatchRecordingHaptics()))
+            #expect(event.result == .savedVideo(WatchVideoSummary(seconds: 4, isSigned: true, missesFrames: misses)))
+        }
     }
 
     @Test func aSavedRecordingSaysWhetherItIsSigned() throws {
@@ -433,6 +444,16 @@ struct WatchVideoTests {
         #expect(presentation(false, .turnedOff).mark == .info && presentation(false, .turnedOff).lines == [.videoLength(4)])
         #expect(presentation(false, .failed).mark == .warning)
         #expect(presentation(false, .failed).lines == [.videoLength(4), .videoNotSigned])
+        func missing(_ isSigned: Bool, _ reason: SignatureStatus.UnsignedReason?) -> WatchResultPresentation {
+            WatchResultPresentation(
+                .savedVideo(WatchVideoSummary(seconds: 4, isSigned: isSigned, missesFrames: true)), unsignedReason: reason)
+        }
+        for shown in [missing(true, nil), missing(false, .turnedOff), missing(false, .failed), missing(false, nil)] {
+            #expect(shown.mark == .warning)
+        }
+        #expect(missing(true, nil).lines == [.videoLength(4)])
+        #expect(missing(false, .turnedOff).lines == [.videoLength(4), .unsignedReason(.turnedOff)])
+        #expect(missing(false, .failed).lines == [.videoLength(4), .videoNotSigned])
         #expect(WatchResultPresentation(.recordingCancelled, unsignedReason: nil).mark == .timer)
         for result in [WatchResult.recordingStopped, .notRecorded] {
             #expect(WatchResultPresentation(result, unsignedReason: nil).mark == .warning)

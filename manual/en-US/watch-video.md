@@ -36,6 +36,7 @@ Tap **{ui:watch:Stop}** to end the recording. The shutter on the iPhone ends it 
 - The mark at the bottom shows the result. Tap it for the video's length and the result in words.
 - **{ui:watch:Recording stopped. Check your iPhone.}** means the recording ended by itself. The iPhone
   says why.
+- **{ui:watch:Video saved, frames missing}**: see [A video has dropped frames](topic:dropped-frames).
 
 ## Good to know {#notes}
 

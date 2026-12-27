@@ -93,6 +93,9 @@ struct MovieReader {
 
     /// The most sound channels taken for real; an iPhone records at most four.
     static let maximumSoundChannels = 64
+    /// The largest table of frame times read into memory: 8 bytes for each of
+    /// ``MovieFrameTimes/maximumFrames``, and its count.
+    static let maximumTimes = MovieFrameTimes.maximumFrames * 8 + 8
     /// The highest sample rate taken for real, in hertz: above any the system records.
     static let maximumSampleRate = 768_000.0
 
@@ -102,6 +105,8 @@ struct MovieReader {
     ]
     /// The boxes that hold no data of their own: free space, and the room kept before `mdat`.
     static let spaceTypes: Set<String> = ["free", "skip", "wide"]
+    /// The boxes of a track that say how its samples are coded, where they are and when they play.
+    static let sampleTables: Set<String> = ["stsd", "stsz", "stco", "co64", "mdhd", "elst", "stts", "ctts"]
     /// The headers that hold a creation and a modification time first.
     static let datedHeaders: Set<String> = ["mvhd", "tkhd", "mdhd"]
 
@@ -125,8 +130,10 @@ struct MovieReader {
     private var boxCount = 0
     /// The `free` bytes checked so far.
     private var freeCount = 0
-    /// The boxes of the current track's sample table that say where its samples are, by type.
+    /// The boxes of the current track that say where its samples are and when they play, by type.
     private var sampleTable: [String: Box] = [:]
+    /// The same boxes of the first picture track.
+    private var pictureTable: [String: Box] = [:]
 
     /// Creates a reader.
     ///
@@ -154,6 +161,28 @@ struct MovieReader {
         var reader = MovieReader(source: source)
         reader.run()
         return reader.inventory.problems.isEmpty ? reader.headerTimes : []
+    }
+
+    /// Reads when the frames of the first picture track play.
+    ///
+    /// A table that can't be read says nothing about the rest of the file, so it is no problem with it.
+    ///
+    /// - Parameter source: The file.
+    /// - Returns: The times, or `nil` when there is any problem with the file, no picture, a table that
+    ///   can't be read, or an edit that plays more than one part of the track.
+    static func frameTimes(in source: any MovieByteSource) -> MovieFrameTimes? {
+        var reader = MovieReader(source: source)
+        reader.run()
+        guard reader.inventory.problems.isEmpty, let timescale = reader.pictureTimescale(),
+            let durations = reader.runs("stts")
+        else { return nil }
+        let offsets = reader.runs("ctts"), edits = reader.editStarts()
+        guard (offsets != nil) == (reader.pictureTable["ctts"] != nil), let edits,
+            // An empty edit, -1, only delays the start; after another it would be a gap of its own.
+            edits.dropFirst().allSatisfy({ $0 >= 0 }), edits.count(where: { $0 >= 0 }) <= 1
+        else { return nil }
+        return MovieFrameTimes(
+            timescale: timescale, durations: durations, offsets: offsets, start: edits.first { $0 >= 0 })
     }
 
     /// Reads the top-level boxes and everything inside `moov`.
@@ -189,8 +218,10 @@ struct MovieReader {
         if Self.containers.contains(box.type) || path.hasSuffix("gmhd/tmcd") {
             for child in boxes(in: box.payload) { read(child, in: path, depth: depth + 1) }
             if box.type == "stbl", inventory.tracks.last?.handler == "tmcd" { readTimecode() }
+            if box.type == "trak", inventory.tracks.last?.handler == "vide", pictureTable.isEmpty { pictureTable = sampleTable }
             return
         }
+        if Self.sampleTables.contains(box.type) { sampleTable[box.type] = box }
         switch box.type {
         case "ftyp": readBrands(box)
         case "mvhd", "tkhd", "mdhd": readDates(box, path: path)
@@ -199,7 +230,6 @@ struct MovieReader {
         case "dref": readDataReferences(box)
         case "udta": readUserData(box, path: path, depth: depth)
         case "meta": readMetadata(box, path: path, depth: depth)
-        case "stsz", "stco", "co64": sampleTable[box.type] = box
         default: break
         }
     }
@@ -269,6 +299,62 @@ struct MovieReader {
         }
     }
 
+    // MARK: - Frame times
+
+    /// The units of time in a second of the first picture track, from its `mdhd`: after the version, the
+    /// flags and two times of 4 bytes, or of 8 in version 1 (ISO/IEC 14496-12, 8.4.2).
+    ///
+    /// - Returns: `nil` without a picture track.
+    private func pictureTimescale() -> Int? {
+        guard let header = pictureTable["mdhd"], let version = bytes(at: header.payload.lowerBound, count: 1, in: header)?.first
+        else { return nil }
+        return bytes(at: header.payload.lowerBound + (version == 1 ? 20 : 12), count: 4, in: header).map(Self.integer)
+    }
+
+    /// Reads one of the first picture track's tables of runs: a count, then a number of frames and a
+    /// value of 4 bytes each. An offset may be negative (`ctts`).
+    ///
+    /// - Parameter type: The box.
+    /// - Returns: The runs, or `nil` when it is missing or can't be read.
+    private func runs(_ type: String) -> [MovieFrameTimes.Run]? {
+        entries(type) { _ in 8 }?.entries.map { entry in
+            let value = Self.integer(Array(entry.suffix(4)))
+            return MovieFrameTimes.Run(
+                count: Self.integer(Array(entry.prefix(4))),
+                value: type == "ctts" ? Int(Int32(truncatingIfNeeded: value)) : value)
+        }
+    }
+
+    /// Where in the first picture track each part of its edit list starts, in the track's time scale: -1
+    /// for an empty one.
+    ///
+    /// - Returns: The starts, empty without an edit list, or `nil` when it can't be read.
+    private func editStarts() -> [Int]? {
+        guard pictureTable["elst"] != nil else { return [] }
+        // A length, a start and a rate of 4 bytes; the first two have 8 in version 1 (8.6.6).
+        guard let (version, entries) = entries("elst", size: { $0 == 1 ? 20 : 12 }) else { return nil }
+        return entries.map { entry in
+            guard version == 1 else { return Int(Int32(truncatingIfNeeded: Self.integer(Array(entry.dropFirst(4).prefix(4))))) }
+            return Int(truncatingIfNeeded: entry.dropFirst(8).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+        }
+    }
+
+    /// Splits one of the first picture track's tables into its entries.
+    ///
+    /// - Parameters:
+    ///   - type: The box.
+    ///   - size: An entry's bytes, for the box's version.
+    /// - Returns: The version and the entries, or `nil` when the box is missing, too large, or doesn't
+    ///   hold as many as it says.
+    private func entries(_ type: String, size: (UInt8) -> Int) -> (version: UInt8, entries: [ArraySlice<UInt8>])? {
+        guard let box = pictureTable[type], (8...Self.maximumTimes).contains(box.payload.count),
+            let bytes = source.bytes(in: box.payload)
+        else { return nil }
+        let size = size(bytes[0]), count = Self.integer(Array(bytes[4..<8]))
+        guard 8 + count * size <= bytes.count else { return nil }
+        return (bytes[0], (0..<count).map { bytes[8 + $0 * size..<8 + ($0 + 1) * size] })
+    }
+
     // MARK: - Sample entries
 
     /// Reads `stsd`: how the track's samples are coded.
@@ -277,7 +363,6 @@ struct MovieReader {
     private mutating func readSampleEntries(_ box: Box) {
         guard !inventory.tracks.isEmpty else { return problem("a sample description outside a track") }
         let handler = inventory.tracks[inventory.tracks.count - 1].handler
-        sampleTable["stsd"] = box
         for entry in boxes(in: box.payload.dropFirst(8)) {
             guard let fixed = fixedLength(of: entry, handler: handler), fixed <= entry.payload.count else {
                 problem("unreadable sample entry")

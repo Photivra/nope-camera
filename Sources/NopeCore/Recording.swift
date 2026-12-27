@@ -145,6 +145,11 @@ public struct RecordedMovie: Equatable, Sendable {
     /// The unmodified recording made at the same time, beside one with a look.
     public let unmodified: UnmodifiedMovie
 
+    /// The frames a time-lapse should have between its first and its last and doesn't, or `nil` when the
+    /// camera doesn't know. A time-lapse's file gives every frame a time of its own making, so only the
+    /// camera can say it; for any other recording leave it `nil`.
+    public let missedFrames: Int?
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -155,9 +160,10 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - selection: The frames the saved file is to keep, or `nil` for all.
     ///   - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
     ///   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
+    ///   - missedFrames: The frames missing from a time-lapse. Defaults to `nil`, unknown.
     public init(
         url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil,
-        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none
+        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil
     ) {
         self.url = url
         self.duration = RecordingLength.limited(duration)
@@ -166,6 +172,7 @@ public struct RecordedMovie: Equatable, Sendable {
         self.selection = selection
         self.hasLook = hasLook
         self.unmodified = unmodified
+        self.missedFrames = missedFrames
     }
 
     /// Every file of the recording, which whoever takes it deletes or moves.
@@ -230,6 +237,16 @@ public enum RecordingLookUse: Equatable, Sendable, CaseIterable {
     case besideUnmodified
 }
 
+/// Which of a recording's two files a fact is about (``SavedRecording/droppedFramesFile``).
+///
+/// Stability: stable since 1.3.
+public enum RecordingFile: Equatable, Sendable {
+    /// The recording itself, with the picture style if it has one.
+    case recording
+    /// The unmodified one beside it (``SavedRecording/unmodified``).
+    case unmodified
+}
+
 /// A recording that was saved.
 ///
 /// Stability: stable since 1.3.
@@ -264,6 +281,13 @@ public struct SavedRecording: Equatable, Sendable {
     public let style: RecordingStyle
     /// What became of the unmodified recording of Also Save Unmodified (decision V11).
     public let unmodified: UnmodifiedRecording
+    /// How many frames are missing between the first and the last, or `nil` when the app couldn't tell.
+    /// With an unmodified recording beside it, the count of the file that misses more. An interface says
+    /// so when it is above 0, and never that nothing is missing when it is `nil`.
+    public let droppedFrames: Int?
+    /// The file ``droppedFrames`` counts, when two files were saved and miss different numbers of frames, or
+    /// `nil` when there is nothing to tell apart. An interface that shows the count says which file it is of.
+    public let droppedFramesFile: RecordingFile?
     /// Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
     /// ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
     public private(set) var contents: RecordingContents?
@@ -282,13 +306,16 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - style: Whether it has a picture style. Defaults to ``RecordingStyle/off``.
     ///   - unmodified: What became of the unmodified recording. Defaults to
     ///     ``UnmodifiedRecording/off``.
+    ///   - droppedFrames: How many frames are missing. Defaults to `nil`, unknown.
+    ///   - droppedFramesFile: Which of two files the count is of. Defaults to `nil`: one file, or the same
+    ///     count in both.
     ///   - place: Where it was saved. Defaults to Photos.
     ///   - contents: Its first frame and what's in the file. Defaults to `nil`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
         isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off,
-        unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos,
-        contents: RecordingContents? = nil
+        unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil, droppedFramesFile: RecordingFile? = nil,
+        place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil
     ) {
         self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
@@ -300,8 +327,14 @@ public struct SavedRecording: Equatable, Sendable {
         self.isUnevenlySpaced = isUnevenlySpaced
         self.style = style
         self.unmodified = unmodified
+        self.droppedFrames = droppedFrames
+        self.droppedFramesFile = droppedFramesFile
         self.contents = contents
     }
+
+    /// Whether frames were found missing from it. `false` also when the app couldn't tell, so it is no
+    /// claim that nothing is missing.
+    var missesFrames: Bool { (droppedFrames ?? 0) > 0 }
 
     /// The same recording without its contents.
     ///

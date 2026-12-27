@@ -202,6 +202,19 @@ struct VideoShortcutTests {
         #expect(await run(.stopRecording, on: model) == .noRecording)
     }
 
+    @Test func aVideoThatMissesFramesSaysSo() async {
+        let backend = ScriptedVideoBackend()
+        let model = await makeModel(backend)
+        let events = Task { await model.observeEvents() }
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        async let outcome = run(.stopRecording, on: model)
+        await waitUntil { model.video.state == .stopping }
+        let movie = RecordedMovie(url: URL(fileURLWithPath: "/dev/null"), duration: 4, byteCount: 1, missedFrames: 2)
+        backend.emit(.recordingFinished(movie))
+        #expect(await outcome == .videoSaved(.off, lacksMicrophone: false, missesFrames: true))
+    }
+
     @Test func aVideoWithoutTheMicrophoneSaysSo() async {
         let backend = ScriptedVideoBackend(microphone: .denied)
         let model = await makeModel(backend)

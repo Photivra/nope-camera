@@ -1,9 +1,9 @@
 import AVFoundation
-@_spi(NopeInternals) import NopeCore
 import Synchronization
 import Testing
 
 @testable import NopeCapture
+@testable @_spi(NopeInternals) import NopeCore
 
 /// A video recorded through a look, written from frames and sound made here. Functional tests, as for
 /// the time-lapse: only the system's writer and reader show which frames and which sound a file holds
@@ -125,6 +125,21 @@ struct LookMovieWriterTests {
         let movie = try await Self.finish(writer).get()
         #expect(abs(movie.duration - 0.1) < 0.001)
         #expect(try await TimeLapseWriterTests.times(url, rate: 30) == [0, 2])
+    }
+
+    /// The files AVFoundation writes show the frames that were left out, also in a copy: here two of six.
+    @Test(arguments: [[0, 1, 2, 3, 4, 5], [0, 1, 4, 5]]) func aFileSaysHowManyFramesAreMissing(frames: [Int]) async throws {
+        let url = Movies.newFile(), copy = Movies.newFile()
+        defer { for file in [url, copy] { try? FileManager.default.removeItem(at: file) } }
+        let writer = try #require(Self.writer(url))
+        // The camera's clock doesn't start at zero.
+        for frame in frames { #expect(try await Self.append(100 + Double(frame) / 30, to: writer) == .written) }
+        _ = try await Self.finish(writer).get()
+        try await Movies.rewriter.rewrite(
+            url, to: copy, as: MovieRewrite(keptKeys: [], items: [], timecode: nil))
+        for file in [url, copy] {
+            #expect(MovieReader.frameTimes(in: try MovieFile(url: file))?.droppedFrames(frameRate: 30) == 6 - frames.count)
+        }
     }
 
     /// The app draws nothing any more: after a second the recording ends, with what it has.

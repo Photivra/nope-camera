@@ -105,6 +105,15 @@ extension NopeWatchUITests {
     }
 
     @MainActor
+    func testMissingFramesAreSaid() throws {
+        let app = startRecording(in: "videoFramesMissing")
+        stopRecordingButton(in: app).tap()
+        try checkSheet(
+            in: app, title: "Last Photo", result: "Video saved, frames missing", lines: ["Video · 12 minutes, 4 seconds"],
+            figure: "watch-video-frames-missing-sheet")
+    }
+
+    @MainActor
     func testSavingAVideoKeepsStartRecordingUnavailable() throws {
         let app = startRecording(in: "videoSaving")
         stopRecordingButton(in: app).tap()

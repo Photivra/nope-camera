@@ -182,7 +182,7 @@ public enum WatchResult: Equatable, Codable, Sendable {
     case notTaken(WatchCameraProblem)
 
     /// A recording was saved, whoever started and stopped it. Say "Saved and signed", or "Saved,
-    /// not signed", with its length.
+    /// not signed", with its length, or that frames are missing (``WatchVideoSummary/missesFrames``).
     case savedVideo(WatchVideoSummary)
 
     /// A recording failed, or ended because its drive was disconnected. Say that it stopped and to

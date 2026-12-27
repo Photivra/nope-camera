@@ -1247,6 +1247,15 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
+**Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
+times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a
+half frames or more at the camera's fixed rate. A time-lapse's file has no gaps, so its
+`TimeLapseSchedule` counts the slots without a frame (`RecordedMovie.missedFrames`).
+`SavedRecording.droppedFrames` is the count, `nil` when the app couldn't tell, and of two files the higher
+one (`droppedFramesFile`). An interface shows it above 0 only, and never says that nothing is missing.
+Nothing is written into the file. The method isn't checked on a device yet (docs/TESTING.md, "Dropped
+frames on a device").
+
 **Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
 240 fps where the camera has them, and the file holds every frame at the rate recorded (decision V16).
 Some apps slow such files down on their own, so one above `VideoPlan.fastestUsualFrameRate` says how it is
