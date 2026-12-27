@@ -791,11 +791,11 @@ The person's settings live in one place that every target of the app can read: t
   `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
   settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
-  3,072 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
+  3,584 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
   settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
-  625 readings, four lenses with photo sizes), and about 2,830 with the video settings, worked out and not
-  yet measured. Every hand-off is
+  625 readings, four lenses with photo sizes), and 3,039 to 3,091 with 1.3.0's settings
+  (eight launches), so the 3,072 the test allowed for a while was too little. Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows

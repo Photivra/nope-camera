@@ -61,12 +61,31 @@ struct PhotoDriveTextTests {
     @Test func theFormatStatusShowsTheDrive() {
         #expect(FormatChip.spokenDrive(Self.drive) == "Drive, T7")
         func width(_ drive: ExternalDrive?, isSaving: Bool = false, size: DynamicTypeSize = .large) -> CGFloat {
-            let chip = FormatChip(format: .bayerRAW, savedFormats: [.raw], drive: drive, isSaving: isSaving) {}
+            let chip = FormatChip(format: .bayerRAW(pixelFormat: "bggr"), savedFormats: [.raw], drive: drive, isSaving: isSaving) {}
             return UIHostingController(rootView: chip.environment(\.dynamicTypeSize, size)).sizeThatFits(in: CGSize(width: 1200, height: 852)).width
         }
         #expect(width(Self.drive) > width(nil))
         #expect(width(Self.drive, isSaving: true) > width(nil))
         #expect(width(Self.drive, size: .accessibility1) > width(nil, size: .accessibility1))
+    }
+
+    /// Where the line is short, the LUT's name and then "Drive" go before the format's name wraps.
+    @Test func theFormatStatusKeepsOneLineWhereItIsShort() {
+        func size(_ drive: ExternalDrive?, style: String?, width: CGFloat) -> CGSize {
+            let chip = FormatChip(
+                format: .bayerRAW(pixelFormat: "bggr"), savedFormats: [.raw, .heif, .jpeg], styleName: style, drive: drive) {}
+            return UIHostingController(rootView: chip).sizeThatFits(in: CGSize(width: width, height: 852))
+        }
+        let alone = size(nil, style: nil, width: 1200)
+        let word = size(Self.drive, style: nil, width: 1200)
+        let whole = size(Self.drive, style: "Portrait at Dusk", width: 1200)
+        #expect(whole.width > word.width && word.width > alone.width)
+        // One point short of the LUT's name, then of the word.
+        let withoutName = size(Self.drive, style: "Portrait at Dusk", width: whole.width - 1)
+        #expect(withoutName.width <= word.width + 0.5 && withoutName.height == alone.height)
+        let symbolOnly = size(Self.drive, style: "Portrait at Dusk", width: word.width - 1)
+        #expect(symbolOnly.width < word.width && symbolOnly.width > alone.width)
+        #expect(symbolOnly.height == alone.height)
     }
 
     /// The result names the drive only when every photo of the press is on it, and always says

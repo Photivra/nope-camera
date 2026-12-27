@@ -1075,11 +1075,12 @@ extension NopeAppUITests {
         }
     }
 
-    /// Where the page can be seen: the iPad's popover, whose edges cut its rows, else the window.
+    /// Where the page can be seen: the list, whose edges cut its rows. On iPad it ends above the
+    /// window's edge, in a popover and in Night Mode's sheet, which isn't one.
     @MainActor
     private func visiblePage(_ app: XCUIApplication) -> CGRect {
-        let popover = app.popovers.firstMatch
-        return popover.exists ? popover.frame.intersection(app.frame) : app.frame
+        let list = app.collectionViews.firstMatch
+        return list.exists ? list.frame.intersection(app.frame) : app.frame
     }
 
     /// Scrolls up in short, slow drags until an element is whole on the page. An element is hittable

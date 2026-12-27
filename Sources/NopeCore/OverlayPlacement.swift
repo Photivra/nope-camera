@@ -23,10 +23,10 @@ public enum MovableOverlay: String, CaseIterable, Sendable {
 
     /// The overlays whose places the Lock Screen camera's copy of the settings leaves out
     /// (``NopeSettings/makeLockScreenSnapshot()``): the waveform and the vectorscope, added in
-    /// 1.3.0, whose places at their longest don't fit under the copy's size limit beside every
-    /// other setting (128 bytes of the 3,072 allowed, worked out from the full copy of
-    /// `SharedSettingsTests`). On the Lock Screen camera they stand where the app puts them: in
-    /// the column of live aids, under the histogram, where no other overlay stands.
+    /// 1.3.0, whose places at their longest would take 128 bytes of a copy that is nearly full
+    /// (worked out from the full copy of `SharedSettingsTests`). On the Lock Screen camera they
+    /// stand where the app puts them: in the column of live aids, under the histogram, where no
+    /// other overlay stands.
     static let leftOutOfTheLockScreenCopy: Set<MovableOverlay> = [.waveform, .vectorscope]
 }
 

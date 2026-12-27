@@ -369,7 +369,7 @@ extension NopeSettings {
 /// The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
 /// compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
 /// checksum, so the full copy stays under Apple's four KB with room to spare (issue #134): at most
-/// 3,072 bytes, which a test checks with every setting at its longest value.
+/// 3,584 bytes, which a test checks with every setting at its longest value.
 ///
 /// Stability: stable since 1.2.
 ///

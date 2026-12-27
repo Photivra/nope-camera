@@ -150,14 +150,17 @@ struct FormatChip: View {
     /// The format status.
     var body: some View {
         Button(action: action) {
-            HStack(spacing: NopeSpace.xs) {
-                symbol
-                title
-                driveMark
-                if let shownStyleName {
-                    // The person's own name for the style, after the formats.
-                    Text(verbatim: "· " + shownStyleName)
-                        .lineLimit(1)
+            if drive == nil {
+                line(showsDriveWord: false, showsStyleName: true)
+            } else {
+                // Where the line is short, the style's name goes first, then the word "Drive", before
+                // the format's name wraps and moves the picture down.
+                ViewThatFits(in: .horizontal) {
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        line(showsDriveWord: true, showsStyleName: true)
+                        line(showsDriveWord: true, showsStyleName: false)
+                    }
+                    line(showsDriveWord: false, showsStyleName: false)
                 }
             }
         }
@@ -174,16 +177,35 @@ struct FormatChip: View {
         .accessibilityShowsLargeContentViewer()
     }
 
-    /// The drive's symbol and "Drive", or nothing while photos go to Photos. The word is never cut:
-    /// the style's name after it gives way.
-    @ViewBuilder private var driveMark: some View {
+    /// The status's symbol and words in one line. VoiceOver says every part, shown or not.
+    ///
+    /// - Parameters:
+    ///   - showsDriveWord: Whether "Drive" stands beside the drive's symbol.
+    ///   - showsStyleName: Whether the style's name is shown, while a style is in use.
+    private func line(showsDriveWord: Bool, showsStyleName: Bool) -> some View {
+        HStack(spacing: NopeSpace.xs) {
+            symbol
+            title
+            driveMark(showsWord: showsDriveWord)
+            if showsStyleName, let shownStyleName {
+                // The person's own name for the style, after the formats.
+                Text(verbatim: "· " + shownStyleName)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    /// The drive's symbol and "Drive", or nothing while photos go to Photos. The word is never cut.
+    ///
+    /// - Parameter showsWord: Whether the word is shown.
+    @ViewBuilder private func driveMark(showsWord: Bool) -> some View {
         if let drive {
             let place = RecordingPlace.drive(drive)
             if let symbol = ExternalDriveText.symbol(for: place, isRecording: isSaving) {
                 Image(systemName: symbol)
                     .accessibilityHidden(true)
             }
-            if !dynamicTypeSize.isAccessibilitySize, let word = ExternalDriveText.indicator(for: place, isRecording: false) {
+            if showsWord, let word = ExternalDriveText.indicator(for: place, isRecording: false) {
                 Text(verbatim: word)
                     .fixedSize()
             }

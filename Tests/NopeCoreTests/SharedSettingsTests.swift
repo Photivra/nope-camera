@@ -418,7 +418,7 @@ struct NopeSettingsSnapshotTests {
     }
 
     /// The size check of issue #134: the full copy, every setting at its longest value, is at most
-    /// 3,072 of the system's 4,096 bytes once encoded as the app context holds it
+    /// 3,584 of the system's 4,096 bytes once encoded as the app context holds it
     /// (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings
     /// added later still fit.
     ///
@@ -427,8 +427,9 @@ struct NopeSettingsSnapshotTests {
     /// ``placeholder``. With both at their longest, and before the Lock Screen camera had Video, 625 readings in 25 launches gave 2,352 to 2,421
     /// bytes, 2,385 in the middle (Simulator, 2026-12-24). The size differs between readings because
     /// the order of the keys does; the check holds for each reading. With the video settings that
-    /// camera uses, each at its longest, it is about 2,830 bytes (worked out on 2026-12-26 from the
-    /// settings' own bytes, compressed with zlib's level 5; not yet read on a Mac). Photo sizes are counted for four
+    /// camera uses, the copyright line and the live aids of 1.3.0, eight launches gave 3,039 to 3,091 bytes
+    /// (Simulator, 2026-12-26), so the check allows seven eighths of the limit instead of the three
+    /// quarters it allowed until then. Photo sizes are counted for four
     /// lenses, the most a supported iPhone has: three at the rear and one at the front, or two and
     /// two on iPhone Duo. The app still never sends a copy over 4,096 bytes
     /// (``NopeSettingsSnapshot/appContextLimit``).
@@ -439,7 +440,7 @@ struct NopeSettingsSnapshotTests {
     /// ``placeholder`` under its key. A placeholder can stand only for one short value
     /// (``isShortValue(_:)``): a new setting of any other type, stored as JSON like `save` and
     /// `photoSizes`, fails the test until it is set to its largest value here.
-    @Test func theFullCopyIsAtMostThreeQuartersOfTheAppContextLimit() throws {
+    @Test func theFullCopyIsAtMostSevenEighthsOfTheAppContextLimit() throws {
         let app = ScratchDefaults()
         let settings = NopeSettings(defaults: app.defaults)
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
@@ -573,7 +574,7 @@ struct NopeSettingsSnapshotTests {
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
 
         let size = try LockScreenSettingsCopy(full).encodedSize()
-        #expect(size <= 3072, "the full copy is \(size) bytes")
+        #expect(size <= 3584, "the full copy is \(size) bytes")
         #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
     }

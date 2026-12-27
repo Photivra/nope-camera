@@ -105,7 +105,7 @@ No tap action, no size choice and no brightness choice in 1.3.0.
 
 Three stored settings are added: `NopeSettings.overlays.showsWaveform`, `NopeSettings.overlays.waveformStyle` ("luma" or "rgb") and `NopeSettings.overlays.showsVectorscope`. The two places go into the existing `NopeSettings.overlays.places` value, as "wave" and "scope".
 
-**The Lock Screen camera** gets the three settings but not the two places: its copy of the settings has a size limit (3,072 bytes in the tests, of Apple's 4,096), and the two places at their longest would add about 80 bytes that don't fit beside the other settings of 1.3.0. On that camera both graphs stand where the app puts them, in the aids column, where no other overlay stands. Presets keep the places.
+**The Lock Screen camera** gets the three settings but not the two places: its copy of the settings has a size limit (3,584 bytes in the tests, of Apple's 4,096), and the two places at their longest would add about 80 bytes that don't fit beside the other settings of 1.3.0. On that camera both graphs stand where the app puts them, in the aids column, where no other overlay stands. Presets keep the places.
 
 ## 6. Where it goes, and what makes way
 
