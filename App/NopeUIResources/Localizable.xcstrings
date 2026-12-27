@@ -6807,6 +6807,14 @@
       "comment" : "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS.",
       "extractionState" : "manual"
     },
+    "To start from the example, touch and hold it, then tap Copy:" : {
+      "comment" : "Shown under the empty text field of Copyright Line on Details in Each File, above an example line the person can touch and hold to copy with the system's own menu, then paste into the field and change. Requested by the maintainer on 2026-12-27; the wording awaits the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "© %@ Your Name" : {
+      "comment" : "The example copyright line under the empty text field of Copyright Line on Details in Each File, which the person can touch and hold to copy, then paste into the field and change. The value is the current year, such as 2027. Keep the © sign; translate \"Your Name\". It is never saved by the app itself. Requested by the maintainer on 2026-12-27; the wording awaits the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Email address" : {
       "comment" : "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value.",
       "extractionState" : "manual"

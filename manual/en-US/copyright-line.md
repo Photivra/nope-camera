@@ -21,6 +21,9 @@ off until you turn it on.
 3. Enter your text in the field below it. It is usually ©, the year and your name, such as
    © 2026 Ada Lovelace.
 
+While the field is empty, an example stands under it. To start from it, touch and hold the example,
+tap **Copy**, paste it into the field and put in your name.
+
 ## Good to know {#notes}
 
 - The same text goes into each RAW, HEIF, JPEG and video file. Files you saved before don't change.

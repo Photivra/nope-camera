@@ -195,7 +195,9 @@ for any user-facing claim comes from
   HEIF and JPEG look and file options, front camera mirroring, manual controls) are stored in
   `UserDefaults` on the device. They are never synced or sent. The copyright line is
   the person's own text (`CopyrightLine`: one line, at most 150 bytes, without the control characters a
-  tag can't hold; otherwise as typed); no preset holds a copy, and Factory Defaults removes it. The artist name of
+  tag can't hold; otherwise as typed); no preset holds a copy, and Factory Defaults removes it. Under the
+  empty field an example line is selectable text, copied only with the system's own text selection; the
+  app never puts it in the field or in a file. The artist name of
   `SaveSettings` stays empty: Settings has no field for it. The privacy manifest
   declares the `UserDefaults` required-reason API with reasons `CA92.1` (the app's own data) and
   `1C8F.1` (data shared with the app's own extensions through its App Group). See "Settings

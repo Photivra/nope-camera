@@ -467,7 +467,9 @@ while IFS= read -r h; do if [[ -n "$h" ]]; then report "saved scene state in $h"
 #     in 1.1.0 (decision 4, 2026-11-18). No drag source anywhere: a drag carries its data on a
 #     pasteboard. Naming the share sheet's Copy action to exclude it (`.copyToPasteboard`) is
 #     allowed. Selectable text, whose Copy the system offers, only on About (the license texts,
-#     which hold no photo data).
+#     which hold no photo data) and for the example under the empty Copyright Line field (fixed
+#     text with the current year, none of the person's own; the maintainer's request of
+#     2026-12-27).
 pasteboard_wrapper=App/NopeApp/LocalPasteboard.swift
 pasteboard_banned='UIPasteboard|NSPasteboard|PasteButton|UIPasteControl|\.copyable\(|\.cuttable\(|\.pasteDestination\(|\.onCopyCommand\(|\.onCutCommand\(|\.onPasteCommand\('
 drag_banned='\.onDrag\b|\.draggable\b|\.itemProvider[[:space:]]*(\{|\()|UIDragInteraction|itemsForBeginning|UIDragItem|NSDraggingSource'
@@ -479,9 +481,11 @@ while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$pasteboard_wrapper" ]]; then report "pasteboard API outside $pasteboard_wrapper in $h"; fi
 done < <(matches "$pasteboard_banned" "$app_swift")
 while IFS= read -r h; do if [[ -n "$h" ]]; then report "a drag source in $h"; fi; done < <(matches "$drag_banned" "$app_swift")
-selectable_text_file=App/NopeUI/AboutScreen.swift
+selectable_text_files=$'App/NopeUI/AboutScreen.swift\nApp/NopeUI/CopyrightLineField.swift'
 while IFS= read -r h; do
-  if [[ -n "$h" && "${h%%:*}" != "$selectable_text_file" ]]; then report "selectable text (the system's Copy) outside $selectable_text_file in $h"; fi
+  if [[ -n "$h" ]] && ! grep -qxF "${h%%:*}" <<<"$selectable_text_files"; then
+    report "selectable text (the system's Copy) outside About and the Copyright Line field in $h"
+  fi
 done < <(matches '\.textSelection\([[:space:]]*\.enabled[[:space:]]*\)' "$app_swift")
 
 # 13. Logs: every interpolated value in a log call is marked private, none is marked public, and
