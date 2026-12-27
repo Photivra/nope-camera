@@ -4,7 +4,7 @@
     scripts/build-manual.py [--root DIR] [--record-released]
 
 Reads manual/ and the String Catalogs, and writes
-Sources/NopeUI/Resources/Manual/en.lproj/manual.json. Commit the file with the change to
+App/NopeUIResources/Manual/en.lproj/manual.json. Commit the file with the change to
 manual/ or to a string a topic uses: scripts/check-manual.sh fails while the committed file is not
 what the source builds. --record-released, at a release, also adds every topic id and heading
 anchor of the output to manual/released-ids.txt. The logic is in scripts/manual_tool.py.

@@ -3,6 +3,8 @@ import Foundation
 /// A screen-size picture of a saved photo, kept compressed in memory for the Last Photo viewer
 /// (docs/design/BUILD-SPEC.md, 3.14 and section 6, item 15).
 ///
+/// Stability: stable since 1.2.
+///
 /// It holds only pixels, encoded as a JPEG with the system encoder: nothing from the photo's
 /// metadata (no location, date or device) and no Content Credentials; only what the encoder
 /// writes to describe the picture itself (its size and color space). A viewer decodes it with
@@ -38,6 +40,8 @@ public struct PhotoPreview: Equatable, Sendable {
 
 /// Makes and decodes ``PhotoPreview`` values, in memory.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeDevelop` implements it with ImageIO (`ImageIOPreviewer`). ``PhotoSaver`` makes one
 /// preview per saved photo, after it is in Photos, from the file that is quickest to read: the
 /// HEIF or JPEG when there is one, otherwise the DNG. A burst's frames get smaller previews
@@ -47,8 +51,8 @@ public protocol PhotoPreviewing: Sendable {
     ///
     /// - Parameters:
     ///   - file: A file that was just saved.
-    ///   - maximumPixelSize: The longest side of the preview, in pixels, at most
-    ///     ``SessionPhotos/previewMaximumPixelSize``.
+    ///   - maximumPixelSize: The longest side of the preview, in pixels, at most the app's
+    ///     ``ViewerLimits/previewMaximumPixelSize``.
     /// - Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
     ///   never fails the save.
     func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
@@ -62,15 +66,4 @@ public protocol PhotoPreviewing: Sendable {
     ///     faster and uses less memory.
     /// - Returns: The pixels, or `nil` if the data can't be decoded.
     func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
-}
-
-extension PhotoPreviewing {
-    /// Makes a compressed preview of a saved file at the full preview size,
-    /// ``SessionPhotos/previewMaximumPixelSize``.
-    ///
-    /// - Parameter file: A file that was just saved.
-    /// - Returns: The preview, or `nil` if the file can't be read.
-    public func preview(of file: PhotoFile) -> PhotoPreview? {
-        preview(of: file, maximumPixelSize: SessionPhotos.previewMaximumPixelSize)
-    }
 }

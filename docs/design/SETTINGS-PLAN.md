@@ -8,7 +8,7 @@ A diagram of the tree is in [settings-tree.html](settings-tree.html).
 
 **Renamed in 1.1.0:** Pro Tools is now Manual Tools, and `ProToolsSheet.swift` is `ManualToolsSheet.swift` ([release-1.1-final.md](release-1.1-final.md), section 16). This record keeps the old name where it describes 1.0.0.
 
-Sources: issue 74 and its comments (menus and paths, no burying in Settings, two levels at most, accessibility, Siri names, Q), issues 75 to 81 (release 1.0.0), issues 82 and 83 (release 1.1.0, read only to leave room), the direction B set in this folder, and the code (`Sources/NopeUI/SettingsScreen.swift` and the pages it opens, `Sources/NopeCore/NopeSettings.swift`, `SaveSettings`, `MetadataSettings`, `OverlayOptions`, `DevelopedFileOptions`, `SettingsPresets`, the App Intents, the watch app, and the string catalogs).
+Sources: issue 74 and its comments (menus and paths, no burying in Settings, two levels at most, accessibility, Siri names, Q), issues 75 to 81 (release 1.0.0), issues 82 and 83 (release 1.1.0, read only to leave room), the direction B set in this folder, and the code (`App/NopeUI/SettingsScreen.swift` and the pages it opens, `Sources/NopeCore/NopeSettings.swift`, `SaveSettings`, `MetadataSettings`, `OverlayOptions`, `DevelopedFileOptions`, `SettingsPresets`, the App Intents, the watch app, and the string catalogs).
 
 Scope rule: release 1.0.0 changes only the interface of features that already exist. Every proposal below moves, renames, merges or rewords an existing setting. None adds a capability.
 
@@ -69,7 +69,7 @@ Every stored setting, and every Settings row that is not a stored setting. "B" i
 | Grid Style (Thirds, 4 × 4, Square) | Same | Same | Thirds (two styles removed, issue 76) | Presets |
 | Level | Quick Controls (2); Viewfinder Overlays (3) | Q tile (2); Viewfinder Overlays (4) | Off | Presets |
 | Focus Peaking | Pro Tools (3, with Manual Controls on); Viewfinder Overlays (3) | Same (3 and 4) | Off | Presets |
-| Histogram | Same | Same | Off. Shown with the manual controls | Presets |
+| Histogram | Same | Same | Off. Shown in full auto too since 1.2.0; until then with the manual controls | Presets |
 | Live Camera Readout | Quick Controls (3); Pro Tools (3); Viewfinder Overlays (3) | Q tile (3); Pro Tools (3); Viewfinder Overlays (4) | Off | Presets |
 | Keep Readout in Clean View | Quick Controls menu (3); Viewfinder Overlays (3) | Q tile menu (3); Viewfinder Overlays (4) | Off | Presets |
 | Night Mode | Quick Controls (2); Settings › Camera (2) | Q tile (2); Settings › Screen (3) | Off | Control Center. Siri (on and off). Set Night Mode. Presets |

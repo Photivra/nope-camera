@@ -139,7 +139,8 @@ extension NopeAppUITests {
         // The shutter stops a started burst too.
         app.buttons["Start Burst"].tap()
         XCTAssertTrue(stop.appears(timeout: 5))
-        Thread.sleep(forTimeInterval: 1)
+        // The burst is running, as the shutter says, instead of a fixed second (issue #334).
+        XCTAssertTrue(burstWaitForValue(shutter, containing: "Taking a burst. Press to stop."))
         shutter.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         // The running burst is audited in a third, which may end on its own at 50 photos (about
@@ -190,10 +191,13 @@ extension NopeAppUITests {
         app.buttons["Start Burst"].tap()
         let stop = app.buttons["Stop Burst"]
         XCTAssertTrue(stop.appears(timeout: 5))
-        Thread.sleep(forTimeInterval: 1.5)
+        // Photos are being taken: the measured rate shows from the third photo, instead of a
+        // fixed 1.5 seconds (issue #334).
+        XCTAssertTrue(element(app, containing: "a second").appears(timeout: 10), "the burst took no photos")
         stop.tap()
         let summary = burstSummary(app)
         XCTAssertTrue(summary.appears(timeout: 15))
+        // Fixed wait: the test checks that the summary doesn't leave on a timer, so time has to pass.
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(summary.exists, "nothing disappears on a timer")
         let ultraWide = app.buttons["Ultra Wide"]

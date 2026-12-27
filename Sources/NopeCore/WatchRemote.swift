@@ -3,6 +3,8 @@ import Observation
 
 /// The Apple Watch side's link to the iPhone app: sends a message and waits for the reply.
 ///
+/// Stability: stable since 1.2.
+///
 /// The watch app implements it with WatchConnectivity (`WCSession.sendMessageData`); tests and
 /// the watch UI tests pass a fake. Only the bytes of ``WatchCommand`` values cross it.
 @MainActor
@@ -20,6 +22,8 @@ public protocol PhoneLink: AnyObject {
 
 /// The Apple Watch app's model (issue #63): the shutter and the delay, and the phone camera's
 /// status and the last result.
+///
+/// Stability: stable since 1.2.
 ///
 /// The watch takes no photos and runs no timer of its own: it sends ``WatchCommand`` values to
 /// the iPhone app, whose camera does the capture and whose self-timer counts down. The watch
@@ -475,6 +479,8 @@ public final class WatchRemote {
 /// How the watch presents a result (issue #171; docs/design/release-1.1.md, 26.2 and 26.7): its
 /// mark, which sets the symbol and the color, and the lines its Last Photo sheet shows after the
 /// result's words. The words themselves are the watch app's strings.
+///
+/// Stability: stable since 1.2.
 ///
 /// Signing is the person's choice and off by default (issue #80), so photos unsigned because it
 /// is off are marked as plain information, and photos that couldn't be signed as a warning. Teal

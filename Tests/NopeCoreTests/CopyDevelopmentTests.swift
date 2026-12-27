@@ -16,16 +16,19 @@ actor DevelopmentRecorder {
 struct RecordingDeveloper: PhotoDeveloping {
     let recorder = DevelopmentRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
         await recorder.record(raw.data, format)
-        return try await FakeDeveloper().develop(raw, to: format, look: look, metadata: metadata)
+        return try await FakeDeveloper().develop(raw, to: format, metadata: metadata)
     }
 }
 
 /// A manual backend that records each photo it returns.
 actor RecordingManualBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -71,8 +74,8 @@ struct CopyDevelopmentTests {
         let backend = RecordingManualBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let developer = RecordingDeveloper()
         let library = FakeLibrary()
-        let saver = PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0")
-        let model = CameraModel(backend: backend, saver: saver, sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+        let saver = PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         for format in PhotoFormat.allCases {
             model.saveSettings.setFormat(format, isSelected: true)

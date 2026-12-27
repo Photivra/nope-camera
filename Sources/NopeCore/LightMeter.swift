@@ -5,6 +5,8 @@ import Observation
 /// scene's exposure value from the camera's own exposure reading, the suggestions that bring the
 /// meter to 0, and the settings for another camera.
 ///
+/// Stability: stable since 1.2.
+///
 /// It adds no measurement of its own. The camera already reports the exposure it uses and how far
 /// that is from its meter (``ExposureReading/exposureOffset``, `AVCaptureDevice.exposureTargetOffset`);
 /// the rest is the exposure equation photographers use for exposure values. No calibration
@@ -86,6 +88,18 @@ public enum LightMeter {
     /// - Returns: The f-number.
     public static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double {
         sqrt(shutter * pow(2, exposureValue + log2(iso / referenceISO)))
+    }
+
+    /// The ISO that gives an exposure value at an f-number and exposure time (issue #256): the
+    /// exposure equation solved for ISO, ISO = 100 × N² ÷ (t × 2^EV).
+    ///
+    /// - Parameters:
+    ///   - exposureValue: The scene's exposure value, in EV at ISO 100.
+    ///   - aperture: The f-number.
+    ///   - shutter: The exposure time, in seconds.
+    /// - Returns: The ISO.
+    public static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double {
+        referenceISO * aperture * aperture / (shutter * pow(2, exposureValue))
     }
 
     /// The marked value nearest to a value, in stops: the nearest third of a stop when the values
@@ -252,11 +266,13 @@ public enum LightMeter {
 
     // MARK: - For Another Camera
 
-    /// The value For Another Camera works out from the reading and the person's other two values.
+    /// The value For Another Camera works out from the reading and the person's other two values:
+    /// the shutter from the ISO and the aperture, the aperture from the ISO and the shutter, or
+    /// the ISO from the aperture and the shutter (issue #256).
     ///
     /// - Parameters:
     ///   - exposureValue: The scene's exposure value, in EV at ISO 100.
-    ///   - calculator: The ISO, the value given, and which value is worked out.
+    ///   - calculator: The values given, and which value is worked out.
     /// - Returns: The worked-out value.
     public static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult {
         switch calculator.calculates {
@@ -266,12 +282,17 @@ public enum LightMeter {
         case .aperture:
             let exact = aperture(forExposureValue: exposureValue, iso: calculator.iso, shutter: calculator.shutter)
             return OtherCameraResult(exact: exact, series: otherCameraApertureValues, stopsPerRatio: 2)
+        case .iso:
+            let exact = iso(forExposureValue: exposureValue, aperture: calculator.aperture, shutter: calculator.shutter)
+            return OtherCameraResult(exact: exact, series: otherCameraISOValues, stopsPerRatio: 1)
         }
     }
 }
 
 /// Where the camera meters, for the outline over the Light Meter page's live picture (issue
 /// #184; `docs/design/release-1.1.md`, 36.3).
+///
+/// Stability: stable since 1.2.
 ///
 /// It says where, not how large: iOS does not report the size of its default metering region,
 /// and the spot is the smallest region the lens allows, not a one-degree spot (36.1).
@@ -286,6 +307,8 @@ public enum MeteredArea: Equatable, Sendable {
 
 /// The Light Meter's reading (issue #184): the exposure the camera used, its offset from the
 /// meter, and the scene's exposure value worked out from them (``LightMeter``).
+///
+/// Stability: stable since 1.2.
 public struct MeterReading: Equatable, Sendable {
     /// Whether the reading is within the camera's range.
     public enum Range: Equatable, Sendable {
@@ -343,6 +366,8 @@ public struct MeterReading: Equatable, Sendable {
 }
 
 /// A value that brings the meter to 0 when only it changes (section 36.3, For This Photo).
+///
+/// Stability: stable since 1.2.
 public struct MeterSuggestion: Equatable, Sendable, Identifiable {
     /// The control it changes: ``ManualControl/shutter``, ``ManualControl/iso`` or
     /// ``ManualControl/aperture``.
@@ -372,12 +397,14 @@ public struct MeterSuggestion: Equatable, Sendable, Identifiable {
 }
 
 /// The value For Another Camera works out (section 36.5).
+///
+/// Stability: stable since 1.2.
 public struct OtherCameraResult: Equatable, Sendable {
-    /// The exact value: seconds or an f-number.
+    /// The exact value: seconds, an f-number or an ISO.
     public let exact: Double
 
     /// The nearest marked third of a stop, or `nil` when the exact value is outside the series
-    /// (30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
+    /// (30 s to 1/8000 s, f/1 to f/32, or ISO 25 to 6400), where only the exact value is shown.
     public let nearestThird: Double?
 
     /// Works out the nearest third.
@@ -385,7 +412,7 @@ public struct OtherCameraResult: Equatable, Sendable {
     /// - Parameters:
     ///   - exact: The exact value.
     ///   - series: The marked values, smallest first.
-    ///   - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+    ///   - stopsPerRatio: How many stops a doubling of the value is: 1 for time and ISO, 2 for an
     ///     f-number.
     init(exact: Double, series: [Double], stopsPerRatio: Double) {
         self.exact = exact
@@ -396,9 +423,11 @@ public struct OtherCameraResult: Equatable, Sendable {
     }
 }
 
-/// The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
-/// which value is worked out. Kept for the session only, as the design asks: never stored, so a
+/// The choices of For Another Camera (section 36.5): the film or sensor ISO, the aperture and the
+/// shutter, of which two are given, and which value is worked out (issue #256). Kept for the session only, as the design asks: never stored, so a
 /// new launch starts again at ISO 100, f/8 and Shutter worked out.
+///
+/// Stability: stable since 1.2.
 @MainActor
 @Observable
 public final class LightMeterCalculator {
@@ -408,15 +437,17 @@ public final class LightMeterCalculator {
         case shutter
         /// The aperture, from the ISO and the shutter.
         case aperture
+        /// The ISO, from the aperture and the shutter (issue #256).
+        case iso
     }
 
     /// The choices, as one value.
     public struct Choices: Equatable, Sendable {
-        /// The film or sensor ISO.
+        /// The film or sensor ISO given, used when the shutter or the aperture is worked out.
         public var iso: Double
-        /// The f-number given, used when the shutter is worked out.
+        /// The f-number given, used when the shutter or the ISO is worked out.
         public var aperture: Double
-        /// The exposure time given, in seconds, used when the aperture is worked out.
+        /// The exposure time given, in seconds, used when the aperture or the ISO is worked out.
         public var shutter: Double
         /// Which value is worked out.
         public var calculates: Calculated
@@ -536,6 +567,8 @@ extension ManualControlsModel {
 /// Switch Control and a keyboard move it through on the Light Meter's picture (issue #243;
 /// design 20, "Accessibility"): the middles of the picture's thirds, in reading order. They are
 /// positions in the picture, left to right in every language, not reading directions.
+///
+/// Stability: stable since 1.2.
 public enum MeteringSpotPlace: Int, CaseIterable, Equatable, Sendable {
     /// The top-left third.
     case topLeft

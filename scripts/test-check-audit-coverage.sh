@@ -72,8 +72,8 @@ Settings | default | largest | left to right | light | iPhone | all
 Settings | default | largest | left to right | light | iPad | all but contrast (iPad)
 Watch › Remote Shutter | camera ready | default | left to right | dark | watch | all'
 
-case_tree() { # case_tree "want" "name" "table rows" ["baseline"] ["another test file"]
-  local want=$1 name=$2 table=$3 base=${4-$baseline} extra=${5-} d got
+case_tree() { # case_tree "want" "name" "table rows" ["baseline"] ["another test file"] ["shard list"]
+  local want=$1 name=$2 table=$3 base=${4-$baseline} extra=${5-} shards=${6-} d got
   d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/App/NopeWatchUITests" "$d/docs" "$d/scripts"
   printf '%s\n' "$tests" >"$d/App/NopeAppUITests/A.swift"
   [[ -z $extra ]] || printf '%s\n' "$extra" >"$d/App/NopeAppUITests/Checks.swift"
@@ -82,6 +82,7 @@ case_tree() { # case_tree "want" "name" "table rows" ["baseline"] ["another test
   printf '# Testing\n\n### Audit coverage\n\n<!-- audit-coverage:start -->\n%s\n%s\n<!-- audit-coverage:end -->\n' \
     "$header" "$table" >"$d/docs/TESTING.md"
   printf '%s\n' "$base" >"$d/scripts/audit-coverage-baseline.txt"
+  [[ -z $shards ]] || printf '%s\n' "$shards" >"$d/scripts/ui-test-shards.txt"
   if "$script" "$d" >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
   rm -rf "$d"
@@ -182,6 +183,31 @@ $row_y
 $row_z" "$baseline" "$checks_tests"
 case_tree fail "checks that don't start with all or contrast only" "$rows
 | Camera | Burst running | default | left to right | dark | both | most | \`FirstUITests/testAudited\` |"
+
+# Rule 6 (issue #332): a test on iPhone only (iPad shard "-") neither audits nor, in its own
+# body, checks the idiom or size class or turns the device. A shared helper that checks the
+# idiom doesn't count.
+device_tests='import XCTest
+
+final class DeviceUITests: XCTestCase {
+    var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    func openSettings() { if isPad { } }
+    func testPlain() { openSettings() }
+    func testChecksTheIdiom() { if isPad { } }
+    func testChecksTheSizeClass() { _ = XCUIApplication().horizontalSizeClass }
+    func testTurns() { XCUIDevice.shared.orientation = .landscapeLeft }
+    func testMentionsIsPadInAComment() {
+        // isPad
+    }
+}'
+on_iphone() { printf '# a comment: 1 - FirstUITests/testAudited 1 -\n'; for test in "$@"; do echo "1 - $test 1 -"; done; echo "1 1 FirstUITests/testNoAudit 1 1"; }
+case_tree pass "iPhone only: a test that neither audits nor checks the device" "$rows" "$baseline" "$device_tests" \
+  "$(on_iphone DeviceUITests/testPlain DeviceUITests/testMentionsIsPadInAComment)"
+case_tree fail "iPhone only: a test that audits" "$rows" "$baseline" "$device_tests" "$(on_iphone FirstUITests/testThroughAHelper)"
+case_tree fail "iPhone only: a test that checks the idiom" "$rows" "$baseline" "$device_tests" "$(on_iphone DeviceUITests/testChecksTheIdiom)"
+case_tree fail "iPhone only: a test that checks the size class" "$rows" "$baseline" "$device_tests" "$(on_iphone DeviceUITests/testChecksTheSizeClass)"
+case_tree fail "iPhone only: a test that turns the device" "$rows" "$baseline" "$device_tests" "$(on_iphone DeviceUITests/testTurns)"
+case_tree pass "an auditing test with an iPad shard" "$rows" "$baseline" "$device_tests" "1 1 FirstUITests/testAudited 1 1"
 
 # No table markers at all.
 d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/docs" "$d/scripts"

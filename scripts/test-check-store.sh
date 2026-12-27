@@ -152,6 +152,43 @@ d=$(new_tree custom-eleven); custom_page "$d" p "Text." "raw"; mkdir -p "$d/stor
 for i in $(seq -w 1 11); do picture "$d/store/custom-pages/p/screenshots/en-US/$group/$i.png" png 1320 2868; done
 expect fail "11 screenshots in one group of a custom page" "$d"
 
+# Captions (#286): store/screenshots/captions/<locale>.json and the pictures composed from it.
+captions() { # captions <root> <json>: writes the captions file
+  mkdir -p "$1/store/screenshots/captions"; printf '%s\n' "$2" >"$1/store/screenshots/captions/en-US.json"
+}
+image() { # image <id> [extra JSON members]: one caption entry for the iPhone set
+  printf '{"id": "%s", "caption": "Manual when you want it.", "sets": ["iphone"]%s}' "$1" "${2:-}"
+}
+d=$(new_tree captions-ok)
+captions "$d" "{\"images\": [$(image camera ', "wordmark": true, "caption": "Unprocessed RAW. One frame.", "second": "Never many frames stacked into one."'), $(image honesty)]}"
+picture "$d/store/screenshots/en-US/$group/01-camera.png" png 1320 2868
+picture "$d/store/screenshots/en-US/$group/02-honesty.png" png 1320 2868
+mkdir -p "$d/store/screenshots/en-US/IPAD_13_PROFILE"
+expect pass "captions and the pictures named after them, in order" "$d"
+d=$(new_tree captions-order); captions "$d" "{\"images\": [$(image camera), $(image honesty)]}"
+picture "$d/store/screenshots/en-US/$group/01-honesty.png" png 1320 2868
+picture "$d/store/screenshots/en-US/$group/02-camera.png" png 1320 2868
+expect fail "pictures out of the captions' order" "$d"
+d=$(new_tree captions-missing); captions "$d" "{\"images\": [$(image camera), $(image honesty)]}"
+picture "$d/store/screenshots/en-US/$group/01-camera.png" png 1320 2868
+expect fail "a caption without its picture" "$d"
+n=0
+for bad in 'not json' '{"pictures": []}' '{"images": {}}' '["x"]' '{"images": ["x"]}' \
+  "{\"images\": [$(image Camera)]}" "{\"images\": [$(image camera), $(image camera)]}" \
+  "{\"images\": [$(image camera ', "caption": ""')]}" "{\"images\": [$(image camera ', "second": " "')]}" \
+  "{\"images\": [$(image camera ', "sets": ["watch"]')]}" "{\"images\": [$(image camera ', "sets": []')]}" \
+  "{\"images\": [$(image camera), $(image honesty ', "wordmark": true')]}" \
+  "{\"images\": [$(image camera ', "caption": "Unprocessed RAW."')]}" \
+  "{\"images\": [$(image camera ', "second": "Truly unprocessed."')]}" \
+  "{\"images\": [$(image camera ', "second": "Never ProRAW."')]}" \
+  "{\"images\": [$(image camera ', "caption": "Zero processing."')]}" \
+  "{\"images\": [$(image camera ', "caption": "No processing at all."')]}" \
+  "{\"images\": [$(image camera ', "second": "No AI."')]}"; do
+  # No picture folders, so the captions file is the only thing that can fail.
+  n=$((n + 1)); d=$(new_tree "captions-bad-$n"); captions "$d" "$bad"; rm -rf "$d/store/screenshots/en-US"
+  expect fail "the captions file $bad" "$d"
+done
+
 expect pass "the repository's own store/" "$here"
 
 if [[ $failures -ne 0 ]]; then echo "$failures store check test(s) failed"; exit 1; fi

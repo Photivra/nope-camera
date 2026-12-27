@@ -6,7 +6,7 @@ extension CameraModel {
     /// ``saveQueue`` (also after an earlier one's result), a bracket, a burst or astro frames that
     /// aren't paused. When the app leaves the foreground then, it asks iOS for time to finish
     /// saving them (``BackgroundTimeRequesting``); a paused astro run has saved every frame taken.
-    public var isFinishingPhotos: Bool {
+    @_spi(NopeInternals) public var isFinishingPhotos: Bool {
         guard !astro.isPaused, bracketing.progress?.isPaused != true else { return false }
         return captureStatus == .capturing || captureStatus == .saving || !saveQueue.isEmpty || drive.burstProgress != nil
             || astro.isRunning
@@ -30,7 +30,7 @@ extension CameraModel {
     ///     started (``WatchBurstGuard/isCountingDownToBurst``), so the countdown is the burst's
     ///     ("Burst in"), not a photo's (issue #181).
     /// - Returns: The content, without night mode (the coordinator adds it).
-    public func liveActivityContent(
+    @_spi(NopeInternals) public func liveActivityContent(
         continuing kind: LiveActivityContent.Kind?, isInForeground: Bool, now: Date, isCountdownToBurst: Bool = false
     ) -> LiveActivityContent? {
         if let progress = manual.intervalProgress {
@@ -76,7 +76,7 @@ extension CameraModel {
     }
 
     /// When the running Live Activity next expects a change, on the wall clock, for its stale
-    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``, issue #150): the
+    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``, issue #150): the
     /// next photo of an interval series while it is still to come; otherwise the end of the photo
     /// being taken, at the longest exposure the lens offers
     /// (``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,
@@ -87,7 +87,7 @@ extension CameraModel {
     ///
     /// - Parameter now: The wall clock's date now.
     /// - Returns: The date.
-    public func liveActivityNextChange(at now: Date) -> Date {
+    @_spi(NopeInternals) public func liveActivityNextChange(at now: Date) -> Date {
         if let start = manual.intervalProgress?.nextPhotoStart, start > clock.now() { return clock.date(of: start) }
         return now.addingTimeInterval(longestPhotoExposureSeconds(bracketed: true) + Self.photoSaveAllowanceSeconds)
     }
@@ -96,7 +96,7 @@ extension CameraModel {
     /// stale date (issue #150): an interval series' interval; otherwise one frame's longest
     /// exposure (``longestPhotoExposureSeconds(bracketed:)``) and ``photoSaveAllowanceSeconds``,
     /// as for the photos of a burst, an astro run or a focus bracket, taken one after another.
-    public var liveActivityChangeSeconds: Double {
+    @_spi(NopeInternals) public var liveActivityChangeSeconds: Double {
         if manual.intervalProgress != nil { return manual.interval.interval }
         return longestPhotoExposureSeconds(bracketed: true) + Self.photoSaveAllowanceSeconds
     }
@@ -112,7 +112,7 @@ extension CameraModel {
     ///
     /// - Parameter last: The content shown last.
     /// - Returns: The final content.
-    public func liveActivityOutcome(after last: LiveActivityContent) -> LiveActivityContent {
+    @_spi(NopeInternals) public func liveActivityOutcome(after last: LiveActivityContent) -> LiveActivityContent {
         var outcome = last
         outcome.countdownEnd = nil
         if last.phase == .countingDown {

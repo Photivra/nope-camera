@@ -1,36 +1,43 @@
 ---
 id: paired-with-raw
 title: Paired with RAW
-summary: Which copy Photos keeps together with the RAW when you save RAW, HEIF and JPEG.
+summary: Each file is saved as its own photo, unless you pair a copy with the RAW.
 kind: reference
-keywords: pair, paired, raw plus jpeg, raw and heif, two photos, duplicate, alternate
-index: Paired with RAW = settings.formats.pairedWithRAW; Two photos for one shot (see)
+keywords: combine, separate, embed, pair, paired, none, raw plus jpeg, raw and heif, two photos, three photos, duplicate, alternate
+index: Paired with RAW = settings.formats.pairedWithRAW; Two photos for one shot (see); Separate photos (see)
 settings: settings.formats.pairedWithRAW
 screens: settings.formats.pairedWithRAW
 since: 1.0.0
-related: shoot-raw
+related: shoot-raw, picture-style-copies
 tests: PhotoKitMappingTests, CaptureSettingsTests
 ---
 
-When you save RAW and a copy, Photos keeps them together as one photo. With RAW, HEIF and
-JPEG all on, only one copy can be kept with the RAW; this setting chooses which.
+Each file you save is its own photo in Photos: RAW and HEIF add two photos for every shot, and
+RAW, HEIF and JPEG add three. This setting can keep the RAW and one copy together instead.
 
 ## Where it is {#where}
 
-In [Settings](settings:settings.formats.pairedWithRAW), on the Formats page. It shows only while
-RAW, HEIF and JPEG are all on, on a device that can save RAW. See
+In [Settings](settings:settings.formats.pairedWithRAW), on the Formats page. It shows while RAW and
+a copy are on, on a device that can save RAW. See
 [Save a HEIF or JPEG copy](topic:save-copies).
 
 ## Choices {#choices}
 
-- **HEIF**. This is the default, {fact:pairedWithRAW.default}.
-- **JPEG**.
+{ui:None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy.}
 
-{ui:Photos keeps one copy with the RAW as a single photo. The other copy is saved as a separate photo.}
+- The default is {fact:pairedWithRAW.default}.
+- HEIF and JPEG are listed only while that format is on.
+- With both on, the copy you didn't choose is a photo of its own.
+- If you turn off the chosen format, nothing is paired.
+
+## Where a picture style shows {#styles}
+
+- **{ui:Paired with RAW: none}**: in the HEIF and JPEG photos. Photos shows the RAW without the style.
+- **HEIF** or **JPEG**: in the paired photo, because Photos shows its copy.
 
 ## Good to know {#notes}
 
-- With RAW and one copy, that copy is always the one kept with the RAW.
-- Without RAW, each copy is a photo of its own.
+- The files are the same either way.
+- Photos you already took stay as they are.
 - If the two files can't be added together, the RAW and the copy are saved as separate
-  photos instead. The files are the same either way.
+  photos instead.

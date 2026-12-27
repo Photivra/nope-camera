@@ -2,6 +2,8 @@ import NopeCore
 
 /// Reads and requests camera permission.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``SystemCameraAuthorization`` implements it with AVFoundation; tests use a fake, so
 /// ``AVFoundationCaptureBackend`` can be tested without a system prompt.
 public protocol CameraAuthorizing: Sendable {

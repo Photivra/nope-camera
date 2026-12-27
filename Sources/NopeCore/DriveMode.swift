@@ -3,6 +3,8 @@ import Observation
 
 /// What one press of the shutter does: take one photo, start the self-timer, take a burst, or
 /// start an interval series (issue #68, "Drive"). Single is the default.
+///
+/// Stability: stable since 1.2.
 public enum DriveMode: Hashable, Sendable {
     /// One photo per press.
     case single
@@ -25,6 +27,8 @@ public enum DriveMode: Hashable, Sendable {
 /// How a shutter moved: a hardware shutter button (the volume buttons or the Camera Control,
 /// issue #37), or the on-screen shutter in burst mode (docs/design/BURST.md, 3.1).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app maps the system's capture event phases to these values (AVKit, `AVCaptureEvent`);
 /// an interface maps the on-screen shutter's touch to them.
 public enum ShutterPhase: Equatable, Sendable {
@@ -40,11 +44,13 @@ public enum ShutterPhase: Equatable, Sendable {
 
 /// The earlier name of ``ShutterPhase``, from when only the hardware buttons reported phases.
 @available(*, deprecated, renamed: "ShutterPhase")
-public typealias HardwareButtonPhase = ShutterPhase
+@_spi(NopeInternals) public typealias HardwareButtonPhase = ShutterPhase
 
 /// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
 /// (``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at
 /// ``fast``.
+///
+/// Stability: stable since 1.2.
 ///
 /// The raw values are stored in the settings, presets and the Lock Screen camera's snapshot:
 /// never rename one.
@@ -77,13 +83,15 @@ public enum BurstSpeed: String, CaseIterable, Hashable, Sendable {
 
 /// Who began a burst, so an interface knows how it ends: "Release to stop" for a held shutter,
 /// Stop Burst for the others (docs/design/BURST.md, 4.1).
+///
+/// Stability: stable since 1.2.
 public enum BurstStart: Hashable, Sendable {
     /// A shutter held down: the on-screen shutter or a hardware button. It ends when the
     /// shutter comes up.
     case held
 
     /// Start Burst, which needs no holding (``DriveIntent/startBurst``). It ends with the
-    /// shutter, Stop Burst or at ``DriveModel/maximumBurstFrames``.
+    /// shutter, Stop Burst or at the app's ``DriveOptions/maximumBurstFrames``.
     case started
 
     /// A set number of photos: a Siri or Shortcuts request (issue #62), or one photo for a press
@@ -92,6 +100,8 @@ public enum BurstStart: Hashable, Sendable {
 }
 
 /// A request about the drive mode, the self-timer or a burst, sent as ``CameraIntent/drive(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum DriveIntent: Equatable, Sendable {
     /// Choose what the shutter does. Ignored while a countdown or burst runs.
     case setMode(DriveMode)
@@ -121,7 +131,7 @@ public enum DriveIntent: Equatable, Sendable {
     case shutter(ShutterPhase)
 
     /// Start a burst that needs no holding, in burst mode: it ends with the shutter, Stop Burst
-    /// or at ``DriveModel/maximumBurstFrames``. Ignored outside burst mode, with the astro
+    /// or at the app's ``DriveOptions/maximumBurstFrames``. Ignored outside burst mode, with the astro
     /// helper on, while a photo can't be taken, and while a countdown or burst runs.
     case startBurst
 
@@ -139,10 +149,13 @@ public enum DriveIntent: Equatable, Sendable {
     case setTimerDelay(SelfTimerDelay)
 }
 
-/// The Timer and Burst choices that are remembered between launches and saved in presets (issue
-/// #265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
-/// and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
-/// stored ones are ``NopeSettings/rememberedDrive``.
+/// The Timer, Burst and Interval choices that are remembered between launches and saved in presets
+/// (issue #265; docs/design/release-1.1-final.md, section 37; issue #274, docs/design/release-1.2.md,
+/// section 1): the self-timer's delay, the burst speed, whether Timer is the chosen mode, and the
+/// interval series. The camera's are ``CameraModel/rememberedDrive``; the stored ones are
+/// ``NopeSettings/rememberedDrive``.
+///
+/// Stability: stable since 1.2.
 public struct RememberedDrive: Equatable, Sendable {
     /// The self-timer's delay.
     public var timerDelay: SelfTimerDelay
@@ -153,21 +166,34 @@ public struct RememberedDrive: Equatable, Sendable {
     /// Whether Timer is the chosen mode, so the camera opens on it.
     public var startsOnTimer: Bool
 
-    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
-    /// Timer.
+    /// The interval series: its interval, its number of photos or time, and its options (issue
+    /// #274). `nil` in stored choices where none is stored (a new install, an update from 1.1.0,
+    /// Factory Defaults): the camera then keeps the series it has, the app's factory camera's.
+    /// The camera's choices always hold one.
+    public var interval: IntervalSettings?
+
+    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, not on
+    /// Timer, and no stored interval series.
     ///
     /// - Parameters:
     ///   - timerDelay: The self-timer's delay.
     ///   - burstSpeed: The burst speed.
     ///   - startsOnTimer: Whether Timer is the chosen mode.
-    public init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false) {
+    ///   - interval: The interval series, or `nil` for none stored.
+    public init(
+        timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false,
+        interval: IntervalSettings? = nil
+    ) {
         self.timerDelay = timerDelay
         self.burstSpeed = burstSpeed
         self.startsOnTimer = startsOnTimer
+        self.interval = interval
     }
 }
 
 /// The progress of a running burst, or of an astro run.
+///
+/// Stability: stable since 1.2.
 public struct BurstProgress: Equatable, Sendable {
     /// The frames taken so far.
     public let taken: Int
@@ -218,15 +244,17 @@ public struct BurstProgress: Equatable, Sendable {
 }
 
 /// Why a burst ended.
+///
+/// Stability: stable since 1.2.
 public enum BurstEnd: Equatable, Sendable {
     /// The person let go of the button, or pressed Stop.
     case stopped
 
-    /// The burst reached ``DriveModel/maximumBurstFrames``, or an astro run took all its frames.
+    /// The burst reached the app's ``DriveOptions/maximumBurstFrames``, or an astro run took all its frames.
     case limitReached
 
     /// The burst took the number of frames asked for: a Siri or Shortcuts request's count (issue
-    /// #62), fewer than ``DriveModel/maximumBurstFrames``, which Siri reports, so an interface
+    /// #62), fewer than the app's ``DriveOptions/maximumBurstFrames``, which Siri reports, so an interface
     /// needn't announce it.
     case countReached
 
@@ -236,7 +264,7 @@ public enum BurstEnd: Equatable, Sendable {
     /// The camera stopped running, for example because of an interruption or a lens change.
     case cameraStopped
 
-    /// The battery is at or below ``AstroModel/stopBatteryLevel`` and not charging. Only astro
+    /// The battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging. Only astro
     /// runs stop for it; a burst is too short to need it.
     case batteryLow
 
@@ -245,6 +273,8 @@ public enum BurstEnd: Equatable, Sendable {
 }
 
 /// How the last burst went: why it ended, how many frames were saved, and how fast it ran.
+///
+/// Stability: stable since 1.2.
 public struct BurstResult: Equatable, Sendable {
     /// Why it ended.
     public let end: BurstEnd
@@ -299,6 +329,8 @@ public struct BurstResult: Equatable, Sendable {
 
 /// The drive mode and the state of the self-timer and of a burst.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` owns one as ``CameraModel/drive``. An interface reads it and sends
 /// ``DriveIntent`` values as ``CameraIntent/drive(_:)``; the shutter itself sends
 /// ``CameraIntent/capture``, and the model applies the mode. Single is the default. The model
@@ -309,11 +341,6 @@ public struct BurstResult: Equatable, Sendable {
 @MainActor
 @Observable
 public final class DriveModel {
-    /// The most frames one burst takes (issue #46, "Limits"). An assumption to be confirmed on a
-    /// device: with RAW and HEIF at 12 MP this is under 2 GB, and memory stays bounded at any
-    /// count, because each frame is saved while the next is taken.
-    nonisolated public static let maximumBurstFrames = 50
-
     /// What the shutter does.
     public private(set) var mode = DriveMode.single
 

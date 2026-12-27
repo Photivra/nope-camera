@@ -4,6 +4,8 @@ import os
 /// The app's own temporary folders, and the sweep that empties them (issue #135, "Leave less
 /// behind").
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
 /// two folders of its own inside the temporary directory, so nothing else needs to know where
 /// such files are, and both folders can be emptied without touching anything the system keeps
@@ -16,7 +18,7 @@ import os
 /// A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
 /// done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
 /// camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
-/// example after the app was closed during a save, and the files Photivra Nope Camera 1.0.0
+/// example after the app was closed during a save, and the files the app's first release (1.0.0)
 /// staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
 /// share folder when a share ends.
 ///
@@ -31,7 +33,7 @@ public final class TemporaryFiles: Sendable {
     /// One of the app's temporary folders.
     public enum Folder: String, CaseIterable, Sendable {
         /// The alternate file of a RAW pair while Photos adds the pair (``ResourceStaging``).
-        case staging = "NopeStaging"
+        @_spi(NopeInternals) case staging = "NopeStaging"
 
         /// The copies handed to the share sheet (issue #132).
         case share = "NopeShare"
@@ -43,7 +45,7 @@ public final class TemporaryFiles: Sendable {
         /// (``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
         /// staged while the device is locked. The share folder uses complete protection
         /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device.
-        public var protection: FileProtectionType {
+        @_spi(NopeInternals) public var protection: FileProtectionType {
             switch self {
             case .staging: .completeUntilFirstUserAuthentication
             case .share: .complete
@@ -56,7 +58,7 @@ public final class TemporaryFiles: Sendable {
 
     /// The directory that holds the folders: the system's temporary directory unless a test
     /// gives another.
-    public let root: URL
+    @_spi(NopeInternals) public let root: URL
 
     /// The reserved files, which the sweep and ``empty(_:)`` keep, by ``key(of:)``: the folder's
     /// name and the file's name, never the full path. A full path can be spelled two ways: the
@@ -64,7 +66,7 @@ public final class TemporaryFiles: Sendable {
     /// `/var` once a file exists there, so a set of paths would miss a reserved file.
     private let reserved = OSAllocatedUnfairLock<Set<String>>(initialState: [])
 
-    /// The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
+    /// The file name extensions the app's first release (1.0.0) gave the files it staged in the
     /// temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
     static let legacyStagedExtensions: Set<String> = ["dng", "heic", "jpg"]
 
@@ -94,7 +96,7 @@ public final class TemporaryFiles: Sendable {
     ///   - pathExtension: The file name extension, such as `dng`.
     /// - Returns: Where to write the file.
     /// - Throws: The file system's error when the folder can't be created.
-    public func reserve(in folder: Folder, pathExtension: String) throws -> URL {
+    @_spi(NopeInternals) public func reserve(in folder: Folder, pathExtension: String) throws -> URL {
         let url = url(of: folder).appending(path: UUID().uuidString).appendingPathExtension(pathExtension)
         try reserved.withLock { reserved in
             try FileManager.default.createDirectory(
@@ -124,7 +126,7 @@ public final class TemporaryFiles: Sendable {
     /// of the folders; anything else is left alone.
     ///
     /// - Parameter url: The file, from ``reserve(in:pathExtension:)``.
-    public func release(_ url: URL) {
+    @_spi(NopeInternals) public func release(_ url: URL) {
         reserved.withLock { reserved in
             if reserved.remove(Self.key(of: url)) != nil || self.isInAFolder(url) {
                 Self.remove(url)
@@ -145,7 +147,7 @@ public final class TemporaryFiles: Sendable {
     /// Deletes everything in a folder except the reserved files.
     ///
     /// - Parameter folder: The folder, for example ``Folder/share`` when a share ends.
-    public func empty(_ folder: Folder) {
+    @_spi(NopeInternals) public func empty(_ folder: Folder) {
         reserved.withLock { reserved in
             for item in Self.contents(of: self.url(of: folder)) where !reserved.contains(Self.key(of: item)) {
                 Self.remove(item)
@@ -153,8 +155,8 @@ public final class TemporaryFiles: Sendable {
         }
     }
 
-    /// Empties every folder, keeping only reserved files, and deletes the files Photivra Nope
-    /// Camera 1.0.0 staged in the temporary directory itself (a UUID name with a photo's
+    /// Empties every folder, keeping only reserved files, and deletes the files the app's
+    /// first release (1.0.0) staged in the temporary directory itself (a UUID name with a photo's
     /// extension). Run once at launch, before the camera starts.
     public func sweep() {
         for folder in Folder.allCases {
@@ -169,7 +171,7 @@ public final class TemporaryFiles: Sendable {
     /// container scan and the tests read it.
     ///
     /// - Returns: The items, sorted by path.
-    public func leftovers() -> [URL] {
+    @_spi(NopeInternals) public func leftovers() -> [URL] {
         Folder.allCases.flatMap { Self.contents(of: url(of: $0)) }.sorted { $0.path < $1.path }
     }
 

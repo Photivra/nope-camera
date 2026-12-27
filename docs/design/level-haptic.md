@@ -4,7 +4,7 @@ Status: accepted 2026-11-18, all ten decisions in section 11 as recommended; bui
 
 The request: a tap you can feel when the level becomes level.
 
-Sources: issue 40 (grid and level), the code as of release branch 1.0.0 (`Sources/NopeCore/Level.swift`, `Sources/NopeUI/ViewfinderOverlays.swift`, `Sources/NopeUI/DesignTokens.swift`, `App/NopeApp/Camera/MotionGravitySource.swift`, `App/NopeWatch/RemoteShutterView.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [SETTINGS-PLAN.md](SETTINGS-PLAN.md), Apple's SwiftUI documentation for `SensoryFeedback`, and Apple's Human Interface Guidelines (Playing haptics).
+Sources: issue 40 (grid and level), the code as of release branch 1.0.0 (`Sources/NopeCore/Level.swift`, `App/NopeUI/ViewfinderOverlays.swift`, `App/NopeUI/DesignTokens.swift`, `App/NopeApp/Camera/MotionGravitySource.swift`, `App/NopeWatch/RemoteShutterView.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [SETTINGS-PLAN.md](SETTINGS-PLAN.md), Apple's SwiftUI documentation for `SensoryFeedback`, and Apple's Human Interface Guidelines (Playing haptics).
 
 Evidence note: everything below about the code was read from the code. Nothing here was felt on a device. Each statement about how a haptic feels, or whether it plays in a given state, is marked as a device check in section 10.
 
@@ -21,7 +21,7 @@ The app already plays a haptic when the level becomes level. It was built with t
 | Horizon level | One angle: how far the device is turned from the nearest upright or sideways position. Pointing the lens up or down is not measured | `LevelTracker.horizonState` |
 | Top-down level | Two angles, pitch and roll. Level when the larger is within the tolerance. Starts within 25° of straight down, ends beyond 35° | `LevelTracker.flatState`, `flatEntryAngle`, `flatExitAngle` |
 | Up level | Two angles, pitch and roll, the edge tipped toward the person below positive. Level when the larger is within the tolerance. Starts within 25° of straight up, ends beyond 35° | `LevelTracker.pointingUpState`, `flatEntryAngle`, `flatExitAngle` |
-| Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` |
+| Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` (this app's value in `App/NopeUI/Configs/ViewfinderConfig.swift`) |
 | Switch | Level is off by default (Q tile, or Settings › Viewfinder Overlays) | `OverlayOptions.showsLevel` |
 | VoiceOver | Reads "Level" or "Tilted 3° clockwise" as the level's value on request. Nothing is announced when it changes | `LevelText` |
 | Apple Watch | The watch does not know the phone's level | `WatchRemote` |

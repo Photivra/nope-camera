@@ -1,8 +1,8 @@
 import Foundation
 import NopeCore
 
-/// Writes the one file PhotoKit needs on disk, the alternate of a RAW pair
-/// (``PhotoKitMapping/Resource/addsFromFile``), and deletes it again.
+/// Writes the files PhotoKit needs on disk, a JPEG and the alternate of a RAW pair
+/// (``PhotoKitMapping/Resource/addsFromFile``), and deletes them again.
 ///
 /// Privacy (AGENTS.md, "Photos never linger"): the file is written under a random name in the
 /// app's staging folder (``TemporaryFiles/Folder/staging``) with ``protection``, and Photos moves
@@ -15,8 +15,8 @@ struct ResourceStaging: Sendable {
     /// it starts (`NSFileProtectionCompleteUntilFirstUserAuthentication`). Complete protection
     /// can't be used: Apple documents that a file with it can't be written or read while the
     /// device is locked, so every RAW pair taken with the Lock Screen camera, or still saving
-    /// when the screen locks, would be split into two photos. The file exists only for the
-    /// moment the save takes.
+    /// when the screen locks, would be split into two photos, and no JPEG could be saved. The file
+    /// exists only for the moment the save takes.
     static let protection: Data.WritingOptions = .completeFileProtectionUntilFirstUserAuthentication
 
     /// The temporary folders the files are reserved in.

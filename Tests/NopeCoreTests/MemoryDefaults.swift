@@ -85,7 +85,7 @@ final class MemoryDefaults: UserDefaults {
     }
 }
 
-// Keep in step with the copy in Tests/NopeUITests/MemoryDefaults.swift.
+// Keep in step with the copy in App/NopeAppUnitTests/MemoryDefaults.swift.
 
 /// A fresh, empty settings store for one test, held in memory (``MemoryDefaults``).
 final class ScratchDefaults {

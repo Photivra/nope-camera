@@ -120,9 +120,11 @@ struct TakeBracketIntent: AppIntent {
     ///   saved ("Photos Saved"; 0 when none was).
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
+        // Moved to the nearest the app offers before the question, so it names what is taken.
         let request = BracketShortcut(
             type: type.type, focusFrameCount: focusFrames, focusRange: range.range, frameCount: frames.count,
-            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lens: lens?.lens)
+            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lens: lens?.lens
+        ).offered(by: DriveConfig.options)
         let answer = try await gate.answer(
             .takeBracket, question: AssistantQuestions.takeBracket(request), intent: self, opensApp: true
         ) {
@@ -132,7 +134,7 @@ struct TakeBracketIntent: AppIntent {
     }
 }
 
-/// The frame counts ``TakeBracketIntent`` offers: those of `BracketSettings.frameCounts`.
+/// The frame counts ``TakeBracketIntent`` offers: those of `DriveConfig.options.exposureBracketFrameCounts`.
 enum BracketFrameChoice: String, AppEnum {
     /// Three frames.
     case three
@@ -166,7 +168,7 @@ enum BracketFrameChoice: String, AppEnum {
     }
 }
 
-/// The steps ``TakeBracketIntent`` offers: those of `BracketSettings.steps`.
+/// The steps ``TakeBracketIntent`` offers: those of `DriveConfig.options.exposureBracketSteps`.
 enum BracketStepChoice: String, AppEnum {
     /// A third of a stop.
     case thirdStop

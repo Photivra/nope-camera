@@ -1,0 +1,231 @@
+import Foundation
+
+/// The person's picture style library as an interface uses it: the library, its intents, and
+/// saving each change (plan groups PL and PU).
+///
+/// The interface shows ``library`` and calls the intents; the rules are in
+/// ``PictureStyleLibrary``. After each change the library is written to the store; when that
+/// fails, ``lastSaveFailed`` is set so the interface can say the change wasn't saved. It sets
+/// ``CameraModel/pictureStyles`` from ``library`` so the next photo uses the chosen style.
+///
+/// ```swift
+/// let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
+/// let result = await styles.importFiles(named: names) { index, limit in
+///     PictureStyleFile(fileName: names[index], data: read(index, limit))
+/// }
+/// model.pictureStyles = styles.library
+/// ```
+@MainActor
+@Observable
+public final class PictureStyles {
+    /// The person's styles.
+    public private(set) var library: PictureStyleLibrary
+
+    /// Whether files are being read for an import (``importFiles(named:read:newID:)``): an
+    /// interface shows that it is busy and offers no second import meanwhile.
+    public private(set) var isImporting = false
+
+    /// Whether the last change couldn't be written to the store. The change still applies until
+    /// the app quits.
+    public private(set) var lastSaveFailed = false
+
+    /// Where the styles are kept.
+    private let store: any PictureStyleStoring
+
+    /// Creates the model and reads the stored styles.
+    ///
+    /// - Parameters:
+    ///   - store: Where the styles are kept.
+    ///   - capacity: The most styles the library holds: the app's configuration (decision 211).
+    public init(store: any PictureStyleStoring, capacity: Int) {
+        self.store = store
+        let isReadable = store.isReadable
+        isLoaded = isReadable
+        library = PictureStyleLibrary(styles: isReadable ? store.load() : [], capacity: capacity)
+    }
+
+    /// Whether ``library`` was read from the store. `false` when the store couldn't be read at
+    /// launch, as while the device is locked: the library then shows no styles until
+    /// ``reloadIfNeeded()`` reads it, and nothing is written over the stored one meanwhile.
+    public private(set) var isLoaded: Bool
+
+    /// Reads the stored styles when they couldn't be read before and can be now, as after the
+    /// device is unlocked. The app calls it when it becomes active, and every intent calls it
+    /// first, so a change is never made to, or saved from, a library that wasn't read.
+    public func reloadIfNeeded() {
+        guard !isLoaded, store.isReadable else { return }
+        isLoaded = true
+        library = PictureStyleLibrary(styles: store.load(), capacity: library.capacity)
+    }
+
+    /// Imports picked files (``PictureStyleLibrary/importFiles(_:newID:)``) and saves the
+    /// library when any was added.
+    ///
+    /// - Parameters:
+    ///   - files: The picked files, in the order picked.
+    ///   - newID: Makes each new style's identifier; tests pass a fixed sequence.
+    /// - Returns: What happened to each file, or that the selection didn't fit.
+    public func importFiles(
+        _ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random
+    ) -> PictureStyleImportResult {
+        reloadIfNeeded()
+        return finish(library.importFiles(files, newID: newID))
+    }
+
+    /// Imports picked files the way an interface should: the count of `.cube` files is checked
+    /// against the room first, before any file is read; which files to read is decided by name,
+    /// so a file that is neither a `.cube` file nor the first settings file is never read; then
+    /// the files are read and checked one at a time off the main thread, each file's bytes let
+    /// go once its table is read. A settings file is read only up to
+    /// ``PictureStyleBackup/maximumSettingsFileSize`` plus one byte. The library is saved, off the
+    /// main thread too, when any style was added.
+    ///
+    /// While the files are read and saved, ``isImporting`` is `true`, and a second import is
+    /// refused as not fitting (`room` 0) without reading anything.
+    ///
+    /// - Parameters:
+    ///   - fileNames: The picked files' names, in the order picked.
+    ///   - read: Reads at most a number of bytes of the file at a place in `fileNames`; called at
+    ///     most once per file, off the main thread, in order.
+    ///   - newID: Makes each new style's identifier; tests pass a fixed sequence.
+    /// - Returns: What happened to each file, or that the selection didn't fit.
+    public func importFiles(
+        named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile,
+        newID: () -> PictureStyleID = PictureStyleID.random
+    ) async -> PictureStyleImportResult {
+        reloadIfNeeded()
+        let cubeCount = PictureStyleLibrary.cubeFileCount(fileNames)
+        let room = isImporting ? 0 : library.room
+        guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
+        isImporting = true
+        defer { isImporting = false }
+        let limits = Self.readLimits(fileNames)
+        let readFiles = await Task.detached(priority: .userInitiated) {
+            fileNames.indices.map { index in
+                guard let limit = limits[index] else {
+                    // Not read: a later settings file is refused, any other file isn't a style.
+                    let content: PictureStyleLibrary.ReadFile.Content =
+                        PictureStyleBackup.isSettingsFile(fileNames[index]) ? .settings(Data()) : .refused(.notCubeFile)
+                    return PictureStyleLibrary.ReadFile(fileName: fileNames[index], content: content)
+                }
+                return PictureStyleLibrary.read(read(index, limit))
+            }
+        }.value
+        let result = library.add(readFiles, newID: newID)
+        guard Self.addedAny(result) else { return result }
+        let saved = library.styles
+        let store = store
+        let failed = await Task.detached(priority: .userInitiated) {
+            do {
+                try store.save(saved)
+                return false
+            } catch {
+                return true
+            }
+        }.value
+        lastSaveFailed = failed
+        // A change made while the import was saved is saved again, so the store ends with it.
+        if library.styles != saved { save() }
+        return result
+    }
+
+    /// The most bytes to read of each picked file, or `nil` for a file not to read: a `.cube`
+    /// file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings file's
+    /// ``PictureStyleBackup/maximumSettingsFileSize`` plus one byte.
+    ///
+    /// - Parameter fileNames: The files' names, in the order picked.
+    /// - Returns: One limit or `nil` per file.
+    static func readLimits(_ fileNames: [String]) -> [Int?] {
+        var sawSettings = false
+        return fileNames.map { name in
+            if PictureStyleBackup.isSettingsFile(name) {
+                defer { sawSettings = true }
+                return sawSettings ? nil : PictureStyleBackup.maximumSettingsFileSize + 1
+            }
+            return PictureStyleName.isCubeFileName(name) ? CubeFile.maximumFileSize + 1 : nil
+        }
+    }
+
+    /// Whether an import added a style.
+    ///
+    /// - Parameter result: The import's result.
+    /// - Returns: Whether any item is ``PictureStyleImportItem/added(_:)``.
+    static func addedAny(_ result: PictureStyleImportResult) -> Bool {
+        guard case .finished(let items) = result else { return false }
+        return items.contains { if case .added = $0 { true } else { false } }
+    }
+
+    /// Saves the library when an import added a style.
+    ///
+    /// - Parameter result: The import's result.
+    /// - Returns: The result.
+    private func finish(_ result: PictureStyleImportResult) -> PictureStyleImportResult {
+        if Self.addedAny(result) { save() }
+        return result
+    }
+
+    /// Renames a style and saves the change (``PictureStyleLibrary/rename(_:to:)``).
+    ///
+    /// - Parameters:
+    ///   - id: The style's identifier.
+    ///   - name: The new name.
+    /// - Returns: Whether the style was renamed.
+    @discardableResult
+    public func rename(_ id: PictureStyleID, to name: String) -> Bool {
+        reloadIfNeeded()
+        guard library.rename(id, to: name) else { return false }
+        save()
+        return true
+    }
+
+    /// Enables or disables a style and saves the change.
+    ///
+    /// - Parameters:
+    ///   - id: The style's identifier.
+    ///   - isEnabled: Whether it is enabled.
+    public func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool) {
+        reloadIfNeeded()
+        library.setEnabled(id, isEnabled)
+        save()
+    }
+
+    /// Turns on exactly the styles in a set, as a settings preset saved them, and saves the
+    /// change when any switch changed (``PictureStyleLibrary/setEnabledStyles(_:)``).
+    ///
+    /// - Parameter ids: The styles to turn on.
+    public func setEnabledStyles(_ ids: Set<PictureStyleID>) {
+        reloadIfNeeded()
+        if library.setEnabledStyles(ids) { save() }
+    }
+
+    /// Deletes a style and saves the change. A preset or setting that chose it then saves no
+    /// style (``CameraModel/pictureStyles``).
+    ///
+    /// - Parameter id: The style's identifier.
+    public func delete(_ id: PictureStyleID) {
+        reloadIfNeeded()
+        library.delete(id)
+        save()
+    }
+
+    /// Moves a style to a new place and saves the change.
+    ///
+    /// - Parameters:
+    ///   - id: The style's identifier.
+    ///   - index: Its new place, counted from 0.
+    public func move(_ id: PictureStyleID, to index: Int) {
+        reloadIfNeeded()
+        library.move(id, to: index)
+        save()
+    }
+
+    /// Writes the library to the store, and records whether that failed.
+    private func save() {
+        do {
+            try store.save(library.styles)
+            lastSaveFailed = false
+        } catch {
+            lastSaveFailed = true
+        }
+    }
+}

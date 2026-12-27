@@ -4,6 +4,8 @@ import Foundation
 /// clock for dates people see or that go into files, and the monotonic clock for everything that
 /// measures elapsed time.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` takes one and passes it to its manual controls, drive modes and self-timer;
 /// ``LiveActivityCoordinator`` takes the same one. Tests replace this one value, usually with a
 /// clock they move by hand, instead of a separate sleep and two separate clocks.

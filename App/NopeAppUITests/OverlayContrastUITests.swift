@@ -247,6 +247,39 @@ extension NopeAppUITests {
         max(color.red, color.green, color.blue) <= 2
     }
 
+    /// The readout's letters for automatic and manual, and the meter scale's numbers.
+    static let smallMeterTexts: Set<String> = ["A", "M", "-3", "-2", "-1", "0", "+1", "+2", "+3"]
+
+    /// The contrast ``smallMeterTexts`` must keep: the minimum this file sets for their colors
+    /// (`stripIdle` and `labelSecondary`), WCAG 2.2's for text (1.4.3).
+    static let smallMeterTextMinimum = 4.5
+
+    /// Whether an issue is a contrast finding on one of ``smallMeterTexts``, or with `withLabels`
+    /// also on the "Meter" label or the open control's "This lens: …" line, that measures at least
+    /// ``smallMeterTextMinimum``.
+    ///
+    /// Over a plain white or black scene, the worst cases, these texts are above 4.5:1 but can be
+    /// below the 7:1 at which any finding is set aside: 6.66:1 in Standard and 4.90:1 to 6.87:1
+    /// in the themes (docs/TESTING.md, "Contrast findings set aside by measurement"). The audit
+    /// reports them in some runs only (build runs 51880106408 and 51967427486). The maintainer
+    /// accepted them at 4.5:1 or more on 2026-12-26, so `audit(_:)` sets them aside while the
+    /// camera is on screen; the two labels only in the test of the themes, because in Standard
+    /// they are above 7:1.
+    @MainActor
+    func isSmallMeterTextFindingAboveItsMinimum(
+        _ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication, withLabels: Bool = false
+    ) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.currentElement, element.elementType == .staticText,
+            app.otherElements["Viewfinder"].exists,
+            Self.smallMeterTexts.contains(element.label)
+                || (withLabels && (element.label == "Meter" || element.label.hasPrefix("This lens: "))),
+            let pixels = themePixels(app, in: element.frame),
+            let measured = MeasuredContrast.ratio(ofRGBA: pixels.bytes)
+        else { return false }
+        NSLog("Contrast finding on the small meter text \"%@\": %.2f:1, minimum %.1f:1", element.label, measured, Self.smallMeterTextMinimum)
+        return measured >= Self.smallMeterTextMinimum
+    }
+
     /// Standard over the white scene, the worst case for its black panel: every text color keeps
     /// its minimum on the readout tile, the meter scale, the dial and the Timer card, measured
     /// through the transparency, and the scene shows through (the background is lighter than the
@@ -351,7 +384,7 @@ extension NopeAppUITests {
                 "lightMeter",
                 extraArguments: ["-NopeSettings.showsManualControls", "YES", "-NopeSettings.appearance", theme] + Self.scene(scene))
             _ = try checkManualOverlays(app, "\(theme), \(scene)", text: text)
-            try audit(app)
+            try audit(app, alsoIgnoring: { self.isSmallMeterTextFindingAboveItsMinimum($0, in: app, withLabels: true) })
             app.buttons["Shutter"].firstMatch.tap()
             try checkModeCard(app, "\(theme), \(scene)", text: text)
             app.terminate()

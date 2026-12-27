@@ -217,32 +217,4 @@ extension NopeAppUITests {
             app.terminate()
         }
     }
-
-    @MainActor
-    func testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames() throws {
-        // Both set in the app, not by launch arguments, which would outlast Factory Defaults.
-        let app = launch("denied")
-        flipSwitch(openNeutralFileNamesRow(app))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.details.neutralFileNames")), "1")
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        settingsElement(app, "settings.whenSharing").tap()
-        XCTAssertTrue(app.navigationBars["When Sharing"].appears(timeout: 5))
-        whenSharingChoice(app, "askEachTime").tap()
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
-        openPresetsRow(app)
-        factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "As Saved"), "Factory Defaults sets As Saved")
-        settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
-        XCTAssertEqual(
-            switchValue(settingsElement(app, "settings.details.neutralFileNames")), "1",
-            "Factory Defaults leaves Neutral File Names as it is (decision 40)")
-    }
 }

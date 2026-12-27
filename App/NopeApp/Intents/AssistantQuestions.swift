@@ -217,6 +217,24 @@ enum AssistantQuestions {
             button: set)
     }
 
+    /// Choose Picture Style (issue #362).
+    ///
+    /// - Parameter name: The style's name, the person's own text, or `nil` for None.
+    /// - Returns: The question.
+    static func pictureStyle(named name: String?) -> AssistantQuestion {
+        let question: LocalizedStringResource =
+            if let name {
+                LocalizedStringResource(
+                    "Use the picture style \(name)?",
+                    comment: "Question Siri asks before nope. chooses a picture style for the photos. The placeholder is the style's name, which the person gave.")
+            } else {
+                LocalizedStringResource(
+                    "Stop using a picture style?",
+                    comment: "Question Siri asks before nope. chooses no picture style, so copies are saved without one.")
+            }
+        return AssistantQuestion(question: question, button: set)
+    }
+
     /// Set Photo Size.
     ///
     /// - Parameters:

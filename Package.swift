@@ -1,6 +1,10 @@
 // swift-tools-version: 6.2
-// NopeKit: the modules behind nope. See AGENTS.md, "Architecture: interface separate from logic",
-// and docs/ARCHITECTURE.md. Import boundaries are checked by scripts/check-architecture.sh.
+// NopeKit: the modules behind Photivra Nope Camera, and behind any app built on them: logic
+// (NopeCore, NopeCapture, NopeDevelop, NopeSigning), the live viewfinder (NopeViewfinder) and the
+// Apple Watch link (NopeWatchLink). The app's interface, strings and manual are not part of the
+// package: they are the app's own, in App/NopeUI and App/NopeUIResources (decision 209). See
+// AGENTS.md, "Architecture: interface separate from logic", and docs/ARCHITECTURE.md. Import
+// boundaries are checked by scripts/check-architecture.sh.
 
 import PackageDescription
 
@@ -20,8 +24,8 @@ let c2paLibrary: Target =
     ? .binaryTarget(name: "C2PAC", path: "build/c2pa-lib/C2PAC.xcframework")
     : .binaryTarget(
         name: "C2PAC",
-        url: "https://github.com/Photivra/nope-camera/releases/download/c2pa-lib-v0.92.0-3/C2PAC.xcframework.zip",
-        checksum: "f983c6edc5078ed31c6014b383510015415e8f94b3dab6ecf0cd20c32d94fb6d")
+        url: "https://github.com/Photivra/nope-camera/releases/download/c2pa-lib-v0.92.9/C2PAC.xcframework.zip",
+        checksum: "8a407fa92948e9e5061f7f1f8e0d9f03d436b4a048763a824ca9869389e457f7")
 
 let package = Package(
     name: "NopeKit",
@@ -32,7 +36,8 @@ let package = Package(
         .library(name: "NopeCapture", targets: ["NopeCapture"]),
         .library(name: "NopeDevelop", targets: ["NopeDevelop"]),
         .library(name: "NopeSigning", targets: ["NopeSigning"]),
-        .library(name: "NopeUI", targets: ["NopeUI"]),
+        .library(name: "NopeViewfinder", targets: ["NopeViewfinder"]),
+        .library(name: "NopeWatchLink", targets: ["NopeWatchLink"]),
     ],
     dependencies: [
         // The C2PA library's Swift wrapper is vendored in Vendor/c2pa-swift (without its
@@ -72,9 +77,12 @@ let package = Package(
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
             swiftSettings: strictSettings),
-        .target(
-            name: "NopeUI", dependencies: ["NopeCore"], resources: [.process("Resources")],
-            swiftSettings: strictSettings),
+        // The live viewfinder (decision 183): the one module that imports SwiftUI, UIKit and
+        // AVFoundation together.
+        .target(name: "NopeViewfinder", dependencies: ["NopeCore", "NopeCapture"], swiftSettings: strictSettings),
+        // Both ends of the Apple Watch link (decision 199). Its own module, because the watch app
+        // can't link NopeCapture: watchOS has no PhotoKit.
+        .target(name: "NopeWatchLink", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .testTarget(name: "NopeCoreTests", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .testTarget(
             name: "NopeCaptureTests", dependencies: ["NopeCapture", "NopeCore"], swiftSettings: strictSettings),
@@ -88,7 +96,15 @@ let package = Package(
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
             swiftSettings: strictSettings),
-        .testTarget(name: "NopeUITests", dependencies: ["NopeUI", "NopeCore"], swiftSettings: strictSettings),
+        // The contrast measurement the UI tests' accessibility audits use, unit-tested without
+        // the app (issue #336); App/NopeCamera.xcodeproj builds its MeasuredContrast.swift into
+        // the UI test target too.
+        .testTarget(name: "ContrastMeasurementTests", swiftSettings: strictSettings),
+        .testTarget(
+            name: "NopeViewfinderTests", dependencies: ["NopeViewfinder", "NopeCapture", "NopeCore"],
+            swiftSettings: strictSettings),
+        .testTarget(
+            name: "NopeWatchLinkTests", dependencies: ["NopeWatchLink", "NopeCore"], swiftSettings: strictSettings),
     ],
     swiftLanguageModes: [.v6]
 )

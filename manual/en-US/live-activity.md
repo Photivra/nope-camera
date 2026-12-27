@@ -1,7 +1,7 @@
 ---
 id: live-activity
 title: Follow or stop a series from the Lock Screen
-summary: Turn on Live Activity to see a series' progress on the Lock Screen and in the Dynamic Island, and stop it there.
+summary: Turn on Live Activity to see a series' progress on the Lock Screen, and in the Dynamic Island where there is one, and stop it there.
 kind: task
 keywords: live activity, lock screen, dynamic island, progress, stop, series, interval, astro
 index: Live Activity = settings.liveActivity; Dynamic Island (see); Stop, on the Lock Screen > #stop
@@ -12,7 +12,7 @@ related: interval, astro, burst, self-timer
 tests: LiveActivityTests, LiveActivityUITests, LiveActivityStaleTests
 ---
 
-{ui:Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.}
+{ui:Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.}
 
 ## Turn it on {#on}
 
@@ -24,8 +24,8 @@ It is {fact:liveActivity.default} until you turn it on.
 
 1. Start an [interval series](topic:interval), [Astro](topic:astro) frames or a focus
    bracket.
-2. Leave the app or lock the iPhone. The Lock Screen and the Dynamic Island show how far
-   it has got.
+2. Leave the app or lock the iPhone. The Lock Screen, and the Dynamic Island on iPhones that
+   have one, show how far it has got.
 
 ## Stop a series {#stop}
 

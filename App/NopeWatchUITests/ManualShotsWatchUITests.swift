@@ -22,6 +22,8 @@ extension NopeWatchUITests {
         for (key, element) in shows {
             XCTAssertTrue(element.waitForExistence(timeout: 10), "\(name): \(key) is not on the screen", file: file, line: line)
         }
+        // Fixed wait: the watch UI tests have no layout reading to wait on (watchOS snapshots are slow);
+        // manual pictures only, not run in CI.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
         let screen = app.windows.firstMatch.frame
         XCTAssertGreaterThan(screen.width, 0, "\(name): no window", file: file, line: line)

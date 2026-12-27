@@ -65,8 +65,8 @@ for path, form, shape in places:
 notice_years = sorted(set(re.findall(r"Copyright \(C\) ([0-9]{4}(?:\S*[0-9]{4})?)", read("NOTICE") or "")))
 if len(notice_years) > 1:
     failures.append("NOTICE writes different copyright years: " + ", ".join(notice_years))
-if read("Sources/NopeUI/Resources/NOTICE.txt") != read("NOTICE"):
-    failures.append("Sources/NopeUI/Resources/NOTICE.txt is not a copy of NOTICE")
+if read("App/NopeUIResources/NOTICE.txt") != read("NOTICE"):
+    failures.append("App/NopeUIResources/NOTICE.txt is not a copy of NOTICE")
 if found:
     if len(set(found.values())) > 1:
         failures.append("the copyright lines differ: " + "; ".join(f"{path}: {year} {holder}" for path, (year, holder) in found.items()))
@@ -99,7 +99,7 @@ def read(path):
         return None
 
 failures = []
-resources = "Sources/NopeUI/Resources/"
+resources = "App/NopeUIResources/"
 c2pa, swift = read(resources + "C2PA-LIBRARY-LICENSES.txt"), read(resources + "THIRD-PARTY-NOTICES.txt")
 crates, resolved = read("c2pa-lib/CRATES.md"), read("Package.resolved")
 for path, text in [(resources + "C2PA-LIBRARY-LICENSES.txt", c2pa), (resources + "THIRD-PARTY-NOTICES.txt", swift),
@@ -126,10 +126,30 @@ if failures:
 PY
 then fail=1; fi
 
-# Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
+# The example app (Examples/ExampleCamera; issue #206, part 5) bundles the same two notice files
+# with its own name, written at build time by scripts/third_party_notices.py --output. They must
+# still be made: the app's name is in each file's opening sentence once, and nowhere else.
+if [[ -d Examples/ExampleCamera ]]; then
+  notices_out=$(mktemp -d)
+  if ! python3 -I "$(dirname "$0")/third_party_notices.py" . --output "$notices_out" --app-name "Example Camera" >/dev/null; then
+    echo "the example app's notices can't be made from App/NopeUIResources (scripts/third_party_notices.py --output)"; fail=1
+  fi
+  rm -rf "$notices_out"
+fi
+
+# Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer. A commit pushed
+# without one is signed off afterwards by a later commit in the range that has its own
+# Signed-off-by trailer and names it by its full SHA, on a line "Signs-off-commit: <sha>", so a
+# shared branch's history isn't rewritten.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
+  signed_off() { git show -s --format=%B "$1" | grep -q "^Signed-off-by: "; }
   while read -r sha; do
-    if ! git show -s --format=%B "$sha" | grep -q "^Signed-off-by: "; then
+    signed_off "$sha" && continue
+    remedied=0
+    while read -r later; do
+      if signed_off "$later"; then remedied=1; break; fi
+    done < <(git rev-list --ancestry-path --grep="^Signs-off-commit: $sha\$" "$sha..$HEAD_SHA")
+    if [[ $remedied == 0 ]]; then
       echo "commit $sha has no Signed-off-by trailer"; fail=1
     fi
   done < <(git rev-list "$BASE_SHA..$HEAD_SHA")
@@ -147,12 +167,64 @@ if hits=$(git grep -n -I -i -F "burst limit" -- . ':!CHANGELOG.md' ':!docs/plans
   echo "the removed setting's name is still used outside CHANGELOG.md and docs/plans (issue #180):"; echo "$hits"; fail=1
 fi
 
-# Unit tests keep settings in memory (Tests/*/MemoryDefaults.swift; docs/TESTING.md, "Settings
-# in the unit tests"): hundreds of real suites run in parallel made the Simulator's preferences
+# Unit tests keep settings in memory (Tests/*/MemoryDefaults.swift and the app's unit tests'
+# App/NopeAppUnitTests/MemoryDefaults.swift; docs/TESTING.md, "Settings in the unit tests"): hundreds of real suites run in parallel made the Simulator's preferences
 # daemon drop writes, and a test failed by chance (item 48 of the 1.1.0 release bugs).
-if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' ':!Tests/*/MemoryDefaults.swift' 2>/dev/null) && [[ -n "$hits" ]]; then
+if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' 'App/NopeAppUnitTests/' ':(glob)Examples/**/*Tests/**' \
+    ':!Tests/*/MemoryDefaults.swift' ':!App/NopeAppUnitTests/MemoryDefaults.swift' 2>/dev/null) && [[ -n "$hits" ]]; then
   echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
 fi
+
+# UI test targets hold only tests that launch the app (issue #336): a file in App/*UITests that
+# declares an XCTestCase class names XCUIApplication. A test that needs no app is a unit test
+# under Tests/, where it doesn't launch on both Simulators. The one exception is a test of code
+# only the UI test target can hold (an XCUIAccessibilityAuditType rule of the audit helper): its
+# file says why in a comment with "Launches no app:".
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if ! grep -q 'XCUIApplication' "$file" && ! grep -qE '^ *(//|///) .*Launches no app: [^ ]' "$file"; then
+    echo "$file: a UI test class that never uses XCUIApplication; move it to a unit test target under Tests/, or say why it can't move with a \"Launches no app:\" comment (issue #336)"; fail=1
+  fi
+done < <(git grep -l -E '^(final )?class [A-Za-z0-9_]+ *: *XCTestCase' -- 'App/*UITests/*.swift' 2>/dev/null || true)
+
+# Fixed waits in UI tests (issue #334): a sleep, a wait on an expectation nobody fulfills, or a
+# run of the run loop waits its whole time on every run and is too short on a slow runner. A UI
+# test waits for a condition instead (waitUntil, appears, waitUntilStill, waitForStillLayout).
+# The fixed waits that remain are each explained where they are: the comment just above says
+# "Fixed wait:" and why (time that has to pass, or the pause inside a wait for a condition).
+if ! hits=$(python3 - <<'PY'
+import glob, re
+wait = re.compile(r"Thread\.sleep\(|Task\.sleep\(|\busleep\(|(?<![\w.])sleep\(|XCTWaiter\(\)\.wait\(for: \[XCTestExpectation\(|RunLoop\.(current|main)\.run\(until")
+found = []
+for path in sorted(glob.glob("App/*UITests/*.swift")):
+    lines = open(path, encoding="utf-8").read().split("\n")
+    for number, line in enumerate(lines):
+        if line.lstrip().startswith("//") or not wait.search(line):
+            continue
+        above, explained = number - 1, False
+        while above >= 0 and lines[above].lstrip().startswith("//"):
+            explained = explained or "Fixed wait:" in lines[above]
+            above -= 1
+        if not explained:
+            found.append(f"{path}:{number + 1}: {line.strip()}")
+print("\n".join(found))
+PY
+); then echo "the fixed-wait check failed to run"; fail=1; fi
+if [[ -n $hits ]]; then
+  echo "a fixed wait in a UI test with no \"Fixed wait:\" comment above it saying why; wait for a condition instead (issue #334):"; echo "$hits"; fail=1
+fi
+
+# The signing tests that run the real save pipeline run one at a time (issue #379): a test that
+# encodes HEIF blocks its thread of the cooperative pool, and when every thread of it is blocked
+# the system's HEVC encoder never gets one for its own work, so every encode waits forever. A file
+# in Tests/NopeSigningTests with tests that use the save pipeline (PhotoSaver, RAWDeveloper or
+# PhotoEncoder) declares them inside `extension SavePipelineTests {`, the serialized suite.
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if grep -q '@Test' "$file" && ! grep -q '^extension SavePipelineTests {' "$file"; then
+    echo "$file: tests that run the save pipeline go inside \`extension SavePipelineTests {\`, so they run one at a time (issue #379)"; fail=1
+  fi
+done < <(git grep -l -w -E '(PhotoSaver|RAWDeveloper|PhotoEncoder)' -- 'Tests/NopeSigningTests/*.swift' 2>/dev/null || true)
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

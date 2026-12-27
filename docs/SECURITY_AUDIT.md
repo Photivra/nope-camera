@@ -23,6 +23,10 @@ relies on. Checks that need hardware say **Device**. Free, open-source or Apple 
    re-tested before release. Major and Minor findings get an issue.
 5. Complete the sign-off checklist at the end.
 
+A hot release runs every check that needs no device, and the tests of the checks marked "Device and
+tests" or "Device and Simulator". Its report names the last full release's report for the device
+results it carries over (`docs/RELEASING.md`, "A hot release").
+
 ## Threat model
 
 ### What Photivra Nope Camera protects
@@ -71,7 +75,10 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
     `checksum`, and recompute it: `swift package compute-checksum C2PAC.xcframework.zip`.
   - Check each pinned version against the GitHub Advisory Database and
     [OSV](https://osv.dev) (search by package name and version; for the Rust core,
-    `c2pa-rs` at the version the framework was built from, from its release notes).
+    `c2pa-rs` at the version the framework was built from, from its release notes). For each
+    Swift package, also read its own GitHub page of security advisories
+    (`https://github.com/apple/<package>/security/advisories`): in the 1.2.0 audit, OSV
+    returned none of the five listed under "Reviewed exceptions: Swift packages" below.
   - For the C2PA library's Rust crates, query OSV for every crates.io package in
     `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
     `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
@@ -82,6 +89,22 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
 - **Pass:** no unlisted dependency; every pin exact; checksum matches; no known vulnerability
   that affects the code paths the app uses (or a documented, reviewed exception); every license
   GPL-3.0-only compatible and recorded; every Action pinned by SHA.
+
+**Reviewed exceptions: Swift packages.** Accepted by the maintainer on 2026-12-23 for 1.2.0; the
+update is planned for 1.3.0 (issue #409). An advisory that is neither fixed nor listed here, or in
+`c2pa-lib/README.md` for the Rust crates, fails this check.
+
+| Advisory | Package and version | Fixed in | Why it can't reach the app |
+|---|---|---|---|
+| GHSA-rch3-xxjq-365j (critical): X25519, on non-Apple platforms only | swift-crypto 4.5.2 | 5.1.2 | The app runs on Apple platforms only and does no key agreement. |
+| GHSA-jwv7-rv4f-rff2 (high): VOPRF input length | swift-crypto 4.5.2 | 5.0.3 | Nothing in the app calls VOPRF. |
+| GHSA-c24m-vphm-p22w (medium): scrypt memory limit | swift-crypto 4.5.2 | 5.1.2 | Nothing in the app calls scrypt. |
+| GHSA-48h7-29r9-gqp4 (high): excluded name constraints | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
+| GHSA-jr8j-fgpq-6fx2 (low): names with a trailing period | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
+
+The reasons rest on a search of `Sources/`, `App/` and `Vendor/` on 2026-12-23: no certificate
+verifier, key agreement, VOPRF or scrypt call. The app creates its certificate with `X509` and signs
+with CryptoKit (`Sources/NopeSigning/`).
 
 ### 2. Secrets in the repository and the binary
 
@@ -200,9 +223,12 @@ MASVS-PLATFORM-1, MASVS-PRIVACY-1, MASVS-PRIVACY-3.
     usage string or entitlement (only SiriKit's `INPreferences.requestSiriAuthorization` does,
     and the app doesn't call it), and keeping the screen on (#97,
     `UIApplication.isIdleTimerDisabled`) needs none. Recheck on the build that includes them.
-  - No `UIBackgroundModes`, `CFBundleURLTypes` (URL schemes), `CFBundleDocumentTypes`,
-    `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`, `NSAppTransportSecurity`
-    exceptions, or `NSBonjourServices`.
+  - No `UIBackgroundModes`, `CFBundleURLTypes` (URL schemes), `UIFileSharingEnabled`,
+    `NSAppTransportSecurity` exceptions, or `NSBonjourServices`.
+  - Since 1.2.0 (picture styles, issue #362; AGENTS.md, "Prevention first"): the app has exactly
+    one `CFBundleDocumentTypes` entry, its `.cube` type, declared once in
+    `UTImportedTypeDeclarations`, and `LSSupportsOpeningDocumentsInPlace` is `false`. No other
+    bundle declares a document type.
   - Issue #82 proposes `nope://` links. They would add `CFBundleURLTypes`, which this check,
     check 17 and AGENTS.md ("Prevention first") don't allow today. They are built only after the
     maintainer decides and these rules are updated in the same pull request; otherwise #82 ships
@@ -314,13 +340,16 @@ AGENTS.md rule 4.
   - `scripts/check-security.sh` (bans `URLSession`, `NWConnection`, `import Network`,
     `CFNetwork`, `WebKit` and analytics SDK names in app code).
   - `grep -rnE 'import (Network|WebKit|SafariServices)|URLSession|NWConnection|URLRequest|openURL|UIApplication\.shared\.open|Link\(' Sources App`:
-    the only allowed hits are the three links on the About screen: the privacy policy
-    (`https://nope.photivra.com/privacy/`) and the source code, which open in the browser, and
-    the App Store write-review page (`https://apps.apple.com/app/id<App Store ID>?action=write-review`),
-    which opens the App Store (`AboutScreen.privacyPolicyURL`, `sourceURL` and `rateURL`). Each
-    hands its URL to the system and fetches nothing in the app. The third is shown only once
-    `AboutScreen.appStoreID` is set. Also allowed: the Photos app's `photos-redirect://` address,
-    which opens Photos and reads nothing.
+    the only allowed hits are the four links on the About screen: the privacy policy
+    (`https://nope.photivra.com/privacy/`), the source code and its issues page, which open in the
+    browser, and the App Store write-review page
+    (`https://apps.apple.com/app/id<App Store ID>?action=write-review`), which opens the App Store
+    (`AboutScreen.privacyPolicyURL`, `sourceURL`, `issuesURL` and `rateURL`). Each hands its URL to
+    the system and fetches nothing in the app. The last is shown only once
+    `AboutScreen.appStoreID` is set. Also allowed, each only when the person taps: Send Feedback's
+    `mailto:` address, the app's own page in the Settings app, and the Photos app's
+    `photos-redirect://` address, which opens Photos and reads nothing. The app's own `NavigationLink`,
+    `LearnMoreLink` and `GuideLink`, and Help's `openURL` action, stay inside the app.
   - `scripts/check-app-store-id.sh`: the App Store ID is set, so the Release build has its Rate or
     Review row. It fails while `AboutScreen.appStoreID` is `nil`; it isn't run on pull requests,
     because the id exists only once the app's App Store Connect record does (which is before any
@@ -419,7 +448,7 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
   - Code: every `write(to:` in Release code passes `.completeFileProtection` and is followed
     by deletion in a `defer`; `grep -rn 'write(to:\|FileManager\|temporaryDirectory' Sources App`.
     The one exception, and the one Release write of a photo file, is `ResourceStaging.stage(_:)`
-    (the alternate of a RAW pair, which PhotoKit accepts only from a file): it uses
+    (the alternate of a RAW pair, which PhotoKit accepts only from a file, and a JPEG): it uses
     `.completeFileProtectionUntilFirstUserAuthentication` (`ResourceStaging.protection`), so a
     pair can be saved while the device is locked (the Lock Screen camera, or a save that ends
     after the screen locks), and `PhotoKitLibrary` removes it in a `defer` after the change.
@@ -441,8 +470,11 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
     for "Photivra" and confirm no result comes from the app; paste in Notes and confirm the app
     put nothing on the clipboard. In code, `grep -rn 'CSSearchable\|NSUserActivity\|UIPasteboard'
     Sources App` finds no use that carries photo data.
-- **Pass:** after the session the container holds only `Library/Preferences/<bundle id>.plist`
-  and system-managed folders, with no photo data, thumbnails, DNG/HEIF/JPEG files, reports or
+- **Pass:** after the session the container holds only `Library/Preferences/<bundle id>.plist`,
+  the App Group's own settings file (check 12), the copy of the settings iOS keeps for the Lock
+  Screen camera, the person's picture styles (Application Support › Picture Styles, since 1.2.0;
+  `docs/PRIVACY.md`) and system-managed files (shader and
+  launch caches, window records, launch screen pictures), with no photo data, thumbnails, DNG/HEIF/JPEG files, reports or
   logs; snapshots show no photo content; nothing from the app in system search or on the
   clipboard.
 
@@ -459,6 +491,8 @@ MASVS-STORAGE-2, MASVS-PRIVACY-2.
 - **Pass:** only the documented setting keys (switch states, formats, options), with Boolean
   or enum values. No photo data, metadata values, file names, dates of use, counters, device
   identifiers or the user's name and copyright text unless the user entered it for that switch.
+  The four markers beside the settings are listed in `docs/PRIVACY.md`, "Settings shared with the
+  extensions".
   Debug-only keys (for example an armed debug run) never appear in a Release build. The one
   other key is `NopePresets.saved` (issue #72): JSON of the saved presets, each with the name the
   person typed, a random identifier, the same setting values and the camera values listed in
@@ -522,9 +556,11 @@ MASVS-PRIVACY-1, MASVS-PRIVACY-4.
 
 MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 
-- **Run:** confirm in source and Info.plist: no web views, URL schemes, document types, file
-  import, clipboard reads (`UIPasteboard`), drag-and-drop receivers or code loaded at run
-  time. Any byte-level parser (the project's own tag reader) has fuzz tests, and every
+- **Run:** confirm in source and Info.plist: no web views, URL schemes, clipboard reads
+  (`UIPasteboard`), drag-and-drop receivers or code loaded at run time, and no file import or
+  document type but picture styles' (issue #362): the Files picker in
+  `App/NopeUI/PictureStylesSettingsView.swift`, and one opened-URL handler in
+  `App/NopeApp/NopeApp.swift` for the one `.cube` type (`scripts/check-security.sh`). Any byte-level parser (the project's own tag reader) has fuzz tests, and every
   `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). App Intents
   parameters are validated by `NopeCore` (`PhotoShortcut` clamps the delay to 0 to 60 seconds
   and the count to 1 to 50; `IntervalSettings` clamps an interval series; an unknown lens takes
@@ -539,19 +575,27 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
   no intent returns more than a sentence and a number; no URL scheme, search indexing, donation,
   user activity or assistant schema exists. On a device, the checks of `docs/TESTING.md`,
   "Assistant Access on a device", are recorded.
-- **Pass:** no untrusted input other than the camera, the user's own taps and App Intents.
+- **Pass:** no untrusted input other than the camera, the user's own taps, App Intents, and the
+  picture style files the person picks or opens, each read as data and validated before anything
+  is kept.
 
 ### 18. Static analysis
 
 MASVS-CODE-4.
 
 - **Run:** CodeQL code scanning for Swift, the `codeql` workflow
-  (`.github/workflows/codeql.yml`; weekly on `main`, and by hand on a release branch; issue #309).
+  (`.github/workflows/codeql.yml`; by hand on a release branch; issue #309). Its weekly run is
+  paused and a run fails until CodeQL can trace Xcode 27 builds
+  ([GitHub, 2026-10-19](https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4); issue #348). While it is paused, record the
+  check as not run and rely on Xcode **Product › Analyze** below.
   Read its results on the repository's **Security** tab, **Code scanning** (tool "CodeQL",
   category `/language:swift`), filtered to the release branch, and check that the latest analysis
   is of the release commit; if it isn't, run the workflow by hand on that branch first
   (docs/TESTING.md, "Code scanning (CodeQL)"). Xcode **Product › Analyze** on the Release
   configuration; the build with warnings as errors and strict concurrency.
+  Analyze says little about this app: its code is Swift, and the log of the 1.2.0 run (2026-12-24)
+  shows no static analyzer step. While CodeQL is paused, the static checks that count are the
+  build with warnings as errors and the repository's own scripts.
   `scripts/check-no-ai.sh` (issue #216) for the Honesty entry No AI Image Processing (claim 34).
 - **Pass:** no open high or critical findings; no analyzer warnings; `check-no-ai.sh` passes.
 
@@ -606,7 +650,7 @@ Copy this into the audit report issue for each release.
 - [ ] 14. No crash reporting, analytics or MetricKit
 - [ ] 15. Photo buffers freed after each save
 - [ ] 16. Only the expected permission prompts
-- [ ] 17. No untrusted input surfaces; parsers fuzzed
+- [ ] 17. No untrusted input surfaces but picture style files; parsers fuzzed
 - [ ] 18. CodeQL and Analyze clean; `check-no-ai.sh` passes
 - [ ] 19. App Store privacy answers and privacy policy match the results
 - [ ] 20. Distribution-signed, `get-task-allow` false

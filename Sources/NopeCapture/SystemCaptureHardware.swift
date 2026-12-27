@@ -11,8 +11,15 @@ import os
 
 extension AVFoundationCaptureBackend {
     /// Creates the backend for the device's cameras, with the system permission prompt.
-    public init() {
-        self.init(hardware: SystemCaptureHardware(), authorization: SystemCameraAuthorization())
+    ///
+    /// - Parameters:
+    ///   - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    ///     signposts and queues.
+    ///   - capture: The app's capture options, the same value as its
+    ///     `NopeConfiguration.capture` (decision 211). Required: the package has no default.
+    public init(brand: NopeBrand, capture: CaptureOptions) {
+        self.init(
+            hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization(), capture: capture)
     }
 }
 
@@ -93,8 +100,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// The photo output.
     private let photoOutput = AVCapturePhotoOutput()
 
-    /// The serial queue every session call runs on, because `startRunning()` blocks.
-    private let queue = DispatchQueue(label: "com.photivra.nope.capture")
+    /// The serial queue every session call runs on, because `startRunning()` blocks. Labelled
+    /// `<subsystem>.capture`.
+    private let queue: DispatchQueue
 
     /// The current camera input. Queue-confined.
     private var currentInput: AVCaptureDeviceInput?
@@ -118,14 +126,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     private var torchObservation: NSKeyValueObservation?
 
     /// Logs failures without values (AGENTS.md, "Logs mark every value private").
-    private let logger = Logger(subsystem: "com.photivra.nope", category: "Capture")
+    private let logger: Logger
 
     /// Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
     /// "Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
     /// a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
     /// the device; no photo data, metadata or setting value. Nothing leaves the device unless the
     /// person records it with Instruments.
-    static let signposter = OSSignposter(subsystem: "com.photivra.nope", category: .pointsOfInterest)
+    private let signposter: OSSignposter
 
     /// The cameras whose zero shutter lag is off for as long as the app runs (design 37.4,
     /// rule 3). Queue-confined.
@@ -151,12 +159,20 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
 
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
-    init() {
+    ///
+    /// - Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
+    ///   prefix of the queues' labels.
+    init(brand: NopeBrand) {
+        queue = DispatchQueue(label: brand.label("capture"))
+        logger = Logger(subsystem: brand.logSubsystem, category: "Capture")
+        signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
         (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
         (exposureReadings, readingsContinuation) = AsyncStream.makeStream(of: ExposureReading.self)
         preview = CaptureSessionPreviewSource(session: session)
         previewSource = preview
-        live = SystemLiveView(session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation)
+        live = SystemLiveView(
+            session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation,
+            analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -308,7 +324,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 }
                 let settings = PhotoSettingsFactory.makeBracketSettings(
                     for: plan, frames: frames, maxPhotoDimensions: self.appliedMaxDimensions,
-                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
+                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported,
+                    lensStabilizationSupported: self.photoOutput.isLensStabilizationDuringBracketedCaptureSupported)
                 self.startCapture(
                     settings, device: device, plan: plan, bracketFrameCount: frames.count, metadata: metadata
                 ) {
@@ -334,8 +351,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Throws: `CaptureError.notRunning` as soon as the session isn't running.
     private func waitUntilReady() async throws(CaptureError) {
-        let state = Self.signposter.beginInterval("Capture readiness")
-        defer { Self.signposter.endInterval("Capture readiness", state) }
+        let state = signposter.beginInterval("Capture readiness")
+        defer { signposter.endInterval("Capture readiness", state) }
         _ = try await CaptureReadiness.waitUntilReady(
             timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
         ) {
@@ -658,11 +675,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 device.setExposureModeCustom(
                     lensAperture: apertureValue, duration: durationValue, iso: isoValue, completionHandler: nil)
                 setBias(compensation, on: device)
-            } else if case .value = iso, case .value = duration {
+            } else if let fixed = OlderSystemFallbacks.customExposure(iso: iso, duration: duration) {
                 // Before iOS 27 only fixed ISO and duration exist; NopeCore asks for nothing else.
                 device.setExposureModeCustom(
-                    duration: Self.duration(duration, format: format), iso: Self.iso(iso, format: format),
-                    completionHandler: nil)
+                    duration: Self.duration(.value(fixed.seconds), format: format),
+                    iso: Self.iso(.value(fixed.iso), format: format), completionHandler: nil)
             }
         }
     }
@@ -747,7 +764,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         case .current: return AVCaptureDevice.currentISO
         case .auto:
             if #available(iOS 27.0, *) { return AVCaptureDevice.autoISO }
-            return AVCaptureDevice.currentISO
+            return iso(OlderSystemFallbacks.parameter(.auto), format: format)
         }
     }
 
@@ -765,7 +782,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         case .current: return AVCaptureDevice.currentExposureDuration
         case .auto:
             if #available(iOS 27.0, *) { return AVCaptureDevice.autoExposureDuration }
-            return AVCaptureDevice.currentExposureDuration
+            return duration(OlderSystemFallbacks.parameter(.auto), format: format)
         }
     }
 
@@ -914,17 +931,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Parameter device: An attached camera.
     private static func aperture(of device: AVCaptureDevice) -> ApertureRange {
+        let lensAperture = Double(device.lensAperture)
         if #available(iOS 27.0, *) {
             let format = device.activeFormat
-            let stops = format.recommendedLensApertureStops.map { Double($0) }
-            let minimum = Double(format.minLensAperture)
-            let maximum = Double(format.maxLensAperture)
-            if minimum > 0, maximum >= minimum {
-                return ApertureRange(
-                    minimumFNumber: minimum, maximumFNumber: maximum, recommendedStops: stops.isEmpty ? [minimum] : stops)
-            }
+            return OlderSystemFallbacks.aperture(
+                minimum: Double(format.minLensAperture), maximum: Double(format.maxLensAperture),
+                stops: format.recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture)
         }
-        return .fixed(Double(device.lensAperture))
+        return OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture)
     }
 
     /// Applies a configuration: attaches the camera, commits the photo output's switches and
@@ -1008,9 +1022,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///   - switches: The session's switches.
     ///   - cameraID: The attached camera's `uniqueID`.
     private func applyZeroShutterLag(_ switches: ProcessingSwitches, cameraID: String) {
-        // Fast capture prioritization can lower a photo's quality; it is never on.
+        // Fast capture prioritization can lower a photo's quality. It goes off first; it comes
+        // back on last, only where the app's processed path asks for it (decision 211, item A4)
+        // and the output supports it once responsive capture is set.
         if photoOutput.isFastCapturePrioritizationSupported {
-            photoOutput.isFastCapturePrioritizationEnabled = switches.fastCapturePrioritization
+            photoOutput.isFastCapturePrioritizationEnabled = false
         }
         photoOutput.isResponsiveCaptureEnabled = false
         let zeroShutterLag = CapturePolicy.zeroShutterLag(
@@ -1020,6 +1036,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         photoOutput.isResponsiveCaptureEnabled = CapturePolicy.responsiveCapture(
             requested: switches.responsiveCapture, zeroShutterLagOn: zeroShutterLag,
             supported: photoOutput.isResponsiveCaptureSupported)
+        if switches.fastCapturePrioritization && photoOutput.isFastCapturePrioritizationSupported {
+            photoOutput.isFastCapturePrioritizationEnabled = true
+        }
     }
 
     /// Turns zero shutter lag off for a camera whose photo was not one unprocessed Bayer frame,
@@ -1176,12 +1195,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         let id = settings.uniqueID
         let cameraID = device.uniqueID
         let continuation = continuation
-        let signpost = Self.signposter.beginInterval("Capture", id: Self.signposter.makeSignpostID())
+        let signpost = signposter.beginInterval("Capture", id: signposter.makeSignpostID())
         let delegate = PhotoCaptureDelegate(
             exposureDuration: device.exposureDuration.seconds, iso: Double(device.iso), metadata: metadata,
             plan: plan, bracketFrameCount: bracketFrameCount,
             zeroShutterLagOn: photoOutput.isZeroShutterLagEnabled, exposureIsCustom: device.exposureMode == .custom,
-            signpost: signpost, onExposureStarted: { continuation.yield(.exposureStarted) },
+            signpost: signpost, signposter: signposter, onExposureStarted: { continuation.yield(.exposureStarted) },
             onRefused: { self.queue.async { self.refuseZeroShutterLag(for: cameraID) } }
         ) { result in
             self.queue.async {
@@ -1253,7 +1272,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
             },
             // Sent only while monitoring is on, which it is only while a tapped point is
-            // followed (applyControls); nope. uses one camera at a time.
+            // followed (applyControls); the app uses one camera at a time.
             center.addObserver(forName: AVCaptureDevice.subjectAreaDidChangeNotification, object: nil, queue: nil) { _ in
                 continuation.yield(.subjectAreaChanged)
             },
@@ -1282,6 +1301,8 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     private let exposureIsCustom: Bool
     /// The capture's "Capture" signpost interval.
     private let signpost: OSSignpostIntervalState
+    /// The signposter the capture's interval belongs to, which marks each stage.
+    private let signposter: OSSignposter
     /// Called for each photo when its exposure starts.
     private let onExposureStarted: @Sendable () -> Void
     /// Called once, at the end, if any photo was not one unprocessed Bayer frame.
@@ -1308,12 +1329,13 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ///   - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
     ///   - exposureIsCustom: Whether the exposure mode was custom at the request.
     ///   - signpost: The capture's signpost interval, ended when the capture finishes.
+    ///   - signposter: The signposter the interval belongs to, which marks each stage.
     ///   - onExposureStarted: Called for each photo when its exposure starts.
     ///   - onRefused: Called once if any photo was refused.
     ///   - completion: Called once with the result.
     init(
         exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?,
-        zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState,
+        zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, signposter: OSSignposter,
         onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void,
         completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     ) {
@@ -1325,6 +1347,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
         self.zeroShutterLagOn = zeroShutterLagOn
         self.exposureIsCustom = exposureIsCustom
         self.signpost = signpost
+        self.signposter = signposter
         self.onExposureStarted = onExposureStarted
         self.onRefused = onRefused
         self.completion = completion
@@ -1336,7 +1359,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// Reports that a photo's exposure started: the system's own "will capture" moment, sent once
     /// for each photo, a bracket's frames included (`CaptureEvent.exposureStarted`, issue #129).
     func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
-        SystemCaptureHardware.signposter.emitEvent("Exposure started")
+        signposter.emitEvent("Exposure started")
         onExposureStarted()
     }
 
@@ -1356,7 +1379,6 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
     /// shutter lag is turned off for the camera (`onRefused`).
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
-        let signposter = SystemCaptureHardware.signposter
         signposter.emitEvent("Photo delivered")
         guard error == nil else {
             failed = true
@@ -1398,7 +1420,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
                 data: data, dimensions: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
                 exposureDuration: frame.map { $0.exposureDuration.seconds } ?? exposureDuration,
                 iso: frame.map { Double($0.iso) } ?? iso, pixelSample: photo.pixelBuffer.flatMap(Self.sample),
-                rawImageData: systemDNG?.rawImageData, rawClipping: rawClipping))
+                rawImageData: systemDNG?.rawImageData, lensCorrections: systemDNG?.lensCorrections, rawClipping: rawClipping))
     }
 
     /// What the camera reported for a photo, as plain values for ``CapturePolicy``.
@@ -1481,9 +1503,9 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ) {
         // Two fixed messages, so the signpost carries no value (scripts/check-security.sh).
         if zeroShutterLagMayHaveApplied {
-            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag on")
+            signposter.endInterval("Capture", signpost, "zero shutter lag on")
         } else {
-            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag off")
+            signposter.endInterval("Capture", signpost, "zero shutter lag off")
         }
         if refused { onRefused() }
         completion(error == nil && !failed && !photos.isEmpty ? .success(photos) : .failure(.captureFailed))
@@ -1545,7 +1567,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                 let delegate = ComparisonCaptureDelegate { result in
                     self.queue.async {
                         self.captureDelegates[id] = nil
-                        // nope.'s next photo needs the session exactly as it was.
+                        // The app's next photo needs the session exactly as it was.
                         self.setPhotoPipeline(self.sessionSwitches ?? sessionPlan.switches)
                         self.prepare(sessionPlan) { continuation.resume(returning: result) }
                         self.runHeldCaptures()

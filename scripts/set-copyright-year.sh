@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets the last copyright year in every place the repository holds it (issue #209;
 # docs/design/release-1.1.md, section 43; docs/RELEASING.md), so a release needs no hand edit:
-#   NOTICE and its bundled copy Sources/NopeUI/Resources/NOTICE.txt  "Copyright (C) 2026-2027 <holder>"
+#   NOTICE and its bundled copy App/NopeUIResources/NOTICE.txt  "Copyright (C) 2026-2027 <holder>"
 #     (its copyright line, and the same years wherever else the notice writes "Copyright (C) 2026")
 #   store/metadata/en-US/copyright.txt                              "2026–2027 <holder>"
 #   README.md, "License"                                            "© 2026–2027 <holder>"
@@ -58,7 +58,7 @@ def years(dash):
 # sentence on the brand files further down.
 notice = re.sub(r"Copyright \(C\) 2026(?:-[0-9]{4})?(?= )", lambda _: f"Copyright (C) {years('-')}", notice)
 write("NOTICE", notice)
-write("Sources/NopeUI/Resources/NOTICE.txt", notice)
+write("App/NopeUIResources/NOTICE.txt", notice)
 write("store/metadata/en-US/copyright.txt", f"{years(chr(0x2013))} {holder}\n")
 
 readme = read("README.md")

@@ -3,7 +3,7 @@
 // on a watch. Compiled only in the Debug configuration.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import notify
 
 /// Sends the watch's Start Burst, with the delay given at launch, to the camera each time the UI

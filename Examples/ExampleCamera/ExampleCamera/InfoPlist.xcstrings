@@ -1,0 +1,54 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "The app's name under its icon.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example Camera"
+          }
+        }
+      }
+    },
+    "CFBundleName": {
+      "comment": "The app's short name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example Camera"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "comment": "The system's camera access prompt.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example Camera uses the camera to take photos."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "The system's location access prompt.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example Camera adds your location to photos only while Location is on in its settings."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

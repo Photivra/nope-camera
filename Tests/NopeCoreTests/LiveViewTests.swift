@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 struct FrameAnalysisTests {
     /// A 3 × 2 frame numbered 0 to 5, row by row.
@@ -72,13 +72,12 @@ struct FrameAnalysisTests {
 
     @Test func needsFollowTheOptionsAndTheScreen() {
         var options = OverlayOptions()
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false).isEmpty)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false).isEmpty)
         options.showsHistogram = true
         options.showsFocusPeaking = true
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false) == [.histogram, .focusPeaking])
-        // The histogram is never shown in full auto or clean view; peaking is.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .focusPeaking)
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: true) == .focusPeaking)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .focusPeaking])
+        // Clean view hides the histogram; peaking stays.
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .focusPeaking)
     }
 
     @Test func updateRateFollowsPowerAndHeat() {
@@ -109,6 +108,9 @@ struct FrameAnalysisTests {
 /// A live-view backend that records what it is asked for and lets a test send analyses and
 /// readout values.
 actor ScriptedLiveBackend: LiveViewBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     nonisolated let frameAnalyses: AsyncStream<FrameAnalysis>
@@ -290,8 +292,8 @@ struct LiveViewModelTests {
     }
 
     @Test func cameraModelHasALiveViewForALiveBackend() async {
-        let simulated = SimulatedCaptureBackend(permission: .authorized)
-        let model = CameraModel(backend: simulated)
+        let simulated = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: simulated)
         #expect(model.live.isSupported)
         await model.live.setNeeds([.histogram, .focusPeaking])
         await model.live.setShowsStats(true)
@@ -302,11 +304,11 @@ struct LiveViewModelTests {
         await model.live.observeStats()
         #expect(model.live.analysis == nil)
         #expect(model.live.stats == SimulatedCaptureBackend.placeholderStats)
-        #expect(!CameraModel(backend: ScriptedBackend(capabilities: .none)).live.isSupported)
+        #expect(!CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: .none)).live.isSupported)
     }
 
     @Test func simulatedBackendSendsAnAnalysisOnlyWhenAsked() async {
-        let simulated = SimulatedCaptureBackend(permission: .authorized)
+        let simulated = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         await simulated.setFrameAnalysis([])
         await simulated.setFrameAnalysis(.histogram)
         simulated.finishEvents()

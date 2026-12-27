@@ -1,10 +1,12 @@
 import Foundation
 import ImageIO
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// Writes the copy without optional details of a saved file (issue #132;
 /// docs/design/release-1.1.md, 7.4): the same picture, byte for byte, with only the details of
 /// the copy's plan.
+///
+/// Stability: stable since 1.2.
 ///
 /// - A HEIF or JPEG goes through ImageIO's lossless metadata copy,
 ///   `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded
@@ -59,7 +61,11 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
         case .jpeg:
             copied = Self.systemCopy(of: file.data, format: .jpeg, plan: plan)
         }
-        return copied.map { PhotoFile(format: file.format, data: $0, isProcessedByDevice: file.isProcessedByDevice) }
+        return copied.map {
+            PhotoFile(
+                format: file.format, data: $0, isProcessedByDevice: file.isProcessedByDevice,
+                isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames)
+        }
     }
 
     /// Copies a HEIF or JPEG with ImageIO's lossless metadata copy and the plan's metadata in

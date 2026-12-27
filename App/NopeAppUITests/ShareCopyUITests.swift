@@ -647,18 +647,14 @@ extension NopeAppUITests {
     // MARK: - Unavailable, and the Lock Screen camera
 
     @MainActor
-    func testShareIsUnavailableOnceTheAppLeavesTheForeground() throws {
+    func testShareIsUnavailableOnceTheFilesAreReleased() throws {
         let app = launch("manual", extraArguments: Self.shareNothingKept)
         takeAPhotoAndWait(app, for: "Saved")
-        // Leaving the foreground releases the held files (decision 36).
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 5))
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        // A memory warning releases the held files and keeps the record (decision 36); leaving
+        // the foreground drops the record too (issue #327).
+        simulateMemoryWarning()
         let thumbnail = app.buttons["Last Photo"]
         XCTAssertTrue(thumbnail.appears(timeout: 10))
-        // The return's transition first: a tap during it didn't open the viewer.
-        settle()
         thumbnail.tap()
         XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10))
         settle()
@@ -670,7 +666,7 @@ extension NopeAppUITests {
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
         XCTAssertTrue(
             (photo.value as? String ?? "").contains(
-                "To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."),
+                "To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there."),
             photo.value as? String ?? "")
         XCTAssertFalse(shareElement(app, "viewer.share.unavailable").exists)
         try audit(app, checksContrast: !isPad)

@@ -26,12 +26,12 @@ struct RenderedRAW: @unchecked Sendable {
 /// `CoreImageRAWRenderer` implements it with Core Image's RAW filter; it needs a real Bayer DNG,
 /// which can't be made in a unit test, so it is verified on a device (docs/TESTING.md).
 protocol RAWRendering: Sendable {
-    /// Renders a DNG.
+    /// Renders a DNG for one copy.
     ///
     /// - Parameters:
     ///   - dng: The DNG's bytes.
-    ///   - look: The tone: one global tone curve, or none.
+    ///   - rendering: This copy's global tone curve amount and the look applied after it.
     /// - Returns: The upright image and the DNG's properties.
     /// - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW
 }

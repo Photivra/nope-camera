@@ -22,6 +22,13 @@
 #      (or Dynamic Type) among what it sets aside; when every call passes `false` or `!isPad`,
 #      each of its iPad and "both" rows does. A row that is "contrast only" can't belong to a test
 #      that never checks contrast.
+#   6. a test that scripts/ui-test-shards.txt runs on iPhone only (its iPad shard is "-", issue
+#      #332) neither audits (in its body or a helper) nor, in its own body, checks the device
+#      idiom or size class (`isPad`, `userInterfaceIdiom`, a size class) or turns the device
+#      (`XCUIDevice.shared.orientation`): every screen and state is audited on iPad, and a test
+#      whose own steps differ on iPad or turn the device keeps its iPad run. Shared helpers that
+#      adapt to the device (opening Settings as a popover on iPad, for example) don't count: nearly
+#      every test calls one.
 #
 # An audit helper is a function of the same test folder that calls `performAccessibilityAudit` or
 # `performCompleteAccessibilityAudit`, or another audit helper. A test belongs to the last `class`
@@ -143,6 +150,9 @@ def setting(arguments, label):
 # test -> {check: "off" | "off on iPad"} for the checks no audit call of the test runs.
 never_checked = {}
 existing, auditing = set(), set()
+# Tests whose own body checks the idiom or size class, or turns the device (rule 6).
+device_bound = set()
+device_pattern = re.compile(r"(?<![\w])(isPad|userInterfaceIdiom|horizontalSizeClass|verticalSizeClass|sizeClass)(?![\w])|\.orientation\s*=")
 for folder in ("App/NopeAppUITests", "App/NopeWatchUITests"):
     found = functions(folder)
     helpers = {"performAccessibilityAudit", "performCompleteAccessibilityAudit"}
@@ -159,6 +169,8 @@ for folder in ("App/NopeAppUITests", "App/NopeWatchUITests"):
         if not name.startswith("test") or owner is None:
             continue
         existing.add(f"{owner}/{name}")
+        if device_pattern.search(body):
+            device_bound.add(f"{owner}/{name}")
         if calls(body, helpers):
             auditing.add(f"{owner}/{name}")
             audit_calls = call_arguments(body, helpers)
@@ -244,6 +256,19 @@ for number, key, test in rows:
             where = "" if how == "off" else " on iPad"
             errors.append(
                 f"docs/TESTING.md line {number}: {test} never checks {check}{where}, but the row's checks don't set it aside: {checks}")
+
+# 6. A test that runs on iPhone only neither audits nor depends on the device.
+shard_list = os.path.join(root, "scripts/ui-test-shards.txt")
+iphone_only = set()
+if os.path.exists(shard_list):
+    for line in open(shard_list, encoding="utf-8"):
+        fields = line.split()
+        if len(fields) == 5 and not line.lstrip().startswith("#") and fields[1] == "-":
+            iphone_only.add(fields[2])
+for test in sorted(iphone_only & auditing):
+    errors.append(f"{test} runs on iPhone only (scripts/ui-test-shards.txt) but runs an accessibility audit, which every screen and state needs on iPad too")
+for test in sorted(iphone_only & device_bound):
+    errors.append(f"{test} runs on iPhone only (scripts/ui-test-shards.txt) but checks the device idiom or size class, or turns the device, so it needs its iPad run")
 
 for error in errors:
     print(f"error: {error}", file=sys.stderr)

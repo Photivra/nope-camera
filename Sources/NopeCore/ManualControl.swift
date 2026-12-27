@@ -2,6 +2,8 @@ import Foundation
 
 /// One of the six manual controls, in the fixed order every interface shows them.
 ///
+/// Stability: stable since 1.2.
+///
 /// The order is the same on every device (the manual controls design: "Six slots in the same
 /// order on every device"). A control the selected lens can't set stays in its place, and
 /// ``ManualControlsModel/availability(of:)`` says why.
@@ -21,6 +23,8 @@ public enum ManualControl: String, Equatable, Hashable, Sendable, CaseIterable {
 }
 
 /// Whether a manual control can be used on the selected lens right now.
+///
+/// Stability: stable since 1.2.
 public enum ControlAvailability: Equatable, Sendable {
     /// The control can be set.
     case adjustable
@@ -47,6 +51,8 @@ public enum ControlAvailability: Equatable, Sendable {
 
 /// The four exposure modes, named by which of ISO and shutter the person sets.
 ///
+/// Stability: stable since 1.2.
+///
 /// The mode is derived from ``ManualSettings``: it is not a separate setting, so the grid and
 /// the mode picker can never disagree.
 public enum ExposureMode: String, Equatable, Hashable, Sendable, CaseIterable {
@@ -61,6 +67,8 @@ public enum ExposureMode: String, Equatable, Hashable, Sendable, CaseIterable {
 }
 
 /// How the camera measures the scene for auto exposure.
+///
+/// Stability: stable since 1.2.
 ///
 /// AVFoundation offers no named metering patterns. The app offers what the camera's exposure
 /// region of interest can express (`AVCaptureDevice.exposureRectOfInterest`, iOS 26 and

@@ -1,54 +1,98 @@
 """Documentation checks over the Swift symbol graphs from an `xcodebuild docbuild` run.
 
-Usage: docs_tool.py <repository-root> <symbol-graph-dir> <output-dir> <module>...
+Usage: docs_tool.py [--sources <folder>] <repository-root> <symbol-graph-dir> <output-dir> <module>...
 
-- Coverage: every public and internal symbol declared under Sources/ has its own DocC comment
-  (AGENTS.md, "Complete API documentation"). Inherited comments don't count.
+- Coverage: every public and internal symbol declared under <folder> (default Sources/) has its
+  own DocC comment (AGENTS.md, "Complete API documentation"). Inherited comments don't count.
 - Export: writes one Markdown file per module to <output-dir> (docs/api/ in the repository), so
-  agents can read the API without building (AGENTS.md, "Agent-readable output").
+  agents can read the API without building (AGENTS.md, "Agent-readable output"). An <output-dir>
+  of "-" exports nothing: the app's interface, App/NopeUI, is checked for comments but is not
+  part of the package's API in docs/api/ (decision 209).
+- Each exported symbol names its access level; a declaration in the not-promised tier,
+  `@_spi(NopeInternals)`, says "(SPI, not promised)" after it (docs/PACKAGE.md). Each type lists
+  the protocols it conforms to. `scripts/check-package-api.sh` reads the stable tier from here.
 """
+import functools
 import glob
 import json
 import os
 import sys
 
-root, graph_dir, output_dir, modules = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
-sources = os.path.realpath(os.path.join(root, "Sources")) + os.sep
+arguments = sys.argv[1:]
+source_folder = "Sources"
+if arguments[:1] == ["--sources"]:
+    source_folder, arguments = arguments[1], arguments[2:]
+root, graph_dir, output_dir, modules = arguments[0], arguments[1], arguments[2], arguments[3:]
+sources = os.path.realpath(os.path.join(root, source_folder)) + os.sep
 undocumented = []
 
 
+@functools.cache
 def local_path(uri):
-    """Returns the repository-relative path of a file:// URI inside Sources/, or None."""
+    """Returns the repository-relative path of a file:// URI inside the source folder, or None.
+
+    Cached: a graph names few files but many symbols, and resolving a path asks the disk each time.
+    """
     path = os.path.realpath(uri.removeprefix("file://"))
     return os.path.relpath(path, os.path.realpath(root)) if path.startswith(sources) else None
 
 
+TYPE_KINDS = {"swift.struct", "swift.class", "swift.enum", "swift.protocol", "swift.actor"}
+
+
+def conformance_lists(graphs):
+    """Returns, for each symbol's precise identifier, the sorted names of the protocols it conforms to."""
+    names, conformances = {}, {}
+    for graph in graphs:
+        for symbol in graph["symbols"]:
+            names[symbol["identifier"]["precise"]] = "/".join(symbol["pathComponents"])
+    for graph in graphs:
+        for relationship in graph["relationships"]:
+            if relationship["kind"] != "conformsTo":
+                continue
+            target = names.get(relationship["target"]) or relationship.get("targetFallback", "")
+            conformances.setdefault(relationship["source"], set()).add(target.split(".")[-1])
+    return {source: sorted(targets) for source, targets in conformances.items()}
+
+
 for module in modules:
     symbols = {}
+    graphs = []
     for graph in sorted(glob.glob(os.path.join(graph_dir, f"{module}.symbols.json"))
                         + glob.glob(os.path.join(graph_dir, f"{module}@*.symbols.json"))):
         with open(graph, encoding="utf-8") as handle:
-            for symbol in json.load(handle)["symbols"]:
-                uri = symbol.get("location", {}).get("uri", "")
-                path = local_path(uri) if uri else None
-                if path is None or symbol["kind"]["identifier"] == "swift.extension":
-                    continue
-                comment = symbol.get("docComment")
-                own = comment is not None and comment.get("uri", uri) == uri
-                name = "/".join(symbol["pathComponents"])
-                if not own or not any(line["text"].strip() for line in comment["lines"]):
-                    undocumented.append(f"{path}: {name}")
-                    continue
-                declaration = "".join(f["spelling"] for f in symbol.get("declarationFragments", []))
-                doc = "\n".join(line["text"] for line in comment["lines"]).strip()
-                symbols[(name, declaration)] = (path, declaration, doc, symbol["accessLevel"])
+            graphs.append(json.load(handle))
+    conformances = conformance_lists(graphs)
+    for graph in graphs:
+        for symbol in graph["symbols"]:
+            uri = symbol.get("location", {}).get("uri", "")
+            path = local_path(uri) if uri else None
+            if path is None or symbol["kind"]["identifier"] == "swift.extension":
+                continue
+            comment = symbol.get("docComment")
+            own = comment is not None and comment.get("uri", uri) == uri
+            name = "/".join(symbol["pathComponents"])
+            if not own or not any(line["text"].strip() for line in comment["lines"]):
+                undocumented.append(f"{path}: {name}")
+                continue
+            declaration = "".join(f["spelling"] for f in symbol.get("declarationFragments", []))
+            doc = "\n".join(line["text"] for line in comment["lines"]).strip()
+            access = symbol["accessLevel"] + (" (SPI, not promised)" if symbol.get("spi") else "")
+            conforms = (conformances.get(symbol["identifier"]["precise"], [])
+                        if symbol["kind"]["identifier"] in TYPE_KINDS else [])
+            symbols[(name, declaration)] = (path, declaration, doc, access, conforms)
 
+    if output_dir == "-":
+        print(f"{module}: {len(symbols)} documented symbols")
+        continue
     lines = [f"# {module} API", "",
              "Generated by `scripts/check-docs.sh` from the DocC comments in `Sources/"
              f"{module}`. Do not edit by hand.", ""]
-    for (name, _), (path, declaration, doc, access) in sorted(symbols.items()):
-        lines += [f"## `{name}`", "", f"{access}, declared in `{path}`", "",
-                  "```swift", declaration, "```", "", doc, ""]
+    for (name, _), (path, declaration, doc, access, conforms) in sorted(symbols.items()):
+        lines += [f"## `{name}`", "", f"{access}, declared in `{path}`", ""]
+        if conforms:
+            lines += ["Conforms to: " + ", ".join(f"`{protocol}`" for protocol in conforms) + ".", ""]
+        lines += ["```swift", declaration, "```", "", doc, ""]
     os.makedirs(output_dir, exist_ok=True)
     with open(os.path.join(output_dir, f"{module}.md"), "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines).rstrip() + "\n")

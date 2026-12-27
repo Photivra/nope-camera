@@ -3,6 +3,8 @@ import Foundation
 /// Search in Help: a scan of the manual in memory, with no index, database or network
 /// (`docs/design/manual-1.1.md`, sections 4 and 20.3).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule is Settings search's, so the two never disagree: the search is split into words; a
 /// topic matches when it has every word, ignoring case and diacritics; when no topic has every
 /// word, a topic with any word matches. A topic ranks at the best place that holds any of the

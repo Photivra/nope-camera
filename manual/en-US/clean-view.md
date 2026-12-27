@@ -11,7 +11,7 @@ screens: settings.startInCleanView
 since: 1.0.0
 claims: C2
 related: quick-menu, camera-screen
-tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, CleanViewSwipeUITests, SystemBarsUITests/testCleanViewHidesTheStatusBarAndThePictureStays, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, OverlayUITests/testPinnedReadoutStaysInCleanView, CleanViewContrastUITests
+tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, CleanViewSwipeUITests, SystemBarsUITests/testCleanViewHidesTheStatusBarAndThePictureStays, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, CleanViewContrastUITests
 ---
 
 In clean view the camera shows the picture and the shutter, and hides the other controls,
@@ -40,7 +40,7 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
   [When a lens says Processed](topic:processed-marker).
 - The {ui:Light} pill stays while the light is on, so you can still turn it off: tap it, then
   **{ui:Turn Off Light}**.
-- The live readout stays only if you choose **{ui:Keep Readout in Clean View}**. See
+- The histogram and the live readout hide too. See
   [Histogram and Live Camera Readout](topic:histogram-and-readout).
 - In clean view the status bar is hidden too, and the picture stays where it was. iOS may
   fade the Home indicator, and a swipe up from the bottom edge still goes Home.

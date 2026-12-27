@@ -109,17 +109,17 @@ extension NopeAppUITests {
                 return XCTFail("Contrast findings still set aside after \(scrolls) scrolls, on \"\(cut.label)\"", file: file, line: line)
             }
             scrolls += 1
-            // Labels such as a list's "•" repeat, so the row is the one with the finding's frame.
-            let row = list.descendants(matching: .any).matching(NSPredicate(format: "label == %@", cut.label))
-                .allElementsBoundByIndex.first { $0.frame == cut.frame }
-            guard let row else {
-                return XCTFail("The row of the contrast finding on \"\(cut.label)\" wasn't found", file: file, line: line)
-            }
-            scrollHelpTopic(list, until: row, endsAbove: shown.maxY)
-            if row.exists, row.frame.maxY > shown.maxY {
+            // The row is moved by where the audit measured it, not found again by a query: the
+            // list is found by its title row, and once that row scrolls away a query through the
+            // list finds no row (build run 50292800840, iPad: "The row of the contrast finding on
+            // "•" wasn't found" after the first scroll).
+            scrollHelpTopic(app, shown: shown, by: cut.frame.maxY - shown.maxY)
+            let next = try helpTopicAuditPass(app, title: title, shown: shown, judgesAll: true, afterScrolling: true, file: file, line: line)
+            // The same row at the same place again: the list didn't move.
+            if next.contains(where: { $0.label == cut.label && $0.frame == cut.frame }) {
                 return XCTFail("Contrast finding on \"\(cut.label)\" set aside twice: the row is still cut by the list's edge after scrolling", file: file, line: line)
             }
-            pending = try helpTopicAuditPass(app, title: title, shown: shown, judgesAll: true, afterScrolling: true, file: file, line: line)
+            pending = next
         }
     }
 
@@ -224,25 +224,20 @@ extension NopeAppUITests {
         return cut
     }
 
-    /// Scrolls a Help topic's list up, a little at a time with slow held drags inside the list,
-    /// until a row ends above the list's lower edge, for at most six drags.
+    /// Scrolls a Help topic's list up with one slow held drag inside the list, far enough that
+    /// a row reaching past the list's lower edge by a distance ends above it, with a margin; at
+    /// most half the list.
     ///
     /// - Parameters:
-    ///   - list: The topic's list.
-    ///   - row: The row.
-    ///   - edge: The list's lower edge, in the window's coordinates.
+    ///   - app: The app.
+    ///   - shown: The visible part of the topic's list, in the window's coordinates.
+    ///   - overlap: How far the row reaches past the list's lower edge, in points.
     @MainActor
-    private func scrollHelpTopic(_ list: XCUIElement, until row: XCUIElement, endsAbove edge: CGFloat) {
-        for _ in 0..<6 {
-            guard row.exists, row.frame.maxY > edge else { return }
-            let frame = list.frame
-            // Past the edge by this much, plus a margin; at most half the list per drag.
-            let distance = min(row.frame.maxY - edge + 24, frame.height / 2)
-            let origin = list.coordinate(withNormalizedOffset: .zero)
-            let start = origin.withOffset(CGVector(dx: frame.width / 2, dy: edge - frame.minY - 20))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
-            settle()
-        }
+    private func scrollHelpTopic(_ app: XCUIApplication, shown: CGRect, by overlap: CGFloat) {
+        let distance = min(overlap + 24, shown.height / 2)
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: shown.midX, dy: shown.maxY - 20))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        settle()
     }
 
     @MainActor

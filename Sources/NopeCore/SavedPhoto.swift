@@ -2,6 +2,8 @@ import Foundation
 
 /// Whether a saved photo is signed, and if not, why.
 ///
+/// Stability: stable since 1.2.
+///
 /// An unsigned photo is never presented as signed: the interface shows the reason (issue #1,
 /// "never hidden: not signed").
 public enum SignatureStatus: Equatable, Sendable {
@@ -26,6 +28,8 @@ public enum SignatureStatus: Equatable, Sendable {
 }
 
 /// A photo that passed the read-back and was added to Photos.
+///
+/// Stability: stable since 1.2.
 public struct SavedPhoto: Equatable, Sendable {
     /// The formats saved, in the order they were built.
     public let formats: [PhotoFormat]

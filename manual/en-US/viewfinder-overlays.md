@@ -8,7 +8,7 @@ index: Viewfinder Overlays = settings.overlays; Guides, overlays > #page; Overla
 settings: settings.overlays
 screens: settings.overlays
 since: 1.0.0
-related: grid-and-level, focus-peaking, histogram-and-readout, quick-menu
+related: grid-and-level, focus-peaking, histogram-and-readout, quick-menu, move-overlays
 tests: OverlayUITests, SettingsUITests, ViewfinderOverlayTests
 ---
 

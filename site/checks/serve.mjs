@@ -2,7 +2,7 @@
 // address serves its index.html, and an unknown address serves 404.html with status 404.
 // Used only by the checks; nothing here is published.
 import { createServer } from "node:http";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -42,6 +42,12 @@ export function builtPages(root) {
   };
   walk(root, "/");
   return found.sort().concat(["/no-such-page/"]);
+}
+
+// The size in bytes of each page of the build that has an address of its own, for pagesToCheck.
+export function pageSizes(root, pages) {
+  return new Map(pages.filter((address) => address !== "/no-such-page/")
+    .map((address) => [address, statSync(path.join(root, address, "index.html")).size]));
 }
 
 // The topic page Lighthouse runs for the help pages: the first task topic with a picture, or the

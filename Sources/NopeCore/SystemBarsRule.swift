@@ -3,6 +3,8 @@ import Foundation
 /// Which of the system's bars a screen hides: the status bar and the Home indicator (issues #175
 /// and #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
 ///
+/// Stability: stable since 1.2.
+///
 /// One pure rule decides both, for clean view and Night Mode together. On the camera screen the
 /// bars are hidden while clean view or Night Mode is on; in the Last Photo viewer, while Night Mode
 /// is on. Wherever Night Mode hides the status bar, the app draws its own red time and battery in
@@ -101,6 +103,8 @@ public enum SystemBarsRule {
 
 /// The top inset the camera keeps while the status bar is hidden, so the picture does not move
 /// (issue #175; `docs/design/release-1.1.md`, section 30.2, "The picture does not move").
+///
+/// Stability: stable since 1.2.
 ///
 /// On a device whose safe area shrinks when the status bar hides, the camera would otherwise lay
 /// itself out higher in clean view and lower again when the controls return. The camera keeps the
@@ -256,12 +260,13 @@ public struct KeptTopInset: Equatable, Sendable {
 
     /// Whether the status bar is hidden now: the rule hides it, and its inset is known for the
     /// window or, in Night Mode, borrowed (``borrows(for:)``). Otherwise the bar shows for the one
-    /// layout that measures it.
+    /// layout that measures it. In a window marked vertically compact no inset is kept
+    /// (``keptInset(borrowing:)``), so there is nothing to measure and the bar hides at once.
     ///
     /// - Parameter bars: What the screen does with the bars.
     /// - Returns: `true` when the status bar is hidden.
     public func hidesStatusBar(_ bars: SystemBarsRule.Bars) -> Bool {
-        bars.hidesStatusBar && knowsInsetWithStatusBar(borrowing: Self.borrows(for: bars))
+        bars.hidesStatusBar && (isCompactHeight || knowsInsetWithStatusBar(borrowing: Self.borrows(for: bars)))
     }
 
     /// The top inset the camera lays itself out with (``keptInset``), counting a borrowed inset

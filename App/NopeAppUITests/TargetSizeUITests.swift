@@ -272,6 +272,13 @@ extension NopeAppUITests {
         scrollUntilHittable(app, meter)
         meter.tap()
         XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
+        // Hold keeps the reading, and with it For This Photo's suggestions: the simulated reading
+        // turns between over and under every two seconds, so Use's value read here could change
+        // before the tap lands (build run 50292800840: the label read 1/160 and Use set 1/640).
+        let hold = app.buttons["lightMeterHold"]
+        XCTAssertTrue(hold.appears(timeout: 10))
+        hold.tap()
+        XCTAssertEqual(hold.label, "Resume", "the reading isn't held")
         let use = app.buttons["lightMeterUse-shutter"]
         XCTAssertTrue(use.appears(timeout: 5))
         scrollUntilHittable(app, use)

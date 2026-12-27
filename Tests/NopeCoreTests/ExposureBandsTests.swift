@@ -161,11 +161,12 @@ struct ExposureBandsTests {
     static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent()
 
-    @Test(arguments: ["Sources/NopeCore/ExposureBands.swift", "Sources/NopeUI/ExposureAidsOverlay.swift", "Sources/NopeUI/FalseColorLegend.swift"])
+    @Test(arguments: ["Sources/NopeCore/ExposureBands.swift"])
     func noTableIndexedByBrightnessIsBuiltOrUsed(path: String) throws {
         // Design 12.1: each cell is classified by comparing its own value with the thresholds,
         // on every path that draws it. A lookup table would be an array of 256 entries, or an
-        // array subscripted by a cell's brightness.
+        // array subscripted by a cell's brightness. The app's two drawing files are checked by
+        // the same rule in App/NopeAppUnitTests/ExposureAidsTableTests.swift (decision 209).
         let source = try String(contentsOf: Self.repositoryRoot.appending(path: path), encoding: .utf8)
         let code = source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         for pattern in [#"count:\s*256"#, #"\[\s*Int\(\s*(luma|value|brightness|\$0)"#, #"0\s*\.\.[.<]\s*25[56]"#, #"\[\s*(luma|value|brightness)\s*\]"#] {
@@ -220,20 +221,20 @@ struct ExposureBandsTests {
 
     @Test func needsFollowFocusPeakingsRuleAndFalseColorWins() {
         var options = OverlayOptions()
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false).isEmpty)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false).isEmpty)
         options.showsZebras = true
         // In full auto and in clean view, like focus peaking.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .zebras)
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: true) == .zebras)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == .zebras)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .zebras)
         options.showsFalseColor = true
         // Both on: false color is drawn and zebras are not.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: true) == .falseColor)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .falseColor)
         options.showsZebras = false
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .falseColor)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == .falseColor)
         options.showsFocusPeaking = true
         options.showsHistogram = true
         #expect(
-            LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false) == [.histogram, .focusPeaking, .falseColor])
+            LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .focusPeaking, .falseColor])
     }
 
     @Test @MainActor func theLiveModelKeepsTheZebraLevel() {
@@ -273,7 +274,7 @@ struct ExposureBandsTests {
     @Test func anUnknownZebraLevelReadsAsClipping() {
         let scratch = ScratchDefaults()
         scratch.defaults.set("percent60", forKey: OverlayOptions.Key.zebraLevel)
-        #expect(OverlayOptions(defaults: scratch.defaults).zebraLevel == .clipping)
+        #expect(OverlayOptions(reader: OverlayOptionsTests.reader(scratch.defaults)).zebraLevel == .clipping)
         // Stored values are the raw values, which presets carry: never renamed.
         #expect(ZebraLevel.allCases.map(\.rawValue) == ["clipping", "percent95", "percent90", "percent80", "percent70"])
     }

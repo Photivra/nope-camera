@@ -19,7 +19,7 @@ struct PhotoDetailsTests {
         Tag(directory: .primary, tag: 0xC61A, values: [528, 528, 528, 528]),
         Tag(directory: .primary, tag: 0xC61D, values: [4095]),
         Tag(directory: .primary, tag: 0xC741),
-        Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel),
+        Tag(directory: .primary, tag: 0xC614, text: "Generic camera"),
         Tag(directory: .primary, tag: 0x0132, text: ""),
         Tag(directory: .primary, tag: 0x010F, text: ""),
         Tag(directory: .primary, tag: 0x0110, text: ""),
@@ -54,9 +54,9 @@ struct PhotoDetailsTests {
                 file: MetadataFileReader.Result(inventory: inventory, rawImageData: nil), imageIOKeys: [], image: image))
     }
 
-    static func build(_ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = MetadataSettings(), look: DevelopedLook = .standard) -> PhotoDetails {
+    static func build(_ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = MetadataSettings()) -> PhotoDetails {
         PhotoDetails.build(
-            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0"), look: look, signature: .signed,
+            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), signature: .signed,
             timings: SaveTimings(capture: .milliseconds(30)))
     }
 
@@ -78,7 +78,7 @@ struct PhotoDetailsTests {
         let heif = details.files[1]
         #expect(heif.pixelWidth == 4032 && heif.pixelHeight == 3024 && heif.bitDepth == 10)
         #expect(heif.colorFilterPattern == nil && heif.blackLevels.isEmpty && !heif.storesLensCorrections)
-        #expect(heif.processing == .developed(.standard))
+        #expect(heif.processing == .developed)
         #expect(heif.contents == ["PixelXDimension", "PixelYDimension", "heif:item:hvc1", "CreatorTool"])
         #expect(details.signature == .signed && details.timings.capture == .milliseconds(30))
         #expect(
@@ -89,11 +89,25 @@ struct PhotoDetailsTests {
         #expect(details.lockedItems == LockedMetadataItem.allCases)
     }
 
+    @Test(arguments: [false, true])
+    func aStyledCopySaysWhetherItGotTheToneCurve(hasToneCurve: Bool) {
+        let checked = Self.checked(.heif, Self.heifInventory)
+        let styled = PhotoDetails.CheckedFile(
+            file: checked.file.applying(AppliedPictureStyle(name: nil, hasToneCurve: hasToneCurve)),
+            readBack: checked.readBack)
+        let details = Self.build([styled])
+        #expect(details.files[0].processing == (hasToneCurve ? .developedWithToneCurve : .developed))
+    }
+
+    @Test func aStyleIsWithoutAToneCurveUnlessSaid() {
+        #expect(!AppliedPictureStyle(name: "A").hasToneCurve)
+    }
+
     @Test func developedFilesFallBackToTheEXIFSize() {
-        let details = Self.build([Self.checked(.jpeg, Self.heifInventory)], look: .flat)
+        let details = Self.build([Self.checked(.jpeg, Self.heifInventory)])
         #expect(details.files[0].pixelWidth == 4000 && details.files[0].pixelHeight == 3000)
         #expect(details.files[0].bitDepth == nil)
-        #expect(details.files[0].processing == .developed(.flat))
+        #expect(details.files[0].processing == .developed)
         #expect(details.exposure == nil)
         #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile])
     }
@@ -120,8 +134,8 @@ struct PhotoDetailsTests {
 
     @Test func detailsKeepTheRAWClipping() {
         let measured = PhotoDetails.build(
-            files: [Self.checked(.raw, Self.rawInventory)], plan: MetadataPlan(settings: MetadataSettings(), appVersion: "0.2.0"),
-            look: .standard, signature: .signed, timings: SaveTimings(), rawClipping: .notMeasured(.sizeMismatch))
+            files: [Self.checked(.raw, Self.rawInventory)], plan: MetadataPlan(settings: MetadataSettings(), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview),
+            signature: .signed, timings: SaveTimings(), rawClipping: .notMeasured(.sizeMismatch))
         #expect(measured.rawClipping == .notMeasured(.sizeMismatch))
         #expect(Self.build([Self.checked(.raw, Self.rawInventory)]).rawClipping == nil)
     }
@@ -209,7 +223,7 @@ struct PhotoDetailsTests {
     }
 
     @Test func softwareAndModelRulesMatchOnlyTheirValues() {
-        func holds(_ item: MetadataItem, _ tag: Tag) -> Bool { PhotoDetails.holds(item, tag) }
+        func holds(_ item: MetadataItem, _ tag: Tag) -> Bool { PhotoDetails.holds(item, tag, appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel) }
         let appOnly = Tag(directory: .primary, tag: 0x0131, text: "Photivra Nope Camera 0.2.0")
         #expect(holds(.appNameAndVersion, appOnly) && !holds(.systemVersion, appOnly))
         let systemOnly = Tag(directory: .primary, tag: 0x0131, text: "27.2.1")
@@ -217,7 +231,7 @@ struct PhotoDetailsTests {
         #expect(!holds(.systemVersion, Tag(directory: .primary, tag: 0x0131)))
         #expect(!holds(.systemVersion, Tag(directory: .exif, tag: 0x0131, text: "27.2.1")))
         #expect(!holds(.systemVersion, Tag(directory: .primary, tag: 0x0132, text: "27.2.1")))
-        #expect(!holds(.exactCameraModel, Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel)))
+        #expect(!holds(.exactCameraModel, Tag(directory: .primary, tag: 0xC614, text: "Generic camera")))
         #expect(!holds(.makerNotes, Tag(directory: .primary, tag: 0x927C)))
         #expect(!holds(.makerNotes, Tag(directory: .exif, tag: 0x9003)))
     }

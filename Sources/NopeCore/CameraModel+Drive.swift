@@ -142,35 +142,75 @@ extension CameraModel {
     /// Whether Timer is the chosen mode: a timer mode that is the self-timer's own, not a
     /// bracket's start delay, with the astro helper off. The app stores it, so the camera opens on
     /// Timer again after a relaunch (``NopeSettings/startsOnTimer``, issue #265).
-    public var isOnTimer: Bool {
+    @_spi(NopeInternals) public var isOnTimer: Bool {
         currentShootingMode == .timer
     }
 
-    /// The camera's Timer and Burst choices, which the app stores whenever they change
-    /// (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+    /// The camera's Timer, Burst and Interval choices, which the app stores whenever they change
+    /// (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
     public var rememberedDrive: RememberedDrive {
-        RememberedDrive(timerDelay: drive.timerDelay, burstSpeed: drive.burstSpeed, startsOnTimer: isOnTimer)
+        RememberedDrive(
+            timerDelay: drive.timerDelay, burstSpeed: drive.burstSpeed, startsOnTimer: isOnTimer, interval: manual.interval)
     }
 
-    /// Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
-    /// (a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
-    /// it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
-    /// camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+    /// Gives the camera the stored Timer, Burst and Interval choices when it opens (issue #265;
+    /// decision 149 (a); issue #274): the delay, the burst speed and the interval series, and Timer
+    /// as the mode when the camera was on Timer when it was last closed. With no stored choice (a
+    /// new install, or an update from 1.0.0) the camera stays at 3 seconds, Fast and Single, and
+    /// with no stored series it keeps its own. It opens on Timer only from Single, with no
     /// bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
     /// Bracket and Interval as modes are never opened again.
     ///
-    /// The app and the Lock Screen camera call it once their settings are read. It isn't the
-    /// person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
+    /// ``restoreCamera(from:)`` calls it, which the app and the Lock Screen camera call once their
+    /// settings are read. It isn't the person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
     /// through its intent, so nothing changes while a countdown or burst runs.
     ///
     /// - Parameter settings: The person's settings.
     public func restoreDrive(from settings: NopeSettings) async {
         await handle(.setBurstSpeed(settings.burstSpeed))
         await handle(.setTimerDelay(settings.timerDelay))
+        // The series used last (issue #274). Never Interval as the mode: the camera doesn't
+        // reopen on it (decision 149 of the 1.1.0 final plan).
+        if let interval = settings.interval { await manual.handle(.setInterval(interval), capture: intervalCapture) }
         guard settings.startsOnTimer, currentShootingMode == .single, !settings.hiddenDriveModes.contains(.timer) else {
             return
         }
         await handle(.setMode(.timer(settings.timerDelay)))
+    }
+
+    /// Opens the camera on the app's factory camera (``NopeConfiguration/factoryCamera``;
+    /// decision 202, as answered on 2026-12-19), then gives it the stored Timer and Burst choices
+    /// (``restoreDrive(from:)``).
+    ///
+    /// The camera's lens, exposure, drive mode and astro values aren't stored, so the camera opens
+    /// on the factory camera at every launch, as it does after Factory Defaults; the stored Timer
+    /// and Burst choices, which are the person's, go on top, so an update keeps them. With
+    /// ``CameraSetup/factory`` (full auto on the default lens), where the camera starts anyway,
+    /// only the stored choices are applied. Another factory camera is applied through
+    /// ``applyCameraSetup(_:manualControlsOn:)`` as soon as the camera is ready, or at once when
+    /// it already is.
+    ///
+    /// The app and the Lock Screen camera call it once their settings are read, in place of
+    /// ``restoreDrive(from:)``.
+    ///
+    /// - Parameter settings: The person's settings, whose configuration holds the factory camera.
+    public func restoreCamera(from settings: NopeSettings) async {
+        let setup = settings.configuration.factoryCamera
+        if setup != .factory {
+            pendingFactoryCamera = (setup, settings)
+            if capabilities != nil { await applyPendingFactoryCamera() }
+        }
+        await restoreDrive(from: settings)
+    }
+
+    /// Applies the factory camera ``restoreCamera(from:)`` left waiting, once, with manual
+    /// controls as the settings have them, then the stored Timer and Burst choices again, which
+    /// the setup's drive mode replaced.
+    func applyPendingFactoryCamera() async {
+        guard let (setup, settings) = pendingFactoryCamera else { return }
+        pendingFactoryCamera = nil
+        _ = await applyCameraSetup(setup, manualControlsOn: settings.showsManualControls)
+        await restoreDrive(from: settings)
     }
 
     /// Applies a preset's Timer and Burst choices after its camera setup (issue #265): the burst
@@ -377,7 +417,7 @@ extension CameraModel {
     ///
     /// Each frame is saved while the next is taken, so at most two frames are in memory at once
     /// (issue #46, "memory stays bounded"). The burst stops when the person stops it, at
-    /// ``DriveModel/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
+    /// the app's ``DriveOptions/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
     /// camera stops, or at the first frame that can't be taken or saved. Every frame taken
     /// before that is still saved; nothing is dropped.
     ///
@@ -392,14 +432,15 @@ extension CameraModel {
     /// Side effects: may show the add-only Photos prompt; adds each photo to Photos.
     ///
     /// - Parameters:
-    ///   - frames: The most frames to take: ``DriveModel/maximumBurstFrames`` for a held or
-    ///     started burst, 1 for a press that reports no phases, the count a Siri or Shortcuts
-    ///     request asked for (issue #62).
+    ///   - frames: The most frames to take: `nil` for a held or started burst, which takes the
+    ///     app's ``DriveOptions/maximumBurstFrames``; 1 for a press that reports no phases; the
+    ///     count a Siri or Shortcuts request asked for (issue #62).
     ///   - start: Who begins the burst.
     ///   - isPrepared: Whether a shutter press already asked for it (`DriveModel.prepareBurst`),
     ///     so a stop asked for since then still applies.
-    func takeBurst(frames: Int = DriveModel.maximumBurstFrames, start: BurstStart = .counted, isPrepared: Bool = false) async {
-        let end: BurstEnd = frames < DriveModel.maximumBurstFrames ? .countReached : .limitReached
+    func takeBurst(frames: Int? = nil, start: BurstStart = .counted, isPrepared: Bool = false) async {
+        let frames = frames ?? driveOptions.maximumBurstFrames
+        let end: BurstEnd = frames < driveOptions.maximumBurstFrames ? .countReached : .limitReached
         let speed: BurstSpeed = start == .counted ? .fast : burstSpeed
         let lensID = selectedLensID
         if !isPrepared { drive.prepareBurst(start: start) }
@@ -437,7 +478,7 @@ extension CameraModel {
     ///   - limit: The most frames to take.
     ///   - tracker: What the run reports its progress to.
     ///   - stopsOnLowBattery: Whether the run also stops when the battery is at or below
-    ///     ``AstroModel/stopBatteryLevel`` and not charging.
+    ///     the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging.
     ///   - endAtLimit: What the run reports when it takes all `limit` frames.
     ///   - pausesWithCamera: Whether the run pauses instead of stopping when the app leaves the
     ///     foreground or the camera pauses, and continues afterwards (the astro helper, issue
@@ -475,9 +516,10 @@ extension CameraModel {
         // A burst's frames get screen-size previews and its last frame a full-size one
         // (BurstPreviewSize); an astro series keeps the full size for every frame.
         let isBurst = tracker is DriveModel
+        let fullSize = saver.viewer.previewMaximumPixelSize
         var run = FrameRun(
             saver: saver, settings: settings, lens: lens,
-            previewPixelSize: isBurst ? BurstPreviewSize.frame(screenLongSide: screenPixelSize) : BurstPreviewSize.lastFrame)
+            previewPixelSize: isBurst ? BurstPreviewSize.frame(screenLongSide: screenPixelSize, fullSize: fullSize) : fullSize)
         var queue = CaptureQueue(limit: limit, minimumInterval: minimumInterval, pausesWithCamera: pausesWithCamera)
         var end = endAtLimit
         var next: CaptureAttempt?
@@ -613,7 +655,7 @@ extension CameraModel {
     }
 
     /// Replaces the screen-size preview of a burst's last saved frame with a full-size one
-    /// (``BurstPreviewSize/lastFrame``), made off the main actor from the frame's saved files,
+    /// (the saver's ``ViewerLimits/previewMaximumPixelSize``), made off the main actor from the frame's saved files,
     /// which the run kept for this; then lets the files go. Nothing happens when the frame has
     /// no preview (made in the background, or released) or already has the full size.
     ///
@@ -624,7 +666,7 @@ extension CameraModel {
         else { return }
         let saver = run.saver
         let preview = await Task.detached {
-            saver.preview(of: newest, maximumPixelSize: BurstPreviewSize.lastFrame)
+            saver.preview(of: newest, maximumPixelSize: saver.viewer.previewMaximumPixelSize)
         }.value
         guard let preview, isInForeground else { return }
         sessionPhotos.replacePreview(of: id, with: preview)
@@ -684,7 +726,7 @@ extension CameraModel {
         if tracker.isStopRequested { return .stopped }
         guard sessionStatus.canCapture else { return .cameraStopped }
         deviceStatus.refresh()
-        if stopsOnLowBattery, deviceStatus.isBatteryBelow(AstroModel.stopBatteryLevel) { return .batteryLow }
+        if stopsOnLowBattery, deviceStatus.isBatteryBelow(deviceStatus.timing.seriesStopBatteryLevel) { return .batteryLow }
         return deviceStatus.fits(bytes: bytesPerPhoto * Int64(notYetSaved + 1)) ? nil : .storageFull
     }
 
@@ -748,8 +790,7 @@ extension CameraModel {
     /// - Returns: The saved photo, its preview and its saved files, or the error.
     nonisolated static func saveResult(
         _ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration,
-        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int
     ) async -> FrameSaveResult {
         do {
             let result = try await saver.saveReturningFiles(
@@ -804,10 +845,7 @@ struct FrameRun {
     ///   - settings: The settings the run is taken with.
     ///   - lens: The lens the run is taken with.
     ///   - previewPixelSize: The longest side of each frame's preview, in pixels.
-    init(
-        saver: PhotoSaver, settings: SaveSettings, lens: Lens,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
-    ) {
+    init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int) {
         self.saver = saver
         self.settings = settings
         self.lens = lens
@@ -816,7 +854,7 @@ struct FrameRun {
 
     /// Whether the run keeps its newest saved frame's files: while its previews are smaller
     /// than the full size, so the last frame can get a full-size one.
-    var keepsNewestFiles: Bool { previewPixelSize < BurstPreviewSize.lastFrame }
+    var keepsNewestFiles: Bool { previewPixelSize < saver.viewer.previewMaximumPixelSize }
 
     /// Starts a frame's save after the save before it, and adds the frame to ``waiting``.
     ///

@@ -11,9 +11,9 @@ related: last-photo, paired-with-raw, open-raw-files, camera-access, no-connecti
 tests: PhotoSaverTests, PhotoKitMappingTests, SessionPhotosTests
 ---
 
-Each photo you take is added to the Photos app. When you also save a copy, the RAW file and
-one copy are added as one photo; see [Paired with RAW](topic:paired-with-raw) for which copy Photos keeps with the
-RAW.
+Each photo you take is added to the Photos app. When you save a RAW and a copy, each file is
+added as a photo of its own, unless you pair a copy with the RAW; see
+[Paired with RAW](topic:paired-with-raw).
 
 ## Why the app can't show older photos {#older}
 

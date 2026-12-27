@@ -2,6 +2,8 @@ import Foundation
 
 /// Why the system paused the camera.
 ///
+/// Stability: stable since 1.2.
+///
 /// The system resumes the camera by itself when the reason goes away; the app never restarts it
 /// against the system. Each case says how an interface should present it.
 public enum InterruptionReason: Equatable, Sendable, CaseIterable {

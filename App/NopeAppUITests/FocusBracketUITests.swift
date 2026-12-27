@@ -181,6 +181,16 @@ extension NopeAppUITests {
             XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
         }
         try audit(app, checksContrast: false)
+        // The audit runs while the series does, but on a slow runner it can outlast the series:
+        // in build 50869889390 (ui-tests 2/9) it took 49 seconds and the 50 frames, about 25
+        // seconds, had ended, so Stop Bracket was gone. A second series is then started from the
+        // end card and stopped at once, so the stop and its end card are still checked.
+        if !stop.exists {
+            XCTAssertTrue(element(app, containing: "50 photos saved").appears(timeout: 15), "the first series ended")
+            app.buttons["Take Photo"].tap()
+            brightenIfDimmed(app)
+            XCTAssertTrue(stop.appears(timeout: 10))
+        }
         stop.tap()
         XCTAssertTrue(element(app, containing: "Bracket stopped:").appears(timeout: 15))
         XCTAssertTrue(element(app, containing: "of 50 photos saved").exists)
@@ -199,6 +209,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Stop Bracket"].appears(timeout: 10))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the bracket is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         // Not brightened again: the series can end, and the cover go, before a tap lands, and
@@ -241,7 +252,42 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForValue(bracketCard(aids), containing: "Focus bracket:"))
         openBracketSettings(aids)
         XCTAssertFalse(aids.segmentedControls.firstMatch.isEnabled, "the Type control isn't dimmed")
-        try auditBracketSettings(aids)
+        guard !isPad else {
+            try auditBracketSettings(aids)
+            return
+        }
+        // The window's lower edge cuts the first line of the footer under Return Focus When Done,
+        // and the audit can report cut text as "Potentially inaccessible text" with no element
+        // (iPhone 17 Pro Simulator, iOS 26.5; not in every run). Only that element-less finding
+        // is set aside here. The footer is then scrolled wholly into the window, and the same
+        // check runs again with nothing set aside.
+        try audit(aids, checksDynamicType: false, alsoIgnoring: { $0.auditType == .elementDetection && $0.element == nil })
+        let footer = element(aids, containing: "Where the lens allows, exposure and white balance are held")
+        scrollBracketSettings(aids, toShowAllOf: footer)
+        let window = aids.windows.firstMatch.frame
+        XCTAssertTrue(footer.exists, "the footer isn't on screen")
+        XCTAssertTrue(window.contains(footer.frame), "the footer at \(footer.frame) isn't wholly in the window \(window)")
+        settle()
+        try aids.performCompleteAccessibilityAudit(for: .elementDetection) { _ in false }
+    }
+
+    /// Scrolls Bracket Settings up until an element is wholly in the window, at most six times:
+    /// held drags of what is missing, so the list doesn't coast on and cut other text.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Bracket Settings open.
+    ///   - element: The element, which may start below the window.
+    @MainActor
+    private func scrollBracketSettings(_ app: XCUIApplication, toShowAllOf element: XCUIElement) {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<6 where !(element.exists && window.contains(element.frame)) {
+            // 24 points of room under the element, and 16 that a drag takes before the list moves.
+            let missing = element.exists ? element.frame.maxY - window.maxY + 24 + 16 : window.height
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let end = start.withOffset(CGVector(dx: 0, dy: -min(max(missing, 30), window.height / 2)))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            settle()
+        }
     }
 
     /// Each frame is a page of the viewer with its chip, and What's in This Photo shows the focus

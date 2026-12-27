@@ -6,6 +6,8 @@ import Observation
 /// setting added later) and the camera's own state (``CameraSetup``: lens, manual exposure, drive
 /// and timer, bracketing, the interval series and the astro helper).
 ///
+/// Stability: stable since 1.2.
+///
 /// The settings part is a ``NopeSettingsSnapshot``: every key ``NopeSettings`` stores, copied
 /// as it is. A setting added in a later version is therefore part of every preset saved after it
 /// exists, without changing this type, and a preset saved before it existed sets it to its
@@ -43,6 +45,12 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     /// The camera's lens, exposure, drive and astro values.
     public let camera: CameraSetup
 
+    /// The picture styles that were turned on, by identifier, never their tables (plan decision
+    /// PS13), or `nil` for a preset saved without them (before picture styles, by an app with no
+    /// style library, or while the library couldn't be read), which leaves the switches as they
+    /// are.
+    public let enabledPictureStyles: [PictureStyleID]?
+
     /// Creates a preset.
     ///
     /// - Parameters:
@@ -50,16 +58,21 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     ///   - name: The preset's name.
     ///   - settings: Every stored setting.
     ///   - camera: The camera's state.
-    public init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup) {
+    ///   - enabledPictureStyles: The picture styles that were turned on, or `nil`.
+    public init(
+        id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup,
+        enabledPictureStyles: [PictureStyleID]? = nil
+    ) {
         self.id = id
         self.name = name
         version = Self.encodingVersion
         self.settings = settings
         self.camera = camera
+        self.enabledPictureStyles = enabledPictureStyles
     }
 
     /// Reads a preset. Only the identifier, the name and the settings are required; the version
-    /// defaults to 1 and the camera to ``CameraSetup/factory``.
+    /// defaults to 1, the camera to ``CameraSetup/factory`` and the picture styles to `nil`.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` when a required value is missing or unreadable.
@@ -70,6 +83,7 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         version = (try? container.decodeIfPresent(Int.self, forKey: .version)) ?? 1
         settings = try container.decode(NopeSettingsSnapshot.self, forKey: .settings)
         camera = (try? container.decodeIfPresent(CameraSetup.self, forKey: .camera)) ?? .factory
+        enabledPictureStyles = try? container.decodeIfPresent([PictureStyleID].self, forKey: .enabledPictureStyles)
     }
 
     /// The stored names of the values.
@@ -84,9 +98,14 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         case settings
         /// ``SettingsPreset/camera``.
         case camera
+        /// ``SettingsPreset/enabledPictureStyles``.
+        case enabledPictureStyles
     }
 
-    /// The settings of a fresh install: no stored setting, so every one is its default.
+    /// The settings of a fresh install, which Factory Defaults applies: no stored setting
+    /// (``NopeSettingsSnapshot/empty``), so every one is the app's factory value
+    /// (``NopeConfiguration/factorySettings``), or the package's built-in value where the app's
+    /// snapshot holds none.
     public static var factorySettings: NopeSettingsSnapshot {
         // A binary property list of an empty dictionary can always be written, so this can't
         // throw.
@@ -96,6 +115,8 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
 }
 
 /// A preset to apply: the built-in Factory Defaults or one the person saved.
+///
+/// Stability: stable since 1.2.
 public enum PresetChoice: Hashable, Sendable {
     /// Every setting as a fresh install has it. Always available, and can't be changed or
     /// deleted.
@@ -106,6 +127,8 @@ public enum PresetChoice: Hashable, Sendable {
 }
 
 /// Something about applying a preset that the person should be told.
+///
+/// Stability: stable since 1.2.
 public enum PresetNotice: Equatable, Hashable, Sendable {
     /// The preset includes Location, but location access isn't allowed, so Location stays off.
     case locationNotAllowed
@@ -125,9 +148,15 @@ public enum PresetNotice: Equatable, Hashable, Sendable {
 
     /// The preset can't be read, so nothing changed.
     case unreadable
+
+    /// The preset's picture style was deleted, or is turned off, so no style is chosen (plan
+    /// section 4.6).
+    case pictureStyleUnavailable
 }
 
 /// What happened when a preset was applied.
+///
+/// Stability: stable since 1.2.
 public struct PresetApplyResult: Equatable, Sendable {
     /// The preset that was applied.
     public let choice: PresetChoice
@@ -168,6 +197,8 @@ public struct PresetApplyResult: Equatable, Sendable {
 }
 
 /// Why a preset name can't be used.
+///
+/// Stability: stable since 1.2.
 public enum PresetNameProblem: Error, Equatable, Sendable {
     /// The name is empty or only spaces.
     case empty
@@ -180,6 +211,8 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 }
 
 /// The person's saved settings presets, and the built-in Factory Defaults (issue #72).
+///
+/// Stability: stable since 1.2.
 ///
 /// Every interface uses the same object: it lists ``saved``, saves the current settings with
 /// ``saveCurrent(named:camera:)``, renames and deletes with ``rename(_:to:)`` and
@@ -207,9 +240,12 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 @MainActor
 @Observable
 public final class SettingsPresets {
-    /// The longest name a preset may have, in characters: enough for a few words, and short
-    /// enough to read in one line in the lists at large text sizes.
-    nonisolated public static let maximumNameLength = 40
+    /// The longest name a preset may have, in characters: the app's
+    /// ``DriveOptions/maximumPresetNameLength``, from the settings' configuration (decision 211,
+    /// item A17).
+    public var maximumNameLength: Int {
+        settings.configuration.drive.maximumPresetNameLength
+    }
 
     /// The saved presets, sorted by name.
     public private(set) var saved: [SettingsPreset]
@@ -243,12 +279,36 @@ public final class SettingsPresets {
     /// The settings the presets snapshot and replace.
     private let settings: NopeSettings
 
+    /// The person's picture styles, whose switches presets save and apply, or `nil` for an app
+    /// without them.
+    private let pictureStyles: PictureStyles?
+
     /// Loads the saved presets from the settings' store.
     ///
-    /// - Parameter settings: The person's settings. Presets are stored in the same store.
-    public init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - settings: The person's settings. Presets are stored in the same store.
+    ///   - pictureStyles: The person's picture styles, or `nil` for an app without them.
+    public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
-        saved = Self.load(from: settings.defaults)
+        self.pictureStyles = pictureStyles
+        let longest = settings.configuration.drive.maximumPresetNameLength
+        // Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
+        // name that reads differently from what it holds, or one too long to show.
+        saved = Self.load(from: settings.store).compactMap { preset in
+            var preset = preset
+            preset.name = String(Self.trimmed(preset.name).prefix(longest))
+            return preset.name.isEmpty ? nil : preset
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// The identifiers of the picture styles turned on now, or `nil` without a style library or
+    /// while it can't be read, as while the device is locked: which styles are on isn't known
+    /// then, so a preset saved meanwhile leaves the switches as they are when it is applied.
+    private func enabledPictureStyleIDs() -> [PictureStyleID]? {
+        guard let pictureStyles else { return nil }
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return nil }
+        return pictureStyles.library.enabledStyles.map(\.id)
     }
 
     /// Whether ``undo(camera:location:)`` would restore anything.
@@ -273,7 +333,7 @@ public final class SettingsPresets {
     public func problem(withName name: String, renaming id: UUID? = nil) -> PresetNameProblem? {
         let name = Self.trimmed(name)
         if name.isEmpty { return .empty }
-        if name.count > Self.maximumNameLength { return .tooLong }
+        if name.count > maximumNameLength { return .tooLong }
         let isTaken = saved.contains { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }
         return isTaken ? .duplicate : nil
     }
@@ -299,7 +359,8 @@ public final class SettingsPresets {
         if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
         settings.storeTimerDelay()
         let preset = SettingsPreset(
-            name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory)
+            name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory,
+            enabledPictureStyles: enabledPictureStyleIDs())
         saved.append(preset)
         store()
         return preset
@@ -339,13 +400,19 @@ public final class SettingsPresets {
     /// changes which controls exist; Factory Defaults shows every mode again
     /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-    /// (docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
+    /// (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
+    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+    /// preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
     /// The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
     /// presets and applied with them, also through an assistant. A preset saved before 1.1.0
     /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
     /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+    ///
+    /// The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
+    /// and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
+    /// are; Factory Defaults returns every overlay to the app's place (issue #259).
     ///
     /// The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
     /// presets and applied with them, after the camera's own setup, also through an assistant
@@ -379,7 +446,10 @@ public final class SettingsPresets {
         let preset: SettingsPreset? =
             switch choice {
             case .factoryDefaults:
-                SettingsPreset(name: "", settings: SettingsPreset.factorySettings, camera: .factory)
+                // No stored setting, so every one reads as the app's factory value; the camera
+                // returns to the app's factory camera (decision 202).
+                SettingsPreset(
+                    name: "", settings: SettingsPreset.factorySettings, camera: settings.configuration.factoryCamera)
             case .saved(let id):
                 self.preset(withID: id)
             }
@@ -395,16 +465,18 @@ public final class SettingsPresets {
         if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
         settings.storeTimerDelay()
         let before = try? SettingsPreset(
-            name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory)
+            name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory,
+            enabledPictureStyles: enabledPictureStyleIDs())
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess
         let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
+        let keepsOverlayPlaces = choice != .factoryDefaults && !NopeSettings.holdsOverlayPlaces(preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
-                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook)
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
@@ -477,12 +549,15 @@ public final class SettingsPresets {
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
     ///     always returns the look it held.
+    ///   - keepsOverlayPlaces: Whether the overlays' places stay as they are: for a preset from
+    ///     before 1.2.0 (issue #259). Undo always returns the places it held.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false,
+        keepsOverlayPlaces: Bool = false
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -493,8 +568,11 @@ public final class SettingsPresets {
         let neutralFileNames = settings.neutralFileNames
         let hiddenDriveModes = settings.hiddenDriveModes
         let lastPhotoOpens = settings.lastPhotoOpens
+        let meterMatch = settings.meterMatch
         let look = (appearance: settings.appearance, colors: settings.customColors)
+        let overlayPlaces = settings.overlays.places
         guard settings.apply(preset.settings) else { return nil }
+        if keepsOverlayPlaces { settings.setOverlayPlaces(overlayPlaces) }
         // Read before the first wait: while the camera setup runs, the interface may store the
         // camera's passing choices, such as a bracket's start delay before the bracket is on.
         let remembered = settings.rememberedDrive
@@ -502,14 +580,15 @@ public final class SettingsPresets {
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
-            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil)
+            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil,
+            meterMatch: keepsShutterSound ? meterMatch : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).
-        if !keepsAssistantAccess { settings.defaults.removeObject(forKey: AssistantSession.tipCounterKey) }
+        if !keepsAssistantAccess { settings.store.removeValue(forKey: AssistantSession.tipCounterKey) }
         // Set before the first wait, so an interface that follows the option sees it at once.
         if camera != nil { manualControlsSetUp = settings.showsManualControls }
-        var notices: [PresetNotice] = []
+        var notices = applyPictureStyles(of: preset)
         // Kept privacy settings include Location as it already was, with its permission.
         if !keepsPrivacySettings, settings.metadata.isOn(.location) {
             settings.setMetadataItem(.location, isIncluded: false)
@@ -525,6 +604,27 @@ public final class SettingsPresets {
         return notices + cameraNotices
     }
 
+    /// Turns on the preset's picture styles, when it saved them, then checks its chosen style: a
+    /// style that was deleted or is turned off is no longer chosen, and the person is told (plan
+    /// section 4.6). Factory Defaults saves no switches, so it leaves them as they are.
+    ///
+    /// - Parameter preset: The preset just applied to the settings.
+    /// - Returns: ``PresetNotice/pictureStyleUnavailable`` when its style couldn't be chosen.
+    private func applyPictureStyles(of preset: SettingsPreset) -> [PresetNotice] {
+        guard let pictureStyles else { return [] }
+        // A library that can't be read yet, as while the device is locked, is left alone, and so
+        // is the chosen style: it isn't known to be gone.
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return [] }
+        if let ids = preset.enabledPictureStyles { pictureStyles.setEnabledStyles(Set(ids)) }
+        // Only a chosen style that was deleted or turned off is cleared; one whose table can't
+        // be read now stays chosen.
+        guard let chosen = settings.save.chosenPictureStyle, pictureStyles.library.style(chosen)?.isEnabled != true
+        else { return [] }
+        settings.setChosenPictureStyle(nil)
+        return [.pictureStyleUnavailable]
+    }
+
     /// Keeps a result as ``lastResult`` and returns it.
     ///
     /// - Parameter result: The result.
@@ -538,7 +638,7 @@ public final class SettingsPresets {
     private func store() {
         saved.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         // Encoding presets of strings, numbers and data can't fail.
-        settings.defaults.set(try? JSONEncoder().encode(Library(presets: saved)), forKey: Self.storageKey)
+        settings.store.set(try? JSONEncoder().encode(Library(presets: saved)), forKey: Self.storageKey)
     }
 
     /// The saved presets in a store.
@@ -546,23 +646,37 @@ public final class SettingsPresets {
     /// Each preset is read on its own, so one that can't be read (damaged data) is skipped
     /// instead of hiding the others.
     ///
-    /// - Parameter defaults: The store.
+    /// - Parameter store: The store.
     /// - Returns: The presets that could be read, sorted by name.
-    static func load(from defaults: UserDefaults) -> [SettingsPreset] {
-        guard let data = defaults.data(forKey: storageKey),
+    static func load(from store: any SettingsStoring) -> [SettingsPreset] {
+        guard let data = store.data(forKey: storageKey),
             let library = try? JSONDecoder().decode(StoredLibrary.self, from: data)
         else { return [] }
         return library.presets.compactMap(\.preset)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Removes spaces and line breaks at either end of a name.
+    /// Cleans a name: control characters (line breaks and tabs among them) become spaces,
+    /// bidirectional formatting characters and zero-width spaces are removed, so a name can't
+    /// read differently from what it holds, and spaces at either end are removed.
     ///
-    /// - Parameter name: The name as typed.
-    /// - Returns: The name without them.
+    /// - Parameter name: The name as typed or stored.
+    /// - Returns: The cleaned name.
     static func trimmed(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var scalars = String.UnicodeScalarView()
+        for scalar in name.unicodeScalars {
+            if scalar.properties.generalCategory == .control {
+                scalars.append(" ")
+            } else if !scalar.properties.isBidiControl, !Self.zeroWidthSpaces.contains(scalar.value) {
+                scalars.append(scalar)
+            }
+        }
+        return String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// Characters that take no room and draw nothing, removed from names: zero width space,
+    /// word joiner and zero width no-break space (the byte order mark).
+    static let zeroWidthSpaces: Set<UInt32> = [0x200B, 0x2060, 0xFEFF]
 
     /// The store key of the saved presets. It doesn't start with ``SharedSettingsStore/keyPrefix``,
     /// so the presets aren't part of a settings snapshot (a preset never contains other presets,

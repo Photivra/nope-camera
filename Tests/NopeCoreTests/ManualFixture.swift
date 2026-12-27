@@ -3,17 +3,9 @@ import Foundation
 @testable import NopeCore
 
 /// Small manual files for the tests of ``Manual`` and ``ManualSearch``, in the app file's format
-/// 2 (`manual/FORMAT.md`), and the committed file itself.
+/// 2 (`manual/FORMAT.md`). The app's committed file is read by the app's unit tests
+/// (`App/NopeAppUnitTests/CommittedManualTests.swift`), so no package test reads an app file.
 enum ManualFixture {
-    /// The repository's root, from this file's place in `Tests/NopeCoreTests/`.
-    static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent()
-
-    /// The committed app file, `Sources/NopeUI/Resources/Manual/en.lproj/manual.json`.
-    static var committedFile: URL {
-        repositoryRoot.appending(path: "Sources/NopeUI/Resources/Manual/en.lproj/manual.json")
-    }
-
     /// A topic's JSON.
     ///
     /// - Parameters:

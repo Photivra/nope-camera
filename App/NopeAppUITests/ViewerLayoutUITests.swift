@@ -98,16 +98,12 @@ extension NopeAppUITests {
         XCTAssertTrue(ViewerLayoutNames.button(app, "Last Photo").appears(timeout: 10), file: file, line: line)
     }
 
-    /// Sends the app to the background and back, which releases the previews and the held files
-    /// (decision V7, decision 36): the viewer then shows the fallback, and Share… is dimmed with
-    /// its note.
+    /// Sends the app a low-memory warning, which releases the previews and the held files and
+    /// keeps the records (decision 36): the viewer then shows the fallback, and Share… is dimmed.
+    /// Leaving the app no longer does: it drops the records too (issue #327).
     @MainActor
-    private func releasePreviews(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(
-            app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground, file: file, line: line)
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), file: file, line: line)
+    private func releasePreviews(_ app: XCUIApplication) {
+        simulateMemoryWarning()
     }
 
     /// Asserts that a frame is Last Photo's, within half a point (issue #143, decision 93 (a)).
@@ -392,7 +388,7 @@ extension NopeAppUITests {
             XCTAssertFalse(parts.share.isEnabled, "\(context): Share… isn't dimmed")
             // The fallback's one sentence says why (issue #263): no note line, in the photo area
             // or among the actions.
-            XCTAssertTrue((parts.photo.value as? String ?? "").contains("When Sharing doesn't apply there."), "\(context)")
+            XCTAssertTrue((parts.photo.value as? String ?? "").contains("doesn't apply to photos shared from there."), "\(context)")
             XCTAssertFalse(app.descendants(matching: .any)["viewer.share.unavailable"].exists, "\(context): a note shows")
             assertApart(app, [parts.facts, parts.share, parts.openInPhotos, parts.close], context)
             try audit(app)

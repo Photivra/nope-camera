@@ -166,9 +166,9 @@ struct BracketTests {
     }
 
     @Test func frameCountsFollowTheLens() {
-        #expect(BracketSettings.frameCounts(for: ManualFixtures.wide) == [3, 5])
-        #expect(BracketSettings.frameCounts(for: ManualFixtures.bare).isEmpty)
-        #expect(BracketSettings.steps.count == 4)
+        #expect(DriveOptions.test.exposureBracketFrameCounts(for: ManualFixtures.wide) == [3, 5])
+        #expect(DriveOptions.test.exposureBracketFrameCounts(for: ManualFixtures.bare).isEmpty)
+        #expect(DriveOptions.test.exposureBracketSteps.count == 4)
     }
 
     @Test func shutterFirstThenISO() {

@@ -520,9 +520,9 @@ extension NopeAppUITests {
 
     // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
 
-    /// The five Files rows of HEIF and JPEG Copies, each a menu.
+    /// The two Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
+    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22).
     static let copiesFilesRows = [
-        "settings.copies.heifCompression", "settings.copies.heifBitDepth", "settings.copies.jpegCompression",
         "settings.copies.colorSpace", "settings.copies.copySize",
     ]
 
@@ -624,15 +624,15 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignTheirMarks() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.colorSpace")
         app.terminate()
         let largest = launchOnSettingsPage(
             "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.largestTextSize)
-        // At the largest size on an iPhone "Compression" doesn't fit beside the mark, so the
-        // title takes the row's width and the mark moves to the value's line (design section 4):
-        // every mark still ends at one trailing edge.
+        // At the largest size on an iPhone a long title may not fit beside the mark, so the title
+        // takes the row's width and the mark moves to the value's line (design section 4): every
+        // mark still ends at one trailing edge.
         assertSettingsRowsAligned(
-            largest, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression", marksOnFirstLine: false)
+            largest, rows: Self.copiesFilesRows, reference: "settings.copies.colorSpace", marksOnFirstLine: false)
         for identifier in Self.copiesFilesRows {
             assertNoLineIndented(largest, identifier)
         }
@@ -642,17 +642,16 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignRightToLeft() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.rightToLeft)
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.heifCompression")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.colorSpace")
     }
 
     /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first
-    /// line, not centered on the row as the system's pushed picker had it; its page lists HEIF and
-    /// JPEG with a checkmark, and choosing one goes back to the row with the new value.
+    /// line, not centered on the row as the system's pushed picker had it; its page lists None, HEIF
+    /// and JPEG with a checkmark, and choosing one goes back to the row with the new value.
     @MainActor
     func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
         let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
-        // RAW only by default (issue #80): HEIF and JPEG too, so the row is offered.
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so its page lists all three choices.
         app.buttons["JPEG"].tap()
         let identifier = "settings.formats.pairedWithRAW"
         XCTAssertTrue(app.descendants(matching: .any)[identifier].appears(timeout: 5))
@@ -660,11 +659,15 @@ extension NopeAppUITests {
         let row = settingsElement(app, identifier)
         XCTAssertTrue(row.label.hasPrefix("Paired with RAW"), row.label)
         // The value is read as the row's value, as the system's pushed picker had it.
-        XCTAssertEqual(row.value as? String, "HEIF")
+        XCTAssertEqual(row.value as? String, "None")
         row.tap()
         XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
-        // Only the choices: no first row that repeats the title (issue #220, finding 3.1).
-        XCTAssertFalse(app.cells.staticTexts["Paired with RAW"].exists)
+        // Only the choices: no first row that repeats the title (issue #220, finding 3.1). The
+        // Formats page's own row, which has the same words, stays in the tree while the page
+        // slides away: in an iPhone run (build 50869889390, ui-tests 1/9) it was still there 0.3
+        // seconds after the new page's title appeared. So the check waits for it to go; a first
+        // row that repeats the title would never go, and still fails.
+        XCTAssertTrue(app.cells.staticTexts["Paired with RAW"].waitForNonExistence(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["JPEG"].tap()
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "choosing went back to Formats")

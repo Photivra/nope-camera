@@ -18,14 +18,14 @@ extension CameraModel {
 
     /// The drive mode an interface chooses with the bracket: Single, or the self-timer with the
     /// bracket's start delay (``bracketStartDelay``).
-    public var bracketDriveMode: DriveMode {
+    @_spi(NopeInternals) public var bracketDriveMode: DriveMode {
         bracketStartDelay.map(DriveMode.timer) ?? .single
     }
 
     /// The bracket an interface turns on when the person chooses Bracket: the session's
     /// ``ManualControlsModel/lastBracket``, with as many frames as the selected lens can take,
     /// or `nil` when the lens can't bracket.
-    public var bracketToTurnOn: BracketSettings? {
+    @_spi(NopeInternals) public var bracketToTurnOn: BracketSettings? {
         // The counts a lens offers are the first of 3, 5 and 7, so the smaller of the two is one.
         guard let most = manual.bracketFrameCounts.last else { return nil }
         let last = manual.lastBracket

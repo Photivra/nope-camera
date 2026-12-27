@@ -49,7 +49,7 @@ nothing more.
 | --- | --- | --- |
 | Cells | About 160 × 120 per update, the histogram's grid | `LumaSampler.longSideCells` |
 | Rate | At most 4 updates a second; 2 in Low Power Mode or at serious heat; none at critical heat, where the map is removed rather than left on screen | `LiveUpdateRate`, `LiveViewModel.setResting(_:)`, `ViewfinderOverlays` (no needs unless the camera runs) |
-| One aid at a time | With both switches on, only false color is measured and drawn | `LiveAnalysisNeeds.needed(for:manualControlsShown:isCleanView:)` |
+| One aid at a time | With both switches on, only false color is measured and drawn | `LiveAnalysisNeeds.needed(for:isCleanView:)` |
 | No timer | The stripes and patterns don't move; nothing is drawn between updates | `ZebraOverlay`, `PatternShape` |
 | Off by default | All three settings | `OverlayOptions` |
 

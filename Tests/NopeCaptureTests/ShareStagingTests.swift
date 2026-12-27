@@ -2,7 +2,7 @@ import Foundation
 import NopeCore
 import Testing
 
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 
 /// The files a share hands to the share sheet (issue #132; docs/plans/1.1.0.md, 3.9): written
 /// under their export name with complete protection in the share folder, and removed after a

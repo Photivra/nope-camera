@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Testing
 
 @testable import NopeCapture
@@ -45,7 +45,7 @@ actor FakeLiveHardware: CaptureHardware, LiveViewHardware {
 struct LiveViewBackendTests {
     @Test func backendForwardsToTheHardwaresLiveView() async {
         let hardware = FakeLiveHardware()
-        let backend = AVFoundationCaptureBackend(hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+        let backend = AVFoundationCaptureBackend(hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         await backend.setFrameAnalysis(.focusPeaking)
         await backend.setStatsReadingsEnabled(true)
         #expect(await hardware.needsRequests == [.focusPeaking])
@@ -65,7 +65,7 @@ struct LiveViewBackendTests {
     }
 
     @Test func hardwareWithoutALiveViewSendsNothing() async {
-        let backend = AVFoundationCaptureBackend(hardware: FakeHardware(cameras: []), authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+        let backend = AVFoundationCaptureBackend(hardware: FakeHardware(cameras: []), authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         await backend.setFrameAnalysis(.histogram)
         await backend.setStatsReadingsEnabled(true)
         var count = 0

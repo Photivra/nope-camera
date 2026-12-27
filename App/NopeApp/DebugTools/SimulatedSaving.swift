@@ -3,14 +3,14 @@
 // configuration; Release builds always use the RAW developer, the ImageIO read-back and PhotoKit.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Synchronization
 
 /// Returns the RAW's placeholder bytes as the developed file: the simulated backend's photo isn't
 /// an image.
 struct SimulatedDeveloper: PhotoDeveloping {
     /// Returns a file of the requested format with the RAW's bytes.
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
         PhotoFile(format: format, data: raw.data)
@@ -25,13 +25,51 @@ extension SimulatedDeveloper: DNGPreviewing {
     /// The simulated preview's data: 150,000 bytes, about what a 1024-pixel JPEG takes.
     static let previewBytes = Data(repeating: 0, count: 150_000)
 
-    /// The simulated preview's longest side, the app's (`DNGPreviewRules.longestSide`).
-    static let previewLongestSide = DNGPreviewRules.longestSide
+    /// The simulated preview's longest side: the app's (`NopeConfiguration.app.dngPreview`), or 0
+    /// for an app that passes no preview.
+    static let previewLongestSide = NopeConfiguration.app.dngPreview.jpeg?.longestSide ?? 0
 
-    /// The placeholder DNG with the simulated preview appended.
-    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+    /// The placeholder DNG, padded to ``SimulatedRAWSize/padding`` with
+    /// `-NopeSimulatedRAWMegapixels`, with the simulated preview appended.
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
         guard dng.data == SimulatedCaptureBackend.placeholderPhotoData else { return nil }
-        return PhotoFile(format: .raw, data: dng.data + Self.previewBytes)
+        return PhotoFile(format: .raw, data: dng.data + SimulatedRAWSize.padding + Self.previewBytes)
+    }
+}
+
+/// Lets the simulated camera offer styles with RAW alone, as the app does (issue #362). The
+/// placeholder isn't a DNG, so nothing is placed in it and the file is saved without the style;
+/// `NopeDevelopTests` cover the real writer.
+extension SimulatedDeveloper: DNGLookWriting {
+    /// Nothing: the placeholder can't take develop settings.
+    func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile? { nil }
+}
+
+/// A realistic size for the simulated DNG (issue #284), for store pictures of What's in This
+/// Photo: off by default, so the UI tests' files stay small. The launch argument
+/// `-NopeSimulatedRAWMegapixels <n>` (1 to 100) pads the placeholder DNG with zero bytes to two
+/// bytes per photosite of an n-megapixel sensor, the size of an uncompressed DNG with 16-bit
+/// samples. That is an approximation: a real DNG's size depends on its compression and tags.
+enum SimulatedRAWSize {
+    /// The launch argument: `-NopeSimulatedRAWMegapixels`.
+    static let argument = "-NopeSimulatedRAWMegapixels"
+
+    /// Bytes per photosite of an uncompressed DNG with 16-bit samples.
+    static let bytesPerPhotosite = 2
+
+    /// The padding for the launch arguments of this run: empty without the argument.
+    static let padding = Data(count: byteCount(arguments: ProcessInfo.processInfo.arguments))
+
+    /// The padding's size for launch arguments.
+    ///
+    /// - Parameter arguments: The launch arguments.
+    /// - Returns: Two bytes per photosite of the megapixels the argument names, or 0 without
+    ///   the argument or with a value that isn't a whole number from 1 to 100.
+    static func byteCount(arguments: [String]) -> Int {
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count,
+            let megapixels = Int(arguments[index + 1]), (1...100).contains(megapixels)
+        else { return 0 }
+        return megapixels * 1_000_000 * bytesPerPhotosite
     }
 }
 
@@ -125,15 +163,16 @@ struct SimulatedReadBack: MetadataReading {
     /// The fuller tag set of `-NopeSimulatedFileTags`, or `nil` for the minimal one.
     var fullTags: SimulatedFileTags? = SimulatedFileTags.fromLaunchArguments()
 
-    /// Returns the tags a clean DNG needs (`MetadataPlan`'s required tags, with the generic
+    /// Returns the tags a clean DNG needs (`MetadataPlan`'s required tags, with the app's generic
     /// camera model), the placeholder RAW data, and the future tag if asked for.
     func readBack(_ file: PhotoFile) throws(CaptureError) -> MetadataReadBack {
         var tags: [MetadataInventory.Tag] = []
         if file.format == .raw {
             tags = [0x828D, 0x828E, 0xC612, 0xC621].map { MetadataInventory.Tag(directory: .primary, tag: $0) }
-            tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel))
+            tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: NopeConfiguration.app.metadataText.genericCameraModel))
         }
-        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
+        let previewed =
+            SimulatedCaptureBackend.placeholderPhotoData + SimulatedRAWSize.padding + SimulatedDeveloper.previewBytes
         // A simulated copy without optional details (issue #132) holds only the tags a file
         // needs; a leaking one also holds the future tag, so it fails.
         for saved in [SimulatedCaptureBackend.placeholderPhotoData, previewed] {
@@ -268,7 +307,10 @@ struct SimulatedFileTags: Sendable {
     ///   - minimal: The minimal tags.
     /// - Returns: The tags.
     func tags(for format: PhotoFormat, replacing minimal: [MetadataInventory.Tag]) -> [MetadataInventory.Tag] {
-        let plan = MetadataPlan(settings: settings().metadata, appVersion: appVersion)
+        let plan = MetadataPlan(
+            settings: settings().metadata, appVersion: appVersion, softwareName: NopeBrand.app.softwareName,
+            policy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview)
         let allowlist = plan.allowlist(for: format, signed: false)
         var tags = minimal
         for candidate in Self.candidates {
@@ -308,7 +350,9 @@ struct SimulatedSigner: PhotoSigning {
     func sign(_ file: PhotoFile) async throws -> PhotoFile {
         if fails { throw Failure() }
         guard breaksFiles else { return file }
-        return PhotoFile(format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice)
+        return PhotoFile(
+            format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames)
     }
 }
 

@@ -138,7 +138,7 @@ struct FrontLensTests {
 
     /// A started model with the four lenses.
     private func makeModel(_ backend: ScriptedBackend) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         return model
     }
@@ -224,7 +224,7 @@ struct FrontLensTests {
 
     @Test func aDisplayToldBeforeTheCameraIsReadyIsKept() async {
         let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.duo))
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         // The hinge can report before the camera starts: nothing to follow yet, the display is kept.
         await model.send(.setDisplay(.inner))
         #expect(model.display == .inner)
@@ -326,5 +326,66 @@ struct FrontLensTests {
         // And a preset that stored 1.0 explicitly does too.
         older.magnification = 1.0
         #expect(older.match(in: capabilities)?.id == "front")
+    }
+
+    // MARK: - One front choice (issue #297)
+
+    @Test func everyChoiceKeepsEveryLens() {
+        for lenses in [Self.iPadAir, Self.fourLenses, Self.oneFront, Self.duo] {
+            #expect(Lens.offered(lenses, front: .everyChoice) == lenses)
+        }
+    }
+
+    @Test func uncroppedOnlyKeepsTheWidestFrontViewAndTheRearLenses() {
+        #expect(Lens.offered(Self.iPadAir, front: .uncroppedOnly) == [Self.wide, Self.frontUltraWide])
+        #expect(Lens.offered(Self.fourLenses, front: .uncroppedOnly).map(\.id) == ["ultra", "wide", "front-ultra"])
+        // The widest is kept whatever the order.
+        #expect(Lens.offered([Self.wide, Self.front, Self.frontUltraWide], front: .uncroppedOnly).map(\.id) == ["wide", "front-ultra"])
+    }
+
+    @Test func uncroppedOnlyChangesNothingWithoutAChoiceOfFrontViews() {
+        // One front camera, no front camera, or front lenses without names (no choice).
+        #expect(Lens.offered(Self.oneFront, front: .uncroppedOnly) == Self.oneFront)
+        #expect(Lens.offered([Self.ultraWide, Self.wide], front: .uncroppedOnly).map(\.id) == ["ultra", "wide"])
+        let unnamed = [Self.wide, Self.onlyFront, Lens(id: "other-front", kind: .front, bayerRAWFormat: nil)]
+        #expect(Lens.offered(unnamed, front: .uncroppedOnly) == unnamed)
+        // iPhone Duo: a front camera beside each display is a separate camera; both stay.
+        #expect(Lens.offered(Self.duo, front: .uncroppedOnly) == Self.duo)
+        let named = [
+            Self.wide, Lens(id: "outer", kind: .front, bayerRAWFormat: nil, magnification: 0.5, display: .outer),
+            Lens(id: "inner", kind: .front, bayerRAWFormat: nil, magnification: 1, display: .inner),
+        ]
+        #expect(Lens.offered(named, front: .uncroppedOnly) == named)
+    }
+
+    @Test func withOneFrontChoiceTheRearButtonsStayAndSwitchCameraGoesToTheKeptView() {
+        let lenses = Lens.offered(Self.fourLenses, front: .uncroppedOnly)
+        let kept = Self.frontUltraWide
+        #expect(Lens.frontChoices(in: lenses).isEmpty)
+        #expect(Lens.defaultFront(in: lenses) == kept)
+        // The front lens in use: the rear lens buttons, none of them the lens in use.
+        #expect(CameraSwitch.lensGroup(lenses: lenses, selected: kept).map(\.id) == ["ultra", "wide"])
+        #expect(CameraSwitch.lensGroup(lenses: lenses, selected: Self.wide).map(\.id) == ["ultra", "wide"])
+        #expect(CameraSwitch.target(lenses: lenses, selected: Self.wide, lastRearID: nil, lastFrontID: nil) == "front-ultra")
+        // A front view used before, now not offered: Switch Camera takes the kept one.
+        #expect(CameraSwitch.target(lenses: lenses, selected: Self.wide, lastRearID: nil, lastFrontID: "front") == "front-ultra")
+        #expect(CameraSwitch.target(lenses: lenses, selected: kept, lastRearID: "ultra", lastFrontID: nil) == "ultra")
+        // A preset saved on either view lands on the kept one.
+        let capabilities = DeviceCapabilities(lenses: lenses)
+        #expect(CameraSetup.LensChoice(Self.front).match(in: capabilities)?.id == "front-ultra")
+        #expect(CameraSetup.LensChoice(Self.frontUltraWide).match(in: capabilities)?.id == "front-ultra")
+    }
+
+    @Test func siriAndShortcutsReachTheKeptFrontViewByEitherName() async {
+        let lenses = Lens.offered(Self.fourLenses, front: .uncroppedOnly)
+        #expect(ShortcutLens.frontUltraWide.lens(in: lenses)?.id == "front-ultra")
+        #expect(ShortcutLens.front.lens(in: lenses)?.id == "front-ultra")
+        let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: lenses))
+        let model = await makeModel(backend)
+        #expect(await run(.selectLens(.front), on: model) == .lensSelected(.front))
+        #expect(model.selectedLensID == "front-ultra")
+        #expect(await run(.selectLens(.wide), on: model) == .lensSelected(.wide))
+        #expect(await run(.selectLens(.frontUltraWide), on: model) == .lensSelected(.frontUltraWide))
+        #expect(model.selectedLensID == "front-ultra")
     }
 }

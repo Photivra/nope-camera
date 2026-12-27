@@ -2,6 +2,8 @@ import Foundation
 
 /// A directory (IFD) of a TIFF structure: a DNG file, or the EXIF block inside a HEIF or JPEG.
 ///
+/// Stability: stable since 1.2.
+///
 /// Tag numbers are only meaningful within their directory (GPS tags reuse low numbers), so the
 /// allowlist and the read-back both name a tag by its directory and number. Directories follow
 /// TIFF 6.0 (section 2), EXIF 3.0 (section 4.6) and DNG 1.7 (chapter 3).
@@ -23,6 +25,8 @@ public enum TIFFDirectory: String, CaseIterable, Codable, Hashable, Sendable {
 /// Everything metadata-like that the read-back found in one file: every TIFF tag in every
 /// directory, every container block (JPEG segment, HEIF box, item and property), and every
 /// XMP property.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``MetadataFileReader`` builds it from the file's bytes; ``MetadataVerifier`` compares it with
 /// the allowlist. Privacy: it holds the file's tag values only in memory, and a ``SavedPhoto``

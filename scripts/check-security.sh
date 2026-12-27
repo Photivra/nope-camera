@@ -9,20 +9,71 @@
 # - Leave less behind (issue #135): intent parameter types, user activities and search, scene
 #   state, the pasteboard and drag sources, log values, crash messages, on-screen error text,
 #   and mailto: links.
-# Run from the repository root. Optional first argument: a directory to check instead.
+#
+# Two scopes (decision 211, question 5; AGENTS.md, "Security checks"). Every file the checks read
+# belongs to one scope, and together the two scopes read every file they read before the split:
+#   --scope package  Sources/, Vendor/, the package manifests and the root Package.resolved:
+#                    the package's guarantees for every app built on it. Rules 1 (no network, no
+#                    analytics or advertising SDKs, no print), 2 (the unsafe list), 3 (the
+#                    dependency list) and 13 (private logs) are those guarantees. The other rules
+#                    are Photivra Nope Camera's own; this scope still runs them over the package's
+#                    code, as before the split.
+#   --scope app      everything else: App/, Config/, Tools/, the Xcode project and its
+#                    Package.resolved, and the example apps under Examples/ with their projects,
+#                    which hold the same rules: Photivra Nope Camera's own rules, with the package's
+#                    guarantees held over the app's code too. The entries of
+#                    security/allowed-networking.txt (files under Tools/) are checked here.
+# With no --scope, both run, one labeled pass after the other, and the check fails if either does.
+# Usage, from the repository root: scripts/check-security.sh [--scope package|app] [directory]
+# The optional directory is checked instead of the current one.
 set -euo pipefail
+
+scope=""
+if [[ "${1:-}" == "--scope" ]]; then
+  [[ $# -ge 2 ]] || { echo "security: --scope needs a value: package or app" >&2; exit 2; }
+  scope=$2; shift 2
+elif [[ "${1:-}" == --scope=* ]]; then
+  scope="${1#--scope=}"; shift
+  [[ -n "$scope" ]] || { echo "security: --scope needs a value: package or app" >&2; exit 2; }
+fi
+case "$scope" in
+  "")
+    status=0
+    "$BASH" "$0" --scope package "$@" || status=1
+    "$BASH" "$0" --scope app "$@" || status=1
+    exit "$status" ;;
+  package) label="security [package: Sources/, Vendor/, Package.swift]" ;;
+  app) label="security [app: App/, Examples/, Config/, Tools/, the Xcode projects]" ;;
+  *) echo "security: unknown scope '$scope'; use --scope package or --scope app" >&2; exit 2 ;;
+esac
 
 root="${1:-.}"
 cd "$root"
 fail=0
-report() { echo "security: $1"; fail=1; }
+report() { echo "$label: $1"; fail=1; }
 
-# Source and config files, excluding tests, docs, scripts and this policy folder.
-files() {
+# The package's paths, relative to the root: what --scope package reads.
+package_paths='^(Sources/|Vendor/|Package(@swift-[0-9.]+)?\.(swift|resolved)$)'
+
+# Keeps the paths on stdin (relative to the root, with or without a leading ./) that belong to
+# this run's scope.
+scoped() {
+  if [[ "$scope" == package ]]; then
+    sed 's|^\./||' | grep -E "$package_paths" || true
+  else
+    sed 's|^\./||' | grep -vE "$package_paths" || true
+  fi
+}
+
+# Source and config files, excluding tests, docs, scripts and this policy folder, in both scopes.
+all_files() {
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
     grep -E '\.(swift|kt|kts|java|m|mm|h|c|xml|gradle|plist|entitlements|xcprivacy)$' |
     grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|androidTest|docs|scripts|security|\.github)/' || true
 }
+
+# The files of all_files() in this run's scope.
+files() { all_files | scoped; }
 
 # 1. Banned code. The Adjust and Segment SDK names are matched as whole words, so camera APIs
 #    such as isAdjustingExposure and semantic segmentation mattes aren't flagged.
@@ -36,6 +87,7 @@ banned='URLSession|NSURLConnection|NWConnection|NWPathMonitor|import Network\b|C
 #    Each entry must name an existing file under Tools/ (never the app, its extensions or the
 #    watch app); any other entry fails the check.
 allowed_networking=$(grep -vE '^\s*(#|$)' security/allowed-networking.txt 2>/dev/null || true)
+[[ "$scope" == app ]] || allowed_networking=""
 while IFS= read -r entry; do
   [[ -n "$entry" ]] || continue
   if ! [[ "$entry" =~ ^Tools/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$ ]] || [[ "/$entry/" == */../* || "/$entry/" == */./* ]]; then
@@ -74,7 +126,7 @@ while IFS= read -r resolved; do
     [[ -z "$id" ]] && continue
     grep -qxF "$id" <<<"$allowed_deps" || report "dependency '$id' in $resolved is not in security/allowed-dependencies.txt"
   done < <(grep -oE '"identity"[[:space:]]*:[[:space:]]*"[^"]+"' "$resolved" | sed -E 's/.*"([^"]+)"$/\1/')
-done < <(find . -name Package.resolved -not -path './.build/*' 2>/dev/null)
+done < <(find . -name Package.resolved -not -path './.build/*' 2>/dev/null | scoped)
 
 # 4. Entitlements: every key must be allowlisted.
 allowed_ent=$(grep -vE '^\s*(#|$)' security/allowed-entitlements.txt 2>/dev/null || true)
@@ -82,12 +134,18 @@ while IFS= read -r ent; do
   while IFS= read -r key; do
     grep -qxF "$key" <<<"$allowed_ent" || report "entitlement '$key' in $ent is not in security/allowed-entitlements.txt"
   done < <(grep -oE '<key>[^<]+</key>' "$ent" | sed -E 's|</?key>||g')
-done < <(find . -name '*.entitlements' 2>/dev/null)
+done < <(find . -name '*.entitlements' 2>/dev/null | scoped)
 
-# 5. Privacy manifest: required once an Xcode project exists; no tracking, no tracking domains.
-if find . -name '*.xcodeproj' -maxdepth 3 2>/dev/null | grep -q .; then
-  manifests=$(find . -name PrivacyInfo.xcprivacy 2>/dev/null)
-  [[ -n "$manifests" ]] || report "no PrivacyInfo.xcprivacy found"
+# 5. Privacy manifest: required once an Xcode project exists (the app's scope, which finds one
+#    anywhere in the repository); no tracking, no tracking domains (each manifest in its scope).
+#    find stops at its first match (-print -quit) and its output is tested in the shell: piped
+#    into `grep -q`, find got a broken pipe once grep stopped reading, and under pipefail a
+#    tree with many manifests (a build folder's copies) failed the check.
+if [[ -n "$(find . -maxdepth 3 -name '*.xcodeproj' -print -quit 2>/dev/null)" ]]; then
+  if [[ "$scope" == app ]] && [[ -z "$(find . -name PrivacyInfo.xcprivacy -print -quit 2>/dev/null)" ]]; then
+    report "no PrivacyInfo.xcprivacy found"
+  fi
+  manifests=$(find . -name PrivacyInfo.xcprivacy 2>/dev/null | scoped)
   while IFS= read -r m; do
     [[ -z "$m" ]] && continue
     tr -d ' \t\n' <"$m" | grep -q '<key>NSPrivacyTracking</key><false/>' || report "$m must declare NSPrivacyTracking false"
@@ -105,11 +163,12 @@ fi
 #    (`extension Name: AppIntent`) counts as a declaration of Name; its checks read the
 #    extension's body.
 entry_list=$(grep -vE '^\s*(#|$)' security/assistant-entry-points.txt 2>/dev/null || true)
-entry_protocols='AppIntent|SetValueIntent|LiveActivityIntent|CameraCaptureIntent|AudioPlaybackIntent|ForegroundContinuableIntent|SnippetIntent|AppEntity|IndexedEntity|TransientAppEntity|EntityQuery|EntityStringQuery|EnumerableEntityQuery|EntityPropertyQuery|AppShortcutsProvider|ControlWidget'
+entry_protocols='AppIntent|OpenIntent|SetValueIntent|LiveActivityIntent|CameraCaptureIntent|AudioPlaybackIntent|ForegroundContinuableIntent|SnippetIntent|AppEntity|IndexedEntity|TransientAppEntity|EntityQuery|EntityStringQuery|EnumerableEntityQuery|EntityPropertyQuery|AppShortcutsProvider|ControlWidget'
 entry_banned='NSUserActivity|CoreSpotlight|CSSearchableItem|IndexedEntity|IntentDonationManager|\.donate\(|onOpenURL|CFBundleURLTypes|@AssistantIntent|@AssistantEntity|@AssistantEnum|@AppIntent\(schema|@AppEntity\(schema|@AppEnum\(schema|ShowsSnippetView|OpensIntent|Transferable'
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
-  if hits=$(grep -nE "$entry_banned" "$f" | grep -vE '^[0-9]+:[[:space:]]*//'); then
+  if hits=$(grep -nE "$entry_banned" "$f" | grep -vE '^[0-9]+:[[:space:]]*//' |
+    grep -vF '.onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }'); then
     while IFS= read -r h; do report "assistant entry point not allowed in $f:$h (docs/design/assistant-access.md, 7.4)"; done <<<"$hits"
   fi
   [[ "$f" == *.swift ]] || continue
@@ -271,7 +330,9 @@ revealing='[Pp]ath|[Uu][Rr][Ll]|[Ff]ile[Nn]ame|[Ii]dentifier|[Uu][Uu][Ii][Dd]'
 #    type is only inferred fails). No string, file, URL, date or measurement can be asked for,
 #    so nothing about a photo can be handed to an action or kept in its history.
 entities=$(awk '$2 == "entity" { print $1 }' <<<"$entry_list")
-app_enums=$(matches 'enum[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[^{]*\bAppEnum\b' "$app_swift" |
+# The app's enumerations are read in both scopes, so a parameter may name one from either.
+all_swift=$(all_files | grep -vE '^Tools/' | grep -E '\.swift$' | while IFS= read -r f; do [[ -f "$f" ]] && echo "$f"; done || true)
+app_enums=$(matches 'enum[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[^{]*\bAppEnum\b' "$all_swift" |
   sed -E 's/^[^:]+:[0-9]+:.*enum[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\1/')
 allowed_parameter_types=$(printf '%s\n' Int Double Bool $entities $app_enums)
 while IFS=$'\t' read -r f line type; do
@@ -294,7 +355,7 @@ done < <(found=$(matching_files '@Parameter' "$app_swift"); [[ -z "$found" ]] ||
 #     project's build settings, and no activity, search-eligibility or continuation API. Rule 6
 #     already bans NSUserActivity, CoreSpotlight, CSSearchableItem, IndexedEntity and donations.
 settings_files=$({ grep -E '\.plist$' <<<"$app_list"; { git ls-files 2>/dev/null || find . -type f | sed 's|^\./||'; } |
-  grep -E '\.(pbxproj|xcconfig)$'; } | grep -vE '^Tools/' | sort -u || true)
+  grep -E '\.(pbxproj|xcconfig)$' | scoped; } | grep -vE '^Tools/' | sort -u || true)
 while IFS= read -r h; do if [[ -n "$h" ]]; then report "user activity types (Handoff, search) in $h"; fi; done < <(matches 'NSUserActivityTypes' "$settings_files")
 activity_banned='isEligibleForSearch|isEligibleForHandoff|isEligibleForPrediction|isEligibleForPublicIndexing|\.userActivity\(|onContinueUserActivity|continueUserActivity|CSSearchableIndex|CSSearchableItemAttributeSet|contentAttributeSet|handlesExternalEvents|associateAppEntity'
 while IFS= read -r h; do if [[ -n "$h" ]]; then report "a user activity or search indexing in $h"; fi; done < <(matches "$activity_banned" "$app_swift")
@@ -321,7 +382,7 @@ while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$pasteboard_wrapper" ]]; then report "pasteboard API outside $pasteboard_wrapper in $h"; fi
 done < <(matches "$pasteboard_banned" "$app_swift")
 while IFS= read -r h; do if [[ -n "$h" ]]; then report "a drag source in $h"; fi; done < <(matches "$drag_banned" "$app_swift")
-selectable_text_file=Sources/NopeUI/AboutScreen.swift
+selectable_text_file=App/NopeUI/AboutScreen.swift
 while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$selectable_text_file" ]]; then report "selectable text (the system's Copy) outside $selectable_text_file in $h"; fi
 done < <(matches '\.textSelection\([[:space:]]*\.enabled[[:space:]]*\)' "$app_swift")
@@ -386,8 +447,10 @@ done < <(calls "$crash_call" "$app_swift" | awk -F '\t' '
   }')
 # Each `try!` allowed, as "<file>|<the code after try!>": encoding values that can't fail.
 allowed_try='Sources/NopeCore/SettingsPresets.swift|try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
+Sources/NopeCore/FactorySettings.swift|try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0)
 Sources/NopeCore/WatchMessages.swift|try! JSONEncoder().encode(envelope)
-Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)'
+Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)
+Sources/NopeCore/PictureStyleBackup.swift|try! encoder.encode(Settings(version: encodingVersion, styles: entries))'
 while IFS= read -r h; do
   [[ -z "$h" ]] && continue
   file=${h%%:*}; text=${h#*:*:}; ok=0
@@ -420,5 +483,65 @@ while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$mail_builder" ]]; then report "a mailto: address outside $mail_builder in $h"; fi
 done < <(matches 'mailto:' "$app_list")
 
+# 17. File import (issue #362; AGENTS.md, "Prevention first"): the person picks picture style
+#     files with the system Files picker in Settings > Picture Styles, or opens a .cube file in
+#     the app from another app (the maintainer's decision of 2026-12-22), and nowhere else. The one
+#     opened-URL handler is in the app's scene and hands the URL to ScreenRequest, which takes
+#     only local .cube files; the one document type is the app's .cube type, declared in its
+#     Info.plist, copied into the app rather than opened in place. No other file importer,
+#     document picker, opened URL, document type, drop target or document browser.
+import_screen=App/NopeUI/PictureStylesSettingsView.swift
+open_scene=App/NopeApp/NopeApp.swift
+open_plist=App/NopeApp-Info.plist
+cube_type=com.photivra.nope.cube
+import_banned='\.fileImporter\b|UIDocumentPickerViewController|UIDocumentBrowserViewController|\.onOpenURL\b|DocumentGroup\b|\.dropDestination\b|\.onDrop\b|UIDropInteraction|CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations'
+while IFS= read -r h; do
+  [[ -z "$h" ]] && continue
+  file=${h%%:*}
+  if [[ "$file" == "$import_screen" && "$h" == *".fileImporter"* ]]; then continue; fi
+  if [[ "$file" == "$open_scene" && "$h" == *".onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }"* ]]; then continue; fi
+  if [[ "$file" == "$open_plist" && "$h" =~ \<key\>(CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations)\</key\> ]]; then continue; fi
+  report "file import outside Picture Styles' Files picker and the .cube Open in in $h"
+done < <(matches "$import_banned" "$app_list")
+# The Info.plist's document types and imported types name only the .cube type, by its one
+# extension, and the app never opens a document in place.
+if [[ -f "$open_plist" ]] && grep -qE 'CFBundleDocumentTypes|UTImportedTypeDeclarations' "$open_plist"; then
+  doc_check=$(python3 -I - "$open_plist" "$cube_type" <<'PY'
+import plistlib, sys
+path, cube = sys.argv[1], sys.argv[2]
+with open(path, "rb") as f:
+    info = plistlib.load(f)
+problems = []
+for doc in info.get("CFBundleDocumentTypes", []):
+    if doc.get("LSItemContentTypes") != [cube]:
+        problems.append("a document type other than " + cube)
+for decl in info.get("UTImportedTypeDeclarations", []):
+    tags = decl.get("UTTypeTagSpecification", {})
+    if decl.get("UTTypeIdentifier") != cube or tags != {"public.filename-extension": ["cube"]}:
+        problems.append("an imported type other than " + cube + " for .cube")
+if info.get("UTExportedTypeDeclarations"):
+    problems.append("an exported type")
+if info.get("LSSupportsOpeningDocumentsInPlace") is not False:
+    problems.append("documents opened in place (LSSupportsOpeningDocumentsInPlace must be false)")
+print("\n".join(problems))
+PY
+)
+  while IFS= read -r problem; do
+    [[ -n "$problem" ]] && report "$open_plist declares $problem"
+  done <<<"$doc_check"
+fi
+
+# 18. No picture style ships (issue #362, decision PS11): no .cube file outside the tests. The
+# developer example apps under Examples/ are other apps built on the package, which may supply
+# their own tables (decision 203), so they are left out.
+cube_files() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
+    grep -iE '\.cube$' | grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|docs|scripts|security|\.github)/' |
+    grep -vE '^Examples/' | scoped || true
+}
+while IFS= read -r f; do
+  [[ -n "$f" ]] && report "a .cube file would ship: $f; the app bundles no picture style"
+done < <(cube_files)
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
-echo "security checks passed"
+echo "$label: security checks passed"

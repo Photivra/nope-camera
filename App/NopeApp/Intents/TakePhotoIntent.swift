@@ -57,7 +57,7 @@ struct TakePhotoIntent: AppIntent {
         description: LocalizedStringResource(
             "More than one takes a burst: separate photos, as fast as the camera allows, up to 50.",
             comment: "Explains the Number of Photos setting of nope.'s Take Photo action."),
-        // A compile-time constant: DriveModel.maximumBurstFrames, which also checks the value.
+        // A compile-time constant: DriveConfig.options.maximumBurstFrames, which also limits the value.
         inclusiveRange: (1, 50))
     var count: Int?
 
@@ -91,7 +91,8 @@ struct TakePhotoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let photo = PhotoShortcut(
-            timer: delay.timer, customDelaySeconds: customDelaySeconds, lens: lens?.lens, count: count)
+            timer: delay.timer, customDelaySeconds: customDelaySeconds, lens: lens?.lens, count: count
+        ).limited(by: DriveConfig.options)
         let answer = try await gate.answer(.takePhoto, question: AssistantQuestions.takePhoto(photo), intent: self, opensApp: true) {
             AssistantAnswer(await inbox.submit(.takePhoto(photo)))
         }

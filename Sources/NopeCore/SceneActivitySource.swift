@@ -3,6 +3,8 @@ import Foundation
 /// Where an interface learns whether its scene is active (issue #136): from the system's scene
 /// phase, or, in a host that shows the interface for as long as it runs, from that fact alone.
 ///
+/// Stability: stable since 1.2.
+///
 /// The Lock Screen camera is such a host. Measured on an iPhone 16 Pro Max with iOS 27.2.1, the
 /// scene phase SwiftUI reports inside the LockedCameraCapture extension is `background` from the
 /// first frame and never changes, while the camera runs on screen; the privacy cover, drawn

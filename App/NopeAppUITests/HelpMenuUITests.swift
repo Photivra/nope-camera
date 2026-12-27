@@ -107,15 +107,20 @@ extension NopeAppUITests {
     func openHelpMenu(_ app: XCUIApplication) -> XCUIElement? {
         let command = helpMenuCommand
         app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        // Fixed wait: the first key after a launch is lost without this pause, and the app exposes no state
+        // for it (see firstKeySettle).
         Thread.sleep(forTimeInterval: Self.firstKeySettle)
         let pressed = Date()
         app.typeKey("?", modifierFlags: .command)
         for query in 1...Self.helpMenuQueries {
             if command.exists {
                 let left = Self.menuSettle - Date().timeIntervalSince(pressed)
+                // Fixed wait: the menu is held open until menuSettle has passed since the key, as measured
+                // for firstKeySettle.
                 if left > 0 { Thread.sleep(forTimeInterval: left) }
                 return command
             }
+            // Fixed wait: the pause between two checks of a condition (the command showing).
             if query < Self.helpMenuQueries { Thread.sleep(forTimeInterval: 0.5) }
         }
         let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

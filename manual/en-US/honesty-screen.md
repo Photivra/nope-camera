@@ -10,7 +10,7 @@ screens: settings.honesty
 since: 1.0.0
 claims: C4, C10
 related: unprocessed, no-connections, details-in-each-photo, about-and-licenses, assistant-access, focus-on-faces
-tests: DeviceFeedbackUITests/testHonestyEntriesInBothForms, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
+tests: DeviceFeedbackTests/theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
 ---
 
 The Honesty screen in [Settings](settings:settings.honesty) lists short entries in three parts.

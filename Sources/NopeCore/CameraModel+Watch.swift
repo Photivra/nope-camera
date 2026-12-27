@@ -11,7 +11,7 @@ extension CameraModel {
     /// being taken or saved, or a countdown, burst, interval series or astro
     /// run. A burst reports its count, running and while its last photos are saved, and a camera
     /// in Burst that can start one is ``WatchStatus/burstReady`` (issue #181).
-    public var watchStatus: WatchStatus {
+    @_spi(NopeInternals) public var watchStatus: WatchStatus {
         switch state {
         case .needsPermission: return .unavailable(.needsPermission)
         case .permissionDenied: return .unavailable(.permissionDenied)

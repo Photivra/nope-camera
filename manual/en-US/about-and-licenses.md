@@ -3,8 +3,8 @@ id: about-and-licenses
 title: About and Licenses
 summary: The app's version, its license, the notices it carries, and where its source code is.
 kind: reference
-keywords: about, version, build number, license, gpl, open source, free software, source code, github, notices, rate, review, app store
-index: About and Licenses = settings.about; Version number > #shows; Built from Commit > #shows; Commit, source > #shows; License = settings.about.license; GPL (see); Open source (see); Notices and Trademarks = settings.about.notices; Source Code > #shows; Rate or Review = settings.about.rateOrReview
+keywords: about, version, build number, license, gpl, open source, free software, source code, github, notices, rate, review, app store, ai, claude, how it was made
+index: About and Licenses = settings.about; Version number > #shows; Built from Commit > #shows; Commit, source > #shows; License = settings.about.license; GPL (see); Open source (see); Notices and Trademarks = settings.about.notices; Source Code > #shows; AI, how the app was written > #shows; Claude (see); Rate or Review = settings.about.rateOrReview
 settings: settings.about, settings.about.license, settings.about.notices, settings.about.rateOrReview
 screens: settings.about
 since: 1.0.0
@@ -28,6 +28,8 @@ and where its source code is. Open it in [Settings](settings:settings.about).
 - **{ui:Privacy Policy}**: {ui:Opens in your browser.}
 - **{ui:Source Code}**: the address of the app's source code.
   {ui:Opens in your browser. Photivra Nope Camera itself makes no network connections.}
+- How its code was written: mostly with Claude, an AI model by Anthropic. The app itself adds
+  no AI image processing to your photos.
 - **{ui:Send Feedback}** and **{ui:Report a Problem on GitHub}**: write to the project, or report a
   problem in your browser. See [Report a problem or ask a question](topic:get-help).
 - **{ui:Rate or Review}**, last: {ui:Opens the App Store. Ratings and reviews there are public.}

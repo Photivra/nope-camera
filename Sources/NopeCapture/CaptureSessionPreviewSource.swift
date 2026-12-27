@@ -5,6 +5,8 @@ import NopeCore
 /// `AVCaptureVideoPreviewLayer` in the app target, and the rotation that keeps the viewfinder
 /// and photos upright.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture` can't import UIKit, so the app creates the preview view and passes its layer to
 /// ``connect(_:)`` on the main thread, as Apple's AVCam sample does.
 ///
@@ -12,11 +14,15 @@ import NopeCore
 /// happens on ``SystemCaptureHardware``'s serial queue. ``rotation`` is main-actor isolated.
 public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked Sendable {
     /// The session to show in an `AVCaptureVideoPreviewLayer`.
-    public let session: AVCaptureSession
+    @_spi(NopeInternals) public let session: AVCaptureSession
 
     /// Turns the preview and the photos upright for the camera in use; ``SystemCaptureHardware``
     /// tells it which camera that is.
     let rotation = PreviewRotation()
+
+    /// Passes live video frames to a viewfinder that draws the picture itself; the session's
+    /// live view listens to it (``setPreviewFrameHandler(_:for:)``).
+    let frameFeed = PreviewFrameFeed()
 
     /// The preview layer connected last, for converting viewfinder points. Main-actor
     /// isolated, like every layer call.
@@ -36,10 +42,35 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     /// which also gives the angle written to each photo's orientation.
     ///
     /// - Parameter previewLayer: The app's preview layer.
-    @MainActor public func connect(_ previewLayer: AVCaptureVideoPreviewLayer) {
+    @_spi(NopeInternals) @MainActor public func connect(_ previewLayer: AVCaptureVideoPreviewLayer) {
         if previewLayer.session !== session { previewLayer.session = session }
         self.previewLayer = previewLayer
         rotation.connect(previewLayer)
+    }
+
+    /// Starts or stops sending the live video frames to a handler, for a viewfinder that draws
+    /// the picture itself instead of showing the preview layer, such as the viewfinder's color
+    /// table mode (issue #350).
+    ///
+    /// While a handler is set, the session's one video data output stays in the session, the same
+    /// output the live frame analysis reads, so the two never add a second output (plan 1.2.0,
+    /// 5.11). The output is in the session only while a camera is attached. Photos and their
+    /// settings are not touched: the frames are the preview-sized video frames of the `.photo`
+    /// preset.
+    ///
+    /// The source without a capture session (the simulated backend's) has no frames; only this
+    /// handle has the method.
+    ///
+    /// It returns after the session has followed: the output is added or removed.
+    ///
+    /// - Parameters:
+    ///   - handler: Called on the video queue for each frame, or `nil` to stop. Each viewfinder has
+    ///     its own: the newest gets the frames, and when it stops, the one before gets them again.
+    ///   - viewer: The identity of the viewfinder the handler belongs to.
+    @_spi(NopeInternals) public func setPreviewFrameHandler(
+        _ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier
+    ) async {
+        await frameFeed.setHandler(handler, for: viewer)
     }
 
     /// Converts a viewfinder point into the camera's coordinates with the connected layer's

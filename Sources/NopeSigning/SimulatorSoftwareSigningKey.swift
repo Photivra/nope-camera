@@ -9,6 +9,8 @@ import X509
 
 /// Creates a software P-256 key for each file, in the Simulator only.
 ///
+/// Stability: stable since 1.2.
+///
 /// The type doesn't exist in device builds: its file is compiled only when
 /// `targetEnvironment(simulator)` is true.
 public struct SimulatorSoftwareKeyProvider: SigningKeyProvider {

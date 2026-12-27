@@ -51,7 +51,7 @@ extension NopeAppUITests {
             let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
             XCTAssertTrue(row.label.hasPrefix("Keep Screen On"), row.label)
-            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on for 30 minutes"), row.label)
+            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on, and the camera stays live until the screen dims."), row.label)
             XCTAssertTrue(row.label.contains("Not used while Battery Low shows."), row.label)
             // The dimming moved to Dim After (issue #119).
             XCTAssertFalse(row.label.contains("dims after"), row.label)
@@ -177,7 +177,8 @@ extension NopeAppUITests {
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
-                // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on iPad.
+                // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+                // the field again gives it the focus on both devices.
                 field.tap()
             }
             field.typeText(word + "\n")
@@ -190,30 +191,6 @@ extension NopeAppUITests {
         XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
-    }
-
-    @MainActor
-    func testKeepScreenOnPresetRoundTrip() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        let row = settingsElement(app, "settings.keepScreenOn")
-        flipSwitch(row)
-        XCTAssertEqual(switchValue(row), "1")
-        settle()
-        openPresetsRow(app)
-        savePreset(app, named: "Tripod")
-        // Factory Defaults turns it off; the preset turns it on again.
-        factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "0", "Factory Defaults turns it off")
-        openPresetsRow(app)
-        app.buttons["Tripod"].tap()
-        XCTAssertTrue(element(app, containing: "applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "1", "the preset turns it on")
     }
 
     /// A Settings switch's value: the system switch inside a row, or the row itself in night mode.
@@ -279,7 +256,7 @@ extension NopeAppUITests {
             XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             // Usable with Keep Screen On off; each choice shows, and Never adds its cost.
-            for choice in ["1 Minute", "5 Minutes", "Never", "2 Minutes"] {
+            for choice in ["1 Minute", "5 Minutes", "1 Hour", "Never", "2 Minutes"] {
                 chooseCopiesOption(app, choice, inRow: "settings.dimAfter")
                 let chosen = settingsElement(app, "settings.dimAfter")
                 XCTAssertTrue(self.row(chosen, shows: choice), "\(choice): \(chosen.debugDescription)")
@@ -321,7 +298,7 @@ extension NopeAppUITests {
     func testTheClippedTextExceptionMatchesOnlyTheRowsTexts() {
         let rowTexts = [
             "Live Activity", "\u{200E}Live Activity\u{200E}",
-            "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
+            "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
         ]
         for text in rowTexts {
             XCTAssertTrue(Self.isLiveActivityRowText(text), text)

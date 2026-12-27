@@ -13,6 +13,18 @@
         }
       }
     },
+    "Color lookup table (.cube)" : {
+      "comment" : "Description of the .cube file type the app declares (UTTypeDescription; iOS looks it up by this English description), shown where iOS names a file's kind. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color lookup table (.cube)"
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "comment" : "Camera permission prompt. Keep \"nope.\" unchanged: it is the app's name.",
       "extractionState" : "manual",
@@ -45,6 +57,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nope. adds the photos you take to your photo library. It can't see your existing photos."
+          }
+        }
+      }
+    },
+    "Picture style (.cube)" : {
+      "comment" : "The kind of file nope. offers to open when another app shares a .cube file (CFBundleTypeName; iOS looks it up by this English name). A picture style is a color look the person imports. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture style (.cube)"
           }
         }
       }

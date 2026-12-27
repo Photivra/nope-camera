@@ -1,0 +1,421 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+/* Begin PBXBuildFile section */
+		EC0000000000000000000001 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = EC0000000000000000000002 /* NopeCore */; };
+		EC0000000000000000000003 /* NopeCapture in Frameworks */ = {isa = PBXBuildFile; productRef = EC0000000000000000000004 /* NopeCapture */; };
+		EC0000000000000000000005 /* NopeDevelop in Frameworks */ = {isa = PBXBuildFile; productRef = EC0000000000000000000006 /* NopeDevelop */; };
+		EC0000000000000000000007 /* NopeSigning in Frameworks */ = {isa = PBXBuildFile; productRef = EC0000000000000000000008 /* NopeSigning */; };
+		EC0000000000000000000009 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = EC000000000000000000000A /* NopeViewfinder */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EC000000000000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EC000000000000000000000C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EC000000000000000000000D;
+			remoteInfo = ExampleCamera;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		EC000000000000000000000E /* ExampleCamera.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExampleCamera.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EC000000000000000000000F /* ExampleCameraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ExampleCameraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		EC0000000000000000000010 /* ExampleCamera */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ExampleCamera; sourceTree = "<group>"; };
+		EC0000000000000000000011 /* ExampleCameraTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ExampleCameraTests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EC0000000000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EC0000000000000000000001 /* NopeCore in Frameworks */,
+				EC0000000000000000000003 /* NopeCapture in Frameworks */,
+				EC0000000000000000000005 /* NopeDevelop in Frameworks */,
+				EC0000000000000000000007 /* NopeSigning in Frameworks */,
+				EC0000000000000000000009 /* NopeViewfinder in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC0000000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EC0000000000000000000014 = {
+			isa = PBXGroup;
+			children = (
+				EC0000000000000000000010 /* ExampleCamera */,
+				EC0000000000000000000011 /* ExampleCameraTests */,
+				EC0000000000000000000015 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EC0000000000000000000015 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EC000000000000000000000E /* ExampleCamera.app */,
+				EC000000000000000000000F /* ExampleCameraTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EC000000000000000000000D /* ExampleCamera */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EC0000000000000000000016 /* Build configuration list for PBXNativeTarget "ExampleCamera" */;
+			buildPhases = (
+				EC0000000000000000000017 /* Sources */,
+				EC0000000000000000000012 /* Frameworks */,
+				EC0000000000000000000018 /* Resources */,
+				EC0000000000000000000019 /* Write the third-party notices */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				EC0000000000000000000010 /* ExampleCamera */,
+			);
+			name = ExampleCamera;
+			packageProductDependencies = (
+				EC0000000000000000000002 /* NopeCore */,
+				EC0000000000000000000004 /* NopeCapture */,
+				EC0000000000000000000006 /* NopeDevelop */,
+				EC0000000000000000000008 /* NopeSigning */,
+				EC000000000000000000000A /* NopeViewfinder */,
+			);
+			productName = ExampleCamera;
+			productReference = EC000000000000000000000E /* ExampleCamera.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EC000000000000000000001A /* ExampleCameraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EC000000000000000000001B /* Build configuration list for PBXNativeTarget "ExampleCameraTests" */;
+			buildPhases = (
+				EC000000000000000000001C /* Sources */,
+				EC0000000000000000000013 /* Frameworks */,
+				EC000000000000000000001D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				EC000000000000000000001E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				EC0000000000000000000011 /* ExampleCameraTests */,
+			);
+			name = ExampleCameraTests;
+			productName = ExampleCameraTests;
+			productReference = EC000000000000000000000F /* ExampleCameraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EC000000000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					EC000000000000000000001A = {
+						TestTargetID = EC000000000000000000000D;
+					};
+				};
+			};
+			buildConfigurationList = EC000000000000000000001F /* Build configuration list for PBXProject "ExampleCamera" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EC0000000000000000000014;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EC0000000000000000000020 /* XCLocalSwiftPackageReference "../.." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EC0000000000000000000015 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EC000000000000000000000D /* ExampleCamera */,
+				EC000000000000000000001A /* ExampleCameraTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EC0000000000000000000018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC000000000000000000001D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EC0000000000000000000019 /* Write the third-party notices */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 0;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../../scripts/third_party_notices.py",
+				"$(SRCROOT)/../../App/NopeUIResources/THIRD-PARTY-NOTICES.txt",
+				"$(SRCROOT)/../../App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt",
+			);
+			name = "Write the third-party notices";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/THIRD-PARTY-NOTICES.txt",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/C2PA-LIBRARY-LICENSES.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The package's third-party notices, with this app's name (scripts/third_party_notices.py --output).\npython3 -I \"$SRCROOT/../../scripts/third_party_notices.py\" \"$SRCROOT/../..\" --output \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" --app-name \"Example Camera\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		EC0000000000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC000000000000000000001C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		EC000000000000000000001E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EC000000000000000000000D /* ExampleCamera */;
+			targetProxy = EC000000000000000000000B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		EC0000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EC0000000000000000000022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Example Camera";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Example Camera uses the camera to take photos.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Example Camera adds your location to photos only while Location is on in its settings.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.camera;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		EC0000000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.camera.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ExampleCamera.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ExampleCamera";
+			};
+			name = Debug;
+		};
+		EC0000000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		EC0000000000000000000025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Example Camera";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Example Camera uses the camera to take photos.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Example Camera adds your location to photos only while Location is on in its settings.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.camera;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		EC0000000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.camera.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ExampleCamera.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ExampleCamera";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		EC000000000000000000001F /* Build configuration list for PBXProject "ExampleCamera" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EC0000000000000000000021 /* Debug */,
+				EC0000000000000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EC0000000000000000000016 /* Build configuration list for PBXNativeTarget "ExampleCamera" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EC0000000000000000000022 /* Debug */,
+				EC0000000000000000000025 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EC000000000000000000001B /* Build configuration list for PBXNativeTarget "ExampleCameraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EC0000000000000000000023 /* Debug */,
+				EC0000000000000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		EC0000000000000000000020 /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		EC0000000000000000000002 /* NopeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeCore;
+		};
+		EC0000000000000000000004 /* NopeCapture */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeCapture;
+		};
+		EC0000000000000000000006 /* NopeDevelop */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeDevelop;
+		};
+		EC0000000000000000000008 /* NopeSigning */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeSigning;
+		};
+		EC000000000000000000000A /* NopeViewfinder */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeViewfinder;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EC000000000000000000000C /* Project object */;
+}

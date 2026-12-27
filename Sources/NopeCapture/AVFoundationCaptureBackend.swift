@@ -3,6 +3,8 @@ import NopeCore
 
 /// The real `CaptureBackend`: the device's cameras through AVFoundation.
 ///
+/// Stability: stable since 1.2.
+///
 /// It discovers physical cameras only, publishes their capabilities as plain values, and
 /// captures single-frame Bayer RAW, or the labeled processed fallback on a lens without Bayer
 /// RAW. Each photo's file is written with metadata built from the request's allowlist plan and
@@ -12,7 +14,7 @@ import NopeCore
 /// The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 /// coverage gate and verified on a device (docs/TESTING.md).
 ///
-/// Create it with ``init()`` in the app target.
+/// Create it with ``init(brand:capture:)`` in the app target.
 public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
     /// reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
@@ -41,20 +43,32 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// Camera permission.
     private let authorization: any CameraAuthorizing
 
+    /// The app's capture options (decision 211): the switches of each session and photo
+    /// (``CapturePolicy``) and each lens's RAW and processed formats (``LensCatalog``).
+    nonisolated let capture: CaptureOptions
+
+    /// The app's `CaptureOptions/preference`, which `CameraModel` chooses each request's format
+    /// by.
+    public nonisolated var capturePreference: CapturePreference {
+        capture.preference
+    }
+
     /// The lens identifiers found by the last ``deviceCapabilities()``.
     private var knownLensIDs: Set<Lens.ID> = []
 
     /// The configuration the session runs with, or `nil` when it is stopped.
     private(set) var activeConfiguration: SessionConfiguration?
 
-    /// Creates a backend from its parts. The app uses ``init()``; tests pass fakes.
+    /// Creates a backend from its parts. The app uses ``init(brand:capture:)``; tests pass fakes.
     ///
     /// - Parameters:
     ///   - hardware: The camera calls.
     ///   - authorization: Camera permission.
-    init(hardware: any CaptureHardware, authorization: any CameraAuthorizing) {
+    ///   - capture: The app's capture options.
+    init(hardware: any CaptureHardware, authorization: any CameraAuthorizing, capture: CaptureOptions) {
         self.hardware = hardware
         self.authorization = authorization
+        self.capture = capture
         liveHardware = hardware as? any LiveViewHardware
         comparisonHardware = hardware as? any ComparisonHardware
         previewRateHardware = hardware as? any PreviewRateHardware
@@ -81,7 +95,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///   system lets a photo be taken without the shutter sound (issue #128).
     public func deviceCapabilities() async -> DeviceCapabilities {
         let cameras = await hardware.discoverCameras()
-        let lenses = LensCatalog.lenses(from: cameras, virtualCameras: await hardware.discoverVirtualCameras())
+        let lenses = LensCatalog.lenses(
+            from: cameras, virtualCameras: await hardware.discoverVirtualCameras(), options: capture)
         knownLensIDs = Set(lenses.map(\.id))
         return DeviceCapabilities(lenses: lenses, allowsSilentCapture: await hardware.shutterSoundSuppressionSupported())
     }
@@ -93,7 +108,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///   invalid, or the hardware can't be configured.
     public func startSession(_ request: CaptureRequest) async throws(CaptureError) {
         guard knownLensIDs.contains(request.lens.id),
-            let configuration = CapturePolicy.sessionConfiguration(for: request)
+            let configuration = CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .configurationFailed }
         activeConfiguration = nil
         try await hardware.configure(configuration)
@@ -119,7 +134,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///   (the photo is dropped), or the hardware's error.
     public func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         guard let configuration = activeConfiguration,
-            configuration == CapturePolicy.sessionConfiguration(for: request)
+            configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
         let plan = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: request.flashMode)
             .askingForSilence(request.silent)
@@ -133,7 +148,10 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             exposureDuration: photo.exposureDuration,
             iso: photo.iso,
             rawImageData: photo.rawImageData,
-            rawClipping: photo.rawClipping
+            lensCorrections: photo.lensCorrections,
+            rawClipping: photo.rawClipping,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            mayMergeFrames: CapturePolicy.mayMergeFrames(plan)
         )
     }
 
@@ -181,7 +199,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         -> [CapturedPhoto]
     {
         guard let configuration = activeConfiguration,
-            configuration == CapturePolicy.sessionConfiguration(for: request)
+            configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
         guard !frames.isEmpty, frames.count <= request.lens.maxBracketedPhotoCount else { throw .captureFailed }
         let photos = try await hardware.captureBracket(
@@ -197,7 +215,10 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
                 exposureDuration: photo.exposureDuration,
                 iso: photo.iso,
                 rawImageData: photo.rawImageData,
-                rawClipping: photo.rawClipping
+                lensCorrections: photo.lensCorrections,
+                rawClipping: photo.rawClipping,
+                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+                mayMergeFrames: CapturePolicy.mayMergeFrames(configuration.photoSettings)
             )
         }
     }

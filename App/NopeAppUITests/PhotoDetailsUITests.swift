@@ -16,7 +16,7 @@ extension NopeAppUITests {
     static func detailsSettings(formats: [String], items: [String], signs: Bool) -> [String] {
         let quoted = { (values: [String]) in values.map { "\"\($0)\"" }.joined(separator: ",") }
         let json = """
-            {"formats":[\(quoted(formats))],"developedLook":"standard","metadata":{"removesAllOptionalDetails":\(items.isEmpty),\
+            {"formats":[\(quoted(formats))],"metadata":{"removesAllOptionalDetails":\(items.isEmpty),\
             "enabledItems":[\(quoted(items))],"signsPhotos":\(signs),"ownerName":"","copyrightNotice":""}}
             """
         // Base64: JSON text in a launch argument made the arguments domain ignore the others.
@@ -30,6 +30,10 @@ extension NopeAppUITests {
             formats: ["raw", "heif"],
             items: ["dateAndTime", "cameraMakeAndModel", "lensMakeAndModel", "exposureSettings", "appNameAndVersion"],
             signs: true) + ["-NopeSimulatedFileTags", "full"]
+
+    /// RAW only, with every optional detail left out and signing off. A test about RAW with no copy
+    /// passes it: the factory settings save RAW and HEIF from 1.2.
+    static let rawOnly = detailsSettings(formats: ["raw"], items: [], signs: false)
 
     /// RAW only, with the location kept and the fuller simulated tags.
     static let locationKept =
@@ -75,12 +79,10 @@ extension NopeAppUITests {
     /// - Returns: The last screenshot, as PNG data.
     @MainActor
     private func stillScreen() -> Data {
-        var last = XCUIScreen.main.screenshot().pngRepresentation
-        Thread.sleep(forTimeInterval: 0.3)
-        waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) {
-            let now = XCUIScreen.main.screenshot().pngRepresentation
-            defer { last = now }
-            return now == last
+        var last = Data()
+        waitUntilUnchanged(timeout: .seconds(3)) {
+            last = XCUIScreen.main.screenshot().pngRepresentation
+            return last
         }
         return last
     }
@@ -140,9 +142,10 @@ extension NopeAppUITests {
         // The head, then one row for each fact (issue #118): "Saved." is gone, and the signing
         // row is the state with the reason under it.
         checkSummary(
-            app, head: ["RAW (DNG)"],
+            app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data", "Not signed, Signing is off in Settings", "No optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera",
+                "Not signed, Signing is off in Settings", "No optional details in the files",
                 "No location in the files",
             ])
         let summary = app.descendants(matching: .any)["PhotoDetails.summary"]
@@ -190,16 +193,16 @@ extension NopeAppUITests {
             scrolled = 0
         }
         XCTAssertTrue(scrollDetails(app, to: app.buttons["Open in Photos"]))
-        // Files: the RAW, the HEIF and how they were added to Photos. The simulated read-back
+        // Files: the RAW and the HEIF, each its own photo, so no In Photos row. The simulated read-back
         // reports no bit depth for a copy, so its color space and quality aren't listed here;
         // the unit tests cover them.
-        // Back to the group's first row, the RAW: the rows under it (the HEIF, then how they were
-        // added to Photos) are in view with it, and a row above the view isn't in the list.
+        // Back to the group's first row, the RAW: the HEIF under it is in view with it, and a row
+        // above the view isn't in the list.
         let raw = element(app, containing: "12-bit · lossless")
         scrollDetailsBack(app, to: raw)
         XCTAssertTrue(raw.exists)
         XCTAssertTrue(element(app, containing: "HEIF, ").exists)
-        XCTAssertTrue(element(app, containing: "One photo: the RAW with its HEIF").exists)
+        XCTAssertFalse(element(app, containing: "One photo: the RAW with its HEIF").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
 
@@ -435,6 +438,11 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
     }
 
+    // In build 50777708348 (ui-tests-ipad 7/7) this test's third audit didn't finish in XCTest's
+    // 15 seconds, nor did element detection alone, on a runner that was failing outside the tests
+    // (a 2.5-minute boot, `simctl spawn` past 60 seconds). On a Mac every audit of these screens
+    // takes about 2.2 seconds, element detection 0.4 to 0.8. By the maintainer's decision of
+    // 2026-12-21 the test was not changed, and its pass in the targeted rerun counts, this once.
     @MainActor
     func testDetailsRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft + Self.detailsKept)
@@ -482,7 +490,8 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.detailsKept)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 1.5)
+        // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(1500))
         openPhotoDetails(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG) and HEIF").appears(timeout: 5))
         // Sideways the sheet turns with the device; only its first screen is audited, since a

@@ -7,7 +7,7 @@ extension CameraModel {
     /// What keeps the camera from pausing for being idle now (``IdlePause/Blockers``): a
     /// countdown; a burst, bracket, focus bracket, interval or astro series; a photo being taken
     /// or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
-    /// Control running.
+    /// Control running; Keep Screen On holding the camera live (issue #260).
     var idlePauseBlockers: IdlePause.Blockers {
         var blockers: IdlePause.Blockers = []
         if drive.countdown.isRunning { blockers.insert(.countdown) }
@@ -19,6 +19,7 @@ extension CameraModel {
         if comparison.isPresented { blockers.insert(.compare) }
         if isLightMeterOpen { blockers.insert(.lightMeter) }
         if isAssistiveTechnologyRunning { blockers.insert(.assistiveTechnology) }
+        if keepScreenOnHold == .holdsLive { blockers.insert(.keepScreenOn) }
         return blockers
     }
 
@@ -36,7 +37,7 @@ extension CameraModel {
         PreviewRateRule.rate(
             idleFor: instant - lastActivityInstant, isSeriesRunning: isPreviewSeriesRunning,
             isControlInUse: isPreviewControlInUse, heat: heatLevel,
-            isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false)
+            isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false, timing: timingOptions)
     }
 
     /// Whether a series or a countdown runs, for the viewfinder rate.
@@ -63,15 +64,16 @@ extension CameraModel {
     /// session stops (``SessionStatus/pausedWhileIdle``), the light turns off, and the camera
     /// starts again as ``IdlePause`` says: a touch (``CameraIntent/resumeCamera``), a watch, Siri
     /// or Shortcuts request, or VoiceOver or Switch Control turned on. A block that ends lets the
-    /// idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
+    /// idle time count again from that moment (``IdlePause/update(at:blockers:pausesNow:)`` is called at
     /// each change, also when a blocker ends).
     ///
-    /// - Parameter pauseAfter: The time without activity before the camera pauses:
-    ///   ``IdlePause/period``, except in a Debug build's UI tests.
+    /// - Parameter pauseAfter: The time without activity before the camera pauses: the app's
+    ///   ``TimingOptions/idlePause`` (``timingOptions``), except in a Debug build's UI tests.
+    ///   Required: the package has no default.
     ///
     /// Side effects: stops and starts the capture session; asks a ``PreviewRateBackend`` for a
     /// rate; starts and stops the live aids' analysis.
-    public func runIdleRules(pauseAfter: Duration = IdlePause.period) async {
+    public func runIdleRules(pauseAfter: Duration) async {
         // A camera left paused by an earlier copy of the screen starts again with this one.
         if sessionStatus == .pausedWhileIdle { await startSession() }
         idlePause = IdlePause(lastActivity: now(), pauseAfter: pauseAfter)
@@ -85,6 +87,9 @@ extension CameraModel {
                 waiter.watch { [self] in readIdleRuleInputs() }
                 if activityCount != seenActivity {
                     seenActivity = activityCount
+                    // Activity after the screen dimmed (a photo from a button) keeps the camera
+                    // live; Keep Screen On holds it again from there.
+                    pausesForKeepScreenOn = false
                     lastActivityInstant = now()
                     idlePause.noteActivity(at: lastActivityInstant)
                 }
@@ -111,8 +116,9 @@ extension CameraModel {
         let isHeld = !idlePause.isPaused && (sessionStatus != .running || !blockers.isEmpty)
         if isHeld || idleWasHeld { idlePause.noteActivity(at: instant) }
         idleWasHeld = isHeld
-        switch idlePause.update(at: instant, blockers: blockers) {
+        switch idlePause.update(at: instant, blockers: blockers, pausesNow: pausesForKeepScreenOn) {
         case .pause:
+            pausesForKeepScreenOn = false
             await pauseForIdle()
         case .resume:
             if sessionStatus == .pausedWhileIdle { await startSession() }
@@ -148,7 +154,7 @@ extension CameraModel {
             let wait = PreviewRateRule.timeUntilReduced(
                 idleFor: instant - lastActivityInstant, isSeriesRunning: isPreviewSeriesRunning,
                 isControlInUse: isPreviewControlInUse, heat: heatLevel,
-                isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false)
+                isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false, timing: timingOptions)
         {
             times.append(instant + wait)
         }
@@ -160,6 +166,7 @@ extension CameraModel {
     private func readIdleRuleInputs() {
         _ = activityCount
         _ = idlePauseBlockers
+        _ = keepScreenOnHold
         _ = sessionStatus
         _ = heatLevel
         _ = deviceStatus.battery
@@ -209,6 +216,7 @@ extension CameraModel {
     ///   the camera, which then does nothing else.
     @discardableResult
     func resumeFromIdlePause(by cause: IdlePause.ResumeCause) async -> Bool {
+        pausesForKeepScreenOn = false
         let outcome = idlePause.resume(at: now(), by: cause)
         guard outcome.startsCamera, sessionStatus == .pausedWhileIdle else { return false }
         await startSession()

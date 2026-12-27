@@ -3,6 +3,8 @@ import Observation
 
 /// The iPhone side's link to the watch app: sends a message to it while it is reachable.
 ///
+/// Stability: stable since 1.2.
+///
 /// The app implements it with WatchConnectivity (`WCSession.sendMessageData`); tests pass a
 /// fake. Only the bytes of ``PhoneUpdate`` values cross it.
 @MainActor
@@ -46,7 +48,7 @@ public protocol WatchLink: AnyObject {
 /// ``watchReachabilityChanged()`` and the current status is sent at once, so the watch doesn't
 /// wait for its next request (issue #170).
 @MainActor
-public final class WatchCommandServer {
+@_spi(NopeInternals) public final class WatchCommandServer {
     /// The camera.
     let model: CameraModel
 

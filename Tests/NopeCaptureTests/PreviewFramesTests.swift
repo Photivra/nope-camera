@@ -1,0 +1,108 @@
+import AVFoundation
+import NopeCore
+import Testing
+import os
+
+@_spi(NopeInternals) @testable import NopeCapture
+
+/// Makes a small pixel buffer for a frame.
+func testPixelBuffer(width: Int = 4, height: Int = 2) -> CVPixelBuffer? {
+    var buffer: CVPixelBuffer?
+    CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &buffer)
+    return buffer
+}
+
+/// The frames for a viewfinder that draws the picture itself (issue #350): the feed between the
+/// preview handle and the session's live view, and when the one video output is needed.
+struct PreviewFramesTests {
+    /// Stands for a viewfinder in the feed.
+    private final class Viewer {}
+
+    /// The viewfinder of the tests that need only one.
+    private let viewer = Viewer()
+
+    @Test func aFrameKeepsWhatItWasMadeWith() throws {
+        let buffer = try #require(testPixelBuffer())
+        let frame = PreviewFrame(pixelBuffer: buffer, rotationAngle: 90, isMirrored: true)
+        #expect(frame.pixelBuffer === buffer)
+        #expect(frame.rotationAngle == 90)
+        #expect(frame.isMirrored)
+    }
+
+    @Test func theFeedPassesFramesOnlyWhileAHandlerIsSet() async throws {
+        let feed = PreviewFrameFeed()
+        let frame = PreviewFrame(pixelBuffer: try #require(testPixelBuffer()), rotationAngle: 0, isMirrored: false)
+        #expect(!feed.wantsFrames)
+        #expect(!feed.deliver(frame))
+
+        let received = OSAllocatedUnfairLock(initialState: 0)
+        // No listener yet: setting a handler still works.
+        await feed.setHandler({ _ in received.withLock { $0 += 1 } }, for: ObjectIdentifier(viewer))
+        #expect(feed.wantsFrames)
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == 1)
+
+        await feed.setHandler(nil, for: ObjectIdentifier(viewer))
+        #expect(!feed.wantsFrames)
+        #expect(!feed.deliver(frame))
+        #expect(received.withLock { $0 } == 1)
+    }
+
+    /// The Light Meter's picture over the camera's, with a picture style on: when the meter closed,
+    /// it removed the one handler, and the camera's picture stood still.
+    @Test func theViewfinderBeforeGetsTheFramesAgainWhenTheNewestLeaves() async throws {
+        let feed = PreviewFrameFeed()
+        let frame = PreviewFrame(pixelBuffer: try #require(testPixelBuffer()), rotationAngle: 0, isMirrored: false)
+        let calls = OSAllocatedUnfairLock(initialState: [Bool]())
+        feed.listen { wanted in calls.withLock { $0.append(wanted) } }
+        let received = OSAllocatedUnfairLock(initialState: [String]())
+        let camera = Viewer()
+        let meter = Viewer()
+        await feed.setHandler({ _ in received.withLock { $0.append("camera") } }, for: ObjectIdentifier(camera))
+        await feed.setHandler({ _ in received.withLock { $0.append("meter") } }, for: ObjectIdentifier(meter))
+        #expect(feed.deliver(frame))
+        await feed.setHandler(nil, for: ObjectIdentifier(meter))
+        #expect(feed.wantsFrames)
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == ["meter", "camera"])
+
+        // One that leaves while a newer one draws takes nothing from it.
+        await feed.setHandler({ _ in received.withLock { $0.append("meter") } }, for: ObjectIdentifier(meter))
+        await feed.setHandler(nil, for: ObjectIdentifier(camera))
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == ["meter", "camera", "meter"])
+        await feed.setHandler(nil, for: ObjectIdentifier(meter))
+        #expect(!feed.wantsFrames)
+        // The session followed only the first handler and the last one's removal.
+        #expect(calls.withLock { $0 } == [true, false])
+    }
+
+    @Test func theListenerFollowsEachChange() async {
+        let feed = PreviewFrameFeed()
+        let calls = OSAllocatedUnfairLock(initialState: [Bool]())
+        feed.listen { wanted in calls.withLock { $0.append(wanted) } }
+        await feed.setHandler({ _ in }, for: ObjectIdentifier(viewer))
+        await feed.setHandler(nil, for: ObjectIdentifier(viewer))
+        #expect(calls.withLock { $0 } == [true, false])
+    }
+
+    @Test func thePreviewHandleSetsItsFeedsHandler() async throws {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let calls = OSAllocatedUnfairLock(initialState: [Bool]())
+        source.frameFeed.listen { wanted in calls.withLock { $0.append(wanted) } }
+        await source.setPreviewFrameHandler({ _ in }, for: ObjectIdentifier(viewer))
+        #expect(source.frameFeed.wantsFrames)
+        await source.setPreviewFrameHandler(nil, for: ObjectIdentifier(viewer))
+        #expect(!source.frameFeed.wantsFrames)
+        #expect(calls.withLock { $0 } == [true, false])
+    }
+
+    @Test func theVideoOutputIsNeededForAnAnalysisOrAViewfinderWithACamera() {
+        #expect(!LiveVideoOutputRule.isNeeded(needs: [], wantsFrames: false, hasCamera: true))
+        #expect(LiveVideoOutputRule.isNeeded(needs: .histogram, wantsFrames: false, hasCamera: true))
+        #expect(LiveVideoOutputRule.isNeeded(needs: [], wantsFrames: true, hasCamera: true))
+        #expect(LiveVideoOutputRule.isNeeded(needs: .histogram, wantsFrames: true, hasCamera: true))
+        #expect(!LiveVideoOutputRule.isNeeded(needs: .histogram, wantsFrames: true, hasCamera: false))
+        #expect(!LiveVideoOutputRule.isNeeded(needs: [], wantsFrames: true, hasCamera: false))
+    }
+}

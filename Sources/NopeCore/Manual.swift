@@ -3,6 +3,8 @@ import Foundation
 /// The user manual, Help in the app: the groups, the topics, the A to Z and the help map, decoded
 /// from the one file the app bundles (`docs/design/manual-1.1.md`, sections 8.4 and 9).
 ///
+/// Stability: stable since 1.2.
+///
 /// `scripts/build-manual.py` writes that file from `manual/`, in format 2
 /// (`manual/FORMAT.md`, "The app's file"); the interface decodes it once with
 /// ``decode(from:)`` and keeps it while the app runs. The model holds no interface: an interface

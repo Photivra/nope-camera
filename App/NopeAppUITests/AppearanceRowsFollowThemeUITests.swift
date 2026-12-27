@@ -51,18 +51,18 @@ extension NopeAppUITests {
     ) throws {
         let rows = customColorRows(app)
         if noGreen {
-            // Both rows, their margins and the separator between them, without the color wells
+            // Both rows and the separator between them, without the color wells
             // at the trailing end, whose rainbow rings hold greens.
             let rowsFrame = rows[0].frame.union(rows[1].frame)
             let section = CGRect(
-                x: rowsFrame.minX - 12, y: rowsFrame.minY - 8, width: rowsFrame.width * 0.6 + 12, height: rowsFrame.height + 16)
+                x: rowsFrame.minX, y: rowsFrame.minY - 8, width: rowsFrame.width * 0.6, height: rowsFrame.height + 16)
             XCTAssertEqual(share(app, of: Self.greenRow, in: section), 0, "\(name): no Green row left", file: file, line: line)
         }
         for row in rows {
-            // The row's margin before the name: the element is the picker's name and well,
-            // inset in its row.
+            // The row's margin before the name. The element is the whole row, a button that opens
+            // the color picker (issue #298), so the margin is inside its frame.
             let frame = row.frame
-            let strip = CGRect(x: frame.minX - 12, y: frame.midY - 6, width: 8, height: 12)
+            let strip = CGRect(x: frame.minX + 4, y: frame.midY - 6, width: 8, height: 12)
             XCTAssertGreaterThan(
                 rowColors.map { share(app, of: $0, in: strip) }.max() ?? 0, 0.9, "\(name): \(row.identifier) is in the row color (\(frame))",
                 file: file, line: line)
@@ -126,7 +126,7 @@ extension NopeAppUITests {
         scrollUntilHittable(app, pick)
         pick.tap()
         try assertCustomColorRows(app, rowColors: [Self.customRow], "Custom after Custom")
-        XCTAssertEqual(share(app, of: Self.firstCustomRow, in: customColorRows(app)[0].frame.insetBy(dx: -12, dy: 0)), 0)
+        XCTAssertEqual(share(app, of: Self.firstCustomRow, in: customColorRows(app)[0].frame), 0)
         // Custom after Green.
         chooseTheme(app, "green")
         try assertCustomColorRows(app, rowColors: [Self.greenRow], noGreen: false, "Green")

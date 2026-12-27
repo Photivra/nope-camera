@@ -1,10 +1,12 @@
 # Lens controls while the camera is busy
 
+**Changed in 1.2.0 (issue #303, the maintainer's decision of 2026-12-15):** the lens controls are no longer drawn dimmed in any busy state. They are disabled at once and ignore taps, as before, but keep their normal look; only the shutter shows that a photo or series is in progress. Section 2, "Not drawn dimmed", replaces the dimming table of 1.0.0 and 1.1.0, and section 4 follows it. The rest of this file is the design of 2026-11-18.
+
 Status: accepted 2026-11-18, every decision in section 8 as recommended (decision 6: the hint; decision 7: the new sentence). No drawing changes: the disabled state of every button type is already in [design-system.html](design-system.html) and [tokens.md](tokens.md) ("Button types").
 
 The problem (issue 96): the lens can be changed while a photo or a series is being taken. The model gets one rule, `CameraModel.canChangeLens`, false while a photo is taken or saved, during a countdown, a burst, a bracket, an interval series, an Astro run and while the compare view is open. This file says what the interface does while that rule is false.
 
-Sources: issue 96, the code as of release branch 1.0.0 (`Sources/NopeUI/CameraReadyView.swift`, `LensRow.swift`, `FocusAids.swift`, `DriveStrip.swift`, `NopeButtonStyles.swift`, `Sources/NopeCore/CameraModel+Shortcuts.swift`, `App/NopeApp/Intents/ShortcutDialog.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Sources: issue 96, the code as of release branch 1.0.0 (`App/NopeUI/CameraReadyView.swift`, `LensRow.swift`, `FocusAids.swift`, `DriveStrip.swift`, `NopeButtonStyles.swift`, `Sources/NopeCore/CameraModel+Shortcuts.swift`, `App/NopeApp/Intents/ShortcutDialog.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Evidence note: everything below about the code was read from the code. Nothing here was tried on a device; section 7 lists the device checks.
 
@@ -19,34 +21,26 @@ Evidence note: everything below about the code was read from the code. Nothing h
 
 In clean view the lens controls are already hidden; that does not change. The compare view is a full-screen cover, so no lens control can be reached while it is open; the rule still applies underneath.
 
-## 2. The rule: dimmed, never hidden
+## 2. The rule: disabled, never hidden
 
 While `canChangeLens` is false, every control in section 1 is **disabled and stays where it is**. Nothing is hidden or moved, in any state.
 
 - **The lens in use stays full strength.** The selected lens keeps its white fill at full opacity, as the selected drive word does while the drive is busy (`DriveStrip`). It shows which lens the photo or series is using. Pressing it does nothing, as today.
-- **The other lenses and Switch Camera** are disabled, in the existing disabled state: since 1.1.0 (issue 142) the disabled color on the dimmed fill, never an opacity ([tokens.md](tokens.md), "Disabled controls").
-- **The close-up hint stays.** Its sentence and Dismiss are unchanged; only "Switch to Ultra Wide" is disabled. The hint is not removed and shown again, so VoiceOver does not repeat it.
+- **The other lenses and Switch Camera** are disabled and keep their normal look (1.2.0, issue 303). In 1.0.0 and 1.1.0 they took the disabled state, the disabled color on the dimmed fill (issue 142). Switch Camera keeps its selected look while a front lens is in use (issue 295).
+- **The close-up hint stays.** Its sentence and Dismiss are unchanged; only "Switch to Ultra Wide" is disabled, and it keeps its look. The hint is not removed and shown again, so VoiceOver does not repeat it.
 - **Nothing is announced** when the controls become unavailable or available again. It would be spoken on every photo.
 
 Why not hidden: the lens row sets the height of the control band and the column, so hiding it moves the drive strip, Manual Controls or the picture; a control that vanishes takes VoiceOver, Switch Control and keyboard focus with it; and the lens in use would no longer be shown during a series. The dials and readouts are hidden during a series because they give the picture to the running mode's card. The lens row gives nothing back by leaving.
 
-### When the dimming is drawn
+### Not drawn dimmed (1.2.0)
 
-The controls are disabled at the same moment in every state. Only the drawing differs, so that a normal photo does not make the lens row blink.
+The controls are disabled at the same moment in every state (`LensBusyState.isDisabled`), and in no state are they drawn dimmed (`LensBusyState.isDrawnDimmed` is `false` for every `LensChangeBlocker`): a single photo, a long exposure and its save, a countdown, a burst, a bracket, an interval series, an Astro run and the compare view. The 0.5 s delay of 1.0.0 (`NopeMotion.busyDimDelay`) and its timer are removed.
 
-| | State | Disabled | Drawn dimmed |
-| --- | --- | --- | --- |
-| a | One photo in flight | At once | Only if the photo is still being taken or saved after 0.5 s |
-| b | Long exposure, saving | At once | After 0.5 s, until the photo is saved |
-| c | Countdown | At once | At once |
-| d | Burst | At once | At once |
-| d | Bracket | At once | After 0.5 s (it is one capture) |
-| e | Interval series, Astro run | At once | At once, for the whole run, the waits between frames included |
-| f | Compare view | At once | Covered; not seen |
+Why (issue 303): in low light on full auto a photo often lasts longer than 0.5 s, so the lens row and Switch Camera changed during each photo. The maintainer chose that only the shutter shows progress. The shutter's in-progress look is unchanged from 1.1.0: Stop during a series, the running mode's card, the countdown number, and "Saving…" on Last Photo.
 
-Countdown, burst, interval and Astro already change the shutter to Stop and dim the other drive words in the same frame, so the lens controls change with them. The change uses `NopeMotion.fade` (0.2 s; a fade between the colors since 1.1.0), both ways. The 0.5 s delay is new: add it to `NopeMotion` and [tokens.md](tokens.md) when this is built. A suggested build: `.disabled` follows `canChangeLens` directly, and the group animates that change with `fade` delayed by 0.5 s when the cause is a photo; a change back before the delay ends draws nothing.
+**The accessibility exception.** A control that looks enabled but ignores a tap is a deliberate exception to "no status by color alone" and to the disabled look of [tokens.md](tokens.md), for the length of a capture, because the lens row blinking on every photo was worse, and the screen already says in words and shapes that photos are being taken. The controls are still reported as unavailable: they keep `.disabled`, so VoiceOver reads "dimmed", Voice Control, Switch Control and Full Keyboard Access can't activate them, and during a series the hint "The camera is taking photos. Try again when it's done." stays. Nothing moves or is hidden.
 
-## 3. A press on a dimmed control
+## 3. A press on a disabled lens control
 
 **Nothing.** No hint, no sound, no haptic.
 
@@ -66,10 +60,10 @@ Countdown, burst, interval and Astro already change the shutter to Stop and dim 
 | Largest text sizes | Scrolling layout: the lens rows stay in the list, dimmed, the row in use full strength. No row is added or removed, so nothing moves under a finger or under focus |
 | Column, iPad | The same rule for the vertical lens group and for Switch Camera at the bottom of the column |
 | iPhone Duo | The same on both displays. Folding or unfolding during a series keeps the dimmed state |
-| Night mode | The dimmed controls are the night disabled red (`#C80000`, 3.46:1) on the night dimmed fill; the lens in use stays filled red. No other color is used (1.1.0, issue 142; 1.0.0 drew the red outline at 40%) |
-| Increase Contrast | Dimmed controls take the Increase Contrast disabled color (4.5:1 or more) with a 1 pt outline in it (1.1.0; 1.0.0 kept the outline at 40%) |
-| Reduce Motion | The same 0.2 s fade; nothing moves |
-| State not by color alone | Dimmed is the disabled color plus the disabled trait; the reason is in words on the shutter, the card or Last Photo |
+| Night mode | The disabled controls keep Night Mode's normal colors; the lens in use stays filled red (1.2.0, issue 303) |
+| Increase Contrast | The disabled controls keep their normal Increase Contrast look (1.2.0, issue 303) |
+| Reduce Motion | Nothing changes on the controls, so nothing moves or fades |
+| State not by color alone | The disabled trait, and the reason in words on the shutter, the card or Last Photo. The controls' look doesn't change (the exception in section 2) |
 
 ## 5. Siri and Shortcuts
 
@@ -96,6 +90,8 @@ Unit (`NopeCoreTests`), with the gated simulated backend:
 2. `selectLens` in each of those states changes nothing: the same lens, no session restart, the photo or series completes with one lens.
 3. Shortcuts: Switch Lens returns busy in each state; Take Photo and Take Bracket with a lens return busy without switching; a preset with a lens is refused.
 
+Unit (`NopeAppUnitTests`, 1.2.0): `LensBusyTests` checks that `isDrawnDimmed` is `false` and the controls are disabled for every `LensChangeBlocker`, and that only a series gives the hint.
+
 UI (`NopeAppUITests`), iPhone, iPad and iPhone Duo shards:
 
 4. During a self-timer countdown: every lens button and Switch Camera exists; the lens in use is enabled and selected; the others and Switch Camera are not enabled; after Cancel Timer all are enabled. The lens row's frame is the same before, during and after.
@@ -106,10 +102,10 @@ UI (`NopeAppUITests`), iPhone, iPad and iPhone Duo shards:
 
 Device checks (`docs/TESTING.md`):
 
-1. A 1/60 s photo: the lens row does not blink. A 10 s exposure: the row dims after about half a second and returns when the photo is saved.
+1. A 1/60 s photo and a 10 s exposure: the lens row and Switch Camera don't change their look (1.2.0, issue 303).
 2. A lens press during a long exposure, a burst and an interval series: nothing changes, and the photo or series ends normally.
 3. VoiceOver reads "dimmed" and the hint; focus stays put. Switch Control and Full Keyboard Access skip the dimmed controls. The Large Content Viewer shows a dimmed lens.
-4. Night mode in the dark: the dimmed outline is still visible, and clearly weaker than the lens in use.
+4. Night mode in the dark: the shutter's in-progress look is clear on its own (1.2.0, issue 303).
 
 ## 8. Decisions for the owner
 

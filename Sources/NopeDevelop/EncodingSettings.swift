@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 
 /// How the app encodes a developed photo with the system encoders.
 ///
+/// Stability: stable since 1.2.
+///
 /// The defaults follow issue #1, "Formats": HEIF at 10 bits per channel and JPEG at maximum
 /// quality, in Display P3. The person may choose others (`DevelopedFileOptions`, issue #57).
 /// HEIF is written only with the system HEIF encoder; the app never bundles an encoder
@@ -15,29 +17,29 @@ public struct EncodingSettings: Equatable, Sendable {
     ///
     /// Apple documents the value range as 0.0 to 1.0, where 1.0 is maximum image quality:
     /// [kCGImageDestinationLossyCompressionQuality](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality).
-    public static let maximumJPEGQuality = 1.0
+    @_spi(NopeInternals) public static let maximumJPEGQuality = 1.0
 
     /// The format these settings encode.
-    public let format: PhotoFormat
+    @_spi(NopeInternals) public let format: PhotoFormat
 
     /// The uniform type identifier passed to `CGImageDestinationCreateWithData`.
-    public let typeIdentifier: String
+    @_spi(NopeInternals) public let typeIdentifier: String
 
     /// Bits per color channel in the encoded file.
-    public let bitsPerChannel: Int
+    @_spi(NopeInternals) public let bitsPerChannel: Int
 
     /// The lossy compression quality, from 0.0 to 1.0, or `nil` to use the encoder's default.
     ///
     /// By default HEIF uses the system encoder's default and JPEG the maximum; the person can
     /// choose another (`DevelopedFileOptions`, issue #57).
-    public let lossyCompressionQuality: Double?
+    @_spi(NopeInternals) public let lossyCompressionQuality: Double?
 
     /// The color space the image is encoded in.
-    public let colorSpace: OutputColorSpace
+    @_spi(NopeInternals) public let colorSpace: OutputColorSpace
 
     /// The size of the encoded image, as a fraction of the developed image's.
     /// `OutputSize.full` unless the person chose a smaller copy (`DevelopedFileOptions`).
-    public let size: OutputSize
+    @_spi(NopeInternals) public let size: OutputSize
 
     /// Creates the default encoding settings for a developed format: HEIF at 10 bits and the
     /// encoder's quality, JPEG at maximum quality, both in Display P3.
@@ -111,7 +113,7 @@ public struct EncodingSettings: Equatable, Sendable {
     /// The options dictionary for `CGImageDestinationAddImage(_:_:_:)`.
     ///
     /// - Returns: The lossy compression quality when one is set; otherwise an empty dictionary.
-    public func imageDestinationOptions() -> [String: Double] {
+    @_spi(NopeInternals) public func imageDestinationOptions() -> [String: Double] {
         guard let lossyCompressionQuality else { return [:] }
         return [kCGImageDestinationLossyCompressionQuality as String: lossyCompressionQuality]
     }

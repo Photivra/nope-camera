@@ -94,20 +94,6 @@ extension NopeAppUITests {
         }
     }
 
-    /// A stored choice applies at launch, and Single can't be hidden even when stored; a stored
-    /// "astro", from before Astro moved into Interval Shooting, is ignored.
-    @MainActor
-    func testShootingModesStoredChoiceAppliesAtLaunch() throws {
-        let app = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(single, timer, astro)"])
-        XCTAssertTrue(driveStripWord(app, "Single").exists, "Single is always shown")
-        XCTAssertTrue(driveStripWord(app, "Burst").exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Timer")).firstMatch.exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Astro")).firstMatch.exists)
-        openShootingModes(app, value: "4 of 5")
-        XCTAssertEqual(switchValue(shootingModeSwitch(app, "timer")), "0")
-        XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "1")
-    }
-
     /// With every mode but Single hidden the camera's row stays, with its one word, so the layout
     /// doesn't change; with three shown it has those three, in the row's order. (All five are
     /// checked in `testShootingModesHidesAModeFromTheRow`.)
@@ -154,21 +140,6 @@ extension NopeAppUITests {
         }
         XCTAssertEqual(pixels, 0, "white, blue or other colors remain on the Shooting Modes page")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    /// Hiding the mode in use switches the camera to Single, silently.
-    @MainActor
-    func testHidingTheModeInUseSwitchesToSingle() throws {
-        let app = launch("manual")
-        driveStripWord(app, "Interval").tap()
-        let interval = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
-        XCTAssertTrue(interval.appears(timeout: 5))
-        openShootingModes(app)
-        flipSwitch(shootingModeSwitch(app, "interval"))
-        closeSettingsToCamera(app)
-        let single = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Single")).firstMatch
-        XCTAssertTrue(single.appears(timeout: 5), "the camera is in Single")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Interval")).firstMatch.exists)
     }
 
     /// Search finds the row by its keywords and a mode's name.

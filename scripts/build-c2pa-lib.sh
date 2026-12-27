@@ -69,6 +69,9 @@ make_framework() { # make_framework <dir> <library>
     -e 's/typedef struct C2paStream C2paStream;/typedef struct C2paStream { } C2paStream;/g' \
     "$src/target/aarch64-apple-ios/release/c2pa.h" >"$fw/Headers/c2pa.h"
   printf 'framework module C2PAC {\n    header "c2pa.h"\n    export *\n}\n' >"$fw/Modules/module.modulemap"
+  # The bundle identifier is the one the c2pa-rs maintainers give their own C2PAC framework
+  # (contentauth/c2pa-ios, Library/Library.xcodeproj, "C2PAC Framework Builder"), so the library
+  # carries no Photivra or Nope identifier into apps built on the package (issue #380).
   cat >"$fw/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -77,7 +80,7 @@ make_framework() { # make_framework <dir> <library>
     <key>CFBundleExecutable</key>
     <string>C2PAC</string>
     <key>CFBundleIdentifier</key>
-    <string>com.photivra.nope.C2PAC</string>
+    <string>org.contentauth.C2PAC</string>
     <key>CFBundleName</key>
     <string>C2PAC</string>
     <key>CFBundlePackageType</key>

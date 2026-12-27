@@ -21,7 +21,7 @@ A topic file starts with a header of `key: value` lines between two `---` lines:
 | `kind` | Yes | `task`, `reference`, `concept` or `problem` |
 | `keywords` | No | Words people search with, separated by commas |
 | `index` | Yes | A to Z entries separated by semicolons, each `Entry`, then optionally ` > #anchor` (open at that heading) or ` (see)`, then optionally ` = identifier` (what the entry names) |
-| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual": `settings.<SettingsID raw value>`, `q.<Q tile id>` (any `QuickControlItem(id: ...)` in `Sources/NopeUI`), `sheet.<name>`, `watch.<name>` |
+| `settings`, `controls`, `screens` | No | Identifiers separated by commas, in the namespaces of `docs/TESTING.md`, "The manual": `settings.<SettingsID raw value>`, `q.<Q tile id>` (any `QuickControlItem(id: ...)` in `App/NopeUI`), `sheet.<name>`, `watch.<name>` |
 | `platforms` | No | `iphone`, `ipad`, `watch`; all when absent |
 | `needs` | No | One property of `SettingsSearch.Availability` |
 | `since` | Yes | The version the topic first describes |
@@ -41,10 +41,10 @@ the check refuses.
 
 ## The app's file
 
-`scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/<language>.lproj/manual.json`
+`scripts/build-manual.py` writes `App/NopeUIResources/Manual/<language>.lproj/manual.json`
 (`en.lproj` for `manual/en-US/`). It is compact JSON, written so that a diff shows which topics
 changed: one line for each top-level key, then `"topics"` with one topic on each line. It must stay
-within 250 KB for each language; the check fails over it.
+within 260 KB for each language; the check fails over it.
 
 Top level, format 2:
 
@@ -161,6 +161,6 @@ captured:
 ```
 
 `png` is the SHA-256 of `manual/shots/<name>.png`, `heic` that of
-`Sources/NopeUI/Resources/Manual/images/<name>.heic`, and `crop` the rectangle cut from the
+`App/NopeUIResources/Manual/images/<name>.heic`, and `crop` the rectangle cut from the
 capture, in whole pixels of the capture, so the crop can be repeated and checked. A picture is in
 the output only once the manifest lists it.

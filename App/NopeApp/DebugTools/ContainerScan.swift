@@ -4,7 +4,7 @@
 // none of this code, and nothing in the interface opens it.
 
 import Foundation
-import NopeCapture
+@_spi(NopeInternals) import NopeCapture
 import NopeCore
 import SwiftUI
 

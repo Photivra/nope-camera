@@ -2,6 +2,8 @@ import Foundation
 
 /// Everything an interface needs to draw the camera screen, at one moment.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` owns the current state; interfaces read it and never change it directly.
 /// Each case lists how an interface should present it.
 public enum CameraState: Equatable, Sendable {

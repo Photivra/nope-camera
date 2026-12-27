@@ -16,7 +16,7 @@ tests: ExportFileNameTests, ShareCopyTests, PhotoKitMappingTests, ShareCopyUITes
 
 {ui:The name holds the date and time only when the file itself holds them.} Otherwise the
 name is random letters and digits, new each time, so two copies of one photo can't be
-matched by their names. The two files of a RAW pair share one name.
+matched by their names. The files of one shot share one name.
 
 With the default details, a file holds no date, so no name the app gives holds one. A copy
 without optional details never does.

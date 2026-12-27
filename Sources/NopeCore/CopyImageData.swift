@@ -7,7 +7,7 @@ import Foundation
 /// details is shared only when its read-back passes the plan's allowlist, its image data equals
 /// the saved file's byte for byte, and no byte of it is left over. A byte the reader doesn't read
 /// could hold anything, so a file with one is never shared (fail closed).
-public struct CopyImageAccount: Equatable, Sendable {
+@_spi(NopeInternals) public struct CopyImageAccount: Equatable, Sendable {
     /// The file's image data, in file order:
     /// - DNG: the RAW image data of IFD0 (its strips or tiles, joined), then the JPEG picture of
     ///   the preview for file browsers when there is one (issue #131);
@@ -42,7 +42,7 @@ public struct CopyImageAccount: Equatable, Sendable {
 /// (a length past the end, a loop, an unknown structure in a place that must be known), and
 /// a refusal fails the copy closed. They are fuzzed in the unit tests, as AGENTS.md asks of all
 /// byte-level code.
-public enum CopyImageData {
+@_spi(NopeInternals) public enum CopyImageData {
     /// The account of a file.
     ///
     /// - Parameters:

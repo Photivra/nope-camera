@@ -6,6 +6,7 @@ import NopeCore
 import NopeDevelop
 import NopeSigning
 import NopeUI
+import NopeViewfinder
 import SwiftUI
 
 /// The Lock Screen camera (LockedCameraCapture, iOS 18; issue #42): the app's camera, opened
@@ -48,7 +49,7 @@ struct LockedCameraView: View {
 
     /// The extension's own settings, in its own container, which the system erases when the
     /// extension closes: the copy from the app once ``hasSettings`` is `true`.
-    @State private var settings = NopeSettings(defaults: .standard)
+    @State private var settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 
     /// Whether the settings from the app are applied, so the camera never shows in the wrong mode
     /// (a white screen in night mode) before they arrive.
@@ -87,14 +88,17 @@ struct LockedCameraView: View {
     /// The camera screen, with the hardware shutter buttons.
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
-            Viewfinder(source: source)
+            Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
+                .modifier(RedViewfinder(style: nil))  // The Lock Screen camera applies no style (PS22).
         }
-        .environment(\.cameraGravitySource, MotionGravitySource())
+        .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
         // The scene phase SwiftUI reports here stays background while the camera is on screen
         // (measured on iOS 27.2.1), which kept the privacy cover over the running camera. The
         // extension is suspended when dismissed, so it counts as active while it runs, and it
         // has no picture in the app switcher to cover (issue #136).
         .environment(\.sceneActivitySource, .shownWhileRunning)
+        // Popovers on iPad only, as in the app.
+        .environment(\.offersPopovers, UIDevice.current.userInterfaceIdiom == .pad)
         // Settings follows the system's light or dark setting, as in the app.
         .modifier(ProvidesSystemAppearance())
         // The volume buttons and the Camera Control are the shutter while the camera runs, as in
@@ -114,8 +118,9 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
+        // The copies' compression and bit depth are always the app's (`FilesConfig`).
         .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = save
+            model.saveSettings = FilesConfig.withCopyQuality(save)
         }
         // Shutter Sound from the settings copy; off without one (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
@@ -131,6 +136,9 @@ struct LockedCameraView: View {
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
         }
+        .task(id: settings.correctsDistortion) {
+            await model.send(.setDistortionCorrection(settings.correctsDistortion))
+        }
         .task(id: settings.startsInCleanView) {
             await model.send(.setCleanView(settings.startsInCleanView))
         }
@@ -142,7 +150,7 @@ struct LockedCameraView: View {
         }
         // The app's Timer and Burst choices from the settings copy (issue #265). Nothing is
         // stored here: the extension's container is erased when it closes.
-        .task { await model.restoreDrive(from: settings) }
+        .task { await model.restoreCamera(from: settings) }
     }
 
     /// The camera model. A burst keeps one frame waiting to be saved here, as in 1.0.0, not the
@@ -151,7 +159,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(), saver: makeSaver())
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }
@@ -162,10 +170,17 @@ struct LockedCameraView: View {
     private static func makeSaver() -> PhotoSaver {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return PhotoSaver(
-            developer: RAWDeveloper(),
+            developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(),
-            appVersion: version, thumbnailer: ImageIOThumbnailer())
+                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+                certificateName: NopeBrand.app.certificateName),
+            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            appVersion: version, softwareName: NopeBrand.app.softwareName,
+            thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
+            // signposts (issue #254; docs/TESTING.md, "Capture timing").
+            .signposted(by: SystemSaveSignposter(brand: .app))
     }
 }

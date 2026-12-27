@@ -52,6 +52,7 @@ extension NopeAppUITests {
     private func settledRowFrames(_ app: XCUIApplication) -> [CGRect] {
         var last = readoutRowFrames(app)
         for _ in 0..<20 {
+            // Fixed wait: the pause between two readings of a condition (the row holding still).
             Thread.sleep(forTimeInterval: 0.5)
             let now = readoutRowFrames(app)
             if now == last { return now }
@@ -69,9 +70,22 @@ extension NopeAppUITests {
         let first = settledRowFrames(app)
         var values = Set<String>()
         for _ in 0..<Self.watchedSteps {
+            // Fixed wait: the row is watched as the light changes step by step, at each half second.
             Thread.sleep(forTimeInterval: 0.5)
             values.insert(iso.value as? String ?? "")
             assertSameFrames(first, readoutRowFrames(app), context, file: file, line: line)
+        }
+        // The light steps every half second through short, middle, long and middle values. Read
+        // at a fixed pace, the row can be read in step with the light: when a pass of the loop
+        // above takes a whole number of steps, every reading falls on the same step. In an iPhone
+        // run (build 50777708348, ui-tests 2/9) all eight read the middle step ("Auto, 400"),
+        // which comes every other step. So when the loop saw one value,
+        // ISO is read again without a pause, at whatever moment each reading returns, until it
+        // shows another value or five seconds pass.
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(5)
+        while values.count < 2 && clock.now < deadline {
+            values.insert(iso.value as? String ?? "")
         }
         XCTAssertGreaterThan(values.count, 1, "\(context): the light didn't step (ISO read \(values))", file: file, line: line)
     }
@@ -155,7 +169,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.steppingLight + Self.largestTextSize)
         XCTAssertTrue(manualToolsButton(app).appears(timeout: 20))
         XCTAssertTrue(app.steppers.firstMatch.exists || app.switches.firstMatch.exists, "no list at the largest text size")
-        Thread.sleep(forTimeInterval: 1)
+        waitForStillLayout(app, timeout: .seconds(1))
         try auditScrollingScreen(app)
     }
 }

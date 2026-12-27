@@ -2,6 +2,8 @@ import Foundation
 
 /// A file format the app can save.
 ///
+/// Stability: stable since 1.2.
+///
 /// The raw values are stable, so settings that store a format can be saved and read back.
 ///
 /// The default is RAW only (owner decision, issue #80): HEIF and JPEG copies are optional.

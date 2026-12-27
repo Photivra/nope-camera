@@ -21,14 +21,14 @@ STATES = {"translated", "needs_review"}
 # exceptions are the control's name ("Open nope.", decision 100), a quoted Siri phrase (the
 # pattern below) and the permission prompts, which are in App/NopeApp/InfoPlist.xcstrings and
 # name the app as iOS lists it, outside the rule.
-NAME_RULE_DIRS = ("Sources/NopeUI/Resources/", "App/Shared/")
+NAME_RULE_DIRS = ("App/NopeUIResources/", "App/Shared/")
 # The folders where a key that differs from its English value is not itself shown.
 NAME_RULE_SHOWN_TEXT_DIRS = ("App/Shared/",)
 # Text that may hold "nope.": the site's address, and a quoted Siri phrase (“Take a photo with nope.”).
 NAME_ALLOWED_PATTERNS = [re.compile(r"nope\.photivra\.com"), re.compile(r"“[^”]*nope\.[^”]*”")]
 # Strings that keep "nope." by the allowed list, each with its reason, by folder.
 NAME_ALLOWED_KEYS = {
-    "Sources/NopeUI/Resources/": {
+    "App/NopeUIResources/": {
         # The name under the icon: these send the person to the app's page in the system Settings
         # app, or name a permission there, where iOS lists the app as "nope.".
         "To take photos, turn on camera access for nope. in the Settings app.",

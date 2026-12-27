@@ -3,6 +3,8 @@ import Foundation
 /// A ``CaptureBackend`` that can also set the camera's exposure, focus and white balance, report
 /// what the camera is using, and take exposure brackets.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. A backend
 /// that doesn't simply has no manual controls: ``ManualControlsModel`` then offers none.
 public protocol ManualCaptureBackend: CaptureBackend {
@@ -71,6 +73,8 @@ extension ManualCaptureBackend {
 
 /// A request an interface sends to change manual controls, wrapped in
 /// ``CameraIntent/manual(_:)``.
+///
+/// Stability: stable since 1.2.
 ///
 /// None of these has an effect while manual controls are off (``ManualControlsModel/isEnabled``),
 /// except ``setEnabled(_:)``.

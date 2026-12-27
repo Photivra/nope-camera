@@ -3,9 +3,13 @@ import Foundation
 /// Where the person's settings are kept so that the app and its extensions read the same values:
 /// the `UserDefaults` of the app's App Group (issue #42).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app, the Control Center controls and any later extension of the app (a Live Activity, a
 /// Watch app's own extensions on the watch) open the same store with ``defaults(groupIdentifier:)``
-/// and wrap it in ``NopeSettings``. Each target reads the group's identifier from its own
+/// and wrap it in ``UserDefaultsSettingsStore`` and ``NopeSettings``. These helpers take
+/// `UserDefaults` itself: they read a persistent domain, which only `UserDefaults` has, before
+/// ``NopeSettings`` exists. Each target reads the group's identifier from its own
 /// Info.plist (``groupIdentifierInfoKey``), which the build fills in from the bundle identifier,
 /// so no identifier or team is written in code.
 ///
@@ -20,13 +24,20 @@ import Foundation
 /// let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 /// if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
 ///     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
-///     let settings = NopeSettings(defaults: store)
+///     let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app)
 /// }
 /// ```
 public enum SharedSettingsStore {
     /// The Info.plist key that holds the App Group's identifier, such as
-    /// `group.com.photivra.nope.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
+    /// `group.com.example.camera.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
     public static let groupIdentifierInfoKey = "NopeAppGroupIdentifier"
+
+    /// The Info.plist key that holds the prefix of the kinds of the app's Control Center and Lock
+    /// Screen controls, such as `com.example.camera.controls`. The build sets it from
+    /// `NOPE_CONTROL_KIND_PREFIX`. A control's kind must not change between releases, or a placed
+    /// control stops working, so the prefix is a fixed value, not derived from the bundle
+    /// identifier.
+    public static let controlKindPrefixInfoKey = "NopeControlKindPrefix"
 
     /// The prefix of every key ``NopeSettings`` stores.
     public static let keyPrefix = "NopeSettings."
@@ -38,6 +49,10 @@ public enum SharedSettingsStore {
     /// used: ``decideLastPhotoOpens(in:)`` reads it for that.
     public static let migrationKey = "NopeSharedSettings.migratedFromAppDefaults"
 
+    /// The key that records, in the shared store, that ``keepEarlierFormats(_:of:in:isUpdate:)``
+    /// ran. Not a settings key, so Factory Defaults and presets leave it.
+    public static let earlierFormatsKey = "NopeSharedSettings.keptEarlierFormats"
+
     /// The App Group's identifier from a target's Info.plist.
     ///
     /// - Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
@@ -48,6 +63,17 @@ public enum SharedSettingsStore {
             identifier.hasPrefix("group."), !identifier.contains("$(")
         else { return nil }
         return identifier
+    }
+
+    /// The prefix of the app's control kinds from a target's Info.plist.
+    ///
+    /// - Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
+    /// - Returns: The prefix, or `nil` when the target has none, it is empty, or the build didn't
+    ///   fill it in.
+    public static func controlKindPrefix(infoDictionary: [String: Any]?) -> String? {
+        guard let prefix = infoDictionary?[controlKindPrefixInfoKey] as? String, !prefix.isEmpty, !prefix.contains("$(")
+        else { return nil }
+        return prefix
     }
 
     /// Opens the App Group's settings store.
@@ -137,6 +163,37 @@ public enum SharedSettingsStore {
         return choice
     }
 
+    /// Keeps the formats an earlier version saved by default for a person who updates, once,
+    /// when an app's factory formats change: an app whose new installs start on RAW and HEIF can
+    /// let someone updating who never chose formats keep RAW only.
+    ///
+    /// The first call records that it ran (``earlierFormatsKey``). On an update, and only when
+    /// the store holds no save settings (the person never changed any), it stores `factory` with
+    /// `formats`, so that the person's photos are saved as before; on a new install, or when save
+    /// settings are stored, it stores nothing more. Later calls change nothing.
+    ///
+    /// - Parameters:
+    ///   - formats: The formats the earlier version saved by default, such as RAW only.
+    ///   - factory: The app's factory save settings, which every other value is taken from.
+    ///   - shared: The app's store.
+    ///   - isUpdate: Whether an earlier version used the store: read ``migrationKey`` before
+    ///     ``prepareAppStore(from:domainName:to:)`` writes it.
+    /// - Returns: `true` when this call stored the earlier formats.
+    @discardableResult
+    public static func keepEarlierFormats(
+        _ formats: Set<PhotoFormat>, of factory: SaveSettings, in shared: UserDefaults, isUpdate: Bool
+    ) -> Bool {
+        guard !shared.bool(forKey: earlierFormatsKey) else { return false }
+        shared.set(true, forKey: earlierFormatsKey)
+        guard isUpdate, shared.object(forKey: NopeSettings.Key.save) == nil else { return false }
+        var save = factory
+        for format in formats { save.setFormat(format, isSelected: true) }
+        for format in PhotoFormat.allCases where !formats.contains(format) { save.setFormat(format, isSelected: false) }
+        // Encoding a struct of Booleans, strings and sets of string-backed cases can't fail.
+        shared.set(try? JSONEncoder().encode(save), forKey: NopeSettings.Key.save)
+        return true
+    }
+
     /// The name of the system-wide notification that tells the app and its extensions the shared
     /// settings changed.
     ///
@@ -150,6 +207,8 @@ public enum SharedSettingsStore {
 
 /// Tells other processes of the app (the app, its controls) that the shared settings changed,
 /// and hears when they did.
+///
+/// Stability: stable since 1.2.
 ///
 /// The signal carries nothing: whoever hears it reads the store again (``NopeSettings/reload()``).
 /// ``DarwinSettingsChangeSignal`` is the system's; tests use a fake.
@@ -166,6 +225,8 @@ public protocol SettingsChangeSignaling: Sendable {
 /// The settings change signal as a Darwin notification (Core Foundation,
 /// `CFNotificationCenterGetDarwinNotifyCenter`), which the system delivers to every process that
 /// listens for the name, without polling (AGENTS.md, "Battery").
+///
+/// Stability: stable since 1.2.
 ///
 /// The notification carries no data and never leaves the device.
 public struct DarwinSettingsChangeSignal: SettingsChangeSignaling {
@@ -251,6 +312,8 @@ final class DarwinNotificationListeners: @unchecked Sendable {
 
 /// Keeps one process's ``NopeSettings`` in step with the other processes of the app.
 ///
+/// Stability: stable since 1.2.
+///
 /// When this process changes the settings, it posts the signal, so the app's controls and the
 /// app's open screens update. When another process signals, it reloads the settings from the
 /// store, and the interface follows through Observation. No timer or polling is involved
@@ -287,11 +350,10 @@ public final class SharedSettingsSync {
         settings: NopeSettings, signal: any SettingsChangeSignaling, onChange: @escaping @MainActor () -> Void = {}
     ) {
         self.onChange = onChange
-        // `UserDefaults.didChangeNotification` is posted only for changes made in this process,
-        // on the thread that made them, so the signal is posted before the setter returns.
-        let changes = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: settings.defaults, queue: nil
-        ) { [weak self] _ in
+        // A store calls its observers for changes made in this process, on the thread that made
+        // them (``SettingsStoring/observeChanges(_:)``), so the signal is posted before the
+        // setter returns.
+        let changes = settings.store.observeChanges { [weak self] in
             signal.post()
             Task { @MainActor in self?.scheduleChange() }
         }
@@ -315,10 +377,10 @@ public final class SharedSettingsSync {
         }
     }
 
-    /// The notification observer and the reload task, ended together.
-    private final class Observers: @unchecked Sendable {
-        /// The `UserDefaults.didChangeNotification` observer.
-        let changes: any NSObjectProtocol
+    /// The store's observation and the reload task, ended together.
+    private final class Observers: Sendable {
+        /// The observation of the settings' store; releasing it ends it.
+        let changes: SettingsStoreObservation
 
         /// The task that reloads the settings on each signal.
         let reloads: Task<Void, Never>
@@ -326,16 +388,15 @@ public final class SharedSettingsSync {
         /// Holds both.
         ///
         /// - Parameters:
-        ///   - changes: The notification observer.
+        ///   - changes: The store's observation.
         ///   - reloads: The reload task.
-        init(changes: any NSObjectProtocol, reloads: Task<Void, Never>) {
+        init(changes: SettingsStoreObservation, reloads: Task<Void, Never>) {
             self.changes = changes
             self.reloads = reloads
         }
 
-        /// Removes the observer and cancels the task.
+        /// Cancels the task; the observation ends as it is released with this object.
         deinit {
-            NotificationCenter.default.removeObserver(changes)
             reloads.cancel()
         }
     }

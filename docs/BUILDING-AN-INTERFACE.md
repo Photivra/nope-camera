@@ -1,10 +1,16 @@
 # Building an interface
 
-Photivra Nope Camera's interface is a replaceable layer. You can write your own (minimal,
-accessibility-first, iPad-specific or experimental) without touching capture, privacy, signing or
-development code. This guide explains how in plain English. The full walkthrough, with a compiled
-example, is the DocC article "Building an interface" in `NopeCore`
+The package in this repository has no interface of its own: an app brings its own, built on
+`NopeCore`. Photivra Nope Camera's interface, `NopeUI`, is app code in `App/NopeUI/`, and is one
+such interface. You can write another (minimal, accessibility-first, iPad-specific or
+experimental) without touching capture, privacy, signing or development code. This guide explains
+how in plain English. The full walkthrough, with a compiled example, is the DocC article
+"Building an interface" in `NopeCore`
 ([`Sources/NopeCore/NopeCore.docc/BuildingAnInterface.md`](../Sources/NopeCore/NopeCore.docc/BuildingAnInterface.md)).
+How to set up the rest of an app (the package, the brand, the configuration and the wiring) is in
+[BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), with the example app,
+[`Examples/ExampleCamera/`](../Examples/ExampleCamera/), whose camera screen is a small interface
+on this contract.
 
 ## The contract
 
@@ -20,7 +26,8 @@ Your interface depends on `NopeCore` only. It does three things:
    In the ready state, render `sessionStatus`, `captureStatus`, `selectedLensID` and
    `captureFormat` (say plainly when it is the processed fallback; when `captureStatus` is
    `.saved`, always say whether the photo is signed), and enable the shutter only
-   when `canCapture` is true and your lens controls only when `canChangeLens` is true. Disable
+   when `canCapture` is true and your lens controls only while `lensChangeBlocker` is `nil` (its
+   value says why the lens can't change now). Disable
    photo size controls during a series (`photoSizeChangeBlocker == .runningSeries`) and say why.
 3. **Holds no rules.** Don't decide privacy, formats, exposure or what the device supports. If
    you need a decision, it belongs in `NopeCore` as state or a capability value.
@@ -38,13 +45,14 @@ must not claim more than `docs/research/privacy-claims.md` supports.
 
 ## Steps
 
-1. Create a module or target that imports `NopeCore` (and SwiftUI, if you use it).
+1. Create a module or target that imports `NopeCore` (and SwiftUI, if you use it), with a plain
+   `import`: the stable tier is all an interface needs ([PACKAGE.md](PACKAGE.md)).
 2. Write a root view that takes a `CameraModel` and switches over `state`.
 3. Send `.start` when it appears (`.task { await model.send(.start) }` in SwiftUI).
-4. In the app target, pass your root view the same `CameraModel` that `CameraScreen` gets today
-   (see `App/NopeApp/NopeApp.swift`). For the live viewfinder, the app gives your interface a
-   view for `CameraModel.previewSource` (`Viewfinder` in `App/NopeApp/Camera/`), because
-   `NopeCore` can't show video.
+4. In the app target, make the `CameraModel` and pass it to your root view (the example's
+   `ExampleCameraApp.swift`; Photivra Nope Camera's `App/NopeApp/NopeApp.swift`). For the live
+   viewfinder, show `Viewfinder(source:background:)` from `NopeViewfinder` for
+   `CameraModel.previewSource`, because `NopeCore` can't show video.
 5. Test it against `SimulatedCaptureBackend`, which can put the model in every state without a
    camera, and add a UI test with `performAccessibilityAudit()` for each state.
 
@@ -100,7 +108,8 @@ settings are read (after `settings.forgetTimerStartIfHidden()`) and store each c
 modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` with
 `NopeSettings.hiddenDriveModes` and `CameraModel.currentShootingMode`), and show "Hold it steady
 or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint
-off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`). Show
+off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`) or closed it: a close button
+sends `.auto(.dismissSteadyHint)`, which hides it until the shutter is fast enough again. Show
 `burstProgress.rate` only when it isn't `nil`, and dim the shutter while
 `burstProgress.isSaving` (`canPressShutter` does). Pass a `DeviceStatusReading` to `CameraModel` and show
 `storageWarning` and `deviceStatus.batteryWarning`. During an interval series, call
@@ -110,43 +119,57 @@ dimmed, with a visible way to brighten it.
 To take requests from Siri and Shortcuts, run `serveShortcuts(from:settings:presets:)` with the app's
 `ShortcutInbox` in a `.task` while the camera is shown; the intents call `submit(_:)`.
 
-## The standard camera layout
+## Photivra Nope Camera's interface
 
-`NopeUI`'s camera screen is one interface on this contract, following the approved layout in
-[`design/camera.html`](design/camera.html). Its tiles, pills and warning chips come from three
-registries inside `NopeUI`: `QuickControls.builders`, `StatePills.builders` and
-`CameraWarnings.builders`. In 1.1 they are internal, so an app that imports `NopeUI` can't add to
-them. To extend the layout, change them in your copy of `NopeUI`'s source: camera toggles in the
-first, non-default states in the second, persistent warnings in the third; the layout places
-them. The app target supplies four
-environment values for the camera: `cameraUprightRotation` (which way up the iPhone is held),
-`cameraPresentsSheet` (so the app can rotate sheets while the camera stays in portrait),
-`openAppSettings` (Open Settings buttons; leave it `nil` and they are hidden) and
-`openPhotosApp` (Open in Photos in the Last Photo viewer and among the thumbnail's VoiceOver
-actions, and Open Photos in the Last Photo spot before the first photo since the app opened;
-leave it `nil`, as the Lock Screen camera does, and both are hidden and the spot starts empty).
-A host whose scene phase isn't reliable sets a fifth, `sceneActivitySource`, to
-`.shownWhileRunning`: its screens then count as active while they run, and the privacy cover is
-never drawn. The Lock Screen camera does this; the app leaves the default, `.system`.
-A tap on the thumbnail opens the Photos app or the Last Photo viewer, as
-`NopeSettings.lastPhotoOpens` chooses (`LastPhotoSpot.tap`; touch and hold opens the viewer with
-Photos chosen; issue #263). The viewer (`PhotoViewer.swift`) shows
-`CameraModel.sessionPhotos` and tells the model it is open with `CameraIntent.setViewerOpen(_:)`.
-Each `SavedPhoto` carries its `thumbnail` and `details`, and each `SessionPhoto` its preview, for
-your own last-photo view.
-Help's pictures need a fifth value, `manualImages`: `NopeUI` finds the bundled files
-(`ManualImageProvider.bundled(decode:)`) but imports only SwiftUI, and SwiftUI's `Image(_:bundle:)`
-didn't find them, so the app decodes each file (the app's own provider reads it with `UIImage`).
-Leave it unset and each picture draws its alternative text.
+`NopeUI` is the interface of Photivra Nope Camera, built on this contract and following the
+approved layout in [`design/camera.html`](design/camera.html). It is a target of the app's
+project, not part of the package. You can read how it is set up as a reference for your own
+app (decision 213); [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), "Photivra Nope
+Camera's interface as a reference", links each folder. These folders are not part of the
+package's stable tier, and change with the app in any release.
+
+License and permissions: to be written; awaiting legal review (decision 186).
+
+How the app hosts it, which shows what an interface may need from its app target:
+
+- **Its camera's parts.** Its tiles, pills and warning chips come from three lists inside
+  `NopeUI`: `QuickControls.builders` (camera toggles), `StatePills.builders` (non-default states)
+  and `CameraWarnings.builders` (persistent warnings); the layout places them. They are internal
+  to `NopeUI` and change with the app.
+- **Four environment values for the camera**, set by the app target: `cameraUprightRotation`
+  (which way up the iPhone is held), `cameraPresentsSheet` (so the app can rotate sheets while
+  the camera stays in portrait), `openAppSettings` (Open Settings buttons; leave it `nil` and they
+  are hidden) and `openPhotosApp` (Open in Photos in the Last Photo viewer and among the
+  thumbnail's VoiceOver actions, and Open Photos in the Last Photo spot before the first photo
+  since the app opened; leave it `nil`, as the Lock Screen camera does, and both are hidden and the
+  spot starts empty).
+- **A fifth, `sceneActivitySource`,** for a host whose scene phase isn't reliable: set to
+  `.shownWhileRunning`, its screens count as active while they run, and the privacy cover is
+  never drawn. The Lock Screen camera does this; the app leaves the default, `.system`.
+- **The last photo.** A tap on the thumbnail opens the Photos app or the Last Photo viewer, as
+  `NopeSettings.lastPhotoOpens` chooses (`LastPhotoSpot.tap`; touch and hold opens the viewer with
+  Photos chosen; issue #263). The viewer (`PhotoViewer.swift`) shows `CameraModel.sessionPhotos`
+  and tells the model it is open with `CameraIntent.setViewerOpen(_:)`. Each `SavedPhoto` carries
+  its `thumbnail` and `details`, and each `SessionPhoto` its preview, for your own last-photo view.
+- **Help's pictures** need one more value, `manualImages`: `NopeUI` finds the bundled files
+  (`ManualImageProvider.bundled(decode:)`) but imports only SwiftUI, and SwiftUI's
+  `Image(_:bundle:)` didn't find them, so the app decodes each file (the app's own provider reads
+  it with `UIImage`). Left unset, each picture draws its alternative text.
 
 ## Rules that still apply
 
-Your interface follows AGENTS.md like the standard one: native controls, Dynamic Type, VoiceOver
-labels, 44-point touch targets, every string in a String Catalog in every language that ships, and the
-name written "nope.".
+Whatever your interface looks like, the package's guarantees hold under it ([AGENTS.md](../AGENTS.md),
+"The package's guarantees"), and its statements are your app's own: a privacy or processing
+statement is true only for the configuration your app passes
+([BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), "Your app's statements, and how to
+check them"). Photivra Nope Camera's interface also follows the app's own rules in AGENTS.md:
+native controls, Dynamic Type, VoiceOver labels, 44-point touch targets, every string in a String
+Catalog in every language that ships, and wording that never claims more than is true.
 
 ## Reference
 
+- Building a whole app: [`docs/BUILDING-YOUR-OWN-CAMERA.md`](BUILDING-YOUR-OWN-CAMERA.md)
+- The package's tiers and versions: [`docs/PACKAGE.md`](PACKAGE.md)
 - API: [`docs/api/NopeCore.md`](api/NopeCore.md)
 - Architecture: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md)
 - Tests: [`docs/TESTING.md`](TESTING.md)

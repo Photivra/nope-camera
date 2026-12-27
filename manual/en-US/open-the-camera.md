@@ -4,7 +4,7 @@ title: Open the camera quickly
 summary: Open the camera from the Lock Screen, Control Center or the Action button with the Open nope. control.
 kind: task
 keywords: lock screen, control center, action button, quick launch, shortcut, widget, control, fast open
-index: Open nope., control; Lock Screen camera; Control Center; Action button; Night Mode, control; Widget (see)
+index: Open nope., control; Lock Screen camera; Control Center; Action button; Night Mode, control; Light Meter, control; Widget (see)
 since: 1.0.0
 related: siri-and-shortcuts, buttons, night-mode
 tests: SharedSettingsTests, PhotoViewerTests/theLockScreenCameraSaysItMakesNoPreviews, AssistantAccessUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera
@@ -32,4 +32,6 @@ iOS lets you place controls.
 - On the Lock Screen there are no presets, and Assistant Access can't be changed.
 - A second control, **{ui:Night Mode}**, turns Night Mode on or off. See
   [Night Mode](topic:night-mode).
+- A third, **{ui:Light Meter}**, opens the [Light Meter](topic:light-meter). A locked iPhone
+  asks to unlock first.
 - Siri can open the camera too. See [Siri and Shortcuts](topic:siri-and-shortcuts).

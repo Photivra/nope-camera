@@ -4,11 +4,11 @@ title: Look at the last photo
 summary: Open Photos from Last Photo, or the app's viewer of the photos you took since it opened, to zoom in and page through them.
 kind: task
 keywords: last photo, viewer, review, playback, thumbnail, zoom, preview, gallery, camera roll, photos app, touch and hold
-index: Last Photo; Last Photo Opens = settings.lastPhotoOpens; Photos, open from Last Photo > #open; Open Viewer > #open; Viewer (see); Open in Photos > #view; Close, in the viewer > #view; Details, in the viewer > #view; Photos couldn't be opened, in the viewer > #notes; Photos Couldn't Be Opened, on the camera > #notes; New Photo > #notes; Open Photos, beside the shutter > #notes; Zoom, in the viewer > #view
+index: Last Photo; Clear, in the viewer > #notes; Last Photo Opens = settings.lastPhotoOpens; Photos, open from Last Photo > #open; Open Viewer > #open; Viewer (see); Open in Photos > #view; Close, in the viewer > #view; Details, in the viewer > #view; Photos couldn't be opened, in the viewer > #notes; Photos Couldn't Be Opened, on the camera > #notes; New Photo > #notes; Open Photos, beside the shutter > #notes; Zoom, in the viewer > #view
 settings: settings.lastPhotoOpens
 since: 1.0.0
 related: whats-in-this-photo, where-photos-go, take-a-photo
-tests: PhotoViewerTests, SessionPhotosTests, ThumbnailTests, PhotosOpenStatusTests, PhotoViewerUITests, LastPhotoTapTests, LastPhotoOpensUITests
+tests: PhotoViewerTests, SessionPhotosTests, ClearReleasedPhotosTests, ThumbnailTests, PhotosOpenStatusTests, PhotoViewerUITests, LastPhotoTapTests, LastPhotoOpensUITests
 ---
 
 The small picture beside the shutter is **{ui:Last Photo}**.
@@ -41,9 +41,10 @@ once. A new install starts with {fact:lastPhoto.opensDefault}.
 
 - {ui:A screen-size preview, not the full photo.}
 - Only the newest {fact:lastPhoto.previews} of the last {fact:lastPhoto.sessionLimit} keep a
-  preview; older ones show **{ui:Saved in Photos}**.
+  preview; older ones show **{ui:Saved in Photos}**. **{ui:Viewer: Clear}** there empties Last
+  Photo until your next photo. Photos keeps them.
 - If a new photo arrives, tap **{ui:New Photo}**.
-- If Photos doesn't open from Last Photo, **{ui:Open Photos}** or the viewer, the app says so.
-- Leaving the app closes the viewer and clears the previews.
+- If Photos doesn't open, the app says so.
+- Leaving the app closes the viewer and empties Last Photo.
 - The Lock Screen camera has no previews, **{ui:Share…}** or **{ui:Open in Photos}**, and
   Last Photo opens the viewer.

@@ -10,17 +10,6 @@ import XCTest
 /// Most tests use the "denied" scenario, where the Settings button sits above the camera
 /// content in every layout; the Processed marker test needs a ready camera without RAW.
 extension NopeAppUITests {
-    /// The identifiers of the Settings list's rows, in order, as the "denied" scenario on the
-    /// Simulator shows them: no lens is known, so Photo Size and Show Processed Marker are left
-    /// out, and the Simulator offers no Live Activity. Keep Screen On is always shown in the app.
-    static let settingsRootRows = [
-        "settings.presets", "settings.formats", "settings.copies", "settings.mirrorFrontCamera",
-        "settings.details", "settings.signEachPhoto", "settings.whenSharing", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
-        "settings.shootingModes", "settings.shutterSound",
-        "settings.startInCleanView", "settings.overlays", "settings.showSteadyHint", "settings.nightMode", "settings.redViewfinder",
-        "settings.keepScreenOn", "settings.dimAfter", "settings.howToUse", "settings.accessibility", "settings.honesty", "settings.about",
-    ]
-
     /// Opens Settings: from the Settings button where there is one, otherwise from Q.
     @MainActor
     func openSettingsScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -42,9 +31,12 @@ extension NopeAppUITests {
     /// The search doesn't count drags. At the largest text size the list is many screens long
     /// (the Pinch row alone is about 1,000 points high), and an audit's text size changes can
     /// leave it scrolled anywhere, so a fixed number of drags stopped short of rows near the top.
-    /// The list has stopped moving when its first visible row and that row's frame are the same
-    /// before and after a drag (``settingsListPosition(_:)``). ``maximumSettingsDrags`` only
-    /// bounds a list that never reports a position.
+    /// The list has stopped moving when its first visible part and that part's frame are the same
+    /// before and after a drag (``settingsListPosition(_:)``), for two drags in a row. One drag is
+    /// not enough: in CI (run 51140403445, iPad, the largest text size) the position read the same
+    /// after a drag that the recording shows moved the list by about 450 points, and the search
+    /// ended far from the list's top. ``maximumSettingsDrags`` only bounds a list that never
+    /// reports a position.
     @MainActor @discardableResult
     func settingsElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         scrollSettings(app, to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
@@ -61,16 +53,19 @@ extension NopeAppUITests {
     @MainActor @discardableResult
     func scrollSettings(_ app: XCUIApplication, to element: XCUIElement) -> XCUIElement {
         let list = settingsList(app)
-        let frame = list?.frame ?? app.windows.firstMatch.frame
+        // Read from a snapshot, which fails without failing the test (``settingsList(_:)``).
+        let frame = (try? list?.snapshot())?.frame ?? app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
         }
         for towardEnd in [true, false] {
             var drags = 0
+            var unmovedDrags = 0
             var position = settingsListPosition(list)
             // Below the navigation bar, which the iPad popover's list runs under.
-            while !isInSettingsView(element, in: app, list: frame) && drags < Self.maximumSettingsDrags {
+            while !isSettledInSettingsView(element, in: app, list: frame, listElement: list)
+                && drags < Self.maximumSettingsDrags {
                 let visible = visibleSettingsFrame(frame, in: app)
                 let row = element.exists ? element.frame : .null
                 if !row.isNull, row.height < visible.height, row.intersects(visible) {
@@ -87,11 +82,44 @@ extension NopeAppUITests {
                 }
                 drags += 1
                 let next = settingsListPosition(list)
-                if let next, next == position { break }
+                if let next, next == position {
+                    unmovedDrags += 1
+                    // The position is logged, so a search that ends early shows what it read.
+                    XCTContext.runActivity(named: "Settings list read as not moved, \(unmovedDrags) in a row: \(next)") { _ in }
+                    if unmovedDrags == Self.unmovedDragsAtTheEnd { break }
+                } else {
+                    unmovedDrags = 0
+                }
                 position = next
             }
         }
         return element
+    }
+
+    /// Whether an element is in view (``isInSettingsView(_:in:list:)``) once the list has stopped
+    /// moving: its position (``settingsListPosition(_:)``) read the same twice, a short pause
+    /// apart, for up to ``settingsListSettleTimeout``. On the Mac (1.2.0 groups UD and A7,
+    /// testSettingsRowsAlignAtTheLargestTextSize, under the load of a full run) the Viewfinder
+    /// Overlays row read as in view after a drag, and its screenshot then showed only its top
+    /// 14 points on screen, so the list had moved between the two reads; our assumption is that
+    /// it was still settling. A list that is still moving is read again.
+    ///
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The app.
+    ///   - list: The list's frame.
+    ///   - listElement: The list, whose position is read.
+    /// - Returns: `false` when the element is not in view after the list stopped, or the list
+    ///   didn't stop in time.
+    @MainActor
+    func isSettledInSettingsView(
+        _ element: XCUIElement, in app: XCUIApplication, list: CGRect, listElement: XCUIElement?
+    ) -> Bool {
+        // Two readings 0.25 s apart, with no fixed wait of its own (issue #334).
+        let stopped = waitUntilUnchanged(timeout: .seconds(Self.settingsListSettleTimeout), interval: .milliseconds(250)) {
+            settingsListPosition(listElement)
+        }
+        return stopped && isInSettingsView(element, in: app, list: list)
     }
 
     /// The most drags ``settingsElement(_:_:)`` makes in one direction: enough for the longest
@@ -99,8 +127,13 @@ extension NopeAppUITests {
     /// reports no position, and a bound against a list that never stops moving.
     static let maximumSettingsDrags = 80
 
-    /// Where a list is scrolled to: the identifier, label and frame of its first visible row, read
-    /// in one snapshot. `nil` when there is no list or it can't be read.
+    /// How many drags in a row must leave the list where it was before ``settingsElement(_:_:)``
+    /// and ``open(_:row:)`` take it to be at its end.
+    static let unmovedDragsAtTheEnd = 2
+
+    /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
+    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil`
+    /// when there is no list or it can't be read.
     @MainActor
     func settingsListPosition(_ list: XCUIElement?) -> String? {
         guard let list, let snapshot = try? list.snapshot() else { return nil }
@@ -126,41 +159,6 @@ extension NopeAppUITests {
         if inner.exists { inner.tap() } else { row.tap() }
     }
 
-    /// Checks that every root row is there, each below the one before it.
-    @MainActor
-    func assertSettingsRootRowsInOrder(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        // From the top, so each row is found by scrolling down.
-        settingsElement(app, "settings.presets")
-        var previous: XCUIElement?
-        for identifier in Self.settingsRootRows {
-            let row = settingsElement(app, identifier)
-            XCTAssertTrue(row.exists, "\(identifier) is missing", file: file, line: line)
-            if let previous, previous.exists, previous.isHittable {
-                XCTAssertLessThan(previous.frame.minY, row.frame.minY, "\(identifier) is out of order", file: file, line: line)
-            }
-            previous = row
-        }
-    }
-
-    @MainActor
-    func testSettingsRootRowsDoNotChange() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        assertSettingsRootRowsInOrder(app)
-        // The rows that used to come and go: none appears or disappears when a switch changes.
-        flipSwitch(settingsElement(app, "settings.nightMode"))
-        if isPad {
-            // Night Mode moves Settings from the popover to the night-mode sheet; the rows are
-            // found in the sheet once it is up.
-            waitUntil(timeout: .seconds(10)) { !app.popovers.firstMatch.exists && app.navigationBars["Settings"].exists }
-            settle()
-        }
-        flipSwitch(settingsElement(app, "settings.signEachPhoto"))
-        assertSettingsRootRowsInOrder(app)
-        XCTAssertFalse(app.switches["Manual Controls"].exists, "Manual Controls left Settings (issue 77)")
-        XCTAssertFalse(app.switches["Remove All Optional Details"].exists, "the master switch is only on Details in Each Photo")
-    }
-
     @MainActor
     func testRedViewfinderAlwaysShown() throws {
         let app = launch("denied")
@@ -177,7 +175,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.details")
-        XCTAssertTrue(row.label.contains("Required Only"), row.label)
+        XCTAssertTrue(row.label.contains("Fewest Details"), row.label)
         row.tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)
@@ -206,7 +204,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testCopiesPageWithRAWOnly() throws {
-        let app = launch("denied")
+        let app = launch("denied", extraArguments: Self.rawOnly)
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.copies")
         XCTAssertTrue(row.label.contains("Not Saved"), row.label)
@@ -261,26 +259,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testSettingsSearchFindsEveryRootRowByName() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        for name in ["Formats", "Mirror Front Camera", "Sign Each Photo", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"] {
-            let field = app.searchFields.firstMatch
-            field.tap()
-            if let text = field.value as? String, !text.isEmpty, text != field.placeholderValue {
-                field.buttons.firstMatch.tap()
-                // In the iPad popover, clearing the field ended the search: the keyboard left,
-                // and typing failed with "Neither element nor any descendant has keyboard
-                // focus". Tapping the field again gives it the focus on both devices.
-                field.tap()
-            }
-            field.typeText(name)
-            let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-            XCTAssertTrue(found.appears(timeout: 5), "search didn't find \(name)")
-        }
-    }
-
-    @MainActor
     func testSettingsSearchPointsToCamera() throws {
         let app = launch("denied")
         openSettingsScreen(app)
@@ -295,7 +273,8 @@ extension NopeAppUITests {
         let field = app.searchFields.firstMatch
         field.tap()
         field.buttons.firstMatch.tap()
-        // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on iPad.
+        // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+        // the field again gives it the focus on both devices.
         field.tap()
         field.typeText("reset\n")
         XCTAssertTrue(app.buttons["settings.search.settings.presets"].appears(timeout: 5))

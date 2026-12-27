@@ -1,0 +1,12 @@
+# Example Camera's viewfinder table: a slightly warm view, blue lowered to 0.9.
+# Written for this example. Entries run red fastest, then green, then blue.
+TITLE "Example Camera warm"
+LUT_3D_SIZE 2
+0.0 0.0 0.0
+1.0 0.0 0.0
+0.0 1.0 0.0
+1.0 1.0 0.0
+0.0 0.0 0.9
+1.0 0.0 0.9
+0.0 1.0 0.9
+1.0 1.0 0.9

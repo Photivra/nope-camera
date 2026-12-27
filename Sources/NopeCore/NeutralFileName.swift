@@ -4,6 +4,8 @@ import Foundation
 /// confused, with nothing that names the app, such as `8F3K2QXD` (issue #133; docs/plans/
 /// 1.1.0.md, decision 41).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule (docs/design/release-1.1.md, section 8): a name adds nothing the file doesn't
 /// hold. A random name is new for every file or copy, so two copies of one photo can't be
 /// matched by their names, and it holds no counter, which would show how many photos were taken.

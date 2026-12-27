@@ -2,6 +2,8 @@ import Foundation
 
 /// A small grid sampled from one live preview frame: its brightness and its local sharpness.
 ///
+/// Stability: stable since 1.2.
+///
 /// The capture adapter samples it from a reduced, preview-sized video frame at a low rate,
 /// only while the histogram, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
 /// grid stays in memory for one analysis and is never stored, logged or written to a photo
@@ -68,6 +70,8 @@ public struct LumaFrame: Equatable, Sendable {
 }
 
 /// Which highlights and shadows of the live preview are clipped.
+///
+/// Stability: stable since 1.2.
 public struct ClippingState: Equatable, Sendable {
     /// Whether enough of the preview is at full white to count as clipped highlights.
     public let highlights: Bool
@@ -87,6 +91,8 @@ public struct ClippingState: Equatable, Sendable {
 }
 
 /// The brightness histogram of the live preview, with its clipping (issue #47).
+///
+/// Stability: stable since 1.2.
 ///
 /// It is measured on the preview, which the device has already processed, not on the RAW: the
 /// RAW may hold detail that the preview shows as clipped. Interfaces say so next to it.
@@ -153,6 +159,8 @@ public struct Histogram: Equatable, Sendable {
 
 /// Which parts of the live preview are in focus: the cells with the sharpest edges (issue #51,
 /// "Focus peaking"). Interfaces highlight them over the viewfinder.
+///
+/// Stability: stable since 1.2.
 public struct FocusPeakingMap: Equatable, Sendable {
     /// The weakest edge, 0 to 255, ever highlighted, so a scene with nothing in focus shows
     /// nothing rather than its least blurry part. A tool setting, checked on a device.
@@ -209,6 +217,8 @@ public struct FocusPeakingMap: Equatable, Sendable {
 }
 
 /// What the live analysis is asked for. Nothing is analyzed while it is empty.
+///
+/// Stability: stable since 1.2.
 public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     /// The value's bits.
     public let rawValue: Int
@@ -232,22 +242,18 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     /// The false-color map (issue #207): each cell's brightness band.
     public static let falseColor = LiveAnalysisNeeds(rawValue: 1 << 3)
 
-    /// What the camera screen needs now: the histogram only while it is on and the manual
-    /// controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-    /// whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+    /// What the camera screen needs now: the histogram while it is on, outside clean
+    /// view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
     /// while both are on, false color is drawn and zebras are not, so only false color is
     /// measured.
     ///
     /// - Parameters:
     ///   - options: The overlay options.
-    ///   - manualControlsShown: Whether the manual controls are on.
     ///   - isCleanView: Whether clean view is on.
     /// - Returns: The needs; empty when no overlay that needs video is shown.
-    public static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool)
-        -> LiveAnalysisNeeds
-    {
+    public static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds {
         var needs: LiveAnalysisNeeds = []
-        if options.showsHistogram && manualControlsShown && !isCleanView { needs.insert(.histogram) }
+        if options.showsHistogram && !isCleanView { needs.insert(.histogram) }
         if options.showsFocusPeaking { needs.insert(.focusPeaking) }
         if options.showsFalseColor {
             needs.insert(.falseColor)
@@ -259,6 +265,8 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
 }
 
 /// The result of analyzing one live frame.
+///
+/// Stability: stable since 1.2.
 public struct FrameAnalysis: Equatable, Sendable {
     /// The histogram, or `nil` when it wasn't asked for.
     public let histogram: Histogram?
@@ -319,7 +327,7 @@ public struct FrameAnalysis: Equatable, Sendable {
 /// How often live overlays update, following the battery rules (AGENTS.md, "Battery"): a few
 /// times a second, half as often in Low Power Mode or when the device is hot, and not at all at
 /// a critical heat level.
-public enum LiveUpdateRate {
+@_spi(NopeInternals) public enum LiveUpdateRate {
     /// The normal shortest time between two updates, in seconds: four a second, enough for a
     /// meter or a focus aid a person reads.
     public static let normalInterval = 0.25
@@ -344,7 +352,7 @@ public enum LiveUpdateRate {
 }
 
 /// Lets through at most one event per interval.
-public struct RateLimiter: Sendable {
+@_spi(NopeInternals) public struct RateLimiter: Sendable {
     /// When the last event was let through, in seconds, or `nil` before the first.
     private var lastTime: Double?
 

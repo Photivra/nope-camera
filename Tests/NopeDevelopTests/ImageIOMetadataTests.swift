@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreImage
 import Foundation
 import ImageIO
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 
 @testable import NopeDevelop
@@ -87,7 +87,7 @@ extension ImageIOTests {
     struct ImageIOReadBackTests {
         @Test(arguments: [PhotoFormat.heif, .jpeg])
         func encodedFilesReadBackCleanForTheFirstLaunchPlan(format: PhotoFormat) throws {
-            let plan = MetadataPlan()
+            let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": ["ExposureTime": 0.01, "DateTimeOriginal": "2026:11:12 00:11:51"], "{TIFF}": ["Make": "Apple"],
             ]
@@ -109,7 +109,7 @@ extension ImageIOTests {
             for item in MetadataItem.allCases where item != .location && item != .makerNotes { settings.set(item, isOn: true) }
             settings.ownerName = "A. Person"
             settings.copyrightNotice = "A. Person"
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": [
                     "ExposureTime": 0.01, "FNumber": 1.78, "ISOSpeedRatings": [250], "DateTimeOriginal": "2026:11:12 00:11:51",
@@ -167,7 +167,7 @@ struct FakeRenderer: RAWRendering {
     let image: CGImage?
     let properties: [String: Any]
 
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let image else { throw .developmentFailed }
         return RenderedRAW(image: image, properties: properties)
     }
@@ -183,13 +183,13 @@ extension ImageIOTests {
         func developsAnUprightFileWithAllowlistedMetadata(format: PhotoFormat) async throws {
             var settings = MetadataSettings()
             settings.set(.exposureSettings, isOn: true)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "Orientation": 6, "{Exif}": ["ExposureTime": 0.01], "{TIFF}": ["Make": "Apple", "Orientation": 6],
                 "{DNG}": ["UniqueCameraModel": "iPhone17,2 back camera"],
             ]
             let developer = RAWDeveloper(renderer: FakeRenderer(image: try testImage(), properties: source))
-            let file = try await developer.develop(Self.raw, to: format, look: .standard, metadata: plan)
+            let file = try await developer.develop(Self.raw, to: format, metadata: plan)
             #expect(file.format == format)
             let source2 = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
             let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source2, 0, nil) as? [String: Any])
@@ -206,37 +206,37 @@ extension ImageIOTests {
         @Test func failuresAreDevelopmentFailures() async throws {
             let failing = RAWDeveloper(renderer: FakeRenderer(image: nil, properties: [:]))
             await #expect(throws: CaptureError.developmentFailed) {
-                try await failing.develop(Self.raw, to: .heif, look: .flat, metadata: MetadataPlan())
+                try await failing.develop(Self.raw, to: .heif, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
             let working = RAWDeveloper(renderer: FakeRenderer(image: try testImage(), properties: [:]))
             await #expect(throws: CaptureError.developmentFailed) {
-                try await working.develop(Self.raw, to: .raw, look: .standard, metadata: MetadataPlan())
+                try await working.develop(Self.raw, to: .raw, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
             #expect(throws: CaptureError.developmentFailed) {
                 try PhotoEncoder.encode(try testImage(), typeIdentifier: "org.example.none", options: [:])
             }
-            _ = RAWDeveloper()
+            _ = RAWDeveloper(options: .neutral)
         }
     }
 }
 
 /// Opt-in check with a real DNG, which can't be committed (docs/TESTING.md, "Developed looks").
-/// Run the unit tests with `TEST_RUNNER_NOPE_TEST_DNG=/path/to/photo.dng`. It proves the flat
-/// look has no tone curve: doubling the exposure doubles every mid-tone value in linear light,
-/// while the standard look's curve bends them.
+/// Run the unit tests with `TEST_RUNNER_NOPE_TEST_DNG=/path/to/photo.dng`. It proves a tone curve
+/// amount of 0 (Neutral, Photivra Nope Camera's, issue #353) gives no tone curve: doubling the
+/// exposure doubles every mid-tone value in linear light, while the full curve (1) bends them.
 extension ImageIOTests {
-    struct DevelopedLookTests {
+    struct ToneCurveTests {
         /// The DNG to use, from the environment.
         static let dngPath = ProcessInfo.processInfo.environment["NOPE_TEST_DNG"]
 
         /// The median ratio of mid-tone values (green channel, linear Display P3) between a
         /// render at +1 EV and one at 0 EV.
-        static func exposureRatio(_ dng: Data, look: DevelopedLook) throws -> Float {
+        static func exposureRatio(_ dng: Data, toneCurveAmount: Double) throws -> Float {
             let linear = try #require(CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3))
             let context = CIContext(options: [.workingColorSpace: linear])
             func render(exposure: Float) throws -> [Float] {
                 let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-                CoreImageRAWRenderer.configure(filter, look: look)
+                CoreImageRAWRenderer.configure(filter, toneCurveAmount: toneCurveAmount, options: .neutral)
                 filter.exposure = exposure
                 filter.scaleFactor = 0.125
                 let image = try #require(filter.outputImage)
@@ -253,22 +253,22 @@ extension ImageIOTests {
         }
 
         @Test(.enabled(if: dngPath != nil))
-        func flatIsLinearAndStandardHasACurve() throws {
+        func neutralIsLinearAndTheFullCurveBends() throws {
             let dng = try Data(contentsOf: URL(fileURLWithPath: try #require(Self.dngPath)))
-            let flat = try Self.exposureRatio(dng, look: .flat)
-            let standard = try Self.exposureRatio(dng, look: .standard)
-            #expect(abs(flat - 2) < 0.05, "flat: \(flat)")
-            #expect(abs(standard - 2) > 0.1, "standard: \(standard)")
+            let neutral = try Self.exposureRatio(dng, toneCurveAmount: 0)
+            let fullCurve = try Self.exposureRatio(dng, toneCurveAmount: 1)
+            #expect(abs(neutral - 2) < 0.05, "neutral: \(neutral)")
+            #expect(abs(fullCurve - 2) > 0.1, "full curve: \(fullCurve)")
         }
 
         /// Core Image's own filter keeps every neutral value the renderer sets, for each step
         /// it offers on this DNG: no noise reduction, sharpening, detail, moiré reduction, local
         /// contrast, local tone mapping or lens correction.
-        @Test(.enabled(if: dngPath != nil), arguments: [DevelopedLook.standard, .flat])
-        func theDecoderKeepsTheNeutralSettings(look: DevelopedLook) throws {
+        @Test(.enabled(if: dngPath != nil), arguments: [0.0, 0.5, 1])
+        func theDecoderKeepsTheNeutralSettings(toneCurveAmount: Double) throws {
             let dng = try Data(contentsOf: URL(fileURLWithPath: try #require(Self.dngPath)))
             let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-            CoreImageRAWRenderer.configure(filter, look: look)
+            CoreImageRAWRenderer.configure(filter, toneCurveAmount: toneCurveAmount, options: .neutral)
             if filter.isLuminanceNoiseReductionSupported { #expect(filter.luminanceNoiseReductionAmount == 0) }
             if filter.isColorNoiseReductionSupported { #expect(filter.colorNoiseReductionAmount == 0) }
             if filter.isSharpnessSupported { #expect(filter.sharpnessAmount == 0) }
@@ -277,7 +277,7 @@ extension ImageIOTests {
             if filter.isMoireReductionSupported { #expect(filter.moireReductionAmount == 0) }
             if filter.isLocalToneMapSupported { #expect(filter.localToneMapAmount == 0) }
             if filter.isLensCorrectionSupported { #expect(!filter.isLensCorrectionEnabled) }
-            #expect(filter.boostAmount == (look == .flat ? 0 : 1))
+            #expect(filter.boostAmount == Float(toneCurveAmount))
         }
     }
 }
@@ -291,7 +291,7 @@ extension ImageIOTests {
         func lensValuesFromADNGReadBackClean(format: PhotoFormat) throws {
             var settings = MetadataSettings()
             settings.set(.lensMakeAndModel, isOn: true)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": ["LensMake": "Apple", "LensModel": "back camera", "LensSpecification": [6.8, 6.8, 1.78, 1.78]]
                     as [String: Any],

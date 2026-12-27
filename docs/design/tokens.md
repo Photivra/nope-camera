@@ -2,7 +2,7 @@
 
 Design version: 1.0.0, direction B · Reach (2026-11-17; `viewerFallback` added 2026-11-18). Themes (issue 138, part 1) added for 1.1.0 on 2026-11-28: the "In a theme" column, the new color tokens and "Themes" under Color.
 
-The tokens of the design, as a list for the build. [design-system.html](design-system.html) shows the same tokens drawn. Each name maps one to one to a Swift constant in a new file, `Sources/NopeUI/DesignTokens.swift`. No view uses a literal spacing, radius, size, color or duration once this file exists; a test or lint check fails on new literals outside the scales (issue 74).
+The tokens of the design, as a list for the build. [design-system.html](design-system.html) shows the same tokens drawn. Each name maps one to one to a Swift constant in a new file, `App/NopeUI/DesignTokens.swift`. No view uses a literal spacing, radius, size, color or duration once this file exists; a test or lint check fails on new literals outside the scales (issue 74).
 
 ## Spacing: `enum NopeSpace` (`CGFloat`)
 
@@ -18,7 +18,7 @@ The tokens of the design, as a list for the build. [design-system.html](design-s
 
 Replacing 0.3.0 literals: 2 → 4, 6 → 8, 9 → 8, 10 → 12, 20 → 24. Values 0, 4, 8, 12, 16, 24 and 32 keep their value.
 
-Spacings named for one use, outside the scale's table (`NopeSpace.additional`; 1.1.0's final build, [release-1.1-final.md](release-1.1-final.md)): `rowLines` 4 (between a Settings row's title line, its stacked value, its explanation and its notes) and `rowTitleToValue` 16 (the least space between a Settings row's title and its value), both section 4; `panelMargin` 64 (the iPad Settings panel's side margin at accessibility text sizes, section 4); `lensLines` 2 (between "1×" and "No RAW" in a two-line lens item and in the pinch label, section 2; off the 4-point grid on purpose).
+Spacings named for one use, outside the scale's table (`NopeSpace.additional`; 1.1.0's final build, [release-1.1-final.md](release-1.1-final.md)): `rowLines` 4 (between a Settings row's title line, its stacked value, its explanation and its notes) and `rowTitleToValue` 16 (the least space between a Settings row's title and its value), both section 4; `panelMargin` 64 (the iPad Settings panel's side margin at accessibility text sizes, section 4); `lensLines` 2 (between "1×" and "No RAW" in a two-line lens item and in the pinch label, section 2; off the 4-point grid on purpose); and, from 1.2.0 (issue #266; the 1.2.0 design, section 2.1), `noRAWInset` 4 (the least space between the "No RAW" text, or its struck "RAW" short form, and the lens item's outline on each side).
 
 Notices (issue 221, [NOTICES.md](NOTICES.md)) use the scale: `m` (16) of padding, `xs` (8) between the mark and the text, `xxs` (4) between the title and the sentence, and `s` (12) between the text and the actions and between the two actions.
 
@@ -91,7 +91,7 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 
 ## Color: `enum NopeColor` (`Color`)
 
-"In a theme" is the color a theme other than Standard draws (issue 138; [release-1.1.md](release-1.1.md), section 13): **B** is the theme's background, **F** its color for text and buttons, and the other colors are worked out from the two by `NopeThemePalette` in `Sources/NopeCore/NopeTheme.swift` (see "Themes" below). With Standard, the default, every token is its definition here, exactly as in 1.0.0. "Fixed" is the same in every theme.
+"In a theme" is the color a theme other than Standard draws (issue 138; [release-1.1.md](release-1.1.md), section 13): **B** is the theme's background, **F** its color for text and buttons, and the other colors are worked out from the two by `NopeThemePalette` in `App/NopeUI/Logic/NopeTheme.swift` (see "Themes" below). With Standard, the default, every token is its definition here, exactly as in 1.0.0. "Fixed" is the same in every theme.
 
 | Token | Definition | Mockup value | In a theme | Meaning |
 | --- | --- | --- | --- | --- |
@@ -114,6 +114,7 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on the screens that follow the system's setting |
 | `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
 | `labelSecondaryLight` | `Color(red: 0x66 / 255, green: 0x66 / 255, blue: 0x6B / 255)` | `#66666B` | Secondary text | Secondary text in the light appearance (5.7:1 on white, 5.0:1 on the iPad Settings popover's `#F0F0F0`) |
+| `labelSecondaryDark` | `Color(uiColor: .secondaryLabel)` | `#EBEBF5` at 60% | Secondary text | Secondary text in the dark appearance (6.4:1 on black, 5.9:1 on a `#1C1C1E` row, 5.3:1 on the `#2C2C2E` rows of a dark iPad popover) |
 | `disabledLabel` | `Color(white: 0x6B / 255)` | `#6B6B6B` | Disabled | Text and symbols of a disabled control, and the fill of one that is selected (3.94:1 on black, 3.20:1 on a row, 3.46:1 on `disabledFill`) |
 | `disabledLabelHighContrast` | `Color(white: 0x87 / 255)` | `#878787` | Disabled, Increase Contrast | `disabledLabel` with Increase Contrast, outside night mode (5.85:1, 4.74:1 and 5.13:1) |
 | `disabledFill` | `Color(white: 0x14 / 255)` | `#141414` | Disabled fill | The fill of a disabled control: `controlFill` 0.40 of the way from the background |
@@ -128,13 +129,13 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 
 Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
 
-Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
+Colors are written only in `DesignTokens.swift` and `App/NopeUI/Logic/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `App/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
 The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` (the viewer's and Compare's covers), `hitArea`, the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`, and the night values of the disabled colors, `nightDisabledLabelUnderMultiply` and `nightDisabledFillUnderMultiply` (see "Disabled controls" below).
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
-### Themes: `NopeTheme` and `NopeThemePalette` (`Sources/NopeCore/NopeTheme.swift`)
+### Themes: `NopeTheme` and `NopeThemePalette` (`App/NopeUI/Logic/NopeTheme.swift`)
 
 A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#40C8E0` (decision 49). The palette function:
 
@@ -183,7 +184,7 @@ The disabled colors of each provided theme (calculated, not measured; release-1.
 | White | `#EDEDED` | `#808081` (0.56) | 3.95, 3.16, 3.37 | `#656566` (0.68) | 5.82, 4.67, 4.97 |
 | Gray | `#3B3B3B` | `#9B9B9B` (0.45) | 3.19, 4.48, 4.03 | `#BCBCBC` (0.63) | 4.67, 6.56, 5.90 |
 
-Custom colors go through the same function and are not checked. Where words sit on a color that can be anything (the Custom tile's name), `NopeRGB.readableInk` gives black or white, whichever has more contrast: at least 4.58:1 whatever the color. A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows and page of `NopeForm` and `NopeList` (their separators are the system's translucent ones in every theme). The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. **Switches.** With Standard outside night mode a switch is the system's. In night mode it is drawn by `NightModeSwitch`: on is a filled track with a dark knob, off an outlined track with a red knob. In a theme other than Standard it is drawn the same way in the theme's colors (owner's decision): on is a track in F with a knob in B; off is a 1.5 pt outline in the secondary text color with a knob in F.
+Custom colors go through the same function and are not checked: they are drawn exactly as chosen on every screen, the Appearance sheet included, and never replaced by black or white (the maintainer's decision of 2026-12-23). A theme other than Standard also sets the light or dark appearance of every screen (light when F is the darker), and the rows and page of `NopeForm` and `NopeList` (their separators are the system's translucent ones in every theme). The theme drawn is observable (`NopeThemeState`): a view that reads a token is drawn again when the theme changes, without a new identity, so an open sheet stays open. **Switches.** With Standard outside night mode a switch is the system's. In night mode it is drawn by `NightModeSwitch`: on is a filled track with a dark knob, off an outlined track with a red knob. In a theme other than Standard it is drawn the same way in the theme's colors (owner's decision): on is a track in F with a knob in B; off is a 1.5 pt outline in the secondary text color with a knob in F.
 
 Only Standard can be chosen until the Appearance setting is built (issue 138, part 2).
 
@@ -211,7 +212,7 @@ Pressed state of every custom button: opacity 0.7 and scale 0.97; opacity only w
 
 Disabled fill share, `NopeMotion.disabledFillShare`: 0.40, 1.0.0's disabled opacity kept only as the share of the way from the background to `controlFill` that gives `disabledFill`. No control is drawn at an opacity when disabled (see "Disabled controls").
 
-Busy dimming delay, `NopeMotion.busyDimDelay`: 0.5 s, an assumption until checked on a device: that most single photos are saved within it, so the lens row doesn't blink, and that a longer one is dimmed soon enough to read as busy. While a single photo or bracket is taken or saved, the lens controls are disabled at once and drawn dimmed only once the photo has lasted this long; the change then uses `fade` ([lens-while-busy.md](lens-while-busy.md)).
+Busy dimming delay: removed in 1.2.0 (issue #303). The lens controls are disabled at once while the lens can't be changed and keep their look ([lens-while-busy.md](lens-while-busy.md)).
 
 Focus aid linger, `NopeMotion.focusAidLinger`: 3 s, provisional until device check F1 (2 to 5 s). After a tap the focus square and Lock stay this long, then leave together with `fade`. A locked square never fades, and nothing fades while VoiceOver or Switch Control is on, while Lock is pressed or has the keyboard's focus, or in the scrolling layout ([device-feedback-1.0.md](device-feedback-1.0.md), section 5).
 
@@ -294,4 +295,4 @@ In night mode and in every other theme, rows are drawn by the app and their name
 
 On iPad, in the dark appearance, Settings is a popover whose rows were the system's gray glass (about `#7F7F7F` to `#8A8A8A` over the camera). No gray reaches 3:1 there (even the system's white text is about 3.4:1), so the popover is opaque in the dark appearance (owner decision, option (a)), with the system's grouped colors as on iPhone: the grouped background under the content (`CameraScreen`), and the rows in the system's grouped row color, `#2C2C2E`, drawn opaque (`NightModeRowBackground`, where `drawsOpaqueSystemRows` is on). With the background alone the rows stayed a lighter translucent gray (`#4A4A4C` measured on the iPad Air 11-inch (M4) Simulator, iOS 27.2), on which the name measured 2.00:1. The light appearance is unchanged.
 
-Nothing else about a disabled control changes: its trait, its reason, its size and place, and the delay before the lens buttons dim during a short wait (`busyDimDelay`). Never disabled: warnings and the filled chips, Show Controls, and the theme tiles. The UI tests measure every disabled state (`DisabledContrastUITests`) against these floors.
+Nothing else about a disabled control changes: its trait, its reason, and its size and place. The lens controls are the exception: while the lens can't be changed they are disabled but keep their normal look ([lens-while-busy.md](lens-while-busy.md), issue #303). Never disabled: warnings and the filled chips, Show Controls, and the theme tiles. The UI tests measure every disabled state (`DisabledContrastUITests`) against these floors.

@@ -1,0 +1,142 @@
+import AVFoundation
+import NopeCore
+import os
+
+/// One live video frame for a viewfinder that draws the picture itself, such as the viewfinder's
+/// color table mode (issue #350, decision 203).
+///
+/// Stability: stable since 1.2.
+///
+/// The frame is in the sensor's orientation and not mirrored: the viewfinder turns it clockwise
+/// by ``rotationAngle`` and then mirrors it left to right when ``isMirrored`` is `true`, as the
+/// live frame analysis does with its sampled grid (`LumaFrame.oriented(quarterTurns:mirrored:)`).
+///
+/// Privacy rule: a frame is for drawing on the screen only. It is never stored, copied whole,
+/// logged or saved; the video output's buffer goes back to the system when the receiver returns.
+///
+/// `@unchecked Sendable`: the pixel buffer is only read, on the video queue that delivered it.
+public struct PreviewFrame: @unchecked Sendable {
+    /// The frame's pixels, in the video output's format (bi-planar 4:2:0, full range where the
+    /// device offers it).
+    @_spi(NopeInternals) public let pixelBuffer: CVPixelBuffer
+
+    /// The clockwise angle, in degrees, to turn the frame by to show it upright: the
+    /// viewfinder's rotation, 0 before one is known.
+    @_spi(NopeInternals) public let rotationAngle: Double
+
+    /// Whether to mirror the turned frame left to right, as the viewfinder does for the front
+    /// camera.
+    @_spi(NopeInternals) public let isMirrored: Bool
+
+    /// Creates a frame.
+    ///
+    /// - Parameters:
+    ///   - pixelBuffer: The frame's pixels.
+    ///   - rotationAngle: The clockwise angle to turn it by, in degrees.
+    ///   - isMirrored: Whether to mirror it after turning.
+    public init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool) {
+        self.pixelBuffer = pixelBuffer
+        self.rotationAngle = rotationAngle
+        self.isMirrored = isMirrored
+    }
+}
+
+/// Receives the live video frames for a viewfinder, called on the video queue for every frame
+/// the camera delivers while it is set. It must return quickly: a frame that arrives while it
+/// is still busy is dropped (`AVCaptureVideoDataOutput.alwaysDiscardsLateVideoFrames`), and the
+/// live analysis waits for it.
+///
+/// Stability: stable since 1.2.
+public typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
+
+/// Passes live video frames from the capture session to a viewfinder's handler, and tells the
+/// session when frames are wanted.
+///
+/// Several viewfinders of one session can want frames at once: the camera screen's stays on screen
+/// under the Light Meter page's. Each has a handler of its own; the newest gets the frames, and
+/// when it leaves, the one before gets them again, as the shared preview layer goes back to it.
+///
+/// Each ``CaptureSessionPreviewSource`` has one. The session's live view
+/// (``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
+/// stays in the session, also when no analysis is on, so the histogram and a table mode share it
+/// (plan 1.2.0, 5.11).
+///
+/// `@unchecked Sendable`: its state is behind a lock.
+final class PreviewFrameFeed: @unchecked Sendable {
+    /// Called when frames become wanted or no longer wanted.
+    typealias Listener = @Sendable (Bool) async -> Void
+
+    /// The handlers, and the listener of the session's live view.
+    private struct State {
+        /// Each viewfinder's handler, oldest first; the last one gets the frames.
+        var handlers: [(viewer: ObjectIdentifier, handler: PreviewFrameHandler)] = []
+        /// The live view's listener, or `nil` before one is attached.
+        var listener: Listener?
+    }
+
+    /// The state.
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    /// Creates a feed with no handlers and no listener.
+    init() {}
+
+    /// Whether a handler is set. Safe to read from any thread.
+    var wantsFrames: Bool {
+        state.withLock { !$0.handlers.isEmpty }
+    }
+
+    /// Sets or removes one viewfinder's handler, and waits until the listener has followed. The
+    /// handlers of other viewfinders stay. The listener is called only when frames become wanted
+    /// or no longer wanted, so the session isn't reconfigured when one viewfinder takes over from
+    /// another.
+    ///
+    /// - Parameters:
+    ///   - handler: The handler, which becomes the newest, or `nil` to stop this viewfinder's frames.
+    ///   - viewer: The viewfinder the handler belongs to.
+    func setHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async {
+        let change = state.withLock { state -> (listener: Listener?, isWanted: Bool)? in
+            let wasWanted = !state.handlers.isEmpty
+            state.handlers.removeAll { $0.viewer == viewer }
+            if let handler { state.handlers.append((viewer, handler)) }
+            let isWanted = !state.handlers.isEmpty
+            return isWanted == wasWanted ? nil : (state.listener, isWanted)
+        }
+        guard let change else { return }
+        await change.listener?(change.isWanted)
+    }
+
+    /// Attaches the session's live view, which adds or removes its video output as frames are
+    /// wanted.
+    ///
+    /// - Parameter listener: Called with `true` when the first handler is set and `false` when
+    ///   the last is removed.
+    func listen(_ listener: @escaping Listener) {
+        state.withLock { $0.listener = listener }
+    }
+
+    /// Gives a frame to the newest handler, if one is set. Called on the video queue.
+    ///
+    /// - Parameter frame: The frame.
+    /// - Returns: Whether a handler took it.
+    @discardableResult
+    func deliver(_ frame: PreviewFrame) -> Bool {
+        guard let handler = state.withLock({ $0.handlers.last?.handler }) else { return false }
+        handler(frame)
+        return true
+    }
+}
+
+/// When the live view's one video data output belongs in the session.
+enum LiveVideoOutputRule {
+    /// Whether the video output is needed: a camera is attached, and an analysis or a
+    /// viewfinder's frame handler wants frames.
+    ///
+    /// - Parameters:
+    ///   - needs: What the live analysis measures.
+    ///   - wantsFrames: Whether a viewfinder's frame handler is set.
+    ///   - hasCamera: Whether a camera is attached.
+    /// - Returns: Whether the output belongs in the session.
+    static func isNeeded(needs: LiveAnalysisNeeds, wantsFrames: Bool, hasCamera: Bool) -> Bool {
+        hasCamera && (!needs.isEmpty || wantsFrames)
+    }
+}

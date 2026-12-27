@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A photo library whose adds, counted from 1, can each be held until released, or fail, so a
 /// test can see the order of the saves.
@@ -616,7 +616,7 @@ struct SaveQueueTests {
     }
 
     @Test func withoutASaverEveryPhotoIsReportedNotSavedInTurn() async {
-        let model = CameraModel(backend: StatusBackend())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: StatusBackend())
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))

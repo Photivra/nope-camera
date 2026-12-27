@@ -43,8 +43,8 @@ struct PhotoSaverDetailsTests {
         clock: TickingClock = TickingClock()
     ) -> PhotoSaver {
         PhotoSaver(
-            developer: FakeDeveloper(), signer: signer, reader: reader, library: FakeLibrary(), appVersion: "0.2.0",
-            thumbnailer: thumbnailer, now: clock.now)
+            developer: FakeDeveloper(), signer: signer, reader: reader, library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
+            thumbnailer: thumbnailer, now: clock.now, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     @Test func theThumbnailComesFromTheDevelopedFile() async throws {
@@ -112,7 +112,7 @@ struct CaptureTimingTests {
     func theCaptureIsTimed(errors: [CaptureError?]) async {
         let clock = TickingClock()
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens, captureErrors: errors)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), clock: NopeClock(now: clock.now))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: NopeClock(now: clock.now))
         await model.send(.start)
         await model.send(.capture)
         guard case .saved(let photo) = model.captureStatus else {
@@ -133,6 +133,7 @@ struct PhotoSaverDetailsValuesTests {
         options.colorSpace = .sRGB
         options.heifQuality = .medium
         settings.fileOptions = options
+        settings.rawPairing = .heif
         let photo = PhotoSaverTests.rawPhoto()
         let saved = try await PhotoSaverDetailsTests.saver(thumbnailer: nil).save(photo, settings: settings)
         let details = try #require(saved.details)
@@ -142,5 +143,13 @@ struct PhotoSaverDetailsValuesTests {
         let heif = try #require(details.files.first { $0.format == .heif })
         #expect(heif.colorSpace == .sRGB && heif.quality == .medium)
         #expect(details.files.first { $0.format == .raw }?.colorSpace == nil)
+    }
+
+    /// With Paired with RAW at None, every file is its own photo, so the details name no pairing.
+    @Test func separatePhotosHaveNoPairing() async throws {
+        let saved = try await PhotoSaverDetailsTests.saver(thumbnailer: nil).save(
+            PhotoSaverTests.rawPhoto(), settings: .rawPlusHEIFSigned)
+        let details = try #require(saved.details)
+        #expect(details.inPhotos == nil)
     }
 }

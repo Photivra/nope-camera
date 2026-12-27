@@ -4,6 +4,8 @@ import Foundation
 /// touch, photo, hardware press or watch request, the camera stops to save battery, and the
 /// picture's place says so. Any touch, a watch request or a Siri or Shortcuts request resumes it.
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule only; ``CameraModel`` owns one, tells it about activity and about what blocks a pause,
 /// stops and starts the session when it says so, and waits for ``deadline`` with its clock
 /// instead of polling (AGENTS.md, "no timers that keep running").
@@ -14,14 +16,15 @@ import Foundation
 ///   on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
 ///   gives apps no way to ask whether Voice Control is running. While anything blocks it, the
 ///   idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
-///   doesn't block it.
+///   blocks it until the screen dims at the Dim After time, and then the camera pauses at once
+///   (issue #260, ``update(at:blockers:pausesNow:)``).
 /// - **Resuming:** a touch, or the message's button activated another way (Voice Control's
 ///   "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
 ///   pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
 ///   carried out; VoiceOver or Switch Control turned on while paused resumes it.
 ///
 /// ```swift
-/// var pause = IdlePause(lastActivity: clock.now())
+/// var pause = IdlePause(lastActivity: clock.now(), pauseAfter: .seconds(180))
 /// pause.noteActivity(at: clock.now())             // a touch, a photo, a press
 /// if pause.update(at: clock.now(), blockers: []) == .pause { await stopForIdle() }
 /// let outcome = pause.resume(at: clock.now(), by: .touch)  // outcome.consumesInput == true
@@ -54,6 +57,9 @@ public struct IdlePause: Equatable, Sendable {
         /// VoiceOver or Switch Control running (decision 73). Not Voice Control (changed
         /// 2026-12-05).
         public static let assistiveTechnology = Blockers(rawValue: 1 << 6)
+        /// Keep Screen On holding the camera live until the screen dims (issue #260, plan decision
+        /// 168 (a); ``KeepScreenOnIdleHold/holdsLive``).
+        public static let keepScreenOn = Blockers(rawValue: 1 << 7)
     }
 
     /// What resumed a paused camera.
@@ -69,7 +75,7 @@ public struct IdlePause: Equatable, Sendable {
         case assistiveTechnology
     }
 
-    /// What ``update(at:blockers:)`` asks the model to do.
+    /// What ``update(at:blockers:pausesNow:)`` asks the model to do.
     public enum Action: Equatable, Sendable {
         /// Nothing changes.
         case none
@@ -99,13 +105,9 @@ public struct IdlePause: Equatable, Sendable {
         }
     }
 
-    /// The time without activity before the camera pauses: 3 minutes (design 37.2; plan,
-    /// decision table of 4.5). Provisional: device check 28 measures the idle power and may give a
-    /// reason for another period.
-    public static let period: Duration = .seconds(180)
-
-    /// The time without activity before this rule pauses the camera: ``period``, except in the
-    /// UI tests of a Debug build, which can't wait 3 minutes (`CameraPausedView`).
+    /// The time without activity before this rule pauses the camera: the app's
+    /// ``TimingOptions/idlePause`` (decision 211, item A18), except in the UI tests of a Debug
+    /// build, which can't wait that long (`CameraPausedView`).
     public let pauseAfter: Duration
 
     /// The last activity, or the end of the last block, on the monotonic clock.
@@ -118,9 +120,9 @@ public struct IdlePause: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - lastActivity: When the camera screen was last used, usually when it appeared.
-    ///   - pauseAfter: The time without activity before the camera pauses; ``period`` by
-    ///     default.
-    public init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration = Self.period) {
+    ///   - pauseAfter: The time without activity before the camera pauses, usually the app's
+    ///     ``TimingOptions/idlePause``. Required: the package has no default.
+    public init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration) {
         self.lastActivity = lastActivity
         self.pauseAfter = pauseAfter
     }
@@ -152,8 +154,11 @@ public struct IdlePause: Equatable, Sendable {
     /// - Parameters:
     ///   - instant: Now, on the monotonic clock.
     ///   - blockers: What keeps the camera from pausing now.
+    ///   - pausesNow: Whether to pause now without waiting for ``deadline``, when nothing blocks
+    ///     it: Keep Screen On's screen has just dimmed (``KeepScreenOnIdleHold/released``).
+    ///     `false` by default.
     /// - Returns: What to do.
-    public mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action {
+    public mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action {
         if isPaused {
             guard blockers.contains(.assistiveTechnology) else { return .none }
             _ = resume(at: instant, by: .assistiveTechnology)
@@ -163,7 +168,7 @@ public struct IdlePause: Equatable, Sendable {
             lastActivity = max(lastActivity, instant)
             return .none
         }
-        guard instant >= lastActivity + pauseAfter else { return .none }
+        guard pausesNow || instant >= lastActivity + pauseAfter else { return .none }
         isPaused = true
         return .pause
     }

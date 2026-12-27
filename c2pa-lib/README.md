@@ -7,8 +7,9 @@ the project builds its own copy from source with every network feature off, and 
 
 ## What is built
 
-- **Source:** c2pa-rs at the tag and commit in `versions.env` (`c2pa-v0.92.0`, the version
-  c2pa-swift v0.1.0 is written for). The tag must resolve to the pinned commit, or the build
+- **Source:** c2pa-rs at the tag and commit in `versions.env` (`c2pa-v0.92.9`, the newest
+  release on 2026-12-21; its C interface is the one c2pa-swift v0.1.0 is written for, unchanged
+  since 0.92.0). The tag must resolve to the pinned commit, or the build
   stops.
 - **Features:** `c2pa-c-ffi` with `--no-default-features --features rust_native_crypto,file_io`.
   Off: `http` (reqwest, rustls, webpki-roots), `add_thumbnails` and OpenSSL. `c2pa_c_ffi.patch`
@@ -74,14 +75,14 @@ crates above are banned from the graph. `CRATES.md` lists every compiled crate w
 and license, with the Rust standard library as its last row, and CI fails if it is out of date or
 names a crate it can't match, or if an object in the built library belongs to no listed crate.
 The license texts ship in the app, after the notice on Notices and Trademarks: the script writes
-them to `Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
+them to `App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
 (`--write` updates both files).
 
 ## Advisories
 
 The release audit checks every crate in `Cargo.lock` against [OSV](https://osv.dev)
 (docs/SECURITY_AUDIT.md, check 1). An advisory is fixed by updating `Cargo.lock` within the
-version ranges c2pa-rs 0.92.0 requires (`cargo update -p <crate> --precise <version>`), or, when
+version ranges c2pa-rs 0.92.9 requires (`cargo update -p <crate> --precise <version>`), or, when
 no fixed version is in range, recorded below as a reviewed exception: why the crate can't be
 updated, and why the affected code can't run in Photivra Nope Camera. This list is where the audit
 looks for exceptions; an advisory not fixed and not listed here fails check 1.
@@ -92,9 +93,18 @@ Fixed for the 1.1.0 audit (issue #310), by updating `Cargo.lock`: ecdsa 0.17.0 �
 with form_urlencoded 1.2.2 → 1.2.3, which url 2.5.9 requires) and curve25519-dalek 5.0.0 → 5.1.0
 (RUSTSEC-2026-0620). Licenses are unchanged.
 
+Cleared for 1.2.0 (issue #315) by moving to c2pa-rs 0.92.9: RUSTSEC-2026-0620 in
+curve25519-dalek 4. c2pa-rs 0.92.4 moved to ed25519-dalek 3.0, which uses curve25519-dalek 5.1, so
+the library has no curve25519-dalek 4 left. Checked on 2026-12-21 with `cargo audit` (advisory
+database of that day) on a `Cargo.lock` regenerated in the patched 0.92.9 checkout, and with
+`cargo tree -i` for `c2pa-c-ffi` with the build's features and target. The other three remain
+below: c2pa-rs `main` of 2026-12-18 (`4851e61`) no longer uses chrono, but no release has it yet,
+and `main` still has rsa 0.9 and proc-macro-error.
+
 ### How the app calls the library
 
-The call paths below were read in this repository and in c2pa-rs 0.92.0's source:
+The call paths below were read in this repository and in c2pa-rs 0.92.0's source; 0.92.9 changes
+only a doc comment in `c2pa_c_ffi/src` and keeps c2pa_raw_crypto 0.3.0:
 
 - `Sources/NopeSigning/ContentCredentialsSigner.swift`, `embed(_:as:manifest:key:)`, makes the only
   signer: `Signer(algorithm: .es256, certificateChainPEM:tsa:)` with a callback, which the vendored
@@ -116,14 +126,14 @@ The call paths below were read in this repository and in c2pa-rs 0.92.0's source
 
 ### Reviewed exceptions
 
-Each was accepted by the maintainer on 2026-12-15 and is tracked for 1.2.0 in issue #315.
+Each was accepted by the maintainer on 2026-12-15 and is tracked in issue #315. Each still holds
+with c2pa-rs 0.92.9 (checked 2026-12-21, as above).
 
 | Advisory | Crate and version | Why it can't be updated | Why it can't reach the app |
 |---|---|---|---|
-| RUSTSEC-2023-0071 (GHSA-c38w-74pg-36hr, CVE-2023-49092): Marvin timing side channel in RSA private-key operations | rsa 0.9.10 | Fixed only in 0.10.0. c2pa_raw_crypto 0.3.0, the newest release c2pa-rs 0.92.0 allows (`^0.3.0`), requires rsa `^0.9`; `cargo update -p rsa --precise 0.10.0` fails. | The attack needs RSA operations with a private key. The library's only RSA private key is the one `RsaSigner::from_private_key` parses for PS256, PS384 or PS512, reached only through the private-key paths above, which the app doesn't call. The app signs ES256 through its callback. RSA signature verification uses public keys only, and the app verifies nothing. |
-| RUSTSEC-2026-0620: scalar multiplication error in the AVX-512 backend | curve25519-dalek 4.1.3 | Fixed only in 5.1.0. ed25519-dalek 2.2.0, which c2pa-rs 0.92.0 requires (`^2.2.0`), requires curve25519-dalek `^4`; `cargo update -p curve25519-dalek@4.1.3 --precise 5.1.0` fails. (Its 5.0.0 copy is updated to 5.1.0.) | The AVX-512 code is compiled only for x86_64 with a nightly compiler (`#[cfg(all(curve25519_dalek_backend = "simd", nightly))]` in `src/backend/mod.rs`). The library is built with stable Rust 1.99.1 (`rust-toolchain.toml`), and devices are arm64, where the serial backend is used. The x86_64 slice is for the Simulator on Intel Macs only. In the build of 2026-12-15 (`xcrun nm --no-llvm-bc -A`), the device slice has no `curve25519_dalek` vector-backend symbol, and the Simulator slice has the AVX2 backend but no `avx512ifma` symbol. The crate's callers in c2pa-rs (`CallbackSigner::ed25519_sign` and identity-assertion verification) are also not called by the app. |
-| RUSTSEC-2026-0543: chrono is unmaintained (informational, no vulnerability) | chrono 0.4.45 | No fixed version: the advisory covers every release. c2pa-rs 0.92.0 requires chrono `^0.4.44`. | No vulnerability is reported. c2pa-rs uses it for dates in manifests, validation results and time-stamp structures; the app signs with automatic time stamps off and no time-stamp authority. To review again with the next c2pa-rs update. |
-| RUSTSEC-2024-0370: proc-macro-error is unmaintained (informational, no vulnerability) | proc-macro-error 1.0.4 (and proc-macro-error-attr 1.0.4) | No fixed version. It is required by static-regular-grammar 2.0.2, a procedural macro of iref, which c2pa-rs 0.92.0 requires. | It is a procedural macro: it runs on the build machine while the library compiles, and none of its code is in the built library: no symbol in either slice names `proc_macro_error`. |
+| RUSTSEC-2023-0071 (GHSA-c38w-74pg-36hr, CVE-2023-49092): Marvin timing side channel in RSA private-key operations | rsa 0.9.10 | Fixed only in 0.10.0. c2pa_raw_crypto 0.3.0, the newest release c2pa-rs 0.92.9 allows (`^0.3.0`), requires rsa `^0.9`; `cargo update -p rsa --precise 0.10.0` fails. | The attack needs RSA operations with a private key. The library's only RSA private key is the one `RsaSigner::from_private_key` parses for PS256, PS384 or PS512, reached only through the private-key paths above, which the app doesn't call. The app signs ES256 through its callback. RSA signature verification uses public keys only, and the app verifies nothing. |
+| RUSTSEC-2026-0543: chrono is unmaintained (informational, no vulnerability) | chrono 0.4.46 | No fixed version: the advisory covers every release. c2pa-rs 0.92.9 requires chrono `^0.4.44`; c2pa-rs `main` drops it, in no release yet. | No vulnerability is reported. c2pa-rs uses it for dates in manifests, validation results and time-stamp structures; the app signs with automatic time stamps off and no time-stamp authority. To review again with the next c2pa-rs update. |
+| RUSTSEC-2024-0370: proc-macro-error is unmaintained (informational, no vulnerability) | proc-macro-error 1.0.4 (and proc-macro-error-attr 1.0.4) | No fixed version. It is required by static-regular-grammar 2.0.2, a procedural macro of iref 3, which c2pa-rs 0.92.9 requires (`iref` 5 no longer uses it). | It is a procedural macro: it runs on the build machine while the library compiles, and none of its code is in the built library: no symbol in either slice names `proc_macro_error`. |
 
 ## Publishing
 

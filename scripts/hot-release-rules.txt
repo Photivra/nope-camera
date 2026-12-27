@@ -1,0 +1,69 @@
+# Which paths a hot release may change, for scripts/hot_release.py (docs/TESTING.md, "Hot release
+# runs"; docs/RELEASING.md, "A hot release"; issue #384).
+#
+# One rule per line: "allow <pattern>" or "refuse <pattern>". The first rule that matches a path
+# decides it, and a path no rule names is refused, so the pull request takes the full run. A
+# pattern is a shell pattern matched against the whole path, in which "*" also matches "/".
+#
+# Never allowed, by leaving them out: capture, development, signing, metadata, file writing, the
+# settings and their factory values, permissions, entitlements, Info.plist and privacy manifests,
+# Siri and Shortcuts, the project file, dependencies, security/, the workflows and the scripts.
+# Config/Base.xcconfig isn't listed: hot_release.py allows its version and build number only.
+
+# --- The agents' rules and the texts that make promises ------------------------------------------
+refuse AGENTS.md
+refuse CLAUDE.md
+refuse *PrivacyInfo.xcprivacy
+refuse *.entitlements
+refuse *Honesty*
+
+# --- The app's interface --------------------------------------------------------------------------
+# Not the values the app gives the package (metadata policy, factory settings, file formats), nor
+# the screens that ask for a permission, set a privacy switch or a file format, make a shared copy
+# or say how a photo was processed or signed.
+refuse App/NopeUI/Configs/*
+refuse App/NopeUI/*Privacy*
+refuse App/NopeUI/*Share*
+refuse App/NopeUI/*Sharing*
+refuse App/NopeUI/*AssistantAccess*
+refuse App/NopeUI/CopiesSettingsView.swift
+refuse App/NopeUI/FormatsSettingsView.swift
+refuse App/NopeUI/Logic/CopiesRestore.swift
+refuse App/NopeUI/FirstRunView.swift
+refuse App/NopeUI/PhotoDetailsSignature.swift
+refuse App/NopeUI/ProcessingNote.swift
+allow App/NopeUI/*.swift
+allow App/NopeUI/NopeUI.docc/*
+allow App/NopeWatch/*.swift
+
+# --- Core logic that only decides what a screen shows ---------------------------------------------
+allow Sources/NopeCore/GuideInvitation.swift
+allow Sources/NopeCore/Level.swift
+allow Sources/NopeCore/Manual.swift
+allow Sources/NopeCore/ManualSearch.swift
+allow Sources/NopeCore/ManualTopicID.swift
+allow Sources/NopeCore/NightStatus.swift
+
+# --- Tests and their lists ------------------------------------------------------------------------
+allow Tests/*
+allow App/NopeAppUnitTests/*
+allow App/NopeAppUITests/*
+allow App/NopeAppIntentsUITests/*
+allow App/NopeWatchUITests/*
+allow scripts/ui-test-shards.txt
+allow scripts/watch-ui-test-shards.txt
+allow scripts/audit-coverage-baseline.txt
+
+# --- The manual, documents, the site, store text and the release's copyright year ----------------
+allow manual/*
+allow App/NopeUIResources/Manual/*
+allow App/NopeUIResources/NOTICE.txt
+allow NOTICE
+allow docs/*
+allow site/*
+allow store/*
+allow llms.txt
+allow README.md
+allow CHANGELOG.md
+allow SECURITY.md
+allow CONTRIBUTING.md

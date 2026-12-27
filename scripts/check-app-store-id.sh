@@ -7,7 +7,7 @@
 # Run from the repository root. Optional first argument: the AboutScreen.swift file to check.
 set -euo pipefail
 
-file="${1:-Sources/NopeUI/AboutScreen.swift}"
+file="${1:-App/NopeUI/AboutScreen.swift}"
 if [[ ! -f "$file" ]]; then echo "app store id: $file not found"; exit 1; fi
 line=$(grep -E '^[[:space:]]*(nonisolated )?static let appStoreID: String\? = ' "$file" || true)
 if [[ -z "$line" ]]; then echo "app store id: no 'static let appStoreID: String? = ...' in $file"; exit 1; fi

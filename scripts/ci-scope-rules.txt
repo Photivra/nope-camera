@@ -14,6 +14,9 @@ app Sources/*
 app App/*
 app Tests/*
 app Tools/*
+# The example app (issue #206): the example-app job builds it, and its README is part of it, so
+# no file under Examples/ is a light change (it comes before "*.md").
+app Examples/*
 app Vendor/*
 app c2pa-lib/*
 app Config/*
@@ -38,8 +41,24 @@ app NOTICE
 app docs/design/tokens.md
 app manual/*
 
-# The site's preview script (issue #249) serves the built site locally; it changes no build.
+# Scripts that only the website or the store text use (issue #280). No build, unit test, UI test
+# or DocC step reads them: the pages workflow runs the site's scripts, and the repository checks
+# run them and the store checks on every pull request, light or full. They come before
+# "ci scripts/*". The preview script (issue #249) serves the built site locally.
 site scripts/preview-site.sh
+site scripts/build-site.py
+site scripts/check-site.sh
+site scripts/site_api.py
+site scripts/site_checks.py
+site scripts/site_manual.py
+site scripts/site_release_guard.py
+site scripts/site_style_chart.py
+site scripts/test-check-site.sh
+site scripts/test_check_site.py
+site scripts/test_site_api.py
+site scripts/test_site_style_chart.py
+store scripts/check-store.sh
+store scripts/test-check-store.sh
 
 # CI and the scripts it runs.
 ci .github/*

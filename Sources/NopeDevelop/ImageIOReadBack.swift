@@ -5,6 +5,8 @@ import NopeCore
 /// The read-back for every finished file: the project's own tag reader plus ImageIO's view of
 /// the file (AGENTS.md, "Fail closed").
 ///
+/// Stability: stable since 1.2.
+///
 /// `MetadataFileReader` (in `NopeCore`) lists every tag, block and property from the bytes.
 /// ImageIO then opens the file the way Photos and other apps will: it must hold exactly one
 /// image of the expected type, and every key in its property dictionaries is reported, so a

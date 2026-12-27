@@ -1,6 +1,8 @@
 import Foundation
 
 /// One color of a Bayer RAW sensor's color filter.
+///
+/// Stability: stable since 1.2.
 public enum CFAColor: String, CaseIterable, Equatable, Sendable {
     /// Red.
     case red = "R"
@@ -13,6 +15,8 @@ public enum CFAColor: String, CaseIterable, Equatable, Sendable {
 /// How much of a RAW photo is clipped: the photosites at or near the white level (highlights
 /// that the sensor recorded as full) and at or near the black level (shadows with no signal
 /// above the sensor's zero), per color of the color filter (issue #53).
+///
+/// Stability: stable since 1.2.
 ///
 /// The capture adapter counts every photosite of the RAW's active area in the photo's own
 /// sensor buffer (`AVCapturePhoto.pixelBuffer`) at capture time, against the black and white
@@ -102,6 +106,8 @@ public struct RAWClipping: Equatable, Sendable {
 }
 
 /// The RAW clipping of one photo, or why it wasn't measured.
+///
+/// Stability: stable since 1.2.
 public enum RAWClippingResult: Equatable, Sendable {
     /// Measured from the photo's sensor buffer.
     case measured(RAWClipping)
@@ -110,6 +116,8 @@ public enum RAWClippingResult: Equatable, Sendable {
 }
 
 /// Why a photo's RAW clipping wasn't measured.
+///
+/// Stability: stable since 1.2.
 public enum RAWClippingFailure: Equatable, Sendable, CaseIterable {
     /// The photo had no sensor buffer to read, or it held no photosites.
     case noSamples

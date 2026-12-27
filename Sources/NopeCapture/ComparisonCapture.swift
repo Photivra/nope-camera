@@ -30,11 +30,14 @@ protocol ComparisonHardware: Sendable {
 extension ProcessingSwitches {
     /// The switches for the comparison shot's second photo: the phone's processing at its
     /// highest setting for apps, `.quality` prioritization, which lets the system combine several
-    /// frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
-    /// shutter lag and responsive capture, which a Bayer RAW session has on where the device
-    /// offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+    /// frames where the device does that. Every other switch is off, as the processed path of
+    /// `CaptureOptions.leastProcessing` has it, whatever the app's capture options say: the
+    /// comparison shows the phone's own processing, never saved. Zero shutter lag and responsive
+    /// capture, which a Bayer RAW session may have on (``bayerRAWSession(_:)``), are turned off for
+    /// this photo and put back after it
     /// (docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
-    /// app's own photos stay exactly as they are. This photo is never saved (issue #55).
+    /// app's own photos stay exactly as they are. This photo is never saved (issue #55), so it
+    /// keeps the camera's own compression: no `AVVideoQualityKey` is passed.
     static let phoneProcessing = ProcessingSwitches(
         qualityPrioritization: .quality,
         appleProRAW: false,
@@ -44,8 +47,10 @@ extension ProcessingSwitches {
         constantColor: false,
         contentAwareDistortionCorrection: false,
         geometricDistortionCorrection: false,
+        stabilizesBrackets: false,
         videoZoomFactor: 1.0,
-        flashMode: .off
+        flashMode: .off,
+        processedCompressionQuality: nil
     )
 }
 
@@ -78,7 +83,7 @@ extension AVFoundationCaptureBackend: ComparisonCaptureBackend {
     ///   `CaptureError.captureFailed` if the hardware can't take it, or the hardware's error.
     public func captureComparison(_ request: CaptureRequest) async throws(CaptureError) -> PhoneProcessedPhoto {
         guard let configuration = activeConfiguration,
-            configuration == CapturePolicy.sessionConfiguration(for: request)
+            configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
         guard let comparisonHardware else { throw .captureFailed }
         let plan = CapturePolicy.comparisonPlan(for: request)

@@ -3,6 +3,8 @@ import os
 
 /// A ``CaptureBackend`` that returns fixed answers instead of talking to hardware.
 ///
+/// Stability: stable since 1.2.
+///
 /// Use it in tests, SwiftUI previews and UI tests. It never shows a system prompt, has no
 /// video, and returns a small placeholder instead of a real photo. As a
 /// ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
@@ -16,13 +18,14 @@ import os
 /// let backend = SimulatedCaptureBackend(
 ///     permission: .notDetermined,
 ///     permissionAfterRequest: .authorized,
-///     capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")])
+///     capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+///     capturePreference: .bayerRAWWhereAvailable
 /// )
 /// let model = CameraModel(backend: backend)
 /// ```
 public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// The bytes of every simulated photo. They are not an image file.
-    public static let placeholderPhotoData = Data("nope. simulated photo".utf8)
+    public static let placeholderPhotoData = Data("simulated photo".utf8)
 
     /// The preview returned with every simulated photo while ``deliversPreview`` is on: 4 × 3
     /// pixels of one warm orange, so it can't be taken for the simulated saved thumbnail's
@@ -47,6 +50,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// The capabilities reported by ``deviceCapabilities()``.
     public let capabilities: DeviceCapabilities
+
+    /// The app's capture preference, as the real backend reports it from the app's
+    /// ``CaptureOptions`` (decision 211, item A11).
+    public let capturePreference: CapturePreference
 
     /// The error ``startSession(_:)`` throws, or `nil` to succeed.
     public let startError: CaptureError?
@@ -157,6 +164,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///     0 by default.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
     ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
+    ///   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
+    ///     Required: the package has no default (decision 209).
     public init(
         permission: CameraPermission,
         permissionAfterRequest: CameraPermission? = nil,
@@ -174,8 +183,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         failingCapture: Int? = nil,
         focusShortfall: Double = 0,
         deliversPreview: Bool = true,
-        requestLog: SimulatedRequestLog = SimulatedRequestLog()
+        requestLog: SimulatedRequestLog = SimulatedRequestLog(),
+        capturePreference: CapturePreference
     ) {
+        self.capturePreference = capturePreference
         self.requestLog = requestLog
         self.deliversPreview = deliversPreview
         self.focusShortfall = focusShortfall
@@ -279,7 +290,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             iso: 100,
             rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
             rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
-            preview: deliversPreview ? Self.placeholderPreview : nil
+            preview: deliversPreview ? Self.placeholderPreview : nil,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            // The simulator makes one frame per photo and has no quality prioritization.
+            mayMergeFrames: false
         )
     }
 
@@ -340,7 +354,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 iso: frame.iso,
                 rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
                 rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
-                preview: deliversPreview ? Self.placeholderPreview : nil
+                preview: deliversPreview ? Self.placeholderPreview : nil,
+                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            // The simulator makes one frame per photo and has no quality prioritization.
+            mayMergeFrames: false
             )
         }
     }
@@ -369,6 +386,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
 /// The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
 /// (issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+///
+/// Stability: stable since 1.2.
 public final class SimulatedRequestLog: Sendable {
     /// The recorded values.
     private let values = OSAllocatedUnfairLock<[Bool]>(initialState: [])

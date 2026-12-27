@@ -54,7 +54,7 @@ defaults:
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   # As in build.yml (scripts/test-ui-test-shards.sh checks that they match).
-  SIMULATOR_RUNTIMES_ON_DISK_IMAGES: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 com.apple.CoreSimulator.SimRuntime.tvOS-27-0
+  SIMULATOR_RUNTIMES_ON_DISK_IMAGES: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 com.apple.CoreSimulator.SimRuntime.tvOS-27-0 com.apple.CoreSimulator.SimRuntime.iOS-27-0 com.apple.CoreSimulator.SimRuntime.xrOS-27-0
 
 jobs:
   ui-tests:

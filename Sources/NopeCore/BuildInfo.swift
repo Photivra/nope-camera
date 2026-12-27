@@ -3,6 +3,8 @@ import Foundation
 /// What a build of the app says about itself: its version, its build number, and the source
 /// commit recorded when it was made (issue #203; `docs/design/release-1.1.md`, section 42).
 ///
+/// Stability: stable since 1.2.
+///
 /// The values come from a bundle's Info.plist. The commit is in two keys, ``commitKey`` and
 /// ``modifiedKey``, filled from the build settings `NOPE_SOURCE_COMMIT` and
 /// `NOPE_SOURCE_MODIFIED` (`Config/Base.xcconfig`). `scripts/archive-app.sh` passes them from
@@ -16,7 +18,8 @@ import Foundation
 ///
 /// ```swift
 /// let build = BuildInfo(info: Bundle.main.infoDictionary ?? [:])
-/// if let address = build.commitAddress { /* a link to the commit */ }
+/// let source = URL(string: "https://example.org/camera")
+/// if let address = build.commitURL(source: source) { /* a link to the commit */ }
 /// ```
 public struct BuildInfo: Equatable, Sendable {
     /// The Info.plist key of the source commit: 40 lowercase hexadecimal characters, or empty
@@ -26,9 +29,6 @@ public struct BuildInfo: Equatable, Sendable {
     /// The Info.plist key that says whether the tree the build was made from had uncommitted
     /// changes: `YES` or `NO`.
     public static let modifiedKey = "NopeSourceModified"
-
-    /// The address of the repository the commits belong to.
-    public static let repositoryAddress = "https://github.com/Photivra/nope-camera"
 
     /// The length of a full commit hash: a SHA-1 object name, 40 hexadecimal characters
     /// (Git's documentation, gitglossary, "object name").
@@ -124,17 +124,19 @@ public struct BuildInfo: Equatable, Sendable {
         commit.map { String($0.prefix(Self.shortCommitLength)) }
     }
 
-    /// The commit's address on GitHub, `https://github.com/Photivra/nope-camera/commit/<hash>`,
-    /// or `nil` without a commit. It is built only from an accepted hash.
-    public var commitAddress: String? {
-        commit.map { "\(Self.repositoryAddress)/commit/\($0)" }
-    }
-
-    /// The commit's address as a URL, or `nil` without a commit. The app hands it to the system
-    /// when the person taps the row; it makes no request itself.
-    public var commitURL: URL? {
-        // An accepted hash is plain hexadecimal, so the address is always a valid URL.
-        commitAddress.map { URL(string: $0)! }
+    /// The commit's address under the app's source address, `<source>/commit/<hash>`, or `nil`
+    /// without a commit or without a source address. It is built only from an accepted hash. The
+    /// app hands it to the system when the person taps the row; it makes no request itself.
+    ///
+    /// The source address is the app's own (decision 209, `docs/plans/1.2.0-developer-base.md`,
+    /// section 5.2): the package names no repository.
+    ///
+    /// - Parameter source: Where the app's source code is published, such as
+    ///   `https://example.org/camera`, or `nil` when it isn't.
+    /// - Returns: The commit's address, or `nil`.
+    public func commitURL(source: URL?) -> URL? {
+        guard let source, let commit else { return nil }
+        return source.appending(path: "commit").appending(path: commit)
     }
 
     /// Returns the same build with another recorded source, for the Debug simulation of a build

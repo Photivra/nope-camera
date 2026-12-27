@@ -2,6 +2,8 @@ import Foundation
 
 /// Writes the files a share hands to the share sheet, and removes them again (issue #132).
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture`'s `ShareStaging` writes each file under its export name (``ExportFileName``)
 /// with complete file protection, in the app's own share folder; the sweep at launch removes
 /// whatever a share left (issue #135).
@@ -25,6 +27,8 @@ public protocol SharedFileStaging: Sendable {
 /// One share from the Last Photo viewer, from Share… to the share sheet closing, as a pure state
 /// machine (issue #132; docs/design/release-1.1.md, 7.3 and 7.7; figure
 /// `release-1.1/share-copy.svg`).
+///
+/// Stability: stable since 1.2.
 ///
 /// The When Sharing setting picks the first screen: As Saved goes to the share sheet (after the
 /// location confirmation when a file holds a location, decision 39), Without Optional Details
@@ -204,7 +208,9 @@ public struct ShareCopy: Equatable, Sendable {
 
     /// Whether a saved file holds a location, so As Saved confirms first (string 31b).
     public var savedFilesHoldALocation: Bool {
-        ShareWithoutDetails.held(.location, in: savedInventories)
+        // The app's name tells only `Software` apart and the generic camera model only
+        // `UniqueCameraModel`, never the location, so neither is needed here.
+        ShareWithoutDetails.held(.location, in: savedInventories, appName: "", genericCameraModel: "")
     }
 
     /// The name the files of a choice get (string 51; ``ExportFileName``): for As Saved, from the

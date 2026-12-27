@@ -49,16 +49,26 @@ extension NopeAppUITests {
         }
     }
 
-    /// Search finds the switch by each of its keywords.
+    /// The hint's close button, "Close Hint" (issue #258; docs/design/release-1.2.md, section 4):
+    /// it has a 44-point target, closes the hint at once and doesn't turn Show Steady Hint off.
+    /// The `dimLight` scenario sends no faster reading, so the hint stays closed. A UI test,
+    /// because the button's wiring to the camera screen's state needs the running app; when it
+    /// returns is unit-tested (`SteadyHintTests`).
     @MainActor
-    func testSettingsSearchFindsShowSteadyHint() throws {
-        let app = launch("denied")
+    func testClosingTheSteadyHint() throws {
+        let app = launch("dimLight")
+        let hint = element(app, containing: Self.steadyHint)
+        XCTAssertTrue(hint.appears(timeout: 20))
+        let close = app.buttons["Close Hint"]
+        XCTAssertTrue(close.exists)
+        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        try audit(app)
+        close.tap()
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 2), "closed at once, without the minimum time shown")
+        XCTAssertFalse(hint.appears(timeout: 3), "stays closed while the shutter is still slow")
         openSettingsScreen(app)
-        for word in ["tripod", "steady", "shake", "blur", "hint"] {
-            searchSettings(app, for: word)
-            XCTAssertTrue(app.buttons["settings.search.settings.showSteadyHint"].appears(timeout: 5), word)
-            app.searchFields.firstMatch.buttons.firstMatch.tap()
-        }
+        XCTAssertEqual(switchValue(settingsElement(app, "settings.showSteadyHint")), "1", "the setting is unchanged")
     }
 
     /// Astro gives its own tripod advice, so the hint goes while it is on, and doesn't come back

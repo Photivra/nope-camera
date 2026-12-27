@@ -2,6 +2,8 @@ import Foundation
 
 /// The values one manual control steps through on a lens, smallest first.
 ///
+/// Stability: stable since 1.2.
+///
 /// Interfaces draw a ruler or slider over ``values`` and send the chosen value; VoiceOver's
 /// adjustable action sends ``ManualControlIntent/step(_:by:)``, which uses ``value(from:steppedBy:)``.
 /// Every scale ends exactly at the lens's limits, so the whole range the hardware reports is

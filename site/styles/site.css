@@ -5,6 +5,7 @@
 @source "../templates";
 @source "../../scripts/build-site.py";
 @source "../../scripts/site_manual.py";
+@source "../../scripts/site_api.py";
 
 /* Tokens (section 8.2). One theme, dark, whatever the reader's setting (1.1.0). scripts/check-site.sh
    compares mark, period, band, ground, muted and the two radii with docs/design/tokens.md. */
@@ -100,12 +101,19 @@
   }
   body {
     @apply bg-ground text-ink font-sans text-body antialiased;
+    /* A long address breaks rather than push the page sideways when a reader widens letter and
+       word spacing (WCAG 2.2, 1.4.12; #322): the privacy page's GitHub address did at 320 px. */
+    overflow-wrap: break-word;
   }
   a {
     @apply underline decoration-1 underline-offset-[0.2em] hover:decoration-2;
   }
+  /* The current page's bar is one unbroken line (#215): with the default skip-ink the browser cut
+     it wherever a letter drops below the line ("Support", "Accessibility"). The larger offset keeps
+     the bar clear of those letters instead. */
   a[aria-current="page"] {
-    @apply decoration-[0.1875em];
+    @apply decoration-[0.1875em] underline-offset-[0.3em];
+    text-decoration-skip-ink: none;
   }
   :focus-visible {
     @apply outline-3 outline-offset-3 outline-focus rounded-[0.25rem];
@@ -248,5 +256,56 @@
   }
   .help .pager a {
     @apply inline-flex items-center min-h-11;
+  }
+}
+
+/* The package's API reference and guides, /developers/api/ (scripts/site_api.py). Code wraps instead
+   of scrolling, so a long declaration needs no scroll area of its own. */
+@layer components {
+  .api code {
+    @apply font-mono text-[0.9em];
+    overflow-wrap: anywhere;
+  }
+  .api h1, .api h3, .api .crumbs {
+    overflow-wrap: anywhere;
+  }
+  .api :is(h1, h3, .topics) code {
+    @apply p-0 bg-transparent;
+  }
+  .api pre {
+    @apply mb-4 px-4 py-3 bg-surface rounded-small whitespace-pre-wrap forced-colors:border;
+  }
+  .api pre code {
+    @apply p-0 bg-transparent;
+  }
+  .api ol:not(.crumbs) {
+    @apply mb-4 ps-6 list-decimal;
+  }
+  .api li > ul {
+    @apply mt-2 mb-0;
+  }
+  .api table {
+    @apply w-full mb-4 text-small text-left border-collapse;
+  }
+  .api th, .api td {
+    @apply py-2 pe-4 align-top border-b border-rule;
+  }
+  @media (width < 48rem) {
+    .api table, .api tbody, .api tr, .api td {
+      @apply block;
+    }
+    .api thead {
+      @apply sr-only;
+    }
+    .api tr {
+      @apply py-2 border-b border-rule;
+    }
+    .api td {
+      @apply py-1 pe-0 border-0;
+    }
+    .api td::before {
+      content: attr(data-label);
+      @apply block font-semibold text-muted;
+    }
   }
 }

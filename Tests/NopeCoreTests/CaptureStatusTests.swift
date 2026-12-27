@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A gate a test opens: whatever waits at it continues once it is open.
 actor Gate {
@@ -30,6 +30,9 @@ actor Gate {
 /// preview. A test can hold each photo after its exposure starts, script errors, and take
 /// brackets and the comparison shot's second photo.
 actor StatusBackend: ManualCaptureBackend, ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let exposureReadings: AsyncStream<ExposureReading>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
@@ -87,7 +90,7 @@ actor StatusBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         return CapturedPhoto(
             data: clean.data, format: clean.format, lensID: clean.lensID, dimensions: clean.dimensions,
             exposureDuration: clean.exposureDuration, iso: clean.iso, rawImageData: clean.rawImageData,
-            preview: deliversPreview ? Self.preview(captures) : nil)
+            preview: deliversPreview ? Self.preview(captures) : nil, isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
@@ -119,8 +122,8 @@ struct CaptureStatusTests {
     func makeModel(
         _ backend: StatusBackend = StatusBackend(), library: any PhotoLibrary = FakeLibrary(), clock: FakeClock = FakeClock()
     ) async -> Camera {
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0")
-        let model = CameraModel(backend: backend, saver: saver, clock: clock.clock)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, clock: clock.clock)
         await model.send(.start)
         let events = Task { await model.observeEvents() }
         return Camera(model: model, backend: backend, events: events)
@@ -220,9 +223,9 @@ struct CaptureStatusTests {
 
     @Test func theSimulatedCameraSendsExposuresAndPreviewsLikeADevice() async throws {
         let lens = ManualFixtures.wide
-        let request = CaptureRequest(lens: lens)
+        let request = CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)
         let frames = [BracketFrame(iso: 100, exposureDuration: 0.01), BracketFrame(iso: 200, exposureDuration: 0.01)]
-        let with = SimulatedCaptureBackend(permission: .authorized)
+        let with = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(with.deliversPreview)
         #expect(try await with.capturePhoto(request).preview == SimulatedCaptureBackend.placeholderPreview)
         #expect(try await with.captureBracket(request, frames: frames).map(\.preview) == [SimulatedCaptureBackend.placeholderPreview, SimulatedCaptureBackend.placeholderPreview])
@@ -230,11 +233,11 @@ struct CaptureStatusTests {
         var events: [CaptureEvent] = []
         for await event in with.events { events.append(event) }
         #expect(events == [.exposureStarted, .exposureStarted, .exposureStarted])
-        let without = SimulatedCaptureBackend(permission: .authorized, deliversPreview: false)
+        let without = SimulatedCaptureBackend(permission: .authorized, deliversPreview: false, capturePreference: .bayerRAWWhereAvailable)
         #expect(try await without.capturePhoto(request).preview == nil)
         #expect(try await without.captureBracket(request, frames: frames).allSatisfy { $0.preview == nil })
         // A photo that fails is never exposed.
-        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed, capturePreference: .bayerRAWWhereAvailable)
         _ = try? await failing.capturePhoto(request)
         failing.finishEvents()
         var none: [CaptureEvent] = []
@@ -333,8 +336,8 @@ struct CaptureStatusTests {
         let backend = StatusBackend()
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(error: .metadataNotAllowed), library: FakeLibrary(),
-            appVersion: "0.2.0")
-        let model = CameraModel(backend: backend, saver: saver)
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver)
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.metadataNotAllowed))
@@ -344,7 +347,7 @@ struct CaptureStatusTests {
     }
 
     @Test func withoutASaverThePhotoIsNotSaved() async {
-        let model = CameraModel(backend: StatusBackend())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: StatusBackend())
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))

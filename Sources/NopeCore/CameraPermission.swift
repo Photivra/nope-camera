@@ -2,6 +2,8 @@ import Foundation
 
 /// Whether the app may use the camera, as reported by the system.
 ///
+/// Stability: stable since 1.2.
+///
 /// A ``CaptureBackend`` reports this value; ``CameraModel`` turns it into a ``CameraState``.
 /// Interfaces never read it directly: they render the resulting state.
 public enum CameraPermission: Equatable, Sendable, CaseIterable {

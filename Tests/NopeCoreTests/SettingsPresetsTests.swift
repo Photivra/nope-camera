@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Settings presets (issue #72): what a preset covers, its encoding, the saved list, applying,
 /// permissions and undo.
@@ -31,13 +31,16 @@ struct SettingsPresetsTests {
         "followsFaces": { $0.setFollowsFaces(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
-        "appearance": { $0.setAppearance(.white) },
+        "appearance": { $0.setAppearance("white") },
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
+        "showsNoRAWOnLensButtons": { $0.setShowsNoRAWOnLensButtons(false) },
+        "correctsDistortion": { $0.setCorrectsDistortion(true) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
         "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
         "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
+        "interval": { $0.storeRememberedDrive(RememberedDrive(interval: IntervalSettings(interval: 30, count: 50))) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -47,17 +50,19 @@ struct SettingsPresetsTests {
         },
     ]
 
-    /// `NopeSettings` properties that aren't settings: where they are stored, Observation's
+    /// `NopeSettings` properties that aren't settings: where they are stored and the app's
+    /// configuration (issue #206, part 4), Observation's
     /// bookkeeping, and whether the astro helper turned night mode on (the app's state, which a
     /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
-    /// either (issue #263; `LastPhotoOpensPresetTests`).
+    /// either (issue #263; `LastPhotoOpensPresetTests`), and Calibration, which no preset
+    /// stores either (issue #391; `MeterMatchTests`).
     static let notSettings: Set<String> = [
-        "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk", "shutterSound",
-        "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens",
+        "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
+        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
@@ -289,8 +294,8 @@ struct SettingsPresetsTests {
         let scratch = ScratchDefaults()
         let presets = SettingsPresets(settings: NopeSettings(defaults: scratch.defaults))
         #expect(presets.problem(withName: "  ") == .empty)
-        #expect(presets.problem(withName: String(repeating: "a", count: SettingsPresets.maximumNameLength + 1)) == .tooLong)
-        #expect(presets.problem(withName: String(repeating: "a", count: SettingsPresets.maximumNameLength)) == nil)
+        #expect(presets.problem(withName: String(repeating: "a", count: DriveOptions.test.maximumPresetNameLength + 1)) == .tooLong)
+        #expect(presets.problem(withName: String(repeating: "a", count: DriveOptions.test.maximumPresetNameLength)) == nil)
         #expect(throws: PresetNameProblem.empty) { try presets.saveCurrent(named: "", camera: nil) }
 
         let astro = try presets.saveCurrent(named: "  Astro ", camera: nil)
@@ -311,6 +316,32 @@ struct SettingsPresetsTests {
         presets.delete(astro.id)
         #expect(presets.saved.map(\.name) == ["acorns", "Bugs at night"])
         #expect(SettingsPresets(settings: NopeSettings(defaults: scratch.defaults)).saved.map(\.name) == ["acorns", "Bugs at night"])
+    }
+
+    /// Names lose characters that make them read differently from what they hold, typed or
+    /// stored, and a stored name is cut to the longest allowed.
+    @Test func namesLoseControlBidirectionalAndZeroWidthCharacters() throws {
+        #expect(SettingsPresets.trimmed("Warm\nFilm\t") == "Warm Film")
+        #expect(SettingsPresets.trimmed("\u{202E}mlif\u{202C}\u{200B}\u{2060}\u{FEFF}") == "mlif")
+        #expect(SettingsPresets.trimmed("Caf\u{E9} \u{1F319}") == "Caf\u{E9} \u{1F319}")
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        try SettingsPresets(settings: settings).saveCurrent(named: "Good", camera: nil)
+        let stored = try #require(scratch.defaults.data(forKey: SettingsPresets.storageKey))
+        var library = try #require(JSONSerialization.jsonObject(with: stored) as? [String: Any])
+        var list = try #require(library["presets"] as? [[String: Any]])
+        var long = list[0]
+        long["id"] = UUID().uuidString
+        long["name"] = "\u{202E}" + String(repeating: "b", count: DriveOptions.test.maximumPresetNameLength + 5)
+        var blank = list[0]
+        blank["id"] = UUID().uuidString
+        blank["name"] = "\u{200B}\n"
+        list += [long, blank]
+        library["presets"] = list
+        scratch.defaults.set(try JSONSerialization.data(withJSONObject: library), forKey: SettingsPresets.storageKey)
+        #expect(
+            SettingsPresets(settings: settings).saved.map(\.name)
+                == [String(repeating: "b", count: DriveOptions.test.maximumPresetNameLength), "Good"])
     }
 
     @Test func presetsAreNotPartOfTheSettingsSnapshot() throws {
@@ -560,7 +591,7 @@ struct CameraSetupTests {
     /// astro helper) and instant waits.
     static func makeModel(lenses: [Lens] = [ManualFixtures.wide, ManualFixtures.basicLens, telephoto]) async -> CameraModel {
         let model = CameraModel(
-            backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         return model
@@ -744,7 +775,7 @@ struct CameraSetupTests {
     }
 
     @Test func aCameraThatIsntOnIsReported() async {
-        let model = CameraModel(backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         #expect(await model.applyCameraSetup(.factory, manualControlsOn: false) == [.cameraNotReady])
     }
 

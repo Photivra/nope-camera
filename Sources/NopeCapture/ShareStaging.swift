@@ -4,6 +4,8 @@ import NopeCore
 /// Writes the files a share hands to the share sheet, each under its export name, and removes
 /// them when the share ends (issue #132; docs/design/release-1.1.md, 7.3).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy (AGENTS.md, "Photos never linger"): each share's files go in a folder of their own
 /// with a random name inside the app's share folder (``TemporaryFiles/Folder/share``), written
 /// with complete file protection (``protection``), so they can't be read while the device is

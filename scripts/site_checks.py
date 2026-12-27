@@ -16,7 +16,11 @@ Groups, each failure printed as "site: <group>: <what>":
 - manual: the manual's pages, /help/ (docs/design/manual-1.1.md, section 10 and 20.6): each topic
   page's text is its topic's text, its structured data and Markdown copy match it, the help pages'
   titles, descriptions, headings, links and landmarks, no stray folder under help/, the topic
-  index, /llms.txt and /llms-full.txt.
+  index, /llms.txt and /llms-full.txt;
+- developers: the package's API reference and guides, /developers/api/ (decision 197): each
+  declaration's page holds the text of its docs/api/ entries and each guide's page its guide's
+  text, both worked out here from the committed files; nothing outside the stable tier has a page;
+  no ids used twice, and no page beyond the ones those files give.
 scripts/test-check-site.sh gives each rule a passing and a failing case.
 """
 import argparse
@@ -47,6 +51,8 @@ ALLOWED_EXTERNAL = [
     re.compile(r"^https://www\.gnu\.org/licenses/gpl-3\.0\.html$"),
     re.compile(r"^mailto:hello@photivra\.com$"),
 ]
+# Apple's documentation, which the package's documentation comments cite; under /developers/api/ only.
+API_EXTERNAL = [re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$")]
 PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]  # and the manual's pages, read from manual/
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 KB = 1024
@@ -67,8 +73,13 @@ BUDGETS = {
     "help_picture": 45 * KB,    # a picture, in the format a phone loads (WebP)
     "help_topic_all": 200 * KB,
     "help_topic_first_view": 110 * KB,
+    # The package's API reference and guides. A page is one declaration with all its members, so the
+    # largest type sets the first; a guide has its lazy pictures of the example app.
+    "html_api": 24 * KB,
+    "guide_page": 130 * KB,
 }
 HELP = "/help/"
+API = "/developers/api/"
 # Structured data under /help/: only these types at the top of the graph, and only these inside them.
 HELP_TYPES = {"BreadcrumbList", "HowTo", "TechArticle"}
 HELP_INNER_TYPES = {"ListItem", "HowToStep", "HowToSection"}
@@ -82,8 +93,8 @@ INLINE_TEXT = {"a", "abbr", "b", "code", "em", "i", "kbd", "small", "strong"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
-def load_site_manual():
-    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+def load_helper(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -220,13 +231,20 @@ class Checks:
             parser.feed(file.read_text(encoding="utf-8"))
             self.pages[self.address(file)] = (file, parser)
         # The manual, from the same parse the build and the app's file use.
-        self.site_manual = load_site_manual()
+        self.site_manual = load_helper("site_manual")
         self.tool, self.document, self.context, self.manual_errors = self.site_manual.load(ROOT)
         if self.document is not None:
             self.help_listed, self.help_unlisted = self.site_manual.page_paths(self.document, self.context)
         else:
             self.help_listed, self.help_unlisted = [], []
-        self.public = PUBLIC + self.help_listed
+        # The API reference, from the same reading of docs/api/ and the guides as the build's.
+        self.site_api = load_helper("site_api")
+        self.api_modules = self.site_api.load(ROOT)
+        self.api_guides = json.loads((ROOT / self.site_api.CONTENT).read_text(encoding="utf-8"))["guides"]
+        self.api_overview, self.api_declarations = self.site_api.addresses(self.api_modules, self.api_guides)
+        # llms.txt lists these; the sitemap lists each declaration's page too.
+        self.overview = PUBLIC + self.help_listed + self.api_overview
+        self.public = self.overview + self.api_declarations
 
     def address(self, file):
         relative = file.relative_to(self.out).as_posix()
@@ -270,7 +288,8 @@ class Checks:
                     self.fail("promises", f"<link rel={attrs.get('rel')}> loads from another site: {attrs['href']} ({where})")
                 if tag == "a":
                     href = attrs.get("href", "")
-                    if self.is_external(href) and not any(p.match(href) for p in ALLOWED_EXTERNAL):
+                    allowed = ALLOWED_EXTERNAL + (API_EXTERNAL if address.startswith(API) else [])
+                    if self.is_external(href) and not any(p.match(href) for p in allowed):
                         self.fail("promises", f"external link not on the allowed list: {href} ({where})")
                     if href.startswith("mailto:") and "?" in href:
                         self.fail("promises", f"mailto with a prefilled field: {href} ({where})")
@@ -505,8 +524,12 @@ class Checks:
         # IPA (U+0250 to U+02FF) may appear only in text marked lang="en-fonipa": the browser draws it
         # with the fallback font, which has those characters (docs/design/release-1.1.md, section 35).
         ipa = set(range(0x0250, 0x0300))
+        # The mathematical and other signs of the documentation comments and the guides, on their own
+        # pages only: the browser draws these few with the fallback font too.
+        signs = {ord(ch) for ch in "\u2212\u00b1\u2194\u2192\u00b2\u00b3\u00e9\u00a7\u0394\u00f7\u221a"}
         for address, (file, page) in self.pages.items():
-            missing = sorted({ch for ch in "".join(page.other_text) if ord(ch) not in allowed}
+            here = allowed | signs if address.startswith(API) else allowed
+            missing = sorted({ch for ch in "".join(page.other_text) if ord(ch) not in here}
                              | {ch for ch in "".join(page.fonipa_text) if ord(ch) not in allowed | ipa})
             if missing:
                 self.fail("truth", f"{address}: characters outside the font subset {missing} (site/assets/fonts/charset.txt)")
@@ -555,7 +578,8 @@ class Checks:
 
         for address, (file, page) in self.pages.items():
             limit = {"/privacy/": BUDGETS["html_privacy"], HELP: BUDGETS["html_help_long"],
-                     f"{HELP}a-z/": BUDGETS["html_help_long"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(address, BUDGETS["html"])
+                     f"{HELP}a-z/": BUDGETS["html_help_long"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
+                         address, BUDGETS["html_api" if address.startswith(API) else "html"])
             if served(file) > limit:
                 self.fail("size", f"{address}: HTML {served(file)} bytes, over {limit}")
         css_files = list(self.out.rglob("*.css"))
@@ -601,8 +625,11 @@ class Checks:
                     self.fail("size", f"{address}: first view {first} bytes, over {BUDGETS['help_topic_first_view']}")
             elif address == f"{HELP}all/":
                 continue  # its budget is its HTML (manual design, 10.4); its pictures are the topics'
-            elif total > BUDGETS["document_page"]:
-                self.fail("size", f"{address}: {total} bytes, over {BUDGETS['document_page']}")
+            else:
+                guides = [self.site_api.guide_path(guide) for guide in self.api_guides]
+                limit = BUDGETS["guide_page" if address in guides else "document_page"]
+                if total > limit:
+                    self.fail("size", f"{address}: {total} bytes, over {limit}")
         for image in sorted((self.out / "assets" / "help").glob("*")) if (self.out / "assets" / "help").is_dir() else []:
             if image.suffix in {".avif", ".webp"} and served(image) > BUDGETS["help_picture"]:
                 self.fail("size", f"{image.relative_to(self.out)}: {served(image)} bytes, over {BUDGETS['help_picture']}")
@@ -1009,8 +1036,8 @@ class Checks:
                 heads = {(t, a.get("name")): a for t, a in page[1].head_order} if page else {}
                 if not page or title != page[1].title.strip() or description != heads.get(("meta", "description"), {}).get("content"):
                     self.fail("manual", f"llms.txt: {url} isn't listed with its page's own title and description")
-        if sorted(listed_pages) != sorted(self.public):
-            self.fail("manual", "llms.txt doesn't list exactly the sitemap's pages")
+        if sorted(listed_pages) != sorted(self.overview):
+            self.fail("manual", "llms.txt doesn't list exactly the sitemap's pages (without the API's declarations)")
         allowed = {f"{base}{HELP}index.json", f"{base}/llms-full.txt"} | {base + self.site_manual.markdown_path(t) for t in topics}
         help_urls = [url for _, url, _ in sections.get(help_heading, [])]
         if sorted(help_urls) != sorted(allowed):
@@ -1027,6 +1054,40 @@ class Checks:
                 self.fail("manual", f"llms-full.txt doesn't hold {topic_id} exactly once")
         if text.count("\nhash: ") + text.startswith("hash: ") != len(topics):
             self.fail("manual", "llms-full.txt holds a topic that isn't built")
+
+    # -- developers (decision 197) ----------------------------------------------------------
+
+    def developers(self):
+        """The API reference's and the guides' pages hold their committed files' text, and no more pages."""
+        api = self.site_api
+        expected = {api.type_path(module, name): api.type_text(entry)
+                    for module, types in self.api_modules.items() for name, entry in types.items()}
+        for guide in self.api_guides:
+            expected[api.guide_path(guide)] = api.guide_text((ROOT / guide["source"]).read_text(encoding="utf-8"))
+        for address, text in expected.items():
+            if address in self.pages:
+                self.same_text(address, api.squeeze(self.pages[address][1].topic_text or ""), text)
+        known = set(self.api_overview + self.api_declarations)
+        for address, (_, page) in self.pages.items():
+            if not address.startswith("/developers/"):
+                continue
+            if address not in known:
+                self.fail("developers", f"{address} is a stray page: no module, stable declaration or guide")
+            twice = sorted(i for i, n in page.id_counts.items() if n > 1)
+            if twice:
+                self.fail("developers", f"{address}: ids used more than once: {', '.join(twice)}")
+        for module, types in self.api_modules.items():
+            address = api.module_path(module)
+            listed = [a.get("href") for t, a, _ in self.pages[address][1].elements if t == "a"] if address in self.pages else []
+            missing = [name for name in types if api.type_path(module, name) not in listed]
+            if missing:
+                self.fail("developers", f"{address} doesn't list {', '.join(missing[:5])}")
+
+    def same_text(self, address, actual, expected):
+        if actual != expected:
+            at = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b), min(len(actual), len(expected)))
+            self.fail("developers", f"{address}: the page's text is not its source's, from …{actual[max(0, at - 30):at + 30]!r} "
+                                    f"(the source has …{expected[max(0, at - 30):at + 30]!r})")
 
     # -- home (docs/design/marketing-1.1.md, 7.5) -------------------------------------------
 
@@ -1171,7 +1232,7 @@ class Checks:
     def run(self):
         if not self.pages:
             self.fail("links", f"no pages in {self.out}")
-        for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual, self.home):
+        for group in (self.promises, self.links, self.search, self.truth, self.size, self.manual, self.developers, self.home):
             group()
         return self.failures
 
@@ -1236,7 +1297,7 @@ def main():
     if failures:
         print(f"site checks failed: {len(failures)} problem(s)", file=sys.stderr)
         return 1
-    print("site checks passed (promises, links, search, truth, size, manual, home)")
+    print("site checks passed (promises, links, search, truth, size, manual, developers, home)")
     return 0
 
 

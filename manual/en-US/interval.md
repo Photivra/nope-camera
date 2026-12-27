@@ -9,7 +9,7 @@ screens: sheet.interval
 controls: camera.interval, drive.interval
 since: 1.0.0
 related: live-activity, astro, keep-screen-on
-tests: IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOptionsTests, IntervalScheduleUITests, IntervalTimeUITests, IntervalOptionsUITests, DriveCardsUITests
+tests: RememberedIntervalTests, IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOptionsTests, IntervalScheduleUITests, IntervalTimeUITests, IntervalOptionsUITests, DriveCardsUITests
 ---
 
 {ui:Each photo is separate. Nothing is combined. Keep Photivra Nope Camera open while the series runs.}
@@ -21,11 +21,12 @@ tests: IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOpt
 2. Choose the **{ui:Interval}**.
 3. In **{ui:Stop After}**, choose **{ui:Number of Photos}** or **{ui:Time}**.
 4. For a countdown, choose a **{ui:Interval: Start Delay}** of {fact:selfTimer.delays}. It counts
-   again before a paused series continues.
+   again when a paused series continues.
 5. Tap **{ui:Start}**, or tap **{ui:Done}** and press the shutter.
 
-The first series is {fact:interval.default}; you can choose {fact:interval.photoRange}. Above
-**{ui:Start}** is an estimate of time or photos, and storage; **{ui:Show Estimate}** hides it.
+Choose {fact:interval.photoRange}. The first is {fact:interval.default}; later ones
+start from the last, across relaunches. **{ui:Show Estimate}** shows time or photos, and storage,
+above **{ui:Start}**.
 
 ## During the series {#options}
 

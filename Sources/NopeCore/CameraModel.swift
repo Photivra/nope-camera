@@ -3,6 +3,8 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
 /// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
 /// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
@@ -136,7 +138,16 @@ public final class CameraModel {
 
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
-    public var saveSettings = SaveSettings()
+    public var saveSettings = SaveSettings() {
+        didSet { resolvePictureStyle() }
+    }
+
+    /// The person's picture styles (plan group PS). The interface sets it from its
+    /// ``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
+    /// next photo through ``SaveSettings/pictureStyle``. Empty, with no room, until it is set.
+    public var pictureStyles = PictureStyleLibrary(capacity: 0) {
+        didSet { resolvePictureStyle() }
+    }
 
     /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
     /// requested, so a change applies from the next photo (issue #128).
@@ -224,6 +235,12 @@ public final class CameraModel {
     /// its release takes no photo.
     @ObservationIgnored var hardwarePressClosedViewer = false
 
+    /// The app's factory camera, waiting for the camera to be ready, with the settings whose
+    /// stored Timer and Burst choices go on top of it (``restoreCamera(from:)``); `nil` once
+    /// applied, or when the factory camera is ``CameraSetup/factory``, where the camera already
+    /// starts.
+    @ObservationIgnored var pendingFactoryCamera: (setup: CameraSetup, settings: NopeSettings)?
+
     /// The clock the model and everything it owns read: dates from its wall clock, and every
     /// deadline, wait and duration from its monotonic clock (``NopeClock``, issue #107). An
     /// interface reads it to count down to a moment the model publishes, such as
@@ -255,6 +272,25 @@ public final class CameraModel {
 
     /// The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
     @ObservationIgnored var pendingPhotoSizeWait: Task<Void, Never>?
+
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (``CameraIntent/setDistortionCorrection(_:)``; decision 211,
+    /// item A7). Off until the app sends its value, as the package did before the setting existed.
+    ///
+    /// It is always the value the camera was last started with: a change that would restart the
+    /// camera while it is busy waits in ``pendingDistortionCorrection`` instead, as a photo size
+    /// does (``photoSizeChangeBlocker``). So a saved photo's details report what its capture
+    /// asked for (``distortionCorrection(of:)``).
+    public internal(set) var correctsDistortion = false
+
+    /// A Distortion Correction value that arrived while the camera was busy and would have
+    /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
+    /// waits. The newest wins.
+    var pendingDistortionCorrection: Bool?
+
+    /// The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
+    /// or `nil`.
+    @ObservationIgnored var pendingDistortionCorrectionWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -298,6 +334,17 @@ public final class CameraModel {
     /// pauses for being idle (plan 1.1.0, decision 73).
     public internal(set) var isAssistiveTechnologyRunning = false
 
+    /// What Keep Screen On asks of the idle pause, as the interface last said
+    /// (``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
+    /// the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
+    public internal(set) var keepScreenOnHold = KeepScreenOnIdleHold.none
+
+    /// Whether Keep Screen On released the camera after holding it live and the camera hasn't
+    /// paused yet (``applyIdleRules()``): the moment the screen dims. Cleared by the pause, by
+    /// any activity and by a new hold, so a release left over from before a resume never pauses
+    /// the camera again.
+    @ObservationIgnored var pausesForKeepScreenOn = false
+
     /// Whether the Light Meter page is open, as the interface last said
     /// (``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
     public internal(set) var isLightMeterOpen = false
@@ -335,14 +382,33 @@ public final class CameraModel {
     /// frame then gets the full size.
     @ObservationIgnored public var screenPixelSize: Int?
 
+    /// The app's lists and limits for the controls (decision 211, item A17), as the model was
+    /// made with: what the brackets, the astro run and Interval Shooting offer, the most frames of
+    /// a burst, the torch's levels and the longest preset name. An interface lists its choices
+    /// from them.
+    public let driveOptions: DriveOptions
+
+    /// The app's timings and warning thresholds (decision 211, item A18), as the model was made
+    /// with: the idle pause, the viewfinder's idle delays, the storage and battery warnings, the
+    /// level a series stops at, the dimmed screen and the Live Activity's times. An interface
+    /// reads them to say what the model does, such as the battery level a series stops at.
+    public let timingOptions: TimingOptions
+
     /// Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
     /// ``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
     /// whole in the share step (`-NopeSimulatedShareName`, Debug only).
-    @ObservationIgnored public var makesShareName: () -> String = NeutralFileName.make
+    @ObservationIgnored @_spi(NopeInternals) public var makesShareName: () -> String = NeutralFileName.make
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls (decision 211, item A17):
+    ///     the brackets', the astro run's and Interval Shooting's choices, the most frames of a
+    ///     burst, the torch's levels and the longest preset name. Required: the package has no
+    ///     default.
+    ///   - timingOptions: The app's timings and warning thresholds (decision 211, item A18):
+    ///     the idle pause, the viewfinder's idle delays, the storage and battery warnings and the
+    ///     level a series stops at. Required: the package has no default.
     ///   - backend: The hardware, or a ``SimulatedCaptureBackend`` in tests and previews.
     ///   - saver: The save pipeline. Without one, every photo ends in
     ///     ``CaptureError/savingUnavailable`` and nothing is saved.
@@ -354,10 +420,12 @@ public final class CameraModel {
     /// A ``ManualCaptureBackend`` also gets manual controls (``manual``), and a
     /// ``LightCaptureBackend`` a torch (``light``).
     public convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
-        self.init(backend: backend, saver: saver, clock: clock, measuredBy: clock.now, deviceStatusReader: deviceStatusReader)
+        self.init(
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: clock, measuredBy: clock.now,
+            deviceStatusReader: deviceStatusReader)
     }
 
     /// Creates a model whose waits are a sleep of a number of seconds, as tests written before
@@ -368,6 +436,8 @@ public final class CameraModel {
     /// with `now`.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - sleep: Waits a number of seconds, throwing when cancelled.
@@ -375,13 +445,13 @@ public final class CameraModel {
     ///     too, and the sleep must move it.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
         sleep: @escaping @Sendable (Double) async throws -> Void,
         now: (@Sendable () -> ContinuousClock.Instant)? = nil,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
         self.init(
-            backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
             deviceStatusReader: deviceStatusReader)
     }
 
@@ -389,20 +459,26 @@ public final class CameraModel {
     /// wall clock and waits are the system's.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - now: Reads the monotonic clock.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant,
-        deviceStatusReader: (any DeviceStatusReading)? = nil
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        now: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
-        self.init(backend: backend, saver: saver, clock: NopeClock(now: now), deviceStatusReader: deviceStatusReader)
+        self.init(
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: NopeClock(now: now),
+            deviceStatusReader: deviceStatusReader)
     }
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - clock: The clock for dates, deadlines and waits.
@@ -410,23 +486,26 @@ public final class CameraModel {
     ///     camera's readings.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     init(
-        backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
         measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant,
         deviceStatusReader: (any DeviceStatusReading)?
     ) {
+        self.driveOptions = driveOptions
+        self.timingOptions = timingOptions
         self.backend = backend
         self.saver = saver
         self.clock = clock
         now = measure
-        idlePause = IdlePause(lastActivity: measure())
+        idlePause = IdlePause(lastActivity: measure(), pauseAfter: timingOptions.idlePause)
         lastActivityInstant = measure()
-        manual = ManualControlsModel(backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
+        manual = ManualControlsModel(
+            driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         drive = DriveModel(clock: clock, measuredBy: measure)
-        deviceStatus = DeviceStatus(reader: deviceStatusReader)
+        deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
-        sessionPhotos = SessionPhotos(decoder: saver?.previewer)
+        sessionPhotos = SessionPhotos(saver: saver)
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
@@ -443,10 +522,27 @@ public final class CameraModel {
     /// The distortion correction of the lens a photo was taken with, for its details (issue #80),
     /// or `nil` when the lens isn't known.
     ///
+    /// The camera's correction is a setting of the running camera, which a change of
+    /// ``correctsDistortion`` restarts only once no photo is being taken or saved, so the value
+    /// now is the one the photo was taken with.
+    ///
     /// - Parameter photo: A captured photo.
-    /// - Returns: The lens's ``Lens/distortionCorrection``.
+    /// - Returns: The lens's ``Lens/distortionCorrection`` with ``correctsDistortion`` applied
+    ///   (``DistortionCorrection/applying(correctsDistortion:)``).
     func distortionCorrection(of photo: CapturedPhoto) -> DistortionCorrection? {
-        capabilities?.lens(withID: photo.lensID)?.distortionCorrection
+        capabilities?.lens(withID: photo.lensID)?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+    }
+
+    /// The selected lens's distortion correction for its next photo, for the processing note
+    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    ///
+    /// When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
+    /// GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
+    /// camera is configured the same either way.
+    public var selectedLensDistortionCorrection: DistortionCorrection? {
+        guard let lens = selectedLens else { return nil }
+        if case .bayerRAW = captureFormat { return lens.distortionCorrection }
+        return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
     }
 
     /// The lens in use, or `nil` before the camera is ready.
@@ -458,7 +554,7 @@ public final class CameraModel {
     /// The format the next photo will have: Bayer RAW, or the labeled processed fallback.
     /// `nil` before the camera is ready.
     public var captureFormat: CaptureFormat? {
-        selectedLens.map(CaptureFormat.init(for:))
+        selectedLens.map { CaptureFormat(for: $0, preference: backend.capturePreference) }
     }
 
     /// Whether any capture can start now: the camera is running, no photo is being taken or
@@ -484,7 +580,7 @@ public final class CameraModel {
     ///
     /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
-    public var canTakeNextPhoto: Bool {
+    @_spi(NopeInternals) public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
         guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
             ownResultCaptures == 0
@@ -526,7 +622,7 @@ public final class CameraModel {
             await pressShutter()
         case .manual(let intent):
             if case .startInterval = intent, intervalBlocker != nil { return }
-            await manual.handle(intent) { [weak self] in await self?.takeIntervalPhoto() ?? .failed }
+            await manual.handle(intent, capture: intervalCapture)
             await manualControlsDidChange(after: intent)
             bracketDidChange(after: intent)
         case .setCleanView(let isOn):
@@ -545,6 +641,8 @@ public final class CameraModel {
             comparison.handle(intent)
         case .setPhotoSizes(let sizes):
             await setPhotoSizes(sizes)
+        case .setDistortionCorrection(let isOn):
+            await setDistortionCorrection(isOn)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
             // Privacy: the previews don't outlast the visit, and the viewer closes
@@ -552,6 +650,7 @@ public final class CameraModel {
             if !isInForeground {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
+                clearReleasedPhotos()
                 pendingPhoto?.preview = nil
                 saveQueue.dropPreviews()
                 // A shutter held down as the app left may never report coming up (issue #101).
@@ -559,6 +658,8 @@ public final class CameraModel {
             }
         case .dismissFailure:
             dropNotSavedPhoto()
+        case .clearReleasedPhotos:
+            clearReleasedPhotos()
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
             // Fewer photos wait to be saved while memory is low (decision 10).
@@ -569,6 +670,10 @@ public final class CameraModel {
             await resumeFromIdlePause(by: .touch)
         case .setAssistiveTechnologyRunning(let isRunning):
             isAssistiveTechnologyRunning = isRunning
+        case .setKeepScreenOnHold(let hold):
+            // Only the change from holding to released is the screen dimming now.
+            pausesForKeepScreenOn = keepScreenOnHold == .holdsLive && hold == .released
+            keepScreenOnHold = hold
         case .setLightMeterOpen(let isOpen):
             isLightMeterOpen = isOpen
             await manual.setLightMeterOpen(isOpen)
@@ -688,6 +793,8 @@ public final class CameraModel {
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:
             manual.dismissCloseUpSuggestion()
+        case .dismissSteadyHint:
+            manual.dismissSteadyHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }
@@ -753,6 +860,7 @@ public final class CameraModel {
             selectedLensID = lens.id
             deviceStatus.refresh()
             await startSession()
+            await applyPendingFactoryCamera()
         }
     }
 
@@ -781,17 +889,17 @@ public final class CameraModel {
     ///
     /// - Parameters:
     ///   - lens: The lens; the selected one.
-    ///   - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
-    ///     camera uses: the session is not configured by it.
+    ///   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
+    ///     the camera uses: the session is not configured by it.
     ///   - flashMode: When the flash fires. Defaults to off.
     /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
     ///   session is not configured by the silence or the flash either; they apply per photo.
-    func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off)
+    func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off)
         -> CaptureRequest
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn)
+            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
@@ -858,7 +966,12 @@ public final class CameraModel {
         lastPressPhotos = []
         captureStatus = .capturing
         let settings = saveSettings
-        var plan = saver?.plan(for: settings.metadata) ?? MetadataPlan(settings: settings.metadata)
+        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
+        // carries the mirroring and location fields below.
+        var plan = saver?.plan(for: settings.metadata)
+            ?? MetadataPlan(
+                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
+                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
@@ -897,7 +1010,7 @@ public final class CameraModel {
     /// seconds (docs/design/BRACKETING.md, section 4). An assumption, to be confirmed on a
     /// device: the camera reports readings several times a second once it runs, so a reading
     /// normally arrives well within it.
-    public static let bracketReadingWaitSeconds: Double = 1
+    @_spi(NopeInternals) public static let bracketReadingWaitSeconds: Double = 1
 
     /// The bracket's frames, planned around the camera's exposure, waiting up to
     /// ``bracketReadingWaitSeconds`` for the first reading when there is none yet.
@@ -1140,7 +1253,7 @@ public final class CameraModel {
     /// closed the failure's message, by Dismiss or any other way, so nothing of it is left once
     /// the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
     /// kept. Call it when the message closes.
-    public func dropNotSavedPhoto() {
+    @_spi(NopeInternals) public func dropNotSavedPhoto() {
         guard pendingPhoto?.phase == .notSaved else { return }
         pendingPhoto = nil
     }
@@ -1168,6 +1281,32 @@ public final class CameraModel {
             if let number = pendingPhoto?.number, saveQueue.contains(number: number) { return }
             pendingPhoto = nil
         }
+    }
+
+    /// Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+    /// issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+    /// empty until the next photo. While a photo or a series is being taken or saved
+    /// (``photoSizeChangeBlocker``), the press's photos keep their records and
+    /// ``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+    /// Watch) is read from it when the press ends.
+    func clearReleasedPhotos() {
+        let dropped = sessionPhotos.dropReleasedRecords(keeping: photosKeptByClearing)
+        guard photoSizeChangeBlocker == nil, !dropped.isEmpty else { return }
+        lastPressPhotos.removeAll { dropped.contains($0) }
+    }
+
+    /// The photos whose records ``clearReleasedPhotos()`` keeps whatever they hold: the press's
+    /// photos while a photo or a series is being taken or saved, otherwise none.
+    private var photosKeptByClearing: [SavedPhoto] {
+        photoSizeChangeBlocker != nil ? lastPressPhotos : []
+    }
+
+    /// Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+    /// longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+    /// saved. An interface offers its Clear action only then (issue #327).
+    public var canClearReleasedPhotos: Bool {
+        let kept = photosKeptByClearing
+        return sessionPhotos.photos.contains { $0.isReleased && !kept.contains($0.photo) }
     }
 
     /// Adds a saved photo and its preview to ``sessionPhotos``, and the photo to

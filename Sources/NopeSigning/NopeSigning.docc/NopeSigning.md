@@ -11,7 +11,8 @@ For each file (DNG, HEIF or JPEG) it:
    in software in the Simulator only (``SimulatorSoftwareKeyProvider``, compiled only for the
    Simulator);
 2. issues an anonymous certificate to that key, signed by the key itself;
-3. embeds a manifest that says only what Photivra Nope Camera did, and signs it with the key
+3. embeds a manifest that says only what the app did, under the app's name from its brand
+   (`NopeBrand`), and signs it with the key
    (ES256), with no timestamp authority and no network;
 4. releases the key, which is never stored or used again.
 
@@ -22,7 +23,9 @@ files share a key.
 
 ```swift
 let signer = ContentCredentialsSigner(
-    keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+    keyProvider: platformKeyProvider(),
+    generator: ClaimGenerator(name: brand.signerName, version: "0.1.0"),
+    certificateName: brand.certificateName)
 let signed = try await signer.sign(PhotoFile(format: .raw, data: dngBytes))
 ```
 

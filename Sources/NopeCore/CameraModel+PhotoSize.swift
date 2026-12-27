@@ -2,6 +2,8 @@ import Foundation
 
 /// Why the photo size can't be changed now (item 51 of the 1.1.0 release bugs).
 ///
+/// Stability: stable since 1.2.
+///
 /// A new size for the selected lens restarts the camera (`CapturePolicy.sessionConfiguration`
 /// includes it). A photo or a series asks for the size the camera was started with, and the
 /// backend refuses a photo whose request doesn't match the running configuration
@@ -35,7 +37,7 @@ extension CameraModel {
 
     /// Whether a photo size change may restart the camera now: no photo is being taken or saved,
     /// and no series is in progress.
-    public var canChangePhotoSize: Bool {
+    @_spi(NopeInternals) public var canChangePhotoSize: Bool {
         photoSizeChangeBlocker == nil
     }
 

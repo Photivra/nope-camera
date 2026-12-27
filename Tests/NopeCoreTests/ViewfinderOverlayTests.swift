@@ -1,9 +1,18 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 struct OverlayOptionsTests {
+    /// A reader over a `UserDefaults`, with no factory settings, as `NopeSettings` makes one
+    /// with the standard configuration.
+    ///
+    /// - Parameter defaults: The store.
+    /// - Returns: The reader.
+    static func reader(_ defaults: UserDefaults) -> SettingsReader {
+        SettingsReader(store: UserDefaultsSettingsStore(defaults), factorySettings: NopeConfiguration.test.factorySettings)
+    }
+
     @Test @MainActor func everyOverlayIsOffByDefaultAndChangesAreSaved() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
@@ -17,29 +26,37 @@ struct OverlayOptionsTests {
         settings.setShowsFocusPeaking(true)
         settings.setShowsHistogram(true)
         settings.setShowsLiveReadout(true)
-        settings.setPinsLiveReadout(true)
         #expect(settings.overlays.isAnyOn)
 
         let reloaded = NopeSettings(defaults: scratch.defaults).overlays
         #expect(reloaded == settings.overlays)
         #expect(reloaded.showsGrid && reloaded.showsLevel && reloaded.showsFocusPeaking)
-        #expect(reloaded.showsHistogram && reloaded.showsLiveReadout && reloaded.pinsLiveReadout)
+        #expect(reloaded.showsHistogram && reloaded.showsLiveReadout)
         #expect(reloaded.gridStyle == .square)
     }
 
-    @Test func theReadoutHidesInCleanViewUnlessPinned() {
+    @Test func theReadoutHidesInCleanView() {
         var options = OverlayOptions()
-        #expect(!options.pinsLiveReadout)
         #expect(!options.showsLiveReadout(inCleanView: false))
-        // Pinned but off: still hidden.
-        options.pinsLiveReadout = true
         #expect(!options.showsLiveReadout(inCleanView: true))
         options.showsLiveReadout = true
-        #expect(options.showsLiveReadout(inCleanView: true))
         #expect(options.showsLiveReadout(inCleanView: false))
-        options.pinsLiveReadout = false
         #expect(!options.showsLiveReadout(inCleanView: true))
-        #expect(options.showsLiveReadout(inCleanView: false))
+    }
+
+    /// Keep Readout in Clean View, removed in 1.2.0: a value from an older version is deleted at
+    /// launch, the readout itself stays on, and clean view hides it.
+    @Test @MainActor func aStoredKeepReadoutChoiceIsDroppedAndTheReadoutStaysOn() {
+        let scratch = ScratchDefaults()
+        let key = "NopeSettings.overlays.pinsLiveReadout"
+        NopeSettings(defaults: scratch.defaults).setShowsLiveReadout(true)
+        scratch.defaults.set(true, forKey: key)
+
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(scratch.defaults.object(forKey: key) == nil)
+        #expect(settings.overlays.showsLiveReadout(inCleanView: false))
+        #expect(!settings.overlays.showsLiveReadout(inCleanView: true))
+        #expect(!NopeSettings.isCopied(key), "ignored in a preset an older version saved")
     }
 
     @Test func eachOptionAloneTurnsTheSummaryOn() {
@@ -57,7 +74,7 @@ struct OverlayOptionsTests {
     @Test func unreadableValuesFallBackToTheDefaults() {
         let scratch = ScratchDefaults()
         scratch.defaults.set("hexagons", forKey: OverlayOptions.Key.gridStyle)
-        let options = OverlayOptions(defaults: scratch.defaults)
+        let options = OverlayOptions(reader: Self.reader(scratch.defaults))
         #expect(options.gridStyle == .thirds)
     }
 

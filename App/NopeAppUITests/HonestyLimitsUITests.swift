@@ -59,6 +59,54 @@ extension NopeAppUITests {
         }
     }
 
+    /// The Honesty page's first headings, measured by `testHonestyHeadingsGrowWithTheTextSize`.
+    static let measuredHonestyHeadings = [
+        "No Network", measuredHonestyHeading, "Your Photo Library Is Never Read", "Check It Yourself", "The RAW Is Never Changed",
+        "Picture Styles Only When You Choose",
+    ]
+
+    /// The heading whose Dynamic Type finding ``isMeasuredHonestyHeadingFinding(_:in:)`` sets aside.
+    static let measuredHonestyHeading = "No Data Collected"
+
+    /// Whether an issue is a Dynamic Type finding on ``measuredHonestyHeading`` on the Honesty page,
+    /// scrolled, at the largest text size. The page keeps its scroll distance while the audit
+    /// changes the text size, so the heading is on screen only at the largest size. GitHub's iPhone
+    /// runner (Xcode 27.2) reported it in all three rounds of build run 51038575635; a Mac (Xcode
+    /// 27.3) with the page at the same place reported nothing, and its recording shows the same
+    /// frames. `testHonestyHeadingsGrowWithTheTextSize` measures the heading instead. Only this
+    /// check, on this text, on this page, is skipped, and only by the audit that is passed it.
+    @MainActor
+    static func isMeasuredHonestyHeadingFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .dynamicType, let element = issue.currentElement, element.elementType == .staticText,
+            element.label == measuredHonestyHeading
+        else { return false }
+        return app.navigationBars["Honesty"].exists
+    }
+
+    /// The Honesty page's first headings are taller at each of three text sizes: the default, the
+    /// largest before the accessibility sizes and the largest. The page is one column that isn't
+    /// lazy, so a heading has its frame wherever it is.
+    @MainActor
+    func testHonestyHeadingsGrowWithTheTextSize() throws {
+        var heights: [String: [CGFloat]] = [:]
+        for category in ["L", "XXXL", "AccessibilityXXXL"] {
+            let app = launch("denied", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            openHonesty(app)
+            for heading in Self.measuredHonestyHeadings {
+                let element = app.staticTexts[heading].firstMatch
+                XCTAssertTrue(element.appears(timeout: 5), "no heading \(heading) at \(category)")
+                heights[heading, default: []].append(element.frame.height)
+            }
+            app.terminate()
+        }
+        for heading in Self.measuredHonestyHeadings {
+            let measured = heights[heading] ?? []
+            NSLog("Honesty heading %@: %@", heading, String(describing: measured))
+            XCTAssertEqual(measured.count, 3, heading)
+            XCTAssertNil(Self.firstSizeNotLarger(measured), "\(heading) isn't taller at each size: \(measured)")
+        }
+    }
+
     @MainActor
     func testHonestyLimitsEntriesAreThereInOrder() throws {
         let app = launch("denied")

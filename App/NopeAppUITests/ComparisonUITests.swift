@@ -47,17 +47,23 @@ extension NopeAppUITests {
         settle()
     }
 
-    /// RAW only, the default (issue #80): the compare view shows the DNG next to the phone's
+    /// RAW only: the compare view shows the DNG next to the phone's
     /// version, and its details compare the DNG's metadata.
     @MainActor
     func testComparisonOfARAWOnlyPhotoPassesTheAudit() throws {
-        let app = launch("allow")
+        let app = launch("allow", extraArguments: Self.rawOnly)
         allowCamera(app)
         takeComparisonShot(app)
         _ = waitForPictures(app)
+        // What each side is, is on Details: under the pictures the lower edge of a 402-point and a
+        // 375-point iPhone cut it (issue #290).
+        let rawDisplay = element(app, containing: "Shown in Compare as iOS displays RAW files.")
+        XCTAssertFalse(rawDisplay.exists, "text under the saved status row")
         try audit(app)
         app.buttons["Details"].tap()
         XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].appears(timeout: 5))
+        XCTAssertTrue(rawDisplay.exists, "Details doesn't say what the app's side is")
+        XCTAssertTrue(element(app, containing: "A second photo, started").exists, "Details doesn't say what the phone's side is")
         try audit(app)
         closeComparison(app)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
@@ -80,7 +86,9 @@ extension NopeAppUITests {
         // its own button. Beside its name and the zoom buttons the slider is 183 points wide on
         // the iPhone 18 Pro, where XCTest's drag lands within about 0.3 of the position asked
         // for (0.8 gave 0.67 to 0.99, Simulator, iOS 27.2), so the test checks the divider moved
-        // past the middle and that the picture's value follows it.
+        // past the middle and that the picture's value follows it. In build run 51967427486 the
+        // drag reached the slider's end, where the picture shows this app's side alone and says
+        // "This App Only".
         let divider = app.sliders["Divider"]
         let middle = picture.value as? String ?? ""
         divider.adjust(toNormalizedSliderPosition: 0.8)
@@ -89,7 +97,8 @@ extension NopeAppUITests {
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(
-                    predicate: NSPredicate(format: "value BEGINSWITH %@ AND value != %@", "Split: ", middle),
+                    predicate: NSPredicate(
+                        format: "(value BEGINSWITH %@ AND value != %@) OR value == %@", "Split: ", middle, "This App Only"),
                     object: picture)],
                 timeout: 10) == .completed,
             String(describing: picture.value))
@@ -214,9 +223,14 @@ extension NopeAppUITests {
                     XCTAssertGreaterThanOrEqual(element.frame.height, 43.5, "\(what) is under 44 points high, \(name): \(element.frame)")
                     XCTAssertLessThanOrEqual(element.frame.maxY, safeBottom, "\(what) is below the safe bottom, \(name): \(element.frame)")
                 }
-                // Nothing above the description is cut by the window's bottom edge: the
-                // controls and the row end above it, and the picture is whole.
+                // Nothing is cut by the window's bottom edge: the controls and the row end above
+                // it, and the picture is whole.
                 XCTAssertTrue(window.contains(picture.frame), "the picture isn't whole, \(name): \(picture.frame)")
+                // On the design's 402-point iPhone and wider, the picture is as wide as the screen
+                // (docs/design/screens/sheet-compare.png): nothing in the bar takes its height.
+                if !isPad, window.width >= 402 {
+                    XCTAssertEqual(picture.frame.width, window.width, accuracy: 1, "the picture isn't full width, \(name): \(picture.frame)")
+                }
             }
             app.terminate()
         }
@@ -245,6 +259,34 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true)
             app.terminate()
         }
+    }
+
+    /// The first group's heading on Compare's Details page is larger at each of three text sizes,
+    /// the default, the largest before the accessibility sizes and the largest: the measurement
+    /// behind `isMeasuredCompareHeadingFinding`, on iPad, where the audit reported the heading. A
+    /// UI test, because the size the system draws a list's heading at can only be measured in the
+    /// running app.
+    @MainActor
+    func testCompareDetailsHeadingGrowsWithTheTextSize() throws {
+        guard isPad else { throw XCTSkip("The audit checks the heading's Dynamic Type on iPhone.") }
+        var areas: [CGFloat] = []
+        for category in ["L", "XXXL", "AccessibilityXXXL"] {
+            let app = launch("allow", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            allowCamera(app)
+            takeComparisonShot(app)
+            _ = waitForPictures(app)
+            app.buttons["Details"].tap()
+            XCTAssertTrue(app.navigationBars["Details"].appears(timeout: 5), category)
+            let heading = app.staticTexts[Self.measuredCompareHeading].firstMatch
+            // At the largest size the heading starts below the window, and the list makes no
+            // element for a row it hasn't laid out.
+            scrollUntilHittable(app, heading)
+            XCTAssertTrue(heading.isHittable, "the heading at \(category)")
+            NSLog("Compare heading at %@: %@", category, String(describing: heading.frame))
+            areas.append(heading.frame.width * heading.frame.height)
+            app.terminate()
+        }
+        XCTAssertNil(Self.firstSizeNotLarger(areas), "the heading doesn't grow at each size: \(areas)")
     }
 
     /// Whether the system's glass is drawn behind a bar button: the most common color inside the

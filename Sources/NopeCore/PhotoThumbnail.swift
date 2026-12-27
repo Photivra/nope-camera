@@ -3,6 +3,8 @@ import Foundation
 /// A small picture of a photo the app just saved, for the last-photo thumbnail beside the shutter
 /// (issue #36).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app has add-only Photos access and can't read the library, so the thumbnail is made from
 /// the saved file while it is still in memory (``PhotoThumbnailing``).
 ///
@@ -39,6 +41,8 @@ public struct PhotoThumbnail: Equatable, Sendable {
 
 /// Makes the last-photo thumbnail from a saved file, in memory.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeDevelop` implements it with ImageIO (`ImageIOThumbnailer`). ``PhotoSaver`` calls it
 /// once per saved photo, after the photo is in Photos, with the file that is quickest to read:
 /// the HEIF or JPEG when there is one, otherwise the DNG.
@@ -54,11 +58,13 @@ public protocol PhotoThumbnailing: Sendable {
 /// What a file's Content Credentials manifest says, as the signer embedded it: for the "What's
 /// in this photo" details (issue #53).
 ///
+/// Stability: stable since 1.2.
+///
 /// The signer fills it from the manifest it built and the manifest bytes the C2PA library
 /// returned (``PhotoFile/contentCredentials``). Privacy: it holds nothing about the person or
 /// the device; the manifest itself doesn't (docs/PRIVACY.md, "Content Credentials").
 public struct ContentCredentialsSummary: Equatable, Sendable {
-    /// The claim generator's name, "Photivra Nope Camera".
+    /// The claim generator's name: the signer name of the app's brand (``NopeBrand/signerName``).
     public let generatorName: String
     /// The claim generator's version, such as `0.2.0`.
     public let generatorVersion: String
@@ -86,6 +92,8 @@ public struct ContentCredentialsSummary: Equatable, Sendable {
 /// What ImageIO reports about the image in a file when the read-back opens it: its size and bit
 /// depth (`kCGImagePropertyPixelWidth`, `kCGImagePropertyPixelHeight`, `kCGImagePropertyDepth`).
 ///
+/// Stability: stable since 1.2.
+///
 /// The details use it for HEIF and JPEG, whose size and depth aren't TIFF tags.
 public struct ImageProperties: Equatable, Sendable {
     /// The width, in pixels, or `nil` if ImageIO didn't report one.
@@ -109,6 +117,8 @@ public struct ImageProperties: Equatable, Sendable {
 }
 
 /// How long each step of taking and saving one photo took, for the details (issue #53).
+///
+/// Stability: stable since 1.2.
 ///
 /// Measured on the device with a monotonic clock (`ContinuousClock`); never logged or stored.
 /// A step that didn't run, such as developing when only the RAW is saved, is `nil`.

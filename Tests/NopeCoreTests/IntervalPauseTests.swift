@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Interval series count only the photos they take, pause while the app is out of the foreground
 /// or the camera is paused, and continue afterwards; they start only when nothing else holds the
@@ -15,7 +15,7 @@ struct IntervalPauseTests {
     ) async -> (CameraModel, PausingBackend, Task<Void, Never>) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = pauseAfterError ?? {}
         await model.send(.start)
@@ -236,11 +236,11 @@ struct IntervalPauseTests {
 
     @Test func listedChoicesIncludeTheValueInUse() {
         let standard = IntervalSettings.standard
-        #expect(standard.intervalChoices == IntervalSettings.listedIntervals)
-        #expect(standard.countChoices == IntervalSettings.listedCounts)
+        #expect(standard.intervalChoices(.test) == DriveOptions.test.listedIntervals)
+        #expect(standard.countChoices(.test) == DriveOptions.test.listedPhotoCounts)
         let custom = IntervalSettings(interval: 7, count: 42)
-        #expect(custom.intervalChoices == [1, 2, 3, 5, 7, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600])
-        #expect(custom.countChoices == [2, 3, 5, 10, 20, 30, 42, 50, 100, 200, 500, 999])
+        #expect(custom.intervalChoices(.test) == [1, 2, 3, 5, 7, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600])
+        #expect(custom.countChoices(.test) == [2, 3, 5, 10, 20, 30, 42, 50, 100, 200, 500, 999])
         #expect(IntervalProgress(taken: 1, total: 3) != IntervalProgress(taken: 1, total: 3, isPaused: true))
     }
 }

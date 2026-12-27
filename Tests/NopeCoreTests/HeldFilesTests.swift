@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Records what a share staged and removed, or fails.
 final class RecordingStaging: SharedFileStaging, @unchecked Sendable {
@@ -49,9 +49,19 @@ struct HeldFilesTests {
         return photos
     }
 
-    @Test func theStandardLimitIs128MiB() {
-        #expect(SessionPhotos.maximumHeldFileBytes == 134_217_728)
-        #expect(SessionPhotos(decoder: nil).heldFileLimit == SessionPhotos.maximumHeldFileBytes)
+    /// 1.1.0's limit is 128 MiB; another app's is its own (decision 211, item A16).
+    @Test func theLimitIsTheApps() {
+        #expect(TestConfiguration.viewer.maximumHeldFileBytes == 134_217_728)
+        #expect(SessionPhotos(decoder: nil, limits: TestConfiguration.viewer).heldFileLimit == 134_217_728)
+        let second = SessionPhotos(decoder: nil, limits: TestConfiguration.secondViewer)
+        #expect(second.heldFileLimit == 1000)
+        for _ in 0..<2 { second.add(SessionPhotosTests.saved(), lens: nil, takenAt: SessionPhotosTests.noon, preview: nil) }
+        let ids = second.photos.map(\.id)
+        second.hold([Self.file(bytes: 1001)], of: ids[1])
+        #expect(second.heldFiles(of: ids[1]).isEmpty, "files larger than the app's limit aren't held")
+        second.hold([Self.file(bytes: 600)], of: ids[0])
+        second.hold([Self.file(bytes: 600)], of: ids[1])
+        #expect(second.heldFiles(of: ids[0]).isEmpty && second.heldFileBytes == 600)
     }
 
     @Test func aPhotosFilesAreHeldAndRead() {
@@ -108,9 +118,9 @@ struct HeldFilesTests {
         -> CameraModel
     {
         let saver = PhotoSaver(
-            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
-            shareStaging: staging)
-        return CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
+            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
+            shareStaging: staging, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
+        return CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
     }
 
     /// Adds a photo to the model's session with its read-back, and holds its files.
@@ -143,7 +153,7 @@ struct HeldFilesTests {
         #expect(noStaging.sessionPhotos.heldFiles(of: other).isEmpty)
         #expect(noStaging.beginShare(of: other) == nil)
 
-        let noSaver = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let noSaver = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(!noSaver.canShare)
         noSaver.holdSavedFiles(PhotoSaverShareTests.savedFiles([.jpeg]))
         #expect(await noSaver.perform(.makeCopies([])) == .copiesMade(.failed(.couldNotMake)))
@@ -210,7 +220,8 @@ struct HeldFilesTests {
         effects = share.handle(try #require(await model.perform(staging2)))
         let staged = try #require(staging.staged.first?.first)
         #expect(staged != files[0])
-        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataFileReader.read(staged.data, format: .jpeg).inventory))
+        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(
+            MetadataFileReader.read(staged.data, format: .jpeg).inventory, appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         #expect(staging.names == [summary.name])
     }
 
@@ -229,7 +240,7 @@ struct HeldFilesTests {
 
     @Test func aFailedStagingReportsIt() async throws {
         let model = Self.model(staging: RecordingStaging(fails: true))
-        let id = Self.keep([PhotoFile(format: .jpeg, data: CleanFiles.jpeg(for: MetadataPlan(settings: MetadataSettings()).allowlist(for: .jpeg, signed: false)))], in: model)
+        let id = Self.keep([PhotoFile(format: .jpeg, data: CleanFiles.jpeg(for: MetadataPlan(settings: MetadataSettings(), policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)))], in: model)
         var (share, effects) = try #require(model.beginShare(of: id))
         let first = try #require(effects.first)
         let event = try #require(await model.perform(first))
@@ -248,8 +259,8 @@ struct HeldFilesTests {
     /// A save pipeline that holds files for sharing, as the app's.
     static func sharingSaver() -> PhotoSaver {
         PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
-            shareStaging: RecordingStaging())
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
+            shareStaging: RecordingStaging(), metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     /// Runs a held burst of three frames on a model with share staging.

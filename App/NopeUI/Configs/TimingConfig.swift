@@ -1,0 +1,48 @@
+import NopeCore
+
+// Photivra Nope Camera's timings and warning thresholds (decision 211, item A18; decision 212). The
+// package has no default: the app passes these to `CameraModel`, `SeriesScreenKeeper` and, through
+// the model, `LiveActivityCoordinator`. Each value is 1.1.0's, so the app behaves as before;
+// AppConfigurationTests pins them. Several are stated to the person (the Honesty screen's "After 3
+// minutes without a touch", the warnings' and Interval Shooting's battery levels, the manual's
+// facts), so a change here needs that wording reviewed.
+//
+// What stays fixed in the package whatever these are (AGENTS.md, "Battery"): the camera session
+// stops in the background, on interruptions and after the idle pause, and a series runs the
+// viewfinder at its full rate.
+
+/// Photivra Nope Camera's timings and thresholds.
+enum TimingConfig {
+    /// The values, as in 1.1.0:
+    ///
+    /// - The idle pause: 3 minutes without activity (design 37.2; plan, decision table of 4.5).
+    ///   Provisional: device check 28 measures the idle power and may give a reason for another
+    ///   period.
+    /// - The viewfinder's lower rate: after 10 seconds untouched, or 3 seconds at a serious heat
+    ///   level or in Low Power Mode, so the preview's cost is the first thing lowered. Provisional,
+    ///   as the idle pause (device check 28).
+    /// - The storage warning below 25 photos.
+    /// - The battery warning at 3% or less, unplugged: iOS itself already warns and offers Low
+    ///   Power Mode at 20% (Apple Support, "Use Low Power Mode to save battery life on your
+    ///   iPhone"), so the camera warns only when the battery is nearly empty.
+    /// - A series (an astro run, a focus bracket, an interval series with Stop When Battery Is Low
+    ///   on) stops at 10% or less, unplugged. An assumption to be checked on a device: low enough
+    ///   not to stop a run the person can still finish, high enough to leave charge for the frames
+    ///   to save and the phone to be used.
+    /// - The dimmed screen at brightness 0.1. An assumption to be checked on a device: dark enough
+    ///   to save power, bright enough to see the progress.
+    /// - The Live Activity (issues #64, #125 and #150; docs/design/release-1.1.md, 21.2): content
+    ///   goes out of date 30 seconds after its next expected change (provisional until device check
+    ///   23); saving content after 60 seconds, as each saved photo sends it again and iOS gives
+    ///   only a short time to finish; content that expects nothing until the app is opened after
+    ///   10 minutes (the maintainer's decision 66 of 2026-11-29: iOS may end the app meanwhile);
+    ///   count-only updates at most every 30 seconds while the app is in the foreground (an
+    ///   assumption to be checked on a device); an ended activity stays 2 minutes, "a short time
+    ///   after saving finishes".
+    static let options = TimingOptions(
+        idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+        lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+        liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+        liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+        liveActivityEndedDuration: 120)
+}

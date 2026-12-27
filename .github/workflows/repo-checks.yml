@@ -30,10 +30,14 @@ jobs:
         run: scripts/check-security.sh
       - name: Test the no-AI check, then check that no AI or machine-learning framework is used
         run: scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
+      - name: Test the brand check, then check that the libraries in Sources/ name no app
+        run: scripts/test-check-brand.sh && scripts/check-brand.sh
       - name: Test the architecture checks
         run: scripts/test-check-architecture.sh
       - name: Architecture checks
         run: scripts/check-architecture.sh
+      - name: Test the package API check, then check the package's stable tier against its baseline
+        run: scripts/test-check-package-api.sh && scripts/check-package-api.sh
       - name: Test the file compatibility check
         run: scripts/test-check-file-compat.sh
       - name: Test the localization checks
@@ -48,8 +52,9 @@ jobs:
         run: scripts/check-launch-screen.sh
       - name: Test the release check of the App Store ID (the check itself runs before a release)
         run: scripts/test-check-app-store-id.sh
-      - name: Test the UI test shard check
-        run: scripts/test-ui-test-shards.sh
+      # Side by side: the shard check's tests take a minute, and the job may take five.
+      - name: Test the UI test shard check, and beside it the archive check
+        run: scripts/test-check-archive.sh & archive=$!; scripts/test-ui-test-shards.sh && wait "$archive"
       - name: Test that scripts/run-all-tests.sh runs every job CI runs
         run: scripts/test-run-all-tests.sh
       - name: Test the owner's Mac proof scripts (content key, proof check, dry run)
@@ -58,12 +63,24 @@ jobs:
         run: scripts/test-count-design-screens.sh
       - name: Every UI test is in exactly one CI shard
         run: scripts/ui-test-shards.sh check
+      - name: Test the watch UI test shard check, then check that every watch UI test is in exactly one shard
+        run: scripts/test-watch-ui-test-shards.sh && scripts/watch_ui_test_shards.py check
       - name: Every UI smoke test is a listed UI test
         run: scripts/ui-smoke-tests.sh check
       - name: Test the Mac proof probe and the smoke requirement
         run: scripts/test-mac-proof-probe.sh
       - name: Test the affected-tests selection
         run: scripts/test-affected-tests.sh
+      - name: Test the shard times and balance (issue #335)
+        run: scripts/test-shard-times.sh
+      - name: Test the unit test watchdog (issue #379)
+        run: scripts/test-run-with-watchdog.sh
+      - name: Test the test-only fix decision (issue #329)
+        run: scripts/test-test-only-fix.sh
+      - name: Test the targeted-run probe (issue #329)
+        run: scripts/test-targeted-run-probe.sh
+      - name: Test the hot release decision, then check its rules (issue #384)
+        run: scripts/test-hot-release.sh && python3 -I scripts/hot_release.py check
       - name: Test the audit coverage check, then check that every accessibility audit is in the coverage table
         run: scripts/test-check-audit-coverage.sh && scripts/check-audit-coverage.sh
       - name: Test the manual checks, then check the manual (the one source against the app's file)
@@ -74,5 +91,3 @@ jobs:
         run: scripts/test-workflows.sh
       - name: Test the store page check
         run: scripts/test-check-store.sh
-      - name: Test the archive check
-        run: scripts/test-check-archive.sh

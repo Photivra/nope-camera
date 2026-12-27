@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The DNG's preview for file browsers (issue #131) in `NopeCore`: the reader records it, the
 /// verifier accepts exactly the one preview `DNGPreviewRules` describes, and the save gives every
@@ -15,7 +15,7 @@ extension DNGPreviewTests {
 struct ReadBack {
     typealias Directory = TIFFBuilder.Directory
 
-    static let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+    static let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
 
     /// A clean DNG whose preview directory has these entries replaced.
     static func dng(previewReplacing: [(UInt16, TIFFBuilder.Value)] = [], jpeg: [UInt8] = CleanFiles.previewJPEG())
@@ -109,7 +109,7 @@ struct ReadBack {
         }
         let noWidth = Self.dng(previewReplacing: [(0x0100, .ascii("x"))])
         #expect(Self.violations(noWidth).contains(.unexpectedPreview("its size is missing or too large")))
-        let big = Self.dng(jpeg: CleanFiles.previewJPEG() + Array(repeating: 0, count: DNGPreviewRules.maximumByteCount))
+        let big = Self.dng(jpeg: CleanFiles.previewJPEG() + Array(repeating: 0, count: 300_000))
         #expect(Self.violations(big).contains(.unexpectedPreview("its data is missing or too large")))
         let notJPEG = Self.dng(previewReplacing: [(0x0103, .short([1]))])
         #expect(Self.violations(notJPEG).contains(.unexpectedPreview("its JPEG can't be read")))
@@ -149,7 +149,7 @@ struct ReadBack {
         let bare = MetadataInventory.EmbeddedPreview(
             newSubFileType: 1, width: 4, height: 3, bitsPerSample: [8, 8, 8], compression: 7, photometricInterpretation: 6,
             samplesPerPixel: 3, byteCount: 4, jpeg: MetadataInventory())
-        #expect(DNGPreviewRules.problems(in: bare).isEmpty)
+        #expect(DNGPreviewRules.problems(in: bare, jpeg: TestConfiguration.previewJPEG).isEmpty)
     }
 
     /// The JFIF thumbnail's size is read from every APP0 segment before the scan, bounds-checked.
@@ -180,13 +180,37 @@ struct ReadBack {
 
     @Test func onlyADNGMayHoldAPreview() {
         let preview = MetadataFileReader.read(Self.dng(), format: .raw).inventory.previews
-        #expect(MetadataVerifier.previewViolations(preview, format: .raw).isEmpty)
+        #expect(MetadataVerifier.previewViolations(preview, format: .raw, dngPreview: TestConfiguration.dngPreview).isEmpty)
         for format in [PhotoFormat.heif, .jpeg] {
-            #expect(
-                MetadataVerifier.previewViolations(preview, format: format)
-                    == [.unexpectedPreview("a preview in a file that may hold none")])
+            for options in [TestConfiguration.dngPreview, .none] {
+                #expect(
+                    MetadataVerifier.previewViolations(preview, format: format, dngPreview: options)
+                        == [.unexpectedPreview("a preview in a file that may hold none")])
+            }
         }
-        #expect(MetadataVerifier.previewViolations([], format: .jpeg).isEmpty)
+        #expect(MetadataVerifier.previewViolations([], format: .jpeg, dngPreview: TestConfiguration.dngPreview).isEmpty)
+        #expect(MetadataVerifier.previewViolations([], format: .raw, dngPreview: .none).isEmpty)
+    }
+
+    /// The app's preview options are the verifier's (decision 211, item A15): with
+    /// `DNGPreviewOptions.none` a DNG may hold no preview at all, and with a smaller size 1.1.0's
+    /// 1024-pixel preview is too large. 1.1.0's options accept it.
+    @Test func theVerifierChecksThePreviewAgainstTheAppsOptions() {
+        let withPreview = Self.dng()
+        #expect(Self.violations(withPreview).isEmpty)
+        func allowlist(_ options: DNGPreviewOptions) -> MetadataAllowlist {
+            MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: options)
+                .allowlist(for: .raw, signed: false)
+        }
+        #expect(allowlist(.none).dngPreview == .none)
+        #expect(Self.violations(withPreview, .raw, allowlist(.none)) == [.unexpectedPreview("a preview the app's options turn off")])
+        let plain = Data(TIFFBuilder.build(CleanFiles.tiff(for: Self.allowlist, includePreview: false)))
+        #expect(Self.violations(plain, .raw, allowlist(.none)).isEmpty)
+        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
+        #expect(allowlist(smaller).dngPreview == smaller)
+        #expect(Self.violations(withPreview, .raw, allowlist(smaller)) == [.unexpectedPreview("its size is missing or too large")])
+        let larger = DNGPreviewOptions.jpeg(longestSide: 2048, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
+        #expect(Self.violations(withPreview, .raw, allowlist(larger)).isEmpty)
     }
 
     /// The exact tag set of a DNG with the preview, for every switch combination: the plan's
@@ -194,7 +218,7 @@ struct ReadBack {
     /// tag in the preview's directory fails.
     @Test func theExactTagSetWithThePreviewForEverySwitchCombination() {
         for mask in stride(from: 0, to: 1 << MetadataItem.allCases.count, by: 37) {
-            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             for signed in [false, true] {
                 let allowlist = plan.allowlist(for: .raw, signed: signed)
                 #expect(ExpectedTags.preview.isSubset(of: allowlist.tags))
@@ -235,7 +259,7 @@ struct ReadBack {
             if Self.violations(Data(bytes)).isEmpty {
                 #expect(result.inventory.problems.isEmpty)
                 #expect(result.inventory.previews.count <= 1)
-                #expect(result.inventory.previews.allSatisfy { DNGPreviewRules.problems(in: $0).isEmpty })
+                #expect(result.inventory.previews.allSatisfy { DNGPreviewRules.problems(in: $0, jpeg: TestConfiguration.previewJPEG).isEmpty })
             }
         }
     }
@@ -248,12 +272,17 @@ struct ReadBack {
             newSubFileType: 1, width: nil, height: 4, bitsPerSample: [], compression: 7, photometricInterpretation: 6,
             samplesPerPixel: 3, byteCount: 4, jpeg: nil)
         #expect(PhotoDetails.Preview(sideless) == nil)
-        #expect(!DNGPreviewRules.hasAllowedSize(sideless))
+        #expect(!DNGPreviewRules.hasAllowedSize(sideless, longestSide: 1024))
+        let square = MetadataInventory.EmbeddedPreview(
+            newSubFileType: 1, width: 512, height: 512, bitsPerSample: [8, 8, 8], compression: 7, photometricInterpretation: 6,
+            samplesPerPixel: 3, byteCount: 4, jpeg: nil)
+        #expect(DNGPreviewRules.hasAllowedSize(square, longestSide: 512))
+        #expect(!DNGPreviewRules.hasAllowedSize(square, longestSide: 511))
         let withXMP = MetadataInventory.EmbeddedPreview(
             newSubFileType: 1, width: 4, height: 4, bitsPerSample: [8, 8, 8], compression: 7, photometricInterpretation: 6,
             samplesPerPixel: 3, byteCount: 4,
             jpeg: MetadataInventory(xmpProperties: [.init(namespace: "http://ns.adobe.com/xap/1.0/", name: "CreateDate", value: "2026")]))
-        #expect(DNGPreviewRules.problems(in: withXMP) == ["a JPEG XMP property CreateDate"])
+        #expect(DNGPreviewRules.problems(in: withXMP, jpeg: TestConfiguration.previewJPEG) == ["a JPEG XMP property CreateDate"])
         var appended = MetadataInventory()
         appended.append(inventory)
         #expect(appended.previews == inventory.previews)
@@ -267,11 +296,20 @@ final class PreviewLog: @unchecked Sendable {
     private let lock = NSLock()
     private var files: [PhotoFile] = []
 
+    private var jpegs: [DNGPreviewOptions.JPEG] = []
+
     func record(_ file: PhotoFile) {
         lock.withLock { files.append(file) }
     }
 
+    func record(_ jpeg: DNGPreviewOptions.JPEG) {
+        lock.withLock { jpegs.append(jpeg) }
+    }
+
     var recorded: [PhotoFile] { lock.withLock { files } }
+
+    /// The preview sizes the preview step was asked for, in order.
+    var sizes: [DNGPreviewOptions.JPEG] { lock.withLock { jpegs } }
 }
 
 /// A developer that also gives the DNG its preview, as `RAWDeveloper` does.
@@ -281,14 +319,15 @@ struct PreviewingDeveloper: PhotoDeveloping, DNGPreviewing {
     var makes: @Sendable (PhotoFile) -> PhotoFile? = { _ in PhotoFile(format: .raw, data: CleanFiles.dng(for: DNGPreviewTests.Save.allowlist)) }
     let log = PreviewLog()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await base.develop(raw, to: format, look: look, metadata: metadata)
+        try await base.develop(raw, to: format, metadata: metadata)
     }
 
-    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
         log.record(dng)
+        log.record(jpeg)
         return makes(dng)
     }
 }
@@ -326,21 +365,25 @@ struct PreviewOnlyReader: MetadataReading {
 extension DNGPreviewTests {
 /// The save: the preview's place in the order, and every way it falls back.
 struct Save {
-    static let allowlist = MetadataPlan(appVersion: "0.2.0").allowlist(for: .raw, signed: false)
+    static let allowlist = MetadataPlan(appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
 
     /// A captured RAW whose DNG is the camera's: no preview.
     static func rawPhoto() -> CapturedPhoto {
         CapturedPhoto(
             data: Data(TIFFBuilder.build(CleanFiles.tiff(for: allowlist, includePreview: false))),
             format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil, rawImageData: Data(CleanFiles.rawImageData))
+            exposureDuration: nil, iso: nil, rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     static func saver(
         developer: PreviewingDeveloper = PreviewingDeveloper(), signer: (any PhotoSigning)? = nil,
-        reader: any MetadataReading = BytesReader(), library: FakeLibrary
+        reader: any MetadataReading = BytesReader(), library: FakeLibrary,
+        dngPreview: DNGPreviewOptions = TestConfiguration.dngPreview
     ) -> PhotoSaver {
-        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0")
+        PhotoSaver(
+            developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0",
+            softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText,
+            dngPreview: dngPreview, viewer: TestConfiguration.viewer)
     }
 
     static func hasPreview(_ file: PhotoFile?) -> Bool {
@@ -359,18 +402,50 @@ struct Save {
         let developer = PreviewingDeveloper()
         let photo = Self.rawPhoto()
         let saved = try await Self.saver(developer: developer, library: library).save(photo, settings: Self.rawPlusHEIF)
-        let asset = try #require(await library.added.first?.first)
-        #expect(asset.primary.format == .raw && Self.hasPreview(asset.primary))
-        #expect(asset.alternate?.format == .heif && !Self.hasPreview(asset.alternate))
-        // The preview step got the camera's DNG, and the RAW image data is unchanged.
+        let files = await library.added.first?.map(\.primary) ?? []
+        #expect(files.map(\.format) == [.raw, .heif])
+        #expect(Self.hasPreview(files.first) && !Self.hasPreview(files.last))
+        // The preview step got the camera's DNG and 1.1.0's size, and the RAW image data is
+        // unchanged.
         #expect(developer.log.recorded.map(\.data) == [photo.data])
-        #expect(MetadataFileReader.read(asset.primary.data, format: .raw).rawImageData == photo.rawImageData)
+        #expect(developer.log.sizes == [TestConfiguration.previewJPEG])
+        #expect(TestConfiguration.previewJPEG.longestSide == 1024 && TestConfiguration.previewJPEG.maximumByteCount == 300_000)
+        #expect(MetadataFileReader.read(try #require(files.first).data, format: .raw).rawImageData == photo.rawImageData)
         let details = try #require(saved.details)
         #expect(details.rawFile?.preview == PhotoDetails.Preview(longestSide: 1024, byteCount: CleanFiles.previewJPEG().count))
         #expect(details.files.first { $0.format == .heif }?.preview == nil)
         #expect(saved.metadata[.raw]?.previews.count == 1)
         // The time the preview took is in the details, for device check 19.
         #expect(details.timings.preview != nil)
+    }
+
+    /// An app that passes `DNGPreviewOptions.none` saves the DNG as the camera wrote it: the
+    /// preview step is never asked (decision 211, item A15).
+    @Test func withNoPreviewTheDNGIsSavedAsTheCameraWroteIt() async throws {
+        let library = FakeLibrary()
+        let developer = PreviewingDeveloper()
+        let photo = Self.rawPhoto()
+        let saver = Self.saver(developer: developer, library: library, dngPreview: .none)
+        #expect(saver.plan(for: MetadataSettings()).dngPreview == .none)
+        let saved = try await saver.save(photo, settings: Self.rawPlusHEIF)
+        #expect(developer.log.recorded.isEmpty)
+        #expect(await library.added.first?.first?.primary.data == photo.data)
+        #expect(saved.details?.rawFile?.preview == nil)
+        #expect(saved.details?.timings.preview == nil)
+    }
+
+    /// Another app's size reaches the preview step, and the read-back checks the preview against
+    /// the same size: a preview larger than it is dropped, and the DNG saved without it.
+    @Test func anotherSizeReachesTheWriterAndTheReadBack() async throws {
+        let library = FakeLibrary()
+        let developer = PreviewingDeveloper()
+        let photo = Self.rawPhoto()
+        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000, qualities: [0.8, 0.6, 0.4])
+        let saved = try await Self.saver(developer: developer, library: library, dngPreview: smaller)
+            .save(photo, settings: Self.rawPlusHEIF)
+        #expect(developer.log.sizes == [smaller.jpeg].compactMap { $0 })
+        #expect(await library.added.first?.first?.primary.data == photo.data)
+        #expect(saved.details?.rawFile?.preview == nil)
     }
 
     @Test func aPreviewThatCantBeMadeLeavesTheDNGAsTheCameraWroteIt() async throws {
@@ -483,9 +558,9 @@ struct Save {
         #expect(await library.added.first?.first?.primary.format == .heif)
         #expect(SaveTimings().preview == nil && SaveTimings(preview: .zero).preview == .zero)
         let fallback = CapturedPhoto(
-            data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0").allowlist(for: .jpeg, signed: false)),
+            data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)),
             format: .processedFallback(.jpeg), lensID: "front", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil)
+            exposureDuration: nil, iso: nil, isProcessedByChoice: false, mayMergeFrames: false)
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(fallback, settings: Self.rawPlusHEIF)
         #expect(developer.log.recorded.isEmpty)
     }

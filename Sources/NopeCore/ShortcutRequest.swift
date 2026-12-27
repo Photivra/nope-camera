@@ -3,6 +3,8 @@ import Foundation
 /// A request from outside the camera screen: Siri, the Shortcuts app, or another system entry
 /// point that runs one of the app's App Intents (issue #62).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app's intents hold no rules of their own (AGENTS.md, "Siri and Shortcuts"): an intent
 /// turns its parameters into a request, hands it to a ``ShortcutInbox`` and reports the
 /// ``ShortcutOutcome``. ``CameraModel/serveShortcuts(from:settings:presets:)`` performs it with the same intents
@@ -66,6 +68,8 @@ public enum ShortcutRequest: Equatable, Sendable {
 /// The parameters of a "Take Photo" request: the delay before the shot, the lens and how many
 /// photos.
 ///
+/// Stability: stable since 1.2.
+///
 /// Every value is checked here, so an intent can pass what the person typed in Shortcuts as it
 /// is.
 public struct PhotoShortcut: Equatable, Sendable {
@@ -103,9 +107,9 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// The lens to use, or `nil` for the lens already selected.
     public let lens: ShortcutLens?
 
-    /// How many photos, from 1 to ``DriveModel/maximumBurstFrames``. One takes a single photo;
-    /// more takes a burst of exactly that many frames with the burst's own loop, each frame its
-    /// own photo.
+    /// How many photos, at least 1. One takes a single photo; more takes a burst of exactly that
+    /// many frames with the burst's own loop, each frame its own photo. The camera model takes at
+    /// most the app's ``DriveOptions/maximumBurstFrames`` (``limited(by:)``).
     public let count: Int
 
     /// Whether an exposure bracket that is on in the manual controls applies to a single photo,
@@ -131,8 +135,8 @@ public struct PhotoShortcut: Equatable, Sendable {
     ///   - delaySeconds: The delay in seconds. Values below 0 become 0, and values above
     ///     ``maximumDelaySeconds`` become ``maximumDelaySeconds``.
     ///   - lens: The lens, or `nil` for the lens already selected.
-    ///   - count: How many photos. Values below 1 become 1, and values above
-    ///     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
+    ///   - count: How many photos. Values below 1 become 1; ``limited(by:)`` applies the app's
+    ///     most frames of a burst.
     ///   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
     ///     to a single photo (the Apple Watch), or not (Siri and Shortcuts, the default).
     ///   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
@@ -143,7 +147,7 @@ public struct PhotoShortcut: Equatable, Sendable {
     ) {
         self.delaySeconds = min(max(delaySeconds, 0), Self.maximumDelaySeconds)
         self.lens = lens
-        self.count = min(max(count, 1), DriveModel.maximumBurstFrames)
+        self.count = max(count, 1)
         self.appliesBracketInApp = appliesBracketInApp
         self.waitsForTheResult = waitsForTheResult
     }
@@ -159,11 +163,26 @@ public struct PhotoShortcut: Equatable, Sendable {
     public init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lens: ShortcutLens? = nil, count: Int? = nil) {
         self.init(delaySeconds: customDelaySeconds ?? timer?.seconds ?? 0, lens: lens, count: count ?? 1)
     }
+
+    /// This request with its count within the app's limit: a count above
+    /// ``DriveOptions/maximumBurstFrames`` becomes that limit. The camera model applies it to
+    /// every request it serves; an intent applies it before its question, so the question names
+    /// what will be taken.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The request, otherwise unchanged.
+    public func limited(by options: DriveOptions) -> PhotoShortcut {
+        PhotoShortcut(
+            delaySeconds: delaySeconds, lens: lens, count: min(count, options.maximumBurstFrames),
+            appliesBracketInApp: appliesBracketInApp, waitsForTheResult: waitsForTheResult)
+    }
 }
 
 /// A lens a Siri or Shortcuts request asks for, as the Shortcuts app lists them: the rear lenses
 /// by kind, the default front lens, and the front ultra wide lens of a device with two front
 /// cameras (docs/plans/notes-1.1/FL.md).
+///
+/// Stability: stable since 1.2.
 public enum ShortcutLens: Equatable, Sendable, CaseIterable {
     /// The rear ultra wide camera.
     case ultraWide
@@ -208,6 +227,8 @@ public enum ShortcutLens: Equatable, Sendable, CaseIterable {
 }
 
 /// The range of a focus bracket asked for from Siri or Shortcuts.
+///
+/// Stability: stable since 1.2.
 public enum FocusBracketRange: String, CaseIterable, Equatable, Sendable {
     /// The range set in the app (``BracketModel/focus``).
     case asSet
@@ -219,12 +240,17 @@ public enum FocusBracketRange: String, CaseIterable, Equatable, Sendable {
 /// The parameters of a "Take Bracket" request: the frames, the step between them, their order,
 /// the delay and the lens.
 ///
+/// Stability: stable since 1.2.
+///
 /// The bracket is taken once, through the same bracket path as the shutter's, whether or not
-/// manual controls are on; the person's own bracket setting doesn't change. Values are moved
-/// to the nearest the app offers (``BracketSettings/frameCounts`` and ``BracketSettings/steps``);
-/// whether the lens can take it is checked when it is taken.
+/// manual controls are on; the person's own bracket setting doesn't change. ``offered(by:)``
+/// moves the values to the nearest the app offers (``DriveOptions/exposureBracketFrameCounts``,
+/// ``DriveOptions/exposureBracketSteps`` and ``DriveOptions/focusBracketFrameCounts``); the
+/// camera model applies it to every request it serves. Whether the lens can take it is checked
+/// when it is taken.
 public struct BracketShortcut: Equatable, Sendable {
-    /// The frames, the step and the order, each one the app offers.
+    /// The frames, the step and the order, each one the app offers once ``offered(by:)`` has
+    /// been applied.
     public let bracket: BracketSettings
 
     /// The delay before the bracket, in seconds, from 0 to ``PhotoShortcut/maximumDelaySeconds``.
@@ -237,7 +263,8 @@ public struct BracketShortcut: Equatable, Sendable {
     /// ``focusFrameCount`` and ``focusRange``; the step and order are an exposure bracket's.
     public let type: BracketType
 
-    /// A focus bracket's frames, one of ``FocusBracketSettings/frameCounts``.
+    /// A focus bracket's frames, one of the app's ``DriveOptions/focusBracketFrameCounts`` once
+    /// ``offered(by:)`` has been applied.
     public let focusFrameCount: Int
 
     /// A focus bracket's range: as set in the app, or the whole range.
@@ -247,12 +274,10 @@ public struct BracketShortcut: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - type: The kind of bracket; ``BracketType/exposure`` by default.
-    ///   - focusFrameCount: A focus bracket's frames, moved to the nearest of
-    ///     ``FocusBracketSettings/frameCounts``; 10 by default.
+    ///   - focusFrameCount: A focus bracket's frames; 10 by default.
     ///   - focusRange: A focus bracket's range; as set in the app by default.
-    ///   - frameCount: The number of frames, moved to the nearest of ``BracketSettings/frameCounts``.
-    ///   - step: The exposure difference between neighboring frames in EV (stops), moved to the
-    ///     nearest of ``BracketSettings/steps``.
+    ///   - frameCount: The number of frames of an exposure bracket.
+    ///   - step: The exposure difference between neighboring frames in EV (stops).
     ///   - order: The order of the frames; ``BracketOrder/darkestFirst`` by default.
     ///   - delaySeconds: The delay in seconds, kept within 0 to ``PhotoShortcut/maximumDelaySeconds``.
     ///   - lens: The lens, or `nil` for the lens already selected.
@@ -262,13 +287,29 @@ public struct BracketShortcut: Equatable, Sendable {
         delaySeconds: Int = 0, lens: ShortcutLens? = nil
     ) {
         self.type = type
-        self.focusFrameCount = FocusBracketSettings.offeredFrameCount(nearestTo: focusFrameCount)
+        self.focusFrameCount = focusFrameCount
         self.focusRange = focusRange
-        bracket = BracketSettings(
-            frameCount: Self.nearest(frameCount, in: BracketSettings.frameCounts),
-            step: Self.nearest(step, in: BracketSettings.steps), order: order)
+        bracket = BracketSettings(frameCount: frameCount, step: step, order: order)
         self.delaySeconds = PhotoShortcut(delaySeconds: delaySeconds).delaySeconds
         self.lens = lens
+    }
+
+    /// This request with each value moved to the nearest the app offers: the exposure bracket's
+    /// frames and step, and the focus bracket's frames. The camera model applies it to every
+    /// request it serves; an intent applies it before its question, so the question names what
+    /// will be taken.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The request, otherwise unchanged.
+    public func offered(by options: DriveOptions) -> BracketShortcut {
+        BracketShortcut(
+            type: type,
+            focusFrameCount: FocusBracketSettings.offeredFrameCount(
+                nearestTo: focusFrameCount, in: options.focusBracketFrameCounts),
+            focusRange: focusRange,
+            frameCount: Self.nearest(bracket.frameCount, in: options.exposureBracketFrameCounts),
+            step: Self.nearest(bracket.step, in: options.exposureBracketSteps), order: bracket.order,
+            delaySeconds: delaySeconds, lens: lens)
     }
 
     /// The value in a list closest to a value: the first of two equally close ones.
@@ -292,6 +333,8 @@ public struct BracketShortcut: Equatable, Sendable {
 /// The autofocus range a "Set Focus Range" request asks for. The camera has one range
 /// restriction (`AVCaptureDevice.autoFocusRangeRestriction`), so Close-Up and Far Focus exclude
 /// each other.
+///
+/// Stability: stable since 1.2.
 public enum FocusRangeChoice: Equatable, Sendable {
     /// No limit: autofocus searches the whole range, the default.
     case unlimited
@@ -304,6 +347,8 @@ public enum FocusRangeChoice: Equatable, Sendable {
 }
 
 /// The parameters of a "Set Photo Size" request: the lens and the size.
+///
+/// Stability: stable since 1.2.
 public struct PhotoSizeShortcut: Equatable, Sendable {
     /// The size, of those the lens offers (``Lens/photoSizeChoices``).
     public enum Size: Equatable, Sendable {
@@ -347,6 +392,8 @@ public struct PhotoSizeShortcut: Equatable, Sendable {
 /// photos or for how long, each `nil` to keep the value chosen in Interval Settings
 /// (``ManualControlsModel/interval``).
 ///
+/// Stability: stable since 1.2.
+///
 /// Values are moved into the ranges ``IntervalSettings`` allows. A time makes the series stop
 /// after that time, and a count without a time makes it stop after that number of photos; when
 /// a request has both, the time decides and the count is kept as the chosen number.
@@ -387,6 +434,8 @@ public struct IntervalShortcut: Equatable, Sendable {
 }
 
 /// How a ``ShortcutRequest`` ended, for Siri or Shortcuts to say.
+///
+/// Stability: stable since 1.2.
 ///
 /// It reports only whether photos were saved and signed, never image data or metadata
 /// (issue #62, "Privacy"). Each case says what an intent should say.
@@ -526,6 +575,8 @@ public enum ShortcutOutcome: Equatable, Sendable {
 }
 
 /// Why the camera couldn't take a photo for a ``ShortcutRequest``.
+///
+/// Stability: stable since 1.2.
 public enum CameraUnavailability: Equatable, Sendable {
     /// The person hasn't been asked for camera access yet. Say to open the app to allow it.
     case needsPermission

@@ -41,7 +41,11 @@ enum SharedSettings {
     static func appStore() -> UserDefaults {
         guard let shared = store(), let domain = Bundle.main.bundleIdentifier else { return .standard }
         // Reads the 1.0.0 marker before the copy writes it (issue #263).
+        let isUpdate = shared.object(forKey: SharedSettingsStore.migrationKey) != nil
         SharedSettingsStore.prepareAppStore(from: .standard, domainName: domain, to: shared)
+        // 1.2 starts new installs on RAW and HEIF; a person updating who never chose formats
+        // keeps RAW only, as before.
+        SharedSettingsStore.keepEarlierFormats([.raw], of: FactorySettingsConfig.values.save, in: shared, isUpdate: isUpdate)
         return shared
     }
 
@@ -106,10 +110,26 @@ struct SystemLockScreenCopyHandOff: LockScreenCopyHandOff {
 
 /// The identifiers of the app's Control Center and Lock Screen controls, stable across releases
 /// so a placed control keeps working. The app uses them to refresh a control after a change.
+///
+/// Each is `<prefix>.<control>`, with the prefix from this target's Info.plist
+/// (`NopeControlKindPrefix`, filled in from `NOPE_CONTROL_KIND_PREFIX` in
+/// `App/NopeUI/Configs/Brand.xcconfig`): `com.photivra.nope.controls.open-camera` and
+/// `com.photivra.nope.controls.night-mode` for this app, the kinds of every earlier version, and
+/// `com.photivra.nope.controls.light-meter` since 1.2. The
+/// app and the controls have the key; the Lock Screen camera compiles this file but never reads
+/// the kinds.
 enum NopeControlKind {
-    /// The "Open nope." button.
-    static let openCamera = "com.photivra.nope.controls.open-camera"
+    /// The prefix from this target's Info.plist. Empty only when the build didn't fill it in,
+    /// which the app and the controls never are; the kinds then match no placed control, so the
+    /// mistake shows at once instead of silently using another app's kinds.
+    static let prefix = SharedSettingsStore.controlKindPrefix(infoDictionary: Bundle.main.infoDictionary) ?? ""
+
+    /// The Open Camera button.
+    static let openCamera = "\(prefix).open-camera"
 
     /// The Night Mode switch.
-    static let nightMode = "com.photivra.nope.controls.night-mode"
+    static let nightMode = "\(prefix).night-mode"
+
+    /// The Light Meter button (issue #390).
+    static let lightMeter = "\(prefix).light-meter"
 }

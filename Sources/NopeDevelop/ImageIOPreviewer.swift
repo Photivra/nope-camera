@@ -6,6 +6,8 @@ import NopeCore
 /// Makes and decodes the Last Photo viewer's compressed previews with ImageIO, in memory
 /// (`PhotoPreview`; docs/design/BUILD-SPEC.md, 3.14).
 ///
+/// Stability: stable since 1.2.
+///
 /// A preview is the saved file decoded at a reduced size, upright, and drawn into a new 8-bit
 /// sRGB image (`ImageIOThumbnailer.drawnImage(of:maximumPixelSize:)`), then encoded as a JPEG
 /// with the system encoder. The JPEG carries nothing from the photo (no GPS, TIFF, dates,
@@ -16,22 +18,25 @@ import NopeCore
 /// Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off, and the
 /// destination writes to memory); the bytes stay in memory (AGENTS.md, "Photos never linger").
 public struct ImageIOPreviewer: PhotoPreviewing {
-    /// The JPEG quality, from 0 to 1: 0.9 (`kCGImageDestinationLossyCompressionQuality`). An
-    /// assumption that it shows no visible artifacts at the viewer's zoom; to be checked on a
-    /// device with the size it gives (docs/TESTING.md).
-    public static let quality = 0.9
-
     /// The JPEG type identifier, `public.jpeg` (Uniform Type Identifiers, `UTType.jpeg`).
     static let jpegType = "public.jpeg"
 
-    /// The longest side of a preview, in pixels.
-    public let maximumPixelSize: Int
+    /// The longest side of a preview, in pixels: the app's
+    /// `ViewerLimits.previewMaximumPixelSize`.
+    @_spi(NopeInternals) public let maximumPixelSize: Int
 
-    /// Creates a previewer.
+    /// The JPEG quality, from 0 to 1 (`kCGImageDestinationLossyCompressionQuality`): the app's
+    /// `ViewerLimits.previewQuality`.
+    @_spi(NopeInternals) public let quality: Double
+
+    /// Creates a previewer. Every argument is required: the package has no default.
     ///
-    /// - Parameter maximumPixelSize: The longest side of a preview, in pixels.
-    public init(maximumPixelSize: Int = SessionPhotos.previewMaximumPixelSize) {
+    /// - Parameters:
+    ///   - maximumPixelSize: The longest side of a preview, in pixels.
+    ///   - quality: The JPEG quality, from 0 to 1.
+    public init(maximumPixelSize: Int, quality: Double) {
         self.maximumPixelSize = maximumPixelSize
+        self.quality = quality
     }
 
     /// Makes a compressed preview of a saved file.
@@ -44,7 +49,7 @@ public struct ImageIOPreviewer: PhotoPreviewing {
     public func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
         let side = min(maximumPixelSize, self.maximumPixelSize)
         let options: [String: Any] = [
-            kCGImageDestinationLossyCompressionQuality as String: Self.quality,
+            kCGImageDestinationLossyCompressionQuality as String: quality,
             kCGImageDestinationEmbedThumbnail as String: false,
         ]
         guard let image = ImageIOThumbnailer.drawnImage(of: file.data, maximumPixelSize: side),

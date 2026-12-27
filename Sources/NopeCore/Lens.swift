@@ -2,6 +2,8 @@ import Foundation
 
 /// One physical camera on the device, described as plain data.
 ///
+/// Stability: stable since 1.2.
+///
 /// Lenses are discovered at run time by a ``CaptureBackend``; an interface renders them without
 /// knowing the hardware (AGENTS.md, "Capabilities are data"). Every range is what the camera
 /// reported for the format the app uses, so it can differ between devices and iOS versions.
@@ -96,8 +98,12 @@ public struct Lens: Identifiable, Equatable, Sendable {
     public let hasTorch: Bool
 
     /// Whether the app can turn off the camera's geometric distortion correction on this lens,
-    /// as the camera reports it (issue #80). It affects only the processed fallback: RAW never
-    /// has the correction applied (``DistortionCorrection``).
+    /// as the camera reports it (issue #80): ``DistortionCorrection/turnedOff`` where it can,
+    /// ``DistortionCorrection/notSwitchable`` where it can't. What a processed photo actually
+    /// gets also depends on the app's choice
+    /// (``DistortionCorrection/applying(correctsDistortion:)``,
+    /// ``CameraModel/selectedLensDistortionCorrection``). It affects only the processed photo: RAW
+    /// never has the correction applied (``DistortionCorrection``).
     public let distortionCorrection: DistortionCorrection
 
     /// The closest distance the lens can focus at, in millimeters, as the camera reports it
@@ -235,6 +241,34 @@ public struct Lens: Identifiable, Equatable, Sendable {
         let fronts = lenses.filter { $0.kind == .front }
         guard fronts.count > 1, fronts.allSatisfy({ $0.magnification != nil }) else { return [] }
         return fronts
+    }
+
+    /// The lenses a device offers under a front lens choice (issue #297): all of them, or, with
+    /// ``FrontLensOffer/uncroppedOnly`` on a device whose front camera offers more than one view
+    /// (``frontChoices(in:)`` of the front lenses not beside a display), only the view that is not
+    /// a crop of another: the widest, the one with the lowest ``magnification``. It keeps its
+    /// magnification, so it is still the front ultra wide lens (``isFrontUltraWide``) where it is
+    /// one, and it is the device's only front lens, so Switch Camera goes to it. Rear lenses and
+    /// front lenses beside a display are always kept.
+    ///
+    /// Why the widest: a crop of a camera's picture always sees less of the scene than the
+    /// picture it is cut from. On the iPad Air (5th generation) both front views report a 1.65 mm
+    /// focal length, and 1× is 28 mm and 0.5× 19 mm in 35 mm terms, with 1× at most 3088 and
+    /// 0.5× 4032 pixels wide, so 1× is a crop of the 0.5× view (measured on the device on
+    /// 2026-12-11; docs/TESTING.md, "Two front cameras on a device"). That both are one camera
+    /// rests on Apple's technical specifications, which list one front camera.
+    ///
+    /// - Parameters:
+    ///   - lenses: The device's lenses, in display order.
+    ///   - offer: Which front lenses are offered.
+    /// - Returns: The lenses offered, in display order.
+    public static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens] {
+        guard offer == .uncroppedOnly else { return lenses }
+        let views = frontChoices(in: lenses.filter { $0.display == nil })
+        // frontChoices(in:) returns only lenses with a magnification, or none.
+        let magnified = views.compactMap { view in view.magnification.map { (lens: view, magnification: $0) } }
+        guard let widest = magnified.min(by: { $0.magnification < $1.magnification })?.lens else { return lenses }
+        return lenses.filter { lens in lens.id == widest.id || !views.contains { $0.id == lens.id } }
     }
 
     /// The front lens the camera uses unless the person chose another: on a device with two

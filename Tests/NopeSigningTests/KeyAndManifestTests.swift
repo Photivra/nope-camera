@@ -5,7 +5,7 @@ import NopeCore
 import Testing
 import X509
 
-@testable import NopeSigning
+@_spi(NopeInternals) @testable import NopeSigning
 
 // A hang fails the test with its name instead of stalling the whole run.
 @Suite(.timeLimit(.minutes(1)))
@@ -38,7 +38,7 @@ struct KeyProviderTests {
 struct ManifestTests {
     @Test func jsonIsExactlyTheManifest() {
         let manifest = ContentCredentialsManifest(
-            file: .singleFrameRAW, generator: ClaimGenerator(version: "1.2.3"),
+            file: .singleFrameRAW, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
             instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!)
         #expect(
             manifest.json()
@@ -46,35 +46,129 @@ struct ManifestTests {
         )
     }
 
+    @Test func aComputationalCaptureManifestNamesItsSourceType() {
+        let manifest = ContentCredentialsManifest(
+            file: .chosenProcessedHEIF, sourceType: .computationalCapture,
+            generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+            instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!)
+        #expect(
+            manifest.json()
+                == #"{"assertions":[{"data":{"actions":[{"action":"c2pa.created","description":"Captured by Photivra Nope Camera and processed by the device's camera.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture"}]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/heic","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        )
+    }
+
+    /// A DNG that holds a picture style as develop settings says so after its own sentence, in the
+    /// one action, with the wording the maintainer approved on 2026-12-23. Without the settings
+    /// the manifest is as before (``jsonIsExactlyTheManifest()``), and a copy's never changes.
+    @Test func aDNGThatStoresAStyleSaysSo() {
+        func json(_ file: SignableFile, storesPictureStyle: Bool) -> String {
+            ContentCredentialsManifest(
+                file: file, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, storesPictureStyle: storesPictureStyle
+            ).json()
+        }
+        #expect(
+            json(.singleFrameRAW, storesPictureStyle: true)
+                == #"{"assertions":[{"data":{"actions":[{"action":"c2pa.created","description":"Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the device allows. The file also holds a picture style the person chose, as settings a RAW editor can apply. The RAW data is unchanged.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/x-adobe-dng","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        )
+        // With Picture Style Name on, the name is the action's parameter, never in the sentence.
+        #expect(
+            ContentCredentialsManifest(
+                file: .singleFrameRAW, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, storesPictureStyle: true,
+                storedPictureStyleName: #"Warm "Film""#
+            ).json()
+                == json(.singleFrameRAW, storesPictureStyle: true).replacingOccurrences(
+                    of: #"digitalCapture"}"#, with: #"digitalCapture","parameters":{"name":"Warm \"Film\""}}"#))
+        for file in SignableFile.allCases where file != .singleFrameRAW {
+            #expect(json(file, storesPictureStyle: true) == json(file, storesPictureStyle: false))
+        }
+    }
+
+    /// Plan decisions PS8 and PS9: a styled copy's manifest records a color adjustment after the
+    /// creation, with no source type, naming the style only when the file carries its name.
+    @Test func aStyledCopyRecordsAColorAdjustment() {
+        func json(_ style: AppliedPictureStyle) -> String {
+            ContentCredentialsManifest(
+                file: .developedHEIF, sourceType: .digitalCapture,
+                generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, pictureStyle: style
+            ).json()
+        }
+        let created = #"{"action":"c2pa.created","description":"Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}"#
+        let tail = #"]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/heic","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        #expect(
+            json(AppliedPictureStyle(name: nil))
+                == #"{"assertions":[{"data":{"actions":["# + created
+                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose was applied to this copy."}"#
+                + tail)
+        #expect(
+            json(AppliedPictureStyle(name: #"Warm "Film""#))
+                == #"{"assertions":[{"data":{"actions":["# + created
+                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose was applied to this copy.","parameters":{"name":"Warm \"Film\""}}"#
+                + tail)
+    }
+
     @Test(arguments: SignableFile.allCases)
     func formatFollowsTheContainer(file: SignableFile) {
-        let manifest = ContentCredentialsManifest(file: file, generator: ClaimGenerator(version: "1"), instanceID: UUID())
+        let manifest = ContentCredentialsManifest(file: file, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID())
         #expect(manifest.format == file.mediaType)
     }
 
     @Test func descriptionsClaimNoMoreThanIsTrue() {
         #expect(
-            ContentCredentialsManifest.description(of: .singleFrameRAW)
+            ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)
                 == "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the device allows.")
         for file in [SignableFile.developedHEIF, .developedJPEG] {
             #expect(
-                ContentCredentialsManifest.description(of: file)
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data.")
         }
         for file in [SignableFile.deviceProcessedHEIF, .deviceProcessedJPEG] {
             #expect(
-                ContentCredentialsManifest.description(of: file)
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Captured by Photivra Nope Camera and processed by the device's camera, because this lens can't save RAW.")
         }
+        for file in [SignableFile.chosenProcessedHEIF, .chosenProcessedJPEG] {
+            #expect(
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+                    == "Captured by Photivra Nope Camera and processed by the device's camera.")
+        }
         for file in SignableFile.allCases {
-            #expect(!ContentCredentialsManifest.description(of: file).localizedCaseInsensitiveContains("zero processing"))
+            #expect(!ContentCredentialsManifest.description(of: file, by: TestBrand.signerName).localizedCaseInsensitiveContains("zero processing"))
         }
     }
 
-    @Test func claimGeneratorIsNope() {
-        let generator = ClaimGenerator(version: "0.1.0")
+    /// Decision 211, question 9: the four cases each give their own sentence, and only a file
+    /// processed by the app's choice on a lens that can save RAW gives the fourth.
+    @Test func eachOfTheFourCasesHasItsOwnSentence() {
+        let raw = ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)
+        let developed = ContentCredentialsManifest.description(of: .developedHEIF, by: TestBrand.signerName)
+        let noRAW = ContentCredentialsManifest.description(of: .deviceProcessedHEIF, by: TestBrand.signerName)
+        let chosen = ContentCredentialsManifest.description(of: .chosenProcessedHEIF, by: TestBrand.signerName)
+        #expect(Set([raw, developed, noRAW, chosen]).count == 4)
+        #expect(!chosen.contains("can't save RAW"))
+        for file in SignableFile.allCases {
+            let sentence = ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+            #expect((sentence == chosen) == file.isProcessedByChoice)
+        }
+        #expect(ContentCredentialsManifest.description(of: .chosenProcessedJPEG, by: TestBrand.signerName) == chosen)
+    }
+
+    @Test func claimGeneratorIsTheBrandsSigner() {
+        let generator = ClaimGenerator(name: TestBrand.signerName, version: "0.1.0")
         #expect(generator.name == "Photivra Nope Camera")
         #expect(generator.version == "0.1.0")
+        #expect(ClaimGenerator(name: "Example Camera", version: "2.0.0").name == "Example Camera")
+    }
+
+    /// Issue #206, part 2: the recorded sentences take the app's name, and only the name changes.
+    @Test(arguments: SignableFile.allCases)
+    func descriptionsTakeTheAppsName(file: SignableFile) {
+        let photivra = ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+        let example = ContentCredentialsManifest.description(of: file, by: "Example Camera")
+        #expect(example == photivra.replacingOccurrences(of: "Photivra Nope Camera", with: "Example Camera"))
+        #expect(!example.contains("Photivra"))
     }
 }
 
@@ -104,13 +198,13 @@ struct OfflineContextTests {
         let builder = try Builder(
             context: OfflineC2PAContext.make(),
             manifestJSON: ContentCredentialsManifest(
-                file: .developedJPEG, generator: ClaimGenerator(version: "1"), instanceID: UUID()
+                file: .developedJPEG, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID()
             ).json())
         try builder.setRemote(url: URL(string: "https://example.invalid/manifest.c2pa")!)
         builder.setNoEmbed()
         let key = SimulatorSoftwareSigningKey()
         let signer = try Signer(
-            algorithm: .es256, certificateChainPEM: SelfIssuedCertificate.pem(for: key), tsa: nil
+            algorithm: .es256, certificateChainPEM: SelfIssuedCertificate.pem(for: key, commonName: TestBrand.certificateName), tsa: nil
         ) { try key.signatureDER(for: $0) }
         let destination = InMemoryFile()
         try builder.sign(
@@ -130,17 +224,68 @@ struct OfflineContextTests {
 struct SignableFileTests {
     @Test(arguments: SignableFile.allCases)
     func roundTripsThroughPhotoFile(file: SignableFile) {
-        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice)
+        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice)
         #expect(SignableFile(photoFile) == file)
     }
 
     @Test func aDNGIsAlwaysSingleFrameRAW() {
         #expect(SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true)) == .singleFrameRAW)
+        #expect(
+            SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true))
+                == .singleFrameRAW)
+    }
+
+    /// The fourth sentence's kinds come only from a file the camera processed by the app's choice
+    /// (decision 211, question 9); a developed copy never carries the choice.
+    @Test func onlyAFileProcessedByChoiceIsChosenProcessed() {
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true)) == .deviceProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true)) == .deviceProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByChoice: true)) == .developedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByChoice: true)) == .developedJPEG)
+        for file in SignableFile.allCases {
+            #expect(!file.isProcessedByChoice || file.isProcessedByDevice)
+        }
+        #expect(SignableFile.chosenProcessedHEIF.mediaType == "image/heic")
+        #expect(SignableFile.chosenProcessedJPEG.mediaType == "image/jpeg")
     }
 
     @Test func mediaTypes() {
         #expect(SignableFile.singleFrameRAW.mediaType == "image/x-adobe-dng")
         #expect(SignableFile.developedHEIF.mediaType == "image/heic")
         #expect(SignableFile.deviceProcessedJPEG.mediaType == "image/jpeg")
+    }
+}
+
+/// The IPTC digital source type of each file (decision 211, question 9, decided by the maintainer
+/// on 2026-12-19): `computationalCapture` only for a file the camera processed from a capture
+/// that let it merge frames; `digitalCapture` for every single-frame capture.
+struct DigitalSourceTypeTests {
+    @Test func theIdentifiersAreIPTCs() {
+        #expect(DigitalSourceType.digitalCapture.uri == "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture")
+        #expect(
+            DigitalSourceType.computationalCapture.uri
+                == "http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture")
+        #expect(ContentCredentialsManifest.digitalCapture == DigitalSourceType.digitalCapture.uri)
+    }
+
+    /// Every DNG and every copy developed from it is a single-frame capture, whatever the flag
+    /// says: a PhotoFile drops it unless the camera processed the file.
+    @Test(arguments: [PhotoFormat.raw, .heif, .jpeg], [false, true])
+    func aFileTheAppMadeFromTheRAWIsADigitalCapture(format: PhotoFormat, mayMergeFrames: Bool) {
+        let file = PhotoFile(format: format, data: Data(), mayMergeFrames: mayMergeFrames)
+        #expect(!file.mayMergeFrames)
+        #expect(DigitalSourceType(file) == .digitalCapture)
+    }
+
+    @Test(arguments: [PhotoFormat.heif, .jpeg], [false, true])
+    func aProcessedFileFollowsWhatItsCaptureAskedFor(format: PhotoFormat, byChoice: Bool) {
+        let single = PhotoFile(format: format, data: Data(), isProcessedByDevice: true, isProcessedByChoice: byChoice)
+        #expect(DigitalSourceType(single) == .digitalCapture)
+        let merged = PhotoFile(
+            format: format, data: Data(), isProcessedByDevice: true, isProcessedByChoice: byChoice, mayMergeFrames: true)
+        #expect(DigitalSourceType(merged) == .computationalCapture)
     }
 }

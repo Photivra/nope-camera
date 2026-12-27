@@ -3,6 +3,8 @@ import Foundation
 /// A point in a picture, in normalized coordinates: (0, 0) is the top-left corner and (1, 1) the
 /// bottom-right corner.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface sends a point in the viewfinder's own coordinates (where the person tapped,
 /// divided by the viewfinder's size) with ``AutoControlIntent/focusAndExpose(at:)``.
 /// ``CameraModel`` turns it into the camera's coordinates with

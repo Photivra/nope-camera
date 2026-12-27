@@ -6,7 +6,7 @@
 # manual/shots.json, crops each picture, removes its metadata, and writes:
 #
 #   manual/shots/<name>.png                               the lossless crop
-#   Sources/NopeUI/Resources/Manual/images/<name>.heic    the app's copy (sips, 780 pixels wide
+#   App/NopeUIResources/Manual/images/<name>.heic    the app's copy (sips, 780 pixels wide
 #                                                         for a full-width iPhone crop, never enlarged)
 #   manual/shots/manifest.json                            each file's SHA-256, crop and HEIC quality, and
 #                                                         the app version
@@ -194,7 +194,7 @@ root, dest, work, names, dry, quality = sys.argv[1], sys.argv[2], sys.argv[3], [
 PICTURE_BYTES_MAX = 60 * 1024  # each app copy (manual_tool.py's PICTURE_BYTES_MAX; owner only, never raised here)
 QUALITY_FLOOR = 20
 shots = json.load(open(os.path.join(root, "manual/shots.json")))["shots"]
-APP_IMAGES = "Sources/NopeUI/Resources/Manual/images"
+APP_IMAGES = "App/NopeUIResources/Manual/images"
 # The app's copy: 780 pixels for a full-width iPhone crop (two pixels a point of the widest
 # phone column, design 11.2); narrower crops keep the same scale; nothing is enlarged.
 APP_WIDTH = 780

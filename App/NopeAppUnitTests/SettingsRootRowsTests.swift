@@ -1,0 +1,154 @@
+import Foundation
+import Testing
+
+@testable import NopeUI
+
+/// The groups and rows of the Settings list, in order (`App/NopeUI/Logic/SettingsRootRows.swift`;
+/// issue #273, which moved the UI test `testSettingsRootRowsDoNotChange` here).
+struct SettingsRootRowsTests {
+    /// The availability with every row offered.
+    static var everything: SettingsSearch.Availability {
+        SettingsSearch.Availability(
+            hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
+            offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true,
+            offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
+            offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true)
+    }
+
+    /// The availability with no row offered that can be left out.
+    static var nothing: SettingsSearch.Availability {
+        SettingsSearch.Availability(
+            hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
+            offersProcessedMarker: false, offersDistortionCorrection: false, offersLiveActivity: false, offersAstro: false,
+            offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false,
+            offersHelp: false, offersShutterSoundRow: false, offersLastPhotoOpens: false, offersLightMeter: false,
+            offersPictureStyles: false)
+    }
+
+    /// The rows of every group, in the list's order.
+    ///
+    /// - Parameter availability: What the device and screen offer.
+    /// - Returns: The rows, from the top of the list.
+    static func rows(_ availability: SettingsSearch.Availability) -> [SettingsID] {
+        SettingsRootRows.groups(availability: availability).flatMap(\.rows)
+    }
+
+    /// The rows the UI test checked on the Simulator's camera (`denied`), in order: each one
+    /// shown, each below the one before.
+    static let checkedOnTheSimulator: [SettingsID] = [
+        .presets, .formats, .copies, .mirrorFrontCamera,
+        .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces,
+        .shootingModes, .shutterSound,
+        .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
+        .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
+    ]
+
+    @Test("With everything offered, every row in its group, in order")
+    func everyRowInOrder() {
+        let groups = SettingsRootRows.groups(availability: Self.everything)
+        #expect(groups.map(\.header) == [nil, .photos, .privacy, .camera, .screen, .lightMeter, .more])
+        #expect(Self.rows(Self.everything) == [
+            .presets,
+            .formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
+            .details, .signEachPhoto, .whenSharing, .assistantAccess,
+            .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
+            .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
+            .matchYourMeter,
+            .howToUse, .help, .accessibility, .honesty, .about,
+        ])
+        #expect(groups == SettingsRootRows.all)
+    }
+
+    @Test("The default availability shows the rows the UI test checked, in its order")
+    func theSimulatorsRowsInOrder() {
+        let shown = Self.rows(SettingsSearch.Availability())
+        let checked = shown.filter { Self.checkedOnTheSimulator.contains($0) }
+        #expect(checked == Self.checkedOnTheSimulator)
+    }
+
+    @Test("With nothing offered, only the rows every device has, and the Presets group is left out")
+    func theRowsEveryDeviceHas() {
+        let groups = SettingsRootRows.groups(availability: Self.nothing)
+        #expect(groups.map(\.header) == [.photos, .privacy, .camera, .screen, .more])
+        #expect(Self.rows(Self.nothing) == [
+            .formats, .copies,
+            .details, .signEachPhoto, .whenSharing, .assistantAccess,
+            .fastShutter, .focusOnFaces, .shootingModes,
+            .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
+            .howToUse, .accessibility, .honesty, .about,
+        ])
+        #expect(SettingsRootRows.rows(in: nil, availability: Self.nothing) == [])
+    }
+
+    @Test("Assistant Access is shown read only where its page can't be opened")
+    func assistantAccessWithoutItsPage() {
+        var lockScreen = Self.everything
+        lockScreen.offersAssistantAccessPage = false
+        #expect(SettingsRootRows.rows(in: .privacy, availability: lockScreen).last == .assistantAccess)
+    }
+
+    @Test("Each row that comes and goes follows only what the device or screen offers")
+    func eachOptionalRowFollowsItsAvailability() {
+        let cases: [(WritableKeyPath<SettingsSearch.Availability, Bool>, [SettingsID])] = [
+            (\.hasPresets, [.presets]),
+            (\.offersPhotoSize, [.photoSize]),
+            (\.hasFrontCamera, [.mirrorFrontCamera]),
+            (\.offersDistortionCorrection, [.distortionCorrection]),
+            (\.offersPinch, [.pinch]),
+            (\.offersShutterSoundRow, [.shutterSound]),
+            (\.offersLastPhotoOpens, [.lastPhotoOpens]),
+            (\.offersPictureStyles, [.pictureStyles]),
+            (\.offersLightMeter, [.matchYourMeter]),
+            (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
+            (\.offersAstro, [.keepNightModeAfterAstro]),
+            (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
+            (\.offersLiveActivity, [.liveActivity]),
+            (\.offersHelp, [.help]),
+            // Not rows of the list: they decide rows on pages, and the Assistant Access row stays.
+            (\.offersLocation, []),
+            (\.offersRateOrReview, []),
+            (\.offersAssistantAccessPage, []),
+            (\.hasPictureStyles, []),
+        ]
+        let all = Self.rows(Self.everything)
+        for (flag, leaving) in cases {
+            var availability = Self.everything
+            availability[keyPath: flag] = false
+            #expect(Self.rows(availability) == all.filter { !leaving.contains($0) }, "\(flag)")
+        }
+    }
+
+    @Test("The rows depend on what the device and screen offer, never on a setting")
+    func noSettingChangesTheRows() {
+        // The rows are a function of the availability alone (``SettingsRootRows/groups(availability:)``),
+        // so a switch such as Night Mode or Sign Each Photo can't make a row appear or disappear.
+        // The availability holds only what the device and screen offer.
+        let names = Mirror(reflecting: SettingsSearch.Availability()).children.compactMap(\.label)
+        #expect(!names.isEmpty)
+        for name in names {
+            #expect(name.hasPrefix("has") || name.hasPrefix("offers"), "\(name)")
+        }
+    }
+
+    @Test("Only rows of the list itself: nothing from a page, and no Manual Controls switch")
+    func onlyTheListsOwnRows() {
+        let rows = Self.rows(Self.everything)
+        #expect(Set(rows).count == rows.count)
+        for row in rows {
+            #expect(row.page == nil, "\(row) belongs to a page")
+        }
+        // The master switch is only on Details in Each Photo; Manual Controls left Settings
+        // (issue #77) and has no identifier there.
+        #expect(!rows.contains(.detailsRemoveAll))
+        #expect(!SettingsID.allCases.contains { $0.rawValue.localizedCaseInsensitiveContains("manualControls") })
+    }
+
+    @Test("Every row search places on the Settings list is a row of the list")
+    func everyListRowIsDrawn() {
+        let headers: Set<SettingsID> = [.photos, .privacy, .camera, .screen, .lightMeter, .more]
+        let onTheList = SettingsID.allCases.filter { $0.page == nil && !headers.contains($0) }
+        #expect(Set(onTheList) == Set(Self.rows(Self.everything)))
+        #expect(SettingsRootRows.all.compactMap(\.header) == [.photos, .privacy, .camera, .screen, .lightMeter, .more])
+    }
+}

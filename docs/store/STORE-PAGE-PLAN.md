@@ -48,14 +48,14 @@ Read on 2026-11-19. Limits change; confirm each in App Store Connect when upload
 
 | Subject | What the page says | Source |
 |---|---|---|
-| Screenshots | 1 to 10 per device size; JPEG or PNG, no transparency. iPhone: the large Dynamic Island size (1320 × 2868, 1290 × 2796 or 1260 × 2736) is enough; the 6.5-inch size (1284 × 2778 or 1242 × 2688) is required only when the larger one isn't provided; smaller sizes are scaled from it. iPad: 13-inch (2064 × 2752 or 2048 × 2732) required if the app runs on iPad. Apple Watch: required for a watch app, one size, the same in every language (416 × 496 for Series 10 to 12, 422 × 514 for Ultra 3 and 4, and smaller sizes) | [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) |
+| Screenshots | 1 to 10 per device size; JPEG or PNG, no transparency. iPhone: the large Dynamic Island size (1320 × 2868, 1290 × 2796 or 1260 × 2736) is enough; the 6.5-inch size (1284 × 2778 or 1242 × 2688) is required only when the larger one isn't provided; smaller sizes are scaled from it. iPad: 13-inch (2064 × 2752 or 2048 × 2732) required if the app runs on iPad. Apple Watch: required for a watch app, one size, the same in every language (416 × 496 for Series 10 to 12, 422 × 514 for Ultra 3 and 4, and smaller sizes). iPhone Duo: outer display 1398 × 2034 (or 2034 × 1398), inner display 2007 × 2853 (or 2853 × 2007); required from April 2027 for apps built with the iOS 27.1 SDK or later, and a Duo set adds a "made for iPhone Duo" badge to the page (read 2026-12-21). On 2026-12-21 App Store Connect and its API (`ScreenshotDisplayType`) offered no Duo slot yet, as reported on the developer forums ([thread 845505](https://developer.apple.com/forums/thread/845505)); not confirmed in App Store Connect (#289) | [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/) |
 | App previews | Optional; up to 3 per device size and language; 15 to 30 seconds; up to 500 MB; at most 30 frames a second; iPhone 886 × 1920, iPad 1200 × 1600 (portrait). The page lists no Apple Watch previews. Previews are shown before screenshots | [App preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-preview-specifications/) |
 | Version fields | Promotional text 170 characters, editable without a new version; description 4,000; keywords 100 bytes; What's New isn't available for the first version; support URL required and must lead to contact information; marketing URL optional; copyright is the year and the owner's name | [Platform version information](https://developer.apple.com/help/app-store-connect/reference/platform-version-information/) |
 | Custom product pages | Up to 70 pages (earlier 35); each can change screenshots, previews, promotional text, keywords and a deep link; each is reviewed, without an app update | [Custom product pages](https://developer.apple.com/app-store/custom-product-pages/) |
 | Accessibility Nutrition Labels | Voluntary for now, to become required later, with no date given; a feature is declared per device, only if every common task can be done with it; the Accessibility URL is optional | [Overview of Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels) |
 | Featuring | Nominations are sent from App Store Connect, at least two weeks ahead and up to three months for wider consideration | [Getting featured](https://developer.apple.com/app-store/getting-featured/) |
 | Age rating | 4+, 9+, 13+, 16+ and 18+, from a questionnaire | [Age ratings](https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions/) |
-| **Unverified** | That search results show the first three portrait screenshots, or a preview in the first place; which fields search indexes besides keywords; that screenshots have no alternative text; the names of the nomination types; the exact form of the App Store address that opens the write-review page; iPhone Duo screenshot sizes and whether they become required | From memory, or seen once and not confirmed |
+| **Unverified** | That search results show the first three portrait screenshots, or a preview in the first place; which fields search indexes besides keywords; that screenshots have no alternative text; the names of the nomination types; the exact form of the App Store address that opens the write-review page | From memory, or seen once and not confirmed |
 
 ## 2. Text fields
 
@@ -162,6 +162,18 @@ screen recording or capture with Do Not Disturb on). The status bar must not sho
 Wi-Fi or cellular bars are part of the system status bar and say nothing about the app, so the
 images use the standard bar, not Airplane Mode (decision 6).
 
+Before the first shutter tap of a capture, wait for the camera screen with Take Photo enabled
+(issue #279). A tap sent by coordinate right after `simctl launch` lands during the app-open
+animation, and a tap right after Continue lands before the camera screen has replaced the
+first-run screen; neither takes a photo. A script waits for the shutter's `enabled` state, as
+`waitForTheShutter` in the UI tests does, or for at least 3 seconds after the camera screen
+shows; one tap then takes one photo (`FirstTapUITests`).
+
+For a picture of What's in This Photo, launch the Debug build with `-NopeSimulatedRAWMegapixels 12`
+(or 48 for a 48-megapixel lens) so the RAW file's size reads as a real file's, about 24 MB (issue
+#284); without it the simulated DNG is about 150 kB. The padded size is an approximation: two bytes
+per photosite, as an uncompressed DNG with 16-bit samples stores them.
+
 ## 4. Screenshot layout
 
 One layout for all three device classes:
@@ -174,6 +186,8 @@ One layout for all three device classes:
   beneath it (AGENTS.md).
 - The captured screen is never edited: no moved controls, no removed warnings, no composited
   pictures except as section 5.2 allows.
+- The iPhone and iPad pictures are composed from the captures and `store/screenshots/captions/en-US.json`
+  by `store/screenshots/tools/compose.py`; the steps are in `store/screenshots/README.md`.
 
 Accessibility of the images:
 

@@ -16,7 +16,7 @@ struct AstroNightModeTests {
     func makeModel(lenses: [Lens] = [AstroNightModeTests.wide]) async -> CameraModel {
         let backend = ScriptedManualBackend(lenses: lenses)
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         return model
     }
@@ -271,9 +271,9 @@ struct AstroNightModeTests {
     @Test func theDeviceOffersAstroOnlyWithASuitableLensAndReadings() async {
         #expect(await makeModel().deviceOffersAstro)
         #expect(!(await makeModel(lenses: [Self.bare]).deviceOffersAstro))
-        let notStarted = CameraModel(backend: ScriptedManualBackend(lenses: [Self.wide]), deviceStatusReader: FakeStatusReader(bytes: nil))
+        let notStarted = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Self.wide]), deviceStatusReader: FakeStatusReader(bytes: nil))
         #expect(!notStarted.deviceOffersAstro)
-        let noReader = CameraModel(backend: ScriptedManualBackend(lenses: [Self.wide]))
+        let noReader = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Self.wide]))
         await noReader.send(.start)
         #expect(!noReader.deviceOffersAstro)
     }

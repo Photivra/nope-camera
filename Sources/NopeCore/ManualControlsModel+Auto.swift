@@ -183,6 +183,12 @@ extension ManualControlsModel {
         suggestsCloseUpLens = false
     }
 
+    /// Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
+    /// (a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+    func dismissSteadyHint() {
+        steadyHintDismissed = showsSteadyHint
+    }
+
     // MARK: - Camera events
 
     /// Returns autofocus and exposure to the center when the scene changed, unless they are
@@ -252,6 +258,7 @@ extension ManualControlsModel {
     /// readings brought the limit back past the half-stop ``AutoShutter/returnMargin``.
     func resetReadingAids() {
         showsSteadyHint = false
+        steadyHintDismissed = false
         lastReading = nil
         longestAutoShutter = lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first }
     }
@@ -292,9 +299,12 @@ extension ManualControlsModel {
             let limit = AutoShutter.steadyLimit(for: lens)
         else {
             showsSteadyHint = false
+            steadyHintDismissed = false
             return
         }
         showsSteadyHint = AutoShutter.showsSteadyHint(shutter: reading.exposureDuration, limit: limit, isShown: showsSteadyHint)
+        // A closing lasts until the shutter is fast enough again (decision 170 (a)).
+        if !showsSteadyHint { steadyHintDismissed = false }
     }
 
     /// Sends the settings and aids to the camera. If it refuses, nothing is kept from the

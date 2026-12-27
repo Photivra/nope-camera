@@ -7,7 +7,7 @@ import XCTest
 /// opened over its middle.
 ///
 /// Each menu is also read for its order (issue #241, design section 18): the highest quality
-/// first, and System Default last.
+/// first.
 extension NopeAppUITests {
     /// Opens a menu row's menu, checks the row and the menu, and closes the menu again.
     ///
@@ -89,14 +89,13 @@ extension NopeAppUITests {
         app.launchArguments.contains("-NSForceRightToLeftWritingDirection")
     }
 
-    /// The compression menus' choices in their order (issue #241, decision 127).
-    static let compressionMenuChoices = ["Maximum Quality", "High Quality", "Medium Quality", "System Default"]
-
     @MainActor
     func testDimAfterRowStaysDrawnWhileItsMenuIsOpen() throws {
         let app = launch("denied", extraArguments: Self.dimAfterRowAtLaunch)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
-        assertMenuRowStaysDrawnWhileOpen(app, "settings.dimAfter", choices: ["1 Minute", "2 Minutes", "5 Minutes", "Never"])
+        assertMenuRowStaysDrawnWhileOpen(app, "settings.dimAfter", choices: [
+            "1 Minute", "2 Minutes", "5 Minutes", "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "Never",
+        ])
     }
 
     @MainActor
@@ -107,24 +106,22 @@ extension NopeAppUITests {
         assertMenuRowStaysDrawnWhileOpen(app, "settings.pinch", choices: ["Switch Lenses", "Off"])
     }
 
-    /// The five Files rows of HEIF and JPEG Copies, in one launch, upright; then right to left.
+    /// The two Files rows of HEIF and JPEG Copies, in one launch, upright; then right to left.
+    /// The compression rows were removed on 2026-12-19: the copies are always at maximum quality.
+    /// The HEIF bit depth row was removed on 2026-12-22: a HEIF copy is always 10-bit.
     @MainActor
     func testFilesRowsStayDrawnWhileTheirMenusAreOpen() throws {
         for arguments in [[], Self.rightToLeft] {
             let app = launchOnSettingsPage(
                 "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: arguments)
-            assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.heifCompression", choices: Self.compressionMenuChoices)
-            assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.heifBitDepth", choices: ["10-bit", "8-bit"])
-            assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.jpegCompression", choices: Self.compressionMenuChoices)
             assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.colorSpace", choices: ["Display P3", "sRGB"])
             assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.copySize", choices: ["Full Size", "Half Size", "Quarter Size"])
             app.terminate()
         }
     }
 
-    /// The defaults are what they were (issue #241): HEIF Compression on System Default, the
-    /// last item; JPEG Compression on Maximum Quality; HEIF Bit Depth on 10-bit. A choice made by
-    /// name takes.
+    /// The defaults are what they were (issue #241): Copy Size on Full Size. A choice made by
+    /// name takes. No compression (2026-12-19) or HEIF bit depth (2026-12-22) row is shown.
     ///
     /// Each menu row's accessibility element is the system button that opens the menu
     /// (`SettingsMenuButton`): the row holds that one button, and its label is the title, the
@@ -134,20 +131,19 @@ extension NopeAppUITests {
     @MainActor
     func testFilesMenusKeepTheirDefaultsAndChooseByName() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.heifCompression"), shows: "System Default"))
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.jpegCompression"), shows: "Maximum Quality"))
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.heifBitDepth"), shows: "10-bit"))
-        let heifRow = settingsElement(app, "settings.copies.heifCompression")
-        let menu = heifRow.buttons.firstMatch
-        XCTAssertTrue(menu.label.hasPrefix("HEIF Compression, System Default, Lower quality makes smaller files"), menu.label)
+        XCTAssertFalse(app.descendants(matching: .any)["settings.copies.heifCompression"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["settings.copies.jpegCompression"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["settings.copies.heifBitDepth"].exists)
+        let sizeRow = settingsElement(app, "settings.copies.copySize")
+        XCTAssertTrue(row(sizeRow, shows: "Full Size"))
+        let menu = sizeRow.buttons.firstMatch
+        XCTAssertTrue(menu.label.hasPrefix("Copy Size, Full Size, Smaller copies are quicker"), menu.label)
         // One button, the menu's. The UI test's tree also lists elements hidden from VoiceOver
         // (the mark, hidden since 1.0, is listed), so the drawn row's texts are listed too, and
         // that VoiceOver skips them is in the device check.
-        XCTAssertEqual(heifRow.buttons.count, 1, "one button, the menu's: \(heifRow.debugDescription)")
+        XCTAssertEqual(sizeRow.buttons.count, 1, "one button, the menu's: \(sizeRow.debugDescription)")
         XCTAssertTrue(menu.isEnabled)
-        chooseCopiesOption(app, "8-bit", inRow: "settings.copies.heifBitDepth")
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.heifBitDepth"), shows: "8-bit"))
-        chooseCopiesOption(app, "Medium Quality", inRow: "settings.copies.heifCompression")
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.heifCompression"), shows: "Medium Quality"))
+        chooseCopiesOption(app, "Half Size", inRow: "settings.copies.copySize")
+        XCTAssertTrue(row(settingsElement(app, "settings.copies.copySize"), shows: "Half Size"))
     }
 }

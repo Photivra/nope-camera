@@ -10,11 +10,13 @@ enum PhotoSettingsFactory {
     ///
     /// - A RAW plan gives a RAW-only capture, written as DNG (`rawFileType: .dng`), with no
     ///   processed image and no embedded thumbnail.
-    /// - A fallback plan gives one HEVC (HEIF) or JPEG image in its file container.
+    /// - A fallback plan gives one HEVC (HEIF) or JPEG image in its file container, compressed at
+    ///   the plan's quality where it has one (``format(for:quality:)``).
     ///
-    /// Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
-    /// the person chose the flash, issue #38), and content-aware distortion correction and
-    /// constant color off. No location is supplied, so no GPS
+    /// Every photo uses the plan's prioritization (`.speed` for Bayer RAW; the app's for the
+    /// processed path, decision 211), the plan's flash mode (off unless the person chose the
+    /// flash, issue #38), and the plan's content-aware distortion correction and constant color
+    /// (always off for Bayer RAW). No location is supplied, so no GPS
     /// metadata is written by the app. The shutter sound is suppressed as
     /// ``suppressesShutterSound(_:supported:)`` decides.
     ///
@@ -36,7 +38,7 @@ enum PhotoSettingsFactory {
             let processed = plan.processedFormat ?? .heif
             settings = AVCapturePhotoSettings(
                 rawPixelFormatType: 0, rawFileType: nil,
-                processedFormat: [AVVideoCodecKey: codec(for: processed)],
+                processedFormat: format(for: processed, quality: plan.switches.processedCompressionQuality),
                 processedFileType: fileType(for: processed))
         }
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
@@ -73,8 +75,9 @@ enum PhotoSettingsFactory {
     /// Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
     /// with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
     /// delivered as its own photo; nothing is merged. Lens stabilization during the bracket
-    /// stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
-    /// The shutter sound is suppressed for every frame as for a single photo
+    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the plan asks
+    /// for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
+    /// off, its default. The shutter sound is suppressed for every frame as for a single photo
     /// (``suppressesShutterSound(_:supported:)``).
     ///
     /// - Parameters:
@@ -83,10 +86,12 @@ enum PhotoSettingsFactory {
     ///   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
     ///   - shutterSoundSuppressionSupported: The photo output's
     ///     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
+    ///   - lensStabilizationSupported: The photo output's
+    ///     `isLensStabilizationDuringBracketedCaptureSupported`.
     /// - Returns: New bracket settings.
     static func makeBracketSettings(
         for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?,
-        shutterSoundSuppressionSupported: Bool = false
+        shutterSoundSuppressionSupported: Bool = false, lensStabilizationSupported: Bool
     ) -> AVCapturePhotoBracketSettings {
         let bracketed = frames.map { frame in
             AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
@@ -101,7 +106,8 @@ enum PhotoSettingsFactory {
         } else {
             let processed = plan.processedFormat ?? .heif
             settings = AVCapturePhotoBracketSettings(
-                rawPixelFormatType: 0, rawFileType: nil, processedFormat: [AVVideoCodecKey: codec(for: processed)],
+                rawPixelFormatType: 0, rawFileType: nil,
+                processedFormat: format(for: processed, quality: plan.switches.processedCompressionQuality),
                 processedFileType: fileType(for: processed), bracketedSettings: bracketed)
         }
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
@@ -109,6 +115,7 @@ enum PhotoSettingsFactory {
         settings.isConstantColorEnabled = plan.switches.constantColor
         settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
             plan, supported: shutterSoundSuppressionSupported)
+        settings.isLensStabilizationEnabled = stabilizesBracket(plan, supported: lensStabilizationSupported)
         if let maxPhotoDimensions {
             settings.maxPhotoDimensions = CMVideoDimensions(
                 width: Int32(maxPhotoDimensions.width), height: Int32(maxPhotoDimensions.height))
@@ -116,8 +123,45 @@ enum PhotoSettingsFactory {
         return settings
     }
 
+    /// Whether a bracket asks for lens stabilization (decision 211, item A8): only when the plan
+    /// asks for it (``ProcessingSwitches/stabilizesBrackets``) and the photo output supports it.
+    /// `AVCapturePhotoOutput.h` (`AVCapturePhotoBracketSettings.lensStabilizationEnabled`):
+    /// "Default value is NO. This property may only be set to YES if AVCapturePhotoOutput's
+    /// isLensStabilizationDuringBracketedCaptureSupported is YES." A plan that doesn't ask sets
+    /// the default, so the bracket is as it always was.
+    ///
+    /// - Parameters:
+    ///   - plan: The bracket's plan.
+    ///   - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
+    /// - Returns: The value for `isLensStabilizationEnabled`.
+    static func stabilizesBracket(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool {
+        plan.switches.stabilizesBrackets && supported
+    }
+
     /// The timescale for exposure durations: nanoseconds, finer than any shutter speed.
     static let durationTimescale: CMTimeScale = 1_000_000_000
+
+    /// The format dictionary of a processed photo: its codec, and the app's quality when it passes
+    /// one.
+    ///
+    /// `AVCapturePhotoOutput.h` (`photoSettingsWithFormat:` and the RAW-plus-processed
+    /// initializers): "If you are specifying a compressed format, the AVVideoCompressionPropertiesKey
+    /// is also supported, with a payload dictionary containing a single AVVideoQualityKey."
+    /// `AVVideoSettings.h` (`AVVideoQualityKey`): "0.0-1.0, JPEG, HEIC and Apple ProRAW only. With
+    /// HEIC and Apple ProRAW, 1.0 indicates lossless compression". With no quality, the dictionary
+    /// is the codec alone, as the package has always passed.
+    ///
+    /// - Parameters:
+    ///   - format: The processed format.
+    ///   - quality: The `AVVideoQualityKey`, from 0.0 to 1.0, or `nil` for the camera's own.
+    /// - Returns: The dictionary for `processedFormat`.
+    static func format(for format: ProcessedFallback, quality: Double?) -> [String: Any] {
+        var dictionary: [String: Any] = [AVVideoCodecKey: codec(for: format)]
+        if let quality {
+            dictionary[AVVideoCompressionPropertiesKey] = [AVVideoQualityKey: quality]
+        }
+        return dictionary
+    }
 
     /// The codec for a processed format: HEVC for HEIF, JPEG for JPEG.
     ///
