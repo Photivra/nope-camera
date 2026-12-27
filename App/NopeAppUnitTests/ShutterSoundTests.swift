@@ -24,7 +24,8 @@ struct ShutterSoundTests {
     @Test func theRowComesAfterPinchAndBeforeDistortionCorrection() throws {
         let order = SettingsID.allCases
         let shutterSound = try #require(order.firstIndex(of: .shutterSound))
-        #expect(order[shutterSound - 1] == .pinch)
+        #expect(order[shutterSound - 2] == .pinch)
+        #expect(order[shutterSound - 1] == .cameraControl, "the Camera Control row is between them")
         #expect(order[shutterSound + 1] == .distortionCorrection, "the burst count row, after it in 1.0.0, is removed (issue #180)")
     }
 

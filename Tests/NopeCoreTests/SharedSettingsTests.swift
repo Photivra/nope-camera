@@ -549,8 +549,11 @@ struct NopeSettingsSnapshotTests {
             PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
         #expect((whole[OverlayOptions.placesKey] as? String)?.contains("wave@sideways=") == true, "presets keep them")
         // The placeholder is longer than every value this test set that isn't JSON or a list of places.
+        // A list of names, as the Camera Control settings are stored, counts as its names: its
+        // description adds brackets, line breaks and indents that aren't in the store.
         for (key, value) in values where !(value is Data) && key != OverlayOptions.placesKey {
-            #expect(String(describing: value).count < Self.placeholder.count)
+            let text = (value as? [String])?.joined(separator: ",") ?? String(describing: value)
+            #expect(text.count < Self.placeholder.count, "\(key)")
         }
         // Every setting, by enumeration: one without a key in the copy is counted at the
         // placeholder's length.
