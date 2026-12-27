@@ -4087,17 +4087,22 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
   shard names a failed test and no test was cut short, and each test that failed or passed only on
   a second try (`scripts/test_only_fix.py failed`).
 - **When B qualifies** (`scripts/test_only_fix.py decide`): A's record is complete with at least
-  one failed test; every path B changes is a test source (`Tests/`, `App/NopeAppUITests/`,
-  `App/NopeAppIntentsUITests/`, `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`,
-  `scripts/audit-coverage-baseline.txt`); A and B have the same content key without those paths
-  (`scripts/ui-content-key.sh --without-tests`), so they build the same app; every failed test is
-  defined in a file B changes; and `scripts/affected_tests.py` doesn't choose the whole suite (a
-  changed helper that other test files call runs everything). Anything else stops before a build:
-  run the full proof.
-- **What runs.** Every test in each changed UI test file and each failed UI test, once, without
-  retry, on the iPhone and then the iPad Simulator, and the watch tests when a watch test file
-  changed or a watch test failed. Their accessibility audits run with them. A failure posts
-  nothing.
+  one failed test; A and B have the same content key without the test sources (`Tests/`,
+  `App/NopeAppUnitTests/`, `App/NopeAppUITests/`, `App/NopeAppIntentsUITests/`,
+  `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`, `scripts/audit-coverage-baseline.txt`;
+  `scripts/ui-content-key.sh --without-tests`), so they build the same app, while documents and
+  other files outside the key may change; and B changes every failed test: its own function, or
+  something it uses, however far down (`scripts/changed_tests.py` compares the test sources
+  declaration by declaration). A change outside a named declaration, such as an import, runs
+  everything. Anything else stops before a build: run the full proof.
+- **What runs.** Each failed UI test and each test whose own code changed, helpers only its own
+  file uses included, once, without retry, on the iPhone and then the iPad Simulator, and the
+  watch tests when a change can affect one. Their accessibility audits run with them. A failure
+  posts nothing.
+- **What is kept.** Every other result of A, also when a helper that several test files share
+  changed (the maintainer's rule of 2026-12-20). `decide` then says `kept=true`, the run on `main`
+  after the merge runs every test, and a Mac proof with kept results ("Test fix after <A>: …")
+  counts on the pull request only.
 - **The proof.** On success it posts `ui-tests (owner Mac)` on B with B's own content key
   ("Targeted after <A>: <n> UI tests passed; key <key>"), so `scripts/check-owner-mac-proof.sh`,
   the probe and the squash merge's run on `main` accept it as they accept a full proof. Only the

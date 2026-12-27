@@ -15,7 +15,7 @@ bad() { echo "FAIL $1"; [[ -z ${2:-} ]] || printf '%s\n' "$2" | sed 's/^/     /'
 # The repository: a UI test that fails, then its fix.
 repo=$work/repo
 mkdir -p "$repo/scripts" "$repo/App/NopeApp" "$repo/App/NopeAppUITests"
-cp "$here/targeted-run-probe.sh" "$here/test_only_fix.py" "$here/affected_tests.py" "$here/ui-content-key.sh" "$repo/scripts/"
+cp "$here/targeted-run-probe.sh" "$here/test_only_fix.py" "$here/affected_tests.py" "$here/changed_tests.py" "$here/ui-content-key.sh" "$repo/scripts/"
 printf 'tests App/NopeAppUITests/* @self\nfull *\n' >"$repo/scripts/affected-tests-rules.txt"
 echo "struct App {}" >"$repo/App/NopeApp/App.swift"
 printf 'final class ViewerUITests: XCTestCase {\n    func testCloses() { XCTAssert(false) }\n}\n' >"$repo/App/NopeAppUITests/ViewerUITests.swift"
@@ -117,7 +117,7 @@ expect "a shard with a test cut short" false "was cut short"
 # A failed test the fix doesn't touch.
 printf '{"test": "NopeAppUITests/HelpUITests/testHelp()", "result": "failed"}\n' >"$work/artifact/ui-tests-results.jsonl"
 (cd "$work/artifact" && python3 -I -c 'import zipfile; z = zipfile.ZipFile("../shard.zip", "w"); z.write("ui-tests-results.jsonl"); z.close()')
-expect "a failed test the head doesn't change" false "Not a test-only fix of run 7: NopeAppUITests/HelpUITests/testHelp failed but the head doesn't change its file"
+expect "a failed test the head doesn't change" false "Not a test-only fix of run 7: NopeAppUITests/HelpUITests/testHelp failed but the head doesn't change it or anything it uses"
 
 if ((failures)); then echo "$failures case(s) failed"; exit 1; fi
 echo "all targeted-run probe tests passed"
