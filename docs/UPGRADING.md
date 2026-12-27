@@ -141,6 +141,12 @@ Photo then shows a video without its picture).
   `offeredAddedFormats`, `PhotoFile.addedFormat` and `SavedPhoto.addedFormat`. The package holds no
   code for any such format and never calls its photo single-frame Bayer RAW:
   [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), "A photo format of your own".
+- **Lens correction for the copies, as the person's choice.** `DevelopedFileOptions.lensCorrection`:
+  `nil`, the default, leaves the copies to your app's `DevelopmentOptions.lensCorrection`; `true`
+  or `false` decides for the photos saved with it, and is stored with the other file options, in
+  the settings and in presets. With `true`, `PhotoSaver` develops the copies from a DNG that holds
+  the camera's lens correction instructions, in memory only, where the camera gave a list of
+  known corrections. The saved RAW is not changed.
 - **Smooth autofocus.** `VideoSettings.smoothsFocus` and `NopeSettings.smoothsPhotoFocus`, both off
   unless an app's factory settings turn them on, for a lens with
   `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies

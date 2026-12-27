@@ -56,7 +56,7 @@ enum NeutralDevelopment {
     /// copy, and each copy's own tone curve amount.
     ///
     /// Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-    /// and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
+    /// and local tone mapping get the app's amounts, and lens correction the person's choice or, without one, the app's, wherever
     /// the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
     /// off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
     /// tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
@@ -68,7 +68,11 @@ enum NeutralDevelopment {
     ///   - decoder: The decoder's settings for one DNG.
     ///   - toneCurveAmount: The global tone curve, 0 (none) to 1 (full); `boostAmount`.
     ///   - options: The app's development options (decision 210).
-    static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions) {
+    ///   - lensCorrection: The person's choice for lens correction
+    ///     (`DevelopedFileOptions.lensCorrection`), or `nil`, the default, for the app's.
+    static func apply(
+        to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil
+    ) {
         if decoder.isLuminanceNoiseReductionSupported {
             decoder.luminanceNoiseReductionAmount = Float(options.luminanceNoiseReduction)
         }
@@ -78,7 +82,7 @@ enum NeutralDevelopment {
         if decoder.isDetailSupported { decoder.detailAmount = Float(options.detail) }
         if decoder.isMoireReductionSupported { decoder.moireReductionAmount = Float(options.moireReduction) }
         if decoder.isLocalToneMapSupported { decoder.localToneMapAmount = Float(options.localToneMapping) }
-        if decoder.isLensCorrectionSupported { decoder.isLensCorrectionEnabled = options.lensCorrection }
+        if decoder.isLensCorrectionSupported { decoder.isLensCorrectionEnabled = lensCorrection ?? options.lensCorrection }
         decoder.boostAmount = Float(toneCurveAmount)
     }
 }
