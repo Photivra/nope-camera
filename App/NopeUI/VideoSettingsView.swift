@@ -70,7 +70,7 @@ enum VideoSettingsText {
     static let lockExposureAndWhiteBalanceExplanation = Text(
         "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Draft wording, awaiting the maintainer's approval.")
+        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
