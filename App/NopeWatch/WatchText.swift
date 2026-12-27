@@ -335,7 +335,7 @@ enum WatchText {
         switch result {
         case .saved(let isSigned): saved(isSigned: isSigned)
         case .savedVideo(let summary) where summary.missesFrames:
-            String(localized: "Video saved, frames missing", comment: "Watch result: a video was saved by the phone, and frames are missing from it because the phone couldn't keep up (issue #22, string VT104). Only shown when frames were found missing. Awaiting the maintainer's approval.")
+            String(localized: "Video saved, frames missing", comment: "Watch result: a video was saved by the phone, and frames are missing from it because the phone couldn't keep up (issue #22, string VT104). Only shown when frames were found missing. Approved by the maintainer, 2026-12-27.")
         case .savedVideo(let summary): saved(isSigned: summary.isSigned)
         case .recordingStopped:
             String(localized: "Recording stopped. Check your iPhone.", comment: "Watch warning: a video recording on the phone ended on an error, for example because the drive was disconnected or the storage is full; the phone says what happened (string VT36). iPhone is Apple's name. Must not say whether a video was saved.")

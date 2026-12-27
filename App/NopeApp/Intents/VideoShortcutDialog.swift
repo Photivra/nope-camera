@@ -108,7 +108,7 @@ enum VideoShortcutDialog {
         case (.failed, _, true), (.noRoom, _, true):
             LocalizedStringResource(
                 "Video saved, not signed, frames missing.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without a signature although signing is on, and frames are missing from it because the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Awaiting the maintainer's approval.")
+                comment: "Siri's answer after a video was saved without a signature although signing is on, and frames are missing from it because the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
         case (.failed, _, false), (.noRoom, _, false):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
@@ -120,7 +120,7 @@ enum VideoShortcutDialog {
         case (_, false, true):
             LocalizedStringResource(
                 "Video saved, frames missing.", table: "Honesty",
-                comment: "Siri's answer after a video was saved and frames were found missing from it: the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Awaiting the maintainer's approval.")
+                comment: "Siri's answer after a video was saved and frames were found missing from it: the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
         case (.signed, false, false):
             LocalizedStringResource(
                 "Video saved, signed.", table: "Honesty",

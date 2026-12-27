@@ -432,7 +432,7 @@ enum VideoText {
     /// - Returns: One sentence.
     static func droppedFrames(_ recording: SavedRecording) -> String? {
         guard let count = recording.droppedFrames, count > 0 else { return nil }
-        return String(localized: "\(count) frames are missing from this video.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Awaiting the maintainer's approval.")
+        return String(localized: "\(count) frames are missing from this video.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Approved by the maintainer, 2026-12-27.")
     }
 
     /// That the unmodified video beside the one with the LUT isn't signed although that one is, or
@@ -558,7 +558,7 @@ struct RecordingNotice: Equatable {
                 problems.append((String(localized: "Unmodified Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24."), VideoText.unmodifiedNotSaved))
             }
             if let sentence = VideoText.droppedFrames(recording) {
-                problems.append((String(localized: "Video Saved With Dropped Frames", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Awaiting the maintainer's approval."), sentence))
+                problems.append((String(localized: "Video Saved With Dropped Frames", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Approved by the maintainer, 2026-12-27."), sentence))
             }
             if recording.isUnevenlySpaced {
                 problems.append((
