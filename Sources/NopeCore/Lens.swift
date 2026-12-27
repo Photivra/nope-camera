@@ -50,6 +50,12 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// The least-processed format the lens can give when it has no Bayer RAW.
     public let processedFallback: ProcessedFallback
 
+    /// The formats the app added that this lens offers (``AddedPhotoFormat``), in the app's order;
+    /// empty for an app that adds none, and on a lens its formats don't cover. The app's capture
+    /// code reports them (`AddedPhotoCapturing` in NopeCapture), and the app chooses one with
+    /// ``CameraIntent/setAddedFormat(_:)``. New in 1.3.
+    public let addedFormats: [AddedPhotoFormat]
+
     /// The lens's name on the system camera's zoom scale, relative to the rear wide camera: 0.5
     /// for a typical ultra wide, 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown.
     ///
@@ -159,6 +165,7 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///     `false`, which claims least.
     ///   - display: The display a front camera sits beside on a device with two displays, or
     ///     `nil`. Defaults to `nil`.
+    ///   - addedFormats: The formats the app added that the lens offers. Defaults to none.
     public init(
         id: String,
         kind: Kind,
@@ -178,7 +185,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
         minimumFocusDistance: Double? = nil,
         reportsStabilization: Bool = false,
         reportsFlicker: Bool = false,
-        display: Display? = nil
+        display: Display? = nil,
+        addedFormats: [AddedPhotoFormat] = []
     ) {
         self.id = id
         self.kind = kind
@@ -199,6 +207,15 @@ public struct Lens: Identifiable, Equatable, Sendable {
         self.reportsStabilization = reportsStabilization
         self.reportsFlicker = reportsFlicker
         self.display = display
+        self.addedFormats = addedFormats
+    }
+
+    /// The format the app added with an identifier, when this lens offers it.
+    ///
+    /// - Parameter id: The format's identifier, or `nil`.
+    /// - Returns: The format, or `nil` when the lens doesn't offer it.
+    public func addedFormat(withID id: AddedPhotoFormat.ID?) -> AddedPhotoFormat? {
+        addedFormats.first { $0.id == id }
     }
 
     /// Whether this lens delivers single-frame Bayer RAW.

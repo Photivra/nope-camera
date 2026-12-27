@@ -44,6 +44,13 @@ public struct PhotoFile: Equatable, Sendable {
     /// claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
     /// ``storesPictureStyle`` is `true`.
     public private(set) var storedPictureStyleName: String?
+    /// The format an app added (``AddedPhotoFormat``) that this file was captured in, or that the
+    /// photo this copy was developed from was captured in; `nil` for a file of the package's own
+    /// formats. ``PhotoSaver`` sets it (``inAddedFormat(_:)``). A file with it and
+    /// ``isProcessedByDevice`` is the captured file itself; one without is a copy the package
+    /// developed from it. The signer describes both as what they are, never as single-frame RAW
+    /// or as developed from it.
+    public private(set) var addedFormat: AddedPhotoFormat?
 
     /// Creates a file.
     ///
@@ -82,7 +89,26 @@ public struct PhotoFile: Equatable, Sendable {
         PhotoFile(
             format: format, data: data, isProcessedByDevice: isProcessedByDevice,
             isProcessedByChoice: isProcessedByChoice, mayMergeFrames: mayMergeFrames,
-            contentCredentials: contentCredentials, pictureStyle: style)
+            contentCredentials: contentCredentials, pictureStyle: style
+        ).inAddedFormat(addedFormat)
+    }
+
+    /// The same file, marked as captured in a format an app added, or as a copy developed from
+    /// such a photo (``addedFormat``). The bytes stay as they are.
+    ///
+    /// - Parameter format: The added format, or `nil` for a file of the package's own formats.
+    /// - Returns: The marked file.
+    public func inAddedFormat(_ format: AddedPhotoFormat?) -> PhotoFile {
+        var file = self
+        file.addedFormat = format
+        return file
+    }
+
+    /// Whether the camera may have merged several frames into the picture this file holds: its
+    /// own capture (``mayMergeFrames``), or the added format it comes from
+    /// (``AddedPhotoFormat/mayMergeFrames``). The signer chooses the digital source type by it.
+    public var holdsMergedFrames: Bool {
+        mayMergeFrames || addedFormat?.mayMergeFrames == true
     }
 
     /// The same file, marked as a DNG that holds a picture style as develop settings
