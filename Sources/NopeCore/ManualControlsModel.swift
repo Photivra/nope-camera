@@ -448,9 +448,21 @@ public final class ManualControlsModel {
         capabilities.supportsFocusLock && settings.focus == nil
     }
 
-    /// The bracket frame counts the selected lens offers; empty when it can't bracket.
+    /// The bracket frame counts the selected lens offers; empty when it can't bracket, and while
+    /// photos are taken in a format the app added (``takesExposureBrackets``).
     public var bracketFrameCounts: [Int] {
-        lens.map(driveOptions.exposureBracketFrameCounts(for:)) ?? []
+        guard takesExposureBrackets else { return [] }
+        return lens.map(driveOptions.exposureBracketFrameCounts(for:)) ?? []
+    }
+
+    /// Whether the next photo's format can take an exposure bracket: `false` while it is a format
+    /// the app added (``CameraModel/addedFormat``), which the camera's bracket call doesn't
+    /// cover. ``CameraModel`` sets it at each start of the camera; turning it off also turns off a
+    /// bracket that is on, as a lens that can't bracket does.
+    public internal(set) var takesExposureBrackets = true {
+        didSet {
+            if !takesExposureBrackets { bracket = nil }
+        }
     }
 
     // MARK: - Calls from CameraModel

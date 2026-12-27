@@ -24,6 +24,33 @@ extension AVFoundationCaptureBackend {
         self.init(
             hardware: SystemCaptureHardware(brand: brand, makeRenderer: makeRenderer), authorization: SystemCameraAuthorization(), capture: capture)
     }
+
+    /// Creates the backend for the device's cameras in an app that adds photo formats of its own
+    /// (`AddedPhotoFormat`), with the system permission prompt.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// The backend is the same as ``init(brand:capture:makeRenderer:)`` makes, and takes the
+    /// package's own formats the same way. In addition each lens lists the formats the step
+    /// offers with its camera (`Lens.addedFormats`), and a photo the app chose one of them for
+    /// (`CameraIntent.setAddedFormat`) is taken with the step.
+    ///
+    /// - Parameters:
+    ///   - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    ///     signposts and queues.
+    ///   - capture: The app's capture options, the same value as its
+    ///     `NopeConfiguration.capture` (decision 211).
+    ///   - addedFormats: The app's capture step for the formats it adds.
+    ///   - makeRenderer: Makes the renderer of a look, or `nil`, the default, as in
+    ///     ``init(brand:capture:makeRenderer:)``.
+    public init(
+        brand: NopeBrand, capture: CaptureOptions, addedFormats: any AddedPhotoCapturing,
+        makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil
+    ) {
+        self.init(
+            hardware: SystemCaptureHardware(brand: brand, makeRenderer: makeRenderer, addedFormats: addedFormats),
+            authorization: SystemCameraAuthorization(), capture: capture)
+    }
 }
 
 /// The AVFoundation implementation of ``CaptureHardware``: one `AVCaptureSession` with one
@@ -169,6 +196,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// asked for. Queue-confined.
     private var adjustingObservations: [NSKeyValueObservation] = []
 
+    /// The app's capture step for the photo formats it adds (``AddedPhotoCapturing``), or `nil`
+    /// in an app that adds none. Called only on `queue`.
+    private let addedCapture: (any AddedPhotoCapturing)?
+
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
     ///
@@ -176,7 +207,13 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///   - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
     ///     queues' labels.
     ///   - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
-    init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?) {
+    ///   - addedFormats: The app's capture step for the photo formats it adds, or `nil`, the
+    ///     default, in an app that adds none.
+    init(
+        brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?,
+        addedFormats: (any AddedPhotoCapturing)? = nil
+    ) {
+        addedCapture = addedFormats
         queue = DispatchQueue(label: brand.label("capture"))
         logger = Logger(subsystem: brand.logSubsystem, category: "Capture")
         signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
@@ -589,7 +626,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             // its current configuration. A device check confirms it per lens (docs/TESTING.md, S1).
             reportsStabilization: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
             reportsFlicker: Self.reportsFlicker(device),
-            displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier)
+            displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier),
+            // Read with this camera attached, as the package's own formats are.
+            addedFormats: addedCapture?.formats(of: photoOutput, camera: device) ?? []
         )
     }
 
@@ -1092,9 +1131,19 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             photoOutput.maxPhotoDimensions = chosen
             appliedMaxDimensions = PhotoDimensions(width: Int(chosen.width), height: Int(chosen.height))
         }
+        // A format the app added: its own capture step sets the output up, after the package's
+        // setup for a processed photo and inside the same transaction. The package's own formats
+        // set every one of these switches again, above, the next time the camera is configured.
+        let addedIsPrepared = configuration.added.map { added in
+            addedCapture?.prepare(photoOutput, camera: device, for: added.format, size: added.size) ?? false
+        }
         // The teardown removed every output; the live analysis output comes back if it is on.
         live.updateVideoOutput()
         session.commitConfiguration()
+        guard addedIsPrepared != false else {
+            logger.error("Capture: the photo output could not be prepared for an added format")
+            throw .configurationFailed
+        }
         // Adding the camera input reset its frame rate to the format's default
         // (AVCaptureDevice.h, activeVideoMinFrameDuration); a newly configured camera starts at
         // the full rate.
@@ -1966,6 +2015,144 @@ final class ComparisonCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, 
     }
 
     /// Reports the photo, or a failure if the capture failed or no file arrived.
+    func photoOutput(
+        _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+        error: (any Error)?
+    ) {
+        guard error == nil, let photo else {
+            completion(.failure(.captureFailed))
+            return
+        }
+        completion(.success(photo))
+    }
+}
+
+// MARK: - Photo formats the app added
+
+extension SystemCaptureHardware: AddedFormatHardware {
+    /// Waits until the output is ready, then takes one photo with the app's capture step, on
+    /// `queue`. The package sets the flash mode and the shutter sound on the step's settings,
+    /// turns the photo upright and reports the start of the exposure, as for its own photos.
+    func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan)
+        async throws(CaptureError) -> HardwarePhoto
+    {
+        try await waitUntilReady()
+        let result: Result<HardwarePhoto, CaptureError> = await withCheckedContinuation { continuation in
+            queue.async {
+                guard
+                    let device = CapturePolicy.cameraToCapture(
+                        self.currentInput?.device, id: \.uniqueID, isRunning: self.session.isRunning, plan: plan)
+                else {
+                    continuation.resume(returning: .failure(.notRunning))
+                    return
+                }
+                guard
+                    let step = self.addedCapture,
+                    let settings = step.photoSettings(for: added.format, size: added.size, output: self.photoOutput)
+                else {
+                    continuation.resume(returning: .failure(.captureFailed))
+                    return
+                }
+                // The request's flash and silence, set only where the output takes them: a mode
+                // the output doesn't list raises an exception (`AVCapturePhotoSettings.h`).
+                if self.photoOutput.supportedFlashModes.contains(plan.switches.flashMode) {
+                    settings.flashMode = plan.switches.flashMode
+                }
+                if self.photoOutput.isShutterSoundSuppressionSupported {
+                    settings.isShutterSoundSuppressionEnabled = plan.silent
+                }
+                self.requestedPreviewRate = .full
+                self.applyPreviewRate()
+                self.observeAdjusting()
+                let id = settings.uniqueID
+                let events = self.continuation
+                let delegate = AddedPhotoCaptureDelegate(
+                    step: step, format: added.format, metadata: metadata, exposureDuration: device.exposureDuration.seconds,
+                    iso: Double(device.iso), onExposureStarted: { events.yield(.exposureStarted) }
+                ) { result in
+                    self.queue.async {
+                        self.captureDelegates[id] = nil
+                        self.runHeldCaptures()
+                    }
+                    continuation.resume(returning: result)
+                }
+                self.captureDelegates[id] = delegate
+                self.applyCaptureRotation()
+                self.keepPhotosUnmirrored()
+                self.photoOutput.capturePhoto(with: settings, delegate: delegate)
+            }
+        }
+        return try result.get()
+    }
+}
+
+/// Receives a photo in a format the app added and hands it to the app's capture step for its
+/// file.
+///
+/// Privacy: the file's metadata is the step's to build from the plan it is given
+/// (``AddedPhotoCapturing/file(of:in:metadata:)``); the app's own file check passes or refuses
+/// the file before `PhotoSaver` saves it. Nothing is written to disk or logged here.
+///
+/// `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
+/// capture, and `photo` is only touched in them.
+final class AddedPhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+    /// The app's capture step.
+    private let step: any AddedPhotoCapturing
+    /// The format the photo is taken in.
+    private let format: AddedPhotoFormat
+    /// The plan the file's metadata is built from.
+    private let metadata: MetadataPlan
+    /// The exposure duration read just before the capture, in seconds.
+    private let exposureDuration: Double
+    /// The ISO read just before the capture.
+    private let iso: Double
+    /// Called when the system starts the photo's exposure.
+    private let onExposureStarted: @Sendable () -> Void
+    /// Called once with the result.
+    private let completion: @Sendable (Result<HardwarePhoto, CaptureError>) -> Void
+    /// The photo, once delivered.
+    private var photo: HardwarePhoto?
+
+    /// Creates a delegate for one capture.
+    ///
+    /// - Parameters:
+    ///   - step: The app's capture step.
+    ///   - format: The format the photo is taken in.
+    ///   - metadata: The plan the file's metadata is built from.
+    ///   - exposureDuration: The exposure duration before the capture, in seconds.
+    ///   - iso: The ISO before the capture.
+    ///   - onExposureStarted: Called when the system starts the exposure.
+    ///   - completion: Called once with the result.
+    init(
+        step: any AddedPhotoCapturing, format: AddedPhotoFormat, metadata: MetadataPlan, exposureDuration: Double,
+        iso: Double, onExposureStarted: @escaping @Sendable () -> Void,
+        completion: @escaping @Sendable (Result<HardwarePhoto, CaptureError>) -> Void
+    ) {
+        self.step = step
+        self.format = format
+        self.metadata = metadata
+        self.exposureDuration = exposureDuration
+        self.iso = iso
+        self.onExposureStarted = onExposureStarted
+        self.completion = completion
+    }
+
+    /// Reports that the photo's exposure started (`CaptureEvent.exposureStarted`, issue #129).
+    func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
+        onExposureStarted()
+    }
+
+    /// Keeps the file the app's step makes of the photo, in memory. A capture that delivers more
+    /// than one photo keeps the first the step gives a file for.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
+        guard error == nil, self.photo == nil, let data = step.file(of: photo, in: format, metadata: metadata) else { return }
+        let size = photo.isRawPhoto ? photo.resolvedSettings.rawPhotoDimensions : photo.resolvedSettings.photoDimensions
+        self.photo = HardwarePhoto(
+            data: data, dimensions: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
+            exposureDuration: exposureDuration, iso: iso, pixelSample: nil)
+    }
+
+    /// Reports the photo, or a failure if the capture failed or the step gave no file.
     func photoOutput(
         _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
         error: (any Error)?

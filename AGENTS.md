@@ -117,6 +117,10 @@ app's policy.
   - The comparison shot's second photo is never saved, signed, written to disk or logged.
   - The limits that follow a measured failure or protect memory (requests in flight, the save
     queue) stay fixed.
+  - These points hold for what the package captures itself. A photo format an app adds is
+    captured by the app's own capture step and checked by the app's own file check: the package
+    holds no code for any such format, never describes its photo as single-frame Bayer RAW, and
+    saves none without the app's check.
 - **Development.** RAW development to HEIF and JPEG stays in the package for every app. The
   file's own white balance, color matrices, highlight recovery and baseline exposure are kept; a
   copy is rendered upright, at 16 bits, in Display P3.

@@ -14,7 +14,12 @@ import NopeCore
 /// The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 /// coverage gate and verified on a device (docs/TESTING.md).
 ///
-/// Create it with ``init(brand:capture:makeRenderer:)`` in the app target.
+/// An app that adds photo formats of its own passes its capture step
+/// (``AddedPhotoCapturing``): a photo in such a format is taken with that step, and none of the
+/// statements above is made of it.
+///
+/// Create it with ``init(brand:capture:makeRenderer:)`` in the app target, or with
+/// ``init(brand:capture:addedFormats:makeRenderer:)`` in an app that adds formats.
 public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
     /// reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
@@ -45,6 +50,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
 
     /// The sound calls of video, or `nil` when the hardware has none.
     nonisolated let soundHardware: (any SoundHardware)?
+
+    /// The calls for a photo format the app added, or `nil` when the hardware has none.
+    nonisolated let addedHardware: (any AddedFormatHardware)?
 
     /// Camera permission.
     private let authorization: any CameraAuthorizing
@@ -86,6 +94,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         previewRateHardware = hardware as? any PreviewRateHardware
         videoHardware = hardware as? any VideoHardware
         soundHardware = hardware as? any SoundHardware
+        addedHardware = hardware as? any AddedFormatHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource
@@ -119,10 +128,12 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///
     /// - Parameter request: The lens and format.
     /// - Throws: `CaptureError.configurationFailed` if the lens wasn't discovered, the format is
-    ///   invalid, or the hardware can't be configured.
+    ///   invalid, the format is one the app added and the backend has no capture step for it, or
+    ///   the hardware can't be configured.
     public func startSession(_ request: CaptureRequest) async throws(CaptureError) {
         guard knownLensIDs.contains(request.lens.id),
-            let configuration = CapturePolicy.sessionConfiguration(for: request, options: capture)
+            let configuration = CapturePolicy.sessionConfiguration(for: request, options: capture),
+            configuration.added == nil || addedHardware != nil
         else { throw .configurationFailed }
         sessionWillStart()
         try await hardware.configure(configuration)
@@ -160,7 +171,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///
     /// - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
     ///   flash mode and its `CaptureRequest.silent` apply to this photo only.
-    /// - Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+    /// - Returns: The photo; in a format the app added, the one its capture step took
+    ///   (``AddedPhotoCapturing``). It carries no preview (`CapturedPhoto.preview` is `nil`): the
     ///   hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
     ///   Saving tile until it does (issue #129, decision 12).
     /// - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
@@ -170,6 +182,11 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         guard let configuration = activeConfiguration,
             configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
+        if let added = configuration.added {
+            let plan = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: request.flashMode)
+                .askingForSilence(request.silent)
+            return try await takeAddedPhoto(added, plan: plan, request: request)
+        }
         return try await takePhoto(configuration.photoSettings, request: request)
     }
 
@@ -197,6 +214,31 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
             mayMergeFrames: CapturePolicy.mayMergeFrames(plan)
         )
+    }
+
+    /// Takes one photo in the format the app added, with the app's capture step.
+    ///
+    /// Honesty: the photo is labeled with the added format, never as Bayer RAW or as the processed
+    /// fallback, and says that frames may have been merged when the format says so. The package
+    /// reads no RAW reference data, lens corrections or clipping of it and doesn't check its
+    /// picture: what the file holds is the app's to check (`AddedFileChecking`).
+    ///
+    /// - Parameters:
+    ///   - added: The format and size the session is configured for.
+    ///   - plan: The session's photo plan with the request's flash mode and silence.
+    ///   - request: The photo's lens, format and details.
+    /// - Returns: The photo.
+    /// - Throws: `CaptureError.captureFailed` without hardware for added formats, or the
+    ///   hardware's error.
+    private func takeAddedPhoto(_ added: AddedFormatSession, plan: PhotoSettingsPlan, request: CaptureRequest)
+        async throws(CaptureError) -> CapturedPhoto
+    {
+        guard let addedHardware else { throw .captureFailed }
+        let photo = try await addedHardware.captureAdded(added, plan: plan, metadata: request.metadata)
+        return CapturedPhoto(
+            data: photo.data, format: .added(added.format), lensID: request.lens.id, dimensions: photo.dimensions,
+            exposureDuration: photo.exposureDuration, iso: photo.iso, rawImageData: nil, isProcessedByChoice: false,
+            mayMergeFrames: added.format.mayMergeFrames)
     }
 
     /// Sets exposure, focus, white balance and metering on the running camera.
@@ -263,7 +305,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///     `maxBracketedPhotoCount`.
     /// - Returns: One photo per frame, in order, each a separate single-frame photo.
     /// - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
-    ///   `CaptureError.captureFailed` for an invalid frame count or a missing photo,
+    ///   `CaptureError.captureFailed` for an invalid frame count, a missing photo or a session
+    ///   that takes a format the app added,
     ///   `CaptureError.blankPicture` if any frame is blank (all are dropped), or the hardware's
     ///   error.
     public func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
@@ -272,7 +315,10 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         guard let configuration = activeConfiguration,
             configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
-        guard !frames.isEmpty, frames.count <= request.lens.maxBracketedPhotoCount else { throw .captureFailed }
+        // The camera's bracket call covers the package's own formats only.
+        guard configuration.added == nil, !frames.isEmpty, frames.count <= request.lens.maxBracketedPhotoCount else {
+            throw .captureFailed
+        }
         let photos = try await hardware.captureBracket(
             configuration.photoSettings.askingForSilence(request.silent), frames: frames, metadata: request.metadata)
         guard photos.count == frames.count else { throw .captureFailed }

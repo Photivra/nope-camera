@@ -5,7 +5,8 @@ import Foundation
 /// Stability: stable since 1.2.
 ///
 /// The model builds it from the selected lens and the app's capture preference with
-/// ``CaptureFormat/init(for:preference:)``, so the format decision stays in `NopeCore`.
+/// ``CaptureFormat/init(for:preference:)``, or from the format the app added and chose
+/// (``CameraModel/addedFormat``), so the format decision stays in `NopeCore`.
 public struct CaptureRequest: Equatable, Sendable {
     /// The plan of a request whose file is not kept: starting or reconfiguring the camera, which
     /// takes no photo, and a test. Every optional detail removed, under the documented allowlist
@@ -37,7 +38,9 @@ public struct CaptureRequest: Equatable, Sendable {
     public let flashMode: FlashMode
 
     /// The photo size to configure (`AVCapturePhotoOutput.maxPhotoDimensions`): one of the lens's
-    /// ``Lens/photoDimensions``, from ``Lens/photoSize(for:)``. `nil` for the lens's default.
+    /// ``Lens/photoDimensions``, from ``Lens/photoSize(for:)``. `nil` for the lens's default. For
+    /// a format the app added, one of the format's ``AddedPhotoFormat/sizes``, or `nil` to leave
+    /// the size to the app's capture code.
     public let photoSize: PhotoDimensions?
 
     /// Whether the photo asks the system not to play its shutter sound
@@ -76,15 +79,25 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     ///     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     ///     no default (decision 209).
+    ///   - addedFormat: The app's choice of a format it added (``CameraModel/addedFormat``), or
+    ///     `nil`, the default. When the lens offers the chosen format, the request asks for it at
+    ///     the choice's size, and `photoSize` and `preference` are not read; otherwise the choice
+    ///     is ignored.
     public init(
         lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
-        silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference
+        silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference,
+        addedFormat: AddedFormatChoice? = nil
     ) {
         self.lens = lens
-        self.format = CaptureFormat(for: lens, preference: preference)
+        if let added = lens.addedFormat(withID: addedFormat?.id) {
+            self.format = .added(added)
+            self.photoSize = added.size(for: addedFormat?.size)
+        } else {
+            self.format = CaptureFormat(for: lens, preference: preference)
+            self.photoSize = photoSize
+        }
         self.metadata = metadata
         self.flashMode = flashMode
-        self.photoSize = photoSize
         self.silent = silent
         self.correctsDistortion = correctsDistortion
     }

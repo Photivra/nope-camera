@@ -33,7 +33,8 @@ public enum SignatureStatus: Equatable, Sendable {
 public struct SavedPhoto: Equatable, Sendable {
     /// The formats saved, in the order they were built.
     public let formats: [PhotoFormat]
-    /// Whether the photo is the processed fallback of a lens without Bayer RAW.
+    /// Whether the photo is the processed fallback of a lens without Bayer RAW, or the processed
+    /// photo an app chose. `false` for a photo in a format the app added (``addedFormat``).
     public let isProcessedFallback: Bool
     /// Whether the photo is signed.
     public let signature: SignatureStatus
@@ -58,6 +59,10 @@ public struct SavedPhoto: Equatable, Sendable {
     /// Where the photo or video was saved. Photos unless ``PhotoSaver`` or the recording says
     /// otherwise.
     public var place = PhotoPlace.photos
+    /// The format the app added that the photo was taken in (``AddedPhotoFormat``), or `nil` for
+    /// a photo in one of the package's own formats and for a video. An interface names such a
+    /// photo by the format's own label, never as single-frame RAW. New in 1.3.
+    public var addedFormat: AddedPhotoFormat?
 
     /// Creates a saved-photo record.
     ///
@@ -115,6 +120,7 @@ public struct SavedPhoto: Equatable, Sendable {
             formats: formats, isProcessedFallback: isProcessedFallback, signature: signature, metadata: metadata,
             thumbnail: thumbnail, details: details, bracket: place)
         placed.place = self.place
+        placed.addedFormat = addedFormat
         return placed
     }
 }

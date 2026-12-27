@@ -102,3 +102,18 @@ enum SyntheticPhotos {
         return Data(bytes)
     }
 }
+
+extension SignableFile {
+    /// A format an app added, taken as one frame, for the kinds that are files of one.
+    static let exampleAddedFormat = AddedPhotoFormat(id: "example-format", container: .raw, mayMergeFrames: false)!
+
+    /// A file of this kind, marked as the saver marks such a file.
+    ///
+    /// - Parameter data: The file's bytes.
+    /// - Returns: The file; `SignableFile(_:)` gives this kind back for it.
+    func photoFile(_ data: Data) -> PhotoFile {
+        PhotoFile(
+            format: format, data: data, isProcessedByDevice: isProcessedByDevice, isProcessedByChoice: isProcessedByChoice
+        ).inAddedFormat(isOfAddedFormat ? Self.exampleAddedFormat : nil)
+    }
+}

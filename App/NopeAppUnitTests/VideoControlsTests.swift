@@ -181,6 +181,11 @@ struct VideoControlsTests {
             #expect(VideoText.formatLine(plan, photo: format).hasSuffix(factLine(" · Photos\u{A0}\(name)")))
         }
         #expect(!VideoText.formatLine(plan).contains("Photos"))
+        // A format an app adds to the package is named by its file, and never "RAW".
+        for (container, name) in [(PhotoFormat.raw, "DNG"), (.heif, "HEIF"), (.jpeg, "JPEG")] {
+            let added = try #require(AddedPhotoFormat(id: "example", container: container, mayMergeFrames: true))
+            #expect(VideoText.photoFormatName(.added(added)) == name)
+        }
     }
 
     /// The photo button is on the camera only during a recording the camera gives a photo beside.

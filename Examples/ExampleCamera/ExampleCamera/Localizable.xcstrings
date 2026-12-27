@@ -37,6 +37,10 @@
       "comment": "Camera screen: the lens has no RAW, so it takes a HEIF photo the camera has processed.",
       "extractionState": "manual"
     },
+    "Format: added by the app": {
+      "comment": "Camera screen: the next photo is in a format this app adds to the package itself. The example adds none; an app that does says here what its format is.",
+      "extractionState": "manual"
+    },
     "Format: JPEG, processed by the camera": {
       "comment": "Camera screen: the lens has no RAW, so it takes a JPEG photo the camera has processed.",
       "extractionState": "manual"

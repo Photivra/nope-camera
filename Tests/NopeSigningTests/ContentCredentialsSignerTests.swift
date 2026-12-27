@@ -132,9 +132,10 @@ enum C2PAStore {
 extension ContentCredentialsSigner {
     /// Signs bytes as one kind of file, through the `PhotoSigning` entry point.
     func signData(_ data: Data, as file: SignableFile) async throws(PhotoSigningError) -> Data {
-        let signed = try await sign(PhotoFile(format: file.format, data: data, isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice))
+        let signed = try await sign(file.photoFile(data))
         #expect(signed.format == file.format)
+        // The signed file is still the kind it was, a file of an added format included.
+        #expect(SignableFile(signed) == file)
         #expect(signed.isProcessedByDevice == file.isProcessedByDevice)
         #expect(signed.isProcessedByChoice == file.isProcessedByChoice)
         return signed.data

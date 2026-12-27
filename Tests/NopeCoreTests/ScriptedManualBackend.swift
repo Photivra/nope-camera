@@ -70,12 +70,16 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     /// A photo whose file is clean for the request's metadata plan, as the real backend writes
     /// it (the same files `ScriptedBackend` returns).
     static func photo(for request: CaptureRequest, exposureDuration: Double, iso: Double) -> CapturedPhoto {
-        let isRAW = request.format.isBayerRAW
-        let allowlist = request.metadata.allowlist(for: isRAW ? .raw : .heif, signed: false)
+        let added = request.format.addedFormat
+        // A DNG for Bayer RAW and for an added format whose file is one; otherwise a HEIF.
+        let isDNG = request.format.isBayerRAW || added?.container == .raw
+        let allowlist = request.metadata.allowlist(for: isDNG ? .raw : .heif, signed: false)
         return CapturedPhoto(
-            data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
+            data: isDNG ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false, mayMergeFrames: false)
+            exposureDuration: exposureDuration, iso: iso,
+            rawImageData: request.format.isBayerRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false,
+            mayMergeFrames: added?.mayMergeFrames ?? false)
     }
 
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {

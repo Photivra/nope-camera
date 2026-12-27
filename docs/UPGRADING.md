@@ -17,7 +17,7 @@ of 1.3.0.
 ### In short
 
 - An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
-- An app that switches over one of 17 enumerations without a `default` handles their new cases.
+- An app that switches over one of 18 enumerations without a `default` handles their new cases.
 - An app that also depends on swift-crypto allows version 5.
 - Everything else compiles as before. Video is new, and stays off until an app turns it on.
 
@@ -30,7 +30,7 @@ advisories (issue #409).
 | Declaration | What changed | What to do |
 | --- | --- | --- |
 | `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 17 enumerations (next table) | 64 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| 18 enumerations (next table) | 66 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -39,8 +39,9 @@ The new cases:
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
 | `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
-| `CameraIntent` | `video(_:)` |
+| `CameraIntent` | `setAddedFormat(_:)`, `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
+| `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
 | `LensChangeBlocker` | `recording` |
 | `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `takeWhiteBalanceMeasurement` |
@@ -63,7 +64,8 @@ name.
 
 | 1.2 | 1.3 |
 | --- | --- |
-| `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default |
+| `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default. A second initializer, `init(brand:capture:addedFormats:makeRenderer:)`, takes an app's capture step for the photo formats it adds |
+| `CaptureRequest.init(…correctsDistortion:preference:)` | `init(…correctsDistortion:preference:addedFormat:)`; `addedFormat` is `nil` by default, the package's own formats |
 | `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:smoothsFocus:holdsAutomaticValues:)`; both new parameters are `false` by default |
 | `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)`; the three new parameters are `false` by default |
 | `ManualCapabilities.init(…supportsNearFocusLimit:)` | `init(…supportsNearFocusLimit:supportsSmoothFocus:)`; `supportsSmoothFocus` is `false` by default |
@@ -77,7 +79,7 @@ name.
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
 | `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:recordingLockSettleTime:)`; all three are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
 | `ExposureReading.init(…longestAutoShutter:)` | `init(…longestAutoShutter:findsFlicker:)`; `findsFlicker` is `false` by default |
-| `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:display:)`; `reportsFlicker` is `false` by default |
+| `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:addedFormats:display:)`; `reportsFlicker` is `false` and `addedFormats` is empty by default |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
 
 Three protocols have a new requirement with a default implementation, so a type of your own that
@@ -97,6 +99,11 @@ Photo then shows a video without its picture).
   without one.
 - `MetadataItem.allCases` has a new item, `noiseData`. A list of switches built from `allCases`
   shows it; it is off unless the person or the app's factory settings turn it on.
+- `CaptureFormat` has a third kind, `added(_:)`, a photo format an app adds. It appears only in an
+  app that passes a capture step for such formats and chooses one
+  (`CameraIntent.setAddedFormat(_:)`), so an app that adds none never sees it. For such a photo
+  `CaptureFormat.isBayerRAW` is `false`, `SavedPhoto.isProcessedFallback` is `false` and
+  `CameraModel.selectedLensDistortionCorrection` is `nil`.
 - Video is off until an app gives `CameraModel.video` its options (`VideoOptions`). An app that
   sets nothing records nothing and is never asked for the microphone.
 
@@ -127,6 +134,13 @@ Photo then shows a video without its picture).
   needs `NSMicrophoneUsageDescription`.
   [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) lists the values in "Customizing
   Photivra Nope Camera's configuration, file by file" (`VideoConfig.swift`).
+- **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
+  step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
+  `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,
+  `CameraIntent.setAddedFormat(_:)` with `AddedFormatChoice`, `CameraModel.addedFormat` and
+  `offeredAddedFormats`, `PhotoFile.addedFormat` and `SavedPhoto.addedFormat`. The package holds no
+  code for any such format and never calls its photo single-frame Bayer RAW:
+  [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), "A photo format of your own".
 - **Smooth autofocus.** `VideoSettings.smoothsFocus` and `NopeSettings.smoothsPhotoFocus`, both off
   unless an app's factory settings turn them on, for a lens with
   `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies

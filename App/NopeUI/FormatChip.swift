@@ -261,7 +261,9 @@ struct FormatChip: View {
 
     /// The files a photo with this format is saved as: the selected formats for a single-frame
     /// RAW, or the lens's one processed file (`PhotoSaver` saves only that file for a lens
-    /// without RAW).
+    /// without RAW). A format an app adds to the package (`AddedPhotoFormat`), which Photivra Nope
+    /// Camera has none of, is saved as the selected formats when its file is a DNG and otherwise
+    /// as its one file.
     ///
     /// - Parameters:
     ///   - format: The format of the next photo.
@@ -272,6 +274,7 @@ struct FormatChip: View {
         case .bayerRAW: savedFormats
         case .processedFallback(.heif): [.heif]
         case .processedFallback(.jpeg): [.jpeg]
+        case .added(let added): added.container == .raw ? savedFormats : [added.container]
         }
     }
 
@@ -286,6 +289,9 @@ struct FormatChip: View {
     /// - Returns: The value.
     static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         let files = names(of: files(for: format, savedFormats: savedFormats))
+        // Honesty: an added format is neither single-frame RAW nor the lens's processed fallback,
+        // so only its files are named.
+        guard format.addedFormat == nil else { return files }
         guard !format.isBayerRAW else { return "\(spokenName(for: format, savedFormats: savedFormats)), \(files)" }
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
@@ -335,9 +341,12 @@ struct FormatChip: View {
     ///   - format: A capture format.
     ///   - savedFormats: The selected formats, in display order. Used only for a lens that gives
     ///     Bayer RAW; none counts as RAW only.
-    /// - Returns: The name.
+    /// - Returns: The name. For a format an app adds to the package (`AddedPhotoFormat`), which
+    ///   Photivra Nope Camera has none of, only the files' names: nothing is claimed of it.
     static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         switch format {
+        case .added:
+            return names(of: files(for: format, savedFormats: savedFormats))
         case .bayerRAW:
             let copies = savedFormats.filter { $0 != .raw }
             guard !copies.isEmpty else {

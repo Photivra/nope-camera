@@ -118,8 +118,19 @@ enum LensCatalog {
             minimumFocusDistance: device.minimumFocusDistance >= 0 ? Double(device.minimumFocusDistance) : nil,
             reportsStabilization: device.reportsStabilization,
             reportsFlicker: device.reportsFlicker,
-            display: display(of: device)
+            display: display(of: device),
+            addedFormats: addedFormats(of: device)
         )
+    }
+
+    /// The formats the app's capture step offers with a camera, each identifier once: a second
+    /// format with an identifier already listed is dropped, so a choice names one format.
+    ///
+    /// - Parameter device: A physical camera.
+    /// - Returns: The formats, in the step's order.
+    static func addedFormats(of device: CameraDeviceDescription) -> [AddedPhotoFormat] {
+        var seen: Set<AddedPhotoFormat.ID> = []
+        return device.addedFormats.filter { seen.insert($0.id).inserted }
     }
 
     /// A camera's Bayer RAW format (decision 211, item A9): the first of the app's preferred codes

@@ -310,6 +310,25 @@ public final class CameraModel {
     /// asked for (``distortionCorrection(of:)``).
     public internal(set) var correctsDistortion = false
 
+    /// The app's choice of a format it added (``CameraIntent/setAddedFormat(_:)``), or `nil` for
+    /// the package's own formats, as it is until the app sends one. It applies on a lens that
+    /// offers the format (``addedFormat``); on another lens the photo is in the package's format
+    /// and the choice is kept for the next lens that offers it.
+    ///
+    /// It is always the choice the camera was last started with: a change that would restart the
+    /// camera while it is busy waits in ``pendingAddedFormatChoice`` instead, as a photo size does
+    /// (``photoSizeChangeBlocker``).
+    public internal(set) var addedFormatChoice: AddedFormatChoice?
+
+    /// A choice of an added format that arrived while the camera was busy and would have
+    /// restarted it, applied when it is free (``setAddedFormat(_:)``); `nil` when none waits. The
+    /// outer optional says whether one waits, the inner one is the choice. The newest wins.
+    var pendingAddedFormatChoice: AddedFormatChoice??
+
+    /// The wait that applies ``pendingAddedFormatChoice`` once ``canChangePhotoSize`` is true, or
+    /// `nil`.
+    @ObservationIgnored var pendingAddedFormatWait: Task<Void, Never>?
+
     /// Whether autofocus moves the lens more slowly in Photo
     /// (``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
     public internal(set) var smoothsPhotoFocus = false
@@ -576,15 +595,20 @@ public final class CameraModel {
     }
 
     /// The selected lens's distortion correction for its next photo, for the processing note
-    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready and while the next
+    /// photo is in a format the app added (``addedFormat``), whose own capture code configures
+    /// the camera: the package can't say what that photo gets.
     ///
     /// When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
     /// GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
     /// camera is configured the same either way.
     public var selectedLensDistortionCorrection: DistortionCorrection? {
         guard let lens = selectedLens else { return nil }
-        if case .bayerRAW = captureFormat { return lens.distortionCorrection }
-        return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+        switch captureFormat {
+        case .processedFallback: return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+        case .added: return nil
+        default: return lens.distortionCorrection
+        }
     }
 
     /// The lens in use, or `nil` before the camera is ready.
@@ -593,10 +617,11 @@ public final class CameraModel {
         return capabilities?.lens(withID: selectedLensID)
     }
 
-    /// The format the next photo will have: Bayer RAW, or the labeled processed fallback.
+    /// The format the next photo will have: Bayer RAW, the labeled processed fallback, or the
+    /// format the app added and chose, on a lens that offers it (``addedFormat``).
     /// `nil` before the camera is ready.
     public var captureFormat: CaptureFormat? {
-        selectedLens.map { CaptureFormat(for: $0, preference: backend.capturePreference) }
+        selectedLens.map { captureRequest(for: $0).format }
     }
 
     /// Whether any capture can start now: the camera is running, no photo is being taken or
@@ -690,6 +715,8 @@ public final class CameraModel {
             await setPhotoSizes(sizes)
         case .setDistortionCorrection(let isOn):
             await setDistortionCorrection(isOn)
+        case .setAddedFormat(let choice):
+            await setAddedFormat(choice)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
             if isInForeground { await askDeferredMicrophoneQuestion() }
@@ -984,7 +1011,9 @@ public final class CameraModel {
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference)
+            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference,
+            // Video takes its photos in the format the camera reports for the recording.
+            addedFormat: video.isOn ? nil : addedFormatChoice)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
@@ -1008,6 +1037,8 @@ public final class CameraModel {
         if video.settings.keepsShutterAngle, let last, let plan = video.plan {
             manual.keepShutterAngle(from: last, to: plan)
         }
+        // The exposure bracket uses the camera's own bracket call, which an added format has none of.
+        manual.takesExposureBrackets = addedFormat == nil
         manual.lensWillStart(video.plan?.lens(lens) ?? lens)
         light.lensWillStart(lens)
         do {

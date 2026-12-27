@@ -23,9 +23,7 @@ struct ReadBackTests {
     @Test(arguments: SignableFile.allCases)
     func signingAddsNoViolation(kind: SignableFile) async throws {
         let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
-        let original = PhotoFile(
-            format: kind.format, data: SyntheticPhotos.data(for: kind), isProcessedByDevice: kind.isProcessedByDevice,
-            isProcessedByChoice: kind.isProcessedByChoice)
+        let original = kind.photoFile(SyntheticPhotos.data(for: kind))
         let signed = try await signer.sign(original)
         let before = try readBack(original)
         let after = try readBack(signed)

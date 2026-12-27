@@ -249,7 +249,36 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
         case .chosenProcessedHEIF, .chosenProcessedJPEG:
             "Captured by \(app) and processed by the device's camera."
+        case .addedFormatRAW, .addedFormatHEIF, .addedFormatJPEG:
+            addedFormatDescription(by: app)
+        case .developedFromAddedHEIF, .developedFromAddedJPEG:
+            developedFromAddedFormatDescription(by: app)
         }
+    }
+
+    /// The description of the captured file of a format the app added (`AddedPhotoFormat`). The
+    /// package has no code for such a format, so the sentence says only what the package knows: the
+    /// app captured it, in a format of its own, and the camera may have processed it. It never says
+    /// "single frame" or "RAW sensor data". Whether frames may have been merged is in the action's
+    /// digital source type (``DigitalSourceType``).
+    ///
+    /// Its wording was approved by the maintainer on 2026-12-27.
+    ///
+    /// - Parameter app: The app's name.
+    /// - Returns: One plain sentence.
+    static func addedFormatDescription(by app: String) -> String {
+        "Captured by \(app) in a format the app added, which the device's camera may have processed."
+    }
+
+    /// The description of a copy the package developed from the DNG of a format the app added.
+    ///
+    /// Its wording was approved by the maintainer on 2026-12-27.
+    ///
+    /// - Parameter app: The app's name.
+    /// - Returns: One plain sentence.
+    static func developedFromAddedFormatDescription(by app: String) -> String {
+        "Developed by \(app) on the device from a photo in a format the app added, which the device's "
+            + "camera may have processed."
     }
 
     /// The media type of a recording, a QuickTime movie: the C2PA library then keeps the manifest in
