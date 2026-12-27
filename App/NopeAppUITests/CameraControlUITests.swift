@@ -44,8 +44,9 @@ extension NopeAppUITests {
         return scrollSettings(app, to: element)
     }
 
-    /// The page lists the five settings in order, each with a switch that is off; turning ISO on
-    /// makes the row's value read "1 of 5".
+    /// The page lists its settings in order, each with a switch that is off; turning ISO on makes
+    /// the row's value read "1 of" the settings listed. Aperture and Lens are listed only where
+    /// the scenario's lenses can use them (`CameraControlOffer`, unit-tested).
     @MainActor
     func testCameraControlListsItsSettingsOffAndCountsThoseOn() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
@@ -57,6 +58,7 @@ extension NopeAppUITests {
             var previous = -CGFloat.infinity
             for item in ["exposureCompensation", "iso", "shutter", "aperture", "lens"] {
                 let toggle = cameraControlSwitch(app, item)
+                if ["aperture", "lens"].contains(item), !toggle.exists { continue }
                 XCTAssertTrue(toggle.exists, item)
                 XCTAssertEqual(switchValue(toggle), "0", "\(item) is off by default")
                 XCTAssertGreaterThan(toggle.frame.minY, previous, "\(item) is in order")
@@ -68,7 +70,7 @@ extension NopeAppUITests {
             XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
             app.navigationBars.buttons["BackButton"].firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-            XCTAssertTrue(row(settingsElement(app, "settings.cameraControl"), shows: "1 of 5"))
+            XCTAssertTrue(row(settingsElement(app, "settings.cameraControl"), shows: "1 of "))
         }
     }
 
@@ -81,7 +83,7 @@ extension NopeAppUITests {
             openCameraControl(app)
             // The Dynamic Type check at the largest size only, as for the other Settings rows.
             try audit(app, checksDynamicType: arguments == Self.largestTextSize)
-            XCTAssertTrue(cameraControlSwitch(app, "lens").exists)
+            XCTAssertTrue(cameraControlSwitch(app, "shutter").exists)
             if arguments == Self.largestTextSize { try audit(app, afterScrolling: true) }
         }
     }

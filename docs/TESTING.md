@@ -3642,7 +3642,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Camera Control | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn` |
 | Settings › Camera Control | the page | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Camera Control | the page | largest | left to right | light | both | all | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Camera Control | scrolled to Lens | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Camera Control | scrolled to Shutter | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Details in Each File | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each File | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDetailsInEachPhotoPage` |
@@ -8445,7 +8445,9 @@ The app adds one index picker per setting turned on in Settings › Camera › C
 Camera Control:
 
 1. **The row.** Settings › Camera has Camera Control after Pinch on an iPhone with the button, and
-   not on an iPad or an iPhone without it. Every switch on the page is off after a first install.
+   not on an iPad or an iPhone without it. Every switch on the page is off after a first install. The
+   page has Aperture only on an iPhone with a lens that can change its aperture, and Lens only with two
+   or more rear lenses.
 2. **Off changes nothing.** With every switch off, a light press shows nothing of the app's, and a full
    press takes a photo as before. Note what iOS itself shows, if anything.
 3. **Exposure Compensation.** Turn it on. In Photo, in full auto, a light press shows a picker titled

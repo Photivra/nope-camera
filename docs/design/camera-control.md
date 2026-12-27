@@ -31,6 +31,7 @@ The page has one switch per setting, each with a line that says what it does:
 
 Under the list: "Press the Camera Control lightly to show a setting, and slide to change it. Press lightly twice to choose another setting." and "A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video."
 
+- **Only what the device can use.** The row is shown where the session supports controls (`CaptureControlsModel.isSupported`). On the page, Aperture has a switch only where a lens has a variable aperture, and Lens only where there is a choice of lenses (`CameraControlOffer`); the row's count is of the switches listed. A switch left on by a preset from another device is kept, not counted, and adds no picker.
 - **Off by default.** Every switch is off (`FactorySettingsConfig`), so a light press changes nothing until the person chooses.
 - **One choice for Photo and Video.** There is no second list.
 - **Stored as a setting**: in presets, Factory Defaults and the Lock Screen camera's copy (`NopeSettings.captureControlItems`).

@@ -420,7 +420,7 @@ public struct SettingsScreen: View {
         case .shootingModes:
             ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
         case .cameraControl:
-            CameraControlSettingsView(settings: settings)
+            CameraControlSettingsView(settings: settings, offered: CameraControlOffer.items(on: lenses))
         case .video:
             if let camera {
                 VideoSettingsView(settings: settings, camera: camera, availability: availability)
@@ -653,7 +653,8 @@ public struct SettingsScreen: View {
             PinchSettingRow(settings: settings)
         case .cameraControl:
             pageRow(
-                .cameraControl, value: CameraControlText.summary(settings.captureControlItems),
+                .cameraControl,
+                value: CameraControlText.summary(settings.captureControlItems, offered: CameraControlOffer.items(on: lenses)),
                 note: CameraControlText.rowExplanation)
         case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
