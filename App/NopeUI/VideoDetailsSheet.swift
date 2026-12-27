@@ -62,7 +62,7 @@ enum VideoDetailsText {
 
     /// How missing frames were counted, and which can't be (string VT103).
     static var missingFramesNote: Text {
-        Text("Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Awaiting the maintainer's approval.")
+        Text("Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Approved by the maintainer, 2026-12-27.")
     }
 
     /// Which of two videos has the number of missing frames shown.
@@ -72,9 +72,9 @@ enum VideoDetailsText {
     static func missingFramesNote(for file: RecordingFile) -> Text {
         switch file {
         case .recording:
-            Text("The count is for the video with the LUT.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Awaiting the maintainer's approval.")
+            Text("The count is for the video with the LUT.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Approved by the maintainer, 2026-12-27.")
         case .unmodified:
-            Text("The count is for the unmodified video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Awaiting the maintainer's approval.")
+            Text("The count is for the unmodified video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Approved by the maintainer, 2026-12-27.")
         }
     }
 
@@ -133,7 +133,7 @@ enum VideoDetailsText {
         case .length: Text("Video length", bundle: .module, comment: "Row in What's in This Video: how long the video plays (issue #22).")
         case .resolution: Text(SettingsText.videoResolution)
         case .frameRate: Text(SettingsText.videoFrameRate)
-        case .droppedFrames: Text("Missing Frames", tableName: "Honesty", bundle: .module, comment: "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Awaiting the maintainer's approval.")
+        case .droppedFrames: Text("Missing Frames", tableName: "Honesty", bundle: .module, comment: "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Approved by the maintainer, 2026-12-27.")
         case .curve: Text("Color Curve", bundle: .module, comment: "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).")
         case .style: FilesSection.styleTitle
         case .channels: SoundText.channels

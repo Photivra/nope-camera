@@ -14,7 +14,7 @@
       "extractionState" : "manual"
     },
     "%lld frames are missing from this video." : {
-      "comment" : "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Awaiting the maintainer's approval.",
+      "comment" : "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -406,7 +406,7 @@
       "extractionState" : "manual"
     },
     "Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted." : {
-      "comment" : "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Awaiting the maintainer's approval.",
+      "comment" : "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Counted on the RAW sensor data when the photo was taken, over every photosite of the active area. Clipped highlights are within 0.5% of the white level or above it; clipped shadows are within 0.5% of the black level or below it, where 0.5% is of the range between the two levels." : {
@@ -769,7 +769,7 @@
       "extractionState" : "manual"
     },
     "Missing Frames" : {
-      "comment" : "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Awaiting the maintainer's approval.",
+      "comment" : "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -1101,11 +1101,11 @@
       "extractionState" : "manual"
     },
     "The count is for the unmodified video." : {
-      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Awaiting the maintainer's approval.",
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "The count is for the video with the LUT." : {
-      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Awaiting the maintainer's approval.",
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
@@ -1389,7 +1389,7 @@
       "extractionState" : "manual"
     },
     "Video Saved With Dropped Frames" : {
-      "comment" : "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Awaiting the maintainer's approval.",
+      "comment" : "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Writes the text you enter into every photo and video you save, or nothing while it's empty. Usually ©, the year and your name. It can link your files to you. Off: nothing is lost." : {

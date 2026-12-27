@@ -331,7 +331,7 @@
       "comment" : "Watch, the last result: it is a video, not a photo."
     },
     "Video saved, frames missing" : {
-      "comment" : "Watch result: a video was saved by the phone, and frames are missing from it because the phone couldn't keep up (issue #22, string VT104). Only shown when frames were found missing. Awaiting the maintainer's approval."
+      "comment" : "Watch result: a video was saved by the phone, and frames are missing from it because the phone couldn't keep up (issue #22, string VT104). Only shown when frames were found missing. Approved by the maintainer, 2026-12-27."
     },
     "Video · %@" : {
       "comment" : "Watch, the Last Photo sheet after a video: its length, such as \"12 minutes, 4 seconds\", from the phone."
