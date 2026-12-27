@@ -8186,6 +8186,12 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 9. **Haptics** at a recording's start and stop are felt with Sound on; note whether the microphone
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
+11. **How the sound is stored.** Checked first, with the first videos (VS1). For HEVC, HEVC with a LUT,
+    Apple Log in HEVC and in ProRes, and ProRes RAW: the sound track's codec (AAC, uncompressed PCM or
+    another), its data rate, sample rate, bit depth and channels, read with `ffprobe` or `afinfo`. The app
+    sets no codec: the system chooses it (`recommendedAudioSettingsForAssetWriter` where the app writes
+    the file itself), and no text of the app says how sound is stored. The maintainer decides what to do
+    from the result.
 
 ## Saving a video while the device locks (issue #22)
 
