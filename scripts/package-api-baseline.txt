@@ -28,6 +28,7 @@ NopeCapture	AVFoundationCaptureBackend/exposureReadings	nonisolated let exposure
 NopeCapture	AVFoundationCaptureBackend/fillReservedVideoStorage()	func fillReservedVideoStorage() async
 NopeCapture	AVFoundationCaptureBackend/findMicrophones()	func findMicrophones() async
 NopeCapture	AVFoundationCaptureBackend/frameAnalyses	nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
+NopeCapture	AVFoundationCaptureBackend/init(brand:capture:addedFormats:makeRenderer:)	convenience init(brand: NopeBrand, capture: CaptureOptions, addedFormats: any AddedPhotoCapturing, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
 NopeCapture	AVFoundationCaptureBackend/init(brand:capture:makeRenderer:)	convenience init(brand: NopeBrand, capture: CaptureOptions, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
 NopeCapture	AVFoundationCaptureBackend/measureWhiteBalance()	func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
 NopeCapture	AVFoundationCaptureBackend/microphoneAccess()	func microphoneAccess() async -> MicrophoneAccess
@@ -52,6 +53,13 @@ NopeCapture	AVFoundationCaptureBackend/stopSession()	func stopSession() async
 NopeCapture	AVFoundationCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
 NopeCapture	AVFoundationCaptureBackend/videoPhotoFormat()	func videoPhotoFormat() async -> CaptureFormat?
 NopeCapture	AVFoundationCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
+NopeCapture	AddedPhotoCapturing	: Sendable
+NopeCapture	AddedPhotoCapturing	: SendableMetatype
+NopeCapture	AddedPhotoCapturing	protocol AddedPhotoCapturing : Sendable
+NopeCapture	AddedPhotoCapturing/file(of:in:metadata:)	func file(of photo: AVCapturePhoto, in format: AddedPhotoFormat, metadata: MetadataPlan) -> Data?
+NopeCapture	AddedPhotoCapturing/formats(of:camera:)	func formats(of output: AVCapturePhotoOutput, camera: AVCaptureDevice) -> [AddedPhotoFormat]
+NopeCapture	AddedPhotoCapturing/photoSettings(for:size:output:)	func photoSettings(for format: AddedPhotoFormat, size: PhotoDimensions?, output: AVCapturePhotoOutput) -> AVCapturePhotoSettings?
+NopeCapture	AddedPhotoCapturing/prepare(_:camera:for:size:)	func prepare(_ output: AVCapturePhotoOutput, camera: AVCaptureDevice, for format: AddedPhotoFormat, size: PhotoDimensions?) -> Bool
 NopeCapture	CameraAuthorizing	: Sendable
 NopeCapture	CameraAuthorizing	: SendableMetatype
 NopeCapture	CameraAuthorizing	protocol CameraAuthorizing : Sendable
@@ -162,6 +170,33 @@ NopeCapture	TemporaryFiles/app	static let app: TemporaryFiles
 NopeCapture	TemporaryFiles/init(root:)	init(root: URL = FileManager.default.temporaryDirectory)
 NopeCapture	TemporaryFiles/sweep()	func sweep()
 NopeCapture	TemporaryFiles/url(of:)	func url(of folder: Folder) -> URL
+NopeCore	AddedFileChecking	: Sendable
+NopeCore	AddedFileChecking	: SendableMetatype
+NopeCore	AddedFileChecking	protocol AddedFileChecking : Sendable
+NopeCore	AddedFileChecking/accepts(_:signed:plan:)	func accepts(_ readBack: MetadataReadBack, signed: Bool, plan: MetadataPlan) -> Bool
+NopeCore	AddedFileChecking/prepared(_:plan:)	func prepared(_ file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
+NopeCore	AddedFormatChoice	: Equatable
+NopeCore	AddedFormatChoice	: Hashable
+NopeCore	AddedFormatChoice	: Sendable
+NopeCore	AddedFormatChoice	: SendableMetatype
+NopeCore	AddedFormatChoice	struct AddedFormatChoice
+NopeCore	AddedFormatChoice/id	let id: AddedPhotoFormat.ID
+NopeCore	AddedFormatChoice/init(id:size:)	init(id: AddedPhotoFormat.ID, size: PhotoDimensions? = nil)
+NopeCore	AddedFormatChoice/size	let size: PhotoDimensions?
+NopeCore	AddedPhotoFormat	: Equatable
+NopeCore	AddedPhotoFormat	: Hashable
+NopeCore	AddedPhotoFormat	: Identifiable
+NopeCore	AddedPhotoFormat	: Sendable
+NopeCore	AddedPhotoFormat	: SendableMetatype
+NopeCore	AddedPhotoFormat	struct AddedPhotoFormat
+NopeCore	AddedPhotoFormat/container	let container: PhotoFormat
+NopeCore	AddedPhotoFormat/id	let id: String
+NopeCore	AddedPhotoFormat/init(id:container:mayMergeFrames:sizes:)	init?(id: String, container: PhotoFormat, mayMergeFrames: Bool, sizes: [PhotoDimensions] = [])
+NopeCore	AddedPhotoFormat/isIdentifier(_:)	static func isIdentifier(_ text: String) -> Bool
+NopeCore	AddedPhotoFormat/maximumIdentifierLength	static let maximumIdentifierLength: Int
+NopeCore	AddedPhotoFormat/mayMergeFrames	let mayMergeFrames: Bool
+NopeCore	AddedPhotoFormat/size(for:)	func size(for chosen: PhotoDimensions?) -> PhotoDimensions?
+NopeCore	AddedPhotoFormat/sizes	let sizes: [PhotoDimensions]
 NopeCore	ApertureRange	: Equatable
 NopeCore	ApertureRange	: Sendable
 NopeCore	ApertureRange	: SendableMetatype
@@ -669,6 +704,7 @@ NopeCore	CameraIntent/releasePhotoPreviews	case releasePhotoPreviews
 NopeCore	CameraIntent/requestPermission	case requestPermission
 NopeCore	CameraIntent/resumeCamera	case resumeCamera
 NopeCore	CameraIntent/selectLens(_:)	case selectLens(Lens.ID)
+NopeCore	CameraIntent/setAddedFormat(_:)	case setAddedFormat(AddedFormatChoice?)
 NopeCore	CameraIntent/setAssistiveTechnologyRunning(_:)	case setAssistiveTechnologyRunning(Bool)
 NopeCore	CameraIntent/setCleanView(_:)	case setCleanView(Bool)
 NopeCore	CameraIntent/setDisplay(_:)	case setDisplay(Lens.Display?)
@@ -721,6 +757,8 @@ NopeCore	CameraModel	: Sendable
 NopeCore	CameraModel	@MainActor final class CameraModel
 NopeCore	CameraModel/actionCount	@MainActor var actionCount: Int { get set }
 NopeCore	CameraModel/activityCount	@MainActor var activityCount: Int { get set }
+NopeCore	CameraModel/addedFormat	@MainActor var addedFormat: AddedPhotoFormat? { get }
+NopeCore	CameraModel/addedFormatChoice	@MainActor var addedFormatChoice: AddedFormatChoice? { get set }
 NopeCore	CameraModel/appliedPictureStyle	@MainActor var appliedPictureStyle: PictureStyle? { get }
 NopeCore	CameraModel/astro	@MainActor let astro: AstroModel
 NopeCore	CameraModel/astroEstimate	@MainActor var astroEstimate: AstroEstimate? { get }
@@ -801,6 +839,7 @@ NopeCore	CameraModel/manual	@MainActor let manual: ManualControlsModel
 NopeCore	CameraModel/observeDrives()	@MainActor func observeDrives() async
 NopeCore	CameraModel/observeEvents()	@MainActor func observeEvents() async
 NopeCore	CameraModel/observeSound()	@MainActor func observeSound() async
+NopeCore	CameraModel/offeredAddedFormats	@MainActor var offeredAddedFormats: [AddedPhotoFormat] { get }
 NopeCore	CameraModel/offeredShootingModes	@MainActor var offeredShootingModes: [ShootingMode] { get }
 NopeCore	CameraModel/offersBracket	@MainActor var offersBracket: Bool { get }
 NopeCore	CameraModel/pendingPhoto	@MainActor var pendingPhoto: PendingPhoto? { get set }
@@ -1025,10 +1064,13 @@ NopeCore	CaptureFormat	: Equatable
 NopeCore	CaptureFormat	: Sendable
 NopeCore	CaptureFormat	: SendableMetatype
 NopeCore	CaptureFormat	enum CaptureFormat
+NopeCore	CaptureFormat/added(_:)	case added(AddedPhotoFormat)
+NopeCore	CaptureFormat/addedFormat	var addedFormat: AddedPhotoFormat? { get }
 NopeCore	CaptureFormat/bayerRAW(pixelFormat:)	case bayerRAW(pixelFormat: String)
 NopeCore	CaptureFormat/init(for:preference:)	init(for lens: Lens, preference: CapturePreference)
 NopeCore	CaptureFormat/isBayerRAW	var isBayerRAW: Bool { get }
 NopeCore	CaptureFormat/isProcessedByChoice(on:)	func isProcessedByChoice(on lens: Lens) -> Bool
+NopeCore	CaptureFormat/isProcessedFallback	var isProcessedFallback: Bool { get }
 NopeCore	CaptureFormat/processedFallback(_:)	case processedFallback(ProcessedFallback)
 NopeCore	CaptureOptions	: Equatable
 NopeCore	CaptureOptions	: Sendable
@@ -1068,7 +1110,7 @@ NopeCore	CaptureRequest/correctsDistortion	let correctsDistortion: Bool
 NopeCore	CaptureRequest/flashMode	let flashMode: FlashMode
 NopeCore	CaptureRequest/format	let format: CaptureFormat
 NopeCore	CaptureRequest/init(lens:format:metadata:)	init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan)
-NopeCore	CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:preference:)	init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference)
+NopeCore	CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:preference:addedFormat:)	init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
 NopeCore	CaptureRequest/lens	let lens: Lens
 NopeCore	CaptureRequest/metadata	let metadata: MetadataPlan
 NopeCore	CaptureRequest/photoSize	let photoSize: PhotoDimensions?
@@ -1412,6 +1454,7 @@ NopeCore	DevelopedFileOptions/heifQuality	var heifQuality: CompressionQuality
 NopeCore	DevelopedFileOptions/init()	init()
 NopeCore	DevelopedFileOptions/isDefault	var isDefault: Bool { get }
 NopeCore	DevelopedFileOptions/jpegQuality	var jpegQuality: CompressionQuality
+NopeCore	DevelopedFileOptions/lensCorrection	var lensCorrection: Bool? { get set }
 NopeCore	DevelopedFileOptions/quality(for:)	func quality(for format: PhotoFormat) -> CompressionQuality
 NopeCore	DevelopedFileOptions/size	var size: OutputSize { get set }
 NopeCore	DevelopmentOptions	: Equatable
@@ -2470,6 +2513,8 @@ NopeCore	Lens/Kind/front	case front
 NopeCore	Lens/Kind/telephoto	case telephoto
 NopeCore	Lens/Kind/ultraWide	case ultraWide
 NopeCore	Lens/Kind/wide	case wide
+NopeCore	Lens/addedFormat(withID:)	func addedFormat(withID id: AddedPhotoFormat.ID?) -> AddedPhotoFormat?
+NopeCore	Lens/addedFormats	let addedFormats: [AddedPhotoFormat]
 NopeCore	Lens/aperture	let aperture: ApertureRange?
 NopeCore	Lens/bayerRAWFormat	let bayerRAWFormat: String?
 NopeCore	Lens/defaultFront(in:display:)	static func defaultFront(in lenses: [Lens], display: Display? = nil) -> Lens?
@@ -2484,7 +2529,7 @@ NopeCore	Lens/frontChoices(in:)	static func frontChoices(in lenses: [Lens]) -> [
 NopeCore	Lens/frontUltraWide(in:)	static func frontUltraWide(in lenses: [Lens]) -> Lens?
 NopeCore	Lens/hasTorch	let hasTorch: Bool
 NopeCore	Lens/id	let id: String
-NopeCore	Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:reportsFlicker:display:)	init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, reportsFlicker: Bool = false, display: Display? = nil)
+NopeCore	Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:reportsFlicker:display:addedFormats:)	init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, reportsFlicker: Bool = false, display: Display? = nil, addedFormats: [AddedPhotoFormat] = [])
 NopeCore	Lens/isFrontUltraWide	var isFrontUltraWide: Bool { get }
 NopeCore	Lens/isoRange	let isoRange: ClosedRange<Double>?
 NopeCore	Lens/kind	let kind: Kind
@@ -3225,6 +3270,7 @@ NopeCore	ManualControlsModel/showsMeterScale	@MainActor var showsMeterScale: Boo
 NopeCore	ManualControlsModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	ManualControlsModel/smoothsFocus	@MainActor var smoothsFocus: Bool { get set }
 NopeCore	ManualControlsModel/suggestsCloseUpLens	@MainActor var suggestsCloseUpLens: Bool { get set }
+NopeCore	ManualControlsModel/takesExposureBrackets	@MainActor var takesExposureBrackets: Bool { get set }
 NopeCore	ManualControlsModel/tint	@MainActor var tint: Double { get }
 NopeCore	ManualControlsModel/value(of:)	@MainActor func value(of control: ManualControl) -> Double?
 NopeCore	ManualControlsModel/whiteBalanceMeasurement	@MainActor var whiteBalanceMeasurement: WhiteBalanceMeasurement { get set }
@@ -4543,10 +4589,13 @@ NopeCore	PhotoFile	: Equatable
 NopeCore	PhotoFile	: Sendable
 NopeCore	PhotoFile	: SendableMetatype
 NopeCore	PhotoFile	struct PhotoFile
+NopeCore	PhotoFile/addedFormat	var addedFormat: AddedPhotoFormat? { get }
 NopeCore	PhotoFile/applying(_:)	func applying(_ style: AppliedPictureStyle) -> PhotoFile
 NopeCore	PhotoFile/contentCredentials	let contentCredentials: ContentCredentialsSummary?
 NopeCore	PhotoFile/data	let data: Data
 NopeCore	PhotoFile/format	let format: PhotoFormat
+NopeCore	PhotoFile/holdsMergedFrames	var holdsMergedFrames: Bool { get }
+NopeCore	PhotoFile/inAddedFormat(_:)	func inAddedFormat(_ format: AddedPhotoFormat?) -> PhotoFile
 NopeCore	PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:pictureStyle:)	init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil, pictureStyle: AppliedPictureStyle? = nil)
 NopeCore	PhotoFile/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	PhotoFile/isProcessedByDevice	let isProcessedByDevice: Bool
@@ -4627,6 +4676,7 @@ NopeCore	PhotoSaver	: SendableMetatype
 NopeCore	PhotoSaver	struct PhotoSaver
 NopeCore	PhotoSaver/appVersion	let appVersion: String
 NopeCore	PhotoSaver/canStoreStyleInRAW	var canStoreStyleInRAW: Bool { get }
+NopeCore	PhotoSaver/checkingAddedFormats(with:)	func checkingAddedFormats(with checker: (any AddedFileChecking)?) -> PhotoSaver
 NopeCore	PhotoSaver/dngLook	let dngLook: DNGLookOptions?
 NopeCore	PhotoSaver/dngPreview	let dngPreview: DNGPreviewOptions
 NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:dngLook:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil, dngLook: DNGLookOptions? = nil)
@@ -4725,7 +4775,10 @@ NopeCore	PictureStyle	: Sendable
 NopeCore	PictureStyle	: SendableMetatype
 NopeCore	PictureStyle	struct PictureStyle
 NopeCore	PictureStyle/==(_:_:)	static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
+NopeCore	PictureStyle/builtIn(named:id:isEnabled:table:)	static func builtIn(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable) -> PictureStyle?
 NopeCore	PictureStyle/id	let id: PictureStyleID
+NopeCore	PictureStyle/init(named:id:isEnabled:table:)	init?(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable)
+NopeCore	PictureStyle/isBuiltIn	let isBuiltIn: Bool
 NopeCore	PictureStyle/isEnabled	var isEnabled: Bool { get }
 NopeCore	PictureStyle/name	var name: String { get }
 NopeCore	PictureStyle/table	var table: ColorLookupTable? { get }
@@ -4888,11 +4941,13 @@ NopeCore	PictureStyles/delete(_:)	@MainActor func delete(_ id: PictureStyleID)
 NopeCore	PictureStyles/importFiles(_:newID:)	@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
 NopeCore	PictureStyles/importFiles(named:read:newID:)	@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
 NopeCore	PictureStyles/init(store:capacity:)	@MainActor convenience init(store: any PictureStyleStoring, capacity: Int)
+NopeCore	PictureStyles/init(store:capacity:builtIn:)	@MainActor convenience init(store: any PictureStyleStoring, capacity: Int, builtIn: [PictureStyle])
 NopeCore	PictureStyles/isImporting	@MainActor var isImporting: Bool { get set }
 NopeCore	PictureStyles/isLoaded	@MainActor var isLoaded: Bool { get set }
 NopeCore	PictureStyles/lastSaveFailed	@MainActor var lastSaveFailed: Bool { get set }
 NopeCore	PictureStyles/library	@MainActor var library: PictureStyleLibrary { get set }
 NopeCore	PictureStyles/move(_:to:)	@MainActor func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyles/reload()	@MainActor func reload()
 NopeCore	PictureStyles/reloadIfNeeded()	@MainActor func reloadIfNeeded()
 NopeCore	PictureStyles/rename(_:to:)	@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
 NopeCore	PictureStyles/setEnabled(_:_:)	@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
@@ -5366,6 +5421,7 @@ NopeCore	SavedPhoto	: Equatable
 NopeCore	SavedPhoto	: Sendable
 NopeCore	SavedPhoto	: SendableMetatype
 NopeCore	SavedPhoto	struct SavedPhoto
+NopeCore	SavedPhoto/addedFormat	var addedFormat: AddedPhotoFormat?
 NopeCore	SavedPhoto/bracket	let bracket: BracketPlace?
 NopeCore	SavedPhoto/details	let details: PhotoDetails?
 NopeCore	SavedPhoto/formats	let formats: [PhotoFormat]
