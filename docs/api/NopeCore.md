@@ -17409,6 +17409,30 @@ var jpegQuality: CompressionQuality
 
 The compression of the JPEG copy. ``CompressionQuality/maximum`` by default.
 
+## `DevelopedFileOptions/lensCorrection`
+
+public, declared in `Sources/NopeCore/DevelopedFileOptions.swift`
+
+```swift
+var lensCorrection: Bool? { get set }
+```
+
+Whether the camera's lens correction is applied to the pixels of both copies, or `nil`,
+the default, for the app's own value (``DevelopmentOptions/lensCorrection``).
+
+Stability: stable since 1.3.
+
+`true` also has ``PhotoSaver`` develop the copies from a DNG that holds the camera's lens
+correction instructions, where the camera gave a list of known corrections and the
+developer can add it (``DNGLensCorrectionWriting``): the system leaves that list out of
+the DNG the copies are otherwise developed from. The saved RAW file is not changed by this
+value; whether it stores the instructions stays the person's Lens Correction Instructions
+detail.
+
+Honesty: a corrected copy's pixels are changed, so an interface labels this choice as
+processing. An approximation to be measured per device: the decoder applies what it
+supports for the file, and a file without instructions is developed as before.
+
 ## `DevelopedFileOptions/quality(for:)`
 
 public, declared in `Sources/NopeCore/DevelopedFileOptions.swift`
@@ -55574,13 +55598,15 @@ Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
 struct PictureStyle
 ```
 
-A picture style the person imported: a named color table that changes the copies and the
-viewfinder (plan decision PS2), never the RAW data.
+A picture style: a named color table that changes the copies and the viewfinder (plan
+decision PS2), never the RAW data.
 
-The app adds no style of its own (PS4, PS11). A style is made only by
-``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, restored from a
-backup, or read back from the app's own store, which reads a table only when it is first
-needed (``table``).
+A style the person imported is made by ``PictureStyleLibrary/importFiles(_:newID:)`` from a
+checked `.cube` file, restored from a backup, or read back from the app's store, which reads a
+table only when it is first needed (``table``). The package has no style of its own (PS4,
+PS11). An app can make styles itself, from tables it has checked as ``ColorLookupTable``:
+``init(named:id:isEnabled:table:)`` for a store of its own (``PictureStyleStoring``), and
+``builtIn(named:id:isEnabled:table:)`` for the styles it comes with.
 
 ## `PictureStyle/==(_:_:)`
 
@@ -55590,13 +55616,58 @@ public, declared in `Sources/NopeCore/PictureStyle.swift`
 static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
 ```
 
-Whether two styles are the same: identifier, name, switch and table. Two styles with the
+Whether two styles are the same: identifier, name, switch, kind and table. Two styles with the
 same source are equal without reading it.
 
 - Parameters:
   - lhs: A style.
   - rhs: Another style.
 - Returns: Whether they are equal.
+
+## `PictureStyle/builtIn(named:id:isEnabled:table:)`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+static func builtIn(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable) -> PictureStyle?
+```
+
+A style the app comes with, passed to ``PictureStyles/init(store:capacity:builtIn:)``.
+
+Stability: stable since 1.3.
+
+```swift
+let warm = PictureStyle.builtIn(named: "Warm", id: warmID, table: warmTable)
+let styles = PictureStyles(store: store, capacity: 25, builtIn: [warm].compactMap(\.self))
+```
+
+- Parameters:
+  - name: The style's name, in the person's language. It is cleaned
+    (``PictureStyleName``).
+  - id: The identifier: a fixed value of the app's, the same in every version, because
+    the person's choice, order and switch are kept under it.
+  - isEnabled: Whether the style is enabled until the person changes it; `true` by
+    default.
+  - table: The table.
+- Returns: The style, or `nil` when nothing is left of the name.
+
+## `PictureStyle/builtInPlace(id:name:isEnabled:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+static func builtInPlace(id: PictureStyleID, name: String, isEnabled: Bool) -> PictureStyle
+```
+
+The place a store keeps for a style the app comes with: its identifier and switch, with
+no table of its own. ``PictureStyles`` puts the app's style in its place, or leaves it
+out when the app no longer has the style.
+
+- Parameters:
+  - id: The built-in style's identifier.
+  - name: The name it was stored with.
+  - isEnabled: Whether the person has it enabled.
+- Returns: A built-in style without a table.
 
 ## `PictureStyle/id`
 
@@ -55608,12 +55679,12 @@ let id: PictureStyleID
 
 The style's identifier.
 
-## `PictureStyle/init(id:name:isEnabled:source:)`
+## `PictureStyle/init(id:name:isEnabled:source:isBuiltIn:)`
 
 internal, declared in `Sources/NopeCore/PictureStyle.swift`
 
 ```swift
-init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource)
+init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource, isBuiltIn: Bool = false)
 ```
 
 Creates a style whose table comes from a source.
@@ -55623,6 +55694,7 @@ Creates a style whose table comes from a source.
   - name: The cleaned name.
   - isEnabled: Whether the style is enabled.
   - source: Where the table comes from.
+  - isBuiltIn: Whether the app comes with the style; `false` by default.
 
 ## `PictureStyle/init(id:name:isEnabled:table:)`
 
@@ -55640,6 +55712,43 @@ has cleaned.
   - name: The cleaned name.
   - isEnabled: Whether the style is enabled.
   - table: The table.
+
+## `PictureStyle/init(named:id:isEnabled:table:)`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init?(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable)
+```
+
+Creates a style from a table the app has, for a store of the app's own
+(``PictureStyleStoring``), such as one that keeps the person's styles in step between
+their devices.
+
+Stability: stable since 1.3.
+
+The table is a ``ColorLookupTable``, so it has passed the same checks as a picked file.
+
+- Parameters:
+  - name: The style's name. It is cleaned as a picked file's is (``PictureStyleName``).
+  - id: The identifier, the same each time the style is read.
+  - isEnabled: Whether the style is enabled; `true` by default.
+  - table: The table.
+- Returns: The style, or `nil` when nothing is left of the name.
+
+## `PictureStyle/isBuiltIn`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+let isBuiltIn: Bool
+```
+
+Whether the style is one the app comes with (``builtIn(named:id:isEnabled:table:)``),
+not one the person imported. Such a style can be turned off and moved, but not renamed
+or deleted, takes none of the library's room, and is in no backup.
+
+Stability: stable since 1.3.
 
 ## `PictureStyle/isEnabled`
 
@@ -56151,12 +56260,12 @@ var id: PictureStyleID
 
 The style's identifier, which names its table file.
 
-## `PictureStyleFileStore/Entry/init(id:name:isEnabled:)`
+## `PictureStyleFileStore/Entry/init(id:name:isEnabled:isBuiltIn:)`
 
 internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
 ```swift
-init(id: PictureStyleID, name: String, isEnabled: Bool)
+init(id: PictureStyleID, name: String, isEnabled: Bool, isBuiltIn: Bool = false)
 ```
 
 Creates an entry.
@@ -56165,6 +56274,18 @@ Creates an entry.
   - id: The style's identifier.
   - name: The style's name.
   - isEnabled: Whether the style is enabled.
+  - isBuiltIn: Whether the app comes with the style; `false` by default.
+
+## `PictureStyleFileStore/Entry/isBuiltIn`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isBuiltIn: Bool?
+```
+
+`true` for a style the app comes with (``PictureStyle/isBuiltIn``), which has no table
+file; `nil` for an imported style, as in an index written before 1.3.
 
 ## `PictureStyleFileStore/Entry/isEnabled`
 
@@ -56836,8 +56957,9 @@ init(styles: [PictureStyle] = [], capacity: Int)
 Creates a library.
 
 - Parameters:
-  - styles: The styles, in order. Styles beyond `capacity` are dropped.
-  - capacity: The most styles the library holds; a negative value is read as 0.
+  - styles: The styles, in order. Imported styles beyond `capacity` are dropped; the
+    styles the app comes with (``PictureStyle/isBuiltIn``) are all kept.
+  - capacity: The most imported styles the library holds; a negative value is read as 0.
 
 ## `PictureStyleLibrary/move(_:to:)`
 
@@ -56907,7 +57029,7 @@ public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 var room: Int { get }
 ```
 
-How many more styles fit.
+How many more styles fit. The styles the app comes with take no room.
 
 ## `PictureStyleLibrary/setEnabled(_:_:)`
 
@@ -57621,12 +57743,39 @@ Creates the model and reads the stored styles.
   - store: Where the styles are kept.
   - capacity: The most styles the library holds: the app's configuration (decision 211).
 
-## `PictureStyles/init(store:capacity:use:)`
+## `PictureStyles/init(store:capacity:builtIn:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor convenience init(store: any PictureStyleStoring, capacity: Int, builtIn: [PictureStyle])
+```
+
+Creates the model with styles the app comes with, and reads the stored styles.
+
+Stability: stable since 1.3.
+
+The library lists the app's styles with the person's: each of the app's keeps the place
+and the switch the store holds for it, and one the store doesn't know yet is listed
+after the app's style before it, or first. The person can turn such a style off and move
+it, but not rename or delete it, and it takes none of `capacity`. The store is given
+every style when a change is saved; ``PictureStyleFileStore`` keeps only the place and
+switch of the app's styles, never their tables. A style the app no longer passes is
+left out.
+
+- Parameters:
+  - store: Where the styles are kept.
+  - capacity: The most imported styles the library holds.
+  - builtIn: The app's styles, each made by
+    ``PictureStyle/builtIn(named:id:isEnabled:table:)``, in the order a new library
+    lists them. A style made another way, or one that repeats an identifier, is ignored.
+
+## `PictureStyles/init(store:capacity:use:builtIn:)`
 
 internal, declared in `Sources/NopeCore/PictureStyles.swift`
 
 ```swift
-@MainActor init(store: any PictureStyleStoring, capacity: Int, use: CubeTableUse)
+@MainActor init(store: any PictureStyleStoring, capacity: Int, use: CubeTableUse, builtIn: [PictureStyle] = [])
 ```
 
 Creates the model for a use and reads the stored tables. ``ViewfinderTables`` keeps its
@@ -57637,6 +57786,7 @@ checks.
   - store: Where the tables are kept.
   - capacity: The most tables the library holds.
   - use: What the tables are for.
+  - builtIn: The styles the app comes with; none by default.
 
 ## `PictureStyles/isImporting`
 
@@ -57682,6 +57832,28 @@ public, declared in `Sources/NopeCore/PictureStyles.swift`
 
 The person's styles.
 
+## `PictureStyles/listed(_:builtIn:)`
+
+internal, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor static func listed(_ stored: [PictureStyle], builtIn: [PictureStyle]) -> [PictureStyle]
+```
+
+The styles a library lists: the stored ones in their order, with each of the app's styles
+in the place the store keeps for it, and the app's styles the store doesn't hold yet.
+
+- A stored place of a built-in style takes the app's style, with the stored switch; one
+  the app no longer has is left out, and so is a stored style that isn't built in but has
+  the identifier of one of the app's.
+- Each of the app's styles the store doesn't hold is put after the app's style before
+  it, or first.
+
+- Parameters:
+  - stored: What the store read.
+  - builtIn: The app's styles, each identifier once.
+- Returns: The styles, in order.
+
 ## `PictureStyles/move(_:to:)`
 
 public, declared in `Sources/NopeCore/PictureStyles.swift`
@@ -57712,6 +57884,24 @@ file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings f
   - fileNames: The files' names, in the order picked.
   - use: What the tables are for.
 - Returns: One limit or `nil` per file.
+
+## `PictureStyles/reload()`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func reload()
+```
+
+Reads the stored styles again, replacing ``library``, when the store can be read now.
+
+Stability: stable since 1.3.
+
+For a store that something else writes, such as one of the app's own that keeps the
+styles in step between the person's devices: call it when the store's contents changed.
+A change the person made here was saved before, so nothing of it is lost. Give
+``CameraModel/pictureStyles`` the new ``library`` afterwards, as after any change. While
+the store can't be read, as while the device is locked, nothing changes.
 
 ## `PictureStyles/reloadIfNeeded()`
 

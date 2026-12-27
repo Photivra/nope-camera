@@ -1454,6 +1454,7 @@ NopeCore	DevelopedFileOptions/heifQuality	var heifQuality: CompressionQuality
 NopeCore	DevelopedFileOptions/init()	init()
 NopeCore	DevelopedFileOptions/isDefault	var isDefault: Bool { get }
 NopeCore	DevelopedFileOptions/jpegQuality	var jpegQuality: CompressionQuality
+NopeCore	DevelopedFileOptions/lensCorrection	var lensCorrection: Bool? { get set }
 NopeCore	DevelopedFileOptions/quality(for:)	func quality(for format: PhotoFormat) -> CompressionQuality
 NopeCore	DevelopedFileOptions/size	var size: OutputSize { get set }
 NopeCore	DevelopmentOptions	: Equatable
@@ -4774,7 +4775,10 @@ NopeCore	PictureStyle	: Sendable
 NopeCore	PictureStyle	: SendableMetatype
 NopeCore	PictureStyle	struct PictureStyle
 NopeCore	PictureStyle/==(_:_:)	static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
+NopeCore	PictureStyle/builtIn(named:id:isEnabled:table:)	static func builtIn(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable) -> PictureStyle?
 NopeCore	PictureStyle/id	let id: PictureStyleID
+NopeCore	PictureStyle/init(named:id:isEnabled:table:)	init?(named name: String, id: PictureStyleID, isEnabled: Bool = true, table: ColorLookupTable)
+NopeCore	PictureStyle/isBuiltIn	let isBuiltIn: Bool
 NopeCore	PictureStyle/isEnabled	var isEnabled: Bool { get }
 NopeCore	PictureStyle/name	var name: String { get }
 NopeCore	PictureStyle/table	var table: ColorLookupTable? { get }
@@ -4937,11 +4941,13 @@ NopeCore	PictureStyles/delete(_:)	@MainActor func delete(_ id: PictureStyleID)
 NopeCore	PictureStyles/importFiles(_:newID:)	@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
 NopeCore	PictureStyles/importFiles(named:read:newID:)	@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
 NopeCore	PictureStyles/init(store:capacity:)	@MainActor convenience init(store: any PictureStyleStoring, capacity: Int)
+NopeCore	PictureStyles/init(store:capacity:builtIn:)	@MainActor convenience init(store: any PictureStyleStoring, capacity: Int, builtIn: [PictureStyle])
 NopeCore	PictureStyles/isImporting	@MainActor var isImporting: Bool { get set }
 NopeCore	PictureStyles/isLoaded	@MainActor var isLoaded: Bool { get set }
 NopeCore	PictureStyles/lastSaveFailed	@MainActor var lastSaveFailed: Bool { get set }
 NopeCore	PictureStyles/library	@MainActor var library: PictureStyleLibrary { get set }
 NopeCore	PictureStyles/move(_:to:)	@MainActor func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyles/reload()	@MainActor func reload()
 NopeCore	PictureStyles/reloadIfNeeded()	@MainActor func reloadIfNeeded()
 NopeCore	PictureStyles/rename(_:to:)	@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
 NopeCore	PictureStyles/setEnabled(_:_:)	@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)

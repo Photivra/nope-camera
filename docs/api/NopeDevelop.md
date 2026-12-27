@@ -231,12 +231,12 @@ each property:
   16 bits per channel in Display P3, the color space the camera reports; encoding applies
   Display P3's standard transfer function.
 
-## `CoreImageRAWRenderer/configure(_:toneCurveAmount:options:)`
+## `CoreImageRAWRenderer/configure(_:toneCurveAmount:options:lensCorrection:)`
 
 internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
 
 ```swift
-static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions)
+static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil)
 ```
 
 Sets the filter's options and the copy's tone curve amount (``NeutralDevelopment``).
@@ -245,6 +245,8 @@ Sets the filter's options and the copy's tone curve amount (``NeutralDevelopment
   - filter: The RAW filter for the DNG.
   - toneCurveAmount: The global tone curve, 0 to 1.
   - options: The app's development options.
+  - lensCorrection: The person's choice for lens correction, or `nil`, the default, for
+    the app's.
 
 ## `CoreImageRAWRenderer/init(options:)`
 
@@ -281,6 +283,23 @@ Renders a DNG for one copy.
 - Parameters:
   - dng: The DNG's bytes.
   - rendering: This copy's tone curve amount and look.
+- Returns: The upright image and the DNG's ImageIO properties.
+- Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
+
+## `CoreImageRAWRenderer/render(_:rendering:lensCorrection:)`
+
+internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
+
+```swift
+func render(_ dng: Data, rendering: CopyRendering, lensCorrection: Bool?) throws(CaptureError) -> RenderedRAW
+```
+
+Renders a DNG for one copy, with the person's choice for lens correction.
+
+- Parameters:
+  - dng: The DNG's bytes.
+  - rendering: This copy's tone curve amount and look.
+  - lensCorrection: Whether the decoder corrects the pixels, or `nil` for the app's value.
 - Returns: The upright image and the DNG's ImageIO properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 
@@ -2990,12 +3009,12 @@ enum NeutralDevelopment
 The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
 the copy's tone curve amount.
 
-## `NeutralDevelopment/apply(to:toneCurveAmount:options:)`
+## `NeutralDevelopment/apply(to:toneCurveAmount:options:lensCorrection:)`
 
 internal, declared in `Sources/NopeDevelop/RAWDecoderOptions.swift`
 
 ```swift
-static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions)
+static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil)
 ```
 
 Sets the decoder's options from the app's, and the global tone curve from one copy's
@@ -3003,8 +3022,8 @@ Sets the decoder's options from the app's, and the global tone curve from one co
 copy, and each copy's own tone curve amount.
 
 Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
-the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
+and local tone mapping get the app's amounts, and lens correction the person's choice or,
+without one, the app's, wherever the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
 off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
 tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
 no tone curve passes 0), or a styled copy's. A setting the decoder doesn't offer for a file
@@ -3015,6 +3034,8 @@ reads every value back (`docs/TESTING.md`, "Developed looks").
   - decoder: The decoder's settings for one DNG.
   - toneCurveAmount: The global tone curve, 0 (none) to 1 (full); `boostAmount`.
   - options: The app's development options (decision 210).
+  - lensCorrection: The person's choice for lens correction
+    (`DevelopedFileOptions.lensCorrection`), or `nil`, the default, for the app's.
 
 ## `PhotoEncoder`
 
@@ -3560,6 +3581,24 @@ Renders a DNG for one copy.
 - Parameters:
   - dng: The DNG's bytes.
   - rendering: This copy's global tone curve amount and the look applied after it.
+- Returns: The upright image and the DNG's properties.
+- Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
+
+## `RAWRendering/render(_:rendering:lensCorrection:)`
+
+internal, declared in `Sources/NopeDevelop/RAWRendering.swift`
+
+```swift
+func render(_ dng: Data, rendering: CopyRendering, lensCorrection: Bool?) throws(CaptureError) -> RenderedRAW
+```
+
+Renders without a choice for lens correction: calls ``render(_:rendering:)``, for a
+renderer that has no lens correction, such as a test's.
+
+- Parameters:
+  - dng: The DNG's bytes.
+  - rendering: This copy's rendering.
+  - lensCorrection: Ignored.
 - Returns: The upright image and the DNG's properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 
