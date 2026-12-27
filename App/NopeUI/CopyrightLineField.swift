@@ -48,6 +48,15 @@ struct CopyrightLineField: View {
     /// An example of a line and its usual format, shown while the field is empty. It is never stored:
     /// the app writes only what the person typed (the maintainer's decision of 2026-12-26).
     static var prompt: Text {
-        Text("Example: © 2026 Your Name", tableName: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. Keep the © sign. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.")
+        Text(verbatim: example(inYear: CopyrightNotice.year(of: Date())))
+    }
+
+    /// The example's words, with the year it is read in: an example that still said last year would
+    /// suggest the wrong one. The year is passed as text, so it is never grouped ("2,027").
+    ///
+    /// - Parameter year: The current year.
+    /// - Returns: "Example: © 2027 Your Name".
+    static func example(inYear year: Int) -> String {
+        String(localized: "Example: © \(String(year)) Your Name", table: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. The maintainer approved \"Example: © 2026 Your Name\" on 2026-12-26; the year following the calendar awaits the maintainer's approval. Honesty wording: a fluent speaker must review every translation before release.")
     }
 }

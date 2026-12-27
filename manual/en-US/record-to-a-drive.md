@@ -25,6 +25,8 @@ Each video is checked, and signed if signing is on, as every video is.
 In Video, the line on the camera starts with **{ui:Video: Drive}**. While you record, it names the
 drive. A time left is the drive's.
 
+A drive can keep its own date and time for each file, also while **{ui:Date and Time Taken}** is off.
+
 ## If the drive isn't there {#missing}
 
 The line says **{ui:Drive not connected}**, and nothing is recorded, not even to this device. Connect

@@ -7,8 +7,8 @@ import SwiftUI
 /// every step has a button.
 ///
 /// In Auto the value is the camera's; a step or the slider switches the control to Manual, and
-/// Auto hands it back. The aperture uses a segmented picker of the recommended stops, and white
-/// balance adds a tint slider and presets. A control the lens can't change says so in words
+/// Auto hands it back. The aperture uses a segmented picker of the recommended stops while they
+/// are few, and white balance adds a tint slider and presets. A control the lens can't change says so in words
 /// instead of showing a slider. While the camera reports readings, the meter shows how the
 /// exposure compares with its reading.
 struct ControlDial: View {
@@ -122,7 +122,7 @@ struct ControlDial: View {
         case .adjustable:
             HStack(spacing: NopeSpace.xs) {
                 stepButton(by: -1)
-                if control == .aperture, let scale = manual.scale(for: control) {
+                if control == .aperture, let scale = manual.scale(for: control), AperturePicker.fits(scale.values.count) {
                     AperturePicker(model: model, stops: scale.values)
                 } else {
                     ScaleSlider(model: model, control: control)
@@ -235,8 +235,25 @@ struct ScaleSlider: View {
     }
 }
 
-/// The aperture's recommended stops as a segmented picker.
+/// The aperture's recommended stops as a segmented picker, for a lens with few of them
+/// (``fits(_:)``); a lens with more gets the slider the other dials have.
 struct AperturePicker: View {
+    /// The most stops the picker shows. Five is a choice, not a measurement: segmented controls are
+    /// meant for a few choices, and no layout with more was tried. How many stops an iPhone
+    /// recommends is unknown until the device check (docs/TESTING.md, "Aperture in photos and video
+    /// on a device", 1), which also looks at the dial with that number.
+    static let mostStops = 5
+
+    /// Whether a lens's stops are shown as the picker's segments. With more than ``mostStops`` the
+    /// segments would cut their f-numbers short, so the dial then uses `ScaleSlider`, which takes any
+    /// number of steps.
+    ///
+    /// - Parameter stopCount: How many stops the lens recommends.
+    /// - Returns: `true` up to ``mostStops``.
+    static func fits(_ stopCount: Int) -> Bool {
+        stopCount <= mostStops
+    }
+
     /// The camera model.
     let model: CameraModel
 
