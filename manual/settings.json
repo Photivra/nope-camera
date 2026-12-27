@@ -79,6 +79,10 @@
     "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"
   },
+  "settings.copies.lensCorrection": {
+    "title": "Lens Correction",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
   "settings.copies.restoreDefaults": {
     "title": "Restore Defaults",
     "place": "Photos › HEIF and JPEG Copies"

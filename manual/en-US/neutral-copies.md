@@ -9,7 +9,7 @@ settings: settings.copies.development
 screens: settings.copies.development
 since: 1.2.0
 claims: C3
-related: viewfinder-preview, unprocessed, save-copies, picture-style-copies
+related: viewfinder-preview, unprocessed, save-copies, picture-style-copies, copies-lens-correction
 tests: NeutralDevelopmentTests, DevelopmentOptionsTests, CopyRenderingTests, AppConfigurationTests, SettingsUITests
 ---
 
@@ -41,5 +41,6 @@ correct a RAW's darker corners.
   LUT, with **{ui:Tone Curve with LUTs}**.
 - iOS processes the viewfinder's preview, so copies look flatter than it. See
   [The viewfinder is a preview](topic:viewfinder-preview).
+- [Lens Correction](topic:copies-lens-correction) is your choice.
 - The size and color space of the copies are set apart. See
   [File options for HEIF and JPEG copies](topic:copy-file-options).

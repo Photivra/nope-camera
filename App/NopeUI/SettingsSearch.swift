@@ -47,6 +47,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
     case copiesDevelopment = "settings.copies.development"
+    /// Lens Correction, on HEIF and JPEG Copies: the copies are developed with the camera's lens
+    /// correction data. Off by default (the maintainer's decision of 2026-12-27).
+    case copiesLensCorrection = "settings.copies.lensCorrection"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
     /// Copy Size, on HEIF and JPEG Copies.
@@ -343,7 +346,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
             .pictureStyleInRAW, .showStyleName, .showSwipeHint:
@@ -374,7 +377,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera, .distortionCorrection:
@@ -776,6 +779,8 @@ enum SettingsText {
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
     static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
+    /// "Lens Correction", the switch on HEIF and JPEG Copies.
+    static let copiesLensCorrection = LocalizedStringResource("Lens Correction", table: "Honesty", bundle: bundle, comment: "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Awaiting the maintainer's approval.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
@@ -984,6 +989,7 @@ enum SettingsText {
         case .savePhotosTo: savePhotosTo
         case .copies: copies
         case .copiesDevelopment: development
+        case .copiesLensCorrection: copiesLensCorrection
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
@@ -1115,6 +1121,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .copiesDevelopment:
             LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
+        case .copiesLensCorrection:
+            LocalizedStringResource("Search keywords: Lens Correction", defaultValue: "vignetting, vignette, dark corners, corner shading, lens profile", bundle: bundle, comment: "Settings search keywords for the Lens Correction switch on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find where the copies get the camera's lens correction, such as the darker corners of a picture.")
         case .pictureStyles:
             LocalizedStringResource("Search keywords: LUTs", defaultValue: "cube, look, filter, color grading, preset, style, picture style, color table", bundle: bundle, comment: "Settings search keywords for LUTs, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
         case .copySize:
