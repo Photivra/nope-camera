@@ -39,8 +39,9 @@ another format. It ends with about how much time is left.
 
 ## Stabilization {#stabilization}
 
-{ui:Crops and steadies each frame. This is processing.} It is off until you turn it on; the camera's
-line then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
+{ui:Crops and steadies each frame. This is processing.} It also uses a lens's optical stabilization.
+Off by default, and shown where the format allows it. On, the camera's line ends with
+**{ui:Stabilized}**.
 
 ## Sound {#sound}
 
