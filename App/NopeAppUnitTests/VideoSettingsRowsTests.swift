@@ -34,7 +34,7 @@ struct VideoSettingsRowsTests {
                     .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
-                [.videoKeepShutterAngle],
+                [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
@@ -140,7 +140,7 @@ struct VideoSettingsRowsTests {
         #expect(!SettingsSearch.Availability.offersSmoothFocus(on: [lens("a", false)]))
         for (choices, smooths, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: false, smoothsFocus: smooths)
-            let others: [SettingsID] = choices == nil ? [] : [.videoKeepShutterAngle]
+            let others: [SettingsID] = choices == nil ? [] : [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
             #expect(
                 VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
             #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
@@ -230,7 +230,7 @@ struct VideoSettingsRowsTests {
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
-            ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
+            ("AWB", .videoLockExposureAndWhiteBalance), ("exposure", .videoLockExposureAndWhiteBalance), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
         }

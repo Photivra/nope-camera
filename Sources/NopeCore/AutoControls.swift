@@ -171,6 +171,10 @@ public struct AssistSettings: Equatable, Sendable {
     /// Whether autofocus moves the lens more slowly (`AVCaptureDevice.isSmoothAutoFocusEnabled`).
     public var smoothsFocus: Bool
 
+    /// Whether the exposure and the white balance the camera sets by itself stay where they are now
+    /// (``ManualControlsModel/holdsForRecording``).
+    public var holdsAutomaticValues: Bool
+
     /// No aids: the camera's defaults.
     public static let none = AssistSettings()
 
@@ -185,9 +189,12 @@ public struct AssistSettings: Equatable, Sendable {
     ///   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     ///     `true`.
     ///   - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`.
+    ///   - holdsAutomaticValues: Whether automatic exposure and white balance stay where they are
+    ///     now. Defaults to `false`.
     public init(
         focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false
+        farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false,
+        holdsAutomaticValues: Bool = false
     ) {
         self.focusTarget = focusTarget
         self.nearFocusLimit = nearFocusLimit
@@ -195,6 +202,7 @@ public struct AssistSettings: Equatable, Sendable {
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
         self.followsFaces = followsFaces
         self.smoothsFocus = smoothsFocus
+        self.holdsAutomaticValues = holdsAutomaticValues
     }
 }
 

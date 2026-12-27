@@ -461,6 +461,14 @@ enum LiveReadoutText {
         /// The timecode now, while it is shown and the camera records, or `nil`.
         let timecode: MovieTimecode?
 
+        /// Whether the recording holds the exposure the camera set (`ManualControlsModel.holdsAutomatic(_:)`
+        /// for ISO or the shutter).
+        let holdsExposure: Bool
+
+        /// Whether the recording holds the white balance the camera set
+        /// (`CameraModel.holdsAutomaticWhiteBalance`).
+        let holdsWhiteBalance: Bool
+
         /// Creates the values.
         ///
         /// - Parameters:
@@ -468,11 +476,18 @@ enum LiveReadoutText {
         ///   - isRecording: Whether a recording is under way.
         ///   - canStart: Whether a recording can start now.
         ///   - timecode: The timecode now, or `nil`.
-        init(plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?) {
+        ///   - holdsExposure: Whether the exposure is held. Defaults to `false`.
+        ///   - holdsWhiteBalance: Whether the white balance is held. Defaults to `false`.
+        init(
+            plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?, holdsExposure: Bool = false,
+            holdsWhiteBalance: Bool = false
+        ) {
             self.plan = plan
             self.isRecording = isRecording
             self.canStart = canStart
             self.timecode = timecode
+            self.holdsExposure = holdsExposure
+            self.holdsWhiteBalance = holdsWhiteBalance
         }
     }
 
@@ -495,7 +510,9 @@ enum LiveReadoutText {
         if let timecode = recording.timecode {
             rows.append(Row(id: "timecode", name: String(localized: VideoTimecodeText.timecode), value: timecode.text))
         }
-        rows += cameraRows(reading, frameRate: recording.plan.frameRate, holdsWhiteBalance: recording.plan.holdsWhiteBalance)
+        rows += cameraRows(
+            reading, frameRate: recording.plan.frameRate, holdsExposure: recording.holdsExposure,
+            holdsWhiteBalance: recording.holdsWhiteBalance || recording.plan.holdsWhiteBalance)
         rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
             id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22)."),
@@ -509,10 +526,13 @@ enum LiveReadoutText {
     /// - Parameters:
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate, or `nil` in Photo.
-    ///   - holdsWhiteBalance: Whether the recording needs one white balance. Defaults to `false`.
-    private static func cameraRows(_ reading: CameraStatsReading, frameRate: Int?, holdsWhiteBalance: Bool = false) -> [Row] {
+    ///   - holdsExposure: Whether the recording holds the exposure. Defaults to `false`.
+    ///   - holdsWhiteBalance: Whether the recording holds the white balance. Defaults to `false`.
+    private static func cameraRows(
+        _ reading: CameraStatsReading, frameRate: Int?, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false
+    ) -> [Row] {
         [
-            exposureRow(reading, frameRate: frameRate), biasRow(reading), focusRow(reading),
+            exposureRow(reading, frameRate: frameRate, isHeld: holdsExposure), biasRow(reading), focusRow(reading),
             whiteBalanceRow(reading, isHeld: holdsWhiteBalance), gainsRow(reading),
         ]
     }
@@ -565,14 +585,15 @@ enum LiveReadoutText {
     /// - Parameters:
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate, or `nil` in Photo. Defaults to `nil`.
-    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil) -> Row {
+    ///   - isHeld: Whether the recording holds what the camera set. Defaults to `false`.
+    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil, isHeld: Bool = false) -> Row {
         let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }
         // "ISO" is the same in every launch language.
         let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [ControlText.angle($0)] } ?? []) + [
             "ISO " + ControlText.value(reading.iso, of: .iso),
-            ControlText.value(reading.aperture, of: .aperture), name(of: reading.exposureMode),
+            ControlText.value(reading.aperture, of: .aperture), isHeld ? ControlText.held : name(of: reading.exposureMode),
         ]
-        return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked or Custom)."), value: joined(values))
+        return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked, Held or Custom)."), value: joined(values))
     }
 
     /// The exposure bias and the meter offset, such as "+0.3 EV / −0.7 EV".

@@ -114,11 +114,13 @@ extension CameraModel {
         }
     }
 
-    /// Whether the camera measured the white balance once and holds it, though the person left it on
-    /// automatic: in Video, with a format that needs it (``VideoPlan/holdsWhiteBalance``). Choosing
-    /// automatic again measures the scene again.
+    /// Whether the camera holds the white balance, though the person left it on automatic: in Video
+    /// with a format that needs it (``VideoPlan/holdsWhiteBalance``), where choosing automatic again
+    /// measures the scene again, and while a recording locks it
+    /// (``VideoSettings/locksExposureAndWhiteBalance``).
     public var holdsAutomaticWhiteBalance: Bool {
-        video.isOn && video.plan?.holdsWhiteBalance == true && manual.settings.whiteBalance == nil
+        manual.holdsAutomatic(.whiteBalance)
+            || video.isOn && video.plan?.holdsWhiteBalance == true && manual.settings.whiteBalance == nil
     }
 
     /// Whether a recording is in progress in a format that needs one white balance from start to end
@@ -432,6 +434,11 @@ extension CameraModel {
         )
         // Before anything is waited for, so a second press doesn't start another.
         video.state = .starting
+        if video.settings.locksExposureAndWhiteBalance {
+            await manual.holdForRecording { video.state == .starting }
+            // The camera may have stopped meanwhile.
+            guard video.state == .starting else { return }
+        }
         do throws(RecordingError) {
             let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
             video.secondsLeftAtStart = estimatedRecordingSeconds

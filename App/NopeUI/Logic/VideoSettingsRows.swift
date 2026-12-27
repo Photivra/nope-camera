@@ -27,7 +27,8 @@ enum VideoSettingsRows {
         /// What is recorded: Format, Resolution, Frame Rate, Stabilization, Also Save Unmodified,
         /// Timecode.
         case whatIsRecorded
-        /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle.
+        /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
+        /// White Balance.
         case focusAndExposure
         /// Sound: Sound, Microphone, Headphone Monitoring.
         case sound
@@ -49,7 +50,7 @@ enum VideoSettingsRows {
     static func all(in group: Group) -> [SettingsID] {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
-        case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle]
+        case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]

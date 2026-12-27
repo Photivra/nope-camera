@@ -14,7 +14,8 @@ extension ManualControlsModel {
     var assist: AssistSettings {
         AssistSettings(
             focusTarget: focusTarget, nearFocusLimit: nearFocusLimit, longestShutter: isEnabled ? nil : longestAutoShutter,
-            farFocusLimit: farFocusLimit, followsFaces: followsFaces, smoothsFocus: smoothsFocus)
+            farFocusLimit: farFocusLimit, followsFaces: followsFaces, smoothsFocus: smoothsFocus,
+            holdsAutomaticValues: holdsForRecording)
     }
 
     /// Whether the selected lens is autofocusing now: it can autofocus, and focus is neither set
@@ -205,6 +206,38 @@ extension ManualControlsModel {
     func endSteadyHintClosingIfDue() {
         guard !showsSteadyHint, let steadyHintClosedAt, now() - steadyHintClosedAt >= steadyHintQuietTime else { return }
         self.steadyHintClosedAt = nil
+    }
+
+    // MARK: - Holding for a recording
+
+    /// Holds the exposure and the white balance the camera sets by itself, for a recording that starts
+    /// (``VideoSettings/locksExposureAndWhiteBalance``). What the person set or locked stays theirs.
+    ///
+    /// The camera first gets a short time to finish adjusting
+    /// (``ManualCaptureBackend/waitUntilSteady(atMost:)``). If it then refuses to hold them, the recording goes
+    /// on without, and ``holdsForRecording`` stays `false`, so that no interface says otherwise.
+    ///
+    /// - Parameter isWanted: Whether the recording is still starting, asked after the wait.
+    func holdForRecording(while isWanted: () -> Bool) async {
+        guard let backend, let lens else { return }
+        var held = assist
+        held.holdsAutomaticValues = true
+        let controls = DeviceControls(settings: settings, lens: lens, assist: held)
+        if controls.holdsExposure || controls.holdsWhiteBalance { await backend.waitUntilSteady(atMost: recordingLockSettleTime) }
+        guard isWanted() else { return }
+        holdsForRecording = true
+        do {
+            try await backend.applyControls(DeviceControls(settings: settings, lens: lens, assist: assist))
+        } catch {
+            holdsForRecording = false
+        }
+    }
+
+    /// Returns what ``holdForRecording(while:)`` held to automatic. Does nothing when nothing is held.
+    func endHoldForRecording() {
+        guard holdsForRecording else { return }
+        holdsForRecording = false
+        Task { await applyCurrentControls() }
     }
 
     // MARK: - Camera events

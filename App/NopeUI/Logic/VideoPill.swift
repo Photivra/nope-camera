@@ -21,6 +21,8 @@ enum VideoPill: Equatable {
     case stabilization
     /// Smooth Autofocus was turned on or off, whichever isn't the default.
     case smoothFocus(Bool)
+    /// Exposure and white balance are locked when a recording starts.
+    case lock
     /// The timecode counts from something else.
     case timecode(VideoSettings.TimecodeSource)
     /// Keep Shutter Angle is off, so a shutter speed set by hand stays when the frame rate changes.
@@ -40,7 +42,7 @@ enum VideoPill: Equatable {
     var canChangeWhileRecording: Bool {
         switch self {
         case .frameGuide, .inputGain, .monitoring: true
-        case .resolution, .frameRate, .stabilization, .smoothFocus, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
+        case .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
         }
     }
 
@@ -80,6 +82,7 @@ enum VideoPill: Equatable {
         if plan.frameRate != referencePlan.frameRate { pills.append(.frameRate(plan.frameRate)) }
         if plan.stabilizes, !referencePlan.stabilizes { pills.append(.stabilization) }
         if canSmoothFocus, settings.smoothsFocus != defaults.smoothsFocus { pills.append(.smoothFocus(settings.smoothsFocus)) }
+        if settings.locksExposureAndWhiteBalance, !defaults.locksExposureAndWhiteBalance { pills.append(.lock) }
         if settings.timecode != defaults.timecode { pills.append(.timecode(settings.timecode)) }
         if defaults.keepsShutterAngle, !settings.keepsShutterAngle { pills.append(.keepsShutterSpeed) }
         if settings.frameGuide != defaults.frameGuide { pills.append(.frameGuide(settings.frameGuide)) }

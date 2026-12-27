@@ -2522,6 +2522,10 @@
       "comment" : "Title of the sheet that lists the facts read back from the video the app just saved (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes." : {
+      "comment" : "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Draft wording, awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "When the Camera Pauses" : {
       "comment" : "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"

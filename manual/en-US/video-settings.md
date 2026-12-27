@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: luts-photos-video, finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -33,6 +33,7 @@ another format. It ends with about how much time is left.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera's line says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
+- [Lock exposure and white balance](topic:lock-exposure-white-balance).
 - [Photo while recording](topic:photo-while-recording).
 - **{ui:What Video Formats Still Process}** opens [Honesty](topic:honesty-screen).
 
@@ -40,10 +41,6 @@ another format. It ends with about how much time is left.
 
 {ui:Crops and steadies each frame. This is processing.} It is off until you turn it on; the camera's
 line then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
-
-## Focus {#focus}
-
-[Smooth Autofocus](topic:smooth-autofocus).
 
 ## Sound {#sound}
 

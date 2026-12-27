@@ -57,6 +57,8 @@ enum VideoConfig {
         // The lens moves more slowly, so a change of focus stands out less in the recording (the
         // maintainer's decision of 2026-12-27). It changes no pixel, so it isn't processing.
         settings.smoothsFocus = true
+        // The camera goes on adjusting to the light, as it does before a recording.
+        settings.locksExposureAndWhiteBalance = false
         settings.recordsSound = true
         settings.soundChannels = .stereo
         settings.microphoneID = nil

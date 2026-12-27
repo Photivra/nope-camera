@@ -313,6 +313,8 @@ enum VideoOption: String, AppEnum {
     case smoothFocus
     /// Keep Shutter Angle.
     case keepShutterAngle
+    /// Lock Exposure and White Balance.
+    case lockExposureAndWhiteBalance
     /// Show Timecode.
     case showTimecode
     /// Red Frame While Recording.
@@ -332,6 +334,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")),
         .keepShutterAngle: DisplayRepresentation(
             title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
+        .lockExposureAndWhiteBalance: DisplayRepresentation(
+            title: LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
@@ -349,6 +353,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")
         case .keepShutterAngle:
             LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
+        case .lockExposureAndWhiteBalance:
+            LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")
         case .showTimecode:
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .redFrame:
@@ -364,6 +370,7 @@ enum VideoOption: String, AppEnum {
         case .stabilization: .stabilization
         case .smoothFocus: .smoothFocus
         case .keepShutterAngle: .keepShutterAngle
+        case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance
         case .showTimecode: .showTimecode
         case .redFrame: .redFrame
         case .watchHaptics: .watchHaptics

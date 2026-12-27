@@ -113,6 +113,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
     /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
     public var smoothsFocus = false
+    /// Whether the exposure and the white balance the camera sets by itself are held from the start of
+    /// a recording to its end, so neither changes while it records. What the person set or locked is
+    /// left alone, and focus isn't held. Read when a recording starts.
+    public var locksExposureAndWhiteBalance = false
     /// Whether sound is recorded.
     public var recordsSound = true
     /// The channels sound is recorded in.
@@ -287,6 +291,8 @@ extension VideoSettings: Codable {
         case stabilizes
         /// ``VideoSettings/smoothsFocus``.
         case smoothsFocus
+        /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
+        case locksExposureAndWhiteBalance = "locksAEWB"
         /// ``VideoSettings/recordsSound``.
         case recordsSound
         /// ``VideoSettings/soundChannels``.
@@ -423,6 +429,7 @@ extension VideoSettings: Codable {
         keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
         smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
+        locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
         microphoneID = value(.microphoneID, base.microphoneID)
@@ -464,6 +471,7 @@ extension VideoSettings: Codable {
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
         try values.encode(smoothsFocus, forKey: .smoothsFocus)
+        try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)
         try values.encode(microphoneID, forKey: .microphoneID)

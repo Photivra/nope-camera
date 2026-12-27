@@ -11,6 +11,8 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case smoothFocus
     /// Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
     case keepShutterAngle
+    /// Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
+    case lockExposureAndWhiteBalance
     /// Show Timecode (``VideoSettings/showsTimecode``).
     case showTimecode
     /// Red Frame While Recording (``VideoSettings/showsRedFrame``).
@@ -24,6 +26,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
         case .stabilization: \.stabilizes
         case .smoothFocus: \.smoothsFocus
         case .keepShutterAngle: \.keepsShutterAngle
+        case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .showTimecode: \.showsTimecode
         case .redFrame: \.showsRedFrame
         case .watchHaptics: \.watchHaptics.isOn
