@@ -5081,7 +5081,8 @@ NopeCore	RecordedMovie/byteCount	let byteCount: Int64
 NopeCore	RecordedMovie/duration	let duration: Double
 NopeCore	RecordedMovie/files	var files: [URL] { get }
 NopeCore	RecordedMovie/hasLook	let hasLook: Bool
-NopeCore	RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:)	init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none)
+NopeCore	RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:missedFrames:)	init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil)
+NopeCore	RecordedMovie/missedFrames	let missedFrames: Int?
 NopeCore	RecordedMovie/selection	let selection: MovieFrameSelection?
 NopeCore	RecordedMovie/systemEnd	let systemEnd: RecordingEnd?
 NopeCore	RecordedMovie/unmodified	let unmodified: UnmodifiedMovie
@@ -5139,6 +5140,13 @@ NopeCore	RecordingError/saveFailed	case saveFailed
 NopeCore	RecordingError/savingUnavailable	case savingUnavailable
 NopeCore	RecordingError/startFailed	case startFailed
 NopeCore	RecordingError/storageFull	case storageFull
+NopeCore	RecordingFile	: Equatable
+NopeCore	RecordingFile	: Hashable
+NopeCore	RecordingFile	: Sendable
+NopeCore	RecordingFile	: SendableMetatype
+NopeCore	RecordingFile	enum RecordingFile
+NopeCore	RecordingFile/recording	case recording
+NopeCore	RecordingFile/unmodified	case unmodified
 NopeCore	RecordingLook	: Equatable
 NopeCore	RecordingLook	: Sendable
 NopeCore	RecordingLook	: SendableMetatype
@@ -5349,9 +5357,11 @@ NopeCore	SavedRecording	: SendableMetatype
 NopeCore	SavedRecording	struct SavedRecording
 NopeCore	SavedRecording/byteCount	let byteCount: Int64
 NopeCore	SavedRecording/contents	var contents: RecordingContents? { get }
+NopeCore	SavedRecording/droppedFrames	let droppedFrames: Int?
+NopeCore	SavedRecording/droppedFramesFile	let droppedFramesFile: RecordingFile?
 NopeCore	SavedRecording/duration	let duration: Double
 NopeCore	SavedRecording/end	let end: RecordingEnd
-NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:place:contents:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
+NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:droppedFrames:droppedFramesFile:place:contents:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil, droppedFramesFile: RecordingFile? = nil, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 NopeCore	SavedRecording/isMissingTimecode	let isMissingTimecode: Bool
 NopeCore	SavedRecording/isUnevenlySpaced	let isUnevenlySpaced: Bool
 NopeCore	SavedRecording/place	let place: SavedRecordingPlace
@@ -5750,7 +5760,7 @@ NopeCore	ShortcutOutcome/soundSet(isOn:)	case soundSet(isOn: Bool)
 NopeCore	ShortcutOutcome/timerFinishedWithoutPhoto	case timerFinishedWithoutPhoto
 NopeCore	ShortcutOutcome/timerStarted(seconds:)	case timerStarted(seconds: Int)
 NopeCore	ShortcutOutcome/videoNotSaved(_:)	case videoNotSaved(RecordingError)
-NopeCore	ShortcutOutcome/videoSaved(_:lacksMicrophone:)	case videoSaved(RecordingSignature, lacksMicrophone: Bool)
+NopeCore	ShortcutOutcome/videoSaved(_:lacksMicrophone:missesFrames:)	case videoSaved(RecordingSignature, lacksMicrophone: Bool, missesFrames: Bool = false)
 NopeCore	ShortcutOutcome/videoStillSaving	case videoStillSaving
 NopeCore	ShortcutOutcome/videoUnavailable	case videoUnavailable
 NopeCore	ShortcutOutcome/whiteBalanceMeasured(isAtCameraLimit:)	case whiteBalanceMeasured(isAtCameraLimit: Bool)
@@ -6563,6 +6573,7 @@ NopeCore	VideoSettings/init()	init()
 NopeCore	VideoSettings/init(from:)	init(from decoder: any Decoder) throws
 NopeCore	VideoSettings/inputGain	var inputGain: Double?
 NopeCore	VideoSettings/isTimeLapse	var isTimeLapse: Bool
+NopeCore	VideoSettings/keepsShutterAngle	var keepsShutterAngle: Bool
 NopeCore	VideoSettings/maximumSceneLength	static let maximumSceneLength: Int
 NopeCore	VideoSettings/microphoneID	var microphoneID: String?
 NopeCore	VideoSettings/monitorVolume	var monitorVolume: Double?
@@ -6595,6 +6606,7 @@ NopeCore	VideoSwitch	: Hashable
 NopeCore	VideoSwitch	: Sendable
 NopeCore	VideoSwitch	: SendableMetatype
 NopeCore	VideoSwitch	enum VideoSwitch
+NopeCore	VideoSwitch/keepShutterAngle	case keepShutterAngle
 NopeCore	VideoSwitch/redFrame	case redFrame
 NopeCore	VideoSwitch/showTimecode	case showTimecode
 NopeCore	VideoSwitch/stabilization	case stabilization
@@ -6970,8 +6982,9 @@ NopeCore	WatchVideoSummary	: Equatable
 NopeCore	WatchVideoSummary	: Sendable
 NopeCore	WatchVideoSummary	: SendableMetatype
 NopeCore	WatchVideoSummary	struct WatchVideoSummary
-NopeCore	WatchVideoSummary/init(seconds:isSigned:)	init(seconds: Double, isSigned: Bool)
+NopeCore	WatchVideoSummary/init(seconds:isSigned:missesFrames:)	init(seconds: Double, isSigned: Bool, missesFrames: Bool = false)
 NopeCore	WatchVideoSummary/isSigned	let isSigned: Bool
+NopeCore	WatchVideoSummary/missesFrames	let missesFrames: Bool
 NopeCore	WatchVideoSummary/seconds	let seconds: Double
 NopeCore	Waveform	: Equatable
 NopeCore	Waveform	: Sendable
