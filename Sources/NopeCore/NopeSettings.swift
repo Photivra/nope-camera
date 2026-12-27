@@ -142,7 +142,7 @@ public final class NopeSettings {
     public private(set) var stabilizesLens: Bool
 
     /// What a light press of the capture button offers (the Camera Control; new in 1.3), in the
-    /// order of ``CaptureControlItem/allCases``. Its first value is the app's
+    /// order of `CaptureControlItem.allCases`. Its first value is the app's
     /// (``FactorySettings/captureControlItems``); a value neither the store nor the factory
     /// settings hold is no item, with which the button is the shutter only, as before the choice
     /// existed. The app passes it to ``CameraModel`` with
