@@ -666,6 +666,21 @@ extension NopeAppUITests {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
     }
 
+    /// Drags a Help page slowly by what is cut off of a text that shows in part. A drag of a fixed
+    /// length glided on by 305 points on the iPad at the largest text size and jumped to and fro over the
+    /// 265 points in which a long text is whole.
+    @MainActor
+    private func bringWhole(_ list: XCUIElement, _ text: CGRect, _ area: CGRect) {
+        let isBelow = text.maxY > area.maxY && text.minY > area.minY
+        // Twenty points more: the first ten are the system's to tell a drag from a tap.
+        let cutOff = (isBelow ? text.maxY - area.maxY : area.minY - text.minY) + 20
+        let distance = min(max(cutOff, 20), area.height * 0.4) * (isBelow ? 1 : -1)
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).withOffset(CGVector(dx: 0, dy: distance / 2))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
+    }
+
     /// Scrolls a Help page to its end and returns its texts in order, and those that are there more
     /// than once, which say nothing about where the page is.
     @MainActor
@@ -704,7 +719,7 @@ extension NopeAppUITests {
             if wholeHelpTexts(app, list).contains(target) { return true }
             let (texts, area) = shownHelpTexts(app, list)
             if let frame = texts.first(where: { $0.label == target })?.frame {
-                dragHelp(list, by: frame.maxY > area.maxY && frame.minY > area.minY ? 0.2 : -0.2)
+                bringWhole(list, frame, area)
             } else {
                 let places = texts.filter { !repeated.contains($0.label) }.compactMap { order.firstIndex(of: $0.label) }
                 dragHelp(list, by: (places.max() ?? order.count) < goal ? 0.5 : -0.5)
