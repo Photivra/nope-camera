@@ -1194,6 +1194,8 @@ struct OpenPhotosButton: View {
         Button(action: action) {
             Image(systemName: "photo.on.rectangle")
                 .font(.title3.weight(.semibold))
+                // The symbol stays inside the spot, which can't grow (NopeSize.thumbnail).
+                .iconButtonSymbolSize()
         }
         .buttonStyle(NopeIconButtonStyle(size: ThumbnailSlot.side, cornerRadius: NopeRadius.small))
         .accessibilityLabel(Self.label)
