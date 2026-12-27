@@ -81,7 +81,7 @@ extension NopeAppUITests {
         // No address is drawn until the mail link fails.
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch.exists)
         XCTAssertFalse(element(app, containing: Self.mailDidNotOpen).exists)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
 
         let report = settingsElement(app, Self.reportProblemRow)
         XCTAssertTrue(report.exists)
@@ -98,7 +98,7 @@ extension NopeAppUITests {
         let source = scrollSettings(app, to: sourceCodeLink(app))
         XCTAssertTrue(source.exists)
         XCTAssertLessThan(source.frame.minY, settingsElement(app, Self.sendFeedbackRow).frame.minY)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
     }
 
     @MainActor
@@ -123,7 +123,7 @@ extension NopeAppUITests {
         let send = settingsElement(app, Self.sendFeedbackRow)
         XCTAssertTrue(send.exists)
         XCTAssertLessThan(send.frame.minY, address.frame.minY)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
 
         // Touch and hold selects the address: the system's own menu offers Copy.
         settingsElement(app, Self.reportProblemRow)
@@ -220,13 +220,13 @@ extension NopeAppUITests {
         let paper = CGPoint(x: frame.midX, y: frame.minY + 3)
         XCTAssertGreaterThan(inkPixels(app, in: right, background: paper), 0, "no link text in the row's right half")
         XCTAssertEqual(inkPixels(app, in: left, background: paper), 0, "link text in the row's left half")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
         tapSendFeedback(app)
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
         XCTAssertTrue(address.appears(timeout: 5))
         // The value is the address as written, character for character, right to left too.
         XCTAssertEqual(address.value as? String, Self.feedbackAddressText)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
     }
 
     @MainActor
@@ -246,7 +246,7 @@ extension NopeAppUITests {
             add(shot)
         }
         XCTAssertEqual(pixels, 0, "white, blue or other colors remain in the Feedback section")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
     }
 
     /// Settings search finds Send Feedback by "feedback", "email", "mail" and "contact", and Report
