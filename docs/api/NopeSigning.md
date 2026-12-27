@@ -385,6 +385,25 @@ static let actionsLabel: String
 
 The `c2pa.actions.v2` assertion label (C2PA 2.2, §18.15).
 
+## `ContentCredentialsManifest/addedFormatDescription(by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func addedFormatDescription(by app: String) -> String
+```
+
+The description of the captured file of a format the app added (`AddedPhotoFormat`). The
+package has no code for such a format, so the sentence says only what the package knows: the
+app captured it, in a format of its own, and the camera may have processed it. It never says
+"single frame" or "RAW sensor data". Whether frames may have been merged is in the action's
+digital source type (``DigitalSourceType``).
+
+Its wording was approved by the maintainer on 2026-12-27.
+
+- Parameter app: The app's name.
+- Returns: One plain sentence.
+
 ## `ContentCredentialsManifest/assertions`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -483,6 +502,21 @@ would then be false. Its wording was approved by the maintainer on 2026-12-19.
   - storesPictureStyle: Whether the DNG holds a picture style as develop settings, which adds
     ``storedPictureStyleDescription``. Ignored for a HEIF or JPEG. Defaults to `false`.
 - Returns: One plain sentence, and for such a DNG the two that follow it.
+
+## `ContentCredentialsManifest/developedFromAddedFormatDescription(by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func developedFromAddedFormatDescription(by app: String) -> String
+```
+
+The description of a copy the package developed from the DNG of a format the app added.
+
+Its wording was approved by the maintainer on 2026-12-27.
+
+- Parameter app: The app's name.
+- Returns: One plain sentence.
 
 ## `ContentCredentialsManifest/digitalCapture`
 
@@ -1363,7 +1397,9 @@ The package chooses it from what the capture did, never from an app's wish:
 ``computationalCapture`` for a file the device's camera processed from a capture that asked for
 a quality prioritization of balanced or quality, at which the camera may merge several frames
 (`PhotoFile.mayMergeFrames`); ``digitalCapture`` for every single-frame capture: every DNG, the
-HEIF and JPEG copies developed from it, and every processed photo asked for at speed.
+HEIF and JPEG copies developed from it, and every processed photo asked for at speed. A photo
+in a format the app added (`AddedPhotoFormat`) follows what the app says of the format
+(`AddedPhotoFormat.mayMergeFrames`), and so do the copies developed from it.
 
 The terms are from the IPTC Digital Source Type NewsCodes vocabulary (CC BY 4.0, IPTC). Its
 `computationalCapture` covers media whose several frames of a real-life source were merged into
@@ -1403,9 +1439,11 @@ init(_ file: PhotoFile)
 
 The source type of a file on its way to be signed.
 
-- Parameter file: The file. Only a file the device's camera processed can be
-  ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for a DNG or a
-  developed copy.
+- Parameter file: The file. Of the package's own formats, only a file the device's camera
+  processed can be ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for
+  a DNG or a developed copy. A file of a format the app added, and a copy developed from
+  it, is ``computationalCapture`` when the format says the camera may merge frames
+  (`PhotoFile.holdsMergedFrames`).
 
 ## `DigitalSourceType/init(_:)`
 
@@ -2411,8 +2449,40 @@ enum SignableFile
 
 The kinds of file the app signs, each with the honest description its manifest carries.
 
-Derived from a `PhotoFile`: its format, whether the phone's camera processed it, and whether
-the lens could have saved Bayer RAW instead (decision 211, question 9).
+Derived from a `PhotoFile`: its format, whether the phone's camera processed it, whether
+the lens could have saved Bayer RAW instead (decision 211, question 9), and whether it comes
+from a format the app added (`AddedPhotoFormat`). A file of an added format is never one of
+the single-frame RAW kinds: the package has no code for such a format and can't say that of it.
+
+## `SignableFile/addedFormatHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatHEIF
+```
+
+The captured HEIF of a format the app added.
+
+## `SignableFile/addedFormatJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatJPEG
+```
+
+The captured JPEG of a format the app added.
+
+## `SignableFile/addedFormatRAW`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatRAW
+```
+
+The captured DNG of a format the app added.
 
 ## `SignableFile/chosenProcessedHEIF`
 
@@ -2435,6 +2505,26 @@ case chosenProcessedJPEG
 
 JPEG processed by the phone's camera on a lens that can save Bayer RAW, because the app
 chose processed capture (`CapturePreference.processedAlways`).
+
+## `SignableFile/developedFromAddedHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case developedFromAddedHEIF
+```
+
+HEIF developed by the package from the DNG of a format the app added.
+
+## `SignableFile/developedFromAddedJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case developedFromAddedJPEG
+```
+
+JPEG developed by the package from the DNG of a format the app added.
 
 ## `SignableFile/developedHEIF`
 
@@ -2498,6 +2588,16 @@ The kind of a file on its way to Photos.
 
 - Parameter file: The file.
 
+## `SignableFile/isOfAddedFormat`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+var isOfAddedFormat: Bool { get }
+```
+
+Whether the file is of a format the app added, or a copy developed from one.
+
 ## `SignableFile/isProcessedByChoice`
 
 internal, declared in `Sources/NopeSigning/SignableFile.swift`
@@ -2517,7 +2617,8 @@ internal, declared in `Sources/NopeSigning/SignableFile.swift`
 var isProcessedByDevice: Bool { get }
 ```
 
-Whether the phone's camera processed the file.
+Whether the phone's camera made the file as it is: a processed photo, or the captured file
+of a format the app added.
 
 ## `SignableFile/mediaType`
 

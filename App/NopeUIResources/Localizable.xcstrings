@@ -12,6 +12,10 @@
       "comment" : "Burst card on the camera: the rate measured from the photos of this burst, in photos a second, such as 2.6. The value is a number with one decimal place, formatted by the system. It is a measurement, not a promise.",
       "extractionState" : "manual"
     },
+    "%@ of %@ left" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings (issue #22): how much of the space set aside is still free, such as 64 GB of 100 GB left. Both values are sizes with their unit.",
+      "extractionState" : "manual"
+    },
     "%@ · after %@" : {
       "comment" : "Bracket card on the camera, second line, with a start delay: the frames' exposure offsets, such as \"−1, 0, +1 EV\", then the delay, such as \"3 seconds\", formatted by the system.",
       "extractionState" : "manual"
@@ -132,6 +136,10 @@
       "comment" : "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).",
       "extractionState" : "manual"
     },
+    "A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video." : {
+      "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
+      "extractionState" : "manual"
+    },
     "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
       "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
       "extractionState" : "manual"
@@ -216,6 +224,18 @@
         }
       }
     },
+    "Assistant action: Measure White Balance" : {
+      "comment" : "The name of the app's Measure White Balance action, in the This Session list on the Assistant Access page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure White Balance"
+          }
+        }
+      }
+    },
     "Astro can be turned off when the frames end." : {
       "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
@@ -230,6 +250,10 @@
     },
     "Astro starts from the shutter button." : {
       "comment" : "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "At the Rate Recorded" : {
+      "comment" : "Choice of Slow Motion Playback on the Video page in Settings: the video is meant to play at full speed (issue #22).",
       "extractionState" : "manual"
     },
     "Auto and manual" : {
@@ -352,6 +376,10 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
+    "Brightness" : {
+      "comment" : "Waveform Style choice: one graph of the picture's brightness (issue #417).",
+      "extractionState" : "manual"
+    },
     "Built from Commit" : {
       "comment" : "Row on the About screen under Version: the source commit, in the project's Git repository, that this build was made from. Its value is a short code of letters and digits.",
       "extractionState" : "manual"
@@ -416,6 +444,46 @@
       "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed: up to 2 photos a second while the shutter is held.",
       "extractionState" : "manual"
     },
+    "Camera Control" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.",
+      "extractionState" : "manual"
+    },
+    "Camera Control: %lld of %lld" : {
+      "comment" : "Value of the Camera Control row in Settings › Camera: the settings a light press on the button can change (the first number), of the settings its page lists (the second), such as 2 of 5.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Camera Control: Lens" : {
+      "comment" : "Name of a switch on the Camera Control page in Settings, and the title the iPhone shows above the list of lenses after a light press on the Camera Control: the button then switches between the rear lenses. Keep it very short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lens"
+          }
+        }
+      }
+    },
+    "Camera Control: Off" : {
+      "comment" : "Value of the Camera Control row in Settings › Camera while a light press on the button changes nothing: every switch on its page is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Camera mode: Photo" : {
       "comment" : "Announced by VoiceOver when the camera has changed to taking photos (issue #22).",
       "extractionState" : "manual",
@@ -457,7 +525,7 @@
       "extractionState" : "manual"
     },
     "Cancel" : {
-      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.",
+      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.\nButton in the White Balance dial while the gray card box is shown (issue #418): hides the box and leaves the white balance as it was.",
       "extractionState" : "manual"
     },
     "Channels" : {
@@ -470,6 +538,10 @@
     },
     "Choose one to continue." : {
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
+      "extractionState" : "manual"
+    },
+    "Choose what a light press on the Camera Control changes." : {
+      "comment" : "Explanation under the Camera Control row in Settings › Camera. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation. A light press is Apple's term for pressing it gently, which shows a setting to slide through; a full press takes the photo.",
       "extractionState" : "manual"
     },
     "Clear Clipped Mark" : {
@@ -514,6 +586,10 @@
     },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
+      "extractionState" : "manual"
+    },
+    "Couldn't measure the white balance. Try again." : {
+      "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, when a gray card measurement gave no usable value (issue #418). The white balance has not changed.",
       "extractionState" : "manual"
     },
     "Counts down before the first photo, and again when a paused series continues." : {
@@ -588,8 +664,16 @@
       "comment" : "Row in What's in This Video, for a video on an external drive: the file's name there (issue #251).",
       "extractionState" : "manual"
     },
+    "Fill the box with a gray card or a plain white or gray surface, in the same light as your subject." : {
+      "comment" : "Shown in the White Balance dial while the gray card box is on the camera's picture (issue #418). The person holds a gray card so that it fills the box, then taps Set. The app does not check that the surface is gray; never say that it does.",
+      "extractionState" : "manual"
+    },
     "Finish Saving While Locked" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).",
+      "extractionState" : "manual"
+    },
+    "For videos above 60 fps. Tells other apps how to play them. Not every app follows it." : {
+      "comment" : "Explains Slow Motion Playback on the Video page in Settings (issue #22): the file says whether it is meant to play at full speed or in slow motion.",
       "extractionState" : "manual"
     },
     "Format" : {
@@ -705,7 +789,7 @@
       }
     },
     "iOS doesn't recommend this drive for recording." : {
-      "comment" : "Under an external drive's name in the video settings: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "comment" : "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Last Photo Opens" : {
@@ -744,6 +828,14 @@
       "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
       "extractionState" : "manual"
     },
+    "Least Processed" : {
+      "comment" : "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Left: %lld to %lld percent. Middle: %lld to %lld percent. Right: %lld to %lld percent." : {
+      "comment" : "VoiceOver value of the live waveform: the lowest and highest brightness level, in percent of the range from black to white, in the left, middle and right third of the picture. Left and Right are the picture's own sides in every language direction (issue #417).",
+      "extractionState" : "manual"
+    },
     "Less than 1 min left" : {
       "comment" : "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.",
       "extractionState" : "manual"
@@ -760,6 +852,10 @@
       "comment" : "Explains Frame Guides on the Video page in Settings: thin lines, with the picture darker outside them (issue #22). Nothing is cropped.",
       "extractionState" : "manual"
     },
+    "Little color." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: less than a twentieth of the picture has any color to speak of (issue #417).",
+      "extractionState" : "manual"
+    },
     "Live readout: Recording" : {
       "comment" : "Live readout value: the camera is recording a video now (issue #22).",
       "extractionState" : "manual",
@@ -771,6 +867,10 @@
           }
         }
       }
+    },
+    "Lock Exposure and White Balance" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name, and the name of its pill on the camera: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108).",
+      "extractionState" : "manual"
     },
     "Lock Screen copy: Try Again" : {
       "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
@@ -795,6 +895,10 @@
           }
         }
       }
+    },
+    "Lock When Recording" : {
+      "comment" : "Short text of the pill on the camera in Video while Lock Exposure and White Balance is on: both stay as they are from the start of a recording to its end (issue #22, string VT110).",
+      "extractionState" : "manual"
     },
     "Long exposures for the night sky, taken back to back." : {
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
@@ -840,12 +944,32 @@
         }
       }
     },
+    "Makes the picture brighter or darker." : {
+      "comment" : "Camera Control page in Settings: what the Exposure Compensation switch lets the button change.",
+      "extractionState" : "manual"
+    },
     "Making Backup…" : {
       "comment" : "Shown under Export Backup in LUTs while the backup ZIP of the LUTs is made.",
       "extractionState" : "manual"
     },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
+      "extractionState" : "manual"
+    },
+    "Marked as Slow Motion" : {
+      "comment" : "Choice of Slow Motion Playback on the Video page in Settings: the file says that it is meant to play in slow motion (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Measure" : {
+      "comment" : "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short.",
+      "extractionState" : "manual"
+    },
+    "Measure White Balance" : {
+      "comment" : "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance.",
+      "extractionState" : "manual"
+    },
+    "Measured" : {
+      "comment" : "A white balance the person measured from a gray card with Measure in the White Balance dial (issue #418). Shown under the dial's sliders while that value is in use, and spoken by VoiceOver before the value, as in \"Measured, 5,300 K\". Keep it short.",
       "extractionState" : "manual"
     },
     "Microphone" : {
@@ -940,6 +1064,30 @@
       "comment" : "Choice of Channels in Settings › Video: sound with one channel.",
       "extractionState" : "manual"
     },
+    "Mostly blue." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly cyan." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to cyan (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly green." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to green (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly magenta." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to magenta (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly red." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to red (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly yellow." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to yellow (issue #417).",
+      "extractionState" : "manual"
+    },
     "Next LUT" : {
       "comment" : "VoiceOver action on the viewfinder: chooses the next LUT, as a swipe to the left does.",
       "extractionState" : "manual"
@@ -949,7 +1097,7 @@
       "extractionState" : "manual"
     },
     "No drive is connected." : {
-      "comment" : "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).",
+      "comment" : "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No LUT" : {
@@ -1044,6 +1192,22 @@
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
     },
+    "Photo While Recording" : {
+      "comment" : "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are Least Processed, HEIF and Off.",
+      "extractionState" : "manual"
+    },
+    "Photo While Recording: Off" : {
+      "comment" : "Choice of Photo While Recording on the Video page in Settings: no photo can be taken during a recording (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Photos and Video" : {
       "comment" : "Section header on the LUTs page in Settings, above a sentence that says which LUTs photos and videos use.",
       "extractionState" : "manual"
@@ -1104,6 +1268,10 @@
         }
       }
     },
+    "Press the Camera Control lightly to show a setting, and slide to change it. Press lightly twice to choose another setting." : {
+      "comment" : "Footer of the Camera Control page in Settings: how the button works once a switch is on. Camera Control is Apple's name for the button; use Apple's translation. A light press is a gentle press that doesn't click.",
+      "extractionState" : "manual"
+    },
     "Press the shutter to start." : {
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
@@ -1111,6 +1279,22 @@
     "Previous LUT" : {
       "comment" : "VoiceOver action on the viewfinder: chooses the previous LUT, as a swipe to the right does.",
       "extractionState" : "manual"
+    },
+    "Pro Video Storage" : {
+      "comment" : "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.",
+      "extractionState" : "manual"
+    },
+    "Pro Video Storage: Not Set Up" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Set Up"
+          }
+        }
+      }
     },
     "Quick Start" : {
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
@@ -1138,6 +1322,134 @@
     },
     "Record to a Drive…" : {
       "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Red: %lld to %lld percent. Green: %lld to %lld percent. Blue: %lld to %lld percent." : {
+      "comment" : "VoiceOver value of the live waveform in the RGB style: the lowest and highest level of red, green and blue, in percent of the range, over the whole picture (issue #417).",
+      "extractionState" : "manual"
+    },
+    "RGB" : {
+      "comment" : "Waveform Style choice: three graphs, one each for red, green and blue (issue #417). RGB is the usual abbreviation.",
+      "extractionState" : "manual"
+    },
+    "Save Photos To" : {
+      "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Camera Control" : {
+      "comment" : "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens"
+          }
+        }
+      }
+    },
+    "Search keywords: Save Photos To" : {
+      "comment" : "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "storage, external drive, SSD, disk, USB-C, location of files"
+          }
+        }
+      }
+    },
+    "Save Photos To: Photos" : {
+      "comment" : "Choice of Save Photos To, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Save to a Drive…" : {
+      "comment" : "Button under Save Photos To in Settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Drive Almost Full" : {
+      "comment" : "Warning chip on the camera: the external drive photos are saved to has room for only a few more (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Vectorscope" : {
+      "comment" : "Settings search keywords for Vectorscope on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the round graph of the picture's colors (issue #417). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope, video scope, colour, color, hue, saturation, chroma, white balance, cast, graph"
+          }
+        }
+      }
+    },
+    "Search keywords: Waveform" : {
+      "comment" : "Settings search keywords for Waveform on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the graph of brightness levels across the picture (issue #417).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope, video scope, exposure, brightness, luma, levels, clipping, graph"
+          }
+        }
+      }
+    },
+    "Search keywords: Waveform Style" : {
+      "comment" : "Settings search keywords for Waveform Style on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the choice between one brightness graph and three graphs for red, green and blue (issue #417). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RGB, parade, red, green, blue, colour, color, brightness, luma, scope"
+          }
+        }
+      }
+    },
+    "Sets the aperture while Manual Controls are on, on a lens that can change it." : {
+      "comment" : "Camera Control page in Settings: what the Aperture switch lets the button change. It applies only while the camera's Manual Controls are on, and only on a lens with a variable aperture. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Sets the ISO while Manual Controls are on." : {
+      "comment" : "Camera Control page in Settings: what the ISO switch lets the button change. It applies only while the camera's Manual Controls are on. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Sets the shutter speed while Manual Controls are on." : {
+      "comment" : "Camera Control page in Settings: what the Shutter switch lets the button change. It applies only while the camera's Manual Controls are on. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Strongest color: %lld percent." : {
+      "comment" : "VoiceOver value of the live vectorscope, second sentence: how strong the strongest color in the picture is, in percent of the graph's edge (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Switches between the rear lenses." : {
+      "comment" : "Camera Control page in Settings: what the Lens switch lets the button change: which of the rear cameras is in use.",
+      "extractionState" : "manual"
+    },
+    "Vectorscope" : {
+      "comment" : "Name of the live vectorscope over the picture, a round graph of the picture's colors and how strong they are, and of its switch (issue #417). Vectorscope is the usual term in film making.",
+      "extractionState" : "manual"
+    },
+    "Waveform" : {
+      "comment" : "Name of the live waveform over the picture, a graph of the brightness levels in each part of the picture from left to right, and of its switch (issue #417). Waveform is the usual term in film making.",
+      "extractionState" : "manual"
+    },
+    "Waveform Style" : {
+      "comment" : "Name of the choice under the Waveform switch: one brightness graph, or three graphs for red, green and blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Writing to the Drive" : {
+      "comment" : "Timing in the photo details: writing the files to the external drive (issue #251).",
       "extractionState" : "manual"
     },
     "Record time-lapse" : {
@@ -1300,6 +1612,18 @@
         }
       }
     },
+    "Search keywords: Flicker Hint" : {
+      "comment" : "Settings search keywords for Flicker Hint, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, banding, bands, LED, fluorescent, 50 Hz, 60 Hz, lights"
+          }
+        }
+      }
+    },
     "Search keywords: Frame Guides" : {
       "comment" : "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -1336,6 +1660,18 @@
         }
       }
     },
+    "Search keywords: Keep Shutter Angle" : {
+      "comment" : "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur"
+          }
+        }
+      }
+    },
     "Search keywords: Last Photo Opens" : {
       "comment" : "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).",
       "extractionState" : "manual",
@@ -1368,6 +1704,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
+    "Search keywords: Photo While Recording" : {
+      "comment" : "Settings search keywords for Photo While Recording, separated by commas. Not shown on screen: include other spellings (issue #22). RAW and HEIF are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, still, snapshot, picture, frame, RAW, HEIF"
+          }
+        }
+      }
+    },
+    "Search keywords: Pro Video Storage" : {
+      "comment" : "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, ProRes, reserved space, free space, dropped frames, record to"
           }
         }
       }
@@ -1416,6 +1776,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sound, shutter, silent, quiet, mute, click, noise"
+          }
+        }
+      }
+    },
+    "Search keywords: Slow Motion Playback" : {
+      "comment" : "Settings search keywords for Slow Motion Playback, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, slo-mo, slow down, speed, 120, 240, fps"
           }
         }
       }
@@ -1516,6 +1888,18 @@
         }
       }
     },
+    "Search keywords: Video Smooth Autofocus" : {
+      "comment" : "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus"
+          }
+        }
+      }
+    },
     "Search keywords: Video Sound" : {
       "comment" : "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -1536,6 +1920,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "video, steady, shake, stabilisation"
+          }
+        }
+      }
+    },
+    "Search keywords: Lock Exposure and White Balance" : {
+      "comment" : "Settings search keywords for Lock Exposure and White Balance on the Video page, separated by commas. Not shown on screen: include other spellings and the short names photographers use for these locks (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, AE lock, AWB, AEL, hold, constant, flicker, color shift, colour"
           }
         }
       }
@@ -1604,6 +2000,10 @@
       "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
+    "Set" : {
+      "comment" : "Button in the White Balance dial while the gray card box is shown (issue #418): measures the white balance from the middle of the picture now and sets it.",
+      "extractionState" : "manual"
+    },
     "Settings section: Development" : {
       "comment" : "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.",
       "extractionState" : "manual",
@@ -1617,7 +2017,7 @@
       }
     },
     "Settings: Video" : {
-      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: every choice for recording video (issue #22).",
+      "comment" : "Row of its own on the Settings list, under the Photos group, its page's title and its Voice Control name: every choice for recording video (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1646,6 +2046,14 @@
     },
     "Show Swipe Hint" : {
       "comment" : "Switch on LUTs: whether a sideways swipe on the camera with no LUT turned on shows a hint that leads to LUTs.",
+      "extractionState" : "manual"
+    },
+    "Shows a box to fill with a gray card." : {
+      "comment" : "VoiceOver hint of the Measure button in the White Balance dial (issue #418).",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour." : {
+      "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Shows a hint when you swipe on the camera with no LUT turned on." : {
@@ -1703,6 +2111,14 @@
           }
         }
       }
+    },
+    "Slow Motion Playback" : {
+      "comment" : "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.",
+      "extractionState" : "manual"
+    },
+    "Space iOS keeps free for ProRes. The app records ProRes videos to it while it has at least 10 GB left. Set its size in iOS Settings." : {
+      "comment" : "Explains Pro Video Storage on the Video page in Settings (issue #22), a row that opens iOS Settings. It applies to videos recorded on the device, not to an external drive. ProRes is a name.",
+      "extractionState" : "manual"
     },
     "Stabilization" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).",
@@ -1832,12 +2248,28 @@
       "comment" : "Import alert: a LUT settings file was picked but couldn't be applied.",
       "extractionState" : "manual"
     },
+    "The camera can't fully correct this light. The closest white balance is set." : {
+      "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, after a gray card measurement whose value is beyond what the camera can set (issue #418). The camera is set to the closest value it allows.",
+      "extractionState" : "manual"
+    },
     "The camera is set to Photo Only. Change Camera in Shooting Modes." : {
       "comment" : "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.",
       "extractionState" : "manual"
     },
+    "The camera is set to Video Only." : {
+      "comment" : "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).",
+      "extractionState" : "manual"
+    },
     "The camera is set to Video Only. Change Camera in Shooting Modes." : {
       "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.",
+      "extractionState" : "manual"
+    },
+    "The camera takes no photos while it records Apple Log 2." : {
+      "comment" : "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.",
+      "extractionState" : "manual"
+    },
+    "The exposure is locked until the recording stops." : {
+      "comment" : "Explains why exposure compensation is disabled while a video is recorded with Lock Exposure and White Balance on, in an exposure mode where ISO or the shutter is set by hand (issue #22).",
       "extractionState" : "manual"
     },
     "The last change couldn't be saved on this device. It applies until the app closes." : {
@@ -2162,8 +2594,20 @@
       "comment" : "Action of the Monitoring pill on the camera in Video: the sound no longer plays in the headphones (issue #22).",
       "extractionState" : "manual"
     },
+    "Turn Off Lock When Recording" : {
+      "comment" : "Action of the Lock When Recording pill on the camera in Video: exposure and white balance follow the light during recordings again (issue #22).",
+      "extractionState" : "manual"
+    },
     "Turn off Night Mode to choose custom colors." : {
       "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
+      "extractionState" : "manual"
+    },
+    "Turn Off Smooth Autofocus" : {
+      "comment" : "Action of the Smooth AF pill on the camera: autofocus moves the lens at its usual speed again.",
+      "extractionState" : "manual"
+    },
+    "Turn On Keep Shutter Angle" : {
+      "comment" : "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.",
       "extractionState" : "manual"
     },
     "Turn Off Stabilization" : {
@@ -2238,6 +2682,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
+          }
+        }
+      }
+    },
+    "Video line photos: %@" : {
+      "comment" : "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos %@"
           }
         }
       }
@@ -2319,7 +2775,7 @@
       }
     },
     "Video: Drive" : {
-      "comment" : "First value on the camera's video format line: videos are recorded to an external drive (issue #251, string VT28). Keep it short.",
+      "comment" : "First value on the camera's video format line: videos are recorded to an external drive. Also after the format at the top of the camera in Photo: photos are saved to one (issue #251, string VT28). Keep it short.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2452,6 +2908,14 @@
     },
     "Focus bracketing needs a lens whose focus can be set. This lens’s focus can’t." : {
       "comment" : "Under the Type control in Bracket Settings, on a lens whose focus can't be set by the app.",
+      "extractionState" : "manual"
+    },
+    "Focus changes more slowly, so it looks smoother in a video." : {
+      "comment" : "Explains the Smooth Autofocus switch on the Video page in Settings (decision V44, string VT97). It changes how the lens moves, not the picture. Don't claim that focus is better, or that the video is processed more or less.",
+      "extractionState" : "manual"
+    },
+    "Focus changes more slowly. It can be too slow for moving subjects." : {
+      "comment" : "Explains the Smooth Autofocus in Photos switch (decision V44, string VT99). It changes how the lens moves, not the picture. Don't claim that focus is better, or that photos are processed more or less.",
       "extractionState" : "manual"
     },
     "Focus dial: Cancel" : {
@@ -2850,6 +3314,14 @@
     },
     "File Structure" : {
       "comment" : "Group on the Every Tag page of the photo details: the file's container blocks (HEIF boxes, JPEG segments).",
+      "extractionState" : "manual"
+    },
+    "Keep Shutter Angle" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.",
+      "extractionState" : "manual"
+    },
+    "Keeps Shutter Speed" : {
+      "comment" : "Short text of the pill on the camera in Video while Keep Shutter Angle is off: a shutter speed set by hand stays the same when the frame rate changes (issue #22, string VT107).",
       "extractionState" : "manual"
     },
     "Landscape mode" : {
@@ -3306,6 +3778,22 @@
       "comment" : "VoiceOver label of a warning row in the summary of What's in This Photo: the word Warning, then the row's words, such as Warning, Location is in the files.",
       "extractionState" : "manual"
     },
+    "White balance measured. %@, tint %@." : {
+      "comment" : "Spoken by VoiceOver when a gray card measurement set the white balance (issue #418). The first value is the color temperature, such as 5,300 K; the second is the tint, a whole number from green (negative) to magenta (positive), such as 10.",
+      "extractionState" : "manual"
+    },
+    "White balance result with a note" : {
+      "comment" : "Two whole sentences spoken one after the other by VoiceOver: that the white balance was measured, then that the camera can't fully correct this light (issue #418). Only the order and the space between them can change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "White Level" : {
       "comment" : "Row in the photo details: the RAW file's white level values, as numbers.",
       "extractionState" : "manual"
@@ -3342,8 +3830,16 @@
         }
       }
     },
+    "Focus and exposure" : {
+      "comment" : "Heading on the Video page in Settings, over what focus and exposure do in a recording (issue #22, string VT111).",
+      "extractionState" : "manual"
+    },
     "What is recorded" : {
       "comment" : "Heading on the Video page in Settings, over the format, size, frame rate and stabilization of a recording (issue #22, string VT85).",
+      "extractionState" : "manual"
+    },
+    "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself." : {
+      "comment" : "Explains the Keep Shutter Angle switch on the Video page in Settings (issue #22, string VT106). It applies only to a shutter speed set in Manual Controls, not to one on Auto. The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term.",
       "extractionState" : "manual"
     },
     "Where it is saved" : {
@@ -3484,6 +3980,10 @@
     },
     "Aperture" : {
       "comment" : "Name of the lens aperture (f-number) control.",
+      "extractionState" : "manual"
+    },
+    "Aperture Priority" : {
+      "comment" : "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.",
       "extractionState" : "manual"
     },
     "Applies every setting in the preset." : {
@@ -3842,7 +4342,7 @@
       "extractionState" : "manual"
     },
     "Exposure Mode" : {
-      "comment" : "Name of the picker for the exposure mode: P, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
+      "comment" : "Name of the picker for the exposure mode: P, A, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
       "extractionState" : "manual"
     },
     "Exposure Time in All" : {
@@ -3943,6 +4443,10 @@
           }
         }
       }
+    },
+    "Flicker Hint" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
     },
     "Fluorescent" : {
       "comment" : "White balance preset for fluorescent light.",
@@ -4780,6 +5284,30 @@
         }
       }
     },
+    "Search keywords: Lens Correction" : {
+      "comment" : "Settings search keywords for the Lens Correction switch on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find where the copies get the camera's lens correction, such as the darker corners of a picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vignetting, vignette, dark corners, corner shading, lens profile"
+          }
+        }
+      }
+    },
+    "Search keywords: Optical Stabilization" : {
+      "comment" : "Settings search keywords for the Optical Stabilization switch for photos, separated by commas. Not shown on screen: list the words people in your language would type to find where the camera holds its lens steady for a photo, including other spellings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OIS, optical image stabilization, lens stabilization, sensor shift, steady, shake, blur, handheld, stabilisation"
+          }
+        }
+      }
+    },
     "Search keywords: Details in Each File" : {
       "comment" : "Settings search keywords for Details in Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
       "extractionState" : "manual",
@@ -4931,6 +5459,18 @@
         }
       }
     },
+    "Search keywords: Copyright Line" : {
+      "comment" : "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, author, artist, owner, rights, ©, metadata"
+          }
+        }
+      }
+    },
     "Search keywords: Magnify" : {
       "comment" : "Settings search keywords for the camera's Magnify control, separated by commas. Not shown on screen.",
       "localizations" : {
@@ -5059,6 +5599,18 @@
         }
       }
     },
+    "Search keywords: Smooth Autofocus in Photos" : {
+      "comment" : "Settings search keywords for Smooth Autofocus in Photos, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves. AF is short for autofocus.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autofocus, focus speed, slow focus, AF, focus pull"
+          }
+        }
+      }
+    },
     "Search keywords: Start in Clean View" : {
       "comment" : "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
@@ -5179,6 +5731,22 @@
       "comment" : "Explains the copy size picker. RAW is a file format name.",
       "extractionState" : "manual"
     },
+    "Smooth AF" : {
+      "comment" : "Short text of the pill on the camera while autofocus moves the lens more slowly (string VT117). AF is short for autofocus. The setting's full name is Smooth Autofocus.",
+      "extractionState" : "manual"
+    },
+    "Smooth AF Off" : {
+      "comment" : "Short text of the pill on the camera in Video while Smooth Autofocus is off, so autofocus moves at its usual speed (string VT117). AF is short for autofocus.",
+      "extractionState" : "manual"
+    },
+    "Smooth Autofocus" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.",
+      "extractionState" : "manual"
+    },
+    "Smooth Autofocus in Photos" : {
+      "comment" : "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.",
+      "extractionState" : "manual"
+    },
     "Some camera values were changed to what this lens supports." : {
       "comment" : "Shown after applying a settings preset whose exposure values the lens can't use exactly.",
       "extractionState" : "manual"
@@ -5226,7 +5794,7 @@
       }
     },
     "Spoken control value" : {
-      "comment" : "VoiceOver value of a manual control: Auto or Manual, then the value, for example Manual, 200.",
+      "comment" : "VoiceOver value of a manual control: Auto, Manual, Held or Measured, then the value, for example Manual, 200.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5551,6 +6119,10 @@
       "comment" : "Action of the magnifier pill on the camera: shows the whole viewfinder again.",
       "extractionState" : "manual"
     },
+    "Turn On Smooth Autofocus" : {
+      "comment" : "Action of the Smooth AF Off pill on the camera in Video: autofocus moves the lens more slowly again.",
+      "extractionState" : "manual"
+    },
     "Ultra Wide" : {
       "comment" : "Name of the rear ultra wide camera lens.",
       "extractionState" : "manual"
@@ -5612,7 +6184,7 @@
       "extractionState" : "manual"
     },
     "White Balance / Tint" : {
-      "comment" : "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto or Locked).",
+      "comment" : "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto, Locked or Held).",
       "extractionState" : "manual"
     },
     "Whole Frame" : {
@@ -6008,7 +6580,7 @@
       "extractionState" : "manual"
     },
     "Held" : {
-      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.",
       "extractionState" : "manual"
     },
     "Hold" : {
@@ -6341,6 +6913,14 @@
     },
     "Opens Mail." : {
       "comment" : "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "To start from the example, touch and hold it, then tap Copy:" : {
+      "comment" : "Shown under the empty text field of Copyright Line on Details in Each File, above an example line the person can touch and hold to copy with the system's own menu, then paste into the field and change. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "© %@ Your Name" : {
+      "comment" : "The example copyright line under the empty text field of Copyright Line on Details in Each File, which the person can touch and hold to copy, then paste into the field and change. The value is the current year, such as 2027. Keep the © sign; translate \"Your Name\". It is never saved by the app itself. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Email address" : {
@@ -6870,7 +7450,7 @@
       }
     },
     "Show No RAW on Lens Buttons" : {
-      "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "comment" : "Switch in Settings › Screen and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Search keywords: Show No RAW on Lens Buttons" : {

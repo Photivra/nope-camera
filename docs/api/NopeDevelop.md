@@ -43,6 +43,62 @@ keys of `CIColorCurves` and `CIColorCubeWithColorSpace` in `CIFilterBuiltins.h`
 With no curve that bends and no table (`CopyLook/changesCopies` is false), the
 image is rendered exactly as before the look existed, so the copy is the same byte for byte.
 
+## `CopyLookFilter/Prepared`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct Prepared
+```
+
+A look as the data Core Image's filters take. Making it goes through every entry of the
+table, so a video makes it once for all its frames (``MovieLookRenderer``).
+
+## `CopyLookFilter/Prepared/colorTableSpace`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let colorTableSpace: ColorTableSpace
+```
+
+The color space the table is applied in.
+
+## `CopyLookFilter/Prepared/cube`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let cube: (size: Int, data: Data)?
+```
+
+The table's size and texels (`ColorLookupTable.cubeData`), or `nil` for no table.
+
+## `CopyLookFilter/Prepared/curvesData`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let curvesData: Data?
+```
+
+The curve's samples (``ToneCurveTable/curvesData(for:)``), or `nil` for no curve or the
+identity.
+
+## `CopyLookFilter/Prepared/init(_:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+init(_ look: CopyLook)
+```
+
+Makes the data of a look.
+
+- Parameter look: The look.
+
 ## `CopyLookFilter/applying(_:to:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
@@ -56,6 +112,21 @@ The look applied to an image: the curve, then the table.
 - Parameters:
   - look: The app's look.
   - image: The decoded image.
+- Returns: The image with the look, or `image` itself when the look changes nothing.
+
+## `CopyLookFilter/applying(prepared:to:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+static func applying(prepared look: Prepared, to image: CIImage) -> CIImage
+```
+
+The look applied to an image, as ``applying(_:to:)`` does, with the look's data made before.
+
+- Parameters:
+  - look: The look's data.
+  - image: The image.
 - Returns: The image with the look, or `image` itself when the look changes nothing.
 
 ## `CopyLookFilter/colorSpace(for:)`
@@ -77,14 +148,14 @@ The Core Graphics color space of a table space.
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func curved(_ image: CIImage, by curve: ToneCurve) -> CIImage
+static func curved(_ image: CIImage, by curvesData: Data) -> CIImage
 ```
 
 The image through the tone curve, in linear Display P3.
 
 - Parameters:
   - image: The image.
-  - curve: The curve.
+  - curvesData: The curve's samples (``ToneCurveTable/curvesData(for:)``).
 - Returns: The curved image.
 
 ## `CopyLookFilter/mapped(_:through:in:)`
@@ -92,7 +163,7 @@ The image through the tone curve, in linear Display P3.
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func mapped(_ image: CIImage, through table: ColorLookupTable, in space: ColorTableSpace) -> CIImage
+static func mapped(_ image: CIImage, through cube: (size: Int, data: Data), in space: ColorTableSpace) -> CIImage
 ```
 
 The image through the color table, applied in the table's color space.
@@ -103,7 +174,7 @@ clipped to it (`ColorTableSpace`).
 
 - Parameters:
   - image: The image.
-  - table: The table.
+  - cube: The table's size and texels.
   - space: The color space the table is applied in.
 - Returns: The mapped image.
 
@@ -160,12 +231,12 @@ each property:
   16 bits per channel in Display P3, the color space the camera reports; encoding applies
   Display P3's standard transfer function.
 
-## `CoreImageRAWRenderer/configure(_:toneCurveAmount:options:)`
+## `CoreImageRAWRenderer/configure(_:toneCurveAmount:options:lensCorrection:)`
 
 internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
 
 ```swift
-static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions)
+static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil)
 ```
 
 Sets the filter's options and the copy's tone curve amount (``NeutralDevelopment``).
@@ -174,6 +245,8 @@ Sets the filter's options and the copy's tone curve amount (``NeutralDevelopment
   - filter: The RAW filter for the DNG.
   - toneCurveAmount: The global tone curve, 0 to 1.
   - options: The app's development options.
+  - lensCorrection: The person's choice for lens correction, or `nil`, the default, for
+    the app's.
 
 ## `CoreImageRAWRenderer/init(options:)`
 
@@ -210,6 +283,23 @@ Renders a DNG for one copy.
 - Parameters:
   - dng: The DNG's bytes.
   - rendering: This copy's tone curve amount and look.
+- Returns: The upright image and the DNG's ImageIO properties.
+- Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
+
+## `CoreImageRAWRenderer/render(_:rendering:lensCorrection:)`
+
+internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
+
+```swift
+func render(_ dng: Data, rendering: CopyRendering, lensCorrection: Bool?) throws(CaptureError) -> RenderedRAW
+```
+
+Renders a DNG for one copy, with the person's choice for lens correction.
+
+- Parameters:
+  - dng: The DNG's bytes.
+  - rendering: This copy's tone curve amount and look.
+  - lensCorrection: Whether the decoder corrects the pixels, or `nil` for the app's value.
 - Returns: The upright image and the DNG's ImageIO properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 
@@ -2885,7 +2975,8 @@ public, declared in `Sources/NopeDevelop/MovieLookRenderer.swift`
 init(look: CopyLook)
 ```
 
-Creates a renderer.
+Creates a renderer for one look, and makes the look's data. Another look needs another
+renderer.
 
 - Parameter look: The look.
 
@@ -2918,12 +3009,12 @@ enum NeutralDevelopment
 The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
 the copy's tone curve amount.
 
-## `NeutralDevelopment/apply(to:toneCurveAmount:options:)`
+## `NeutralDevelopment/apply(to:toneCurveAmount:options:lensCorrection:)`
 
 internal, declared in `Sources/NopeDevelop/RAWDecoderOptions.swift`
 
 ```swift
-static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions)
+static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions, lensCorrection: Bool? = nil)
 ```
 
 Sets the decoder's options from the app's, and the global tone curve from one copy's
@@ -2931,8 +3022,8 @@ Sets the decoder's options from the app's, and the global tone curve from one co
 copy, and each copy's own tone curve amount.
 
 Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
-the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
+and local tone mapping get the app's amounts, and lens correction the person's choice or,
+without one, the app's, wherever the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
 off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
 tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
 no tone curve passes 0), or a styled copy's. A setting the decoder doesn't offer for a file
@@ -2943,6 +3034,8 @@ reads every value back (`docs/TESTING.md`, "Developed looks").
   - decoder: The decoder's settings for one DNG.
   - toneCurveAmount: The global tone curve, 0 (none) to 1 (full); `boostAmount`.
   - options: The app's development options (decision 210).
+  - lensCorrection: The person's choice for lens correction
+    (`DevelopedFileOptions.lensCorrection`), or `nil`, the default, for the app's.
 
 ## `PhotoEncoder`
 
@@ -3488,6 +3581,24 @@ Renders a DNG for one copy.
 - Parameters:
   - dng: The DNG's bytes.
   - rendering: This copy's global tone curve amount and the look applied after it.
+- Returns: The upright image and the DNG's properties.
+- Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
+
+## `RAWRendering/render(_:rendering:lensCorrection:)`
+
+internal, declared in `Sources/NopeDevelop/RAWRendering.swift`
+
+```swift
+func render(_ dng: Data, rendering: CopyRendering, lensCorrection: Bool?) throws(CaptureError) -> RenderedRAW
+```
+
+Renders without a choice for lens correction: calls ``render(_:rendering:)``, for a
+renderer that has no lens correction, such as a test's.
+
+- Parameters:
+  - dng: The DNG's bytes.
+  - rendering: This copy's rendering.
+  - lensCorrection: Ignored.
 - Returns: The upright image and the DNG's properties.
 - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
 

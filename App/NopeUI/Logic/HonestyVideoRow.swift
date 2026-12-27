@@ -7,6 +7,8 @@ import NopeCore
 
 /// An entry of the Honesty screen's Video section, "What Video Formats Still Process".
 enum HonestyVideoRow: String, CaseIterable, Identifiable {
+    /// What ProRes RAW keeps, and that the file keeps the lens's correction data.
+    case proResRAW
     /// What the camera still does to Apple Log video.
     case appleLog
     /// What the camera still does to Apple Log 2 video.
@@ -23,22 +25,23 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
     case microphone
     /// The temporary file of a recording.
     case temporaryFile
+    /// A recording made with the Lock Screen camera.
+    case lockScreen
     /// A recording to an external drive.
     case drive
 
     /// The entry itself.
     var id: Self { self }
 
-    /// The entry on a format, or `nil` for ProRes RAW, which has none until recording it has been
-    /// checked on a device.
+    /// The entry on a format.
     ///
     /// - Parameter format: The format.
-    init?(_ format: VideoFormat) {
+    init(_ format: VideoFormat) {
         switch (format.logCurve, format) {
         case (.appleLog, _): self = .appleLog
         case (.appleLog2, _): self = .appleLog2
-        case (nil, .standard): self = .standard
-        case (nil, _): return nil
+        case (nil, .proResRAW): self = .proResRAW
+        case (nil, _): self = .standard
         }
     }
 
@@ -51,12 +54,12 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
     /// - Returns: The entries; none on a device that can't record, which has no Video section.
     static func rows(capabilities: VideoCapabilities, offersDrives: Bool) -> [HonestyVideoRow] {
         guard capabilities.canRecord else { return [] }
-        let formats = Set(capabilities.options.values.joined().compactMap { HonestyVideoRow($0.format) })
+        let formats = Set(capabilities.options.values.joined().map { HonestyVideoRow($0.format) })
         return allCases.filter { row in
             switch row {
-            case .appleLog, .appleLog2, .standard: formats.contains(row)
+            case .proResRAW, .appleLog, .appleLog2, .standard: formats.contains(row)
             case .drive: offersDrives
-            case .stabilization, .noHDR, .sound, .microphone, .temporaryFile: true
+            case .stabilization, .noHDR, .sound, .microphone, .temporaryFile, .lockScreen: true
             }
         }
     }

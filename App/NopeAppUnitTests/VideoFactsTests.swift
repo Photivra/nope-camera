@@ -31,11 +31,12 @@ struct VideoFactsTests {
     static func recording(
         _ plan: VideoPlan, seconds: Double = 12.6, signature: RecordingSignature = .off, place: SavedRecordingPlace = .photos,
         contents: RecordingContents? = nil,
-        style: RecordingStyle = .off
+        style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil,
+        droppedFramesFile: RecordingFile? = nil
     ) -> SavedRecording {
         SavedRecording(
-            duration: seconds, byteCount: 120_000_000, plan: plan, end: .person, signature: signature, style: style, place: place,
-            contents: contents)
+            duration: seconds, byteCount: 120_000_000, plan: plan, end: .person, signature: signature, style: style,
+            unmodified: unmodified, droppedFrames: droppedFrames, droppedFramesFile: droppedFramesFile, place: place, contents: contents)
     }
 
     static func details(
@@ -55,27 +56,58 @@ struct VideoFactsTests {
     }
 
     @Test func thePictureNamesItsCurveOnlyForLog() throws {
-        let log = VideoFacts.picture(try Self.plan())
+        let log = VideoFacts.picture(Self.recording(try Self.plan()))
         #expect(log.map(\.id) == [.resolution, .frameRate, .curve])
         #expect(log.map(\.value) == [factLine("4K · 3840 × 2160 pixels"), "30 fps", "Apple Log"])
-        #expect(VideoFacts.picture(try Self.plan(.standard)).map(\.id) == [.resolution, .frameRate])
+        #expect(VideoFacts.picture(Self.recording(try Self.plan(.standard))).map(\.id) == [.resolution, .frameRate])
     }
 
     /// The LUT is named only when the file has it; the result says when it doesn't.
     @Test func aLUTIsNamedWhereItIsInThePicture() throws {
         let plan = try Self.plan(.standard)
-        #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.id == .style)
-        #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.value == "Warm")
-        #expect(VideoFacts.picture(plan, style: .failed).map(\.id) == [.resolution, .frameRate])
+        #expect(VideoFacts.picture(Self.recording(plan, style: .applied(name: "Warm"))).last?.id == .style)
+        #expect(VideoFacts.picture(Self.recording(plan, style: .applied(name: "Warm"))).last?.value == "Warm")
+        #expect(VideoFacts.picture(Self.recording(plan, style: .failed)).map(\.id) == [.resolution, .frameRate])
         let result = VideoFacts.result(Self.recording(plan, style: .failed))
         #expect(result == "Video saved. \(try #require(VideoText.notStyled(.failed)))")
     }
 
+    /// Dropped frames have a row and a sentence only when some were found: "none" and "couldn't tell"
+    /// look the same, and nothing is claimed for either.
+    @Test func droppedFramesAreShownOnlyWhenFound() throws {
+        let plan = try Self.plan(.standard)
+        for count in [nil, 0] {
+            let recording = Self.recording(plan, droppedFrames: count)
+            #expect(VideoFacts.picture(recording).map(\.id) == [.resolution, .frameRate])
+            #expect(VideoFacts.result(recording) == "Video saved.")
+            #expect(VideoDetailsText.pictureNotes(recording).isEmpty)
+        }
+        let one = Self.recording(plan, droppedFrames: 3)
+        #expect(VideoFacts.picture(one).last == VideoFact(.droppedFrames, "3"))
+        #expect(VideoFacts.result(one) == "Video saved. \(try #require(VideoText.droppedFrames(one)))")
+        #expect(VideoDetailsText.pictureNotes(one) == [VideoDetailsText.missingFramesNote])
+        let two = Self.recording(
+            plan, style: .applied(name: "Warm"), unmodified: .saved(.off), droppedFrames: 3, droppedFramesFile: .unmodified)
+        #expect(VideoFacts.picture(two).map(\.id) == [.resolution, .frameRate, .droppedFrames, .style])
+        #expect(VideoFacts.picture(two)[2].value == "3")
+        #expect(
+            VideoDetailsText.pictureNotes(two) == [VideoDetailsText.missingFramesNote, VideoDetailsText.missingFramesNote(for: .unmodified)])
+        #expect(VideoDetailsText.missingFramesNote(for: .recording) != VideoDetailsText.missingFramesNote(for: .unmodified))
+    }
+
     @Test func onlyAHighFrameRateSaysThatItPlaysAsRecorded() throws {
-        #expect(!VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 30)))
-        #expect(VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 120)))
-        #expect(VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 240)))
-        #expect(!VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 120) { $0.timeLapseInterval = 2; $0.isTimeLapse = true }))
+        func plays(_ plan: VideoPlan, marked value: String?) -> Bool {
+            let entry = VideoDetails.Entry(
+                id: 0, name: "com.apple.quicktime.full-frame-rate-playback-intent", place: .metadata, value: value, control: .alwaysSaved)
+            let contents = RecordingContents(preview: nil, thumbnail: nil, details: Self.details(entries: [entry]))
+            return VideoFacts.playsAtRecordedSpeed(Self.recording(plan, contents: contents))
+        }
+        #expect(plays(try Self.plan(rate: 120), marked: "1"))
+        #expect(plays(try Self.plan(rate: 240), marked: "1"))
+        #expect(!plays(try Self.plan(rate: 240), marked: "0"), "marked as slow motion")
+        #expect(!plays(try Self.plan(rate: 30), marked: "1"))
+        #expect(!plays(try Self.plan(rate: 120) { $0.timeLapseInterval = 2; $0.isTimeLapse = true }, marked: "1"))
+        #expect(!VideoFacts.playsAtRecordedSpeed(Self.recording(try Self.plan(rate: 120))), "not read back")
     }
 
     @Test func theSoundHasTheKindOfMicrophoneAndNeverMoreThanIsKnown() {

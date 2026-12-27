@@ -76,6 +76,12 @@ public final class ManualControlsModel {
     /// nothing else on the camera screen starts reading it.
     public private(set) var reading: ExposureReading?
 
+    /// Where a white balance measurement from a neutral surface stands
+    /// (``ManualControlIntent/beginWhiteBalanceMeasurement``). ``WhiteBalanceMeasurement/none`` at
+    /// first. It goes back to none when the white balance is changed in any other way, when
+    /// manual controls are turned off and when the lens changes.
+    public private(set) var whiteBalanceMeasurement = WhiteBalanceMeasurement.none
+
     /// The exposure bracket for the next press of the shutter, or `nil` when bracketing is off.
     /// It works in full auto and with manual controls on (docs/design/BRACKETING.md, decision
     /// 2). An interface shows it as the drive strip's Bracket word.
@@ -131,6 +137,11 @@ public final class ManualControlsModel {
     /// settings are kept, and applied when the hold ends.
     var holdsControls = false
 
+    /// Whether a recording in progress holds the exposure and the white balance the camera sets by
+    /// itself (``VideoSettings/locksExposureAndWhiteBalance``). ``holdsAutomatic(_:)`` says it for one
+    /// control. A value left or put on Auto meanwhile stays as it is until the recording ends.
+    public internal(set) var holdsForRecording = false
+
     // MARK: Automatic aids (ManualControlsModel+Auto.swift)
 
     /// Where autofocus and auto exposure are aimed after a tap, and whether they are locked
@@ -168,6 +179,17 @@ public final class ManualControlsModel {
     /// (``AutoControlIntent/setFollowsFaces(_:)``). All Auto doesn't change it.
     public internal(set) var followsFaces = true
 
+    /// Whether autofocus moves the lens more slowly now: the person's choice for the mode the camera
+    /// is in, which ``CameraModel`` sets (``NopeSettings/smoothsPhotoFocus`` in Photo,
+    /// ``VideoSettings/smoothsFocus`` in Video). It has no effect on a lens that can't
+    /// (``ManualCapabilities/supportsSmoothFocus``). All Auto doesn't change it.
+    public internal(set) var smoothsFocus = false
+
+    /// Whether photos ask the camera to hold the lens steady (``CameraModel/stabilizesLens``),
+    /// which ``CameraModel`` sets. Here it only decides whether the steady hint counts the lens's
+    /// stabilization (``AutoShutter/steadyLimit(for:stabilizes:)``). All Auto doesn't change it.
+    public internal(set) var stabilizesLens = false
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
     public internal(set) var fastShutter = FastShutter.handheld
 
@@ -204,10 +226,27 @@ public final class ManualControlsModel {
     /// ``CameraModel`` sets. Zero in a model made without one.
     var steadyHintQuietTime = Duration.zero
 
+    /// The longest wait before a recording's values are held (``holdForRecording(while:)``): the app's
+    /// ``TimingOptions/recordingLockSettleTime``, which ``CameraModel`` sets. Zero in a model made
+    /// without one.
+    var recordingLockSettleTime = Duration.zero
+
     /// Whether the person closed the steady hint and the closing still holds (issue #258).
     /// ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
     /// camera finds.
     var steadyHintDismissed: Bool { steadyHintClosedAt != nil }
+
+    /// Whether the camera finds flickering light and the shutter in use shows it
+    /// (``updateFlicker(_:)``), in Photo too: ``CameraModel/showsFlickerHint`` asks for Video.
+    var findsFlicker = false
+
+    /// When the person closed the flicker hint (``AutoControlIntent/dismissFlickerHint``), on the
+    /// monotonic clock, or `nil` while no closing holds. Kept in memory only.
+    var flickerHintClosedAt: ContinuousClock.Instant?
+
+    /// The shortest time that closing holds: the app's ``TimingOptions/flickerHintQuietTime``, which
+    /// ``CameraModel`` sets. Zero in a model made without one.
+    var flickerHintQuietTime = Duration.zero
 
     /// Whether the readings were turned on.
     var readingsStarted = false
@@ -284,7 +323,11 @@ public final class ManualControlsModel {
         switch control {
         case .exposureCompensation:
             guard scale(for: control) != nil else { return .unavailable }
-            return settings.iso != nil && settings.shutter != nil ? .blockedByManualExposure : .adjustable
+            if settings.iso != nil && settings.shutter != nil { return .blockedByManualExposure }
+            // A priority mode held for a recording leaves the camera nothing to adjust either
+            // (`AVCaptureDevice.exposureTargetBias`: in the custom mode it changes only the meter).
+            if holdsAutomatic(.iso) || holdsAutomatic(.shutter), exposureMode != .program { return .blockedByManualExposure }
+            return .adjustable
         case .iso:
             let settable = capabilities.supportsManualExposure || capabilities.supportsISOPriority
             return settable && lens.isoRange != nil ? .adjustable : .unavailable
@@ -310,19 +353,34 @@ public final class ManualControlsModel {
     }
 
     /// The value a control has now: the person's value when it is Manual, otherwise the
-    /// camera's reading. In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
+    /// camera's reading. An ISO, shutter or aperture outside the lens's range, set on another lens or
+    /// in the other mode, reads as the nearest the lens takes, which is what the camera uses
+    /// (``DeviceControls``). In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
     ///
     /// - Parameter control: A control.
     /// - Returns: The value, or `nil` before the first reading.
     public func value(of control: ManualControl) -> Double? {
         switch control {
         case .exposureCompensation: settings.exposureCompensation
-        case .iso: settings.iso ?? reading?.iso
-        case .shutter: settings.shutter ?? reading?.exposureDuration
-        case .aperture: settings.aperture ?? reading?.aperture ?? lens?.aperture?.minimumFNumber
+        case .iso: Self.limited(settings.iso, to: lens?.isoRange) ?? reading?.iso
+        case .shutter: Self.limited(settings.shutter, to: lens?.exposureDurationRange) ?? reading?.exposureDuration
+        case .aperture:
+            Self.limited(settings.aperture, to: lens?.aperture.map { $0.minimumFNumber...$0.maximumFNumber })
+                ?? reading?.aperture ?? lens?.aperture?.minimumFNumber
         case .focus: settings.focus ?? reading?.lensPosition
         case .whiteBalance: settings.whiteBalance?.temperature ?? reading?.whiteBalance?.temperature
         }
+    }
+
+    /// A person's value inside a lens's range.
+    ///
+    /// - Parameters:
+    ///   - value: The value, or `nil` for Auto.
+    ///   - range: The lens's range, or `nil` when unknown.
+    /// - Returns: The value moved inside the range, unchanged without one, or `nil` for Auto.
+    private static func limited(_ value: Double?, to range: ClosedRange<Double>?) -> Double? {
+        guard let value, let range else { return value }
+        return value.limited(to: range)
     }
 
     /// The white balance tint in use: the person's when white balance is Manual, otherwise the
@@ -331,14 +389,63 @@ public final class ManualControlsModel {
         settings.whiteBalance?.tint ?? reading?.whiteBalance?.tint ?? 0
     }
 
-    /// The exposure modes the selected lens offers, in the order P, S, I, M.
+    /// Whether the white balance can be measured from a neutral surface now: manual controls are
+    /// on, the lens can hold a set white balance, and no focus bracket holds the camera's
+    /// controls. An interface offers Measure only then.
+    public var canMeasureWhiteBalance: Bool {
+        isEnabled && !holdsControls && backend != nil && availability(of: .whiteBalance).isAdjustable
+    }
+
+    /// The exposure modes the selected lens offers, in the order P, A, S, I, M.
     public var exposureModes: [ExposureMode] {
         capabilities.exposureModes
     }
 
-    /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto.
+    /// The exposure mode in use on the selected lens. An aperture set on another lens has no effect on
+    /// one that can't change its aperture, so it doesn't count there.
+    public var exposureMode: ExposureMode {
+        var used = settings
+        if !capabilities.supportsAperturePriority { used.aperture = nil }
+        return used.exposureMode
+    }
+
+    /// Whether the camera holds the aperture where it was, though the person left it on automatic: on a
+    /// lens that can change its aperture, while ISO and the shutter are both set
+    /// (``DeviceControls/Parameter/current``) or a recording holds the exposure
+    /// (``holdsForRecording``). Afterwards the camera sets it again.
+    public var holdsAutomaticAperture: Bool {
+        guard let lens, capabilities.supportsAperturePriority, lens.aperture?.isVariable == true else { return false }
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        if case .custom(_, _, .current, _) = controls.heldExposure { return true }
+        return controls.holdsExposure && settings.aperture == nil
+    }
+
+    /// Whether the camera holds a control where it was, though the person left it on automatic: the
+    /// aperture as ``holdsAutomaticAperture`` says, and ISO, the shutter and the white balance while a
+    /// recording holds them (``holdsForRecording``). An interface shows it in place of Auto.
+    ///
+    /// ProRes RAW holds the white balance too; ``CameraModel/holdsAutomaticWhiteBalance`` counts both.
+    ///
+    /// - Parameter control: A control.
+    /// - Returns: `false` for a value the person set, for focus and for exposure compensation.
+    public func holdsAutomatic(_ control: ManualControl) -> Bool {
+        guard let lens else { return false }
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        return switch control {
+        case .iso: controls.holdsExposure && settings.iso == nil
+        case .shutter: controls.holdsExposure && settings.shutter == nil
+        case .aperture: holdsAutomaticAperture
+        case .whiteBalance: controls.holdsWhiteBalance
+        case .focus, .exposureCompensation: false
+        }
+    }
+
+    /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto
+    /// (``exposureMode`` is Program). An aperture set on another lens doesn't count on a lens that
+    /// can't change its aperture, where the camera doesn't use it (``DeviceControls``) and no
+    /// control could put it back on Auto.
     public var canLockExposure: Bool {
-        capabilities.supportsExposureLock && settings.iso == nil && settings.shutter == nil && settings.aperture == nil
+        capabilities.supportsExposureLock && exposureMode == .program
     }
 
     /// Whether AF-L can be turned on: the lens supports it and focus is Auto.
@@ -346,9 +453,21 @@ public final class ManualControlsModel {
         capabilities.supportsFocusLock && settings.focus == nil
     }
 
-    /// The bracket frame counts the selected lens offers; empty when it can't bracket.
+    /// The bracket frame counts the selected lens offers; empty when it can't bracket, and while
+    /// photos are taken in a format the app added (``takesExposureBrackets``).
     public var bracketFrameCounts: [Int] {
-        lens.map(driveOptions.exposureBracketFrameCounts(for:)) ?? []
+        guard takesExposureBrackets else { return [] }
+        return lens.map(driveOptions.exposureBracketFrameCounts(for:)) ?? []
+    }
+
+    /// Whether the next photo's format can take an exposure bracket: `false` while it is a format
+    /// the app added (``CameraModel/addedFormat``), which the camera's bracket call doesn't
+    /// cover. ``CameraModel`` sets it at each start of the camera; turning it off also turns off a
+    /// bracket that is on, as a lens that can't bracket does.
+    public internal(set) var takesExposureBrackets = true {
+        didSet {
+            if !takesExposureBrackets { bracket = nil }
+        }
     }
 
     // MARK: - Calls from CameraModel
@@ -361,6 +480,8 @@ public final class ManualControlsModel {
         guard lens != self.lens else { return }
         if self.lens != nil { reading = nil }
         self.lens = lens
+        // A measurement belongs to the lens it was aimed with; its result line goes with it.
+        whiteBalanceMeasurement = .none
         resetAidsForNewLens()
         if let bracket, !driveOptions.exposureBracketFrameCounts(for: lens).contains(bracket.frameCount) {
             self.bracket = nil
@@ -488,6 +609,15 @@ public final class ManualControlsModel {
             }
         case .setWhiteBalancePreset(let preset):
             if availability(of: .whiteBalance).isAdjustable { next.whiteBalance = preset.whiteBalance }
+        case .beginWhiteBalanceMeasurement:
+            if canMeasureWhiteBalance { whiteBalanceMeasurement = .aiming }
+            return
+        case .takeWhiteBalanceMeasurement:
+            await takeWhiteBalanceMeasurement()
+            return
+        case .cancelWhiteBalanceMeasurement:
+            whiteBalanceMeasurement = .none
+            return
         case .setAuto(let control):
             setAuto(control, in: &next)
         case .setExposureMode(let mode):
@@ -500,10 +630,14 @@ public final class ManualControlsModel {
             if capabilities.meteringModes.contains(mode) { next.metering = mode }
         case .setExposureLock(let locked):
             if !locked || canLockExposure { next.exposureLocked = locked }
+            // The lock is for an exposure the camera sets whole. An aperture left from another lens
+            // would otherwise take the exposure over, with the lock still on, back on that lens.
+            if next.exposureLocked { next.aperture = nil }
         case .setFocusLock(let locked):
             if !locked || canLockFocus { next.focusLocked = locked }
         case .allAuto:
             next = .automatic
+            whiteBalanceMeasurement = .none
             if isEnabled, resetAids(), next == settings {
                 await applyCurrentControls()
                 return
@@ -512,6 +646,8 @@ public final class ManualControlsModel {
         guard isEnabled, next != settings else { return }
         // The spot goes back to the middle when Metering changes (design 20, decision 131).
         if next.metering != settings.metering { _ = dropMeteringSpot() }
+        // A white balance set in any other way ends a measurement and its result line.
+        if next.whiteBalance != settings.whiteBalance { whiteBalanceMeasurement = .none }
         let previous = settings
         settings = next
         await apply(restoringOnFailure: previous)
@@ -539,6 +675,36 @@ public final class ManualControlsModel {
         lightMeterMetering = settings.metering
     }
 
+    /// Measures the white balance from the middle of the picture and holds it
+    /// (``ManualControlIntent/takeWhiteBalanceMeasurement``).
+    ///
+    /// The backend reads the camera's value once (``ManualCaptureBackend/measureWhiteBalance()``).
+    /// A usable value becomes the white balance, marked as measured, and is sent to the camera
+    /// with the other settings. When the backend gives no usable value, or the camera refuses the
+    /// settings, the white balance stays what it was and the measurement reads
+    /// ``WhiteBalanceMeasurement/failed``. Ignored where ``canMeasureWhiteBalance`` is `false`.
+    private func takeWhiteBalanceMeasurement() async {
+        guard canMeasureWhiteBalance, let backend else { return }
+        guard let measured = try? await backend.measureWhiteBalance(), measured.isUsable else {
+            whiteBalanceMeasurement = .failed
+            return
+        }
+        let previous = settings
+        settings.whiteBalance = measured.whiteBalance
+        await apply(restoringOnFailure: previous)
+        guard settings.whiteBalance == measured.whiteBalance else {
+            whiteBalanceMeasurement = .failed
+            return
+        }
+        whiteBalanceMeasurement = measured.isAtCameraLimit ? .heldAtCameraLimit : .held
+    }
+
+    /// Ends ``WhiteBalanceMeasurement/aiming`` without a measurement; a result stays. ``CameraModel``
+    /// calls it when a recording starts that needs one white balance from start to end.
+    func stopAimingWhiteBalance() {
+        if whiteBalanceMeasurement == .aiming { whiteBalanceMeasurement = .none }
+    }
+
     /// Turns manual controls on or off. Either way every manual setting starts again from
     /// ``ManualSettings/automatic``: off returns everything to automatic, and on starts with every
     /// control on Auto and Exposure Mode P, also when exposure compensation was set in full auto
@@ -552,6 +718,7 @@ public final class ManualControlsModel {
     private func setEnabled(_ enabled: Bool) async {
         guard enabled != isEnabled else { return }
         isEnabled = enabled
+        whiteBalanceMeasurement = .none
         let wasLimited = longestAutoShutter != nil
         resetReadingAids()
         defer { updateSteadyHint() }
@@ -637,7 +804,8 @@ public final class ManualControlsModel {
         }
     }
 
-    /// Switches to an exposure mode the lens supports.
+    /// Switches to an exposure mode the lens supports. A priority mode and Program put on Auto what the
+    /// mode leaves to the camera, the aperture too; Manual keeps the aperture as it is.
     ///
     /// - Parameters:
     ///   - mode: The mode.
@@ -647,12 +815,19 @@ public final class ManualControlsModel {
         case .program:
             next.iso = nil
             next.shutter = nil
+            next.aperture = nil
+        case .aperturePriority:
+            next.aperture = next.aperture ?? snapped(.aperture)
+            next.iso = nil
+            next.shutter = nil
         case .shutterPriority:
             next.shutter = next.shutter ?? snapped(.shutter)
             next.iso = nil
+            next.aperture = nil
         case .isoPriority:
             next.iso = next.iso ?? snapped(.iso)
             next.shutter = nil
+            next.aperture = nil
         case .manual:
             next.iso = next.iso ?? snapped(.iso)
             next.shutter = next.shutter ?? snapped(.shutter)
@@ -660,10 +835,10 @@ public final class ManualControlsModel {
         if mode != .program { next.exposureLocked = false }
     }
 
-    /// The scale value nearest to what ISO or the shutter is now, so a newly fixed value is a
+    /// The scale value nearest to what ISO, the shutter or the aperture is now, so a newly fixed value is a
     /// marked one.
     ///
-    /// - Parameter control: ``ManualControl/iso`` or ``ManualControl/shutter``.
+    /// - Parameter control: ``ManualControl/iso``, ``ManualControl/shutter`` or ``ManualControl/aperture``.
     /// - Returns: The value, or `nil` when the lens has no range for it.
     private func snapped(_ control: ManualControl) -> Double? {
         guard let scale = scale(for: control), let current = startingValue(of: control) else {

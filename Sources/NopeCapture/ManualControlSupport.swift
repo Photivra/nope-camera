@@ -35,6 +35,8 @@ struct ManualControlSupport: Equatable, Sendable {
     let exposurePoint: Bool
     /// `isAutoFocusRangeRestrictionSupported`.
     let focusRangeRestriction: Bool
+    /// `isSmoothAutoFocusSupported`.
+    let smoothFocus: Bool
 
     /// A camera with no manual control.
     static let none = ManualControlSupport(
@@ -60,11 +62,13 @@ struct ManualControlSupport: Equatable, Sendable {
     ///   - focusPoint: The focus point of interest. Defaults to `false`.
     ///   - exposurePoint: The exposure point of interest. Defaults to `false`.
     ///   - focusRangeRestriction: The autofocus range restriction. Defaults to `false`.
+    ///   - smoothFocus: Smooth autofocus. Defaults to `false`.
     init(
         customExposure: Bool, continuousAutoExposure: Bool, lockedExposure: Bool, shutterPriority: Bool,
         isoPriority: Bool, aperturePriority: Bool, exposureBiasRange: ClosedRange<Double>, continuousAutoFocus: Bool,
         lockedFocus: Bool, lensPositionFocus: Bool, customWhiteBalance: Bool, exposureRegion: Bool,
-        focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false
+        focusPoint: Bool = false, exposurePoint: Bool = false, focusRangeRestriction: Bool = false,
+        smoothFocus: Bool = false
     ) {
         self.customExposure = customExposure
         self.continuousAutoExposure = continuousAutoExposure
@@ -81,12 +85,13 @@ struct ManualControlSupport: Equatable, Sendable {
         self.focusPoint = focusPoint
         self.exposurePoint = exposurePoint
         self.focusRangeRestriction = focusRangeRestriction
+        self.smoothFocus = smoothFocus
     }
 
     /// The `NopeCore` capabilities. Metering modes need auto exposure; spot and whole frame
     /// also need the exposure region of interest. Exposure compensation needs auto exposure and
-    /// a bias range wider than 0. The focus point and the range restriction need autofocus, and
-    /// the exposure point needs auto exposure.
+    /// a bias range wider than 0. The focus point, the range restriction and smooth
+    /// autofocus need autofocus, and the exposure point needs auto exposure.
     var capabilities: ManualCapabilities {
         let compensates = continuousAutoExposure && exposureBiasRange.lowerBound < exposureBiasRange.upperBound
         let metering: [MeteringMode] =
@@ -105,7 +110,8 @@ struct ManualControlSupport: Equatable, Sendable {
             meteringModes: metering,
             supportsFocusPoint: focusPoint && continuousAutoFocus,
             supportsExposurePoint: exposurePoint && continuousAutoExposure,
-            supportsNearFocusLimit: focusRangeRestriction && continuousAutoFocus)
+            supportsNearFocusLimit: focusRangeRestriction && continuousAutoFocus,
+            supportsSmoothFocus: smoothFocus && continuousAutoFocus)
     }
 }
 
@@ -214,6 +220,27 @@ struct WhiteBalanceGains: Equatable, Sendable {
     func whiteBalance(maximum: Double, convert: (WhiteBalanceGains) -> WhiteBalance) -> WhiteBalance? {
         guard self == limited(toMaximum: maximum) else { return nil }
         return convert(self)
+    }
+
+    /// These gains as a measurement of a neutral surface, when they are the camera's gains for a
+    /// neutral white point (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`).
+    ///
+    /// Apple documents those gains as between 1 and the camera's maximum. Gains outside that range
+    /// are moved inside it before they are converted, because the conversion raises an exception
+    /// for any others (`AVCaptureDevice.h`), and the measurement then says that the camera's limit
+    /// was reached. Gains that aren't positive numbers are no measurement.
+    ///
+    /// - Parameters:
+    ///   - maximum: The camera's `maxWhiteBalanceGain`.
+    ///   - convert: Converts gains the camera accepts to a temperature and a tint. Not called for
+    ///     any others.
+    /// - Returns: The measurement, or `nil` when a gain isn't a number above zero.
+    func measurement(maximum: Double, convert: (WhiteBalanceGains) -> WhiteBalance) -> MeasuredWhiteBalance? {
+        guard [red, green, blue].allSatisfy({ $0.isFinite && $0 > 0 }) else { return nil }
+        let accepted = limited(toMaximum: maximum)
+        let converted = convert(accepted)
+        return MeasuredWhiteBalance(
+            temperature: converted.temperature, tint: converted.tint, isAtCameraLimit: accepted != self)
     }
 }
 

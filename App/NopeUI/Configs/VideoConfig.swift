@@ -5,7 +5,7 @@ import NopeCore
 // rule 3): what the app says about its video rests on these values. Whatever an app passes, the
 // package never turns on video HDR, Cinematic video, Center Stage or spatial video.
 //
-// Not used on the Lock Screen: whether its camera may record waits for device check VD4.
+// The app and its Lock Screen camera pass the same values.
 
 /// Photivra Nope Camera's video options and factory settings.
 enum VideoConfig {
@@ -50,8 +50,15 @@ enum VideoConfig {
         settings.format = nil
         settings.resolution = nil
         settings.frameRate = 30
+        // A shutter speed set by hand follows the frame rate. For another app: `false` leaves it as set.
+        settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilizes = false
+        // The lens moves more slowly, so a change of focus stands out less in the recording (the
+        // maintainer's decision of 2026-12-27). It changes no pixel, so it isn't processing.
+        settings.smoothsFocus = true
+        // The camera goes on adjusting to the light, as it does before a recording.
+        settings.locksExposureAndWhiteBalance = false
         settings.recordsSound = true
         settings.soundChannels = .stereo
         settings.microphoneID = nil
@@ -73,6 +80,7 @@ enum VideoConfig {
         settings.viewfinderLook = .asRecorded
         settings.viewfinderTable = nil
         settings.showsRedFrame = true
+        settings.showsFlickerHint = true
         // Red by default, and a theme may recolor it (the maintainer's decision of 2026-12-21).
         settings.recordsInThemeColor = false
         settings.namesClips = false

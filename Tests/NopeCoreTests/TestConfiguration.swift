@@ -84,7 +84,8 @@ enum TestConfiguration {
         lowStoragePhotoCount: 5, lowBatteryLevel: 0.2, seriesStopBatteryLevel: 0.3, dimmedBrightness: 0.4,
         liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
-        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600))
+        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600), flickerHintQuietTime: .seconds(300),
+            recordingLockSettleTime: .seconds(2))
 
     /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of
     /// 3, 5 or 7 frames 1/3, 2/3, 1 or 2 EV apart, focus brackets of 3 to 50 frames, astro runs of
@@ -114,6 +115,9 @@ enum TestConfiguration {
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
         overlays.showsHistogram = false
+        overlays.showsWaveform = false
+        overlays.waveformStyle = .brightness
+        overlays.showsVectorscope = false
         overlays.showsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping
@@ -122,7 +126,9 @@ enum TestConfiguration {
             save: SaveSettings(), showsManualControls: false, startsInCleanView: false, lastPhotoOpens: .photos,
             overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
-            showsLiveActivity: false, followsFaces: false, pinch: .switchLenses, hiddenDriveModes: [],
+            showsLiveActivity: false, followsFaces: false, smoothsPhotoFocus: false, stabilizesLens: false,
+            captureControlItems: [],
+            pinch: .switchLenses, hiddenDriveModes: [],
             timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, interval: nil,
             showsSteadyHint: true,
             appearance: "standard",

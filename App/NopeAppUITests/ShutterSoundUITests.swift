@@ -310,7 +310,13 @@ extension NopeAppUITests {
                 // The back button included (items 30 and 35).
                 XCTAssertEqual(nonRedPixelsOnPage(app), 0)
             }
-            try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
+            // At the default size on iPad the title is measured instead of audited for clipped text
+            // (``measuredDefaultTexts(onPad:)``).
+            let measured = arguments == Self.nightModeOn ? Self.measuredDefaultTexts(onPad: isPad)["Accessibility"] ?? [] : []
+            assertMeasuredTextsWhole(app, measured, category: .large)
+            try audit(
+                app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad,
+                measuredTexts: measured)
             app.terminate()
         }
     }

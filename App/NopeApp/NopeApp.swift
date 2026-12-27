@@ -139,8 +139,10 @@ struct NopeApp: App {
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
         // folders, before the camera starts. Debug builds read the container scan first
-        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`).
+        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`). The
+        // simulated drive's folder isn't the app's own, so it is emptied before the scan.
         #if DEBUG
+        SimulatedVideo.eraseDrives()
         ContainerScan.beforeSweep()
         #endif
         TemporaryFiles.app.sweep()
@@ -287,6 +289,25 @@ struct NopeApp: App {
             .task(id: settings.followsFaces) {
                 await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
             }
+            // Smooth Autofocus in Photos: applied when the camera opens and whenever it changes. Video's
+            // own choice arrives with the video settings.
+            .task(id: settings.smoothsPhotoFocus) {
+                await model.send(.auto(.setSmoothsPhotoFocus(settings.smoothsPhotoFocus)))
+            }
+            // Optical Stabilization: applied when the camera opens and whenever it changes. It applies from
+            // the next photo and never restarts the camera.
+            .task(id: settings.stabilizesLens) {
+                await model.send(.setLensStabilization(settings.stabilizesLens))
+            }
+            // Camera Control: the settings a light press on the button changes, applied when the
+            // camera opens and whenever they change; the camera keeps the button's pickers in step
+            // with its state, and performs what the person picks there.
+            .task(id: settings.captureControlItems) {
+                model.captureControls.labels = CameraControlButton.labels
+                await model.send(.setCaptureControlItems(settings.captureControlItems))
+            }
+            .task { await model.observeCaptureControls() }
+            .task { await model.serveCaptureControlPicks() }
             // The photo size of each lens that offers a choice (issue #57).
             .task(id: settings.photoSizes) {
                 await model.send(.setPhotoSizes(settings.photoSizes))
@@ -342,28 +363,37 @@ struct NopeApp: App {
         LogPreview(settings: settings, tables: viewfinderTables, isInVideo: model.video.isOn, plan: model.video.plan)
     }
 
+    /// The device's external drives, for videos and photos (issue #251), or `nil` for none: in the
+    /// simulated Lock Screen camera, which saves to Photos only, as the real one does, and in a
+    /// simulated camera without a simulated drive.
+    private static let driveStorage: (any ExternalStorage)? = {
+        guard !simulatesLockScreenCamera else { return nil }
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil { return SimulatedVideo.storage }
+        #endif
+        return SystemExternalStorage(brand: .app)
+    }()
+
     /// The camera model, with the app's video choices and the saver of its recordings.
     private static func makeModel() -> CameraModel {
         let model = CameraModel(
-            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend, saver: makeSaver(),
-            deviceStatusReader: makeDeviceStatusReader())
-        // The Lock Screen camera has no Video until device check VD4 (docs/plans/1.3.0.md, V8).
-        guard !simulatesLockScreenCamera else { return model }
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend,
+            saver: makeSaver().savingToDrives(of: driveStorage), deviceStatusReader: makeDeviceStatusReader())
+        model.video.runsOverLockScreen = simulatesLockScreenCamera
         model.video.options = VideoConfig.options
         model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
         model.video.pictureStyleOptions = PictureStylesConfig.rendering
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
-            model.video.storage = SimulatedVideo.storage
+            model.video.storage = driveStorage
             model.video.saver = SimulatedRecordingSaver(storage: SimulatedVideo.storage)
             return model
         }
         #endif
-        let storage = SystemExternalStorage(brand: .app)
-        model.video.storage = storage
+        model.video.storage = driveStorage
         model.video.saver = RecordingSaver(
             library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
-            storage: storage,
+            storage: driveStorage,
             pictures: MoviePictures(
                 reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
         return model
@@ -386,7 +416,7 @@ struct NopeApp: App {
         // On a foldable iPhone, the front camera beside the display the camera is shown on.
         .modifier(FollowsDisplay(model: model))
         // The Photo or Video mode and the video settings (issue #22).
-        .modifier(FollowsVideoSettings(model: model, settings: settings, storesMode: !Self.simulatesLockScreenCamera))
+        .modifier(FollowsVideoSettings(model: model, settings: settings, storesMode: !Self.simulatesLockScreenCamera, backgroundTime: SystemBackgroundTime()))
         .environment(\.simulatesAssistiveTechnology, Self.simulatesAssistiveTechnology)
         // The Assistant Access hints, cards and session list (issue #82). The simulated Lock Screen
         // camera has none, as the capture extension has none.
@@ -413,6 +443,7 @@ struct NopeApp: App {
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
+        .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
         .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
         // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
         // The Lock Screen camera has no Appearance sheet.
@@ -553,6 +584,8 @@ struct NopeApp: App {
             .task { await SimulatedMemoryWarning.run() }
             // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
             .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+            // UI tests only: `-NopeSimulatedTextSizes` changes the text size when a test asks.
+            .task { await SimulatedTextSize.run() }
             // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
             .task { await SimulatedDriveChange.run(model: model) }
             // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.

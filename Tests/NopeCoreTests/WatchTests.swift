@@ -224,6 +224,7 @@ struct WatchTests {
             .lensUnavailable, .lensSelected(.wide), .lightOn, .lightOff, .noLight, .lightUnavailable,
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
             .bracketUnavailable, .focusBracketBlockedByAstro, .focusRangeSet(.closeUp),
+            .whiteBalanceMeasured(isAtCameraLimit: false), .whiteBalanceNotMeasured, .whiteBalanceMeasurementUnavailable,
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetUnavailable, .timerStarted(seconds: 20),
             .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
         ]
@@ -269,6 +270,7 @@ struct WatchTests {
         .alreadyRecording, .noRecording, .videoSaved(.signed, lacksMicrophone: false), .videoNotSaved(.saveFailed),
         .videoStillSaving, .videoUnavailable, .cameraIsInPhoto, .cameraIsInVideo, .cameraIsPhotoOnly, .cameraIsVideoOnly,
         .cameraModeSet(.video), .cameraModeLockedByRecording, .soundSet(isOn: true),
+        .whiteBalanceMeasured(isAtCameraLimit: true), .whiteBalanceNotMeasured, .whiteBalanceMeasurementUnavailable,
     ]
 
     /// The watch's result for an outcome, written out case by case with no default.
@@ -295,7 +297,8 @@ struct WatchTests {
             .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .presetApplied, .presetUnavailable,
             .recordingStarted, .recordingTimerStarted, .recordingNotStarted, .recordingCancelled, .alreadyRecording,
             .noRecording, .videoSaved, .videoNotSaved, .videoStillSaving, .videoUnavailable, .cameraIsInPhoto,
-            .cameraIsPhotoOnly, .cameraModeSet, .cameraModeLockedByRecording, .soundSet:
+            .cameraIsPhotoOnly, .cameraModeSet, .cameraModeLockedByRecording, .soundSet, .whiteBalanceMeasured,
+            .whiteBalanceNotMeasured, .whiteBalanceMeasurementUnavailable:
             .notSaved
         // The camera changed to Video after the watch last heard.
         case .cameraIsInVideo, .cameraIsVideoOnly: .notTaken(.notRunning)

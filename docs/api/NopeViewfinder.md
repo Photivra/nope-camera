@@ -78,9 +78,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -139,6 +139,62 @@ var viewfinderColorTableInput: ViewfinderTableInput { get set }
 
 What the color table reads. Set it with
 ``SwiftUICore/View/viewfinderColorTable(_:input:)``.
+
+## `FramePacer`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct FramePacer
+```
+
+Chooses which of the camera's frames the table mode draws, so that no more than one per interval
+is drawn on average and a camera at the capped rate loses none.
+
+Asking for a whole interval since the last drawn frame (`RateLimiter`) refuses each frame that
+comes a little early, and the next is a whole frame later: a simulated camera at 30 frames a second
+showed 16 to 19 (2026-12-27). So the times frames are due are kept an interval apart, whenever the
+frames themselves come, and a frame may come ``earliness`` before its time.
+
+## `FramePacer/earliness`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static let earliness: Double
+```
+
+How early a frame may come, as a part of the interval: a fifth. A camera at twice or four times
+the capped rate has a frame half or a quarter of an interval before the one that is due, which
+must not take its place.
+
+## `FramePacer/init()`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+init()
+```
+
+Creates a pacer that draws the first frame it gets.
+
+## `FramePacer/shouldDraw(at:interval:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+mutating func shouldDraw(at time: Double, interval: Double) -> Bool
+```
+
+Whether a frame should be drawn, and records it if so.
+
+- Parameters:
+  - time: The frame's time, in seconds: the camera's own (`PreviewFrame.time`), which is even
+    when the frame's arrival is not.
+  - interval: The time between two drawn frames, in seconds.
+- Returns: `true` for the first frame and for each one that is due.
 
 ## `PreviewFrameSource`
 
@@ -266,9 +322,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -726,7 +782,7 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static func interval(isLowPowerMode: Bool, heat: HeatLevel) -> Double
 ```
 
-The shortest time between two drawn frames.
+The time between two drawn frames, which ``FramePacer`` keeps.
 
 The picture keeps moving at every heat level: at a critical level the camera pauses
 anyway (`HeatLevel.requiresPause`).
@@ -744,9 +800,10 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static let normalInterval: Double
 ```
 
-The normal shortest time between two drawn frames, in seconds: 30 a second, the camera's
-usual preview rate (**assumption** for the formats the app uses, to be measured in device
-check 8). The camera delivers no more than its own rate.
+The normal time between two drawn frames, in seconds: 60 a second. The camera delivers no more
+than its own rate, so with a table every frame of a camera at up to 60 is drawn, as the
+preview layer shows them (the maintainer's goal of 2026-12-26, to be measured on a device); a
+faster camera, for slow motion, is held to 60.
 
 ## `TableFrameRate/reducedInterval`
 
@@ -756,9 +813,9 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static let reducedInterval: Double
 ```
 
-The shortest time between two drawn frames in Low Power Mode or at a serious or critical
-heat level, in seconds: 15 a second, half the normal rate, as the analyses halve theirs
-(`LiveUpdateRate`).
+The time between two drawn frames in Low Power Mode or at a serious or critical heat level, in
+seconds: 30 a second, half the normal rate, as the analyses halve theirs (`LiveUpdateRate`).
+Only a camera faster than that is drawn less smoothly than the preview layer then.
 
 ## `TableFrameReceiving`
 
@@ -810,8 +867,8 @@ final class TableFrameRenderer
 
 Draws the table mode's frames into a Metal layer on the GPU (issue #350).
 
-Frames arrive on the capture session's video queue and are drawn there, at most one per
-``TableFrameRate`` interval; the rest return at once. What is drawn is decided in
+Frames arrive on the capture session's video queue and are drawn there, one per
+``TableFrameRate`` interval (``FramePacer``); the rest return at once. What is drawn is decided in
 ``TableFrameGeometry`` and ``TableCubeData``.
 
 Its drawing needs a GPU and a running camera, so it is checked on a device (device check 8);
@@ -1155,9 +1212,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -1315,9 +1372,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -1417,9 +1474,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,

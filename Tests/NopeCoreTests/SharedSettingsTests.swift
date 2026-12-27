@@ -418,16 +418,18 @@ struct NopeSettingsSnapshotTests {
     }
 
     /// The size check of issue #134: the full copy, every setting at its longest value, is at most
-    /// 3,072 of the system's 4,096 bytes once encoded as the app context holds it
+    /// 3,584 of the system's 4,096 bytes once encoded as the app context holds it
     /// (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings
     /// added later still fit.
     ///
     /// Up to 1.2 the check allowed 2,048 bytes, half the limit, a margin of the app's own. The copy
     /// met it only because the check left out moved overlays and counted the interval settings with
-    /// ``placeholder``. With both at their longest, and without the settings only Video reads
-    /// (``NopeSettings/makeLockScreenSnapshot()``), 625 readings in 25 launches gave 2,352 to 2,421
+    /// ``placeholder``. With both at their longest, and before the Lock Screen camera had Video, 625 readings in 25 launches gave 2,352 to 2,421
     /// bytes, 2,385 in the middle (Simulator, 2026-12-24). The size differs between readings because
-    /// the order of the keys does; the check holds for each reading. Photo sizes are counted for four
+    /// the order of the keys does; the check holds for each reading. With the video settings that
+    /// camera uses, the copyright line and the live aids of 1.3.0, eight launches gave 3,039 to 3,091 bytes
+    /// (Simulator, 2026-12-26), so the check allows seven eighths of the limit instead of the three
+    /// quarters it allowed until then. Photo sizes are counted for four
     /// lenses, the most a supported iPhone has: three at the rear and one at the front, or two and
     /// two on iPhone Duo. The app still never sends a copy over 4,096 bytes
     /// (``NopeSettingsSnapshot/appContextLimit``).
@@ -438,12 +440,16 @@ struct NopeSettingsSnapshotTests {
     /// ``placeholder`` under its key. A placeholder can stand only for one short value
     /// (``isShortValue(_:)``): a new setting of any other type, stored as JSON like `save` and
     /// `photoSizes`, fails the test until it is set to its largest value here.
-    @Test func theFullCopyIsAtMostThreeQuartersOfTheAppContextLimit() throws {
+    @Test func theFullCopyIsAtMostSevenEighthsOfTheAppContextLimit() throws {
         let app = ScratchDefaults()
         let settings = NopeSettings(defaults: app.defaults)
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
+        // A full copyright line that zlib can't shorten much: 90 different characters, then some again.
+        settings.setCopyrightNotice(
+            String((0..<CopyrightLine.maximumByteCount).map { Character(UnicodeScalar(UInt8(33 + $0 * 37 % 90))) }))
+        #expect(settings.metadata.copyrightNotice.utf8.count == CopyrightLine.maximumByteCount)
         settings.setSignsPhotos(true)
         settings.setWritesStandardFileTags(false)
         settings.setWritesRAWPreview(false)
@@ -464,6 +470,9 @@ struct NopeSettingsSnapshotTests {
         overlays.showsLevel = true
         overlays.showsFocusPeaking = true
         overlays.showsHistogram = true
+        overlays.showsWaveform = true
+        overlays.waveformStyle = Self.longest(WaveformStyle.self)
+        overlays.showsVectorscope = true
         overlays.showsLiveReadout = true
         overlays.showsZebras = true
         overlays.zebraLevel = Self.longest(ZebraLevel.self)
@@ -486,6 +495,9 @@ struct NopeSettingsSnapshotTests {
         settings.setKeepsNightModeAfterAstro(true)
         settings.setShowsLiveActivity(true)
         settings.setFollowsFaces(false)
+        settings.setSmoothsPhotoFocus(true)
+        settings.setStabilizesLens(true)
+        for item in CaptureControlItem.allCases { settings.setCaptureControl(item, isOn: true) }
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
@@ -509,6 +521,10 @@ struct NopeSettingsSnapshotTests {
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)
         settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
+        settings.setVideo(Self.longestVideo(factory: settings.factoryVideo))
+        settings.setPhotoDrive(UUID().uuidString)
+        settings.setCameraMode(Self.longest(CameraMode.self))
+        settings.setCameraModeOffer(Self.longest(CameraModeOffer.self))
         // A larger size for every lens kind, under identifiers as long as AVFoundation's
         // `uniqueID` ("com.apple.avfoundation.avcapturedevice.built-in_video:0").
         for (index, kind) in Lens.Kind.allCases.enumerated() {
@@ -521,10 +537,23 @@ struct NopeSettingsSnapshotTests {
 
         var values = try #require(
             PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
-        #expect(NopeSettings.Key.videoOnlyKeys.isDisjoint(with: values.keys))
+        // The waveform's and the vectorscope's places stay out of this copy, to keep it under the
+        // limit; the other overlays' places, and the two graphs' switches and style, are in it.
+        let places = try #require(values[OverlayOptions.placesKey] as? String)
+        #expect(!places.contains("wave@") && !places.contains("scope@"))
+        #expect(places.contains("histogram@upright=") && places.contains("legend@") && places.contains("readout@"))
+        #expect(values["NopeSettings.overlays.showsWaveform"] as? Bool == true)
+        #expect(values["NopeSettings.overlays.waveformStyle"] as? String == Self.longest(WaveformStyle.self).rawValue)
+        #expect(values["NopeSettings.overlays.showsVectorscope"] as? Bool == true)
+        let whole = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
+        #expect((whole[OverlayOptions.placesKey] as? String)?.contains("wave@sideways=") == true, "presets keep them")
         // The placeholder is longer than every value this test set that isn't JSON or a list of places.
+        // A list of names, as the Camera Control settings are stored, counts as its names: its
+        // description adds brackets, line breaks and indents that aren't in the store.
         for (key, value) in values where !(value is Data) && key != OverlayOptions.placesKey {
-            #expect(String(describing: value).count < Self.placeholder.count)
+            let text = (value as? [String])?.joined(separator: ",") ?? String(describing: value)
+            #expect(text.count < Self.placeholder.count, "\(key)")
         }
         // Every setting, by enumeration: one without a key in the copy is counted at the
         // placeholder's length.
@@ -541,7 +570,7 @@ struct NopeSettingsSnapshotTests {
         for property in properties {
             let key = SharedSettingsStore.keyPrefix + property.name
             let isStored = values.keys.contains { $0 == key || $0.hasPrefix(key + ".") }
-            guard !isStored, !NopeSettings.Key.videoOnlyKeys.contains(key) else { continue }
+            guard !isStored else { continue }
             #expect(
                 Self.isShortValue(property.type),
                 "\(property.name) can be longer than the placeholder: set it to its largest value above")
@@ -551,9 +580,42 @@ struct NopeSettingsSnapshotTests {
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
 
         let size = try LockScreenSettingsCopy(full).encodedSize()
-        #expect(size <= 3072, "the full copy is \(size) bytes")
+        #expect(size <= 3584, "the full copy is \(size) bytes")
         #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
+    }
+
+    /// Every video setting the Lock Screen camera's copy holds, different from the factory's and as
+    /// long as it gets.
+    private static func longestVideo(factory: VideoSettings) -> VideoSettings {
+        var video = factory
+        video.format = Self.longest(VideoFormat.self)
+        video.resolution = Self.longest(VideoResolution.self)
+        video.frameRate = 240
+        video.keepsShutterAngle.toggle()
+        video.stabilizes.toggle()
+        video.smoothsFocus.toggle()
+        video.locksExposureAndWhiteBalance.toggle()
+        video.recordsSound.toggle()
+        video.soundChannels = .mono
+        // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
+        video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
+        video.inputGain = 0.123456789012
+        video.monitorsSound.toggle()
+        video.monitorVolume = 0.987654321098
+        video.timecode = .fromZero
+        video.showsTimecode.toggle()
+        video.slowMotionPlayback = .markedAsSlowMotion
+        video.isTimeLapse.toggle()
+        video.timeLapseInterval = 12.345678901234
+        video.timeLapsePlaybackRate = 25
+        video.photoWhileRecording = .heif
+        video.frameGuide = Self.longest(VideoSettings.FrameGuide.self)
+        video.viewfinderLook = .normalContrast
+        video.showsRedFrame.toggle()
+        video.showsFlickerHint.toggle()
+        video.recordsInThemeColor.toggle()
+        return video
     }
 
     @Test func unreadableSnapshotChangesNothing() {

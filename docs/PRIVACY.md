@@ -19,7 +19,8 @@ for any user-facing claim comes from
   timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
   standard library imports `stat` and `fstat`; the only files the library can reach in the app
   are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
-  system boot time and file timestamps, and no disk space, which it doesn't use; the controls
+  system boot time, file timestamps, and disk space with `E174.1` alone: a time-lapse stops before the
+  storage is full (issue #22); the controls
   extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
   `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
   archive whose binaries use a category their manifest doesn't declare, or the reverse.
@@ -46,8 +47,21 @@ for any user-facing claim comes from
   drive is removed during a recording or its save, the unfinished file, or a copy being made, stays on
   the drive. It wasn't checked, so it may hold details that are switched off, and the app can't reach
   it again. The same holds when iOS closes the app during a recording. The camera says that the drive
-  was removed and that the video wasn't checked. The drive's identifier is stored with the app's
-  settings, and in a preset; neither it nor the drive's name is written into a video or a log.
+  was removed and that the video wasn't checked. A drive's file system can keep times of its own for
+  each file, whatever Date and Time Taken says, as for photos below; Help says so for both. The
+  drive's identifier is stored with the app's settings, and in a preset; neither it nor the drive's
+  name is written into a video or a log.
+- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save Photos To
+  set to a drive, a photo's files are written to that drive and not to Photos. Each file is finished,
+  read back and signed in memory first, as for Photos, so nothing unchecked is written, and the drive
+  gets no temporary copy. iOS chooses the files' place and gives the app access to those files alone, as
+  for videos. When the drive isn't connected, isn't allowed or doesn't take every file of the photo, the
+  app deletes what it wrote, saves the photo to Photos and says so on the camera. **What the app can't
+  do:** when the drive is removed while a photo is being written, part of a checked file can stay on it.
+  A drive's file system can keep times of its own for each file, whatever Date and Time Taken says; what
+  each one shows isn't checked yet (docs/TESTING.md, "Photos on an external drive"). The drive's
+  identifier is stored with the app's settings, and in a preset, but not in the Lock Screen camera's
+  copy: that camera always saves to Photos.
 - **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
   temporary folder, because a video doesn't fit in memory. Settings › Video › Finish Saving While
   Locked decides the file's protection. On, the default (the maintainer's decision of 2026-12-23), it
@@ -179,8 +193,12 @@ for any user-facing claim comes from
   request.
 - **Settings:** the person's choices (formats, the RAW pairing, metadata switches, signing, the
   HEIF and JPEG look and file options, front camera mirroring, manual controls) are stored in
-  `UserDefaults` on the device. They are never synced or sent. The name and copyright fields of
-  `SaveSettings` stay empty: Settings has no text entry for them yet. The privacy manifest
+  `UserDefaults` on the device. They are never synced or sent. The copyright line is
+  the person's own text (`CopyrightLine`: one line, at most 150 bytes, without the control characters a
+  tag can't hold; otherwise as typed); no preset holds a copy, and Factory Defaults removes it. Under the
+  empty field an example line is selectable text, copied only with the system's own text selection; the
+  app never puts it in the field or in a file. The artist name of
+  `SaveSettings` stays empty: Settings has no field for it. The privacy manifest
   declares the `UserDefaults` required-reason API with reasons `CA92.1` (the app's own data) and
   `1C8F.1` (data shared with the app's own extensions through its App Group). See "Settings
   shared with the extensions" below.
@@ -342,11 +360,19 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **The Lock Screen camera** (`NopeCaptureExtension`) can't open the App Group: Apple's
   LockedCameraCapture documentation says a capture extension "can't read from or write to the App
   Group's shared container". So the app (and the night mode control) hand it a copy of the same
-  settings, without the ones only Video uses, through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
+  settings, with the copyright line, which that camera writes too, and only the video settings that
+  camera uses (no clip name and no drive), through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
   4 KB, kept by the system on the device). The Lock Screen camera reads it when it opens; changes
   made there last until it closes, because the system erases the extension's own container. Its
   restrictions are unchanged: it has no location reader and no storage or battery reader, so a
-  photo taken there never carries a location even if the Location switch is on.
+  photo or video taken there never carries a location even if the Location switch is on.
+- **Video on the Lock Screen (issue #22):** the Lock Screen camera records video as the app does, with
+  the same allowlist, read-back and signing, and never to a drive. It never asks for the microphone:
+  without access given in the app before, the video has no sound. Its temporary file is in the
+  extension's own container and is readable while the device is locked, also with Finish Saving While
+  Locked off, because it couldn't be checked or saved otherwise. A video cut short because the system
+  ended the extension is deleted when the Lock Screen camera next opens; the system also erases the
+  container.
 
 ## Settings presets
 
@@ -696,7 +722,7 @@ and zoom 1.0.
   corrected, so the note says its photos may be corrected. The processing note and "What's in
   This Photo" (for a processed fallback) show it, with the setting applied
   (`CameraModel.selectedLensDistortionCorrection`).
-- **Distortion Correction (decision 211, item A7):** Settings › Photos › Distortion Correction,
+- **Distortion Correction (decision 211, item A7):** Settings › Camera › Distortion Correction,
   off by default (`FactorySettingsConfig`, `NopeSettings.correctsDistortion`); offered only on a
   device with a lens without Bayer RAW that has the switch. On, the app leaves the camera's
   geometric distortion correction on for a processed photo on such a lens
@@ -830,7 +856,7 @@ turning it off always starts from these defaults.
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
-| Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
+| Copyright line (your name and copyright) | Off | Nothing; only written if you enter it. The text can link files to the person | Not written by the system; written by the app |
 | App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
 | Preview in RAW Files (outside the master switch) | On (switch from 1.3) | Some apps may show no thumbnail for a RAW file. The RAW data is the same either way (see "The DNG's preview for file browsers") | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
@@ -840,9 +866,9 @@ so they have no switch.
 
 **In the app:** Settings › Privacy shows the master switch, a switch for each item above with its
 "what turning it off costs" text, the signing switch, and the locked items, each with its
-reason (`NopeCore.MetadataSettings`, `NopeUI.PrivacySettingsView`). Location and "Your name and
-copyright" has no switch yet, because text entry isn't built; it stays off. Location has its
-switch and asks for location access when it is turned on (see "Location"). The app passes the settings to the save pipeline, which applies them to
+reason (`NopeCore.MetadataSettings`, `NopeUI.PrivacySettingsView`). Copyright Line shows a text
+field under its switch while it is on. Location asks for location access when it is turned on (see
+"Location"). The app passes the settings to the save pipeline, which applies them to
 the next photo.
 
 ### Location
@@ -975,8 +1001,9 @@ on an iPhone (device check VS1). The names are those of AVFoundation's constants
 | Lens make and model | `camera.lens_model` | iOS |
 | Exposure settings | `camera.focal_length.35mm_equivalent`, `camera.lens_irisfnumber`, `camera.framereadouttimeinmicroseconds`, `org.smpte.rdd18.camera.isosensitivity`, `org.smpte.rdd18.camera.shutterspeed_time`, `org.smpte.rdd18.camera.shutterspeed_angle`, `org.smpte.rdd18.camera.whitebalance` | iOS |
 | iOS version / app name and version | `software`, as a photo's `Software` tag | The app |
-| Your name and copyright | `author`, `copyright`, only when entered | The app |
+| Copyright line | `copyright`, only when entered (`author` for a name, which Settings has no field for) | The app |
 | Lens correction instructions | ProRes RAW only: whether the file keeps the lens's correction data (**assumption**, VS1). The picture is never corrected either way | iOS |
+| How a video above 60 frames a second is meant to play, always written | `com.apple.quicktime.full-frame-rate-playback-intent`: 1 for the rate recorded, 0 for slow motion | The app |
 | Needed to develop ProRes RAW, always kept | `com.apple.proresraw.whitebalance.bycct.colormatrices`, `com.apple.proresraw.whitebalance.bycct.whitebalancefactors` | iOS |
 
 Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
@@ -1107,7 +1134,7 @@ for all 16,384 switch combinations in every format.
 | Exposure settings | EXIF `ExposureTime`, `FNumber`, `ExposureProgram`, `PhotographicSensitivity`, `SensitivityType`, `ShutterSpeedValue`, `ApertureValue`, `BrightnessValue`, `ExposureBiasValue`, `MaxApertureValue`, `MeteringMode`, `Flash`, `FocalLength`, `SubjectArea`, `SensingMethod`, `SceneType`, `ExposureMode`, `WhiteBalance`, `FocalLengthIn35mmFilm`, `SceneCaptureType` | same |
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
-| Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
+| Copyright line | `Copyright`, only when entered (`Artist` for a name, which Settings has no field for) | same, plus HEIF XMP `dc:rights` (`dc:creator` for a name) with the same value |
 | A LUT as develop settings (only for a photo with a LUT in use and LUT in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box with the manifest's identifier `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.1, appendix A); a `uuid` box of any other kind is refused |
 | The preview for file browsers (issue #131), unless Preview in RAW Files is off | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |

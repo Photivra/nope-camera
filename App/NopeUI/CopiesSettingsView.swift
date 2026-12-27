@@ -6,7 +6,9 @@ import SwiftUI
 ///
 /// Sections, in order: a line saying no copy is saved, while none is; Development, a sentence
 /// saying the copies have no tone curve (issue #353: the Look setting, Standard or Flat, is
-/// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0); Files
+/// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0), with the Lens Correction
+/// switch under it (off by default, the maintainer's decision of 2026-12-27;
+/// ``CopiesLensCorrection``); Files
 /// (Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation, its choices
 /// widest or largest first: ``colorSpaceChoices`` and ``sizeChoices``; issue #241); Restore
 /// Defaults, while a file option shown here is changed
@@ -56,16 +58,23 @@ struct CopiesSettingsView: View {
     /// What the development does, in one sentence: there is no choice to make.
     private var developmentSection: some View {
         Section {
+            // Its Learn More is under the sentence, not under the section: the switch below has one
+            // of its own, and two links in a row wouldn't say which text each belongs to.
             Self.developmentText
-                .accessibilityIdentifier(SettingsID.copiesDevelopment.rawValue)
+                .settingsRow(.copiesDevelopment, learnMore: SettingsID.copiesDevelopment.rawValue)
+            // Honesty: lens correction is processing, so it is the person's choice, off until
+            // they turn it on, and the row says so. Only the copies get it; the RAW is unchanged.
+            ExplainedToggle(
+                isOn: Binding(
+                    get: { CopiesLensCorrection.isOn(in: settings.fileOptions) },
+                    set: { isOn in settings.setFileOptions(CopiesLensCorrection.setting(isOn, in: settings.fileOptions)) }),
+                title: Text(SettingsText.copiesLensCorrection),
+                explanation: Self.lensCorrectionText)
+            // With Learn More under it: the switch has a Help topic of its own.
+            .settingsRow(.copiesLensCorrection, learnMore: SettingsID.copiesLensCorrection.rawValue)
         } header: {
             Text(SettingsText.development)
-        } footer: {
-            // Under the sentence, a row of its own (`docs/design/manual-1.1.md`, 20.4).
-            LearnMoreLink(screen: SettingsID.copiesDevelopment.rawValue)
         }
-        // The scroll identity only: an identifier on the section would replace the link's own.
-        .id(SettingsID.copiesDevelopment)
     }
 
     /// The Development sentence, from `Honesty.xcstrings`: it rests on the app's tone curve amount,
@@ -74,6 +83,14 @@ struct CopiesSettingsView: View {
         "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste.",
         tableName: "Honesty", bundle: .module,
         comment: "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+
+    /// What the Lens Correction switch does, from `Honesty.xcstrings`. It says only what the app
+    /// does (it asks the developer to use the camera's data), not how much a copy changes, which
+    /// depends on the camera and is not measured.
+    static let lensCorrectionText = Text(
+        "Develops the copies with the camera's lens correction data, where the camera gives any. This is processing. Off, the copies are developed without it.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Lens Correction switch on the HEIF and JPEG Copies page: when on, the app develops the HEIF and JPEG copies with the lens correction data the camera supplies with the RAW, on cameras that supply it. Must not claim more than the English: it must not say what is corrected or how much. Approved by the maintainer, 2026-12-27.")
 
     /// The two file options.
     private var filesSection: some View {

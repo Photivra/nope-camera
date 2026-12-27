@@ -28,7 +28,11 @@ public struct PreviewFrame: @unchecked Sendable {
     /// camera.
     @_spi(NopeInternals) public let isMirrored: Bool
 
-    /// Creates a frame.
+    /// The camera's time of the frame, in seconds, or `nil` when it isn't known. Unlike the moment the
+    /// frame arrives, it doesn't depend on how busy the video queue is.
+    @_spi(NopeInternals) public let time: Double?
+
+    /// Creates a frame whose time isn't known.
     ///
     /// - Parameters:
     ///   - pixelBuffer: The frame's pixels.
@@ -38,6 +42,21 @@ public struct PreviewFrame: @unchecked Sendable {
         self.pixelBuffer = pixelBuffer
         self.rotationAngle = rotationAngle
         self.isMirrored = isMirrored
+        time = nil
+    }
+
+    /// Creates a frame of the camera's.
+    ///
+    /// - Parameters:
+    ///   - pixelBuffer: The frame's pixels.
+    ///   - rotationAngle: The clockwise angle to turn it by, in degrees.
+    ///   - isMirrored: Whether to mirror it after turning.
+    ///   - time: The frame's presentation time.
+    init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, time: CMTime) {
+        self.pixelBuffer = pixelBuffer
+        self.rotationAngle = rotationAngle
+        self.isMirrored = isMirrored
+        self.time = time.isNumeric ? time.seconds : nil
     }
 }
 

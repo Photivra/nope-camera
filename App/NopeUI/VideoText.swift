@@ -243,17 +243,57 @@ enum VideoText {
     ///   - plan: What the camera is configured to record.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
+    ///   - keepsLensData: Whether the file keeps the lens's correction data.
+    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
     ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
         _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
-        style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+        keepsLensData: Bool = false, photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
-        let after = [style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        let after = [
+            keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
+            secondsLeft.map { timeLeft($0) },
+        ].compactMap { $0 }
         return FactLine.joined(before + formatValues(plan) + after)
+    }
+
+    /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The value; its space doesn't break.
+    static func photosAre(_ format: CaptureFormat) -> String {
+        let name = photoFormatName(format)
+        return String(localized: "Video line photos: %@", defaultValue: "Photos \(name)", bundle: .module, comment: "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.")
+            .replacing(" ", with: "\u{00A0}")
+    }
+
+    /// The short name of a photo's format, the same in every language.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: "RAW", "HEIF" or "JPEG"; for a format an app adds to the package
+    ///   (`AddedPhotoFormat`), the kind of its file, with "DNG" for a DNG: "RAW" is said only of
+    ///   single-frame Bayer RAW.
+    static func photoFormatName(_ format: CaptureFormat) -> String {
+        switch format {
+        case .bayerRAW: "RAW"
+        case .processedFallback(.heif): "HEIF"
+        case .processedFallback(.jpeg): "JPEG"
+        case .added(let added):
+            switch added.container {
+            case .raw: "DNG"
+            case .heif: "HEIF"
+            case .jpeg: "JPEG"
+            }
+        }
+    }
+
+    /// "Lens data kept", on the format line of ProRes RAW (string VT10a).
+    static var lensDataKept: String {
+        String(localized: "Lens data kept", table: "Honesty", bundle: .module, comment: "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Approved by the maintainer, 2026-12-26.")
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces
@@ -393,6 +433,16 @@ enum VideoText {
         }
     }
 
+    /// How many frames are missing from a saved video, or `nil` when none were found missing and when the
+    /// app couldn't tell, which it never calls none.
+    ///
+    /// - Parameter recording: The recording.
+    /// - Returns: One sentence.
+    static func droppedFrames(_ recording: SavedRecording) -> String? {
+        guard let count = recording.droppedFrames, count > 0 else { return nil }
+        return String(localized: "\(count) frames are missing from this video.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Approved by the maintainer, 2026-12-27.")
+    }
+
     /// That the unmodified video beside the one with the LUT isn't signed although that one is, or
     /// `nil`: when neither is, ``notSigned(_:)`` says it for both.
     ///
@@ -479,8 +529,8 @@ enum VideoText {
 }
 
 /// The banner a finished recording needs, or none: for a failure, a recording the person didn't
-/// stop, a missing signature, which is always stated (issue #1), a missing timecode, a time-lapse
-/// that isn't evenly spaced, and a file on a drive without the name the person chose.
+/// stop, a missing signature, which is always stated (issue #1), dropped frames, a missing timecode, a
+/// time-lapse that isn't evenly spaced, and a file on a drive without the name the person chose.
 struct RecordingNotice: Equatable {
     /// How serious it is.
     let severity: NoticeSeverity
@@ -514,6 +564,9 @@ struct RecordingNotice: Equatable {
             }
             if recording.unmodified == .failed {
                 problems.append((String(localized: "Unmodified Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24."), VideoText.unmodifiedNotSaved))
+            }
+            if let sentence = VideoText.droppedFrames(recording) {
+                problems.append((String(localized: "Video Saved With Dropped Frames", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Approved by the maintainer, 2026-12-27."), sentence))
             }
             if recording.isUnevenlySpaced {
                 problems.append((

@@ -92,6 +92,56 @@ struct CameraModeButton: View {
     }
 }
 
+/// The button that takes a photo during a recording, in Last Photo's place (decision V18;
+/// docs/design/release-1.3-ux.md, F7). Shown only while something records and the camera gives a photo
+/// beside it (``isShown(state:photoFormat:)``). VoiceOver reads the photo's format as its value.
+struct PhotoWhileRecordingButton: View {
+    /// The camera.
+    let model: CameraModel
+
+    /// The button's accessibility identifier.
+    static let identifier = "photoWhileRecording"
+
+    /// Creates the button.
+    ///
+    /// - Parameter model: The camera.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// Whether the button is on the camera.
+    ///
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - photoFormat: The format of a photo beside it, or `nil` when the camera takes none.
+    /// - Returns: `true` while it records.
+    static func isShown(state: RecordingState, photoFormat: CaptureFormat?) -> Bool {
+        guard case .recording = state else { return false }
+        return photoFormat != nil
+    }
+
+    /// The button. It dims while the camera takes a photo and while too many wait to be saved.
+    var body: some View {
+        let name = Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
+        let model = model
+        Button {
+            Task { await model.send(.video(.takePhoto)) }
+        } label: {
+            Label { name } icon: { Image(systemName: "camera.shutter.button") }
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .iconButtonSymbolSize()
+        }
+        .buttonStyle(NopeIconButtonStyle(size: NopeSize.photoWhileRecording))
+        .disabled(!model.canTakePhotoWhileRecording)
+        .accessibilityShowsLargeContentViewer {
+            Label { name } icon: { Image(systemName: "camera.shutter.button") }
+        }
+        .accessibilityValue(Text(verbatim: model.video.photoFormat.map(VideoText.photoFormatName) ?? ""))
+        .accessibilityIdentifier(Self.identifier)
+    }
+}
+
 /// The lens row while the camera offers Photo and Video: Manual Controls, the lens buttons, Switch
 /// Camera and the Photo and Video button, placed by ``VideoLensRow``.
 struct VideoLensRowLayout: Layout {
@@ -212,7 +262,8 @@ struct VideoFormatLine: View {
             }
             Text(
                 verbatim: VideoText.formatLine(
-                    plan, place: model.video.place, isRecording: isRecording, style: styleName,
+                    plan, place: model.video.place, isRecording: isRecording,
+                    keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil, style: styleName,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

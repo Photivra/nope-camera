@@ -204,6 +204,9 @@ enum PhotoViewerFacts {
         if let recording = photo.photo.video {
             if photo.preview != nil, isZoomed { sentences.append(PhotoViewerText.zoomedIn) }
             sentences.append(VideoFacts.place(of: recording).map { $0 + "." } ?? VideoDetailsText.playInPhotos)
+        } else if photo.preview == nil, photo.photo.place.drive != nil {
+            // The first sentence names the drive.
+            sentences.append(PhotoDriveText.noPreview)
         } else if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")
@@ -233,24 +236,25 @@ enum PhotoViewerFacts {
         facts.append(signature(of: photo.photo) == .signed ? PhotoViewerText.signedWord : PhotoViewerText.notSignedWord)
         if let lens = photo.lens { facts.append(LensName.string(for: lens)) }
         facts.append(time(photo.takenAt))
+        if let drive = photo.photo.place.drive { facts.append(ExternalDriveText.on(drive)) }
         return facts.formatted(.list(type: .and, width: .narrow))
     }
 
     /// The facts block's lines in the column, one fact a line: the formats, the signature, the
-    /// position (with more than one photo), the lens and the time
-    /// (docs/design/release-1.1-final.md, 6.2). The formats and the signature are drawn with
-    /// their marks, so only the last three are words here.
+    /// position (with more than one photo), the lens, the time and the drive it is on, if any
+    /// (docs/design/release-1.1-final.md, 6.2; issue #251). The formats and the signature are drawn
+    /// with their marks, so only the others are words here.
     ///
     /// - Parameters:
     ///   - photo: The photo shown.
     ///   - photos: The session's photos, oldest first.
-    /// - Returns: The position, the lens and the time, each present.
+    /// - Returns: The position, the lens, the time and the drive, each present.
     static func columnFactLines(of photo: SessionPhoto, in photos: [SessionPhoto]) -> [String] {
         let position = Self.position(of: photo.id, in: photos).flatMap { positionText(number: $0.number, count: $0.count) }
         if let recording = photo.photo.video {
             return VideoFacts.viewerLines(recording, position: position, lens: lensLabel(photo.lens), time: time(photo.takenAt))
         }
-        return [position, lensLabel(photo.lens), time(photo.takenAt)].compactMap { $0 }
+        return [position, lensLabel(photo.lens), time(photo.takenAt), photo.photo.place.drive.map(ExternalDriveText.on)].compactMap { $0 }
     }
 
     /// Whether New Photo shows: a photo newer than any shown since the viewer opened has
@@ -1195,15 +1199,15 @@ struct PhotoViewerScreen: View {
         // A video isn't shared from the app, which keeps no copy of it (issue #22).
         guard model.canShare, shown?.photo.video == nil else { return nil }
         let id = shown?.id
-        return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
+        return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false, isOnDrive: shown?.photo.place.drive != nil) {
             if let id { shareSession.begin(id) }
         }
     }
 
-    /// Opens Photos for the photo shown, or `nil` where the app can't, and for a video on a drive,
-    /// which isn't in Photos (issue #251).
+    /// Opens Photos for the photo shown, or `nil` where the app can't, and for a photo or video on a
+    /// drive, which isn't in Photos (issue #251).
     private var openShown: (() -> Void)? {
-        shown?.photo.video?.place.drive == nil ? openPhoto : nil
+        shown?.photo.place.drive == nil ? openPhoto : nil
     }
 
     /// Whether New Photo shows.
@@ -1312,7 +1316,7 @@ struct PhotoViewerScreen: View {
                 // `bracket-details`); any other photo is shown alone.
                 let frames = PhotoViewerFacts.bracketFrames(of: shown, in: photos)
                 PhotoDetailsSheet(
-                    photos: frames.map(\.photo), openPhoto: openPhoto, session: frames,
+                    photos: frames.map(\.photo), openPhoto: openShown, session: frames,
                     selection: frames.firstIndex { $0.id == shown.id } ?? 0)
                     .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
@@ -1440,7 +1444,7 @@ struct PhotoViewerScreen: View {
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
     private var shareUnavailableNote: some View {
-        NoticeLine(severity: .information, sentence: ShareText.unavailableSentence, placement: .photo)
+        NoticeLine(severity: .information, sentence: shown?.photo.place.drive == nil ? ShareText.unavailableSentence : PhotoDriveText.shareUnavailable, placement: .photo)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("viewer.share.unavailable")
             .accessibilitySortPriority(5.5)
@@ -1519,7 +1523,7 @@ struct PhotoViewerScreen: View {
                     if showsClear {
                         Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
                             .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .photoBacking))
-                            .accessibilityHint(PhotoViewerText.clearHint)
+                            .accessibilityHint(photos.contains { $0.photo.place.drive != nil } ? PhotoDriveText.clearHint : PhotoViewerText.clearHint)
                             .accessibilitySortPriority(5.5)
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("clear")
@@ -2019,7 +2023,7 @@ struct PhotoViewerPage: View {
             } else {
                 PhotoViewerFallback(
                     thumbnail: photo.photo.thumbnail, makesPreviews: makesPreviews,
-                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile, recording: photo.photo.video)
+                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile, recording: photo.photo.video, drive: photo.photo.place.drive)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: toggleControls)
@@ -2102,6 +2106,9 @@ struct PhotoViewerFallback: View {
     /// The recording, for a video, or `nil`: its words say where it is and where to play it.
     let recording: SavedRecording?
 
+    /// The drive the photo or video is on, or `nil` for Photos: its words then say so.
+    let drive: ExternalDrive?
+
     /// Creates the fallback.
     ///
     /// - Parameters:
@@ -2112,10 +2119,12 @@ struct PhotoViewerFallback: View {
     ///     made.
     ///   - sharesFile: Whether Share… works for the photo. Defaults to `false`.
     ///   - recording: The recording, for a video. Defaults to `nil`.
+    ///   - drive: The drive it is on. Defaults to `nil`, for Photos.
     init(
         thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false,
-        recording: SavedRecording? = nil
+        recording: SavedRecording? = nil, drive: ExternalDrive? = nil
     ) {
+        self.drive = drive
         self.recording = recording
         self.thumbnail = thumbnail
         self.makesPreviews = makesPreviews
@@ -2155,6 +2164,7 @@ struct PhotoViewerFallback: View {
 
     /// The title and the sentence. A video on a drive has only the drive's name.
     private var words: (title: String, sentence: String?) {
+        if recording == nil, let drive { return (ExternalDriveText.on(drive), PhotoDriveText.noPreview) }
         if let recording {
             if let place = VideoFacts.place(of: recording) { return (place, nil) }
             return (PhotoViewerText.savedInPhotosTitle, VideoDetailsText.playInPhotos)
@@ -2614,6 +2624,8 @@ struct ViewerActions: View {
         let session: ShareSession
         /// Whether the app holds the photo's files.
         let isAvailable: Bool
+        /// Whether the photo is on an external drive.
+        let isOnDrive: Bool
         /// Starts the share.
         let begin: () -> Void
 
@@ -2622,10 +2634,12 @@ struct ViewerActions: View {
         /// - Parameters:
         ///   - session: The share session.
         ///   - isAvailable: Whether the app holds the photo's files.
+        ///   - isOnDrive: Whether the photo is on an external drive.
         ///   - begin: Starts the share.
-        init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void) {
+        init(session: ShareSession, isAvailable: Bool, isOnDrive: Bool, begin: @escaping () -> Void) {
             self.session = session
             self.isAvailable = isAvailable
+            self.isOnDrive = isOnDrive
             self.begin = begin
         }
     }
@@ -2867,7 +2881,7 @@ struct ViewerActions: View {
         VStack(spacing: NopeSize.targetGap) {
             facts()
             if let share {
-                ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                ShareButton(session: share.session, isAvailable: share.isAvailable, isOnDrive: share.isOnDrive, begin: share.begin) {
                     ShareText.share
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2884,7 +2898,7 @@ struct ViewerActions: View {
     /// Share… as a round button with its name, when it is offered.
     @ViewBuilder private var shareButton: some View {
         if let share {
-            ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
+            ShareButton(session: share.session, isAvailable: share.isAvailable, isOnDrive: share.isOnDrive, begin: share.begin) { ShareText.share }
                 .buttonStyle(ViewerActionButtonStyle(systemImage: "square.and.arrow.up"))
         }
     }

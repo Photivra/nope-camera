@@ -13,7 +13,7 @@
   },
   "settings.distortionCorrection": {
     "title": "Distortion Correction",
-    "place": "Photos"
+    "place": "Camera"
   },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
@@ -21,7 +21,7 @@
   },
   "settings.showNoRAWOnLensButtons": {
     "title": "Show No RAW on Lens Buttons",
-    "place": "Camera"
+    "place": "Screen"
   },
   "settings.honesty": {
     "title": "Honesty",
@@ -79,6 +79,10 @@
     "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"
   },
+  "settings.copies.lensCorrection": {
+    "title": "Lens Correction",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
   "settings.copies.restoreDefaults": {
     "title": "Restore Defaults",
     "place": "Photos › HEIF and JPEG Copies"
@@ -87,12 +91,20 @@
     "title": "Paired with RAW",
     "place": "Photos › Formats"
   },
+  "settings.savePhotosTo": {
+    "title": "Save Photos To",
+    "place": "Photos"
+  },
   "settings.photoSize": {
     "title": "Photo Size",
     "place": "Photos"
   },
   "settings.pinch": {
     "title": "Pinch",
+    "place": "Camera"
+  },
+  "settings.cameraControl": {
+    "title": "Camera Control",
     "place": "Camera"
   },
   "settings.honesty.closeUpFocus": {
@@ -123,6 +135,18 @@
     "title": "Histogram",
     "place": "Screen › Viewfinder Overlays"
   },
+  "settings.overlays.waveform": {
+    "title": "Waveform",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.waveformStyle": {
+    "title": "Waveform Style",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.vectorscope": {
+    "title": "Vectorscope",
+    "place": "Screen › Viewfinder Overlays"
+  },
   "settings.overlays.liveReadout": {
     "title": "Live Camera Readout",
     "place": "Screen › Viewfinder Overlays"
@@ -145,6 +169,14 @@
   },
   "settings.focusOnFaces": {
     "title": "Focus on Faces",
+    "place": "Camera"
+  },
+  "settings.opticalStabilization": {
+    "title": "Optical Stabilization",
+    "place": "Camera"
+  },
+  "settings.smoothPhotoFocus": {
+    "title": "Smooth Autofocus in Photos",
     "place": "Camera"
   },
   "settings.keepNightModeAfterAstro": {
@@ -185,6 +217,10 @@
   },
   "settings.details.makerNotes": {
     "title": "Maker Notes",
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.copyrightLine": {
+    "title": "Copyright Line",
     "place": "Privacy › Details in Each File"
   },
   "settings.details.appNameAndVersion": {
@@ -285,87 +321,115 @@
   },
   "settings.video": {
     "title": "Video",
-    "place": "Camera"
+    "place": "Settings"
   },
   "settings.video.format": {
     "title": "Format",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.resolution": {
     "title": "Resolution",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.frameRate": {
     "title": "Frame Rate",
-    "place": "Camera › Video"
+    "place": "Video"
+  },
+  "settings.video.keepShutterAngle": {
+    "title": "Keep Shutter Angle",
+    "place": "Video"
   },
   "settings.video.stabilization": {
     "title": "Stabilization",
-    "place": "Camera › Video"
+    "place": "Video"
+  },
+  "settings.video.smoothFocus": {
+    "title": "Smooth Autofocus",
+    "place": "Video"
+  },
+  "settings.video.lockExposureAndWhiteBalance": {
+    "title": "Lock Exposure and White Balance",
+    "place": "Video"
   },
   "settings.video.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.timecode": {
     "title": "Timecode",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.sound": {
     "title": "Sound",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.microphone": {
     "title": "Microphone",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.monitoring": {
     "title": "Headphone Monitoring",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.recordTo": {
     "title": "Record To",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.clipNames": {
     "title": "Clip Names",
-    "place": "Camera › Video"
+    "place": "Video"
+  },
+  "settings.video.proVideoStorage": {
+    "title": "Pro Video Storage",
+    "place": "Video"
   },
   "settings.video.finishSavingWhileLocked": {
     "title": "Finish Saving While Locked",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.timeLapse": {
     "title": "Time-lapse",
-    "place": "Camera › Video"
+    "place": "Video"
+  },
+  "settings.video.photoWhileRecording": {
+    "title": "Photo While Recording",
+    "place": "Video"
+  },
+  "settings.video.slowMotionPlayback": {
+    "title": "Slow Motion Playback",
+    "place": "Video"
   },
   "settings.video.viewfinderLook": {
     "title": "Viewfinder Look",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.frameGuides": {
     "title": "Frame Guides",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.falseColor": {
     "title": "False Color",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
-    "place": "Camera › Video"
+    "place": "Video"
+  },
+  "settings.video.flickerHint": {
+    "title": "Flicker Hint",
+    "place": "Video"
   },
   "settings.video.themeColor": {
     "title": "Theme Color for Recording",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.video.watchHaptics": {
     "title": "Watch Haptics",
-    "place": "Camera › Video"
+    "place": "Video"
   },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",

@@ -165,7 +165,7 @@ final class TimeLapseWriter: FrameWriting, @unchecked Sendable {
                 .success(
                     RecordedMovie(
                         url: url, duration: duration.seconds, byteCount: Int64(size), systemEnd: end,
-                        selection: schedule.selection)))
+                        selection: schedule.selection, missedFrames: schedule.missedCount)))
         }
     }
 

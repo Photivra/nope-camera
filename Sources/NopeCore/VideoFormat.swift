@@ -102,6 +102,44 @@ public enum VideoResolution: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// The apertures a camera takes in one format, and which exposure values it can keep setting itself
+/// while the person sets the others.
+///
+/// Stability: stable since 1.3.
+///
+/// iOS answers both for each format, not for the lens (`AVCaptureDevice.Format.minLensAperture`,
+/// `maxLensAperture` and `supportsExposureModeCustom(lensAperture:duration:iso:)`), so a video format
+/// can differ from the photo format (``Lens/aperture``, ``Lens/manualControls``).
+public struct FormatExposureSupport: Equatable, Sendable {
+    /// The apertures, or `nil` when unknown.
+    public let aperture: ApertureRange?
+
+    /// Whether the shutter can be set while the camera keeps setting ISO.
+    public let supportsShutterPriority: Bool
+
+    /// Whether ISO can be set while the camera keeps setting the shutter.
+    public let supportsISOPriority: Bool
+
+    /// Whether the aperture can be set while the camera keeps setting ISO and the shutter.
+    public let supportsAperturePriority: Bool
+
+    /// Creates a description.
+    ///
+    /// - Parameters:
+    ///   - aperture: The apertures, or `nil` when unknown.
+    ///   - supportsShutterPriority: Whether shutter priority is supported.
+    ///   - supportsISOPriority: Whether ISO priority is supported.
+    ///   - supportsAperturePriority: Whether aperture priority is supported.
+    public init(
+        aperture: ApertureRange?, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool
+    ) {
+        self.aperture = aperture
+        self.supportsShutterPriority = supportsShutterPriority
+        self.supportsISOPriority = supportsISOPriority
+        self.supportsAperturePriority = supportsAperturePriority
+    }
+}
+
 /// One way a lens can record: a format at a size, with the frame rates it takes.
 ///
 /// Stability: stable since 1.3.
@@ -143,6 +181,10 @@ public struct VideoFormatOption: Equatable, Sendable {
     /// The exposure times the camera takes in this format, in seconds, or `nil` when unknown.
     public let exposureDurationRange: ClosedRange<Double>?
 
+    /// The apertures and priority modes the camera takes in this format, or `nil` when unknown: the
+    /// manual controls then offer the photo format's.
+    public let exposureSupport: FormatExposureSupport?
+
     /// Creates an option.
     ///
     /// - Parameters:
@@ -154,10 +196,11 @@ public struct VideoFormatOption: Equatable, Sendable {
     ///   - storageNeed: Where the recording must be written. Defaults to anywhere.
     ///   - isoRange: The ISO values, or `nil` when unknown.
     ///   - exposureDurationRange: The exposure times in seconds, or `nil` when unknown.
+    ///   - exposureSupport: The apertures and priority modes, or `nil` when unknown.
     public init(
         format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int],
         supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil,
-        exposureDurationRange: ClosedRange<Double>? = nil
+        exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil
     ) {
         self.format = format
         self.resolution = resolution
@@ -167,6 +210,7 @@ public struct VideoFormatOption: Equatable, Sendable {
         self.storageNeed = storageNeed
         self.isoRange = isoRange
         self.exposureDurationRange = exposureDurationRange
+        self.exposureSupport = exposureSupport
     }
 }
 

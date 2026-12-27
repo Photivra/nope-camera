@@ -110,6 +110,10 @@ struct ManualFactsTests {
         "zebraLevel.choices": .compare { FactWords.list(ZebraLevel.allCases.map { FalseColorText.name(of: $0) }, "or") },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
+        "smoothFocus.photoDefault": .compare { FactWords.onOff(FactorySettingsConfig.values.smoothsPhotoFocus) },
+        "cameraControl.default": .compare { FactWords.onOff(!FactorySettingsConfig.values.captureControlItems.isEmpty) },
+        "opticalStabilization.default": .compare { FactWords.onOff(FactorySettingsConfig.values.stabilizesLens) },
+        "smoothFocus.videoDefault": .compare { FactWords.onOff(VideoConfig.settings.smoothsFocus) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },
         "light.defaultBrightness": .compare { FactWords.percent(LightModel.defaultTorchLevel) },
         "light.brightnessLevels": .compare { FactWords.list(DriveConfig.options.torchLevels.map { FactWords.percent($0) }, "and") },
@@ -157,6 +161,9 @@ struct ManualFactsTests {
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },
         "assistantAccess.default": .compare { FactWords.onOff(FactWords.newSettings().assistantAccess) },
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },
+        "flickerHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.flickerHintQuietTime))), "hour")
+        },
         "steadyHint.quietTime": .compare {
             try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.steadyHintQuietTime))), "hour")
         },

@@ -45,6 +45,14 @@ enum FactorySettingsConfig {
             keepsNightModeAfterAstro: false,
             showsLiveActivity: false,
             followsFaces: false,
+            // Apple describes the slower lens movement for video (`isSmoothAutoFocusEnabled`).
+            smoothsPhotoFocus: false,
+            // Optical Stabilization starts off (the maintainer's decision of 2026-12-27): a photo is
+            // taken as it always was until the person asks for the lens to be held steady.
+            stabilizesLens: false,
+            // The Camera Control changes nothing on a light press until the person chooses what
+            // (the maintainer's decision of 2026-12-27).
+            captureControlItems: [],
             pinch: .switchLenses,
             hiddenDriveModes: [],
             timerDelay: .threeSeconds,
@@ -86,6 +94,9 @@ enum FactorySettingsConfig {
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
         overlays.showsHistogram = false
+        overlays.showsWaveform = false
+        overlays.waveformStyle = .brightness
+        overlays.showsVectorscope = false
         overlays.showsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping

@@ -3,7 +3,7 @@
 # build run 49959345634 (2026-12-17, the ui-tests-watch job's per-test results, a flaky test's
 # two runs together). Balanced longest test first into the shard with the least time; add a new
 # test to the shard with the least time, with twice its local time.
-# The eight video tests of issue #22 (WatchVideoUITests.swift) have estimates: no run has timed them yet.
+# The nine video tests of issue #22 (WatchVideoUITests.swift) have estimates: no run has timed them yet.
 1 NopeWatchUITests/testABurstEndedByTheLostLinkSaysWhyInTheSheet 133
 2 NopeWatchUITests/testABurstNotAllSignedSaysWhy 79
 1 NopeWatchUITests/testABusyPhoneTakesNothing 13
@@ -33,6 +33,7 @@
 1 NopeWatchUITests/testEveryStateAtTheLargestTextSize 70
 2 NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut 105
 2 NopeWatchUITests/testManualShotWatchReady 12
+2 NopeWatchUITests/testMissingFramesAreSaid 25
 2 NopeWatchUITests/testNoPhotoTakenWhenTheCameraStops 11
 1 NopeWatchUITests/testNothingIsTakenWhenThePhonesCameraIsNotAvailable 7
 2 NopeWatchUITests/testRightToLeft 15

@@ -99,6 +99,8 @@ struct MovableOverlayContent: View {
         var shown: Set<MovableOverlay> = []
         let parts = LiveAidsPanel.shownParts(model)
         if parts.contains(.histogram) { shown.insert(.histogram) }
+        if parts.contains(.waveform) { shown.insert(.waveform) }
+        if parts.contains(.vectorscope) { shown.insert(.vectorscope) }
         if parts.contains(.readout) { shown.insert(.liveReadout) }
         if LiveAidsPanel.showsLegend(model) { shown.insert(.falseColorLegend) }
         return shown
@@ -110,6 +112,14 @@ struct MovableOverlayContent: View {
         case .histogram:
             if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
                 HistogramView(histogram: histogram, signal: model.histogramSignal)
+            }
+        case .waveform:
+            if let content = LiveAidsPanel.waveformContent(model) {
+                WaveformView(content: content, signal: model.histogramSignal)
+            }
+        case .vectorscope:
+            if model.live.needs.contains(.vectorscope), let scope = model.live.analysis?.vectorscope {
+                VectorscopeView(scope: scope, signal: model.histogramSignal)
             }
         case .liveReadout:
             if model.live.showsStats, let stats = model.live.stats {
@@ -135,17 +145,21 @@ struct MovableOverlayContent: View {
     @ViewBuilder private func videoReadout(_ stats: CameraStatsReading, plan: VideoPlan) -> some View {
         let video = model.video
         let isRecording = video.state.isActive
+        let holdsExposure = model.manual.holdsAutomatic(.iso) || model.manual.holdsAutomatic(.shutter)
         if case .recording(let start) = video.state, video.settings.showsTimecode, let first = video.details?.timecode {
             TimelineView(.periodic(from: .now, by: LiveReadoutText.timecodeInterval)) { _ in
                 LiveReadoutView(rows: LiveReadoutText.rows(
                     for: stats, lens: model.selectedLens,
                     recording: .init(
-                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)))))
+                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)),
+                        holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
             }
         } else {
             LiveReadoutView(rows: LiveReadoutText.rows(
                 for: stats, lens: model.selectedLens,
-                recording: .init(plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil)))
+                recording: .init(
+                    plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil,
+                    holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
         }
     }
 }

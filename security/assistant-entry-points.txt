@@ -25,6 +25,7 @@ SetLightIntent changes
 NightModeSwitchIntent changes
 SetFocusRangeIntent changes
 SetPhotoSizeIntent changes
+MeasureWhiteBalanceIntent changes
 SetFastShutterIntent changes
 SetFaceDetectionIntent changes
 ApplyPresetIntent changes

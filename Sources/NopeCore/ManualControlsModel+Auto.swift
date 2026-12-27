@@ -14,7 +14,8 @@ extension ManualControlsModel {
     var assist: AssistSettings {
         AssistSettings(
             focusTarget: focusTarget, nearFocusLimit: nearFocusLimit, longestShutter: isEnabled ? nil : longestAutoShutter,
-            farFocusLimit: farFocusLimit, followsFaces: followsFaces)
+            farFocusLimit: farFocusLimit, followsFaces: followsFaces, smoothsFocus: smoothsFocus,
+            holdsAutomaticValues: holdsForRecording)
     }
 
     /// Whether the selected lens is autofocusing now: it can autofocus, and focus is neither set
@@ -164,6 +165,25 @@ extension ManualControlsModel {
         await applyCurrentControls()
     }
 
+    /// Makes autofocus move the lens more slowly, or as fast as the camera does by itself.
+    ///
+    /// - Parameter isOn: Whether it moves more slowly.
+    func setSmoothsFocus(_ isOn: Bool) async {
+        guard isOn != smoothsFocus else { return }
+        smoothsFocus = isOn
+        await applyCurrentControls()
+    }
+
+    /// Notes whether photos ask for lens stabilization, and decides the steady hint again, whose
+    /// limit counts the lens's stabilization only while they do.
+    ///
+    /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.
+    func setStabilizesLens(_ isOn: Bool) {
+        guard isOn != stabilizesLens else { return }
+        stabilizesLens = isOn
+        updateSteadyHint()
+    }
+
     /// Chooses how fast a shutter full auto prefers, and applies the new limit.
     ///
     /// - Parameter choice: The choice.
@@ -198,6 +218,38 @@ extension ManualControlsModel {
         self.steadyHintClosedAt = nil
     }
 
+    // MARK: - Holding for a recording
+
+    /// Holds the exposure and the white balance the camera sets by itself, for a recording that starts
+    /// (``VideoSettings/locksExposureAndWhiteBalance``). What the person set or locked stays theirs.
+    ///
+    /// The camera first gets a short time to finish adjusting
+    /// (``ManualCaptureBackend/waitUntilSteady(atMost:)``). If it then refuses to hold them, the recording goes
+    /// on without, and ``holdsForRecording`` stays `false`, so that no interface says otherwise.
+    ///
+    /// - Parameter isWanted: Whether the recording is still starting, asked after the wait.
+    func holdForRecording(while isWanted: () -> Bool) async {
+        guard let backend, let lens else { return }
+        var held = assist
+        held.holdsAutomaticValues = true
+        let controls = DeviceControls(settings: settings, lens: lens, assist: held)
+        if controls.holdsExposure || controls.holdsWhiteBalance { await backend.waitUntilSteady(atMost: recordingLockSettleTime) }
+        guard isWanted() else { return }
+        holdsForRecording = true
+        do {
+            try await backend.applyControls(DeviceControls(settings: settings, lens: lens, assist: assist))
+        } catch {
+            holdsForRecording = false
+        }
+    }
+
+    /// Returns what ``holdForRecording(while:)`` held to automatic. Does nothing when nothing is held.
+    func endHoldForRecording() {
+        guard holdsForRecording else { return }
+        holdsForRecording = false
+        Task { await applyCurrentControls() }
+    }
+
     // MARK: - Camera events
 
     /// Returns autofocus and exposure to the center when the scene changed, unless they are
@@ -209,8 +261,8 @@ extension ManualControlsModel {
         await unlockFocus()
     }
 
-    /// Applies one reading to the aids: the fast shutter limit in full auto, the steady hint and
-    /// the close-up suggestion.
+    /// Applies one reading to the aids: the fast shutter limit in full auto, the steady hint, the
+    /// flicker hint and the close-up suggestion.
     ///
     /// - Parameter reading: What the camera is using now.
     func record(_ reading: ExposureReading) async {
@@ -221,6 +273,7 @@ extension ManualControlsModel {
             return
         }
         lastReading = reading
+        updateFlicker(reading)
         guard let lens else { return }
         if closeUpDismissed || settings.focus != nil || focusTarget?.isLocked == true || holdsControls {
             // Manual focus or a lock is the person's choice; nothing to suggest. So is a lens the
@@ -270,6 +323,7 @@ extension ManualControlsModel {
         showsSteadyHint = false
         endSteadyHintClosingIfDue()
         lastReading = nil
+        updateFlicker(nil)
         longestAutoShutter = lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first }
     }
 
@@ -300,7 +354,8 @@ extension ManualControlsModel {
     /// - Manual controls: never. The Shutter readout shows the speed in use, and the person has
     ///   chosen to decide.
     /// - Full auto: while the fast shutter limit is lifted and the camera's shutter is slower
-    ///   than the lens's steady limit (``AutoShutter/steadyLimit(for:)``). It turns off only at a
+    ///   than the lens's steady limit (``AutoShutter/steadyLimit(for:stabilizes:)``), which counts
+    ///   the lens's stabilization only while photos ask for it (``stabilizesLens``). It turns off only at a
     ///   reading half a stop faster than the limit (``AutoShutter/returnMargin``), and between
     ///   the two it keeps its state. While the limit holds, the shutter is never slower than the
     ///   handheld rule, so the hint can't show.
@@ -310,7 +365,7 @@ extension ManualControlsModel {
         endSteadyHintClosingIfDue()
         defer { endSteadyHintClosingIfDue() }
         guard !isEnabled, let lens, let reading = lastReading, longestAutoShutter == nil,
-            let limit = AutoShutter.steadyLimit(for: lens)
+            let limit = AutoShutter.steadyLimit(for: lens, stabilizes: stabilizesLens)
         else {
             showsSteadyHint = false
             return

@@ -159,8 +159,8 @@ public struct RecordingSaver: RecordingSaving {
             files = RecordingFiles(drive: (drive.id, storage))
         }
         let job = Job(
-            duration: movie.duration, plan: plan, end: end, settings: settings, details: details, destination: destination,
-            files: files, progress: progress)
+            duration: movie.duration, missedFrames: movie.missedFrames, plan: plan, end: end, settings: settings,
+            details: details, destination: destination, files: files, progress: progress)
         // The files a drive keeps; discarding never touches them.
         var kept: Set<URL> = []
         defer { for file in movie.files where !kept.contains(file) { files.discard(file) } }
@@ -178,20 +178,22 @@ public struct RecordingSaver: RecordingSaving {
             return saved(first, style: style, unmodified: unmodified, of: job)
         }
         if let file = first.file { kept.insert(file) }
+        var second: Stored?
         switch movie.unmodified {
         case .none: break
         case .failed: unmodified = .failed
-        case .recorded(let second, let selection):
+        case .recorded(let url, let selection):
             do throws(RecordingError) {
-                let other = try await store(second, selection: selection, style: .off, of: job)
+                let other = try await store(url, selection: selection, style: .off, of: job)
                 if let file = other.file { kept.insert(file) }
                 unmodified = .saved(other.signature)
+                second = other
             } catch {
                 // The one with the style is saved, so the recording is; the interface says what isn't.
                 unmodified = .failed
             }
         }
-        return saved(first, style: style, unmodified: unmodified, of: job)
+        return saved(first, style: style, unmodified: unmodified, beside: second, of: job)
     }
 
     /// Whether a recording has the picture style it was to have.
@@ -214,15 +216,21 @@ public struct RecordingSaver: RecordingSaving {
     ///   - first: Its file, or the first of two.
     ///   - style: What became of its picture style.
     ///   - unmodified: What became of the second file.
+    ///   - second: The second file, or `nil` when none was saved.
     ///   - job: The save.
     /// - Returns: What was saved.
     private func saved(
-        _ first: Stored, style: RecordingStyle, unmodified: UnmodifiedRecording, of job: Job
+        _ first: Stored, style: RecordingStyle, unmodified: UnmodifiedRecording, beside second: Stored? = nil, of job: Job
     ) -> SavedRecording {
-        SavedRecording(
+        let missing = first.droppedFrames ?? 0, missingInSecond = second?.droppedFrames ?? 0
+        return SavedRecording(
             duration: first.duration, byteCount: Int64(first.byteCount), plan: job.plan, end: job.end,
             signature: first.signature, isMissingTimecode: !first.prepared.hasPlannedTimecode,
-            isUnevenlySpaced: first.prepared.isUnevenlySpaced, style: style, unmodified: unmodified, place: first.place,
+            isUnevenlySpaced: first.prepared.isUnevenlySpaced, style: style, unmodified: unmodified,
+            droppedFrames: second.map { MovieFrameTimes.most(first.droppedFrames, $0.droppedFrames) } ?? first.droppedFrames,
+            droppedFramesFile: second == nil || missing == missingInSecond
+                ? nil : missing > missingInSecond ? .recording : .unmodified,
+            place: first.place,
             contents: RecordingContents(
                 preview: first.frame?.preview, thumbnail: first.frame?.thumbnail,
                 details: VideoDetails(
@@ -234,6 +242,8 @@ public struct RecordingSaver: RecordingSaving {
     private struct Job {
         /// How long the recording is, in seconds.
         let duration: Double
+        /// The frames missing from a time-lapse, as the camera says.
+        let missedFrames: Int?
         /// What was recorded.
         let plan: VideoPlan
         /// Why it ended.
@@ -256,6 +266,8 @@ public struct RecordingSaver: RecordingSaving {
         let prepared: MoviePreparer.Prepared
         /// How long it plays, in seconds.
         let duration: Double
+        /// The frames missing from it, or `nil` when unknown.
+        let droppedFrames: Int?
         /// Where it was written: gone when it was moved into Photos, kept on a drive.
         let file: URL?
         /// Its size, in bytes.
@@ -285,6 +297,7 @@ public struct RecordingSaver: RecordingSaving {
         let prepared = try await preparer.prepare(recorded, plan: job.details, selection: selection, files: files)
         // Before the file is signed and moved. A frame that can't be read is only missing.
         let frame = await pictures?.pictures(of: prepared.url)
+        let droppedFrames = Self.droppedFrames(in: prepared.url, of: job)
         var kept: URL?
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
         defer { if kept != file { files.discard(file) } }
@@ -317,7 +330,19 @@ public struct RecordingSaver: RecordingSaving {
         }
         return Stored(
             prepared: prepared, duration: prepared.isUnevenlySpaced ? job.duration : selection?.duration ?? job.duration,
-            file: kept, byteCount: byteCount, signature: signature, place: place, frame: frame)
+            droppedFrames: droppedFrames, file: kept, byteCount: byteCount, signature: signature, place: place, frame: frame)
+    }
+
+    /// How many frames are missing from a checked file. The count is only shown: it is never written into
+    /// the file, and a file that doesn't say is saved like any other.
+    ///
+    /// - Parameters:
+    ///   - url: The file.
+    ///   - job: The save.
+    /// - Returns: The count, or `nil` when it can't be told.
+    private static func droppedFrames(in url: URL, of job: Job) -> Int? {
+        guard job.plan.timeLapse == nil else { return job.missedFrames }
+        return (try? MovieFile(url: url)).flatMap { MovieReader.frameTimes(in: $0)?.droppedFrames(frameRate: job.plan.frameRate) }
     }
 
     /// Chooses where the signed copy goes.

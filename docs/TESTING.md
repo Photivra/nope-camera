@@ -363,7 +363,7 @@ What `check-manual.sh` fails on:
   output, or one that is no `SettingsID` or is named by no topic; an app picture
   over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
   yet is left out of the output.
-- **Size.** The app's file over 320 KB (327,680 bytes).
+- **Size.** The app's file over 360 KB (368,640 bytes).
 - **The app's file.** Missing, or not byte for byte what `manual/` builds.
 
 Options:
@@ -543,6 +543,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemCaptureControls.swift` | The Camera Control's pickers need a device with the button | On-device check ("Camera Control on a device") |
 | `Sources/NopeCapture/SystemFrameRecorder.swift` | The video output of a time-lapse and of a video with a LUT needs a running camera | On-device checks ("Slow motion and time-lapse on a device", "A LUT in a video on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
@@ -657,6 +658,60 @@ On GitHub's Macs, the first run with the limit (build run 52027795351, 2026-12-2
 limit exceeded, against 14 in run 51960068108. The first, 500th and 1,000th test of `NopeCoreTests`
 finished after 0.2 s, 12 s and 28 s, against 15 s, 37 s and 50 s, and all 2,369 after 68 s, against 97 s.
 That is one run of each, on different runners, so it doesn't prove that the limit makes the run faster.
+
+In 1.2.0, all 2,878 package tests passed with the setting on a Mac with `xcodebuild` (2026-12-26). 80
+temporary test cases that counted themselves showed that it reaches the tests: at most 6 ran at once
+with it, all 80 without it.
+
+### UI tests that became unit tests in 1.3.0
+
+By the maintainer's decision of 2026-12-27, the UI tests whose checks a unit test can hold were moved. Each
+row says where the old test's checks are now. The seconds are iPhone plus iPad, from
+`scripts/ui-test-shards.txt`; "e" is an estimate.
+
+| Removed UI test | Seconds | Its checks are now in |
+| --- | ---: | --- |
+| `testRateOrReviewIsHiddenWithoutAnAppStoreID` | 163 | `AboutScreenTests.noRateAddressWithoutAValidID` (About draws the section only with an address), `SettingsSearchTests.rateOrReviewIsFoundByItsKeywordsOnlyWithAnID` |
+| `testAnUpperCaseCommitIsNotRecorded` | 70 | `BuildInfoTests.aValueThatIsNotAFullLowercaseHashIsNotRecorded`; the row without a commit stays in the UI test `testBuiltFromCommitNotRecorded` |
+| `testWithNeverAnActionRunsWithoutAsking` | 41 | `AssistantAccessTests.eachAskFirstChoiceAsksOrRuns`, `CameraNoticeTests.aSessionLineSaysTheActionAndWhatHappened`; the answer and the list in the app stay in the UI test `testAnActionThatRanIsShownOnTheCameraAndListed` |
+| `testPinchSettingIsAbsentWithOneRearLens` | 41 | `LensPinchSearchTests.theEntryExistsOnlyWithTwoOrMoreRearLenses` (the row and search) |
+| `testFlickerHintSwitch` | 120e | `VideoSettingsRowsTests.eachSwitchChangesItsOwnSettingOnly`, `LightFlickerTests.theSettingTurnsItOff`; the hint on the camera stays in the UI test `testClosingTheFlickerHint` |
+
+What the unit tests don't see is the row, or its absence, drawn on the running app's screen.
+
+Three checks need the running app but not a launch of their own, so they are now part of a UI test that opens
+the same page, unchanged:
+
+| Removed UI test | Seconds | Now in |
+| --- | ---: | --- |
+| `testPrivacyPolicyIsAnHTTPSLink` | 68 | `testBuiltFromCommitLinksTheCommit` |
+| `testSourceCodeIsAnHTTPSLink` | 60 | `testBuiltFromCommitLinksTheCommit` |
+| `testHonestyScreenSaysTheComparisonPhotoIsNeverSaved` | 36 | `testHonestyLimitsEntriesAreThereInOrder` |
+
+`testACancelledQuestionChangesNothing` stays a UI test: that a canceled question ends without an answer or a
+notice is decided in the app target (`AssistantGate`), which the unit tests can't load.
+
+### Every text size in one launch
+
+Nine UI tests measure texts at each of the nine text sizes and open the app again at each size. They are
+listed at 4,802 s, iPhone plus iPad, 3,823 s of it estimates. Opening the app once and changing the size while
+it runs would leave out eight of nine launches.
+
+By the maintainer's decision of 2026-12-27 this is tried beside the tests as they are. The tests open the app
+at each size as before, through one helper (`atEveryTextSize(open:measure:)`). A trial test for each
+(`TextSizeInOneLaunchUITests.swift`) runs it both ways and fails when a text's width or height differs by more
+than half a point, or was measured one way only. The log says how long each way took. In the one-launch way
+the app sets the size as a trait of its window scene (`-NopeSimulatedTextSizes`, Debug builds only).
+
+- **What one launch can't show:** a fault that appears only when the app opens at that size.
+- **State:** not compiled or run yet. No test uses one launch until every trial test passes on iPhone and iPad
+  and the maintainer has seen the result.
+- **To run it:** the trial tests are skipped without `TEST_RUNNER_NOPE_TEXT_SIZE_TRIAL=1`:
+
+  ```sh
+  TEST_RUNNER_NOPE_TEXT_SIZE_TRIAL=1 scripts/run-ui-test-shard.sh --only "<the nine testOneLaunchMeasures… tests>" \
+    "iPhone 18 Pro" <products dir> <result bundle>
+  ```
 
 ### Settings in the unit tests
 
@@ -1046,6 +1101,23 @@ The failures, by cause. Each passes on iOS 27.2.
   rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
   Focus When Done. On iPhone that finding is set aside while the footer is cut; the test then scrolls
   the footer wholly into the window and runs the same check with nothing set aside. Test only.
+- **Unplaced text on a sheet** (`isTextFindingWithoutAnElement`): on the iOS 27.2 iPhone 18 Pro, on
+  GitHub and on a Mac, the audit reported "Potentially inaccessible text" with no element on the
+  Interval Shooting sheet. Measured on the Mac's Simulator on 2026-12-26, in runs where the audit's
+  picture checks worked: in 38 of 97 audits that also ran a check that changes the text size
+  (Dynamic Type or "Text clipped"), and in none of 132 without those two, on a sheet nobody touched,
+  with Astro on and off, and in 1.2.0's build 14 too. The audit doesn't say which text it means.
+  By the maintainer's decision of 2026-12-26 the finding is set aside on two sheets:
+  - The Interval Shooting sheet while Astro is on (`auditAstroSheet`): the finding is set aside and
+    logged. The same finding on an element still fails.
+  - Bracket Settings on iPhone (`auditBracketSettings`): the same rule. There the finding came in
+    rounds 1 and 2 and was gone in round 3, on GitHub and in the Mac's five rounds.
+  - What this loses: a text with no element on these sheets doesn't fail their tests. The audit didn't
+    show that it catches one: words drawn on Interval Shooting with no element were missed by the
+    check alone in 12 of 12 audits, and the full audit reported about as often without them. The
+    tests check the sheets' texts by name instead (`assertTextsAreElements`). That shows each is an
+    element, not that VoiceOver reads it: a text hidden from VoiceOver was still found by name on the
+    Simulator. Test only.
 - **Interval Shooting left open, one test** (`testTheAstroSwitchIsDisabledWhileTheFramesRun`,
   iPhone): in build run 51694004806 the swipe meant to close the sheet scrolled its list instead, so
   Stop was tapped behind the sheet and the frames went on. The test now closes the sheet with Done
@@ -1325,6 +1397,32 @@ such finding in those runs. The maintainer approved the merge on 2026-12-26. The
 again on `main` and must pass before the App Store submission. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
 
+After the iPhone Duo fixes the UI tests ran on `934302f7` (build run 51967427486). Three failed on
+iPhone, none because of the app: small meter text in `testControlsOverWhiteAndYellowFrames`, "Unplaced
+text on a sheet" in `testAstroHelperIsRedOnBlackAndSetsUpTheFrames` (both described in this file), and
+`testComparisonShotShowsBothPicturesAndTheirDetails`, where the test's drag took the divider to the
+slider's end. The fixes change shared test helpers, so every UI test runs again on the pull request
+before the merge.
+
+Build run 52027795351 (`b9bb6110`) and build run 52073323885 (`e910a343`) found more faults in tests
+and none in the app. The first run's two were a button cut off by a sheet's edge and a tap lost while
+a bar was still appearing. The second run's fixes, approved by the maintainer on 2026-12-27:
+
+- `testHelpHomeShowsSearchTheGroupsAndTheAToZ` (iPad) and `testNoRAWSwitchDrawsTheLensOnOneLine`
+  (iPhone) checked contrast after a scroll. Both now follow the rule "after a scroll" ("Audit
+  coverage", below). The Help rows were under the top bar, which blurs them; the gray "Off" in
+  Settings measured 5.71:1. So the baseline's row of Help scrolled to its foot leaves contrast out.
+- `testSettingsPagesHaveNoClippedTextAtTheDefaultSize` (iPad, iOS 27.2) reported "Shutter Sound" on the
+  Accessibility page as clipped, while the recording shows it whole. On iPad the row's title is now
+  measured on iOS 27 as well as before it, here and in
+  `testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize`.
+- `testRateOrReviewInNightModeIsAllRed` (iPhone, iOS 27.2) reported "Send Feedback" as clipped in three
+  of three rounds, as earlier runs did left to right and right to left. Every audit of About and
+  Licenses at the default text size on iPhone now measures the row instead (`measuredSendFeedback`).
+
+After that run the pull request runs only the fixed tests ("A test-only fix after a failed run"), by
+the maintainer's decision of 2026-12-27; the run on `main` after the merge runs every test.
+
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
 1.2.0 is released without the manual accessibility pass of issue #320 that AGENTS.md
@@ -1346,12 +1444,13 @@ and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device c
 | `CameraDisplay.display(forHingeStatus:)` | `DeviceHinge.Status` (27.1) | not called | `CameraDisplayTests` (skips before 27.1) |
 | `CameraDisplayFollower.body(content:)` | `onHingeChange` (27.1) | the screen as it is, one display | the iOS 26 UI run: every camera screen |
 | `SystemCaptureHardware.physicalDeviceTypes` | the iPhone Duo front camera types (27.1) | the other physical types | `MappingTests` (`discoveryTypes(includesDuoTypes: false)`) |
-| `SystemCaptureHardware.manualSupport(of:)` | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the priority modes (photo and video formats) | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
 | `SystemCaptureHardware` custom exposure | `setExposureModeCustom(lensAperture:duration:iso:)` (27.0) | `setExposureModeCustom(duration:iso:)` with a fixed ISO and duration, nothing otherwise | `OlderSystemFallbacksTests.aCustomExposureNeedsAFixedISOAndDuration` |
 | `SystemCaptureHardware.iso(_:format:)` | `AVCaptureDevice.autoISO` (27.0) | the current ISO | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.duration(_:format:)` | `AVCaptureDevice.autoExposureDuration` (27.0) | the current duration | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
-| `SystemCaptureHardware.aperture(of:)` | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the aperture (photo and video formats) | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+| `SystemCaptureHardware.findsFlicker(_:)`, `reportsFlicker(_:)` and `observeReadings` | `activeExposureSignals`, `supportedExposureSignals` (27.0) | `false`: no flicker hint and no Flicker Hint switch | `LensCatalogTests.closestFocusAndStabilizationAreWhatTheCameraReports`, `VideoSettingsRowsTests.flickerHintNeedsACameraThatReportsFlicker` |
 
 The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
 the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
@@ -1682,7 +1781,7 @@ then name in their failure message.
 
 The Apple Watch app (issue #63) has its own UI tests on the watch Simulator, with a simulated
 phone (`-NopeSimulatedPhone ready|notSigned|notRunning|permissionDenied|unreachable|countdown`,
-and for Video `video|videoNoSound|videoNotSigned|videoDrive|videoNight|videoSaving|timeLapse`,
+and for Video `video|videoNoSound|videoNotSigned|videoFramesMissing|videoDrive|videoNight|videoSaving|timeLapse`,
 Debug builds only), because a UI test can't drive a paired iPhone:
 
 ```sh
@@ -2011,7 +2110,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedViewfinder white`, `yellow` or `black` | The camera with a photo, the manual readout and an open dial over a pure white, a pure yellow and a pure black picture; white and black are the two scenes the backgrounds over the picture are measured over (`OverlayContrastUITests.swift`, issue #250) |
 | `-NopeSimulatedViewfinderImage <path>` | The simulated picture is the still at that path on the Mac (HEIF, JPEG or PNG), shown whole on black, for store screenshots taken on the Simulator (`SimulatedViewfinderImage.swift`; `ViewfinderStillUITests.swift` checks a white still replaces the gray). Only the picture changes: the histogram, focus peaking and zebras still measure the simulated frame, so screenshots with those overlays on don't describe the still. Use only a photo taken with the app and saved unedited |
 | `-NopeSimulatedAppStoreID <digits>` or `none` | `none` simulates an app with no App Store ID (the row and its search entry are absent; the real id is set from 1.0.0). Otherwise an App Store ID, so About shows its Rate or Review row (`RateOrReviewUITests.swift`): a link with its App Store header and footer, last on the page; found by search ("rating", "feedback"); audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). Without the argument the app uses its own id (`AboutScreen.appStoreID`), so the row shows. The link is never tapped: the Simulator has no App Store |
-| `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer; an upper-case hash is not recorded either. Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
+| `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer (that an upper-case hash is not recorded either is unit-tested, `BuildInfoTests`). Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
 | `metadataRejected` | Every file carries a simulated future system tag: "Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."; also at the largest accessibility text size |
 | `photosDenied` | Adding to Photos isn't allowed: the "isn't allowed to add photos" banner with Open Settings |
 | `signingFails` | The signer fails: the photo is saved unsigned, the last-photo slot and the "Not Signed" chip say "Saved. Not signed: the signature couldn't be created.", shutter still enabled; also right-to-left, with the bottom row mirrored |
@@ -2032,6 +2131,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedShareName <name>` | Every share's random name is `<name>` (`SimulatedSaving.swift`, `CameraModel.makesShareName`): `testAskEachTimeOffersBothWithNeitherChosen` uses "KHDSGXUT", and `testShareFileNameIsNotHyphenatedAtTheLargestTextSize` "KHDSGXUT" and "4MBJHXCS". Until this fix the system hyphenated file names at the two largest text sizes ("KHDSGX-" / "UT.dng,"), with hyphens that are not in the name. The audit's "Text clipped" check lays the app out at every text size and reported some of those names ("KHDSGXUT", "GAMN72CA") at Accessibility XXXL only, in every audit; with random names the test failed in about one run in seven. `ShareFileNameRow` now marks the names as no language (`typesettingLanguage`, `zxx`), so they break between characters, never with a hyphen; the audit no longer reports them, and the new test checks that the names take at least 300 points at the largest size (230 points hyphenated before) |
 | `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
+| `-NopeSimulatedTextSizes` | Changes the text size while the app runs, each time the UI test posts `com.photivra.nope.debug.simulatedTextSize.<size>` (`L` to `AccessibilityXXXL`) with `notify_post`, scrolls every list to its top and posts `com.photivra.nope.debug.simulatedTextSizeApplied` (`SimulatedTextSize.swift`; `TextSizeInOneLaunchUITests.swift`; "Every text size in one launch") |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
 | `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`, `testWithOnlyRAWASwipeChangesTheStyle`). Without it the library is empty |
@@ -2834,6 +2934,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls readout row, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldInChangingLight` |
 | Camera | manual controls readout row, ultra wide lens, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldWhenAControlMovesAndTheLensChanges` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | left to right | dark | both | all | `OverlayUITests/testHistogramAndReadoutShowWithTheManualControls` |
+| Camera | photos saved to a drive | default | left to right | dark | both | all | `NopeAppUITests/testPhotosAreSavedToADrive` |
+| Camera | waveform on, Brightness style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
+| Camera | waveform on, RGB style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
+| Camera | vectorscope on | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | right to left | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
 | Camera | manual controls with histogram, live readout and focus peaking | largest | left to right | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
 | Camera | manual controls, Aperture dial open | default | left to right | dark | both | all (f-number element description findings ignored) | `NopeAppUITests/testManualDialForEachControl` |
@@ -2845,6 +2949,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedApertureDial` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
+| Camera | manual controls, White Balance dial, gray card box shown | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
+| Camera | manual controls, White Balance dial, measured from a gray card | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
 | Camera | manual-capable camera, manual controls off | default | right to left | dark | both | all | `NopeAppUITests/testCameraShellRightToLeft` |
 | Camera | metadata check failed, nothing saved | default | left to right | dark | both | all | `NopeAppUITests/testMetadataRejectionSavesNothingAndSaysSo` |
 | Camera | metadata check failed, nothing saved | largest | left to right | dark | both | all | `NopeAppUITests/testSaveStatesAtTheLargestTextSize` |
@@ -2939,8 +3045,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | Video, flicker hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheFlickerHint` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
-| Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
@@ -3047,7 +3154,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpFileThatCantBeRead` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
-| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
+| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
 | Help | searched for "raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
 | Help | searched for "paired raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
@@ -3174,8 +3281,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details | beside the viewer, portrait | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons` |
 | Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testBracketDetailsChooseEachFrame` |
 | Photo Details | bracket, frame 2 of 3 | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketDetailsChooseEachFrame` |
-| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
-| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
+| Photo Details | default photo (RAW, signing off, no optional details) | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
 | Photo Details | default photo, scrolled to the Lens row | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDetailsSummaryForDefaultPhoto` |
 | Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testBracketDetailsGroup` |
 | Photo Details | exposure bracket frame, Brightest First | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testBracketDetailsGroup` |
@@ -3378,11 +3484,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Formats, Presets, When Sharing and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
 | Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
 | Settings | default | default | left to right | Dark Orange | both | all but Dynamic Type (test choice) | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
-| Settings | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testWhiteThemePassesTheAudits` |
-| Settings | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3460,7 +3564,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
+| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
@@ -3470,8 +3574,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Switch Lenses (pinch) from search | default | right to left | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
 | Settings | scrolled to Switch Lenses (pinch) from search | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
 | Settings | scrolled to the Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessRowAndNote` |
-| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
-| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
+| Settings | searched for "Dim After" (after "dim", "brightness", "never") | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsDimAfter` |
 | Settings | searched for "machine learning" (Honesty found) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords` |
 | Settings | searched for "machine learning" (Honesty found) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords` |
 | Settings | searched for "flash" | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsRedesignAtTheLargestTextSize` |
@@ -3512,10 +3615,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses | clean commit, scrolled to the copyright line | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testTheCopyrightLineEndsTheFirstSection` |
 | Settings › About and Licenses | commit not recorded | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitNotRecorded` |
 | Settings › About and Licenses | commit with uncommitted changes, scrolled to Built from Commit | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitWithUncommittedChanges` |
-| Settings › About and Licenses | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › About and Licenses | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › About and Licenses | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings › About and Licenses | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › About and Licenses | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
@@ -3542,10 +3643,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses | scrolled to Report a Problem on GitHub | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFeedbackAtTheLargestTextSize` |
 | Settings › About and Licenses | scrolled to the end (Rate or Review) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRateOrReviewAtTheLargestTextSize` |
 | Settings › About and Licenses | scrolled to the source code address above Feedback | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFeedbackSectionHasBothLinksBetweenSourceCodeAndAppStore` |
-| Settings › About and Licenses › GNU General Public License | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses › GNU General Public License | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses › GNU General Public License | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › About and Licenses › GNU General Public License | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › About and Licenses › GNU General Public License | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › About and Licenses › GNU General Public License | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › About and Licenses › GNU General Public License | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › About and Licenses › GNU General Public License | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › About and Licenses › GNU General Public License | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3557,10 +3656,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Accessibility | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Accessibility | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Accessibility | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Accessibility | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Accessibility | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Accessibility | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Accessibility | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Accessibility | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Accessibility | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3582,8 +3679,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Accessibility | scrolled to the Shutter Sound row, Off (stored Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch` |
 | Settings › Accessibility | scrolled to the Shutter Sound row, On | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize` |
 | Settings › Accessibility | scrolled to the Shutter Sound row, On | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch` |
-| Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageOn` |
-| Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageOn` |
+| Settings › Assistant Access | access on, Ask Every Action | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageOn` |
 | Settings › Assistant Access | default (access off) | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageInNightModeIsAllRed` |
 | Settings › Assistant Access | default (access off) | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageInNightModeIsAllRed` |
 | Settings › Assistant Access | default (access off) | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageDefault` |
@@ -3593,10 +3689,13 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
-| Settings › Details in Each File | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each File | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each File | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each File | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Camera Control | the page | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn` |
+| Settings › Camera Control | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn` |
+| Settings › Camera Control | the page | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Camera Control | the page | largest | left to right | light | both | all | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Camera Control | scrolled to Shutter | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Details in Each File | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDetailsInEachPhotoPage` |
 | Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Details in Each File | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testDetailsInEachPhotoPage` |
@@ -3629,6 +3728,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each File | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
 | Settings › Details in Each File | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Details in Each File | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Details in Each File | Copyright Line on, scrolled to its empty text field | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheCopyrightLineIsTypedAndKept` |
 | Settings › Details in Each File | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
 | Settings › Details in Each File | Noise Data and Preview in RAW Files turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoiseDataAndRAWPreviewCanBeTurnedOff` |
 | Settings › Details in Each File | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
@@ -3664,10 +3764,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
-| Settings › Formats | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Formats | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Formats | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Formats | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Formats | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Formats | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Formats | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Formats | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Formats | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3691,8 +3789,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | Half Size chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testCopySizeInFileOptions` |
-| Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
 | Settings › HEIF and JPEG Copies | HEIF on | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
@@ -3700,8 +3797,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
 | Settings › HEIF and JPEG Copies | HEIF on, scrolled to the end | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › HEIF and JPEG Copies | HEIF selected | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › HEIF and JPEG Copies | HEIF selected | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › HEIF and JPEG Copies | HEIF selected | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF selected | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
 | Settings › HEIF and JPEG Copies | HEIF selected | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
 | Settings › HEIF and JPEG Copies | HEIF selected | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
@@ -3718,10 +3814,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | default | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | default | right to left | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
 | Settings › Honesty | scrolled through each 1.1.0 entry to the last | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode` |
-| Settings › Honesty | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Honesty | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Honesty | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Honesty | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Honesty | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Honesty | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Honesty | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Honesty | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Honesty | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3772,22 +3866,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › LUTs | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
-| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | no saved presets | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | no saved presets | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | no saved presets | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | one saved preset (Street) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDeletePresetAsksFirst` |
 | Settings › Presets | one saved preset (Street) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testDeletePresetAsksFirst` |
-| Settings › Presets | preset renamed | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets | preset renamed | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets | preset renamed | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets | preset saved and applied | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsInRightToLeftLayout` |
 | Settings › Presets | preset saved and applied | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsInRightToLeftLayout` |
-| Settings › Presets › Rename Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets › Rename Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets › Rename Preset | default | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
-| Settings › Presets › Save Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Presets › Save Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Presets › Save Preset | default | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Save Photos To | a drive chosen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testPhotosAreSavedToADrive` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | scrolled to Interval | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesHidesAModeFromTheRow` |
@@ -3849,8 +3939,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video › Watch Haptics | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
-| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
+| Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
@@ -3891,6 +3980,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Last Photo | recording stopped | default | left to right | dark | watch | all | `NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen` |
 | Watch › Last Photo | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
 | Watch › Last Photo | video not signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testAVideoNotSignedSaysWhy` |
+| Watch › Last Photo | video with missing frames | default | left to right | dark | watch | all | `NopeWatchUITests/testMissingFramesAreSaid` |
 | Watch › Last Photo | video saved and signed | default | left to right | dark | watch | all | `NopeWatchUITests/testStartRecordingAndStop` |
 | Watch › Remote Shutter | burst countdown | default | left to right | dark | watch | all | `NopeWatchUITests/testADelayedBurstCountsDownAndCanBeCancelled` |
 | Watch › Remote Shutter | burst ready | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
@@ -5620,9 +5710,22 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
-1.2.0 also sets aside, in `testOverlaysOverAWhiteScene` and `testOverlaysInThemesOverTheirWorstScenes`,
-a finding on the small meter text at 4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at
-7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
+##### Contrast on iPad sheets
+
+By the maintainer's decision of 2026-12-27, for text in the list of a sheet or popover on iPad:
+
+- the minimum is **4.5:1**, WCAG 2.2's minimum for text. The system's secondary gray on a dark sheet's
+  rows is 5.3:1. The audit reported it in What's in This Video ("Built-in" and "15 bytes", 5.29:1);
+- a text that the title bar or the sheet's lower edge cuts off, or hides, isn't measured, and the
+  finding is set aside: the picture of its frame shows the blurred bar ("Microphone", 1.21:1) or the camera
+  behind the sheet ("LUTs Only When You Choose", 1.00:1).
+
+Each finding set aside is logged with its reason. The list, or the page of text such as Honesty, must hold the element, so nothing on the camera
+beside a popover is meant, and on iPhone nothing changes. `MeasuredContrastTests` tests both rules. The app's
+themes are still measured at 7:1 by their own tests (`AppearanceMeasuredUITests`).
+
+1.2.0 also sets aside, in every audit of the camera, a finding on the small meter text at
+4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at 7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
 
 The element's part is cut from the screen's screenshot, turned to the device's upright pixels
 when the device is on its side. The app's own screenshot is cut off there: until 2026-12-26 the
@@ -8078,10 +8181,20 @@ Found and left for later:
 at the largest text size. Manual Tools and Compare hide the system's clock on every device
 (`testTheCoversInNightModeShowNoStatusBar`); on an iPhone held sideways Compare's controls are
 beside the picture (`ComparisonLayoutTests`, `testCompareSidewaysPutsTheControlsBesideThePictures`);
+at the accessibility text sizes its two names are above the pictures (`ComparisonSideNames`,
+`testCompareViewAtTheLargestTextSizeAndRightToLeft`), since names that stopped growing at XXL on the
+pictures failed the audit's Dynamic Type check at every size, on an iPhone and an iPad;
 the message moves above the card (`BrightenScreenButtonTests`,
 `testTheDimmedMessageIsClearOfTheRunningCard`); and the symbols of the 44-point round buttons stop
 growing at XXXL, where the Large Content Viewer takes over (`SettingsGearTests`). The Controls
 button of clean view stops there too, as designed, and offers the Large Content Viewer.
+
+Two more faults were found on the iPhone and iPad Simulators (iOS 27.2) on 2026-12-26 and are fixed in
+1.3.0. An unavailable − or + of a stepper could not be seen in Night Mode and in the themes: the system
+draws the sign and the shape behind it in one style there (measured 1.00:1), so the app draws that sign
+itself in the disabled color (`StepperColorsTests`, `testTakesSignsAreSeenInNightMode`,
+`testCalibrationsSignsAreSeenInNightModeAndInATheme`). At the largest text size, Compare didn't scroll when
+the swipe started on the pictures (`testCompareSavedStatusShowsUnderTheControls`).
 
 Not reached: right to left while closed, or while open and upright; Quick Start opened from
 Settings and Share a Copy, in Night Mode while open and upright; the Files picker.
@@ -8178,6 +8291,12 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 9. **Haptics** at a recording's start and stop are felt with Sound on; note whether the microphone
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
+11. **How the sound is stored.** Checked first, with the first videos (VS1). For HEVC, HEVC with a LUT,
+    Apple Log in HEVC and in ProRes, and ProRes RAW: the sound track's codec (AAC, uncompressed PCM or
+    another), its data rate, sample rate, bit depth and channels, read with `ffprobe` or `afinfo`. The app
+    sets no codec: the system chooses it (`recommendedAudioSettingsForAssetWriter` where the app writes
+    the file itself), and no text of the app says how sound is stored. The maintainer decides what to do
+    from the result.
 
 ## Saving a video while the device locks (issue #22)
 
@@ -8224,6 +8343,39 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
 
+### Photos on an external drive (issue #251, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use the iPhone and the drives
+of "External drives" above.
+
+1. **A photo.** With RAW, HEIF and JPEG on, one photo puts three files with one name on the drive and
+   nothing in Photos. Each opens on a Mac, and `exiftool` lists only what the switches allow. With Sign
+   Each File on, each signature is valid.
+2. **The name.** The files have the app's name, not iOS's (`IMG_0001`), so iOS lets the app rename them.
+   If it refuses, note the names, and whether the files of one photo still share one.
+3. **The drive's own times.** With Date and Time Taken off, note the creation and modification times the
+   drive shows for the files, on exFAT and APFS.
+4. **Speed.** How long What's in This Photo says "Writing to the Drive" took, on the fast and the slow
+   drive, and whether a burst and a bracket keep up.
+5. **Pulled out** before a photo and while one is being written: the photo is in Photos, the camera says
+   "Saving to Photos", and what is left on the drive is noted. Connected again, the next photo is on the
+   drive and the warning is gone.
+6. **Full.** The photo is in Photos, the camera says that it didn't fit, and none of its files is left on
+   the drive. "Drive Almost Full" shows before that.
+7. **Access.** Turned off for the app in the Settings app: the camera says so, and photos go to Photos.
+8. **The Lock Screen camera** saves to Photos while a drive is chosen and connected.
+9. **Leaving the app** and locking the iPhone right after a photo: the photo is on the drive or in
+   Photos, whole.
+
+### Waveform and vectorscope on a device (issue #417, to be run)
+
+Not run yet. The thirteen checks are in `docs/design/waveform.md`, section 9: levels against the
+histogram and false color, the Log signal, switching while recording, the rate, legibility, room
+with every aid on, ProRes RAW, energy, the front camera's sides, that every format's frames have a
+color plane and name their color standard, color against a chart, the cost of reading color, and
+the detail of the RGB graphs and the vectorscope. The second sentences under the Waveform and
+Vectorscope switches rest on check 3 of the next section, as the Histogram's does.
+
 ### Live aids in Video on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
@@ -8243,15 +8395,21 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
    a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
    shows, and the thresholds or the words must change for Log.
-5. **ProRes RAW.** Whether the live frames have a brightness plane. If they don't, the histogram shows
+5. **ProRes RAW's white balance.** Apple asks for a locked white balance while ProRes RAW is recorded
+   (`WhiteBalanceHold`). The camera follows the light for one second and then holds it: note whether
+   one second is enough after opening Video, after a lens switch and in dim light, that the readout
+   shows "H", that Auto measures again, and that a recording started within the second is accepted.
+   With Lens Correction Instructions on, list the file's tags: the name of the item that holds the
+   lens data must be in `MovieAllowlist`, or the video is refused.
+6. **ProRes RAW's live frames.** Whether the live frames have a brightness plane. If they don't, the histogram shows
    nothing. The caption is "Preview" until this is known (decision V19).
-6. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
+7. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
    start and at the end.
-7. **Focus and exposure** change in the recording no faster with the histogram on than off.
-8. **The aids lie on the picture.** With a 16:9 format, held upright and on its side, on iPhone and
+8. **Focus and exposure** change in the recording no faster with the histogram on than off.
+9. **The aids lie on the picture.** With a 16:9 format, held upright and on its side, on iPhone and
    iPad: the grid's outer edges, false color, zebras and focus peaking end where the video's picture
    does, and mark the things they cover.
-9. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
+10. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
    in the finished video, and turning the device while recording doesn't change which part of the
    video it marks. The shade is dark enough to see and light enough to see through.
 10. **False color in Log.** A gray card exposed as the camera meters is "Middle gray" in Apple Log and
@@ -8275,6 +8433,216 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
 4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
 
+### Aperture in photos and video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone 18 Pro
+with iOS 27, on the main camera, with Manual Controls on. The rules are covered by
+`VideoPlanTests`, `VideoReadingsTests` and `VideoCatalogTests`.
+
+1. **What each format reports.** For the photo format and every video format, size and frame rate:
+   `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops`, and which of the shutter, ISO
+   and aperture priority modes `supportsExposureModeCustom(lensAperture:duration:iso:)` allows. Note any
+   video format that differs from the photo format, and any without a priority mode.
+   Note how many stops the lens recommends: up to five the aperture dial shows them as segments, with
+   more as a slider (`AperturePicker.mostStops`). Look at the dial with that number, also at the
+   largest text size.
+2. **Photos.** Each stop, with ISO and the shutter on Auto and then set: the picture's depth of field
+   changes, the meter stays near 0 on Auto, and the DNG's `FNumber` (with Exposure Settings on) is the
+   stop set.
+3. **Video.** Each stop in HEVC, each Apple Log format and ProRes RAW, before and during a recording:
+   the change shows in the file, no frame is missing, and the recording goes on.
+4. **From photos to video and back.** The stop set in one mode is the one in use in the other, or the
+   nearest the format allows, and the dial says the value in use.
+5. **The other lenses** say the aperture is fixed, in both modes, and Exposure Mode in Manual Tools has
+   no Aperture Priority there.
+6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
+   camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
+   compensation makes the picture brighter and darker.
+7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
+   the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+
+### The flicker hint on a device (issue #22, to be run)
+
+Not run yet: every line is an open question until it is. The rules are covered by `LightFlickerTests`,
+`FlickerHintTests` and `VideoSettingsRowsTests`; the camera's report exists only on a device with
+iOS 27 (`AVCaptureDevice.activeExposureSignals`). Use a light that is known to flicker, such as a
+fluorescent tube or an LED lamp without a smoothing driver.
+
+1. **Which cameras report it.** Flicker Hint is in Settings › Video on each iPhone and iPad tried, and
+   the hint comes with each lens. Note the ones without it. The app leaves `enabledExposureSignals` to
+   iOS (`automaticallyEnablesExposureSignals`); that a flicker iOS hasn't enabled is still reported is an
+   assumption. If the switch is there but the hint never comes, check that first.
+2. **With the shutter set by hand,** at 1/250: the camera still reports flicker. Then on Auto.
+3. **In every format:** HEVC, each Apple Log format and ProRes RAW, and at 24, 60, 120 and 240 fps.
+4. **How steady the report is.** The hint doesn't come and go while the light and the shutter stay as
+   they are, and doesn't show in daylight.
+5. **The words are right.** At 1/250 the recording shows bands; at the speeds the hint names, one of
+   them shows none. Compare 1/50 with 1/60 to tell the power's frequency.
+6. **The 5% limit** (`LightFlicker.visibleRipple`, a choice, not a measured value): at 1/48 under 50 Hz
+   light no bands are seen.
+7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
+8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
+
+### Optical Stabilization on a device (1.3.0, to be run)
+
+Not run yet. From Apple's documentation: `AVCapturePhotoBracketSettings.isLensStabilizationEnabled`
+asks the camera to hold the lens steady, only where the photo output's
+`isLensStabilizationDuringBracketedCaptureSupported` is true, and `AVCapturePhoto.lensStabilizationStatus`
+says whether it was active for the whole capture. The app takes a photo that asks as a manual exposure
+bracket of one frame at the camera's current shutter and ISO (`PhotoSettingsFactory.stabilizedFrame`).
+Everything below is an open question until it is run, on an iPhone with Settings › Camera › Optical
+Stabilization on, hand-held, with the flash off:
+
+1. **The row.** Settings › Camera has Optical Stabilization on a device where a lens reports
+   stabilization, and not where none does. Note which lenses report it.
+2. **The lens is steadied.** On each rear lens, take a RAW photo with a debugger attached and read
+   `lensStabilizationStatus`: `.active` with the switch on where the lens reports it, `.off` with it
+   off. Record `.outOfRange` and `.unavailable` where they come up.
+3. **Sharpness.** At 1/8 s and 1/4 s (Manual Controls, a still subject with fine detail), take ten
+   photos with the switch on and ten with it off, and compare them at 100%.
+4. **The same exposure.** In full auto, with Exposure Compensation at 0 and at +1, a photo with the
+   switch on is as bright as one with it off, and its file holds the same shutter and ISO as the
+   readout showed.
+5. **The delay.** A bracket takes no zero shutter lag. Note whether the photo is taken noticeably
+   later with the switch on, and the speed of a burst and of Continuous shooting on and off.
+6. **The file.** A RAW photo taken with the switch on passes the single-frame check, opens, and the
+   on-device tag check finds the same tags as with the switch off.
+7. **Where it isn't used.** With Flash on, the flash fires and the photo is taken as before. A photo
+   taken in Video, and a photo during a recording, are taken as before.
+8. **Brackets.** An exposure bracket and a focus bracket with the switch on save every frame; read
+   the status of each frame as in step 2.
+9. **The hint.** "Hold it steady or use a tripod." appears at a slower shutter with the switch on
+   than with it off on a lens that reports stabilization, and at the same shutter on one that doesn't.
+   The 2-stop allowance is still provisional (S1 to S5 of "Device feedback for 1.0.0").
+
+### Camera Control on a device (1.3.0, to be run)
+
+Not run yet. The Simulator has no Camera Control, so nothing of what the button shows or does has been
+seen. From Apple's article "Enhancing your app experience with the Camera Control": a session with
+`supportsControls` takes up to `maxControlsCount` controls, shows them after a light press only when it
+has a controls delegate, and an `AVCaptureIndexPicker` reports the index picked on its action queue.
+The app adds one index picker per setting turned on in Settings › Camera › Camera Control
+(`SystemCaptureControls`); which pickers exist and what a pick does are unit-tested
+(`CaptureControlsTests`). Everything below is an open question until it is run, on an iPhone with a
+Camera Control:
+
+1. **The row.** Settings › Camera has Camera Control after Pinch on an iPhone with the button, and
+   not on an iPad or an iPhone without it. Every switch on the page is off after a first install. The
+   page has Aperture only on an iPhone with a lens that can change its aperture, and Lens only with two
+   or more rear lenses.
+2. **Off changes nothing.** With every switch off, a light press shows nothing of the app's, and a full
+   press takes a photo as before. Note what iOS itself shows, if anything.
+3. **Exposure Compensation.** Turn it on. In Photo, in full auto, a light press shows a picker titled
+   Exposure Compensation with its symbol; a slide changes the value in thirds of a stop, the picture and
+   the pill on the screen follow, and the value is the one the on-screen control then shows. Record
+   whether the title is cut short.
+4. **Lens.** Turn it on. A light double press, then a slide, chooses Lens; the list has the rear lenses
+   as their buttons name them (such as 0.5× and 1×); picking one switches the lens, and the lens buttons
+   show it. On the front camera the Lens picker is gone. While a series or a recording keeps the lens,
+   the picker is dimmed.
+5. **Manual Controls.** Turn on ISO, Shutter and Aperture. With Manual Controls off, the button offers
+   none of the three. With them on, each is offered (Aperture only on a lens with a variable aperture);
+   a pick sets the value as the dial does, and the readout follows. Note how usable the long lists are
+   (ISO has about 30 steps, the shutter about 55).
+6. **In step with the screen.** Change the ISO with the dial on the screen, then press lightly: the
+   picker starts at that value. Change exposure compensation on the button: the on-screen control shows
+   it. Note whether setting a picker's value from the app makes the picker report a pick (the app
+   ignores a pick of the value it already shows).
+7. **How many.** With all five on, note how many pickers iOS offers (`maxControlsCount`) and which are
+   left out.
+8. **Video.** Repeat steps 3 to 6 in Video, before and during a recording. A full press starts and
+   stops the recording. Note any dropped frame or pause of the viewfinder when the pickers change, such
+   as when Manual Controls are turned on during a recording.
+9. **The full press.** In every state above, a full press takes the photo or starts and stops the
+   recording, also while a picker is open; a burst, the self-timer and a running series behave as
+   before.
+10. **Presets and the Lock Screen camera.** A preset saved with two switches on turns them on when
+    applied. Open the camera from the Lock Screen: note whether the button shows the pickers there.
+11. **Accessibility.** With VoiceOver on, note what iOS reads for a picker and its values. The Settings
+    page is checked by `testCameraControlListsItsSettingsOffAndCountsThoseOn`.
+
+### Smooth autofocus on a device (1.3.0, to be run)
+
+Not run yet: which lenses have it, how it looks and a change during use are known only from Apple's
+documentation of `isSmoothAutoFocusEnabled`. The Simulator has no camera. On an iPhone, with
+Manual Controls off:
+
+1. On each lens, and on the front camera, note whether Settings › Camera has Smooth Autofocus in
+   Photos and Settings › Video has Smooth Autofocus. Both rows show where any lens has it.
+2. In Video, record near and far subjects one after the other, once with Smooth Autofocus on and once
+   off, in Apple Log and in HEVC. With it on, the change of focus takes longer, and with it off it is
+   as fast as before.
+3. In Photo, do the same on the camera with Smooth Autofocus in Photos off, then on. With it off,
+   focus is as fast as in 1.2, also right after leaving Video.
+4. With each switch on, tap the picture: focus moves to the point, more slowly. Turn on Manual
+   Controls: the Focus dial moves the lens as fast as before, and the pill is gone.
+5. Switch lenses and modes, and lock and unlock the device, with a switch on: it still applies.
+6. In the Lock Screen camera, repeat step 2 once.
+
+### Lock Exposure and White Balance on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone with
+iOS 27, in Video, with the switch on in Settings › Video and the Live Camera Readout shown. The rules
+are covered by `RecordingLockTests`, `WhiteBalanceHoldTests` and `AVFoundationCaptureBackendTests`.
+
+1. **It holds.** Record in full auto and turn from a window to a dark corner, then from daylight to a
+   warm lamp: the shutter, ISO, white balance and gains in the readout don't change, and the file shows
+   the same exposure and color throughout. With the switch off, both change.
+2. **It lets go.** After the recording stops, and after one that fails, exposure and white balance
+   follow the light again.
+3. **The wait.** Press the record button as soon as the camera opens, right after a lens change, and
+   right after turning from dark to light: the held exposure looks right. Note how long the wait is,
+   and whether half a second (`TimingConfig`) is enough and isn't felt as a delay. With a steady camera
+   the recording starts as fast as with the switch off.
+4. **Exposure compensation** during a held recording in full auto brightens and darkens the video.
+   Apple documents this for the locked mode; the app has not measured it.
+5. **Priority modes.** With only the shutter set, and only ISO, and on an iPhone with a variable aperture
+   only the aperture: the set value stays, the others hold, and the compensation dial says why it can't
+   be set.
+6. **The person's own values.** With ISO, the shutter and white balance set, with AE-L on, and with a
+   point locked by touch and hold: starting and stopping a recording changes nothing, and the locked
+   point isn't focused or metered again.
+7. **Focus.** Autofocus goes on, and a tap during the recording focuses there without changing the
+   exposure.
+8. **Every format.** HEVC, each Apple Log format, ProRes RAW (which holds its white balance either way),
+   120 fps, and a time-lapse of 30 minutes toward sunset, which goes dark and doesn't flicker.
+9. **A gray card** measured during the recording still sets the white balance.
+10. **The Lock Screen camera** follows the switch.
+
+### Gray card white balance on a device (issue #418, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Nothing of this feature has
+run on a device. Run it on an iPhone with iOS 27, with Manual Controls on, with a gray card and a reference such as a color chart. The rules
+are covered by `WhiteBalanceMeasurementTests`, `ManualControlSupportTests`,
+`AVFoundationCaptureBackendTests` and `WhiteBalanceMeasureTests`.
+
+1. **Accuracy by light.** In daylight, shade, tungsten, LED and mixed light: measure from the card, take
+   a RAW photo of the card and the chart, and read the card's values in the developed copy. Note how far
+   from neutral each is, beside the same photo on Auto.
+2. **What "the center 50%" means.** Apple's value assumes a neutral subject "filling the center 50% of
+   the frame". With a card that fills only half of each side of the picture, then half of its area
+   (the box drawn, `ViewfinderConfig.whiteBalanceBoxSide`), then all of it, with a strongly colored
+   surround: which size first gives the same value as the full card. Also in Video, whose picture is
+   cut from the sensor's.
+3. **The conversion.** The dial's temperature and tint after Set, converted back to gains, equal the
+   gains the camera reports in the Live Camera Readout.
+4. **Bad readings.** A strongly colored surface, a very dark scene and a blown-out card: the app says
+   that the camera can't fully correct the light, or that it couldn't measure, and never sets a value
+   the camera refuses. Note what a colored surface gives; the app can't detect it.
+5. **Lens changes.** After Set, change the lens and come back: the value in use and what the dial says.
+6. **Settle time.** How soon after the card enters the box the value is steady, with white balance on
+   Auto and set by hand. Measure and Set have no timer; note whether one is needed.
+7. **Video.** In HEVC, each Apple Log format and ProRes RAW: Set before a recording holds the value for
+   the whole file. During a ProRes RAW recording Measure isn't offered; in the other formats Set during a
+   recording changes the picture at once and the recording goes on.
+8. **Layout.** The dial with Measure, the line and Set and Cancel, at the largest text size, in both
+   orientations, on the smallest iPhone and on iPad; the box over light and dark scenes; VoiceOver says
+   the result once.
+9. **The RAW data is unchanged.** Two DNG files of the same scene, one on Auto and one measured, differ
+   in the white balance tags only (`AsShotNeutral`), not in the image data's size or layout.
+10. **Shortcuts.** Measure White Balance asks, opens the app, sets the value and answers; with Manual
+    Controls off it says why nothing changed.
+
 ### Videos in Last Photo on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is.
@@ -8287,6 +8655,34 @@ Not run yet: every line is an open question or an assumption until it is.
    optional detail with its switch on and off.
 4. **A video on a drive** names the drive, and has no Open in Photos.
 
+### Keep Shutter Angle on a device (issue #22, to be run)
+
+Not run yet. In Video at 30 fps, with Manual Controls on and the shutter at 1/60 (180°):
+
+1. Change the frame rate to 60, 24 and 120 fps: the shutter reads 1/120, 1/48 and 1/240, the angle
+   stays 180°, and a recording at each has that exposure time in the live readout.
+2. Turn Keep Shutter Angle off and go from 30 to 60 fps: the shutter stays 1/60, now 360°.
+3. With the shutter on Auto, the camera sets it at every rate.
+
+### Dropped frames on a device (issue #22, to be run)
+
+**Untested until this is run.** The app counts missing frames from the gaps in the finished file's frame
+times (`MovieFrameTimes`), because `AVCaptureMovieFileOutput` reports no dropped frame. That iOS leaves a
+gap for each dropped frame, and none otherwise, is an assumption. Use an iPhone, and a clock with
+hundredths of a second in the picture. Compare the app's count with the frame times from `ffprobe`.
+
+1. **No false notice.** Two minutes in every format at each rate it offers, on a cool device, with a slow
+   shutter and with a fast one, in full auto in low light, with stabilization on, and while the lens
+   focuses: when the clock shows no jump, the app says nothing.
+2. **A real drop.** Record until frames are lost: ProRes in 4K at the highest rate to a slow drive, or on
+   a hot device. The banner says "Video Saved With Dropped Frames", and the count equals the jumps of the
+   clock. If the clock jumps and the file has no gap, the count can't be trusted for that format.
+3. **With a LUT,** alone and with the unmodified video beside it: both files are counted, and What's in
+   This Video names the file with the higher count when they differ.
+4. **A time-lapse** that skips a frame says so; one that doesn't says nothing.
+5. **Apple Watch and Siri** say "Video saved, frames missing" for the same recording, and VoiceOver
+   reads the banner.
+
 ### Slow motion and time-lapse on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0
@@ -8294,9 +8690,9 @@ plan). Use an iPhone with the app in Video.
 
 1. **Frame rates.** For each lens and format, whether 120 and 240 fps are listed, and at which sizes.
    Record ten seconds at each: the file's rate, that no frame is missing, and whether it has sound.
-2. **Slow motion in Photos.** Whether Photos plays a 120 or 240 fps file at normal speed, and whether
-   any documented way lets an app mark one as slow motion. Until one is found, Slow Motion Playback has
-   no row in Settings.
+2. **Slow Motion Playback.** At 120 and 240 fps, with each choice: whether the file passes its read-back
+   (the item is written as a 32-bit integer, an assumption), and how Photos and QuickTime Player play it.
+   Apple documents the item but not which apps follow it.
 3. **A time-lapse in each format** (Apple Log and Apple Log 2 in ProRes and HEVC, standard video): the
    camera starts, with the histogram on and off (a second video data output), and an editor reads the
    same color tags and bit depth as from a normal recording of that format.
@@ -8312,11 +8708,78 @@ plan). Use an iPhone with the app in Video.
 8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
    the reason shown.
 
+### A photo while recording on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VS11 of the 1.3.0
+plan). Use an iPhone with the app in Video.
+
+1. **Which format.** For each lens, video format, size and frame rate: whether the button is there while
+   recording, and whether it says RAW or HEIF. Apple documents no list.
+2. **The recording is whole.** Record a clock with a sweeping hand for a minute, with ten photos: the
+   frames are evenly spaced, none missing, in each format, and with a LUT.
+3. **The photo.** Upright however the device is held, on the front camera too; its size; the file passes
+   the tag check with every switch off and on; a signed one verifies.
+4. **The sound.** Whether the shutter sound is in the recording, with Shutter Sound on and off.
+5. **The camera's limits.** The camera starts in every format with Photo While Recording on, and the
+   device's heat after ten minutes of 4K at 60 fps with it on and off.
+6. **Off.** The button is gone, and so it is in Apple Log 2, with Video Only and in a time-lapse the
+   camera can't take a photo beside.
+7. **The first recording.** The first press of the record button after the app opens starts at once: the
+   camera's outputs are told not to start late (`isDeferredStartEnabled`).
+
+### Pro Video Storage on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
+has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
+
+1. **The row.** Settings › Video shows Pro Video Storage only on such a device, "Not Set Up" before any
+   space is set aside. A tap opens its page in iOS Settings, and coming back shows the new size.
+2. **It is used.** What is left goes down by about a recording's size, and the time left on the camera
+   matches it. Compare the frames left out in ten minutes of 4K ProRes with and without it.
+3. **When it runs out.** Set aside a little over 10 GB and record 4K ProRes until it is used up: whether
+   the recording goes on in the ordinary storage or ends, and whether what there is is saved. Apple's
+   documentation doesn't say. The least space a recording starts in (`ReservedVideoStorage.leastBytes`)
+   rests on this.
+4. **It is filled again.** After the save, what is left goes back up. A recording started at once goes to
+   the ordinary storage and is saved.
+5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
+   saved.
+6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the
+   device locks while it is saved, and nothing is left behind.
+7. **Faster formats.** Whether 4K ProRes above 30 frames a second, open gate and ProRes RAW can then be
+   recorded without a drive. The app offers them only with one (`VideoCatalog.canRecordInside`).
+8. **The Lock Screen camera.** Whether a capture extension can use it.
+
+### Video from the Lock Screen camera on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VD4 of the 1.3.0
+plan). Apple's documentation says that a capture extension can record video and add it to Photos while
+the device is locked; it says nothing on the microphone, on time to finish, or on limits. Use an iPhone
+with the Open nope. control on the Lock Screen, locked.
+
+1. **It records.** Change to Video, record 10 seconds in each format, and stop: the video is in Photos,
+   passes the tag check with every switch off and on, and is signed with Sign Each File on.
+2. **Sound.** With the microphone allowed in the app: the video has sound and the meter moves. On a
+   device where it was never asked: no prompt appears, and the camera says that there is no sound.
+3. **Closing it.** While it records, and again while it says "Saving video…": press the side button, and
+   swipe up. Whether the video is in Photos, and how long a video can be saved in the time iOS gives.
+   Then the container scan finds no file.
+4. **The settings.** The camera opens in the mode the app was left in, with the app's format, size, rate
+   and Stabilization. Video Only and Photo Only apply. Change the mode there: the app keeps its own.
+5. **Memory.** A 4K recording of five minutes in each format, signed: the system doesn't end the
+   extension.
+6. **A photo while recording** works as in the app.
+7. **What is left out:** no Record To, no LUT, no imported table and no Finish Saving While Locked in its
+   Settings, and Normal Contrast shows Log video when it was chosen in the app.
+8. **Opening the app** from the Lock Screen camera during a recording ends it, and it is saved.
+
 ### A LUT in a video on a device (issue #362, to be run)
 
 Not run yet (spike VS8 of the 1.3.0 plan). The Simulator has no camera, so only a device shows whether
 the frames are drawn and encoded in time. Use an iPhone, the format HEVC · Processed, a 65-point LUT and
 a clock with hundredths of a second in the picture. Count the frames and their times with `ffprobe`.
+The goal is the smoothness of a video without a LUT: for each case, record the same without one and
+compare the missing frames.
 
 1. **Every size and rate.** Two minutes in each of 1080p and 4K at 24, 30 and 60 fps, on each lens, with
    Also Save Unmodified off and on. The camera starts, no frame is missing from either file, and both have
@@ -8340,6 +8803,31 @@ a clock with hundredths of a second in the picture. Count the frames and their t
     switch on: the encoder's and the handlers' names are on the allowlist.
 11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
+
+### The viewfinder's smoothness with a LUT on a device (to be run)
+
+Not run yet: the Simulator has no camera. The goal is that the picture with a LUT is as smooth as
+without one. `TableFrameRate` and `FramePacer` decide which frames are drawn. Without a debugger
+attached, with Low Power Mode off and the iPhone cool:
+
+1. **Record the screen.** Point the camera at another screen that shows a running clock with hundredths
+   of a second, record this iPhone's screen for 20 seconds without a LUT and 20 seconds with a 65-point
+   one, and touch the screen now and then: after a while without a touch the app lowers the camera's own
+   rate, with a LUT or not.
+2. **Count the different pictures.** Crop to the camera picture, so that nothing else that moves is
+   counted, and divide the frames `mpdecimate` keeps by the seconds. The pixels of the crop are read from
+   a still of the recording:
+   `ffmpeg -i screen.mov -vf "crop=WIDTH:HEIGHT:X:Y,mpdecimate" -fps_mode vfr -f null -`
+   A screen recording holds at most 60 frames a second, so a faster picture can't be told apart.
+3. **The cases.** Photo; HEVC at 24, 30 and 60 fps, before and during a recording; and Apple Log at the
+   same rates with Normal Contrast and with an imported table. In each, the count with a LUT is no lower
+   than without. Do it with a build from before the change too, for the difference.
+4. **The recording.** During the recordings of 3, no frame is missing from the file that isn't missing
+   without a LUT on the screen (Log and ProRes RAW: Viewfinder Look on As Recorded).
+5. **Low Power Mode, and a warm device.** At 24 and 30 fps the count is the same as without a LUT. At
+   60 fps it is about 30: the table mode halves its rate then.
+6. **Heat and battery.** Ten minutes of 60 fps video on the screen with a LUT and without: the battery
+   used and the heat level.
 
 ### Container scan (issue #135)
 
@@ -8371,7 +8859,10 @@ only while it decodes to a settings snapshot with settings keys only, in its com
 left behind. On a device the container is under `/private/var`, and the scan drops `/private`
 from the container's path and from every file's before it makes a file's path relative, since a
 file the app can't read keeps it. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
-unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
+unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). The simulated drive of the UI tests
+(`-NopeSimulatedDrive`) is a folder, `tmp/NopeSimulatedDrive`, which every launch of a Debug build
+empties before the scan, since a real drive is outside the container; until 2026-12-26 its recordings
+stayed in `tmp` and failed the scan of a later test. `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
 save or share the app was closed during would.
 
 `LeftoversUITests` runs the scan after a save in each format (RAW, HEIF, JPEG and both RAW

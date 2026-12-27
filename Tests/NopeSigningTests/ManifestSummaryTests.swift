@@ -13,9 +13,7 @@ struct ManifestSummaryTests {
 
     @Test(arguments: SignableFile.allCases)
     func aSignedFileSummarizesItsManifest(file: SignableFile) async throws {
-        let unsigned = PhotoFile(
-            format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice)
+        let unsigned = file.photoFile(SyntheticPhotos.data(for: file))
         let first = try #require(try await signer.sign(unsigned).contentCredentials)
         #expect(first.generatorName == "Photivra Nope Camera")
         #expect(first.generatorVersion == "0.2.0")

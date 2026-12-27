@@ -55,7 +55,7 @@ struct SettingsSearchTests {
         #expect(SettingsID.photos.navigationPath.isEmpty)
         #expect(SettingsID.photos.scrollTarget == .formats)
         #expect(SettingsID.privacy.scrollTarget == .details)
-        #expect(SettingsID.camera.scrollTarget == .fastShutter)
+        #expect(SettingsID.camera.scrollTarget == .focusOnFaces)
         #expect(SettingsID.screen.scrollTarget == .startInCleanView)
         #expect(SettingsID.more.scrollTarget == .howToUse)
         #expect(SettingsID.copies.navigationPath == [.copies])
@@ -67,8 +67,9 @@ struct SettingsSearchTests {
     }
 
     @Test func everyItemButPresetsHasAGroup() {
+        // Presets and Video have a place of their own on the list, under no header.
         for id in SettingsID.allCases where ![.presets, .factoryDefaults, .saveCurrentSettings].contains(id) {
-            #expect(id.group != nil, "\(id)")
+            #expect((id.group == nil) == (id == .video || id.page == .video || id.page?.id.page == .video), "\(id)")
         }
     }
 
@@ -346,8 +347,9 @@ struct SettingsSearchTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
-            offersVideoStabilization: true, offersVideoPictureStyles: true, offersViewfinderLook: true, offersDrives: true,
-            offersWatchHaptics: true)
+            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersViewfinderLook: true, offersFlickerHint: true, offersDrives: true,
+            offersPhotoDrives: true, offersReservedStorage: true, offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true,
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true, offersCameraControl: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
@@ -418,9 +420,9 @@ struct SettingsSearchTests {
         for word in ["Distortion Correction", "lens correction", "barrel", "wide angle"] {
             #expect(SettingsSearch.settings(matching: word, availability: shown).contains(.distortionCorrection), "\(word)")
         }
-        #expect(SettingsSearch.place(of: .distortionCorrection) == "Photos")
+        #expect(SettingsSearch.place(of: .distortionCorrection) == "Camera")
         #expect(SettingsID.distortionCorrection.page == nil)
-        #expect(SettingsID.distortionCorrection.group == .photos)
+        #expect(SettingsID.distortionCorrection.group == .camera)
         #expect(String(localized: SettingsText.title(of: .distortionCorrection)) == "Distortion Correction")
     }
 
@@ -446,6 +448,27 @@ struct SettingsSearchTests {
         options.showsFocusPeaking = true
         options.showsHistogram = true
         #expect(OverlaySettingsView.onNames(of: options).count == 5)
+        options.showsWaveform = true
+        options.showsVectorscope = true
+        #expect(OverlaySettingsView.onNames(of: options).map { String(localized: $0) }.dropFirst(4).prefix(2) == ["Waveform", "Vectorscope"])
+    }
+
+    /// Waveform, Waveform Style and Vectorscope (issue #417) are found on Viewfinder Overlays, by
+    /// their names and by words that aren't on screen.
+    @Test func theScopesAreFoundOnViewfinderOverlays() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        #expect(found("Waveform").contains(.overlaysWaveform) && found("Waveform").contains(.overlaysWaveformStyle))
+        #expect(found("Vectorscope").contains(.overlaysVectorscope))
+        #expect(found("scope").contains(.overlaysWaveform) && found("scope").contains(.overlaysVectorscope))
+        #expect(found("parade").contains(.overlaysWaveformStyle))
+        #expect(found("saturation").contains(.overlaysVectorscope))
+        for id in [SettingsID.overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope] {
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
     }
 
     /// The guide is Quick Start (issue #237): "how to use", its 1.0 name, still finds it, as do

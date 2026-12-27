@@ -44,7 +44,16 @@ if [[ ${#gated_app_roots[@]} -gt 0 ]]; then
   [[ -n "$app" ]] || { echo "coverage: ${gated_app_roots[*]} hold Swift files; pass the app's unit-test derived data with --app"; exit 1; }
 fi
 
-profile=$(find "$derived/Build/ProfileData" -name Coverage.profdata | head -n 1)
+# The newest coverage profile of a derived data folder: a run on another Simulator leaves its own there.
+newest_profile() {
+  local newest="" file
+  while IFS= read -r file; do
+    if [[ -z "$newest" || "$file" -nt "$newest" ]]; then newest=$file; fi
+  done < <(find "$1/Build/ProfileData" -name Coverage.profdata)
+  printf '%s' "$newest"
+}
+
+profile=$(newest_profile "$derived")
 [[ -n "$profile" ]] || { echo "coverage: no Coverage.profdata under $derived"; exit 1; }
 
 objects=()
@@ -64,7 +73,7 @@ if [[ $app_gated == no ]]; then
   echo "app: ${app_roots[*]} hold no Swift file; nothing of the app is gated"
   exit 0
 fi
-app_profile=$(find "$app/Build/ProfileData" -name Coverage.profdata | head -n 1)
+app_profile=$(newest_profile "$app")
 [[ -n "$app_profile" ]] || { echo "coverage: no Coverage.profdata under $app"; exit 1; }
 binary=$(find "$app/Build/Products" -path '*/NopeAppUnitTests.xctest/NopeAppUnitTests' -type f | head -n 1)
 [[ -n "$binary" ]] || { echo "coverage: no NopeAppUnitTests binary under $app"; exit 1; }

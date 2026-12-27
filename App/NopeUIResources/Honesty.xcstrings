@@ -13,6 +13,30 @@
       "comment" : "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "%lld frames are missing from this video." : {
+      "comment" : "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frame is missing from this video."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frames are missing from this video."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld Photos Not Saved" : {
       "comment" : "Title of the banner when some of several photos waiting to be saved could not be saved (issue #221, design string 403): how many were not saved, of how many. The sentence under it says why the first one wasn't. Honesty wording: never implies the other photos were lost.",
       "extractionState" : "manual",
@@ -185,8 +209,8 @@
       "comment" : "Issue #22. Honesty statement under A Video Is a Temporary File First. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off." : {
-      "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+    "A video recorded to a drive is written only there. iOS gives the app that one file. The app doesn't open or list your other files. It sees the drive's name and free space, and checks whether a file name is taken. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off." : {
+      "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "About %lld photos fit in the free storage now." : {
@@ -381,6 +405,10 @@
       "comment" : "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted." : {
+      "comment" : "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
     "Counted on the RAW sensor data when the photo was taken, over every photosite of the active area. Clipped highlights are within 0.5% of the white level or above it; clipped shadows are within 0.5% of the black level or below it, where 0.5% is of the range between the two levels." : {
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -430,6 +458,10 @@
     },
     "Developed by Photivra Nope Camera from the RAW" : {
       "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Develops the copies with the camera's lens correction data, where the camera gives any. This is processing. Off, the copies are developed without it." : {
+      "comment" : "Explains the Lens Correction switch on the HEIF and JPEG Copies page: when on, the app develops the HEIF and JPEG copies with the lens correction data the camera supplies with the RAW, on cameras that supply it. Must not claim more than the English: it must not say what is corrected or how much. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development." : {
@@ -700,8 +732,24 @@
       "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Lens data kept" : {
+      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
     "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected." : {
       "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.",
+      "extractionState" : "manual"
+    },
+    "Lights may flicker in the video at this shutter speed." : {
+      "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and no other shutter speed fits the frame rate (string VT114). \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Lights may flicker in the video. Try a shutter of %@ or %@." : {
+      "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and the shutter speed may show it (string VT112). The values are shutter speeds such as 1/50 and 1/60. \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Lights may flicker in the video. Try a shutter of %@." : {
+      "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and the shutter speed may show it (string VT113). The value is a shutter speed such as 1/60. \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal." : {
@@ -734,6 +782,10 @@
     },
     "LUTs Only When You Choose" : {
       "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
+    "Missing Frames" : {
+      "comment" : "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -860,6 +912,14 @@
     },
     "Lens and camera names are off in Settings, so the files don't hold them." : {
       "comment" : "Footer of the Lens and Camera group in the photo details when the files hold no lens or camera names: the lens shown is the one that was selected. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+      "extractionState" : "manual"
+    },
+    "Lens Correction" : {
+      "comment" : "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Optical Stabilization" : {
+      "comment" : "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Lens Correction Instructions" : {
@@ -1049,7 +1109,75 @@
       "extractionState" : "manual"
     },
     "On %@" : {
-      "comment" : "In the Last Photo viewer, on the page of a video that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.",
+      "comment" : "In the Last Photo viewer, on the page of a video or photo that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.",
+      "extractionState" : "manual"
+    },
+    "Saving to Photos" : {
+      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded." : {
+      "comment" : "Explains the Waveform switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Shows which colors the processed live preview holds and how strong they are, not those of the RAW. For Apple Log video, it shows the Log signal's colors, which are weak by design." : {
+      "comment" : "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The count is for the unmodified video." : {
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "The count is for the video with the LUT." : {
+      "comment" : "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The lens moves to counter hand shake while a photo is taken. The picture isn't processed." : {
+      "comment" : "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "The last photo didn't fit on the drive. It is in Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The last photo couldn't be saved to the drive. It is in Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Photos that still fit on the drive: about %lld. One that doesn't fit is saved to Photos." : {
+      "comment" : "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The next photo may not fit on the drive. One that doesn't fit is saved to Photos." : {
+      "comment" : "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "There is no preview of this photo here. To see it in full, open it from the drive." : {
+      "comment" : "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there." : {
+      "comment" : "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The app or place you send it to keeps its own copy. The photo on the drive is not changed." : {
+      "comment" : "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos and on the drive." : {
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
+      "comment" : "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
@@ -1116,8 +1244,8 @@
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized." : {
-      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+    "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized. It also uses optical stabilization on a lens that has it." : {
+      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last sentence rests on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
@@ -1125,7 +1253,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
-      "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
+      "comment" : "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off." : {
@@ -1166,6 +1294,10 @@
     },
     "ProRes RAW" : {
       "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
+      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
@@ -1284,8 +1416,12 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Off: nothing is lost. Only written if you enter them." : {
-      "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.",
+    "Video Saved With Dropped Frames" : {
+      "comment" : "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Writes the text you enter into every photo and video you save, or nothing while it's empty. Usually ©, the year and your name. It can link your files to you. Off: nothing is lost." : {
+      "comment" : "What the Copyright Line switch does, and what turning it off costs. Must not claim more than the English: the app only writes the text, and doesn't register or protect a copyright. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: nothing visible changes." : {
@@ -1702,6 +1838,10 @@
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
+    "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF." : {
+      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
       "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -2010,8 +2150,8 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
-    "The format line says what is recorded and how much the camera still processes. Tap it to change the format." : {
-      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "The format line says what is recorded and how much the camera still processes. Tap it to change the format. Log video looks flat until you edit it." : {
+      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The least processed standard video this device records." : {
@@ -2020,6 +2160,10 @@
     },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost." : {
+      "comment" : "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera still hasn't received your settings." : {
@@ -2320,6 +2464,10 @@
       "comment" : "Honesty heading: what happens to the sound of a video (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Videos From the Lock Screen" : {
+      "comment" : "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
     "Videos on a Drive" : {
       "comment" : "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
@@ -2400,6 +2548,10 @@
     },
     "What's in This Video" : {
       "comment" : "Title of the sheet that lists the facts read back from the video the app just saved (issue #22). Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes." : {
+      "comment" : "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "When the Camera Pauses" : {
@@ -2492,8 +2644,12 @@
       "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Your Name and Copyright" : {
-      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
+    "Copyright Line" : {
+      "comment" : "Metadata item: a line of text the person enters, such as © and their name, written into each file. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Example: © %@ Your Name" : {
+      "comment" : "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. Approved by the maintainer, 2026-12-26; the year following the calendar, 2026-12-27. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {
@@ -3224,6 +3380,30 @@
     },
     "Unmodified Video Not Saved" : {
       "comment" : "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
+    "%lld photos saved to %@." : {
+      "comment" : "Announced by VoiceOver when several photos of one press were saved to an external drive (issue #251). The number is at least 2; the value is the drive's name. A sentence about the signature follows. The plural of \"Photo saved to\", which the maintainer approved on 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Photo saved to %@." : {
+      "comment" : "Announced by VoiceOver when a photo was saved to an external drive (issue #251). The value is the drive's name. A sentence about the signature follows. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Not signed: signing is off in Settings." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: the person turned signing off (issue #251). The words of \"Saved. Not signed: signing is off in Settings.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: this version of the app can't sign photos." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: this build of the app has no signer (issue #251). The words of \"Saved. Not signed: this version of the app can't sign photos.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: the signature couldn't be created." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: creating the signature failed (issue #251). The words of \"Saved. Not signed: the signature couldn't be created.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: the signed file didn't pass the check." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: the signed file failed the app's final check, so the unsigned file was saved (issue #251). The words of \"Saved. Not signed: the signed file didn't pass the check.\"; use the same translation. Never imply the photo is signed.",
       "extractionState" : "manual"
     }
   },

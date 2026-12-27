@@ -145,6 +145,11 @@ public struct RecordedMovie: Equatable, Sendable {
     /// The unmodified recording made at the same time, beside one with a look.
     public let unmodified: UnmodifiedMovie
 
+    /// The frames a time-lapse should have between its first and its last and doesn't, or `nil` when the
+    /// camera doesn't know. A time-lapse's file gives every frame a time of its own making, so only the
+    /// camera can say it; for any other recording leave it `nil`.
+    public let missedFrames: Int?
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -155,9 +160,10 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - selection: The frames the saved file is to keep, or `nil` for all.
     ///   - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
     ///   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
+    ///   - missedFrames: The frames missing from a time-lapse. Defaults to `nil`, unknown.
     public init(
         url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil,
-        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none
+        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil
     ) {
         self.url = url
         self.duration = RecordingLength.limited(duration)
@@ -166,6 +172,7 @@ public struct RecordedMovie: Equatable, Sendable {
         self.selection = selection
         self.hasLook = hasLook
         self.unmodified = unmodified
+        self.missedFrames = missedFrames
     }
 
     /// Every file of the recording, which whoever takes it deletes or moves.
@@ -230,6 +237,16 @@ public enum RecordingLookUse: Equatable, Sendable, CaseIterable {
     case besideUnmodified
 }
 
+/// Which of a recording's two files a fact is about (``SavedRecording/droppedFramesFile``).
+///
+/// Stability: stable since 1.3.
+public enum RecordingFile: Equatable, Sendable {
+    /// The recording itself, with the picture style if it has one.
+    case recording
+    /// The unmodified one beside it (``SavedRecording/unmodified``).
+    case unmodified
+}
+
 /// A recording that was saved.
 ///
 /// Stability: stable since 1.3.
@@ -264,6 +281,13 @@ public struct SavedRecording: Equatable, Sendable {
     public let style: RecordingStyle
     /// What became of the unmodified recording of Also Save Unmodified (decision V11).
     public let unmodified: UnmodifiedRecording
+    /// How many frames are missing between the first and the last, or `nil` when the app couldn't tell.
+    /// With an unmodified recording beside it, the count of the file that misses more. An interface says
+    /// so when it is above 0, and never that nothing is missing when it is `nil`.
+    public let droppedFrames: Int?
+    /// The file ``droppedFrames`` counts, when two files were saved and miss different numbers of frames, or
+    /// `nil` when there is nothing to tell apart. An interface that shows the count says which file it is of.
+    public let droppedFramesFile: RecordingFile?
     /// Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
     /// ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
     public private(set) var contents: RecordingContents?
@@ -282,13 +306,16 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - style: Whether it has a picture style. Defaults to ``RecordingStyle/off``.
     ///   - unmodified: What became of the unmodified recording. Defaults to
     ///     ``UnmodifiedRecording/off``.
+    ///   - droppedFrames: How many frames are missing. Defaults to `nil`, unknown.
+    ///   - droppedFramesFile: Which of two files the count is of. Defaults to `nil`: one file, or the same
+    ///     count in both.
     ///   - place: Where it was saved. Defaults to Photos.
     ///   - contents: Its first frame and what's in the file. Defaults to `nil`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
         isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off,
-        unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos,
-        contents: RecordingContents? = nil
+        unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil, droppedFramesFile: RecordingFile? = nil,
+        place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil
     ) {
         self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
@@ -300,8 +327,14 @@ public struct SavedRecording: Equatable, Sendable {
         self.isUnevenlySpaced = isUnevenlySpaced
         self.style = style
         self.unmodified = unmodified
+        self.droppedFrames = droppedFrames
+        self.droppedFramesFile = droppedFramesFile
         self.contents = contents
     }
+
+    /// Whether frames were found missing from it. `false` also when the app couldn't tell, so it is no
+    /// claim that nothing is missing.
+    var missesFrames: Bool { (droppedFrames ?? 0) > 0 }
 
     /// The same recording without its contents.
     ///
@@ -441,6 +474,11 @@ public struct VideoRequest: Equatable, Sendable {
     /// look, so it is always ``RecordingLookUse/off`` there.
     public let lookUse: RecordingLookUse
 
+    /// What a photo taken during a recording is to be, so that the camera is ready for one (decision
+    /// V18). Always ``VideoSettings/PhotoWhileRecording/off`` for a plan that allows none
+    /// (``VideoPlan/allowsPhotos``).
+    public let photos: VideoSettings.PhotoWhileRecording
+
     /// Creates a request.
     ///
     /// - Parameters:
@@ -450,15 +488,17 @@ public struct VideoRequest: Equatable, Sendable {
     ///   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
     ///   - microphoneID: The chosen microphone, or `nil`.
     ///   - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
+    ///   - photos: What a photo taken during a recording is to be. Defaults to none.
     public init(
         lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?,
-        lookUse: RecordingLookUse = .off
+        lookUse: RecordingLookUse = .off, photos: VideoSettings.PhotoWhileRecording = .off
     ) {
         self.lens = lens
         self.plan = plan
         self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
         self.lookUse = plan.timeLapse == nil ? lookUse : .off
+        self.photos = plan.allowsPhotos ? photos : .off
     }
 }
 
@@ -520,6 +560,51 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.
     func stopRecording() async
+
+    /// The format of a photo the camera can take while it records, as it is configured now
+    /// (``VideoRequest/photos``). It is known only once the camera runs: what a camera gives beside a
+    /// recording depends on the format it records.
+    ///
+    /// - Returns: The format, or `nil` when it takes none, which never keeps it from recording.
+    func videoPhotoFormat() async -> CaptureFormat?
+
+    /// Takes one photo while the camera runs in Video, without touching the recording.
+    ///
+    /// - Parameter request: The photo, in the format ``videoPhotoFormat()`` gave.
+    /// - Returns: The photo, in memory.
+    /// - Throws: ``CaptureError/notRunning`` when the camera isn't ready for that format, or why the
+    ///   photo wasn't taken.
+    func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+
+    /// Reads the space the device keeps free for recordings.
+    ///
+    /// - Returns: The reading, or `nil` on a device that has no such space.
+    func reservedVideoStorage() async -> ReservedVideoStorage?
+
+    /// Asks the system to fill that space up again to what the person set up, and returns when it has
+    /// ended, whether or not it could.
+    func fillReservedVideoStorage() async
+
+    /// Opens the page of the system's settings where the person sets that space up. Side effect: leaves
+    /// the app. Send it only for the person's own tap.
+    func openReservedVideoStorageSettings() async
+}
+
+extension VideoCaptureBackend {
+    /// None: a camera that takes no photo while it records needs nothing more.
+    public func videoPhotoFormat() async -> CaptureFormat? { nil }
+
+    /// Takes none.
+    public func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .notRunning }
+
+    /// None: a camera without such space needs nothing more.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? { nil }
+
+    /// Does nothing.
+    public func fillReservedVideoStorage() async {}
+
+    /// Does nothing.
+    public func openReservedVideoStorageSettings() async {}
 }
 
 /// Checks, signs and saves a finished recording.

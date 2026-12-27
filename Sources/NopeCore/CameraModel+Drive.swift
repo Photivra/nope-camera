@@ -71,10 +71,22 @@ extension CameraModel {
     }
 
     /// The storage warning for the next photo with the selected lens and formats, or `nil`
-    /// (issue #44). The photo's size is estimated with ``PhotoSizeEstimate``.
+    /// (issue #44). The photo's size is estimated with ``PhotoSizeEstimate``. It is about the drive
+    /// ``storageWarningDrive`` when there is one, and about the device otherwise.
     public var storageWarning: StorageWarning? {
         guard let lens = selectedLens else { return nil }
-        return deviceStatus.storageWarning(bytesPerPhoto: PhotoSizeEstimate.bytes(for: lens, settings: saveSettings))
+        let bytes = PhotoSizeEstimate.bytes(for: lens, settings: saveSettings)
+        guard let drive = storageWarningDrive else { return deviceStatus.storageWarning(bytesPerPhoto: bytes) }
+        return deviceStatus.storageWarning(bytesPerPhoto: bytes, freeBytes: drive.freeBytes)
+    }
+
+    /// The drive ``storageWarning`` is about, or `nil` for the device: the one photos are saved to,
+    /// while nothing keeps them from it (``photoDriveProblem``). There ``StorageWarning/full`` means
+    /// that the next photo may not fit and then goes to Photos: the estimate is an upper one.
+    ///
+    /// Stability: stable since 1.3.
+    public var storageWarningDrive: ExternalDrive? {
+        photoDriveProblem == nil ? photoDrive : nil
     }
 
     /// What the shutter does: stops a running countdown, burst, focus bracket or interval

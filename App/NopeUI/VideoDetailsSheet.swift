@@ -45,6 +45,39 @@ enum VideoDetailsText {
         Text("The file plays at the speed it was recorded.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video of 120 or 240 frames a second: it is not slowed down (issue #22). Approved by the maintainer, 2026-12-23.")
     }
 
+    /// What is said under the picture's rows, in order: how missing frames were counted and in which file
+    /// (string VT103), and that a high frame rate plays at the speed it was recorded.
+    ///
+    /// - Parameter recording: The recording.
+    /// - Returns: The notes, or none.
+    static func pictureNotes(_ recording: SavedRecording) -> [Text] {
+        var notes: [Text] = []
+        if VideoText.droppedFrames(recording) != nil {
+            notes.append(missingFramesNote)
+            if let file = recording.droppedFramesFile { notes.append(missingFramesNote(for: file)) }
+        }
+        if VideoFacts.playsAtRecordedSpeed(recording) { notes.append(recordedSpeed) }
+        return notes
+    }
+
+    /// How missing frames were counted, and which can't be (string VT103).
+    static var missingFramesNote: Text {
+        Text("Counted from gaps in the file's frame times. Frames lost before the first or after the last frame can't be counted.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames (issue #22, string VT103): how the app counted them, and which it can't count. Approved by the maintainer, 2026-12-27.")
+    }
+
+    /// Which of two videos has the number of missing frames shown.
+    ///
+    /// - Parameter file: The one that misses more.
+    /// - Returns: The sentence.
+    static func missingFramesNote(for file: RecordingFile) -> Text {
+        switch file {
+        case .recording:
+            Text("The count is for the video with the LUT.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the one with the LUT misses more frames (issue #22). Approved by the maintainer, 2026-12-27.")
+        case .unmodified:
+            Text("The count is for the unmodified video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Missing Frames, when a video with the person's LUT and an unmodified one were saved and the unmodified one misses more frames (issue #22). Approved by the maintainer, 2026-12-27.")
+        }
+    }
+
     /// What stabilization did (text 81).
     static var stabilized: Text {
         Text("Stabilized: the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). Honesty wording: this is processing. Approved by the maintainer, 2026-12-23.")
@@ -100,6 +133,7 @@ enum VideoDetailsText {
         case .length: Text("Video length", bundle: .module, comment: "Row in What's in This Video: how long the video plays (issue #22).")
         case .resolution: Text(SettingsText.videoResolution)
         case .frameRate: Text(SettingsText.videoFrameRate)
+        case .droppedFrames: Text("Missing Frames", tableName: "Honesty", bundle: .module, comment: "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Approved by the maintainer, 2026-12-27.")
         case .curve: Text("Color Curve", bundle: .module, comment: "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).")
         case .style: FilesSection.styleTitle
         case .channels: SoundText.channels
@@ -326,11 +360,16 @@ struct VideoDetailsSections: View {
     /// The size, the rate and the curve.
     private var picture: some View {
         Section {
-            ForEach(VideoFacts.picture(recording.plan, style: recording.style)) { VideoFactRow($0) }
+            ForEach(VideoFacts.picture(recording)) { VideoFactRow($0) }
         } header: {
             Text("Video details: Picture", bundle: .module, comment: "Heading in What's in This Video: the size, the frame rate and the colors of the picture (issue #22).")
         } footer: {
-            if VideoFacts.playsAtRecordedSpeed(recording.plan) { VideoDetailsText.recordedSpeed }
+            let notes = VideoDetailsText.pictureNotes(recording)
+            if !notes.isEmpty {
+                VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                    ForEach(notes.indices, id: \.self) { notes[$0] }
+                }
+            }
         }
     }
 
@@ -366,20 +405,16 @@ struct VideoDetailsSections: View {
     /// What was done to the picture, and by whom: the words of the Honesty screen.
     @ViewBuilder private var processing: some View {
         let plan = recording.plan
-        let row = HonestyVideoRow(plan.format)
-        // A format the app has no words for yet gets no empty group.
-        if row != nil || plan.stabilizes || plan.timeLapse != nil || recording.style != .off {
-            Section {
-                row.map(HonestyVideoText.text(of:))
-                if plan.stabilizes { VideoDetailsText.stabilized }
-                if plan.timeLapse != nil { VideoDetailsText.timeLapse }
-                if case .applied = recording.style { VideoDetailsText.styled }
-                if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }
-                if case .saved = recording.unmodified { VideoDetailsText.unmodifiedSaved }
-                if recording.unmodified == .failed { Text(verbatim: VideoText.unmodifiedNotSaved) }
-            } header: {
-                Text("Processing", bundle: .module, comment: "Heading in the photo details: what processing each file went through.")
-            }
+        Section {
+            HonestyVideoText.text(of: HonestyVideoRow(plan.format))
+            if plan.stabilizes { VideoDetailsText.stabilized }
+            if plan.timeLapse != nil { VideoDetailsText.timeLapse }
+            if case .applied = recording.style { VideoDetailsText.styled }
+            if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }
+            if case .saved = recording.unmodified { VideoDetailsText.unmodifiedSaved }
+            if recording.unmodified == .failed { Text(verbatim: VideoText.unmodifiedNotSaved) }
+        } header: {
+            Text("Processing", bundle: .module, comment: "Heading in the photo details: what processing each file went through.")
         }
     }
 

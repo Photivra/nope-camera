@@ -132,7 +132,20 @@ struct VideoPlanTests {
         let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120, 240])]
         let plan = try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options))
         #expect(plan.frameRate == rate && plan.fileFrameRate == rate && plan.timeLapse == nil)
-        #expect(plan.recordsSound)
+        #expect(plan.recordsSound && plan.isHighFrameRate)
+    }
+
+    /// Only a file that plays faster than the usual rates says how it is meant to be played.
+    @Test func theUsualRatesAndTimeLapsesAreNotHigh() throws {
+        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120])]
+        for rate in [24, 30, 60] {
+            #expect(!(try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options)).isHighFrameRate))
+        }
+        let lapse = Self.settings {
+            $0.isTimeLapse = true
+            $0.frameRate = 120
+        }
+        #expect(!(try #require(Self.plan(lapse, options: options)).isHighFrameRate))
     }
 
     /// The camera runs near the playback rate, whatever the frame rate setting is.
@@ -165,6 +178,18 @@ struct VideoPlanTests {
         #expect(try rate(nil) == nil)
     }
 
+    /// HEVC's rate is that of the file, so one of its frames is that rate over the playback rate.
+    @Test func aTimeLapseInHEVCUsesOneFrameEachInterval() throws {
+        let high = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high)
+        let lapse = Self.settings {
+            $0.isTimeLapse = true
+            $0.timeLapseInterval = 2
+            $0.timeLapsePlaybackRate = 25
+        }
+        let plan = try #require(Self.plan(lapse, options: [VideoFixture.option(.standard)], app: high))
+        #expect(plan.estimatedBytesPerSecond == 250_000, "a 25th of 100 megabits, every 2 seconds")
+    }
+
     /// The manual controls offer the video format's ranges, no longer than a frame.
     @Test func theLensTakesTheVideoRanges() throws {
         let lens = Lens(
@@ -184,6 +209,36 @@ struct VideoPlanTests {
         #expect(try #require(Self.plan()).lens(unknown).exposureDurationRange == nil)
     }
 
+    /// A plan at 4K whose format has these apertures and priority modes.
+    private static func plan(support: FormatExposureSupport?) throws -> VideoPlan {
+        try #require(
+            plan(options: [
+                VideoFormatOption(
+                    format: .standard, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30],
+                    exposureSupport: support)
+            ]))
+    }
+
+    /// The apertures and priority modes are the video format's; everything else stays the lens's.
+    @Test func theLensTakesTheVideoFormatsAperturesAndPriorityModes() throws {
+        let lens = ManualFixtures.wide
+        let video = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 2.8, recommendedStops: [1.5, 2.8])
+        let taken = try Self.plan(
+            support: FormatExposureSupport(
+                aperture: video, supportsShutterPriority: false, supportsISOPriority: true, supportsAperturePriority: false)
+        ).lens(lens)
+        #expect(taken.aperture == video)
+        #expect(!taken.manualControls.supportsShutterPriority && !taken.manualControls.supportsAperturePriority)
+        #expect(taken.manualControls.supportsISOPriority)
+        let all = FormatExposureSupport(
+            aperture: nil, supportsShutterPriority: true, supportsISOPriority: true, supportsAperturePriority: true)
+        let same = try Self.plan(support: all).lens(lens)
+        #expect(same.aperture == lens.aperture, "an unknown aperture keeps the lens's")
+        #expect(same.manualControls == lens.manualControls)
+        let unknown = try Self.plan(support: nil).lens(lens)
+        #expect(unknown.aperture == lens.aperture && unknown.manualControls == lens.manualControls)
+    }
+
     @Test func theTimeLeftKeepsRoomForTheSignedCopy() {
         func seconds(_ free: Int64, recorded: Int64 = 0, rate: Double = 100, signed: Bool = false) -> Double? {
             RecordingTimeLeft.seconds(
@@ -195,6 +250,12 @@ struct VideoPlanTests {
         #expect(seconds(500) == 0)
         #expect(seconds(11_000, rate: 0) == nil)
         #expect(seconds(11_000, rate: .nan) == nil)
+    }
+
+    /// Apple holds the white balance of a ProRes RAW recording: only that format needs it.
+    @Test func onlyProResRAWHoldsItsWhiteBalance() throws {
+        #expect(try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true)).holdsWhiteBalance)
+        #expect(try !#require(Self.plan()).holdsWhiteBalance)
     }
 
     @MainActor @Test func aRequestKeepsRAWsCorrectionAndDropsAnUnusedMicrophone() throws {

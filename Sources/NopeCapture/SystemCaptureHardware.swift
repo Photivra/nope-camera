@@ -24,6 +24,33 @@ extension AVFoundationCaptureBackend {
         self.init(
             hardware: SystemCaptureHardware(brand: brand, makeRenderer: makeRenderer), authorization: SystemCameraAuthorization(), capture: capture)
     }
+
+    /// Creates the backend for the device's cameras in an app that adds photo formats of its own
+    /// (`AddedPhotoFormat`), with the system permission prompt.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// The backend is the same as ``init(brand:capture:makeRenderer:)`` makes, and takes the
+    /// package's own formats the same way. In addition each lens lists the formats the step
+    /// offers with its camera (`Lens.addedFormats`), and a photo the app chose one of them for
+    /// (`CameraIntent.setAddedFormat`) is taken with the step.
+    ///
+    /// - Parameters:
+    ///   - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    ///     signposts and queues.
+    ///   - capture: The app's capture options, the same value as its
+    ///     `NopeConfiguration.capture` (decision 211).
+    ///   - addedFormats: The app's capture step for the formats it adds.
+    ///   - makeRenderer: Makes the renderer of a look, or `nil`, the default, as in
+    ///     ``init(brand:capture:makeRenderer:)``.
+    public init(
+        brand: NopeBrand, capture: CaptureOptions, addedFormats: any AddedPhotoCapturing,
+        makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil
+    ) {
+        self.init(
+            hardware: SystemCaptureHardware(brand: brand, makeRenderer: makeRenderer, addedFormats: addedFormats),
+            authorization: SystemCameraAuthorization(), capture: capture)
+    }
 }
 
 /// The AVFoundation implementation of ``CaptureHardware``: one `AVCaptureSession` with one
@@ -80,6 +107,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
 
     /// The movie output, the microphone and the video formats (``SystemVideo``).
     private let video: SystemVideo
+
+    /// The capture button's pickers (``SystemCaptureControls``).
+    let buttonControls: SystemCaptureControls
 
     /// Feeds ``events``.
     private let continuation: AsyncStream<CaptureEvent>.Continuation
@@ -149,6 +179,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// processed photo; `nil` with no camera attached. Queue-confined.
     private var sessionSwitches: ProcessingSwitches?
 
+    /// Whether automatic white balance is measured once and held, for ProRes RAW. Queue-confined.
+    private var whiteBalanceHold = WhiteBalanceHold()
+
+    /// The controls the attached camera has, or `nil` since it was configured. Queue-confined.
+    private var appliedControls: DeviceControls?
+
     /// The viewfinder rate the model asked for (``setPreviewRate(_:)``). Queue-confined.
     private var requestedPreviewRate: PreviewRate = .full
 
@@ -163,6 +199,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// asked for. Queue-confined.
     private var adjustingObservations: [NSKeyValueObservation] = []
 
+    /// The app's capture step for the photo formats it adds (``AddedPhotoCapturing``), or `nil`
+    /// in an app that adds none. Called only on `queue`.
+    private let addedCapture: (any AddedPhotoCapturing)?
+
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
     ///
@@ -170,7 +210,13 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///   - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
     ///     queues' labels.
     ///   - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
-    init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?) {
+    ///   - addedFormats: The app's capture step for the photo formats it adds, or `nil`, the
+    ///     default, in an app that adds none.
+    init(
+        brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?,
+        addedFormats: (any AddedPhotoCapturing)? = nil
+    ) {
+        addedCapture = addedFormats
         queue = DispatchQueue(label: brand.label("capture"))
         logger = Logger(subsystem: brand.logSubsystem, category: "Capture")
         signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
@@ -185,6 +231,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
             soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("frames"), makeRenderer: makeRenderer,
             logger: logger)
+        buttonControls = SystemCaptureControls(session: session, queue: queue)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -308,6 +355,41 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             }
         }
         return try result.get()
+    }
+
+    /// Reads `grayWorldDeviceWhiteBalanceGains` once, on `queue`, and converts it with the camera's
+    /// own `temperatureAndTintValues(for:)`.
+    ///
+    /// Apple documents the gains as those for a neutral white point, assuming a neutral subject, for
+    /// example a gray card, that fills the center 50% of the frame, and names
+    /// `setWhiteBalanceModeLocked(with:completionHandler:)` to apply them; they can be read in any
+    /// white balance mode (developer.apple.com/documentation/avfoundation/avcapturedevice/
+    /// grayworlddevicewhitebalancegains). The gains are read once and that reading is the one
+    /// converted, because the camera's values change between two reads. Guarded by
+    /// `isLockingWhiteBalanceWithCustomDeviceGainsSupported`, as setting the result is.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        let result: Result<MeasuredWhiteBalance, CaptureError> = await perform {
+            guard let device = self.currentInput?.device else { return .failure(.notRunning) }
+            guard device.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return .failure(.configurationFailed) }
+            let neutral = device.grayWorldDeviceWhiteBalanceGains
+            let gains = WhiteBalanceGains(
+                red: Double(neutral.redGain), green: Double(neutral.greenGain), blue: Double(neutral.blueGain))
+            let measured = gains.measurement(maximum: Double(device.maxWhiteBalanceGain)) { accepted in
+                let values = device.temperatureAndTintValues(
+                    for: AVCaptureDevice.WhiteBalanceGains(
+                        redGain: Float(accepted.red), greenGain: Float(accepted.green), blueGain: Float(accepted.blue)))
+                return WhiteBalance(temperature: Double(values.temperature), tint: Double(values.tint))
+            }
+            return measured.map { .success($0) } ?? .failure(.configurationFailed)
+        }
+        return try result.get()
+    }
+
+    /// Reads whether the camera is adjusting exposure or white balance, on `queue`.
+    func isAdjusting() async -> Bool {
+        await perform {
+            self.currentInput.map { $0.device.isAdjustingExposure || $0.device.isAdjustingWhiteBalance } ?? false
+        }
     }
 
     /// Starts or stops the readings, on `queue`.
@@ -481,7 +563,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// - Parameter device: The camera.
     /// - Returns: `false` if the session refused the camera or the output.
     private func attach(_ device: AVCaptureDevice) -> Bool {
-        if currentInput?.device.uniqueID == device.uniqueID, session.outputs.contains(photoOutput) {
+        if currentInput?.device.uniqueID == device.uniqueID, session.outputs.contains(photoOutput), !video.isInSession {
             return true
         }
         session.beginConfiguration()
@@ -530,7 +612,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
             exposureDurationRange: format.minExposureDuration.seconds...max(
                 format.minExposureDuration.seconds, format.maxExposureDuration.seconds),
-            aperture: Self.aperture(of: device),
+            aperture: format.exposureSupport(lensAperture: Double(device.lensAperture)).aperture
+                ?? .fixed(Double(device.lensAperture)),
             maxBracketedPhotoCount: photoOutput.maxBracketedCapturePhotoCount,
             photoDimensions: format.supportedMaxPhotoDimensions.map {
                 PhotoDimensions(width: Int($0.width), height: Int($0.height))
@@ -546,7 +629,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             // Read with this camera attached, as the flash modes: the photo output answers for
             // its current configuration. A device check confirms it per lens (docs/TESTING.md, S1).
             reportsStabilization: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
-            displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier)
+            reportsFlicker: Self.reportsFlicker(device),
+            displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier),
+            // Read with this camera attached, as the package's own formats are.
+            addedFormats: addedCapture?.formats(of: photoOutput, camera: device) ?? []
         )
     }
 
@@ -554,31 +640,15 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Parameter device: An attached camera.
     private static func manualSupport(of device: AVCaptureDevice) -> ManualControlSupport {
-        var shutterPriority = false
-        var isoPriority = false
-        var aperturePriority = false
-        if #available(iOS 27.0, *) {
-            let format = device.activeFormat
-            shutterPriority = format.supportsExposureModeCustom(
-                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.currentExposureDuration,
-                iso: AVCaptureDevice.autoISO)
-            isoPriority = format.supportsExposureModeCustom(
-                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.autoExposureDuration,
-                iso: AVCaptureDevice.currentISO)
-            aperturePriority =
-                format.maxLensAperture > format.minLensAperture
-                && format.supportsExposureModeCustom(
-                    lensAperture: AVCaptureDevice.currentLensAperture, duration: AVCaptureDevice.autoExposureDuration,
-                    iso: AVCaptureDevice.autoISO)
-        }
+        let support = device.activeFormat.exposureSupport(lensAperture: Double(device.lensAperture))
         let exposureRegion = device.isExposureRectOfInterestSupported
         return ManualControlSupport(
             customExposure: device.isExposureModeSupported(.custom),
             continuousAutoExposure: device.isExposureModeSupported(.continuousAutoExposure),
             lockedExposure: device.isExposureModeSupported(.locked),
-            shutterPriority: shutterPriority,
-            isoPriority: isoPriority,
-            aperturePriority: aperturePriority,
+            shutterPriority: support.supportsShutterPriority,
+            isoPriority: support.supportsISOPriority,
+            aperturePriority: support.supportsAperturePriority,
             exposureBiasRange: Double(device.minExposureTargetBias)...Double(
                 max(device.minExposureTargetBias, device.maxExposureTargetBias)),
             continuousAutoFocus: device.isFocusModeSupported(.continuousAutoFocus),
@@ -588,7 +658,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             exposureRegion: exposureRegion,
             focusPoint: device.isFocusPointOfInterestSupported && device.isFocusModeSupported(.autoFocus),
             exposurePoint: device.isExposurePointOfInterestSupported && device.isExposureModeSupported(.autoExpose),
-            focusRangeRestriction: device.isAutoFocusRangeRestrictionSupported)
+            focusRangeRestriction: device.isAutoFocusRangeRestrictionSupported,
+            smoothFocus: device.isSmoothAutoFocusSupported)
     }
 
     /// Applies controls to the attached camera. Call only on `queue`.
@@ -609,6 +680,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             return .failure(.configurationFailed)
         }
         defer { device.unlockForConfiguration() }
+        let applied = appliedControls
+        appliedControls = controls
+        if let applied, applied != controls, controls.differsOnlyInHold(from: applied) {
+            applyHold(controls, wasHoldingExposure: applied.holdsExposure, to: device)
+            return .success(())
+        }
         let point = controls.pointOfInterest
         applyMetering(controls.metering, spot: controls.meteringSpot, to: device)
         // In Center, a tapped point replaces the metering region. In Spot and Whole Frame there is
@@ -620,15 +697,47 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         // Face detection is set before the exposure and focus modes, which apply it
         // (AVCaptureDevice.h, faceDrivenAutoExposureEnabled and faceDrivenAutoFocusEnabled).
         applyFaceDetection(controls.followsFaces, to: device)
-        applyExposure(controls.exposure, locksAtPoint: point.map { $0.exposes && $0.locks } ?? false, to: device)
-        applyLongestAutoExposure(controls.longestAutoExposure, to: device)
+        applyExposure(controls, to: device)
         applyFocusAids(controls, to: device)
+        device.setSmoothAutoFocus(controls.smoothsFocus)
         applyFocus(controls.focus, locksAtPoint: point.map { $0.focuses && $0.locks } ?? false, to: device)
         // Following a tapped point ends when the scene changes; a lock doesn't
         // (AVCaptureDevice.subjectAreaDidChangeNotification).
         device.isSubjectAreaChangeMonitoringEnabled = point.map { !$0.locks } ?? false
-        applyWhiteBalance(controls.whiteBalance, to: device)
+        applyWhiteBalance(controls, to: device)
         return .success(())
+    }
+
+    /// Holds the exposure and the white balance for a recording, or returns them to automatic, and
+    /// touches nothing else: focus isn't measured again, and a lock at a point stays. Call only on
+    /// `queue`, with the camera locked.
+    ///
+    /// - Parameters:
+    ///   - controls: The controls.
+    ///   - wasHoldingExposure: Whether the exposure was held before.
+    ///   - device: The camera.
+    private func applyHold(_ controls: DeviceControls, wasHoldingExposure: Bool, to device: AVCaptureDevice) {
+        if controls.holdsExposure != wasHoldingExposure { applyExposure(controls, to: device) }
+        applyWhiteBalance(controls, to: device)
+    }
+
+    /// Sets the exposure, held where a recording holds it, and the longest shutter auto exposure may
+    /// use. Call only on `queue`, with the camera locked.
+    ///
+    /// The longest shutter waits until a hold ends: a shorter one would change the held exposure.
+    ///
+    /// - Parameters:
+    ///   - controls: The controls.
+    ///   - device: The camera.
+    private func applyExposure(_ controls: DeviceControls, to device: AVCaptureDevice) {
+        let locksAtPoint = controls.pointOfInterest.map { $0.exposes && $0.locks } ?? false
+        applyExposure(controls.heldExposure, locksAtPoint: locksAtPoint, to: device)
+        guard controls.holdsExposure else {
+            applyLongestAutoExposure(controls.longestAutoExposure, to: device)
+            return
+        }
+        // The bias changes a locked exposure too (AVCaptureDevice, exposureTargetBias).
+        if case .automatic(let compensation) = controls.exposure { setBias(compensation, on: device) }
     }
 
     /// Sets the metering region. Call only on `queue`, with the camera locked.
@@ -840,15 +949,25 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Sets the white balance. Call only on `queue`, with the camera locked.
     ///
     /// - Parameters:
-    ///   - whiteBalance: The white balance.
+    ///   - controls: The controls: the white balance, and whether a recording holds it.
     ///   - device: The camera.
-    private func applyWhiteBalance(_ whiteBalance: DeviceControls.WhiteBalanceControl, to device: AVCaptureDevice) {
-        switch whiteBalance {
-        case .automatic:
+    private func applyWhiteBalance(_ controls: DeviceControls, to device: AVCaptureDevice) {
+        let step = whiteBalanceHold.step(for: controls.whiteBalance, isLocked: controls.holdsWhiteBalance)
+        switch step {
+        case .keep:
+            break
+        case .lock:
+            guard device.isWhiteBalanceModeSupported(.locked) else { return }
+            device.setWhiteBalanceModeLocked(with: AVCaptureDevice.currentWhiteBalanceGains, completionHandler: nil)
+        case .follow, .measure:
             if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
                 device.whiteBalanceMode = .continuousAutoWhiteBalance
             }
-        case .fixed(let balance):
+            guard case .measure(let number) = step else { return }
+            queue.asyncAfter(deadline: .now() + WhiteBalanceHold.measuringSeconds) { [weak self] in
+                self?.holdMeasuredWhiteBalance(number)
+            }
+        case .set(let balance):
             guard device.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return }
             let gains = device.deviceWhiteBalanceGains(
                 for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(
@@ -861,6 +980,27 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                     redGain: Float(limited.red), greenGain: Float(limited.green), blueGain: Float(limited.blue)),
                 completionHandler: nil)
         }
+    }
+
+    /// Keeps the white balance the camera found, once it was measured (``WhiteBalanceHold``). Call only on
+    /// `queue`.
+    ///
+    /// `AVCaptureDevice.currentWhiteBalanceGains` is the one value every camera that can lock its white
+    /// balance takes (`AVCaptureDevice.h`, `setWhiteBalanceModeLockedWithDeviceWhiteBalanceGains`).
+    ///
+    /// - Parameter number: The measurement that ends, or `nil` for the one under way.
+    private func holdMeasuredWhiteBalance(_ number: Int? = nil) {
+        guard whiteBalanceHold.ends(number), let device = currentInput?.device, device.isWhiteBalanceModeSupported(.locked) else {
+            return
+        }
+        do {
+            try device.lockForConfiguration()
+        } catch {
+            logger.error("Capture: the white balance could not be held")
+            return
+        }
+        defer { device.unlockForConfiguration() }
+        device.setWhiteBalanceModeLocked(with: AVCaptureDevice.currentWhiteBalanceGains, completionHandler: nil)
     }
 
     /// Observes the attached camera while readings are on, and stops observing otherwise. Call
@@ -905,6 +1045,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             // search arrive even while the lens position and meter hold still.
             device.observe(\.isAdjustingFocus) { device, _ in changed(device) },
         ]
+        if #available(iOS 27.0, *) {
+            // Key-value observable (AVCaptureDevice.h, `activeExposureSignals`): flickering light is
+            // found, or gone, while the meter holds still.
+            readingObservations.append(device.observe(\.activeExposureSignals) { device, _ in changed(device) })
+        }
     }
 
     /// What a camera is using now.
@@ -926,7 +1071,25 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,
             exposureOffset: Double(device.exposureTargetOffset), lensPosition: Double(device.lensPosition),
             aperture: Double(device.lensAperture), whiteBalance: whiteBalance,
-            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device))
+            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device),
+            findsFlicker: findsFlicker(device))
+    }
+
+    /// Whether the camera finds artificial light that flickers now (`activeExposureSignals`, iOS 27).
+    /// iOS 26 doesn't say.
+    ///
+    /// - Parameter device: The camera.
+    private static func findsFlicker(_ device: AVCaptureDevice) -> Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return device.activeExposureSignals.contains(.flicker)
+    }
+
+    /// Whether the camera can say so (`supportedExposureSignals`, iOS 27).
+    ///
+    /// - Parameter device: The camera.
+    private static func reportsFlicker(_ device: AVCaptureDevice) -> Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return device.supportedExposureSignals.contains(.flicker)
     }
 
     /// The longest shutter auto exposure may use now (`activeMaxExposureDuration`), or `nil` when
@@ -937,22 +1100,6 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     private static func longestAutoShutter(of device: AVCaptureDevice) -> Double? {
         let longest = device.activeMaxExposureDuration
         return longest.isValid && longest.seconds > 0 ? longest.seconds : nil
-    }
-
-
-    /// The camera's aperture: the iOS 27 range and recommended stops where available,
-    /// otherwise the fixed `lensAperture`.
-    ///
-    /// - Parameter device: An attached camera.
-    private static func aperture(of device: AVCaptureDevice) -> ApertureRange {
-        let lensAperture = Double(device.lensAperture)
-        if #available(iOS 27.0, *) {
-            let format = device.activeFormat
-            return OlderSystemFallbacks.aperture(
-                minimum: Double(format.minLensAperture), maximum: Double(format.maxLensAperture),
-                stops: format.recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture)
-        }
-        return OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture)
     }
 
     /// Applies a configuration: attaches the camera, commits the photo output's switches and
@@ -988,9 +1135,19 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             photoOutput.maxPhotoDimensions = chosen
             appliedMaxDimensions = PhotoDimensions(width: Int(chosen.width), height: Int(chosen.height))
         }
+        // A format the app added: its own capture step sets the output up, after the package's
+        // setup for a processed photo and inside the same transaction. The package's own formats
+        // set every one of these switches again, above, the next time the camera is configured.
+        let addedIsPrepared = configuration.added.map { added in
+            addedCapture?.prepare(photoOutput, camera: device, for: added.format, size: added.size) ?? false
+        }
         // The teardown removed every output; the live analysis output comes back if it is on.
         live.updateVideoOutput()
         session.commitConfiguration()
+        guard addedIsPrepared != false else {
+            logger.error("Capture: the photo output could not be prepared for an added format")
+            throw .configurationFailed
+        }
         // Adding the camera input reset its frame rate to the format's default
         // (AVCaptureDevice.h, activeVideoMinFrameDuration); a newly configured camera starts at
         // the full rate.
@@ -1004,12 +1161,16 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             logger.error("Capture: the camera could not be locked for configuration")
             throw .configurationFailed
         }
+        whiteBalanceHold.cameraChanged(isNeeded: false)
+        appliedControls = nil
         // Bayer RAW requires a zoom factor of 1.0 (AVCapturePhotoOutput.h, "Bayer RAW rules").
         device.videoZoomFactor = CGFloat(switches.videoZoomFactor)
         if device.isGeometricDistortionCorrectionSupported {
             device.isGeometricDistortionCorrectionEnabled = switches.geometricDistortionCorrection
         }
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        // Off until the controls are applied, whatever this camera was last used with.
+        device.setSmoothAutoFocus(false)
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
             device.whiteBalanceMode = .continuousAutoWhiteBalance
@@ -1178,6 +1339,22 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             { self.startCapture(plan, metadata: metadata, completion: completion) }, inFlight: captureDelegates.count,
             responsiveCaptureOn: photoOutput.isResponsiveCaptureEnabled, plan: plan)
         guard !isHeld else { return }
+        // Optical Stabilization: the camera holds the lens steady only for a bracket, so a photo that
+        // asks is taken as a bracket of one frame at the exposure in use
+        // (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``).
+        if let frame = PhotoSettingsFactory.stabilizedFrame(
+            for: plan, supported: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
+            maxBracketedPhotoCount: photoOutput.maxBracketedCapturePhotoCount, iso: Double(device.iso),
+            exposureDuration: device.exposureDuration.seconds)
+        {
+            let stabilized = PhotoSettingsFactory.makeBracketSettings(
+                for: plan, frames: [frame], maxPhotoDimensions: appliedMaxDimensions,
+                shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported, lensStabilizationSupported: true)
+            startCapture(stabilized, device: device, plan: plan, bracketFrameCount: 1, metadata: metadata) { result in
+                completion(result.flatMap { photos in photos.first.map { .success($0) } ?? .failure(.captureFailed) })
+            }
+            return
+        }
         let settings = PhotoSettingsFactory.makeSettings(
             for: plan, maxPhotoDimensions: appliedMaxDimensions,
             shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)
@@ -1321,16 +1498,17 @@ extension SystemCaptureHardware: VideoHardware {
     }
 
     /// Configures and starts the session for video, on `queue`.
-    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
-        let result: Result<Void, CaptureError> = await perform {
+    func configureVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) async throws(CaptureError) -> VideoPhotoOffer? {
+        let result: Result<VideoPhotoOffer?, CaptureError> = await perform {
             do throws(CaptureError) {
-                try self.applyVideo(configuration)
-                return .success(())
+                return .success(try self.applyVideo(configuration, photoSwitches: photoSwitches))
             } catch {
                 return .failure(error)
             }
         }
-        try result.get()
+        return try result.get()
     }
 
     /// Starts recording; returns once the output reports that it writes the file.
@@ -1345,6 +1523,7 @@ extension SystemCaptureHardware: VideoHardware {
     ) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
             queue.async {
+                self.holdMeasuredWhiteBalance()
                 self.video.start(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked, look: look) {
                     continuation.resume(returning: $0)
                 }
@@ -1358,16 +1537,39 @@ extension SystemCaptureHardware: VideoHardware {
         await perform { self.video.stop() }
     }
 
-    /// Applies a video configuration: attaches the camera without the photo output, commits its
-    /// video format, then sets the movie output's codec and starts the session. Call only on
-    /// `queue`.
+    /// Reads Pro Video Storage.
+    func reservedVideoStorage() async -> ReservedVideoStorage? {
+        SystemVideo.reservedStorage()
+    }
+
+    /// Asks iOS to fill Pro Video Storage up again. How it went is read afterwards, not here.
+    func fillReservedVideoStorage() async {
+        guard #available(iOS 27.0, *), let storage = AVProVideoStorage.shared else { return }
+        await withCheckedContinuation { continuation in
+            storage.replenishCapacity { _, _ in continuation.resume() }
+        }
+    }
+
+    /// Opens Pro Video Storage in iOS Settings.
+    func openReservedVideoStorageSettings() async {
+        guard #available(iOS 27.0, *) else { return }
+        await MainActor.run { AVProVideoStorage.shared?.openSettings() }
+    }
+
+    /// Applies a video configuration: attaches the camera, commits its video format, then sets the
+    /// movie output's codec and starts the session. Call only on `queue`.
     ///
-    /// Photos during a recording are group VQ (docs/plans/1.3.0.md): until then no photo output is
-    /// in the session, which Apple Log 2 makes inactive anyway (`AVCaptureColorSpace.appleLog2`).
+    /// The photo output stays in the session only while photos are asked for (docs/plans/1.3.0.md,
+    /// group VQ). A recording comes first: where the camera can't run both, the photo output leaves.
     ///
-    /// - Parameter configuration: What to apply.
+    /// - Parameters:
+    ///   - configuration: What to apply.
+    ///   - photoSwitches: The processing switches of the photo output.
+    /// - Returns: What the photo output gives, or `nil` when it left.
     /// - Throws: `CaptureError.configurationFailed` on any refusal.
-    private func applyVideo(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
+    private func applyVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) throws(CaptureError) -> VideoPhotoOffer? {
         guard let device = AVCaptureDevice(uniqueID: configuration.deviceID), attach(device) else {
             logger.error("Capture: the camera could not be attached")
             throw .configurationFailed
@@ -1378,7 +1580,7 @@ extension SystemCaptureHardware: VideoHardware {
         observeAdjusting()
         sessionSwitches = nil
         session.beginConfiguration()
-        session.removeOutput(photoOutput)
+        if configuration.photos == .off { session.removeOutput(photoOutput) }
         appliedMaxDimensions = nil
         do throws(CaptureError) {
             try video.attach(configuration, device: device)
@@ -1389,12 +1591,65 @@ extension SystemCaptureHardware: VideoHardware {
         live.enterVideo(device, signal: configuration.format.liveSignal)
         live.updateVideoOutput()
         session.commitConfiguration()
-        try video.prepareOutput(configuration)
+        do throws(CaptureError) {
+            // More than 1 and the session can't run (AVCaptureSession.hardwareCost).
+            if session.outputs.contains(photoOutput), session.hardwareCost > 1 { throw .configurationFailed }
+            try video.prepareOutput(configuration)
+        } catch {
+            guard session.outputs.contains(photoOutput) else { throw error }
+            logger.error("Video: no photos beside this recording")
+            session.beginConfiguration()
+            session.removeOutput(photoOutput)
+            session.commitConfiguration()
+            try video.prepareOutput(configuration)
+        }
         if !session.isRunning { session.startRunning() }
         guard session.isRunning || session.isInterrupted else {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
+        whiteBalanceHold.cameraChanged(isNeeded: configuration.format.codec == .proResRAW)
+        appliedControls = nil
+        if whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil {
+            applyWhiteBalance(DeviceControls.automatic, to: device)
+            device.unlockForConfiguration()
+        }
+        return photoOffer(photoSwitches, device: device)
+    }
+
+    /// Makes the photo output ready for photos beside a recording, once the session runs in its video
+    /// format, and reads what it gives. Call only on `queue`.
+    ///
+    /// The size is the smallest the video's format has, as for photos (``CapturePolicy``).
+    ///
+    /// - Parameters:
+    ///   - switches: The processing switches.
+    ///   - device: The attached camera.
+    /// - Returns: What it gives, or `nil` when it isn't in the session or gets no picture.
+    private func photoOffer(_ switches: ProcessingSwitches, device: AVCaptureDevice) -> VideoPhotoOffer? {
+        guard session.outputs.contains(photoOutput), let connection = photoOutput.connection(with: .video), connection.isActive
+        else { return nil }
+        session.beginConfiguration()
+        photoOutput.isAppleProRAWEnabled = false
+        photoOutput.maxPhotoQualityPrioritization = switches.qualityPrioritization
+        // Each builds on the next (``applyZeroShutterLag(_:cameraID:)``): turned off from the top.
+        if photoOutput.isFastCapturePrioritizationSupported { photoOutput.isFastCapturePrioritizationEnabled = false }
+        photoOutput.isResponsiveCaptureEnabled = false
+        photoOutput.isZeroShutterLagEnabled = false
+        if photoOutput.isAutoDeferredPhotoDeliverySupported { photoOutput.isAutoDeferredPhotoDeliveryEnabled = false }
+        if photoOutput.isConstantColorSupported { photoOutput.isConstantColorEnabled = switches.constantColor }
+        if photoOutput.isContentAwareDistortionCorrectionSupported {
+            photoOutput.isContentAwareDistortionCorrectionEnabled = switches.contentAwareDistortionCorrection
+        }
+        if let size = device.activeFormat.supportedMaxPhotoDimensions.first {
+            photoOutput.maxPhotoDimensions = size
+            appliedMaxDimensions = PhotoDimensions(width: Int(size.width), height: Int(size.height))
+        }
+        session.commitConfiguration()
+        let formats = photoOutput.availableRawPhotoPixelFormatTypes
+        return VideoPhotoOffer(
+            rawPixelFormats: formats, bayerPixelFormats: Set(formats.filter(AVCapturePhotoOutput.isBayerRAWPixelFormat)),
+            hasHEIF: photoOutput.availablePhotoCodecTypes.contains(.hevc))
     }
 }
 
@@ -1792,6 +2047,144 @@ final class ComparisonCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, 
     }
 }
 
+// MARK: - Photo formats the app added
+
+extension SystemCaptureHardware: AddedFormatHardware {
+    /// Waits until the output is ready, then takes one photo with the app's capture step, on
+    /// `queue`. The package sets the flash mode and the shutter sound on the step's settings,
+    /// turns the photo upright and reports the start of the exposure, as for its own photos.
+    func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan)
+        async throws(CaptureError) -> HardwarePhoto
+    {
+        try await waitUntilReady()
+        let result: Result<HardwarePhoto, CaptureError> = await withCheckedContinuation { continuation in
+            queue.async {
+                guard
+                    let device = CapturePolicy.cameraToCapture(
+                        self.currentInput?.device, id: \.uniqueID, isRunning: self.session.isRunning, plan: plan)
+                else {
+                    continuation.resume(returning: .failure(.notRunning))
+                    return
+                }
+                guard
+                    let step = self.addedCapture,
+                    let settings = step.photoSettings(for: added.format, size: added.size, output: self.photoOutput)
+                else {
+                    continuation.resume(returning: .failure(.captureFailed))
+                    return
+                }
+                // The request's flash and silence, set only where the output takes them: a mode
+                // the output doesn't list raises an exception (`AVCapturePhotoSettings.h`).
+                if self.photoOutput.supportedFlashModes.contains(plan.switches.flashMode) {
+                    settings.flashMode = plan.switches.flashMode
+                }
+                if self.photoOutput.isShutterSoundSuppressionSupported {
+                    settings.isShutterSoundSuppressionEnabled = plan.silent
+                }
+                self.requestedPreviewRate = .full
+                self.applyPreviewRate()
+                self.observeAdjusting()
+                let id = settings.uniqueID
+                let events = self.continuation
+                let delegate = AddedPhotoCaptureDelegate(
+                    step: step, format: added.format, metadata: metadata, exposureDuration: device.exposureDuration.seconds,
+                    iso: Double(device.iso), onExposureStarted: { events.yield(.exposureStarted) }
+                ) { result in
+                    self.queue.async {
+                        self.captureDelegates[id] = nil
+                        self.runHeldCaptures()
+                    }
+                    continuation.resume(returning: result)
+                }
+                self.captureDelegates[id] = delegate
+                self.applyCaptureRotation()
+                self.keepPhotosUnmirrored()
+                self.photoOutput.capturePhoto(with: settings, delegate: delegate)
+            }
+        }
+        return try result.get()
+    }
+}
+
+/// Receives a photo in a format the app added and hands it to the app's capture step for its
+/// file.
+///
+/// Privacy: the file's metadata is the step's to build from the plan it is given
+/// (``AddedPhotoCapturing/file(of:in:metadata:)``); the app's own file check passes or refuses
+/// the file before `PhotoSaver` saves it. Nothing is written to disk or logged here.
+///
+/// `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
+/// capture, and `photo` is only touched in them.
+final class AddedPhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+    /// The app's capture step.
+    private let step: any AddedPhotoCapturing
+    /// The format the photo is taken in.
+    private let format: AddedPhotoFormat
+    /// The plan the file's metadata is built from.
+    private let metadata: MetadataPlan
+    /// The exposure duration read just before the capture, in seconds.
+    private let exposureDuration: Double
+    /// The ISO read just before the capture.
+    private let iso: Double
+    /// Called when the system starts the photo's exposure.
+    private let onExposureStarted: @Sendable () -> Void
+    /// Called once with the result.
+    private let completion: @Sendable (Result<HardwarePhoto, CaptureError>) -> Void
+    /// The photo, once delivered.
+    private var photo: HardwarePhoto?
+
+    /// Creates a delegate for one capture.
+    ///
+    /// - Parameters:
+    ///   - step: The app's capture step.
+    ///   - format: The format the photo is taken in.
+    ///   - metadata: The plan the file's metadata is built from.
+    ///   - exposureDuration: The exposure duration before the capture, in seconds.
+    ///   - iso: The ISO before the capture.
+    ///   - onExposureStarted: Called when the system starts the exposure.
+    ///   - completion: Called once with the result.
+    init(
+        step: any AddedPhotoCapturing, format: AddedPhotoFormat, metadata: MetadataPlan, exposureDuration: Double,
+        iso: Double, onExposureStarted: @escaping @Sendable () -> Void,
+        completion: @escaping @Sendable (Result<HardwarePhoto, CaptureError>) -> Void
+    ) {
+        self.step = step
+        self.format = format
+        self.metadata = metadata
+        self.exposureDuration = exposureDuration
+        self.iso = iso
+        self.onExposureStarted = onExposureStarted
+        self.completion = completion
+    }
+
+    /// Reports that the photo's exposure started (`CaptureEvent.exposureStarted`, issue #129).
+    func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
+        onExposureStarted()
+    }
+
+    /// Keeps the file the app's step makes of the photo, in memory. A capture that delivers more
+    /// than one photo keeps the first the step gives a file for.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
+        guard error == nil, self.photo == nil, let data = step.file(of: photo, in: format, metadata: metadata) else { return }
+        let size = photo.isRawPhoto ? photo.resolvedSettings.rawPhotoDimensions : photo.resolvedSettings.photoDimensions
+        self.photo = HardwarePhoto(
+            data: data, dimensions: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
+            exposureDuration: exposureDuration, iso: iso, pixelSample: nil)
+    }
+
+    /// Reports the photo, or a failure if the capture failed or the step gave no file.
+    func photoOutput(
+        _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+        error: (any Error)?
+    ) {
+        guard error == nil, let photo else {
+            completion(.failure(.captureFailed))
+            return
+        }
+        completion(.success(photo))
+    }
+}
+
 // MARK: - Viewfinder rate (plan 3.56, part 6)
 
 extension SystemCaptureHardware: PreviewRateHardware {
@@ -1805,5 +2198,19 @@ extension SystemCaptureHardware: PreviewRateHardware {
             self.observeAdjusting()
             self.applyPreviewRate()
         }
+    }
+}
+
+// MARK: - Smooth autofocus
+
+extension AVCaptureDevice {
+    /// Makes autofocus move the lens more slowly, or as fast as the camera does by itself, where the
+    /// camera can (`isSmoothAutoFocusEnabled`; turning it on elsewhere raises an exception). Set it
+    /// before the focus mode. Call only with the camera locked for configuration.
+    ///
+    /// - Parameter isOn: Whether the lens moves more slowly.
+    func setSmoothAutoFocus(_ isOn: Bool) {
+        guard isSmoothAutoFocusSupported else { return }
+        isSmoothAutoFocusEnabled = isOn
     }
 }

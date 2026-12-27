@@ -7,8 +7,8 @@ import SwiftUI
 /// every step has a button.
 ///
 /// In Auto the value is the camera's; a step or the slider switches the control to Manual, and
-/// Auto hands it back. The aperture uses a segmented picker of the recommended stops, and white
-/// balance adds a tint slider and presets. A control the lens can't change says so in words
+/// Auto hands it back. The aperture uses a segmented picker of the recommended stops while they
+/// are few, and white balance adds a tint slider and presets. A control the lens can't change says so in words
 /// instead of showing a slider. While the camera reports readings, the meter shows how the
 /// exposure compares with its reading.
 struct ControlDial: View {
@@ -97,6 +97,14 @@ struct ControlDial: View {
         }
     }
 
+    /// Whether exposure compensation can't be set because a recording holds the ISO or the shutter,
+    /// which is otherwise on Auto.
+    ///
+    /// - Parameter manual: The manual controls.
+    static func isLockedByRecording(_ manual: ManualControlsModel) -> Bool {
+        manual.holdsAutomatic(.iso) || manual.holdsAutomatic(.shutter)
+    }
+
     /// Whether the dial shows the meter beside the value: for the controls that change the
     /// exposure, not for focus or white balance.
     ///
@@ -114,7 +122,7 @@ struct ControlDial: View {
         case .adjustable:
             HStack(spacing: NopeSpace.xs) {
                 stepButton(by: -1)
-                if control == .aperture, let scale = manual.scale(for: control) {
+                if control == .aperture, let scale = manual.scale(for: control), AperturePicker.fits(scale.values.count) {
                     AperturePicker(model: model, stops: scale.values)
                 } else {
                     ScaleSlider(model: model, control: control)
@@ -123,11 +131,16 @@ struct ControlDial: View {
             }
             if control == .whiteBalance {
                 TintAndPresets(model: model)
+                WhiteBalanceMeasureRow(model: model)
             }
         case .fixed:
             note(Text("This lens has a fixed aperture.", bundle: .module, comment: "Explains why the aperture can't be changed on this lens."))
         case .blockedByManualExposure:
-            note(Text("Exposure compensation works only while ISO or the shutter is on Auto.", bundle: .module, comment: "Explains why exposure compensation is disabled when ISO and shutter are both set manually."))
+            if Self.isLockedByRecording(manual) {
+                note(Text("The exposure is locked until the recording stops.", bundle: .module, comment: "Explains why exposure compensation is disabled while a video is recorded with Lock Exposure and White Balance on, in an exposure mode where ISO or the shutter is set by hand (issue #22)."))
+            } else {
+                note(Text("Exposure compensation works only while ISO or the shutter is on Auto.", bundle: .module, comment: "Explains why exposure compensation is disabled when ISO and shutter are both set manually."))
+            }
         case .unavailable:
             note(Text("Not available on this lens.", bundle: .module, comment: "Explains that the selected lens can't set this control."))
         }
@@ -222,8 +235,25 @@ struct ScaleSlider: View {
     }
 }
 
-/// The aperture's recommended stops as a segmented picker.
+/// The aperture's recommended stops as a segmented picker, for a lens with few of them
+/// (``fits(_:)``); a lens with more gets the slider the other dials have.
 struct AperturePicker: View {
+    /// The most stops the picker shows. Five is a choice, not a measurement: segmented controls are
+    /// meant for a few choices, and no layout with more was tried. How many stops an iPhone
+    /// recommends is unknown until the device check (docs/TESTING.md, "Aperture in photos and video
+    /// on a device", 1), which also looks at the dial with that number.
+    static let mostStops = 5
+
+    /// Whether a lens's stops are shown as the picker's segments. With more than ``mostStops`` the
+    /// segments would cut their f-numbers short, so the dial then uses `ScaleSlider`, which takes any
+    /// number of steps.
+    ///
+    /// - Parameter stopCount: How many stops the lens recommends.
+    /// - Returns: `true` up to ``mostStops``.
+    static func fits(_ stopCount: Int) -> Bool {
+        stopCount <= mostStops
+    }
+
     /// The camera model.
     let model: CameraModel
 
@@ -285,6 +315,22 @@ struct TintAndPresets: View {
             }
             .accessibilityValue(Text(verbatim: model.manual.tint.formatted(.number.precision(.fractionLength(0)))))
             .dialSliderTint()
+            if model.canMeasureWhiteBalance {
+                Button {
+                    Task { await model.send(.manual(.beginWhiteBalanceMeasurement)) }
+                } label: {
+                    Text("Measure", bundle: .module, comment: "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short.")
+                }
+                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                .fixedSize()
+                .accessibilityLabel(Text("Measure White Balance", bundle: .module, comment: "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance."))
+                .accessibilityInputLabels([
+                    Text("Measure", bundle: .module, comment: "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short."),
+                    Text("Measure White Balance", bundle: .module, comment: "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance."),
+                ])
+                .accessibilityHint(Text("Shows a box to fill with a gray card.", bundle: .module, comment: "VoiceOver hint of the Measure button in the White Balance dial (issue #418)."))
+                .accessibilityIdentifier("whiteBalanceMeasure")
+            }
             Menu {
                 ForEach(WhiteBalancePreset.allCases, id: \.self) { preset in
                     Button(ControlText.name(preset)) {
@@ -296,6 +342,73 @@ struct TintAndPresets: View {
             }
             .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
             .fixedSize()
+        }
+    }
+}
+
+/// The gray card measurement under the White Balance dial's sliders (issue #418): what to do and
+/// Set and Cancel while the box is on the picture, then "Measured" or why the value differs.
+///
+/// The picture changes only on Set. Nothing here is on a timer: the line stays until the white
+/// balance changes (AGENTS.md, "Motion and timing"). The words are ``WhiteBalanceMeasureText``'s.
+struct WhiteBalanceMeasureRow: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// Creates the row.
+    ///
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// Where the measurement stands.
+    private var measurement: WhiteBalanceMeasurement { model.manual.whiteBalanceMeasurement }
+
+    /// The line and, while the box is shown, Set and Cancel.
+    var body: some View {
+        let line = WhiteBalanceMeasureText.line(
+            for: measurement, isMeasured: model.manual.settings.whiteBalance?.isMeasured == true)
+        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            if let line {
+                Text(verbatim: line)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("whiteBalanceMeasureLine")
+            }
+            if measurement == .aiming {
+                HStack(spacing: NopeSpace.xs) {
+                    Button {
+                        Task { await model.send(.manual(.cancelWhiteBalanceMeasurement)) }
+                    } label: {
+                        Text("Cancel", bundle: .module, comment: "Button in the White Balance dial while the gray card box is shown (issue #418): hides the box and leaves the white balance as it was.")
+                    }
+                    .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                    .accessibilityIdentifier("whiteBalanceMeasureCancel")
+                    Button {
+                        Task { await model.send(.manual(.takeWhiteBalanceMeasurement)) }
+                    } label: {
+                        Text("Set", bundle: .module, comment: "Button in the White Balance dial while the gray card box is shown (issue #418): measures the white balance from the middle of the picture now and sets it.")
+                    }
+                    .buttonStyle(NopeCapsuleStyle(isSelected: true, isCompact: true, idleFill: .tile))
+                    .accessibilityIdentifier("whiteBalanceMeasureSet")
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        // The closures' types are written out: without them the compiler gives up on this expression.
+        .sensoryFeedback(NopeHaptic.saved, trigger: measurement) { (_: WhiteBalanceMeasurement, new: WhiteBalanceMeasurement) -> Bool in
+            new == .held || new == .heldAtCameraLimit
+        }
+        .sensoryFeedback(NopeHaptic.notSaved, trigger: measurement) { (_: WhiteBalanceMeasurement, new: WhiteBalanceMeasurement) -> Bool in
+            new == .failed
+        }
+        .onChange(of: measurement) { _, new in
+            // Said once, when the measurement ends; the line stays on screen (AGENTS.md, "VoiceOver").
+            if let words = WhiteBalanceMeasureText.announcement(for: new, whiteBalance: model.manual.settings.whiteBalance) {
+                AccessibilityNotification.Announcement(words).post()
+            }
         }
     }
 }

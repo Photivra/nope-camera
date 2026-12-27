@@ -4,12 +4,12 @@ title: Time-lapse and slow motion
 summary: Record a video that plays faster than life, or one with enough frames to slow down.
 kind: task
 keywords: time-lapse, timelapse, slow motion, slo-mo, 120 fps, 240 fps, high frame rate, interval, playback, speed up, slow down, flicker
-index: Time-lapse, video = settings.video.timeLapse; Interval, time-lapse > #time-lapse; Playback, time-lapse > #time-lapse; Slow motion > #slow-motion; Flicker in a time-lapse > #flicker
-settings: settings.video.timeLapse
+index: Time-lapse, video = settings.video.timeLapse; Interval, time-lapse > #time-lapse; Playback, time-lapse > #time-lapse; Slow motion > #slow-motion; Slow Motion Playback > #slow-motion = settings.video.slowMotionPlayback; Flicker in a time-lapse > #flicker
+settings: settings.video.timeLapse, settings.video.slowMotionPlayback
 screens: settings.video.timeLapse
 needs: offersVideo
 since: 1.3.0
-related: video-settings, interval, photo-and-video, manual-controls
+related: lock-exposure-white-balance, video-settings, interval, photo-and-video, manual-controls
 tests: TimeLapseTests, TimeLapseWriterTests, VideoPlanTests, VideoControlsTests
 ---
 
@@ -27,21 +27,22 @@ One frame every 2 seconds, played at 30 frames a second, turns one minute into o
 **{ui:Time-lapse interval: Automatic}**: {ui:Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds.}
 
 - A time-lapse records no sound, and doesn't use the microphone.
-- The clock shows how long you have been recording.
 - Keep Photivra Nope Camera open. The screen stays on and dims. Leaving the app ends the time-lapse,
   and what was recorded is saved.
 - For separate photos instead of a video, use [Interval](topic:interval).
 
 ## Avoid flicker {#flicker}
 
-In full auto the camera sets the exposure again as the light changes, and a time-lapse can flicker.
-Turn on [Manual Controls](topic:manual-controls), and set the ISO, the shutter speed and the white
-balance.
+In full auto the exposure follows the light, and a time-lapse can flicker. Turn on
+[Manual Controls](topic:manual-controls) and set ISO, shutter and white balance, or use
+[the recording lock](topic:lock-exposure-white-balance). While locked, a sunset goes dark.
 
 ## Record for slow motion {#slow-motion}
 
 In [Video](settings:settings.video) in Settings, choose a **{ui:Frame Rate}** of 120 or 240 fps. It
 is listed only where the lens has it in the format and size you chose.
 
-The file keeps every frame and the rate it was recorded at. Photos may play it at
-normal speed: slow it down in a video editor. Each frame gets less light than at 30 fps.
+The file keeps every frame: slow it down in a video editor. Each gets less light than at 30 fps.
+
+**{ui:Slow Motion Playback}**: {ui:For videos above 60 fps. Tells other apps how to play them. Not every app follows it.}
+**{ui:At the Rate Recorded}** is full speed.

@@ -84,14 +84,15 @@ enum SimulatedMeterReading {
                 supportsAutoFocus: controls.supportsAutoFocus, supportsFocusLock: controls.supportsFocusLock,
                 supportsManualFocus: controls.supportsManualFocus, supportsManualWhiteBalance: controls.supportsManualWhiteBalance,
                 meteringModes: controls.meteringModes, supportsFocusPoint: controls.supportsFocusPoint, supportsExposurePoint: true,
-                supportsNearFocusLimit: controls.supportsNearFocusLimit)
+                supportsNearFocusLimit: controls.supportsNearFocusLimit, supportsSmoothFocus: controls.supportsSmoothFocus)
             return Lens(
                 id: lens.id, kind: lens.kind, bayerRAWFormat: lens.bayerRAWFormat, processedFallback: lens.processedFallback,
                 magnification: lens.magnification, isoRange: lens.isoRange, exposureDurationRange: lens.exposureDurationRange,
                 aperture: lens.aperture, maxBracketedPhotoCount: lens.maxBracketedPhotoCount,
                 photoDimensions: lens.photoDimensions, manualControls: pointed, equivalentFocalLength: lens.equivalentFocalLength,
                 flashModes: lens.flashModes, hasTorch: lens.hasTorch, distortionCorrection: lens.distortionCorrection,
-                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization)
+                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization,
+                reportsFlicker: lens.reportsFlicker)
         }
     }
 

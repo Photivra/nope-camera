@@ -1026,17 +1026,25 @@ extension NopeAppUITests {
     func testCalibrationsSignsAreSeenInNightModeAndInATheme() {
         let night = ["-NopeSettings.isNightModeOn", "YES"]
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let highest = ["-NopeSettings.meterMatch", "6"]
         for (name, arguments) in [
             ("Night Mode", night), ("Night Mode, largest text", night + largest),
             ("purpleAndYellow", Self.theme("purpleAndYellow")),
+            // At +2 stops + can't be used: its sign is drawn in the disabled color.
+            ("Night Mode, at the end", night + highest),
+            ("purpleAndYellow, at the end", Self.theme("purpleAndYellow") + highest),
         ] {
             let app = launch("lightMeter", extraArguments: arguments)
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+            if arguments.contains(highest[0]) {
+                scrollUntilHittable(app, row)
+                XCTAssertEqual(row.value as? String, "+2 stops", "\(name): Calibration isn't at its highest value")
+            }
             assertStepperSignsAreSeen(app, in: row, name)
             if name.hasPrefix("Night Mode") {
                 settle()
-                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(app.frame)), 0, "\(name): light other than red")
+                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(visiblePage(app))), 0, "\(name): light other than red")
             }
             app.terminate()
         }
@@ -1054,13 +1062,38 @@ extension NopeAppUITests {
             let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
             // The largest text makes the page longer than one round of swipes.
             for _ in 0..<4 where !(button.exists && button.isHittable) { scrollUntilHittable(app, button) }
+            scrollWhole(app, button)
             settle()
+            let visible = visiblePage(app)
+            XCTAssertTrue(button.exists && visible.contains(button.frame), "\(name): \(sign) isn't whole in \(visible): \(button.frame)", file: file, line: line)
             // Inside the shape only: its round ends show the row behind it, which would
             // measure as contrast with no sign to be seen.
             let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
             let measured = themePixels(app, in: sample).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
             NSLog("Measured %@: %@: %.2f:1", name, sign, measured ?? 0)
             XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "\(name): \(sign)", file: file, line: line)
+        }
+    }
+
+    /// Where the page can be seen: the list, whose edges cut its rows. On iPad it ends above the
+    /// window's edge, in a popover and in Night Mode's sheet, which isn't one.
+    @MainActor
+    private func visiblePage(_ app: XCUIApplication) -> CGRect {
+        let list = app.collectionViews.firstMatch
+        return list.exists ? list.frame.intersection(app.frame) : app.frame
+    }
+
+    /// Scrolls up in short, slow drags until an element is whole on the page. An element is hittable
+    /// as soon as a part of it shows, and a measurement of its middle then reads what is behind the
+    /// popover: 1.20:1 for Calibration's minus on the iPad Air 11-inch (iOS 27.2).
+    @MainActor
+    private func scrollWhole(_ app: XCUIApplication, _ element: XCUIElement) {
+        for _ in 0..<4 where element.exists && element.frame.maxY > visiblePage(app).maxY {
+            let page = visiblePage(app)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: page.midX, dy: page.midY))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
 }

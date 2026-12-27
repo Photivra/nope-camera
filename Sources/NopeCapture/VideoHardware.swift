@@ -28,6 +28,8 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// Which files a recording makes. Always `off` for a time-lapse, whose frames the app writes itself
     /// with a look or without.
     let lookUse: RecordingLookUse
+    /// What a photo taken during a recording is to be, or `off` for no photo output.
+    let photos: VideoSettings.PhotoWhileRecording
 
     /// Whether the movie output records: every video but a time-lapse and one with a look alone.
     var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone }
@@ -64,6 +66,31 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
         microphoneID = request.microphoneID
         lookUse = request.lookUse
+        photos = request.photos
+    }
+}
+
+/// What the photo output gives while the camera is configured to record, as plain values
+/// (docs/plans/1.3.0.md, group VQ).
+struct VideoPhotoOffer: Equatable, Sendable {
+    /// The RAW pixel format codes, best first (`AVCapturePhotoOutput.availableRawPhotoPixelFormatTypes`).
+    let rawPixelFormats: [UInt32]
+    /// The codes that are Bayer RAW (`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`); the others are
+    /// Apple ProRAW, which the app never takes.
+    let bayerPixelFormats: Set<UInt32>
+    /// Whether it gives HEIF (`AVCapturePhotoOutput.availablePhotoCodecTypes`).
+    let hasHEIF: Bool
+
+    /// Creates an offer.
+    ///
+    /// - Parameters:
+    ///   - rawPixelFormats: The RAW pixel format codes, best first.
+    ///   - bayerPixelFormats: The codes that are Bayer RAW.
+    ///   - hasHEIF: Whether the output gives HEIF.
+    init(rawPixelFormats: [UInt32], bayerPixelFormats: Set<UInt32>, hasHEIF: Bool) {
+        self.rawPixelFormats = rawPixelFormats
+        self.bayerPixelFormats = bayerPixelFormats
+        self.hasHEIF = hasHEIF
     }
 }
 
@@ -87,12 +114,20 @@ protocol VideoHardware: Sendable {
     func requestMicrophoneAccess() async -> MicrophoneAccess
 
     /// Configures the session to record from one camera, and starts it if needed. The photo output
-    /// leaves the session; ``CaptureHardware/configure(_:)`` brings it back.
+    /// leaves the session, unless photos are asked for and the camera can run it beside the recording;
+    /// ``CaptureHardware/configure(_:)`` brings it back.
     ///
-    /// - Parameter configuration: What to configure.
+    /// - Parameters:
+    ///   - configuration: What to configure.
+    ///   - photoSwitches: The processing switches of the photo output, where it stays. Zero shutter lag
+    ///     and what builds on it are off whatever they say.
+    /// - Returns: What the photo output gives, or `nil` when it isn't in the session. No photo output
+    ///   is never a reason not to record.
     /// - Throws: `CaptureError.configurationFailed` if the camera or a part of the configuration
     ///   is refused: nothing is recorded otherwise than asked for.
-    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError)
+    func configureVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) async throws(CaptureError) -> VideoPhotoOffer?
 
     /// Starts recording to a new file; returns once the file is being written.
     ///
@@ -112,6 +147,17 @@ protocol VideoHardware: Sendable {
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
+
+    /// Reads Pro Video Storage (`AVProVideoStorage`).
+    ///
+    /// - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+    func reservedVideoStorage() async -> ReservedVideoStorage?
+
+    /// Asks iOS to fill Pro Video Storage up again, and returns when that has ended.
+    func fillReservedVideoStorage() async
+
+    /// Opens Pro Video Storage in iOS Settings.
+    func openReservedVideoStorageSettings() async
 }
 
 extension AVFoundationCaptureBackend: VideoCaptureBackend {
@@ -150,8 +196,32 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
             let configuration = VideoSessionConfiguration(request, formats: formats)
         else { throw .configurationFailed }
         sessionWillStart()
-        try await videoHardware.configureVideo(configuration)
-        videoSessionDidStart()
+        let offer = try await videoHardware.configureVideo(configuration, photoSwitches: .processed(capture))
+        videoSessionDidStart(
+            photo: offer.flatMap {
+                CapturePolicy.videoPhoto($0, wanted: configuration.photos, lens: request.lens, options: capture)
+            })
+    }
+
+    /// The format of a photo the camera can take while it records.
+    ///
+    /// - Returns: `nil` when ``startVideoSession(_:)`` left no photo output in the session.
+    public func videoPhotoFormat() async -> CaptureFormat? {
+        videoPhotoPlan.map(CapturePolicy.captureFormat(of:))
+    }
+
+    /// Takes one photo while the camera records, in memory only, and rejects it if it is blank or, for
+    /// RAW, not one unprocessed Bayer frame, as ``capturePhoto(_:)`` does.
+    ///
+    /// - Parameter request: The photo, in the format ``videoPhotoFormat()`` gave.
+    /// - Returns: The photo.
+    /// - Throws: `CaptureError.notRunning` when the camera isn't ready for that format, or as
+    ///   ``capturePhoto(_:)`` does.
+    public func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        guard isVideoSession, let videoPhotoPlan, videoPhotoPlan.deviceID == request.lens.id,
+            CapturePolicy.captureFormat(of: videoPhotoPlan) == request.format
+        else { throw .notRunning }
+        return try await takePhoto(videoPhotoPlan, request: request)
     }
 
     /// Starts recording to a file.
@@ -174,5 +244,22 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
     /// Asks the recording to end; the file arrives as an event.
     public func stopRecording() async {
         await videoHardware?.stopRecording()
+    }
+
+    /// Reads the space the person set aside for ProRes in iOS Settings.
+    ///
+    /// - Returns: `nil` where there is none to set aside.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? {
+        await videoHardware?.reservedVideoStorage()
+    }
+
+    /// Asks iOS to fill that space up again.
+    public func fillReservedVideoStorage() async {
+        await videoHardware?.fillReservedVideoStorage()
+    }
+
+    /// Opens its page in iOS Settings.
+    public func openReservedVideoStorageSettings() async {
+        await videoHardware?.openReservedVideoStorageSettings()
     }
 }

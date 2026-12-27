@@ -5,11 +5,11 @@ summary: Choose the format, size, frame rate, stabilization and sound of your vi
 kind: task
 keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left, data rate, bitrate, file size
 index: Video settings = settings.video; Format, video > #format = settings.video.format; Resolution, video > #format = settings.video.resolution; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Theme Color for Recording > #screen = settings.video.themeColor; Time left, video > #line
-settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.stabilization, settings.video.sound, settings.video.redFrame, settings.video.themeColor
+settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.sound, settings.video.redFrame, settings.video.themeColor
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: luts-photos-video, finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -19,7 +19,7 @@ will be recorded.
 ## The line on the camera {#line}
 
 In Video, the line under the lens row says the format, the size and the frame rate. Tap it to choose
-another format. For Apple Log in ProRes it ends with about how much time is left.
+another format. It ends with about how much time is left.
 
 ## Format, size and frame rate {#format}
 
@@ -33,12 +33,15 @@ another format. For Apple Log in ProRes it ends with about how much time is left
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera's line says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
+- [Lock exposure and white balance](topic:lock-exposure-white-balance).
+- [Photo while recording](topic:photo-while-recording).
 - **{ui:What Video Formats Still Process}** opens [Honesty](topic:honesty-screen).
 
 ## Stabilization {#stabilization}
 
-{ui:Crops and steadies each frame. This is processing.} It is off until you turn it on; the camera's
-line then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
+{ui:Crops and steadies each frame. This is processing.} [More](topic:video-stabilization).
+Off by default, and shown where the format allows it. On, the camera's line ends with
+**{ui:Stabilized}**.
 
 ## Sound {#sound}
 

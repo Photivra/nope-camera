@@ -23,6 +23,15 @@ public protocol ManualCaptureBackend: CaptureBackend {
     ///   ``CaptureError/configurationFailed`` if the camera refused the change.
     func applyControls(_ controls: DeviceControls) async throws(CaptureError)
 
+    /// Waits until the camera has finished adjusting exposure and white balance, for a short time at
+    /// most: the step before both are held for a recording, so that values in between aren't kept, as
+    /// when a recording starts just after the camera opened.
+    ///
+    /// Nothing is set on the camera. The default returns at once.
+    ///
+    /// - Parameter longest: The longest time to wait (``TimingOptions/recordingLockSettleTime``).
+    func waitUntilSteady(atMost longest: Duration) async
+
     /// Turns the readings on or off. They are off by default. ``ManualControlsModel`` turns them
     /// on once the camera runs, because full auto's fast shutter rule and the close-up hint read
     /// them (issue #56); they arrive at a reduced rate and stop with the camera, so nothing is
@@ -57,9 +66,29 @@ public protocol ManualCaptureBackend: CaptureBackend {
     /// - Throws: ``CaptureError/notRunning`` if the camera isn't running, or
     ///   ``CaptureError/configurationFailed`` if the lens's focus can't be locked at a position.
     func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
+
+    /// Reads, once, the white balance that makes a neutral surface in the middle of the picture
+    /// neutral: the step behind ``ManualControlIntent/takeWhiteBalanceMeasurement``.
+    ///
+    /// The AVFoundation backend reads `AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`, which
+    /// Apple documents as assuming a neutral subject, for example a gray card, that fills the
+    /// center 50% of the frame. It keeps the gains inside the camera's range and converts them to
+    /// a temperature and a tint. Nothing is set on the camera, and no picture is analysed by the
+    /// package. The camera doesn't say whether the surface was neutral.
+    ///
+    /// - Returns: The measured white balance, and whether the camera's limit was reached.
+    /// - Throws: ``CaptureError/notRunning`` if the camera isn't running, or
+    ///   ``CaptureError/configurationFailed`` if the lens can't hold a set white balance or gave
+    ///   no usable value.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
 }
 
 extension ManualCaptureBackend {
+    /// A backend that doesn't say when it adjusts: nothing is waited for.
+    ///
+    /// - Parameter longest: Not used.
+    public func waitUntilSteady(atMost longest: Duration) async {}
+
     /// A backend whose focus can't be locked at a position: every request fails with
     /// ``CaptureError/configurationFailed``, so no focus bracket frame is taken.
     ///
@@ -67,6 +96,15 @@ extension ManualCaptureBackend {
     /// - Returns: Never returns.
     /// - Throws: ``CaptureError/configurationFailed``, always.
     public func setFocus(lensPosition: Double) async throws(CaptureError) -> Double {
+        throw .configurationFailed
+    }
+
+    /// A backend that can't measure a white balance: every request fails with
+    /// ``CaptureError/configurationFailed``, so the white balance stays as it is.
+    ///
+    /// - Returns: Never returns.
+    /// - Throws: ``CaptureError/configurationFailed``, always.
+    public func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
         throw .configurationFailed
     }
 }
@@ -94,6 +132,22 @@ public enum ManualControlIntent: Equatable, Sendable {
 
     /// Set the white balance from a preset.
     case setWhiteBalancePreset(WhiteBalancePreset)
+
+    /// Start measuring the white balance from a neutral surface, for example a gray card: the
+    /// interface outlines the middle of the picture (``WhiteBalanceMeasurement/aiming``). Nothing
+    /// changes on the camera. Ignored where ``ManualControlsModel/canMeasureWhiteBalance`` is
+    /// `false`.
+    case beginWhiteBalanceMeasurement
+
+    /// Measure now and hold the result: the camera's value for a neutral surface in the middle
+    /// of the picture becomes the white balance, switching it to Manual
+    /// (``WhiteBalance/isMeasured``). Works with or without
+    /// ``beginWhiteBalanceMeasurement`` before it, so a Shortcuts action can send it alone.
+    case takeWhiteBalanceMeasurement
+
+    /// Stop measuring without a change, or dismiss the last measurement's result
+    /// (``WhiteBalanceMeasurement/none``).
+    case cancelWhiteBalanceMeasurement
 
     /// Move a control a number of steps along its ``ControlScale``, switching it to Manual.
     /// VoiceOver's adjustable action sends ±1.
@@ -133,4 +187,12 @@ public enum ManualControlIntent: Equatable, Sendable {
 
     /// Stop a running interval series.
     case stopInterval
+}
+
+extension ManualControlIntent {
+    /// Whether the intent starts or takes a white balance measurement. ``CameraModel`` refuses
+    /// both during a recording that needs one white balance from start to end.
+    var measuresWhiteBalance: Bool {
+        self == .beginWhiteBalanceMeasurement || self == .takeWhiteBalanceMeasurement
+    }
 }

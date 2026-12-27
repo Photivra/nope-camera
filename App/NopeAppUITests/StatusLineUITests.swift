@@ -235,14 +235,16 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launch("allow", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            let app = launch("allow", extraArguments: size)
             continuePastFirstRun(app)
             let telephoto = app.buttons["Telephoto"]
-            XCTAssertTrue(telephoto.appears(timeout: 5), category)
+            XCTAssertTrue(telephoto.appears(timeout: 5))
             telephoto.tap()
-            XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue), category)
+            XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue))
             openFormatSheet(app)
+            return app
+        } measure: { app, category in
             let window = app.windows.firstMatch.frame
             var rooms: [(text: SheetText, room: CGFloat, line: CGFloat)] = []
             for text in Self.processedLensTexts {
@@ -260,6 +262,7 @@ extension NopeAppUITests {
                 NSLog(
                     "Format sheet %@: %@ %@ (%lu), %.1f of lines, %.1f around them", category, text.label, NSCoder.string(for: frame),
                     element.elementType.rawValue, lines.all, frame.height - lines.all)
+                TextSizeRun.record(text.label, at: category, frame.size)
                 areas[text.label, default: []].append(frame.width * frame.height)
             }
             let rowRoom = try XCTUnwrap(rooms.first { $0.text.label == "HEIF" }?.room)
@@ -267,7 +270,6 @@ extension NopeAppUITests {
                 let least = text.place == .row ? rowRoom : text.place == .header ? 18.5 : line / 2
                 XCTAssertGreaterThan(room, least - line / 2, "\(text.label) is cut at \(category)")
             }
-            app.terminate()
         }
         for label in Self.processedLensTexts.map(\.label) {
             let grown = areas[label] ?? []

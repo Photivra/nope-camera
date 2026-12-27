@@ -164,6 +164,39 @@ struct VideoControlsTests {
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }
 
+    /// Said right after the format: the viewfinder shows the corrected picture, the file isn't.
+    @Test func theLineSaysThatLensDataIsKept() throws {
+        let plan = try #require(Self.plan(.proResRAW))
+        #expect(VideoText.formatLine(plan, keepsLensData: true).contains(VideoText.lensDataKept))
+        #expect(!VideoText.formatLine(plan).contains(VideoText.lensDataKept))
+    }
+
+    /// While recording the line says what a photo taken now is saved as.
+    @Test func theLineSaysThePhotosFormat() throws {
+        let plan = try #require(Self.plan(.standard))
+        for (format, name) in [
+            (CaptureFormat.bayerRAW(pixelFormat: "bgg4"), "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
+        ] {
+            #expect(VideoText.photoFormatName(format) == name)
+            #expect(VideoText.formatLine(plan, photo: format).hasSuffix(factLine(" · Photos\u{A0}\(name)")))
+        }
+        #expect(!VideoText.formatLine(plan).contains("Photos"))
+        // A format an app adds to the package is named by its file, and never "RAW".
+        for (container, name) in [(PhotoFormat.raw, "DNG"), (.heif, "HEIF"), (.jpeg, "JPEG")] {
+            let added = try #require(AddedPhotoFormat(id: "example", container: container, mayMergeFrames: true))
+            #expect(VideoText.photoFormatName(.added(added)) == name)
+        }
+    }
+
+    /// The photo button is on the camera only during a recording the camera gives a photo beside.
+    @Test func thePhotoButtonIsForARecording() throws {
+        let heif = CaptureFormat.processedFallback(.heif)
+        #expect(PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: heif))
+        #expect(!PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: nil))
+        #expect(!PhotoWhileRecordingButton.isShown(state: .idle, photoFormat: heif))
+        #expect(!PhotoWhileRecordingButton.isShown(state: try Self.saved(.person), photoFormat: heif))
+    }
+
     @Test func theLineEndsWithTheTimeLeft() throws {
         let english = Locale(identifier: "en_US")
         #expect(VideoText.timeLeft(2400, locale: english) == "40\u{A0}min\u{A0}left")
@@ -326,13 +359,13 @@ struct VideoControlsTests {
     /// The notice of a recording saved with this LUT, and this unmodified one.
     static func notice(
         _ style: RecordingStyle, _ unmodified: UnmodifiedRecording = .off, end: RecordingEnd = .person,
-        signature: RecordingSignature = .off
+        signature: RecordingSignature = .off, droppedFrames: Int? = nil
     ) throws -> RecordingNotice? {
         RecordingNotice(
             .saved(
                 SavedRecording(
                     duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature, style: style,
-                    unmodified: unmodified)))
+                    unmodified: unmodified, droppedFrames: droppedFrames)))
     }
 
     @Test func aMissingLUTIsAlwaysSaid() throws {
@@ -355,6 +388,25 @@ struct VideoControlsTests {
         #expect(unsigned.title == "Video Saved, Not Signed" && unsigned.sentence == "The unmodified video isn't signed.")
         let both = try #require(try Self.notice(.applied(name: "Warm"), .saved(.failed), signature: .failed))
         #expect(both.sentence == VideoText.notSigned(.failed), "said once for both")
+    }
+
+    /// Dropped frames are said, and nothing is when there are none or the app couldn't tell.
+    @Test func droppedFramesAreSaidOnlyWhenFound() throws {
+        #expect(try Self.notice(.off, droppedFrames: nil) == nil)
+        #expect(try Self.notice(.off, droppedFrames: 0) == nil)
+        let one = try #require(try Self.notice(.off, droppedFrames: 1))
+        #expect(one.title == "Video Saved With Dropped Frames" && one.severity == .warning)
+        #expect(one.sentence == "1 frame is missing from this video.")
+        let several = try #require(try Self.notice(.off, .failed, droppedFrames: 12))
+        #expect(several.title == "Unmodified Video Not Saved")
+        #expect(several.sentence.hasSuffix(" 12 frames are missing from this video."))
+        let unsigned = try #require(try Self.notice(.off, signature: .failed, droppedFrames: 12))
+        #expect(unsigned.title == "Video Saved, Not Signed", "a missing signature comes first")
+        #expect(unsigned.sentence.hasSuffix(" 12 frames are missing from this video."))
+        let both = try #require(try Self.notice(.applied(name: "Warm"), .saved(.off), droppedFrames: 12))
+        #expect(both.sentence == "12 frames are missing from this video.")
+        let stopped = try #require(try Self.notice(.off, end: .tooHot, droppedFrames: 12))
+        #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(" 12 frames are missing from this video."))
     }
 
     @Test func anUnevenTimeLapseIsAlwaysSaid() throws {

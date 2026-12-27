@@ -369,7 +369,7 @@ extension NopeSettings {
 /// The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
 /// compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
 /// checksum, so the full copy stays under Apple's four KB with room to spare (issue #134): at most
-/// 3,072 bytes, which a test checks with every setting at its longest value.
+/// 3,584 bytes, which a test checks with every setting at its longest value.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -384,8 +384,8 @@ extension NopeSettings {
 /// two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 /// other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
 /// the compressed form, so it would use its first-launch settings. The copy holds the values of
-/// ``NopeSettings/makeLockScreenSnapshot()``: every stored setting except the ones only Video
-/// reads, which this camera doesn't have.
+/// ``NopeSettings/makeLockScreenSnapshot()``: every stored setting, with only the video settings
+/// this camera uses.
 public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     /// The settings it carries.
     public let snapshot: NopeSettingsSnapshot

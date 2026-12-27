@@ -10,7 +10,7 @@ screens: settings.video.recordTo
 claims: C9
 needs: offersDrives
 since: 1.3.0
-related: video-settings, timecode-clip-names, sign-each-photo
+related: save-photos-to-a-drive, video-settings, timecode-clip-names, sign-each-photo
 tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSettingsRowsTests, VideoUITests
 ---
 
@@ -24,6 +24,8 @@ Each video is checked, and signed if signing is on, as every video is.
 
 In Video, the line on the camera starts with **{ui:Video: Drive}**. While you record, it names the
 drive. A time left is the drive's.
+
+A drive can keep its own date and time for each file, also while **{ui:Date and Time Taken}** is off.
 
 ## If the drive isn't there {#missing}
 

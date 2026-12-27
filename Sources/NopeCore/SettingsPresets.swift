@@ -425,7 +425,9 @@ public final class SettingsPresets {
     /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
     /// (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
-    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). The
+    /// copyright line (``NopeSettings/setCopyrightNotice(_:)``) is never stored either: a preset
+    /// only turns its switch on or off, and Factory Defaults applied in the app removes the line. A
     /// preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
@@ -570,8 +572,8 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
-    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes and Last Photo Opens stay as
-    ///     they are.
+    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes, Last Photo Opens and the
+    ///     copyright line stay as they are.
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
     ///     always returns the look it held.
@@ -616,6 +618,7 @@ public final class SettingsPresets {
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
             lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil,
             meterMatch: keepsShutterSound ? meterMatch : nil)
+        if keepsShutterSound { settings.setCopyrightNotice(metadata.copyrightNotice) }
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

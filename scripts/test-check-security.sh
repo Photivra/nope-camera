@@ -608,6 +608,9 @@ expect fail "an item provider is a drag source" "$d"
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect pass "selectable text on About" "$d"
 
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(verbatim: sample).textSelection(.enabled)\n' >"$d/App/NopeUI/CopyrightLineField.swift"
+expect pass "the selectable example under the Copyright Line field" "$d"
+
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/App/NopeUI/PhotoDetailsSheet.swift"
 expect fail "selectable text anywhere else" "$d"
 

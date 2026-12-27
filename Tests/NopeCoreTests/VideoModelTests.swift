@@ -21,9 +21,10 @@ struct VideoModelTests {
     /// A model running in Video, with its events applied until the test ends.
     static func recordingModel(
         _ backend: ScriptedVideoBackend, saver: (any RecordingSaving)? = FakeRecordingSaver(),
-        photoSaver: PhotoSaver? = nil
+        photoSaver: PhotoSaver? = nil, prepare: (CameraModel) -> Void = { _ in }
     ) async -> (CameraModel, Task<Void, Never>) {
         let model = model(backend, saver: saver, photoSaver: photoSaver)
+        prepare(model)
         await model.send(.start)
         await model.send(.video(.setMode(.video)))
         let events = Task { await model.observeEvents() }
@@ -321,6 +322,23 @@ struct VideoModelTests {
         #expect(await saver.saved.map(\.details) == [details])
     }
 
+    /// A recording above 60 frames a second says how it is meant to be played; the others don't.
+    @Test func aHighFrameRateRecordingSaysHowItPlays() async throws {
+        for (rate, texts) in [(120, ["0"]), (60, [])] {
+            let backend = ScriptedVideoBackend(
+                recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.standard, rates: [60, 120])]]))
+            let (model, events) = await Self.recordingModel(backend)
+            defer { events.cancel() }
+            var settings = VideoSettings()
+            settings.frameRate = rate
+            settings.slowMotionPlayback = .markedAsSlowMotion
+            model.video.metadataOptions = MovieMetadataPlanTests.options()
+            await model.send(.video(.setSettings(settings)))
+            await model.send(.video(.startRecording))
+            #expect(await backend.recordingMetadata.map(\.text) == texts)
+        }
+    }
+
     // MARK: - The picture style
 
     /// Only a format that takes styles shows one, a recording keeps the one it started with, and
@@ -470,6 +488,23 @@ struct VideoModelTests {
         #expect(await backend.videoStarts.map(\.correctsDistortion) == [false, true])
         model.saveSettings.metadata.set(.makerNotes, isOn: true)
         #expect(model.videoChangeWait == nil)
+    }
+
+    /// What the camera screen says of ProRes RAW: automatic white balance is held, unless the person
+    /// set it, and the lens data is named while the file keeps it.
+    @Test func whatTheScreenSaysOfRAWVideo() async {
+        let backend = ScriptedVideoBackend(recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.proResRAW)]]))
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        #expect(model.holdsAutomaticWhiteBalance)
+        #expect(!model.keepsLensCorrectionDataInVideo, "the detail is off")
+        model.saveSettings.metadata.set(.lensCorrections, isOn: true)
+        #expect(model.keepsLensCorrectionDataInVideo == (model.selectedLens?.distortionCorrection.isSwitchable == true))
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.step(.whiteBalance, by: 0)))
+        #expect(model.holdsAutomaticWhiteBalance == (model.manual.settings.whiteBalance == nil))
+        await model.send(.video(.setMode(.photo)))
+        #expect(!model.holdsAutomaticWhiteBalance && !model.keepsLensCorrectionDataInVideo)
     }
 
     /// The shutter, however it is pressed, starts and stops the recording in Video.
@@ -651,6 +686,19 @@ struct VideoModelTests {
         #expect(model.video.microphoneAccess == .notDetermined && !model.video.recordsSound)
         await model.send(.video(.startRecording))
         #expect(model.video.state == .failed(.startFailed, nil))
+    }
+
+    /// The Lock Screen camera (`VideoModel.runsOverLockScreen`) never asks for the microphone, and its
+    /// temporary file can always be read while the device is locked.
+    @Test func theLockScreenCameraAsksNothingAndCanAlwaysFinish() async {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined)
+        let (model, events) = await Self.recordingModel(backend) { $0.video.runsOverLockScreen = true }
+        defer { events.cancel() }
+        #expect(await backend.microphoneRequests == 0)
+        #expect(model.video.microphoneAccess == .denied && model.video.noSoundReason == .microphoneDenied)
+        #expect(!model.video.settings.finishesSavingWhileLocked)
+        await model.send(.video(.startRecording))
+        #expect(await backend.recordingsReadableWhileLocked == [true])
     }
 
     // MARK: - Around it

@@ -103,6 +103,14 @@ These work with manual controls off, and never change a manual setting
 - Far Focus: where ``ManualCapabilities/supportsFarFocusLimit``, send
   ``AutoControlIntent/setFarFocusLimit(_:)`` (it lifts the near limit, and Close-Up lifts it);
 - send the person's ``NopeSettings/followsFaces`` with ``AutoControlIntent/setFollowsFaces(_:)``,
+  their ``NopeSettings/smoothsPhotoFocus`` with ``AutoControlIntent/setSmoothsPhotoFocus(_:)`` (offer
+  it where ``ManualCapabilities/supportsSmoothFocus``),
+  their ``NopeSettings/stabilizesLens`` with ``CameraIntent/setLensStabilization(_:)`` (offer it
+  where ``Lens/reportsStabilization``),
+  their ``NopeSettings/captureControlItems`` with ``CameraIntent/setCaptureControlItems(_:)`` (offer
+  it where ``CaptureControlsModel/isSupported``; set ``CaptureControlsModel/labels`` first, and run
+  ``CameraModel/observeCaptureControls()`` and ``CameraModel/serveCaptureControlPicks()`` as tasks
+  of the camera screen, so the capture button shows the pickers and its picks are performed),
   and their ``NopeSettings/photoSizes`` with ``CameraIntent/setPhotoSizes(_:)`` (offer a size
   only from ``Lens/photoSizeChoices``, and disable the size controls with a reason while
   ``CameraModel/photoSizeChangeBlocker`` is ``PhotoSizeChangeBlocker/runningSeries``; a size sent

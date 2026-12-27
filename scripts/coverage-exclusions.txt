@@ -13,6 +13,10 @@ Sources/NopeCapture/SystemCaptureHardware.swift
 # has none. Its decisions are in LumaSampler, LumaFormat, FrameAnalysis, LiveUpdateRate,
 # RateLimiter, PreviewFrameFeed, LiveVideoOutputRule and LiveVideoFrameSize, which are fully tested.
 Sources/NopeCapture/SystemLiveView.swift
+# The capture button's pickers (the Camera Control) need a device with the button; the Simulator
+# has none. Its decisions are in NopeCore's CameraModel+CaptureControls and CaptureControls, which
+# are fully tested.
+Sources/NopeCapture/SystemCaptureControls.swift
 # The movie output, the microphone and the camera's video formats need camera hardware. Its
 # decisions are in VideoCatalog, VideoSessionConfiguration and MovieOutputEnd, which are fully
 # tested.

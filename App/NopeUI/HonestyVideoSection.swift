@@ -15,6 +15,7 @@ enum HonestyVideoText {
     /// - Returns: The heading.
     static func title(of row: HonestyVideoRow) -> Text {
         switch row {
+        case .proResRAW: Text(verbatim: VideoText.name(of: .proResRAW))
         case .appleLog: Text(verbatim: VideoText.shortName(of: .appleLogProRes))
         case .appleLog2: Text(verbatim: VideoText.shortName(of: .appleLog2ProRes))
         case .standard: Text(verbatim: VideoText.name(of: .standard))
@@ -28,6 +29,8 @@ enum HonestyVideoText {
             Text("The Microphone Is Used Only in Video", tableName: "Honesty", bundle: .module, comment: "Honesty heading: when the app uses the microphone (issue #22). Video is the camera's mode; use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .temporaryFile:
             Text("A Video Is a Temporary File First", tableName: "Honesty", bundle: .module, comment: "Honesty heading: a recording is a temporary file until it is saved (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .lockScreen:
+            Text("Videos From the Lock Screen", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .drive:
             Text("Videos on a Drive", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         }
@@ -39,6 +42,11 @@ enum HonestyVideoText {
     /// - Returns: The statement.
     static func text(of row: HonestyVideoRow) -> Text {
         switch row {
+        case .proResRAW:
+            Text(
+                "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .appleLog:
             Text(
                 "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off.",
@@ -56,9 +64,9 @@ enum HonestyVideoText {
                 comment: "Issue #22. Honesty statement under HEVC · Processed, the name of standard video. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .stabilization:
             Text(
-                "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized.",
+                "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized. It also uses optical stabilization on a lens that has it.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+                comment: "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last sentence rests on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-27.")
         case .noHDR:
             Text(
                 "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off.",
@@ -79,11 +87,16 @@ enum HonestyVideoText {
                 "A video is too large to keep in memory, so it is written to a temporary file while you record. The file is deleted once the video is saved. If the app closes before that, the video is lost, and the file is deleted the next time the app opens.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Issue #22. Honesty statement under A Video Is a Temporary File First. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .lockScreen:
+            Text(
+                "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .drive:
             Text(
-                "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
+                "A video recorded to a drive is written only there. iOS gives the app that one file. The app doesn't open or list your other files. It sees the drive's name and free space, and checks whether a file name is taken. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+                comment: "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         }
     }
 }

@@ -23,16 +23,18 @@ public final class MovieLookRenderer: @unchecked Sendable {
         case notDrawn
     }
 
-    /// The look.
-    private let look: CopyLook
+    /// The look, as the data every frame is drawn with: made once, because making it for each frame
+    /// takes time the next frame needs.
+    private let look: CopyLookFilter.Prepared
     /// Draws the frames, all with the same context: making one is slow.
     private let context = CIContext(options: [.cacheIntermediates: false])
 
-    /// Creates a renderer.
+    /// Creates a renderer for one look, and makes the look's data. Another look needs another
+    /// renderer.
     ///
     /// - Parameter look: The look.
     public init(look: CopyLook) {
-        self.look = look
+        self.look = CopyLookFilter.Prepared(look)
     }
 
     /// Draws a frame through the look, and returns once it is drawn.
@@ -47,7 +49,7 @@ public final class MovieLookRenderer: @unchecked Sendable {
         let destination = CIRenderDestination(pixelBuffer: target)
         // The frame's own color, else Rec. 709, which video without one is taken for.
         destination.colorSpace = Self.colorSpace(image.colorSpace)
-        let task = try context.startTask(toRender: CopyLookFilter.applying(look, to: image), to: destination)
+        let task = try context.startTask(toRender: CopyLookFilter.applying(prepared: look, to: image), to: destination)
         // Waiting is what tells of a refusal: the frame must not be encoded undrawn.
         try Self.checkDrawn(pixels: task.waitUntilCompleted().pixelsProcessed)
     }

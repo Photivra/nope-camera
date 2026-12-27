@@ -7,7 +7,7 @@ keywords: video not saved, recording stopped, nothing recorded, storage full, to
 index: Recording Stopped > #stopped; Nothing Recorded > #nothing; Video Not Saved > #lost; Video Saved Without the LUT > #lut
 since: 1.3.0
 claims: C6, C8
-related: photo-and-video, record-to-a-drive, finish-saving-while-locked, not-signed, photo-not-saved
+related: dropped-frames, photo-and-video, record-to-a-drive, finish-saving-while-locked, not-signed, photo-not-saved
 tests: VideoControlsTests, RecordingSaverTests
 ---
 

@@ -93,15 +93,34 @@ struct SteadyHintTests {
         #expect(await backend.applied.last?.longestAutoExposure == applied)
     }
 
-    @Test func aStabilizedLensHoldsTwoStopsSlower() async {
+    @Test func aStabilizedLensHoldsTwoStopsSlowerWhilePhotosAskForIt() async {
         let stabilized = Fixtures.lens(focalLength: 24, stabilized: true)
         let (model, _) = await makeModel(lenses: [stabilized])
+        await model.send(.setLensStabilization(true))
         // The limit lifts at 1/48 s; at 1/24 s the stabilized lens's steady limit (1/12 s) isn't
         // passed.
         await record(Self.dim, Self.dimSlow, in: model)
         #expect(model.manual.longestAutoShutter == nil)
         #expect(!model.showsSteadyHint)
         await record(Self.dark(1.0 / 8.0), in: model)
+        #expect(model.showsSteadyHint)
+    }
+
+    /// Lens Stabilization off (the package's built-in value): the photo isn't taken stabilized, so
+    /// the lens's stabilization isn't counted. Turning it on or off decides the hint again.
+    @Test func aStabilizedLensKeepsTheHandheldRuleUntilPhotosAskForIt() async {
+        let stabilized = Fixtures.lens(focalLength: 24, stabilized: true)
+        let (model, _) = await makeModel(lenses: [stabilized])
+        #expect(!model.stabilizesLens && !model.manual.stabilizesLens)
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint, "1/24 s is slower than the handheld rule's 1/48 s")
+        await model.send(.setLensStabilization(true))
+        #expect(model.stabilizesLens && model.manual.stabilizesLens)
+        #expect(!model.showsSteadyHint, "1/24 s is inside the stabilized limit, 1/12 s")
+        // The same value again changes nothing.
+        await model.send(.setLensStabilization(true))
+        #expect(!model.showsSteadyHint)
+        await model.send(.setLensStabilization(false))
         #expect(model.showsSteadyHint)
     }
 

@@ -55,13 +55,27 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
 
     let capabilities: DeviceCapabilities
 
+    /// The space kept free for ProRes, which a fill sets back to its size.
+    private var reserved: ReservedVideoStorage?
+    private(set) var reservedFills = 0
+    private(set) var reservedSettingsOpenings = 0
+    private var whileFilling: (@Sendable () async -> Void)?
+
+    /// The photo the camera gives beside a recording, unless the request asks for none.
+    private let photoFormat: CaptureFormat?
+    private let photoError: CaptureError?
+    private(set) var videoPhotos: [CaptureRequest] = []
+
     init(
         capabilities: DeviceCapabilities = DeviceCapabilities(lenses: [
             Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"),
             Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 5),
         ]), recordable: VideoCapabilities = VideoFixture.capabilities, microphone: MicrophoneAccess = .allowed,
-        answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil
+        answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil, photoFormat: CaptureFormat? = nil,
+        photoError: CaptureError? = nil
     ) {
+        self.photoFormat = photoFormat
+        self.photoError = photoError
         self.capabilities = capabilities
         self.recordable = recordable
         self.microphone = microphone
@@ -100,6 +114,27 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { recordingStops += 1 }
+    func setReserved(_ storage: ReservedVideoStorage?, whileFilling: (@Sendable () async -> Void)? = nil) {
+        reserved = storage
+        self.whileFilling = whileFilling
+    }
+    func reservedVideoStorage() async -> ReservedVideoStorage? { reserved }
+    func fillReservedVideoStorage() async {
+        reservedFills += 1
+        await whileFilling?()
+        reserved = reserved.map { ReservedVideoStorage(capacityBytes: $0.capacityBytes, remainingBytes: $0.capacityBytes) }
+    }
+    func openReservedVideoStorageSettings() async { reservedSettingsOpenings += 1 }
+    func videoPhotoFormat() async -> CaptureFormat? { videoStarts.last?.photos == .off ? nil : photoFormat }
+    func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        videoPhotos.append(request)
+        if let photoError { throw photoError }
+        let allowlist = request.metadata.allowlist(for: .heif, signed: false)
+        return CapturedPhoto(
+            data: request.format.isBayerRAW ? Data([1]) : FakeFiles.heif(for: allowlist), format: request.format, lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
+            exposureDuration: 0.01, iso: 100, rawImageData: request.format.isBayerRAW ? Data([1]) : nil,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens), mayMergeFrames: false)
+    }
 }
 
 /// A saver that records what it was given and deletes nothing.
@@ -133,6 +168,7 @@ actor FakeRecordingSaver: RecordingSaving {
         }
         if let error { throw error }
         return SavedRecording(
-            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)
+            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off,
+            droppedFrames: movie.missedFrames)
     }
 }

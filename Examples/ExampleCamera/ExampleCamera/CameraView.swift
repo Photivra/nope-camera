@@ -85,6 +85,8 @@ struct CameraView: View {
         case .bayerRAW: "Format: RAW, one frame"
         case .processedFallback(.heif): "Format: HEIF, processed by the camera"
         case .processedFallback(.jpeg): "Format: JPEG, processed by the camera"
+        // A format the app adds itself (`AddedPhotoFormat`): say what its own capture step does.
+        case .added: "Format: added by the app"
         }
     }
 

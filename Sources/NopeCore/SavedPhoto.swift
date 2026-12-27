@@ -27,13 +27,14 @@ public enum SignatureStatus: Equatable, Sendable {
     case unsigned(UnsignedReason)
 }
 
-/// A photo that passed the read-back and was added to Photos.
+/// A photo that passed the read-back and was saved to Photos or an external drive (``place``).
 ///
 /// Stability: stable since 1.2.
 public struct SavedPhoto: Equatable, Sendable {
     /// The formats saved, in the order they were built.
     public let formats: [PhotoFormat]
-    /// Whether the photo is the processed fallback of a lens without Bayer RAW.
+    /// Whether the photo is the processed fallback of a lens without Bayer RAW, or the processed
+    /// photo an app chose. `false` for a photo in a format the app added (``addedFormat``).
     public let isProcessedFallback: Bool
     /// Whether the photo is signed.
     public let signature: SignatureStatus
@@ -55,6 +56,13 @@ public struct SavedPhoto: Equatable, Sendable {
     public let video: SavedRecording?
     /// What's in the video, or `nil` for a photo and a video whose file wasn't read back.
     public let videoDetails: VideoDetails?
+    /// Where the photo or video was saved. Photos unless ``PhotoSaver`` or the recording says
+    /// otherwise.
+    public var place = PhotoPlace.photos
+    /// The format the app added that the photo was taken in (``AddedPhotoFormat``), or `nil` for
+    /// a photo in one of the package's own formats and for a video. An interface names such a
+    /// photo by the format's own label, never as single-frame RAW. New in 1.3.
+    public var addedFormat: AddedPhotoFormat?
 
     /// Creates a saved-photo record.
     ///
@@ -100,6 +108,7 @@ public struct SavedPhoto: Equatable, Sendable {
         bracket = nil
         self.video = video.withoutContents
         videoDetails = video.contents?.details
+        place = video.place.drive.map(PhotoPlace.drive) ?? .photos
     }
 
     /// The same record with its place in a bracket.
@@ -107,8 +116,11 @@ public struct SavedPhoto: Equatable, Sendable {
     /// - Parameter place: The photo's place in its bracket.
     /// - Returns: The record with ``bracket`` set.
     func placed(in place: BracketPlace) -> SavedPhoto {
-        SavedPhoto(
+        var placed = SavedPhoto(
             formats: formats, isProcessedFallback: isProcessedFallback, signature: signature, metadata: metadata,
             thumbnail: thumbnail, details: details, bracket: place)
+        placed.place = self.place
+        placed.addedFormat = addedFormat
+        return placed
     }
 }

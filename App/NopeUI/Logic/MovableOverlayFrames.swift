@@ -12,9 +12,9 @@ import NopeCore
 /// ``leading(_:isRightToLeft:)`` turn the first two into leading space.
 enum MovableOverlayFrames {
     /// The order in which moved overlays are placed: an earlier one keeps its place, and a later
-    /// one moves aside from it. The legend first, as it is the largest; then the histogram and
-    /// the readout, top to bottom in the aids panel.
-    static let order: [MovableOverlay] = [.falseColorLegend, .histogram, .liveReadout]
+    /// one moves aside from it. The legend first, as it is the largest; then the histogram, the
+    /// waveform, the vectorscope and the readout, top to bottom in the aids panel.
+    static let order: [MovableOverlay] = [.falseColorLegend, .histogram, .waveform, .vectorscope, .liveReadout]
 
     /// The least distance from a moved overlay to the picture's edge, in points: `NopeSpace.s`
     /// (docs/design/release-1.2.md, section 13).

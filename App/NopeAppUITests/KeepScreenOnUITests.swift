@@ -340,7 +340,7 @@ extension NopeAppUITests {
             XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Dim After")
             XCTAssertTrue(result.label.contains("Screen"), result.label)
         }
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         app.buttons["settings.search.settings.dimAfter"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "settings.dimAfter").firstMatch
         XCTAssertTrue(row.appears(timeout: 5))

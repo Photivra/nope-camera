@@ -22,9 +22,10 @@ overlays are on, or how many when three or more are on.
 
 - **{ui:Guides}**: **{ui:Grid}** and **{ui:Level}**. See
   [Grid and Level](topic:grid-and-level).
-- **{ui:Live Aids}**: **{ui:Focus Peaking}**, **{ui:Histogram}** and
-  **{ui:Live Camera Readout}**. See [Focus Peaking](topic:focus-peaking) and
-  [Histogram and Live Camera Readout](topic:histogram-and-readout).
+- **{ui:Live Aids}**: **{ui:Focus Peaking}**, **{ui:Histogram}**, **{ui:Waveform}**,
+  **{ui:Vectorscope}** and **{ui:Live Camera Readout}**. See [Focus Peaking](topic:focus-peaking),
+  [Histogram and Live Camera Readout](topic:histogram-and-readout) and
+  [Waveform and Vectorscope](topic:waveform-and-vectorscope).
 
 ::: gate exposure-aids
 **{ui:Live Aids}** also has **{ui:Zebras}** and **{ui:False Color}**. See

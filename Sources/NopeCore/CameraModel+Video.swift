@@ -18,6 +18,17 @@ extension CameraModel {
         video.isOn && video.plan != nil && sessionStatus.canCapture && video.state.canStart
     }
 
+    /// Whether a photo can be taken now, during the recording: the camera gives one beside it
+    /// (``VideoModel/photoFormat``), and the photos before it leave room (``SaveQueue``). An interface
+    /// shows its button while a recording is in progress and ``VideoModel/photoFormat`` isn't `nil`, and
+    /// enables it while this is `true`.
+    public var canTakePhotoWhileRecording: Bool {
+        guard case .recording = video.state, video.photoFormat != nil, sessionStatus.canCapture, captureStatus != .capturing,
+            let lens = selectedLens
+        else { return false }
+        return saveQueue.hasRoom(nextPhotoSize: lens.photoSize(for: photoSizes[lens.id]))
+    }
+
     /// Whether a recording is in progress while the battery is at or below the app's
     /// ``TimingOptions/seriesStopBatteryLevel`` and not charging (decision V37): an interface tells the
     /// person to stop soon, so that the recording is saved before the device turns off. Nothing stops
@@ -55,6 +66,19 @@ extension CameraModel {
 
     /// The seconds there is room for before a recording starts, or `nil` when unknown.
     private var estimatedRecordingSeconds: Double? {
+        let isSigned = saveSettings.metadata.signsPhotos
+        if case .device = video.place, let plan = video.plan, plan.timeLapse == nil, let reserved = video.reservedStorage,
+            reserved.isUsed(for: plan.format.codec), let rate = plan.estimatedBytesPerSecond
+        {
+            let seconds = { (free: Int64) in
+                RecordingTimeLeft.seconds(freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: false)
+            }
+            // The signed copy is written to the ordinary storage, which must hold it too.
+            guard isSigned, let free = deviceStatus.availableStorageBytes, let copy = seconds(free) else {
+                return seconds(reserved.remainingBytes)
+            }
+            return seconds(reserved.remainingBytes).map { min($0, copy) }
+        }
         let bytes: Int64? =
             switch video.place {
             case .device: deviceStatus.availableStorageBytes
@@ -62,8 +86,63 @@ extension CameraModel {
             case .missingDrive: nil
             }
         guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
+        // Also Save Unmodified makes a second file of the same rate beside the one with the style.
+        let files: Double = videoLook?.keepsUnmodified == true ? 2 : 1
         return RecordingTimeLeft.seconds(
-            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
+            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate * files,
+            isSigned: isSigned)
+    }
+
+    /// Reads the space the device keeps free for ProRes recordings.
+    func readReservedStorage() async {
+        video.reservedStorage = await video.backend?.reservedVideoStorage()
+    }
+
+    /// Asks the system to fill that space up again after a recording used some, unless too little free
+    /// space would be left for photos (``ReservedVideoStorage/canBeFilled(freeBytes:)``). A recording
+    /// that starts meanwhile is written to the ordinary storage.
+    func fillReservedStorage() {
+        reservedStorageFill = Task {
+            await readReservedStorage()
+            guard let reserved = video.reservedStorage else { return }
+            deviceStatus.refresh()
+            guard reserved.canBeFilled(freeBytes: deviceStatus.availableStorageBytes) else { return }
+            video.reservedStorage = ReservedVideoStorage(
+                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, isBusy: true)
+            await video.backend?.fillReservedVideoStorage()
+            await readReservedStorage()
+        }
+    }
+
+    /// Whether the camera holds the white balance, though the person left it on automatic: in Video
+    /// with a format that needs it (``VideoPlan/holdsWhiteBalance``), where choosing automatic again
+    /// measures the scene again, and while a recording locks it
+    /// (``VideoSettings/locksExposureAndWhiteBalance``).
+    public var holdsAutomaticWhiteBalance: Bool {
+        manual.holdsAutomatic(.whiteBalance)
+            || video.isOn && video.plan?.holdsWhiteBalance == true && manual.settings.whiteBalance == nil
+    }
+
+    /// Whether a recording is in progress in a format that needs one white balance from start to end
+    /// (``VideoPlan/holdsWhiteBalance``): ProRes RAW.
+    var recordingHoldsWhiteBalance: Bool {
+        video.state.isActive && video.plan?.holdsWhiteBalance == true
+    }
+
+    /// Whether the white balance can be measured from a neutral surface now
+    /// (``ManualControlIntent/beginWhiteBalanceMeasurement``): where the manual controls allow it
+    /// (``ManualControlsModel/canMeasureWhiteBalance``), and not during a recording that needs one
+    /// white balance from start to end. An interface offers Measure, and Set, only while it is `true`.
+    public var canMeasureWhiteBalance: Bool {
+        manual.canMeasureWhiteBalance && !recordingHoldsWhiteBalance
+    }
+
+    /// Whether the next recording's file keeps the lens's correction data for an editor: ProRes RAW,
+    /// with ``MetadataItem/lensCorrections`` on, on a lens whose correction an app controls. The
+    /// viewfinder then shows the corrected picture, and the file's isn't corrected (decision V14).
+    public var keepsLensCorrectionDataInVideo: Bool {
+        video.isOn && video.plan?.format == .proResRAW && saveSettings.metadata.isOn(.lensCorrections)
+            && selectedLens?.distortionCorrection.isSwitchable == true
     }
 
     /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
@@ -144,8 +223,14 @@ extension CameraModel {
             await startRecording()
         case .stopRecording:
             await video.requestStop(.person)
+        case .takePhoto:
+            await takePhotoWhileRecording()
         case .findDrives:
             await findDrives()
+        case .readReservedStorage:
+            await readReservedStorage()
+        case .openReservedStorageSettings:
+            await video.backend?.openReservedVideoStorageSettings()
         case .clearClipping:
             video.sound.clearClipping()
         case .findMicrophones:
@@ -185,6 +270,10 @@ extension CameraModel {
         guard video.microphoneAccess == .notDetermined, video.settings.recordsSound, !video.settings.isTimeLapse else {
             return
         }
+        guard !video.runsOverLockScreen else {
+            video.microphoneAccess = .denied
+            return
+        }
         video.microphoneAccess = await backend.requestMicrophoneAccess()
     }
 
@@ -216,7 +305,11 @@ extension CameraModel {
         guard video.isOn, sessionStatus != .stopped else { return }
         await askForMicrophoneIfNeeded()
         let request = selectedLens.flatMap(videoRequest)
-        guard request != runningVideoRequest else { return }
+        guard request != runningVideoRequest else {
+            // The one video setting that reaches a running camera with its controls.
+            await manual.setSmoothsFocus(smoothsFocusInMode)
+            return
+        }
         await startSession()
     }
 
@@ -234,10 +327,13 @@ extension CameraModel {
 
     /// Reads what the camera can record, once the camera may be used.
     func discoverVideo() async {
+        // Also in an app without video, whose photos may go to a drive; and before the first plan, so a
+        // remembered drive is there for it.
+        await video.readDrives()
         guard video.options != nil, let backend = video.backend else { return }
         video.capabilities = await backend.videoCapabilities()
-        // Before the first plan, so a remembered drive is there for it.
-        await video.readDrives()
+        // Not waited for: neither the camera's start nor a recording depends on it.
+        Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
         video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
@@ -254,8 +350,16 @@ extension CameraModel {
                 lens: lens, plan: plan, correctsDistortion: correctsDistortion,
                 keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
                 microphoneID: video.settings.microphoneID,
-                lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone)
+                lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone,
+                // Video Only takes no photo, also while recording (decision V29).
+                photos: video.offer.allows(.photo) ? video.settings.photoWhileRecording : .off)
         }
+    }
+
+    /// Whether autofocus moves the lens more slowly in the mode the camera is in: Photo and Video each
+    /// have their own choice.
+    var smoothsFocusInMode: Bool {
+        video.isOn ? video.settings.smoothsFocus : smoothsPhotoFocus
     }
 
     /// Starts the camera for a lens in the mode it is in.
@@ -265,7 +369,10 @@ extension CameraModel {
     ///   record nothing.
     func startBackend(for lens: Lens) async throws(CaptureError) {
         runningVideoRequest = nil
+        video.photoFormat = nil
         video.sound.cameraChanges(recordsSound: video.recordsSound)
+        // Sent to the camera with the other controls, once it runs (``ManualControlsModel/sessionDidStart()``).
+        manual.smoothsFocus = smoothsFocusInMode
         guard video.isOn else {
             try await backend.startSession(captureRequest(for: lens))
             return
@@ -273,6 +380,9 @@ extension CameraModel {
         guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
+        video.photoFormat = await videoBackend.videoPhotoFormat()
+        // The person may have changed it in iOS Settings. Not waited for, as above.
+        Task { await readReservedStorage() }
         await applySoundControls()
     }
 
@@ -301,6 +411,8 @@ extension CameraModel {
         followVideoLook()
         await videoLookChange?.value
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
+        // No measurement is taken during a recording that holds one white balance, so the box closes.
+        if plan.holdsWhiteBalance { manual.stopAimingWhiteBalance() }
         deviceStatus.refresh()
         video.requestedEnd = nil
         // Video's style doesn't depend on which photo formats are saved.
@@ -311,7 +423,8 @@ extension CameraModel {
         let startedAt = wallClock()
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
-            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
+            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)),
+            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil)
         video.details = details
         video.setTimecode(at: startedAt)
         let sound = video.sound.status
@@ -321,11 +434,17 @@ extension CameraModel {
         )
         // Before anything is waited for, so a second press doesn't start another.
         video.state = .starting
+        if video.settings.locksExposureAndWhiteBalance {
+            await manual.holdForRecording { video.state == .starting }
+            // The camera may have stopped meanwhile.
+            guard video.state == .starting else { return }
+        }
         do throws(RecordingError) {
             let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
             video.secondsLeftAtStart = estimatedRecordingSeconds
             try await backend.startRecording(
-                metadata: details.items, to: files.first, readableWhileLocked: video.settings.finishesSavingWhileLocked,
+                metadata: details.items, to: files.first,
+                readableWhileLocked: video.settings.finishesSavingWhileLocked || video.runsOverLockScreen,
                 look: look.map {
                     RecordingLook(look: $0.look, keepsUnmodified: $0.keepsUnmodified, unmodifiedFile: files.count > 1 ? files[1] : nil)
                 })

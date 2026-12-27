@@ -12,7 +12,7 @@ import Testing
 struct ShootingModesSettingsTests {
     // MARK: - Shooting Modes
 
-    @Test func theRowIsInTheCameraGroupAfterFocusOnFacesAndOpensItsPage() throws {
+    @Test func theRowIsInTheCameraGroupAfterTheFocusSwitchesAndOpensItsPage() throws {
         #expect(SettingsID.shootingModes.rawValue == "settings.shootingModes")
         #expect(SettingsID.shootingModes.group == .camera)
         #expect(SettingsID.shootingModes.opensPage == .shootingModes)
@@ -84,7 +84,7 @@ struct ShootingModesSettingsTests {
         #expect(String(localized: SettingsText.title(of: .showSteadyHint)) == "Show Steady Hint")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .showSteadyHint))
-        #expect(order[row - 1] == .showProcessedMarker)
+        #expect(order[row - 1] == .showNoRAWOnLensButtons)
         #expect(SettingsSearch.Availability().offers(.showSteadyHint))
     }
 

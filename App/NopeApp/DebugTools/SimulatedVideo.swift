@@ -16,12 +16,29 @@ enum SimulatedVideo {
     /// hasn't been asked for access yet; the simulated answer allows it.
     static let driveArgument = "-NopeSimulatedDrive"
 
+    /// The folder that stands for the simulated drives. A real drive is outside the app's container,
+    /// so what is recorded here is not a file the app left on the device.
+    static let driveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("NopeSimulatedDrive")
+
+    /// Empties the simulated drives, on every launch before the container scan: a finished recording
+    /// stays on a drive, and would otherwise be listed as left behind by every later launch.
+    static func eraseDrives() {
+        try? FileManager.default.removeItem(at: driveFolder)
+    }
+
     /// The simulated drives, or `nil` without ``driveArgument``.
     static let storage: SimulatedExternalStorage? =
         ProcessInfo.processInfo.arguments.contains(driveArgument)
         ? SimulatedExternalStorage(
-            drives: [ExternalDrive(id: "simulated", name: "T7 Drive", freeBytes: 1_000_000_000_000)], access: .notDetermined)
+            drives: [ExternalDrive(id: "simulated", name: "T7 Drive", freeBytes: 1_000_000_000_000)], access: .notDetermined,
+            root: driveFolder)
         : nil
+
+    /// The space kept free for ProRes, with the simulated drive: a device that records to one can have
+    /// both. `nil` without ``driveArgument``.
+    static let reservedStorage: ReservedVideoStorage? =
+        ProcessInfo.processInfo.arguments.contains(driveArgument)
+        ? ReservedVideoStorage(capacityBytes: 100_000_000_000, remainingBytes: 64_000_000_000) : nil
 
     /// What the lenses can record: Apple Log in HEVC and standard video at 4K on the rear lenses,
     /// standard video alone on a front one.

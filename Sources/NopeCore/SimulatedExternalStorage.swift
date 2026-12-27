@@ -113,6 +113,28 @@ public final class SimulatedExternalStorage: ExternalStorage {
     /// - Returns: Where to write.
     /// - Throws: ``RecordingError/driveNotConnected``.
     public func newFile(on driveID: String) async throws(RecordingError) -> URL {
+        try makeFiles(on: driveID, extensions: ["MOV"])[0]
+    }
+
+    /// Chooses `IMG_0001.DNG`, `IMG_0001.HEIC` and so on in the drive's folder, which it makes.
+    ///
+    /// - Parameters:
+    ///   - driveID: The drive.
+    ///   - extensions: Each file's extension.
+    /// - Returns: Where to write.
+    /// - Throws: ``RecordingError/driveNotConnected``.
+    public func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL] {
+        try makeFiles(on: driveID, extensions: extensions.map { $0.uppercased() })
+    }
+
+    /// Chooses the next name in the drive's folder for some files.
+    ///
+    /// - Parameters:
+    ///   - driveID: The drive.
+    ///   - extensions: Each file's extension, as written in its name.
+    /// - Returns: Where to write.
+    /// - Throws: ``RecordingError/driveNotConnected``.
+    private func makeFiles(on driveID: String, extensions: [String]) throws(RecordingError) -> [URL] {
         let number: Int? = state.withLock { state in
             guard state.access == .allowed, state.drives.contains(where: { $0.id == driveID }) else { return nil }
             state.files += 1
@@ -123,9 +145,9 @@ public final class SimulatedExternalStorage: ExternalStorage {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let digits = String(number)
         let name = "IMG_" + String(repeating: "0", count: max(4 - digits.count, 0)) + digits
-        let file = folder.appendingPathComponent("\(name).MOV")
-        state.withLock { _ = $0.open.insert(file) }
-        return file
+        let files = extensions.map { folder.appendingPathComponent("\(name).\($0)") }
+        state.withLock { $0.open.formUnion(files) }
+        return files
     }
 
     /// Renames the file, unless this storage refuses.
@@ -137,6 +159,17 @@ public final class SimulatedExternalStorage: ExternalStorage {
     public func finish(_ file: URL, named name: String) async -> String {
         state.withLock { _ = $0.open.remove(file) }
         return allowsRenaming ? DriveFileName.rename(file, to: name) : file.lastPathComponent
+    }
+
+    /// Renames a photo's files, unless this storage refuses.
+    ///
+    /// - Parameters:
+    ///   - files: The files.
+    ///   - name: The name wanted.
+    /// - Returns: The files' names.
+    public func finish(_ files: [URL], named name: String) async -> [String] {
+        state.withLock { $0.open.subtract(files) }
+        return allowsRenaming ? DriveFileName.rename(files, to: name) : files.map(\.lastPathComponent)
     }
 
     /// Deletes the file.
@@ -155,7 +188,7 @@ public final class SimulatedExternalStorage: ExternalStorage {
     }
 }
 
-/// Gives a finished file on a drive its name.
+/// Gives finished files on a drive their name.
 @_spi(NopeInternals) public enum DriveFileName {
     /// Renames a file in its folder, with a number added while another file has the name.
     ///
@@ -165,19 +198,43 @@ public final class SimulatedExternalStorage: ExternalStorage {
     /// - Returns: The name the file has afterwards: its old one when it can't be renamed, or when
     ///   the name wanted isn't the name of one file in that folder.
     public static func rename(_ file: URL, to name: String) -> String {
-        // The app writes to the one file iOS gave it (AGENTS.md, "Prevention first"): a name that
-        // could lead out of that file's folder, or hide the file, is not used.
-        guard isOneVisibleName(name) else { return file.lastPathComponent }
-        let folder = file.deletingLastPathComponent()
-        let target = { (name: String) in folder.appendingPathComponent("\(name).mov") }
-        let free = ClipName.free(name) { FileManager.default.fileExists(atPath: target($0).path) }
-        do {
-            // Never replaces a file: moving onto one that exists is an error.
-            try FileManager.default.moveItem(at: file, to: target(free))
-            return target(free).lastPathComponent
-        } catch {
-            return file.lastPathComponent
+        rename([file], to: name)[0]
+    }
+
+    /// Renames files that belong together in their folder, to one name with each file's own
+    /// extension in lowercase, and with a number added while another file has the name.
+    ///
+    /// - Parameters:
+    ///   - files: The files, all in one folder and with different extensions.
+    ///   - name: The name wanted, without an extension.
+    /// - Returns: The names the files have afterwards, in the same order: all of their old ones when
+    ///   one can't be renamed, or when the name wanted isn't the name of one file in that folder.
+    public static func rename(_ files: [URL], to name: String) -> [String] {
+        let current = files.map(\.lastPathComponent)
+        // The app writes only to the files iOS gave it (AGENTS.md, "Prevention first"): a name that
+        // could lead out of their folder, or hide a file, is not used.
+        guard isOneVisibleName(name), let folder = files.first?.deletingLastPathComponent() else { return current }
+        let extensions = files.map { $0.pathExtension.lowercased() }
+        let target = { (name: String, type: String) in folder.appendingPathComponent("\(name).\(type)") }
+        // A photo doesn't take the name of another photo in another format either: the two would
+        // look like one photo's files.
+        let photos = Set(PhotoFormat.allCases.map(ExportFileName.pathExtension))
+        let looked = photos.isDisjoint(with: extensions) ? Set(extensions) : photos
+        let free = ClipName.free(name) { name in
+            looked.contains { FileManager.default.fileExists(atPath: target(name, $0).path) }
         }
+        let targets = extensions.map { target(free, $0) }
+        for (index, file) in files.enumerated() {
+            do {
+                // Never replaces a file: moving onto one that exists is an error.
+                try FileManager.default.moveItem(at: file, to: targets[index])
+            } catch {
+                // The files of a photo keep one name between them, so those already renamed go back.
+                for done in 0..<index { try? FileManager.default.moveItem(at: targets[done], to: files[done]) }
+                return current
+            }
+        }
+        return targets.map(\.lastPathComponent)
     }
 
     /// Whether a text names one file that shows in its folder: not empty, no path separator or NUL,

@@ -11,10 +11,10 @@ import Testing
 struct VideoSettingsRowsTests {
     /// The choices of a lens with one format.
     static func choices(
-        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true
+        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true, rates: [Int] = [30]
     ) -> VideoChoices {
         let option = VideoFormatOption(
-            format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+            format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: rates,
             supportsStabilization: stabilizes, storageNeed: storage)
         return VideoChoices(
             settings: .neutral, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
@@ -34,7 +34,9 @@ struct VideoSettingsRowsTests {
                     .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked], [.videoTimeLapse],
+                [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
+                [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
@@ -45,6 +47,13 @@ struct VideoSettingsRowsTests {
                 == [.videoFormat, .videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
+    }
+
+    /// Keep Shutter Angle is on the Video page, and search opens it there.
+    @Test func keepShutterAngleIsOnTheVideoPage() {
+        #expect(SettingsID.videoKeepShutterAngle.navigationPath == [.video])
+        #expect(SettingsID.videoKeepShutterAngle.scrollTarget == .videoKeepShutterAngle)
+        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Video")
     }
 
     /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
@@ -61,6 +70,40 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
     }
 
+    /// Slow Motion Playback is offered with a rate above 60 fps, whichever rate is chosen.
+    @Test func slowMotionPlaybackNeedsAHighFrameRate() {
+        for (rates, isShown) in [([30, 60], false), ([30, 120], true)] {
+            let video = SettingsSearch.Availability().withVideo(Self.choices(rates: rates), canPairAppleWatch: true)
+            #expect(VideoSettingsRows.rows(in: .otherWays, availability: video).contains(.videoSlowMotionPlayback) == isShown)
+            #expect(SettingsSearch.settings(matching: "slo-mo", availability: video).contains(.videoSlowMotionPlayback) == isShown)
+        }
+        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.videoSlowMotionPlayback))
+        #expect(SettingsID.videoSlowMotionPlayback.scrollTarget == .videoSlowMotionPlayback)
+        let names = VideoSettings.SlowMotionPlayback.allCases.map(VideoSettingsText.name(of:))
+        #expect(names == ["At the Rate Recorded", "Marked as Slow Motion"])
+    }
+
+    /// Photo While Recording is one of the other ways to shoot, and says why none can be taken.
+    @Test func photoWhileRecordingSaysWhyThereIsNone() throws {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        for word in ["still", "HEIF"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoPhotoWhileRecording), "\(word)")
+        }
+        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.videoPhotoWhileRecording))
+        #expect(SettingsID.videoPhotoWhileRecording.navigationPath == [.video])
+        #expect(SettingsID.videoPhotoWhileRecording.scrollTarget == .videoPhotoWhileRecording)
+        let names = VideoSettings.PhotoWhileRecording.allCases.map(VideoSettingsText.name(of:))
+        #expect(names == ["Least Processed", "HEIF", "Off"])
+        let reason = { (offer: CameraModeOffer, plan: VideoPlan?) in
+            VideoSettingsText.noPhotoReason(offer: offer, plan: plan).map { String(localized: $0) }
+        }
+        let log2 = try #require(VideoControlsTests.plan(.appleLog2ProRes))
+        #expect(reason(.videoOnly, log2) == "The camera is set to Video Only.")
+        #expect(reason(.photoAndVideo, log2) == "The camera takes no photos while it records Apple Log 2.")
+        #expect(reason(.photoAndVideo, VideoControlsTests.plan(.standard)) == nil)
+        #expect(reason(.photoAndVideo, nil) == nil)
+    }
+
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.
     @Test func viewfinderLookIsOfferedForLog() {
         for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
@@ -75,10 +118,84 @@ struct VideoSettingsRowsTests {
         #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
     }
 
+    /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
+    @Test func flickerHintNeedsACameraThatReportsFlicker() {
+        for (choices, reports, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
+            let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: reports)
+            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            #expect(rows.contains(.videoFlickerHint) == isShown)
+            if isShown { #expect(rows.suffix(3) == [.videoRedFrame, .videoFlickerHint, .videoThemeColor]) }
+            for word in ["banding", "LED", "flicker"] {
+                #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoFlickerHint) == isShown)
+            }
+        }
+        #expect(SettingsID.videoFlickerHint.navigationPath == [.video])
+        #expect(SettingsID.videoFlickerHint.scrollTarget == .videoFlickerHint)
+        #expect(String(localized: SettingsText.title(of: .videoFlickerHint)) == "Flicker Hint")
+    }
+
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
         let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
         #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))
         #expect(iPad.offers(.videoRedFrame))
+    }
+
+    /// Smooth Autofocus is for a device with a lens that can, in its own group after what is recorded
+    /// (decision V44); the photo switch is in the Camera group.
+    @Test func smoothAutofocusNeedsALensThatCan() {
+        let lens = { (id: String, smooths: Bool) in
+            Lens(
+                id: id, kind: .wide, bayerRAWFormat: "bgg4",
+                manualControls: ManualCapabilities(
+                    supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+                    supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+                    supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: false,
+                    supportsManualWhiteBalance: false, meteringModes: [.center], supportsSmoothFocus: smooths))
+        }
+        #expect(SettingsSearch.Availability.offersSmoothFocus(on: [lens("a", false), lens("b", true)]))
+        #expect(!SettingsSearch.Availability.offersSmoothFocus(on: [lens("a", false)]))
+        for (choices, smooths, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
+            let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: false, smoothsFocus: smooths)
+            let others: [SettingsID] = choices == nil ? [] : [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
+            #expect(
+                VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
+            #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
+            #expect(!video.offers(.smoothPhotoFocus))
+        }
+        let photo = SettingsSearch.Availability(offersSmoothPhotoFocus: true)
+        #expect(SettingsSearch.settings(matching: "focus speed", availability: photo) == [.smoothPhotoFocus])
+        let groups = VideoSettingsRows.Group.allCases
+        #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
+    }
+
+    /// The Lock Screen camera has no page of the person's tables, and always finishes a save.
+    @Test func theLockScreenCameraHidesWhatChangesNothingThere() {
+        for isLocked in [false, true] {
+            let video = SettingsSearch.Availability()
+                .withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: false, runsOverLockScreen: isLocked)
+            #expect(video.offers(.videoFinishSavingWhileLocked) == !isLocked)
+            #expect(video.offers(.videoViewfinderLook) == !isLocked)
+            #expect(video.offers(.videoFormat))
+        }
+    }
+
+    /// Pro Video Storage is for a device that has it, and not in the Lock Screen camera, which opens no
+    /// Settings.
+    @Test func proVideoStorageNeedsADeviceThatHasIt() {
+        for (choices, hasStorage, isLocked, isShown) in [
+            (Self.choices(), true, false, true), (Self.choices(), false, false, false), (Self.choices(), true, true, false),
+            (nil, true, false, false),
+        ] {
+            let video = SettingsSearch.Availability()
+                .withVideo(choices, canPairAppleWatch: false, hasReservedStorage: hasStorage, runsOverLockScreen: isLocked)
+            #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video).contains(.videoReservedStorage) == isShown)
+            #expect(SettingsSearch.settings(matching: "ProRes", availability: video).contains(.videoReservedStorage) == isShown)
+        }
+        #expect(SettingsID.videoReservedStorage.navigationPath == [.video])
+        #expect(SettingsID.videoReservedStorage.scrollTarget == .videoReservedStorage)
+        let value = { VideoSettingsText.value(of: ReservedVideoStorage(capacityBytes: $0, remainingBytes: $1)) }
+        #expect(value(0, 0) == "Not Set Up")
+        #expect(value(100_000_000_000, 64_000_000_000) == "64 GB of 100 GB left")
     }
 
     /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
@@ -110,7 +227,7 @@ struct VideoSettingsRowsTests {
         let headings = VideoSettingsRows.Group.allCases.map { String(localized: VideoSettingsText.heading(of: $0)) }
         #expect(
             headings == [
-                "What is recorded", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
+                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
             ])
     }
 
@@ -121,14 +238,15 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
-        #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video")
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
+            ("180", .videoKeepShutterAngle), ("motion blur", .videoKeepShutterAngle),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
-            ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
+            ("AWB", .videoLockExposureAndWhiteBalance), ("exposure", .videoLockExposureAndWhiteBalance), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
         }
@@ -145,7 +263,7 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .copySize, .fastShutter] {
+        for photo in [SettingsID.formats, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus] {
             #expect(offer([photo], .videoOnly) == .videoOnly)
             #expect(offer([photo], .photoOnly) == nil)
         }
@@ -163,5 +281,35 @@ struct VideoSettingsRowsTests {
         #expect(settings.video.frameRate == 24)
         #expect(settings.video.stabilizes)
         #expect(settings.video.recordsSound)
+    }
+
+    /// Each switch row changes its own setting and no other (issue #22). With `LightFlickerTests`,
+    /// which checks that the setting hides the hint and brings it back, this replaced the UI test
+    /// `testFlickerHintSwitch`.
+    @Test func eachSwitchChangesItsOwnSettingOnly() throws {
+        let switches: [(SettingsID, WritableKeyPath<VideoSettings, Bool>)] = [
+            (.videoKeepShutterAngle, \.keepsShutterAngle),
+            (.videoStabilization, \.stabilizes),
+            (.videoSmoothFocus, \.smoothsFocus),
+            (.videoLockExposureAndWhiteBalance, \.locksExposureAndWhiteBalance),
+            (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),
+            (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
+            (.videoShowTimecode, \.showsTimecode),
+            (.videoRedFrame, \.showsRedFrame),
+            (.videoFlickerHint, \.showsFlickerHint),
+            (.videoThemeColor, \.recordsInThemeColor),
+        ]
+        for (id, setting) in switches {
+            let value = try #require(VideoSettingsRows.switchedSetting(of: id), "\(id)")
+            let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+            var expected = settings.video
+            expected[keyPath: setting].toggle()
+            settings.changeVideo { $0[keyPath: value].toggle() }
+            #expect(settings.video == expected, "\(id)")
+        }
+        let rows = VideoSettingsRows.Group.allCases.flatMap(VideoSettingsRows.all(in:))
+        #expect(rows.filter { VideoSettingsRows.switchedSetting(of: $0) != nil }.count == switches.count)
+        #expect(VideoSettingsRows.switchedSetting(of: .videoFalseColor) == nil, "photos use it too")
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsFlickerHint, "on by default")
     }
 }

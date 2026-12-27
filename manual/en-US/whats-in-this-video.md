@@ -21,8 +21,8 @@ What's in This Video lists what the app read back from a video's file before it 
 
 ## What it shows {#sections}
 
-- **{ui:Video details: Picture}** and **{ui:Video: Sound}**: the size, the frame rate, the channels
-  and the kind of microphone. {ui:Only the kind of microphone is shown here. Its name isn't written into the video.}
+- **{ui:Video details: Picture}** and **{ui:Video: Sound}**: the size, the frame rate,
+  [missing frames](topic:dropped-frames) if the app found any, the channels and the kind of microphone. {ui:Only the kind of microphone is shown here. Its name isn't written into the video.}
 - **{ui:Lens and Camera}** and **{ui:Video details: File}**: the names in the file, its size and
   where it was saved.
 - **{ui:Processing}**: what the camera did to the picture, and whether the app applied a

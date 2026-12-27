@@ -309,10 +309,18 @@ enum CameraModeChoice: String, AppEnum {
 enum VideoOption: String, AppEnum {
     /// Stabilization.
     case stabilization
+    /// Smooth Autofocus.
+    case smoothFocus
+    /// Keep Shutter Angle.
+    case keepShutterAngle
+    /// Lock Exposure and White Balance.
+    case lockExposureAndWhiteBalance
     /// Show Timecode.
     case showTimecode
     /// Red Frame While Recording.
     case redFrame
+    /// Flicker Hint.
+    case flickerHint
     /// Watch Haptics.
     case watchHaptics
 
@@ -324,10 +332,18 @@ enum VideoOption: String, AppEnum {
     static let caseDisplayRepresentations: [VideoOption: DisplayRepresentation] = [
         .stabilization: DisplayRepresentation(
             title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
+        .smoothFocus: DisplayRepresentation(
+            title: LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")),
+        .keepShutterAngle: DisplayRepresentation(
+            title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
+        .lockExposureAndWhiteBalance: DisplayRepresentation(
+            title: LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
+        .flickerHint: DisplayRepresentation(
+            title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")),
         .watchHaptics: DisplayRepresentation(
             title: LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")),
     ]
@@ -337,10 +353,18 @@ enum VideoOption: String, AppEnum {
         switch self {
         case .stabilization:
             LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
+        case .smoothFocus:
+            LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")
+        case .keepShutterAngle:
+            LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
+        case .lockExposureAndWhiteBalance:
+            LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")
         case .showTimecode:
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
+        case .flickerHint:
+            LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")
         case .watchHaptics:
             LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")
         }
@@ -350,8 +374,12 @@ enum VideoOption: String, AppEnum {
     var videoSwitch: VideoSwitch {
         switch self {
         case .stabilization: .stabilization
+        case .smoothFocus: .smoothFocus
+        case .keepShutterAngle: .keepShutterAngle
+        case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance
         case .showTimecode: .showTimecode
         case .redFrame: .redFrame
+        case .flickerHint: .flickerHint
         case .watchHaptics: .watchHaptics
         }
     }

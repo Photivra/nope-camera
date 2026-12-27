@@ -38,6 +38,28 @@ enum MovieBuilder {
         fixed[9] = UInt8(version)
         return box("lpcm", fixed, extensions)
     }
+    /// A picture track of an iPhone's time scale, 600, whose tables say when its frames play. A part passed
+    /// as `nil` is left out.
+    static func timed(
+        _ durations: [UInt8]?, offsets: [UInt8]? = nil, edits: [UInt8]? = nil, header: [UInt8]? = mediaHeader()
+    ) -> [UInt8] {
+        let table = box("stbl", box("stsd", zero4, be(1, 4), videoEntry()), durations ?? [], offsets ?? [])
+        return box(
+            "trak", MovieBuilder.header("tkhd"), edits.map { box("edts", $0) } ?? [],
+            box("mdia", header ?? [], handler("vide"), box("minf", dataReference(), table)))
+    }
+    static func mediaHeader(version: Int = 0, timescale: Int = 600) -> [UInt8] {
+        box("mdhd", [UInt8(version), 0, 0, 0], Array(repeating: 0, count: version == 1 ? 16 : 8), be(timescale, 4), zero4, zero4)
+    }
+    /// A `stts` or `ctts` table of frame counts and values.
+    static func runs(_ type: String, _ runs: [(Int, Int)]) -> [UInt8] {
+        box(type, zero4, be(runs.count, 4), runs.flatMap { be($0.0, 4) + be($0.1, 4) })
+    }
+    /// An edit list of these starts, version 0 or 1.
+    static func edits(_ starts: [Int], version: Int = 0) -> [UInt8] {
+        let size = version == 1 ? 8 : 4
+        return box("elst", [UInt8(version), 0, 0, 0], be(starts.count, 4), starts.flatMap { be(9, size) + be($0, size) + be(65_536, 4) })
+    }
     static func track(_ kind: String, entry: [UInt8], dated: Int = 0, extra: [UInt8] = [], reference: [UInt8]? = nil) -> [UInt8] {
         let table = box("stbl", box("stsd", zero4, be(1, 4), entry), box("stts", zero4))
         let media = box(
@@ -55,6 +77,13 @@ enum MovieBuilder {
         }
         return box(
             "meta", isPlain ? [] : zero4, handler("mdta"), box("keys", zero4, be(items.count, 4), names), box("ilst", values))
+    }
+    /// A `meta` box with one item of this type indicator.
+    static func metadata(_ key: String, type: Int, _ value: [UInt8]) -> [UInt8] {
+        let data = box("data", be(type, 4), zero4, value)
+        return box(
+            "meta", handler("mdta"), box("keys", zero4, be(1, 4), box("mdta", Array(key.utf8))),
+            box("ilst", be(data.count + 8, 4) + be(1, 4) + data))
     }
     /// Where the first `mdat` of ``movie(_:before:)`` holds its bytes, when it is the first box
     /// `before`.
@@ -286,6 +315,18 @@ struct MovieReaderTests {
         #expect(violations([("a", "2")]) == [.unexpectedText("mdta:a")])
         #expect(violations([("a", nil)]) == [.unexpectedText("mdta:a")])
         #expect(violations([("c", "1")]) == [.unexpectedItem("mdta:c")])
+    }
+
+    /// A whole number is compared by its digits; a value of another type has no text.
+    @Test(arguments: [
+        (21, [1], "1"), (21, [0xFF], "-1"), (21, [0xFF, 0xFE], "-2"), (22, [0xFF], "255"), (65, [0x80], "-128"),
+        (66, [1, 0], "256"), (67, [0, 0, 0, 1], "1"), (67, [0, 0, 0, 0], "0"), (22, [0xFF, 0xFF, 0xFF, 0xFF], "4294967295"),
+        (67, [], nil), (21, [0, 0, 0, 0, 1], nil), (23, [0, 0, 0, 0], nil), (0, [1], nil),
+    ] as [(Int, [UInt8], String?)])
+    func aWholeNumberIsReadAsItsDigits(type: Int, value: [UInt8], text: String?) {
+        let movie = Self.read(B.movie(B.header("mvhd"), B.picture, B.metadata("a", type: type, value)))
+        #expect(movie.items.map(\.key) == ["mdta:a"] && movie.items.map(\.text) == [text])
+        #expect(movie.problems.isEmpty)
     }
 
     @Test(arguments: [0, 1, 2])

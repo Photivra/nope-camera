@@ -93,6 +93,8 @@ final class SimulatedPhone: PhoneLink {
         case videoNoSound
         /// As ``video``; signing failed.
         case videoNotSigned
+        /// As ``video``; frames are missing from the video.
+        case videoFramesMissing
         /// As ``video``, recording to an external drive; the recording stops on an error.
         case videoDrive
         /// As ``video``, with the phone in Night Mode.
@@ -169,7 +171,7 @@ final class SimulatedPhone: PhoneLink {
 
     /// The scenarios in which the phone is in Video.
     private static let videoScenarios: Set<Scenario> = [
-        .video, .videoNoSound, .videoNotSigned, .videoDrive, .videoNight, .videoSaving, .timeLapse,
+        .video, .videoNoSound, .videoNotSigned, .videoFramesMissing, .videoDrive, .videoNight, .videoSaving, .timeLapse,
     ]
 
     /// The length of the simulated recording, in seconds: 12 minutes and 4 seconds.
@@ -222,7 +224,7 @@ final class SimulatedPhone: PhoneLink {
             case .videoNoSound: .turnedOff
             default: nil
             }
-        let summary = WatchVideoSummary(seconds: Self.recordedSeconds, isSigned: reason == nil)
+        let summary = WatchVideoSummary(seconds: Self.recordedSeconds, isSigned: reason == nil, missesFrames: scenario == .videoFramesMissing)
         return PhoneUpdate(status: status, result: .savedVideo(summary), unsignedReason: reason, haptic: .stop)
     }
 

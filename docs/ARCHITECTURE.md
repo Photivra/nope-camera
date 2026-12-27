@@ -307,7 +307,10 @@ when the camera opens and when the option changes.
 - **Close-Up** sets `autoFocusRangeRestriction = .near`; **Far Focus** (manual controls on, issue
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off
-  (`DeviceControls.followsFaces`). The **photo size** of a lens without Bayer RAW
+  (`DeviceControls.followsFaces`). **Smooth autofocus** (`DeviceControls.smoothsFocus`) moves the lens
+  more slowly while focus is automatic, where the lens can; Photo and Video each have their own
+  choice, and `CameraModel` applies the one of the mode it is in. A change of Video's waits for the
+  end of a recording. The **photo size** of a lens without Bayer RAW
   (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts;
   a new size while a photo or series is taken waits until the camera is free (`CameraModel.photoSizeChangeBlocker`).
 - The **close-up hint** suggests the ultra
@@ -788,13 +791,14 @@ The person's settings live in one place that every target of the app can read: t
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
   returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
-  `NopeSettings.` key except the ones only Video reads, `Key.videoOnlyKeys`, because this camera
-  has no Video; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
+  settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
-  3,072 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
+  3,584 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
   settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
-  625 readings, four lenses with photo sizes). Every hand-off is
+  625 readings, four lenses with photo sizes), and 3,039 to 3,091 with 1.3.0's settings
+  (eight launches), so the 3,072 the test allowed for a while was too little. Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
@@ -998,6 +1002,15 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
   in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
+- **Waveform and vectorscope** (issue #417; `docs/design/waveform.md`): `Waveform` counts the
+  same cells into 64 levels for each column of the grid; `LiveAnalysisNeeds.waveform` asks for it.
+  With the RGB style (`OverlayOptions.waveformStyle`) or the vectorscope on, and only then
+  (`LiveAnalysisNeeds.needsColor`), `LumaSampler` also reads each cell's two color values from the
+  frame's color plane and the frame's color standard (`ChromaSamples`, `YCbCrMatrix`); `RGBParade`
+  and `Vectorscope` are made from them. A frame with no color plane or no named standard gives
+  neither: the standard is never guessed. `WaveformView` and `VectorscopeView` draw them
+  (`ScopeMarks` works out the marks) in the aids column, and both can be moved. Reading the color
+  plane is not compiled or tried on a device yet.
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
   section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
@@ -1237,8 +1250,68 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
+**Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
+times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a
+half frames or more at the camera's fixed rate. A time-lapse's file has no gaps, so its
+`TimeLapseSchedule` counts the slots without a frame (`RecordedMovie.missedFrames`).
+`SavedRecording.droppedFrames` is the count, `nil` when the app couldn't tell, and of two files the higher
+one (`droppedFramesFile`). An interface shows it above 0 only, and never says that nothing is missing.
+Nothing is written into the file. The method isn't checked on a device yet (docs/TESTING.md, "Dropped
+frames on a device").
+
 **Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
-240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
+240 fps where the camera has them, and the file holds every frame at the rate recorded (decision V16).
+Some apps slow such files down on their own, so one above `VideoPlan.fastestUsualFrameRate` says how it is
+meant to be played (Slow Motion Playback, `VideoSettings.slowMotionPlayback`), in the metadata item Apple
+documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
+
+**ProRes RAW.** The format needs one white balance for the whole recording (`VideoPlan.holdsWhiteBalance`).
+`WhiteBalanceHold` decides when: on automatic the camera follows the light for a second after Video opens,
+the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
+when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
+
+**Locked exposure and white balance.** With `VideoSettings.locksExposureAndWhiteBalance` on,
+`CameraModel.startRecording()` first asks `ManualControlsModel` to hold what the camera sets by itself. It
+waits until the camera has finished adjusting, for `TimingOptions.recordingLockSettleTime` at most
+(`ManualCaptureBackend.waitUntilSteady(atMost:)`), then applies the same settings again with
+`DeviceControls.holdsExposure` and `holdsWhiteBalance`. Full auto becomes the locked exposure mode, where
+Apple documents that the bias still changes the exposure; in a priority mode the camera's own parameters
+are kept at their current values. A value the person set, AE-L and a lock at a point are never held, and
+focus isn't touched. `SystemCaptureHardware` changes nothing else when only the hold differs
+(`DeviceControls.differsOnlyInHold(from:)`), so a point isn't focused again. When the recording ends or
+fails, the controls return to automatic before the save. A camera that refuses the hold records without
+it, and nothing then says "Held" (`ManualControlsModel.holdsAutomatic(_:)`).
+
+**White balance from a gray card** (issue #418). `ManualCaptureBackend.measureWhiteBalance()` reads the
+camera's own gray card value once (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`, which assumes a
+neutral subject in the middle of the picture), limits it to the gains the camera accepts and returns it as
+a temperature and tint (`MeasuredWhiteBalance`); the app analyzes no image. `ManualControlsModel` holds
+where a measurement stands (`whiteBalanceMeasurement`: the box is shown, held, held at the camera's limit,
+or failed) and takes three intents: `.beginWhiteBalanceMeasurement` shows the box and changes nothing,
+`.takeWhiteBalanceMeasurement` measures and sets, `.cancelWhiteBalanceMeasurement` closes the box. The
+result is an ordinary manual white balance marked `WhiteBalance.isMeasured`, which is sent to the camera
+unrounded and outside the dial's range (`WhiteBalance.forCamera`); changing the temperature or the tint
+makes it a dialed value again. It reaches `WhiteBalanceHold` as a fixed value, so a ProRes RAW recording
+keeps it; while such a recording runs no measurement is taken (`CameraModel.canMeasureWhiteBalance`). A
+preset stores the temperature and the tint only, so a measured value loaded from a preset is a dialed one,
+limited to the dial's range. The box's size is the app's (`ViewfinderConfig.whiteBalanceBoxSide`).
+`MeasureWhiteBalanceIntent` (Shortcuts only, no Siri phrase) sends `ShortcutRequest.measureWhiteBalance`,
+which measures and sets in one step.
+
+**Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
+the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
+it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
+busy with it and at least 10 GB is left. `SystemVideo` asks it as a recording starts, and
+`CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
+model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and
+time-lapses never use it. `VideoIntent.openReservedStorageSettings` opens its page in iOS Settings.
+
+**A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
+keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
+`VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
+otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sends it through the same
+`PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
+again. Apple Log 2 and Video Only have none.
 
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
@@ -1288,8 +1361,15 @@ left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether th
 saved or signed, and how much of the signing is done.
 
 The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
-`FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
-neither, so it has no Video.
+`FollowsVideoSettings` sends the person's settings to the camera.
+
+**The Lock Screen camera** (decision V8) passes the same, without drives, LUTs or the person's tables,
+and sets `VideoModel.runsOverLockScreen`: it never asks for the microphone, and a recording's temporary
+file can be read while the device is locked. Apple tells a capture extension nothing before it is
+dismissed, and its scene always counts as in the background, so `ExpiringActivityTime` holds time from
+the start of each recording to the end of its save. The recording itself ends when the system interrupts
+the session. The "Open nope. in Video" control still asks to unlock: the system starts the extension for
+any `CameraCaptureIntent` and doesn't say which control was pressed.
 
 Siri and Shortcuts (`App/NopeApp/Intents/VideoIntents.swift`) send `ShortcutRequest`s for Start
 Recording, Stop Recording and Set Camera Mode through the inbox photos use; Start Recording doesn't
@@ -1303,7 +1383,9 @@ Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSett
 (`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
 `VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
 line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
-from the free space and the format's published data rate, and nothing for a format without one.
+from the free space and `VideoPlan.estimatedBytesPerSecond`: Apple's published rate for ProRes, the
+upper end of what Apple says for ProRes RAW, and the rate the encoder is asked for in HEVC. It says
+nothing where that rate is left to iOS, and counts both files of Also Save Unmodified.
 
 **External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
 (`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds
@@ -1318,7 +1400,13 @@ whose drive is gone stops.
   gone, `leave(_:)`, each of which ends the access.
 - **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
   and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
-- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
+  send.
+- **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
+  (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
+  finished files of one photo together, all or none, under one name. What the drive can't take goes to
+  Photos: `SavedPhoto.place` says where a photo is, `CameraModel.photoDriveProblem` why photos go to
+  Photos instead, and `CameraModel.storageWarningDrive` whether the storage warning is about the drive.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
@@ -1361,6 +1449,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
   (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  While `VideoSettings.keepsShutterAngle` is on, `CameraModel.startSession()` changes a shutter speed
+  set by hand with the frame rate (`ManualControlsModel.keepShutterAngle(from:to:)`), for whichever
+  reason the rate changes: the setting, the format or the lens. A time-lapse's rate doesn't count.
   The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.
@@ -1576,8 +1667,8 @@ plan: `MetadataPlan.mirrorsHorizontally` (a front camera photo with mirroring on
 switch is on). `LocationTagging` holds the location rules (ask when the switch is turned on;
 updates only while the camera runs) behind the `LocationProviding` protocol; `NopeCapture`
 implements it with Core Location (`CoreLocationProvider`), and the app starts or stops it from
-`.task(id:)` as the switch and the session change. The name and copyright have no switch yet
-(`MetadataItem.isOfferedInSettings`): text entry isn't built, so they stay off.
+`.task(id:)` as the switch and the session change. Copyright Line shows a text
+field under its switch while it is on (`CopyrightLineField`); `CopyrightLine` cleans what is typed.
 
 The Honesty screen and About are static: every Honesty statement comes from
 [`research/privacy-claims.md`](research/privacy-claims.md), and About shows bundled copies of

@@ -28,7 +28,9 @@ enum ConsumerPipeline {
                 quality: configuration.viewer.previewQuality),
             shareStaging: ShareStaging(),
             metadataPolicy: configuration.metadataPolicy, metadataText: configuration.metadataText,
-            dngPreview: configuration.dngPreview, viewer: configuration.viewer)
+            dngPreview: configuration.dngPreview, viewer: configuration.viewer
+        )
+        .checkingAddedFormats(with: ConsumerAddedFileCheck())
     }
 
     /// The camera model on the device's cameras.
@@ -36,7 +38,8 @@ enum ConsumerPipeline {
         CameraModel(
             driveOptions: ConsumerConfiguration.drive, timingOptions: ConsumerConfiguration.timing,
             backend: AVFoundationCaptureBackend(
-                brand: ConsumerConfiguration.brand, capture: ConsumerConfiguration.configuration.capture),
+                brand: ConsumerConfiguration.brand, capture: ConsumerConfiguration.configuration.capture,
+                addedFormats: ConsumerAddedCapture()),
             saver: makeSaver())
     }
 
@@ -69,6 +72,11 @@ public struct ConsumerCamera: View {
                     .viewfinderColorTable(nil)
             }
             Text(model.captureFormat?.isBayerRAW == true ? "RAW" : "Processed")
+            if let added = model.offeredAddedFormats.first {
+                Toggle("The camera's HEIF", isOn: Binding(
+                    get: { model.addedFormat != nil },
+                    set: { isOn in Task { await model.send(.setAddedFormat(isOn ? AddedFormatChoice(id: added.id) : nil)) } }))
+            }
             Button("Take Photo") {
                 Task { await model.send(.capture) }
             }

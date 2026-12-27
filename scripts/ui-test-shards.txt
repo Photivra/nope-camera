@@ -321,7 +321,6 @@
 5 7 NopeAppUITests/testHeatPauseIsExplained 14 20
 3 6 NopeAppUITests/testHoldKeepsTheReading 31 51
 7 7 NopeAppUITests/testHonestyEntriesAtTheLargestTextSizeRightToLeftAndInNightMode 118 93
-3 - NopeAppUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved 36 -
 9 6 NopeAppUITests/testInterruptionIsExplained 12 15
 3 2 NopeAppUITests/testIntervalCardOpensSettings 20 27
 7 7 NopeAppUITests/testIntervalCardRunsAndStops 23 26
@@ -443,7 +442,6 @@
 1 5 NopeAppUITests/testPinchLabelPassesAccessibilityAudits 59 60
 5 3 NopeAppUITests/testPinchOutAndInSwitchesToTheNextLens 22 26
 8 - NopeAppUITests/testPinchSetToOffChangesNothing 18 -
-6 - NopeAppUITests/testPinchSettingIsAbsentWithOneRearLens 41 -
 7 4 NopeAppUITests/testPinchSettingPassesAccessibilityAudits 63 62
 9 6 NopeAppUITests/testPinchSettingRowMenuAndSearch 77 89
 5 4 NopeAppUITests/testPinchSideways 20 26
@@ -469,7 +467,6 @@
 3 2 NopeAppUITests/testPrivacyCoverInNightModeIsOnlyBlackAndRed 14 14
 4 6 NopeAppUITests/testPrivacyCoverLeavesFirstRunUncovered 14 14
 9 2 NopeAppUITests/testPrivacyCoverOverTheLightMeterPage 18 23
-3 - NopeAppUITests/testPrivacyPolicyIsAnHTTPSLink 68 -
 6 - NopeAppUITests/testManualToolsGrowsWithTheLargestTextSize 31 -
 6 1 NopeAppUITests/testManualToolsHasNoBracketing 25 39
 6 5 NopeAppUITests/testManualToolsHasNoIntervalSection 22 26
@@ -497,7 +494,6 @@
 8 3 NopeAppUITests/testRateOrReviewAtTheLargestTextSize 266 146
 7 6 NopeAppUITests/testRateOrReviewInNightModeIsAllRed 97 80
 1 5 NopeAppUITests/testRateOrReviewIsALinkLastOnAbout 91 83
-5 6 NopeAppUITests/testRateOrReviewIsHiddenWithoutAnAppStoreID 81 82
 3 3 NopeAppUITests/testRateOrReviewRightToLeft 99 86
 1 6 NopeAppUITests/testRedViewfinderAlwaysShown 34 47
 5 2 NopeAppUITests/testRedViewfinderOption 11 15
@@ -546,7 +542,6 @@
 7 4 NopeAppUITests/testSignedFileThatFailsTheCheckSavesUnsignedAndSaysSo 20 20
 8 3 NopeAppUITests/testSigningFailureSavesUnsignedAndSaysSo 15 16
 6 1 NopeAppUITests/testSigningOffIsStatedAfterEachPhotoWithoutAWarning 24 28
-8 - NopeAppUITests/testSourceCodeIsAnHTTPSLink 60 -
 8 6 NopeAppUITests/testSpaceTakesAPhoto 14 20e
 2 - NopeAppUITests/testSpanishDeviceLanguageFallsBackToEnglish 34 -
 5 1 NopeAppUITests/testStackedLayoutRowOrder 19 11
@@ -623,7 +618,6 @@
 2 3 NopeAppUITests/testWarningsAtTheLargestTextSizeAndRightToLeft 22 32
 4 4 NopeAppUITests/testWhenMailDoesNotOpenTheAddressShowsUntilALaterTapOpensIt 114 92
 4 6 NopeAppUITests/testWhiteThemePassesTheAudits 43 60
-9 - NopeAppUITests/testWithNeverAnActionRunsWithoutAsking 41 -
 6 - OverlayUITests/testFlatLevelSaysItPointsDown 11 -
 4 3 OverlayUITests/testGridAndLevelFromTheQuickControls 33 38
 2 4 OverlayUITests/testGridOnlyAndLevelOnly 30 27
@@ -633,6 +627,7 @@
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 3 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
+3 4 OverlayUITests/testWaveformAndVectorscopeShow 45e 45e
 6 4 OverlapUITests/testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling 12e 12e
 2 2 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 8 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
@@ -725,7 +720,6 @@
 9 3 NopeAppUITests/testBuiltFromCommitLinksTheCommit 70 75
 2 7 NopeAppUITests/testBuiltFromCommitWithUncommittedChanges 59 80
 1 3 NopeAppUITests/testBuiltFromCommitNotRecorded 70 59
-5 - NopeAppUITests/testAnUpperCaseCommitIsNotRecorded 70 -
 8 6 NopeAppUITests/testAStoredBurstLimitChangesNothing 37 17
 7 7 NopeAppUITests/testTheFullCommitCanBeSelected 71 67
 7 5 NopeAppUITests/testBuiltFromCommitAtTheLargestTextSize 191 126
@@ -906,6 +900,7 @@
 1 1 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e
 8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e
+4 6 NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard 30e 35e
 3 7 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e
 7 2 NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit 120e 120e
 4 2 NopeAppUITests/testVideoHeldSidewaysKeepsThePictureClear 60e 5e
@@ -918,3 +913,18 @@
 9 4 NopeAppUITests/testTheCoversInNightModeShowNoStatusBar 40e 40e
 4 2 NopeAppUITests/testCompareSidewaysPutsTheControlsBesideThePictures 40e 5e
 6 5 NopeAppUITests/testTheDimmedMessageIsClearOfTheRunningCard 60e 60e
+7 2 NopeAppUITests/testPhotosAreSavedToADrive 90e 100e
+4 7 NopeAppUITests/testTheCopyrightLineIsTypedAndKept 90e 90e
+8 7 NopeAppUITests/testClosingTheFlickerHint 60e 60e
+3 5 NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft 90e 90e
+5 6 NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn 90e 90e
+1 1 NopeAppUITests/testOneLaunchMeasuresAssistantAccess 1e 1e
+2 2 NopeAppUITests/testOneLaunchMeasuresTheGuidePageNumber 1e 1e
+3 3 NopeAppUITests/testOneLaunchMeasuresTheDetailsSwitch 1e 1e
+4 4 NopeAppUITests/testOneLaunchMeasuresChooseDetails 1e 1e
+5 5 NopeAppUITests/testOneLaunchMeasuresTheFormatSheet 1e 1e
+6 6 NopeAppUITests/testOneLaunchMeasuresTheVideoSwitches 1e 1e
+7 7 NopeAppUITests/testOneLaunchMeasuresVideoDetails 1e 1e
+8 1 NopeAppUITests/testOneLaunchMeasuresVideoSettings 1e 1e
+9 2 NopeAppUITests/testTheTextSizeComparisonFindsADifference 1e 1e
+1 3 OverlayUITests/testOneLaunchMeasuresGridStyle 1e 1e

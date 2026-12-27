@@ -103,14 +103,28 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// The error ``startRecording(metadata:to:readableWhileLocked:look:)`` throws, or `nil` to succeed.
     public let recordingError: RecordingError?
 
+    /// The space kept free for ProRes, or `nil` for a device without it.
+    public let reservedStorage: ReservedVideoStorage?
+
     /// The file the recording in progress was asked to write, or `nil` for one of its own, and its
     /// look.
     let recordingInProgress = OSAllocatedUnfairLock<(file: URL?, look: RecordingLook?)>(initialState: (nil, nil))
+
+    /// The format of a photo during a recording, from the last video request.
+    let videoPhotos = OSAllocatedUnfairLock<CaptureFormat?>(initialState: nil)
 
     /// How far short of a focus position the simulated lens stops, on the 0 to 1 scale
     /// (``setFocus(lensPosition:)``): 0 reaches every position, so tests can also cover a lens
     /// whose reported focus differs from the plan.
     public let focusShortfall: Double
+
+    /// What a white balance measurement reports (``measureWhiteBalance()``), or `nil` for a
+    /// camera that gives no usable value.
+    public let measuredWhiteBalance: MeasuredWhiteBalance?
+
+    /// The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of 12.
+    /// Invented values, of no real light.
+    public static let placeholderMeasuredWhiteBalance = MeasuredWhiteBalance(temperature: 4300, tint: 12)
 
     /// A ``SimulatedPreviewSource``: there is no video.
     public let previewSource: (any CameraPreviewSource)?
@@ -183,10 +197,13 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///     default, for none.
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
+    ///   - measuredWhiteBalance: What a white balance measurement reports, or `nil` for none.
+    ///     Defaults to ``placeholderMeasuredWhiteBalance``.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
     ///   - recordable: What the lenses can record. Defaults to nothing: a camera without Video.
     ///   - microphone: The microphone access before and after a request. Defaults to allowed.
     ///   - recordingError: The error starting a recording throws, or `nil` to succeed.
+    ///   - reservedStorage: The space kept free for ProRes. Defaults to `nil`, a device without it.
     ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
     ///   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
     ///     Required: the package has no default (decision 209).
@@ -206,10 +223,12 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         captureSeconds: Double = 0,
         failingCapture: Int? = nil,
         focusShortfall: Double = 0,
+        measuredWhiteBalance: MeasuredWhiteBalance? = placeholderMeasuredWhiteBalance,
         deliversPreview: Bool = true,
         recordable: VideoCapabilities = .none,
         microphone: MicrophoneAccess = .allowed,
         recordingError: RecordingError? = nil,
+        reservedStorage: ReservedVideoStorage? = nil,
         requestLog: SimulatedRequestLog = SimulatedRequestLog(),
         capturePreference: CapturePreference
     ) {
@@ -219,7 +238,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         self.recordable = recordable
         self.microphone = microphone
         self.recordingError = recordingError
+        self.reservedStorage = reservedStorage
         self.focusShortfall = focusShortfall
+        self.measuredWhiteBalance = measuredWhiteBalance
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds
         self.failingCapture = failingCapture
@@ -324,8 +345,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
             preview: deliversPreview ? Self.placeholderPreview : nil,
             isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
-            // The simulator makes one frame per photo and has no quality prioritization.
-            mayMergeFrames: false
+            // The simulator makes one frame per photo and has no quality prioritization; a photo
+            // in a format the app added says what that format says of itself.
+            mayMergeFrames: request.format.addedFormat?.mayMergeFrames ?? false
         )
     }
 
@@ -388,8 +410,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
                 preview: deliversPreview ? Self.placeholderPreview : nil,
                 isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
-            // The simulator makes one frame per photo and has no quality prioritization.
-            mayMergeFrames: false
+            // The simulator makes one frame per photo and has no quality prioritization; a photo
+            // in a format the app added says what that format says of itself.
+            mayMergeFrames: request.format.addedFormat?.mayMergeFrames ?? false
             )
         }
     }
@@ -403,6 +426,17 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func setFocus(lensPosition: Double) async throws(CaptureError) -> Double {
         if let captureError { throw captureError }
         return (lensPosition - focusShortfall).limited(to: 0...1)
+    }
+
+    /// Reports ``measuredWhiteBalance``. There is no scene to measure.
+    ///
+    /// - Returns: The simulated measurement.
+    /// - Throws: ``captureError``, or ``CaptureError/configurationFailed`` when there is no
+    ///   measurement to report.
+    public func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        if let captureError { throw captureError }
+        guard let measuredWhiteBalance else { throw .configurationFailed }
+        return measuredWhiteBalance
     }
 
     /// Reports the torch on at `level`, off for `nil`, or ``TorchStatus/unavailable`` when

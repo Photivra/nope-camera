@@ -19,7 +19,7 @@ struct HonestyVideoRowTests {
     }
 
     /// The entries every device that records shows, in order.
-    static let always: [HonestyVideoRow] = [.stabilization, .noHDR, .sound, .microphone, .temporaryFile]
+    static let always: [HonestyVideoRow] = [.stabilization, .noHDR, .sound, .microphone, .temporaryFile, .lockScreen]
 
     @Test func aDeviceThatCantRecordHasNoEntries() {
         #expect(HonestyVideoRow.rows(capabilities: .none, offersDrives: true).isEmpty)
@@ -30,6 +30,7 @@ struct HonestyVideoRowTests {
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities([.appleLogProRes, .appleLogHEVC]), offersDrives: false)
                 == [.appleLog] + Self.always)
+        #expect(HonestyVideoRow.rows(capabilities: Self.capabilities([.proResRAW]), offersDrives: false) == [.proResRAW] + Self.always)
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities(VideoFormat.allCases), offersDrives: true)
                 == HonestyVideoRow.allCases)
@@ -41,13 +42,13 @@ struct HonestyVideoRowTests {
         #expect(HonestyVideoRow.rows(capabilities: capabilities, offersDrives: true).last == .drive)
     }
 
-    @Test func eachFormatHasItsEntryAndProResRAWHasNone() {
+    @Test func eachFormatHasItsEntry() {
         #expect(HonestyVideoRow(.appleLogProRes) == .appleLog)
         #expect(HonestyVideoRow(.appleLogHEVC) == .appleLog)
         #expect(HonestyVideoRow(.appleLog2ProRes) == .appleLog2)
         #expect(HonestyVideoRow(.appleLog2HEVC) == .appleLog2)
         #expect(HonestyVideoRow(.standard) == .standard)
-        #expect(HonestyVideoRow(.proResRAW) == nil)
+        #expect(HonestyVideoRow(.proResRAW) == .proResRAW)
     }
 
     /// The approved words, as the maintainer approved them on 2026-12-23: a change needs a new
@@ -58,7 +59,7 @@ struct HonestyVideoRowTests {
         "Apple Log 2 keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off.",
         "The camera processes standard video before the app receives it, with noise reduction, sharpening and tone changes. The app can't turn that off.",
         "Stabilization Is Your Choice",
-        "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized.",
+        "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized. It also uses optical stabilization on a lens that has it.",
         "No Video HDR",
         "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off.",
         "Video Sound",
@@ -67,13 +68,31 @@ struct HonestyVideoRowTests {
         "A Video Is a Temporary File First",
         "A video is too large to keep in memory, so it is written to a temporary file while you record. The file is deleted once the video is saved. If the app closes before that, the video is lost, and the file is deleted the next time the app opens.",
         "Videos on a Drive",
-        "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
+        "A video recorded to a drive is written only there. iOS gives the app that one file. The app doesn't open or list your other files. It sees the drive's name and free space, and checks whether a file name is taken. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
     ]
 
     @Test func theApprovedWordsAreInTheCatalog() throws {
         for text in Self.approved {
             #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
         }
+    }
+
+    /// The words on the Lock Screen camera, which wait for the maintainer's approval.
+    @Test func theWordsOnTheLockScreenCameraAreInTheCatalog() throws {
+        for text in [
+            "Videos From the Lock Screen",
+            "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.",
+        ] {
+            #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
+        }
+    }
+
+    /// The words of ProRes RAW, which wait for the maintainer's approval. They never say that the
+    /// file is untouched without saying "As little processing as the camera allows".
+    @Test func theWordsOfProResRAWAreInTheCatalog() throws {
+        let text =
+            "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected."
+        #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
     }
 
     @Test func everyEntryHasWordsOfItsOwn() {

@@ -9,12 +9,23 @@ func videoFormat(
     _ index: Int = 0, width: Int = 3840, height: Int = 2160, pixels: String = VideoCatalog.tenBit422,
     rates: [ClosedRange<Double>] = [1...60], curves: Set<VideoFormat.LogCurve> = [.appleLog], standard: Bool = true,
     stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
-    exposure: ClosedRange<Double> = 0.0001...1
+    exposure: ClosedRange<Double> = 0.0001...1, support: FormatExposureSupport = exposureSupport()
 ) -> CameraVideoFormat {
     CameraVideoFormat(
         index: index, dimensions: PhotoDimensions(width: width, height: height), pixelFormat: pixels,
         frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsStabilization: stabilization,
-        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure)
+        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure,
+        exposureSupport: support)
+}
+
+/// What a format of a camera with a variable aperture supports: every priority mode, unless told
+/// otherwise.
+func exposureSupport(
+    _ aperture: ApertureRange? = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 4, recommendedStops: [1.5, 2, 2.8, 4]),
+    shutter: Bool = true, iso: Bool = true, priority: Bool = true
+) -> FormatExposureSupport {
+    FormatExposureSupport(
+        aperture: aperture, supportsShutterPriority: shutter, supportsISOPriority: iso, supportsAperturePriority: priority)
 }
 
 /// The plan for settings on one camera.
@@ -121,9 +132,37 @@ struct VideoCatalogTests {
         #expect(!options[0].supportsStabilization)
     }
 
+    /// The aperture and the priority modes come from the format, as ISO and the exposure times do.
+    @Test func anOptionHasItsFormatsAperturesAndPriorityModes() {
+        let support = exposureSupport(.fixed(1.5), iso: false, priority: false)
+        let options = VideoCatalog.options(from: [videoFormat(support: support)])
+        #expect(!options.isEmpty && options.allSatisfy { $0.exposureSupport == support })
+    }
+
+    @Test func formatsShareTheAperturesAndPriorityModesAllHave() {
+        let narrow = exposureSupport(
+            ApertureRange(minimumFNumber: 1.8, maximumFNumber: 4, recommendedStops: [1.8, 2.8, 4]), shutter: false)
+        let shared = VideoCatalog.common([exposureSupport(), narrow])
+        #expect(shared.aperture == ApertureRange(minimumFNumber: 1.8, maximumFNumber: 4, recommendedStops: [2.8, 4]))
+        #expect(!shared.supportsShutterPriority && shared.supportsISOPriority && shared.supportsAperturePriority)
+        let without = VideoCatalog.common([exposureSupport(iso: false), exposureSupport(priority: false)])
+        #expect(without.supportsShutterPriority && !without.supportsISOPriority && !without.supportsAperturePriority)
+    }
+
+    @Test func aperturesWithoutASharedStopOfferTheirEnds() {
+        let wide = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 3, recommendedStops: [1.5, 2.5])
+        let narrow = ApertureRange(minimumFNumber: 2, maximumFNumber: 4, recommendedStops: [2, 4])
+        #expect(
+            VideoCatalog.common([wide, narrow])
+                == ApertureRange(minimumFNumber: 2, maximumFNumber: 3, recommendedStops: [2, 3]))
+        #expect(VideoCatalog.common([wide, .fixed(2)]) == .fixed(2))
+        #expect(VideoCatalog.common([.fixed(1.5), .fixed(2)]) == nil)
+        #expect(VideoCatalog.common([exposureSupport(nil)]).aperture == nil)
+    }
+
     @Test func rangesWithNothingInCommonGiveNone() {
         #expect(VideoCatalog.common([1...2, 3...4]) == nil)
-        #expect(VideoCatalog.common([]) == nil)
+        #expect(VideoCatalog.common([ClosedRange<Double>]()) == nil)
         #expect(VideoCatalog.common([1...3, 2...4]) == 2...3)
     }
 
@@ -184,11 +223,17 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     private(set) var recordingFile: URL?
     private(set) var isReadableWhileLocked: Bool?
     private(set) var recordingLook: RecordingLook?
+    /// What the photo output gives beside a recording.
+    private let photoOffer: VideoPhotoOffer?
+    private(set) var photoSwitches: ProcessingSwitches?
+    private(set) var photoPlans: [PhotoSettingsPlan] = []
+    private(set) var reservedCalls: [String] = []
 
     init(
         formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
-        recordingError: RecordingError? = nil
+        recordingError: RecordingError? = nil, photoOffer: VideoPhotoOffer? = nil
     ) {
+        self.photoOffer = photoOffer
         self.formats = formats
         self.configureError = configureError
         self.recordingError = recordingError
@@ -197,9 +242,13 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     func videoFormats() async -> [String: [CameraVideoFormat]] { formats }
     func microphoneAccess() async -> MicrophoneAccess { .notDetermined }
     func requestMicrophoneAccess() async -> MicrophoneAccess { .allowed }
-    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
+    func configureVideo(
+        _ configuration: VideoSessionConfiguration, photoSwitches: ProcessingSwitches
+    ) async throws(CaptureError) -> VideoPhotoOffer? {
         configurations.append(configuration)
+        self.photoSwitches = photoSwitches
         if let configureError { throw configureError }
+        return photoOffer
     }
     func startRecording(
         metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
@@ -212,6 +261,11 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { stops += 1 }
+    func reservedVideoStorage() async -> ReservedVideoStorage? {
+        ReservedVideoStorage(capacityBytes: 20, remainingBytes: 10)
+    }
+    func fillReservedVideoStorage() async { reservedCalls.append("fill") }
+    func openReservedVideoStorageSettings() async { reservedCalls.append("settings") }
     func applySound(_ controls: SoundControls) async { soundControls.append(controls) }
     func findMicrophones() async { searches += 1 }
 
@@ -220,7 +274,10 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {}
     func stop() async {}
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
-        throw .captureFailed
+        photoPlans.append(plan)
+        guard photoOffer != nil else { throw .captureFailed }
+        return HardwarePhoto(
+            data: Data([1]), dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 100, pixelSample: nil)
     }
     func apply(_ controls: DeviceControls) async throws(CaptureError) {}
     func setFocus(lensPosition: Double) async throws(CaptureError) -> Double { lensPosition }
@@ -275,6 +332,19 @@ struct VideoBackendTests {
         }
         await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil) }
         await backend.stopRecording()
+        #expect(await backend.reservedVideoStorage() == nil)
+        await backend.fillReservedVideoStorage()
+        await backend.openReservedVideoStorageSettings()
+    }
+
+    /// Pro Video Storage is the hardware's.
+    @Test func theReservedStorageIsTheHardwares() async {
+        let hardware = FakeVideoHardware()
+        let backend = Self.backend(hardware)
+        #expect(await backend.reservedVideoStorage() == ReservedVideoStorage(capacityBytes: 20, remainingBytes: 10))
+        await backend.fillReservedVideoStorage()
+        await backend.openReservedVideoStorageSettings()
+        #expect(await hardware.reservedCalls == ["fill", "settings"])
     }
 
     @Test func theSessionIsConfiguredWithThePlan() async throws {

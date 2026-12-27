@@ -16,17 +16,22 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     let capabilities: DeviceCapabilities
     private var applyErrors: [CaptureError?]
     private let bracketError: CaptureError?
+    private let measurement: Result<MeasuredWhiteBalance, CaptureError>
 
     private(set) var startRequests: [CaptureRequest] = []
     private(set) var applied: [DeviceControls] = []
     private(set) var readingSwitches: [Bool] = []
     private(set) var brackets: [[BracketFrame]] = []
     private(set) var captureCount = 0
+    private(set) var measurementCount = 0
+    private(set) var waits: [Duration] = []
 
     init(
         lenses: [Lens], applyErrors: [CaptureError?] = [], bracketError: CaptureError? = nil,
+        measurement: Result<MeasuredWhiteBalance, CaptureError> = .failure(.configurationFailed),
         previewSource: (any CameraPreviewSource)? = nil
     ) {
+        self.measurement = measurement
         self.previewSource = previewSource
         capabilities = DeviceCapabilities(lenses: lenses)
         self.applyErrors = applyErrors
@@ -65,12 +70,16 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     /// A photo whose file is clean for the request's metadata plan, as the real backend writes
     /// it (the same files `ScriptedBackend` returns).
     static func photo(for request: CaptureRequest, exposureDuration: Double, iso: Double) -> CapturedPhoto {
-        let isRAW = request.format.isBayerRAW
-        let allowlist = request.metadata.allowlist(for: isRAW ? .raw : .heif, signed: false)
+        let added = request.format.addedFormat
+        // A DNG for Bayer RAW and for an added format whose file is one; otherwise a HEIF.
+        let isDNG = request.format.isBayerRAW || added?.container == .raw
+        let allowlist = request.metadata.allowlist(for: isDNG ? .raw : .heif, signed: false)
         return CapturedPhoto(
-            data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
+            data: isDNG ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false, mayMergeFrames: false)
+            exposureDuration: exposureDuration, iso: iso,
+            rawImageData: request.format.isBayerRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false,
+            mayMergeFrames: added?.mayMergeFrames ?? false)
     }
 
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {
@@ -79,8 +88,18 @@ actor ScriptedManualBackend: ManualCaptureBackend {
         if let error { throw error }
     }
 
+    /// Makes the next change of the controls fail.
+    func failNextControls() { applyErrors = [.configurationFailed] }
+
+    func waitUntilSteady(atMost longest: Duration) async { waits.append(longest) }
+
     func setExposureReadingsEnabled(_ enabled: Bool) async {
         readingSwitches.append(enabled)
+    }
+
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        measurementCount += 1
+        return try measurement.get()
     }
 
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)

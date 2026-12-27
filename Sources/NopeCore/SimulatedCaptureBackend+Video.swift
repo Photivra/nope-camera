@@ -31,6 +31,7 @@ extension SimulatedCaptureBackend {
     /// - Throws: ``startError``.
     public func startVideoSession(_ request: VideoRequest) async throws(CaptureError) {
         try await startSession(CaptureRequest(lens: request.lens, preference: capturePreference))
+        videoPhotos.withLock { $0 = Self.photoFormat(for: request) }
         guard request.plan.recordsSound else { return }
         emitSound(.status(Self.placeholderSoundStatus))
         emitSound(.levels(Self.placeholderSoundLevels))
@@ -65,6 +66,35 @@ extension SimulatedCaptureBackend {
                 RecordedMovie(
                     url: url, duration: Self.placeholderMovieDuration, byteCount: Int64(Self.placeholderMovieData.count),
                     hasLook: look != nil, unmodified: unmodified)))
+    }
+
+    /// The format of a photo of the last request: HEIF, as a camera that gives no RAW beside a
+    /// recording, or `nil` when the request asks for none.
+    public func videoPhotoFormat() async -> CaptureFormat? {
+        videoPhotos.withLock { $0 }
+    }
+
+    /// Returns ``reservedStorage``.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? {
+        reservedStorage
+    }
+
+    /// Returns a placeholder photo as ``capturePhoto(_:)`` does.
+    ///
+    /// - Parameter request: The lens and format of the photo.
+    /// - Returns: The photo.
+    /// - Throws: ``CaptureError/notRunning`` when no photo can be taken, or ``captureError``.
+    public func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        guard await videoPhotoFormat() == request.format else { throw .notRunning }
+        return try await capturePhoto(request)
+    }
+
+    /// The photo a request gets.
+    ///
+    /// - Parameter request: The request.
+    /// - Returns: The format, or `nil` for none.
+    private static func photoFormat(for request: VideoRequest) -> CaptureFormat? {
+        request.photos == .off ? nil : .processedFallback(.heif)
     }
 
     /// Writes one simulated recording.

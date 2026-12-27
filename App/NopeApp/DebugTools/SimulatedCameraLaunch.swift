@@ -158,6 +158,9 @@ enum SimulatedCameraLaunch {
         /// As `manual`, with the wide lens at its highest ISO and longest shutter and the scene
         /// 3 stops darker still: the Light Meter's "Too dark to meter".
         case lightMeterDark
+        /// One wide lens that reports flickering light at 1/250 s, four times a second for two minutes, for
+        /// the flicker hint in Video; pair it with `-NopeSimulatedVideo`.
+        case flicker
         /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
         /// page shows the camera's message and no reading.
         case lightMeterInterrupted
@@ -404,12 +407,25 @@ enum SimulatedCameraLaunch {
                 supportsManualWhiteBalance: true, meteringModes: [.center])),
     ]
 
+    /// The lens of the `flicker` scenario: the `manual` wide lens, and it reports flicker.
+    static let flickerLenses: [Lens] = [
+        Lens(
+            id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 54...12_096,
+            exposureDurationRange: 0.000_014...1, aperture: .fixed(1.8), manualControls: fullManual, reportsFlicker: true)
+    ]
+
+    /// Flickering light at 1/250 s, which shows bands at 50 and at 60 Hz (`LightFlicker`).
+    static let flickerReading = ExposureReading(
+        iso: 400, exposureDuration: 1.0 / 250.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
+        whiteBalance: WhiteBalance(temperature: 4000), findsFlicker: true)
+
     /// Every control and every full-auto aid, as on a recent rear camera.
     static let aidCapabilities = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
         supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true)
+        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true,
+        supportsSmoothFocus: true)
 
     /// The lenses of the aid scenarios: ultra wide and wide with every aid, and a fixed-focus
     /// front camera that can only meter a tapped point. The wide lens reports stabilization and
@@ -441,7 +457,7 @@ enum SimulatedCameraLaunch {
         whiteBalance: WhiteBalance(temperature: 3200))
 
     /// The same scene once the limit is lifted: auto exposure slows to 1/8 s, slower than the
-    /// stabilized wide lens's steady limit of 1/12 s.
+    /// wide lens's steady limit with Optical Stabilization off or on.
     static let dimSlowReading = ExposureReading(
         iso: 6400, exposureDuration: 1.0 / 8.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
         whiteBalance: WhiteBalance(temperature: 3200))
@@ -569,7 +585,8 @@ enum SimulatedCameraLaunch {
             guard stepsLight else {
                 return SimulatedCaptureBackend(
                     permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
-                    recordable: SimulatedVideo.recordable(manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
+                    recordable: SimulatedVideo.recordable(manualLenses),
+                    reservedStorage: SimulatedVideo.reservedStorage, capturePreference: NopeConfiguration.app.capture.preference)
             }
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
@@ -600,6 +617,11 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
+        case .flicker:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: flickerLenses), reading: flickerReading,
+                readingCount: 480, readingInterval: readingInterval, recordable: SimulatedVideo.recordable(flickerLenses),
+                capturePreference: NopeConfiguration.app.capture.preference)
         case .lightMeter, .lightMeterDark, .lightMeterInterrupted, .lightMeterEveryFrame:
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:

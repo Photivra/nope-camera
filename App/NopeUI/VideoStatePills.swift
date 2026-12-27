@@ -18,7 +18,8 @@ enum VideoStatePills {
         let reference = context.model.selectedLens.flatMap {
             video.choices(for: $0, settings: VideoPill.reference(for: settings, defaults: defaults))?.plan
         }
-        return VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults)
+        return VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults,
+            canSmoothFocus: StatePills.canSmoothFocus(context))
             .map { pill($0, context) }
     }
 
@@ -68,6 +69,25 @@ enum VideoStatePills {
                         $0.stabilizes = false
                     }
                 ])
+        case .smoothFocus(let isOn):
+            return make(
+                "videoSmoothFocus", StatePills.smoothFocusSymbol, text: isOn ? SmoothFocusText.on : SmoothFocusText.off,
+                label: Text(SettingsText.videoSmoothFocus),
+                actions: [
+                    action(isOn ? "off" : "on", isOn ? SmoothFocusText.turnOff : SmoothFocusText.turnOn) {
+                        $0.smoothsFocus = !isOn
+                    }
+                ])
+        case .lock:
+            return make(
+                "videoLock", "lock",
+                text: Text("Lock When Recording", bundle: .module, comment: "Short text of the pill on the camera in Video while Lock Exposure and White Balance is on: both stay as they are from the start of a recording to its end (issue #22, string VT110)."),
+                label: Text(SettingsText.videoLockExposureAndWhiteBalance),
+                actions: [
+                    action("off", Text("Turn Off Lock When Recording", bundle: .module, comment: "Action of the Lock When Recording pill on the camera in Video: exposure and white balance follow the light during recordings again (issue #22).")) {
+                        $0.locksExposureAndWhiteBalance = false
+                    }
+                ])
         case .timecode(let source):
             return make(
                 "videoTimecode", "clock", text: Text(verbatim: VideoTimecodeText.name(of: source)),
@@ -75,6 +95,16 @@ enum VideoStatePills {
                 actions: [
                     action("reset", Text("Reset Timecode", bundle: .module, comment: "Action of the Timecode pill on the camera in Video: returns the Timecode setting to its default, Time of Day (issue #22).")) {
                         $0.timecode = defaults.timecode
+                    }
+                ])
+        case .keepsShutterSpeed:
+            return make(
+                "videoKeepShutterAngle", "camera.aperture",
+                text: Text("Keeps Shutter Speed", bundle: .module, comment: "Short text of the pill on the camera in Video while Keep Shutter Angle is off: a shutter speed set by hand stays the same when the frame rate changes (issue #22, string VT107)."),
+                label: Text(SettingsText.videoKeepShutterAngle),
+                actions: [
+                    action("on", Text("Turn On Keep Shutter Angle", bundle: .module, comment: "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.")) {
+                        $0.keepsShutterAngle = true
                     }
                 ])
         case .frameGuide(let guide):

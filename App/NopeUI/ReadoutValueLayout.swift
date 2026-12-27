@@ -273,19 +273,24 @@ struct ReadoutValue: View {
     /// What stands beside the mode letter, the shutter's angle in Video ("180°"), or `nil`.
     let besideMode: String?
 
+    /// Whether the camera holds a value left on automatic.
+    let isHeld: Bool
+
     /// Creates the value.
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
+    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The whole value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the readout can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil,
-        besideMode: String? = nil
+        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String, number: String)? = nil,
+        widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
+        self.isHeld = isHeld
         self.value = value
         self.unitAndNumber = unitAndNumber
         self.widest = widest
@@ -295,7 +300,7 @@ struct ReadoutValue: View {
     /// The forms, of which the layout draws one.
     var body: some View {
         ReadoutValueLayout {
-            fullForm(value, besideMode: besideMode, isManual: isManual)
+            fullForm(value, besideMode: besideMode, isManual: isManual, isHeld: isHeld)
             if let unitAndNumber {
                 unitForm(unitAndNumber, isManual: isManual)
                     .layoutValue(key: ReadoutFormRole.self, value: .unitBesideMode)
@@ -321,10 +326,11 @@ struct ReadoutValue: View {
     ///   - text: The whole value.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     ///   - isManual: Whether the letter is "M".
-    private func fullForm(_ text: String, besideMode: String?, isManual: Bool) -> some View {
+    ///   - isHeld: Whether the letter is "H". Defaults to `false`.
+    private func fullForm(_ text: String, besideMode: String?, isManual: Bool, isHeld: Bool = false) -> some View {
         form {
             HStack(spacing: NopeSpace.xxs) {
-                ReadoutModeLetter(isManual: isManual)
+                ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
                 if let besideMode {
                     Text(verbatim: besideMode)
                         .font(NopeFont.readoutMode.monospacedDigit())
@@ -368,18 +374,25 @@ struct ReadoutValue: View {
     }
 }
 
-/// The mode letter of a readout: "M" in its filled badge, or "A" plain, both in the tile's label
+/// The mode letter of a readout: "M" in its filled badge, "A" plain, or "H" plain for a value
+/// left on automatic that the camera holds (`SlotValue.isHeld(_:in:)`), all in the tile's label
 /// color, which keeps 7:1 over the live picture and on an open readout in every provided theme
 /// (docs/design/tokens.md, "Materials"). The badge tells the modes apart, never color alone.
 struct ReadoutModeLetter: View {
     /// Whether the control is set manually.
     let isManual: Bool
 
+    /// Whether the camera holds a value left on automatic.
+    let isHeld: Bool
+
     /// Creates the letter.
     ///
-    /// - Parameter isManual: Whether the control is set manually.
-    init(isManual: Bool) {
+    /// - Parameters:
+    ///   - isManual: Whether the control is set manually.
+    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
+    init(isManual: Bool, isHeld: Bool = false) {
         self.isManual = isManual
+        self.isHeld = isHeld
     }
 
     /// The letter.
@@ -387,7 +400,7 @@ struct ReadoutModeLetter: View {
         if isManual {
             ManualBadge()
         } else {
-            Text(verbatim: "A")
+            Text(verbatim: isHeld ? "H" : "A")
                 .font(NopeFont.readoutMode)
         }
     }

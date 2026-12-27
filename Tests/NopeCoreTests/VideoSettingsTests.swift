@@ -12,7 +12,10 @@ struct VideoSettingsTests {
         video.format = .appleLog2HEVC
         video.resolution = .hd1080
         video.frameRate = 24
+        video.keepsShutterAngle = true
         video.stabilizes = true
+        video.smoothsFocus = true
+        video.locksExposureAndWhiteBalance = true
         video.recordsSound = false
         video.soundChannels = .mono
         video.microphoneID = "usb"
@@ -33,6 +36,7 @@ struct VideoSettingsTests {
         video.viewfinderLook = .ownTable
         video.viewfinderTable = ViewfinderTableID(rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000393")!)
         video.showsRedFrame = false
+        video.showsFlickerHint = false
         video.recordsInThemeColor = true
         video.namesClips = true
         video.clipScene = "12A"
@@ -49,7 +53,9 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        #expect(Set(names) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
+        // One name is stored short, for the Lock Screen camera's copy.
+        let stored = names.map { $0 == "locksExposureAndWhiteBalance" ? "locksAEWB" : $0 }
+        #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
         let neutral = Mirror(reflecting: VideoSettings.neutral).children
         for (child, changed) in zip(neutral, Mirror(reflecting: Self.changed).children) {
             #expect("\(child.value)" != "\(changed.value)", "\(child.label ?? "") isn't changed by the fixture")

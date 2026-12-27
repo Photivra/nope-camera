@@ -27,3 +27,7 @@ iOS decides how long the app can go on. For a long video, keep the app open unti
 app deletes the temporary file when the save ends.
 
 The setting doesn't change a video recorded to an external drive.
+
+## From the Lock Screen {#lock-screen}
+
+{ui:The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.}

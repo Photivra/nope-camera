@@ -70,6 +70,38 @@ final class MeasuredContrastTests: XCTestCase {
         XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: false), 7)
     }
 
+    /// Text in a sheet on iPad is set aside from WCAG 2.2's minimum, as the gray values of What's in
+    /// This Video, 5.27:1; a darker gray is kept, and so is that gray anywhere else.
+    @MainActor
+    func testGrayTextOnAnIPadSheetIsSetAsideAtTheTextMinimum() throws {
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: true, isOnPadSheet: true)
+        XCTAssertEqual(minimum, 4.5)
+        // The system's secondary label color over a row: #EBEBF5 at 60% on #2C2C2E.
+        let gray = pixels((0x2C, 0x2C, 0x2E), [((0x9F, 0x9F, 0xA5), 500)], total: 10_000)
+        let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: gray))
+        XCTAssertEqual(measured, 5.3, accuracy: 0.05)
+        XCTAssertGreaterThanOrEqual(measured, minimum)
+        XCTAssertLessThan(measured, MeasuredContrast.setAsideMinimum(isEnabled: true))
+        // `.secondary` as iPadOS drew it in a popover before: #79797B, 3.2:1.
+        let darker = pixels((0x2C, 0x2C, 0x2E), [((0x79, 0x79, 0x7B), 500)], total: 10_000)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: darker)), minimum)
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: false, isOnPadSheet: true), 3)
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: true, isOnPadSheet: true), 4.5)
+    }
+
+    /// Only text wholly between the title bar and the sheet's lower edge can be measured.
+    func testTextCutOffByASheetsEdgesIsNotMeasured() {
+        let visible = CGRect(x: 100, y: 64, width: 620, height: 855)
+        func text(_ minY: CGFloat, _ height: CGFloat) -> CGRect { CGRect(x: 136, y: minY, width: 229, height: height) }
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(927, 20.5), visible: visible), "below the lower edge")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(905, 20.5), visible: visible), "cut by the lower edge")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(50.25, 20.5), visible: visible), "cut by the title bar")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(20, 20.5), visible: visible), "under the title bar")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(64, 20.5), visible: visible), "right under the bar")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(898.5, 20.9), visible: visible), "down to the edge, within rounding")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(400, 20.5), visible: visible))
+    }
+
     func testTextOnAPlainBackground() throws {
         // Black text on #EFEFF3, the "Guides" header's colors: 5% of the pixels are text.
         let bytes = pixels((0xEF, 0xEF, 0xF3), [((0, 0, 0), 500)], total: 10_000)

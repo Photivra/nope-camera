@@ -93,6 +93,11 @@ final class SystemVideo: @unchecked Sendable {
         sound = SystemSound(session: session, queue: queue, soundQueueLabel: soundQueueLabel, logger: logger)
     }
 
+    /// Whether the session is configured to record: one of the outputs is in it. Call only on `queue`.
+    var isInSession: Bool {
+        session.outputs.contains(movieOutput) || session.outputs.contains(frames.output)
+    }
+
     // MARK: - Formats
 
     /// A camera's video formats, as plain values.
@@ -116,7 +121,8 @@ final class SystemVideo: @unchecked Sendable {
                 isBinned: format.isVideoBinned, fieldOfViewDegrees: Double(format.videoFieldOfView),
                 isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
                 exposureDurationRange: format.minExposureDuration.seconds...max(
-                    format.minExposureDuration.seconds, format.maxExposureDuration.seconds))
+                    format.minExposureDuration.seconds, format.maxExposureDuration.seconds),
+                exposureSupport: format.exposureSupport(lensAperture: Double(device.lensAperture)))
         }
     }
 
@@ -145,6 +151,10 @@ final class SystemVideo: @unchecked Sendable {
             guard session.canAddOutput(output) else { throw refused("the movie output was refused") }
             session.addOutput(output)
         }
+        // An app built for iOS 26 or later starts file outputs only after the preview shows, and a
+        // recording asked for sooner waits for that (AVCaptureOutput.isDeferredStartEnabled; Apple's
+        // engineers, Apple Developer Forums, thread 839021). Video opens to record, so nothing is put off.
+        for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
         try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused("the video format is gone")
@@ -177,6 +187,8 @@ final class SystemVideo: @unchecked Sendable {
             device.isGeometricDistortionCorrectionEnabled = configuration.correctsDistortion
         }
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        // Off until the controls are applied, whatever this camera was last used with.
+        device.setSmoothAutoFocus(false)
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
             device.whiteBalanceMode = .continuousAutoWhiteBalance
@@ -403,7 +415,8 @@ final class SystemVideo: @unchecked Sendable {
             }
         }
         guard let look, let renderer = makeRenderer?(look.look) else {
-            recordUnmodified(url, configuration: configuration, metadata: metadata, started: didStart, ended: didEnd)
+            recordUnmodified(
+                url, isOnDevice: file == nil, configuration: configuration, metadata: metadata, started: didStart, ended: didEnd)
             return
         }
         // Made first: without it nothing starts, so there is nothing to stop.
@@ -421,7 +434,8 @@ final class SystemVideo: @unchecked Sendable {
         if look.keepsUnmodified {
             if let second = try? look.unmodifiedFile ?? TemporaryFiles.app.reserve(in: folder, pathExtension: "mov") {
                 recordUnmodified(
-                    second, configuration: configuration, metadata: metadata, started: { both.started(.unmodified, $0) },
+                    second, isOnDevice: look.unmodifiedFile == nil, configuration: configuration, metadata: metadata,
+                    started: { both.started(.unmodified, $0) },
                     ended: { both.ended(.unmodified, $0) })
             } else {
                 both.started(.unmodified, .startFailed)
@@ -466,12 +480,13 @@ final class SystemVideo: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - url: Where to write.
+    ///   - isOnDevice: Whether that is the app's own file on the device, not one on a drive.
     ///   - configuration: What the camera is configured to record.
     ///   - metadata: The items to write into the file.
     ///   - started: Called once, with an error when the file wasn't started.
     ///   - ended: Called once with the end of a file that was started.
     private func recordUnmodified(
-        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem],
+        _ url: URL, isOnDevice: Bool, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem],
         started: @escaping @Sendable (RecordingError?) -> Void,
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
@@ -489,10 +504,28 @@ final class SystemVideo: @unchecked Sendable {
         {
             connection.videoRotationAngle = angle
         }
+        if #available(iOS 27.0, *) {
+            // Turning it on where the output doesn't support it raises an exception, and a start fails
+            // while iOS is busy with the space (AVCaptureFileOutput.h, AVProVideoStorage.h).
+            movieOutput.usesProVideoStorage =
+                isOnDevice && movieOutput.isProVideoStorageSupported
+                && Self.reservedStorage()?.isUsed(for: configuration.format.codec) == true
+        }
         let recording = FileRecording(url, started: started, ended: ended)
         self.recording = recording
         movieOutput.metadata = MovieMetadataMapping.items(metadata)
         movieOutput.startRecording(to: url, recordingDelegate: recording)
+    }
+
+    /// Reads Pro Video Storage, the space the person set aside in iOS Settings for recording at a high
+    /// data rate. Reads values only.
+    ///
+    /// - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+    static func reservedStorage() -> ReservedVideoStorage? {
+        guard #available(iOS 27.0, *), AVProVideoStorage.isSupported, let storage = AVProVideoStorage.shared else { return nil }
+        return ReservedVideoStorage(
+            capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
+            isBusy: !storage.busyReasons.isEmpty)
     }
 
     /// Asks the recording to end. Call only on `queue`.
@@ -569,5 +602,34 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
                 ended(.failure(failure))
             }
         }
+    }
+}
+
+extension AVCaptureDevice.Format {
+    /// The apertures and priority modes the camera takes in this format, for photos or video. Before
+    /// iOS 27 the aperture is fixed and there is no priority mode (``OlderSystemFallbacks``).
+    ///
+    /// - Parameter lensAperture: The camera's own `lensAperture`, used where the format reports no range.
+    /// - Returns: What the format supports.
+    func exposureSupport(lensAperture: Double) -> FormatExposureSupport {
+        guard #available(iOS 27.0, *) else {
+            return FormatExposureSupport(
+                aperture: OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture),
+                supportsShutterPriority: false, supportsISOPriority: false, supportsAperturePriority: false)
+        }
+        return FormatExposureSupport(
+            aperture: OlderSystemFallbacks.aperture(
+                minimum: Double(minLensAperture), maximum: Double(maxLensAperture),
+                stops: recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture),
+            supportsShutterPriority: supportsExposureModeCustom(
+                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.currentExposureDuration,
+                iso: AVCaptureDevice.autoISO),
+            supportsISOPriority: supportsExposureModeCustom(
+                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.autoExposureDuration,
+                iso: AVCaptureDevice.currentISO),
+            supportsAperturePriority: maxLensAperture > minLensAperture
+                && supportsExposureModeCustom(
+                    lensAperture: AVCaptureDevice.currentLensAperture, duration: AVCaptureDevice.autoExposureDuration,
+                    iso: AVCaptureDevice.autoISO))
     }
 }

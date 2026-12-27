@@ -32,6 +32,10 @@ struct LensPinchSearchTests {
         #expect(!SettingsSearch.Availability().offers(.pinch))
         let oneRear = [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"), Lens(id: "front", kind: .front, bayerRAWFormat: "bgg4")]
         #expect(!LensPinch.isOffered(on: oneRear))
+        // The list draws its rows from the same answer, so a device with one rear lens has no row.
+        let availability = SettingsSearch.Availability(offersPinch: LensPinch.isOffered(on: oneRear))
+        #expect(!SettingsRootRows.rows(in: .camera, availability: availability).contains(.pinch))
+        #expect(SettingsRootRows.rows(in: .camera, availability: Self.withPinch).contains(.pinch))
     }
 
     @Test func visibleTextNeverSaysZoom() {

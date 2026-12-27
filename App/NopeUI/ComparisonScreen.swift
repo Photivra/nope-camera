@@ -304,6 +304,11 @@ struct ComparisonPicturesView: View {
     private var stacked: some View {
         ScrollView {
             VStack(spacing: NopeSpace.m) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    ComparisonSideNames(view: view)
+                        .frame(maxWidth: max(maximumPictureWidth, Self.sideNamesMinimumWidth))
+                        .padding(.horizontal, NopeSpace.m)
+                }
                 orderedPictures
                     .aspectRatio(aspectRatio, contentMode: .fit)
                     .frame(maxWidth: maximumPictureWidth)
@@ -315,7 +320,8 @@ struct ComparisonPicturesView: View {
                     .padding(.horizontal, NopeSpace.m)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusHeight = $0 }
             }
-            // The pictures start right under the bar, as in docs/design/screens/sheet-compare.
+            // The pictures start right under the bar, as in docs/design/screens/sheet-compare; at
+            // the accessibility text sizes their names are between the two.
             .padding(.bottom, NopeSpace.m)
         }
         // Everything fits at the default text size (``maximumPictureWidth``), so nothing is cut by
@@ -328,6 +334,10 @@ struct ComparisonPicturesView: View {
     /// The tallest space, in points, in which the pictures may stand beside the controls: more than
     /// an iPhone held sideways has, less than an iPad's whole window.
     static let besideMaximumHeight: CGFloat = 480
+
+    /// The width the names above the pictures may take, in points, where the pictures are narrower:
+    /// more than an upright iPhone has, so there they get the whole width.
+    static let sideNamesMinimumWidth: CGFloat = 440
 
     /// The least width of the controls beside the pictures, in points: the divider's slider at its
     /// least width (``dividerSliderMinimumWidth``) with its word and the zoom buttons.
@@ -385,12 +395,14 @@ struct ComparisonPicturesView: View {
                         Rectangle().frame(width: width * split)
                     }
                 divider(width: width)
-                labels
+                // At the accessibility sizes the names are above the pictures, where they fit.
+                if !dynamicTypeSize.isAccessibilitySize { labels }
             }
             .clipped()
             .contentShape(.rect)
             .coordinateSpace(.named(Self.space))
-            .gesture(panGesture)
+            // Only while zoomed: at 1× a drag on the pictures scrolls the page, as beside them.
+            .gesture(panGesture, isEnabled: zoom > 1)
             .simultaneousGesture(pinchGesture)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
@@ -645,11 +657,10 @@ struct ComparisonPicturesView: View {
         }
     }
 
-    /// Pans both photos while zoomed.
+    /// Pans both photos. Used only while they are zoomed.
     private var panGesture: some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
-                guard zoom > 1 else { return }
                 let start = dragStartPan ?? pan
                 dragStartPan = start
                 pan = CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height)
@@ -680,13 +691,16 @@ struct ComparisonPicturesView: View {
     /// - Parameter value: The new zoom.
     private func setZoom(_ value: Double) {
         zoom = min(max(value, 1), Self.maximumZoom)
-        if zoom == 1 { pan = .zero }
+        if zoom == 1 {
+            pan = .zero
+            // A pan cut off by the return to 1× has no end of its own.
+            dragStartPan = nil
+        }
     }
 }
 
-/// A side's label on the pictures: white text on a dark backing. It grows with the text size up
-/// to XXL: larger, a name broke inside a word on the narrow picture (issue #416). Both names are in
-/// full, at every text size, in the row under the controls (``ComparisonSavedStatus``).
+/// A side's label on the pictures: white text on a dark backing. At the accessibility text sizes
+/// ``ComparisonSideNames`` takes its place.
 struct ComparisonSideLabel: View {
     /// The label.
     let text: Text
@@ -702,11 +716,61 @@ struct ComparisonSideLabel: View {
     var body: some View {
         text
             .font(.footnote.weight(.semibold))
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .foregroundStyle(NopeColor.label)
             .padding(.horizontal, NopeSpace.xs)
             .padding(.vertical, NopeSpace.xxs)
             .nopeBackground(.photoBacking, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))
+    }
+}
+
+/// The two sides' names above the pictures, at the accessibility text sizes: each over its own
+/// side, in one line where both fit, else the app's on the left and the phone's below it on the
+/// right. On the pictures, names this large broke inside a word and hid the photos (issue #416).
+/// Left to right in every language, as the pictures are.
+struct ComparisonSideNames: View {
+    /// Which picture is shown: the name of a side that isn't is hidden, and keeps its place.
+    let view: ComparisonView
+
+    /// Creates the names.
+    ///
+    /// - Parameter view: Which picture is shown.
+    init(view: ComparisonView) {
+        self.view = view
+    }
+
+    /// The names, side by side or one above the other.
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                nopeName
+                Spacer(minLength: NopeSpace.m)
+                phoneName
+            }
+            VStack(spacing: NopeSpace.xxs) {
+                nopeName.frame(maxWidth: .infinity, alignment: .leading)
+                phoneName.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(NopeColor.primaryStyle)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// The app's side.
+    private var nopeName: some View {
+        ComparisonText.nopeSide
+            .accessibilityLabel(ComparisonSavedStatus.nopeName)
+            .accessibilityIdentifier("comparison.name.nope")
+            .opacity(view == .phone ? 0 : 1)
+    }
+
+    /// The phone's side.
+    private var phoneName: some View {
+        ComparisonText.phoneSide
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("comparison.name.phone")
+            .opacity(view == .nope ? 0 : 1)
     }
 }
 
@@ -724,7 +788,7 @@ struct ComparisonSavedStatus: View {
     /// The name of the app's side for VoiceOver, without the period: the audit flags "nope." as a
     /// label that isn't human-readable, and the name is read the same way (as on the first run's
     /// heading).
-    private static var nopeName: Text { Text(verbatim: "nope") }
+    static var nopeName: Text { Text(verbatim: "nope") }
 
     /// The sentence on the app's side.
     private var savedText: Text {

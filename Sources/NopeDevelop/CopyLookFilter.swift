@@ -40,14 +40,41 @@ enum CopyLookFilter {
     ///   - image: The decoded image.
     /// - Returns: The image with the look, or `image` itself when the look changes nothing.
     static func applying(_ look: CopyLook, to image: CIImage) -> CIImage {
+        applying(prepared: Prepared(look), to: image)
+    }
+
+    /// The look applied to an image, as ``applying(_:to:)`` does, with the look's data made before.
+    ///
+    /// - Parameters:
+    ///   - look: The look's data.
+    ///   - image: The image.
+    /// - Returns: The image with the look, or `image` itself when the look changes nothing.
+    static func applying(prepared look: Prepared, to image: CIImage) -> CIImage {
         var result = image
-        if let curve = look.toneCurve, !curve.isIdentity {
-            result = curved(result, by: curve)
-        }
-        if let table = look.colorTable {
-            result = mapped(result, through: table, in: look.colorTableSpace)
-        }
+        if let curvesData = look.curvesData { result = curved(result, by: curvesData) }
+        if let cube = look.cube { result = mapped(result, through: cube, in: look.colorTableSpace) }
         return result
+    }
+
+    /// A look as the data Core Image's filters take. Making it goes through every entry of the
+    /// table, so a video makes it once for all its frames (``MovieLookRenderer``).
+    struct Prepared: Sendable {
+        /// The curve's samples (``ToneCurveTable/curvesData(for:)``), or `nil` for no curve or the
+        /// identity.
+        let curvesData: Data?
+        /// The table's size and texels (`ColorLookupTable.cubeData`), or `nil` for no table.
+        let cube: (size: Int, data: Data)?
+        /// The color space the table is applied in.
+        let colorTableSpace: ColorTableSpace
+
+        /// Makes the data of a look.
+        ///
+        /// - Parameter look: The look.
+        init(_ look: CopyLook) {
+            curvesData = look.toneCurve.flatMap { $0.isIdentity ? nil : ToneCurveTable.curvesData(for: $0) }
+            cube = look.colorTable.map { ($0.size, $0.cubeData) }
+            colorTableSpace = look.colorTableSpace
+        }
     }
 
     /// Renders a decoded image with the look, as the developer encodes it: 16 bits per channel in
@@ -66,13 +93,13 @@ enum CopyLookFilter {
     ///
     /// - Parameters:
     ///   - image: The image.
-    ///   - curve: The curve.
+    ///   - curvesData: The curve's samples (``ToneCurveTable/curvesData(for:)``).
     /// - Returns: The curved image.
-    static func curved(_ image: CIImage, by curve: ToneCurve) -> CIImage {
+    static func curved(_ image: CIImage, by curvesData: Data) -> CIImage {
         image.applyingFilter(
             "CIColorCurves",
             parameters: [
-                "inputCurvesData": ToneCurveTable.curvesData(for: curve),
+                "inputCurvesData": curvesData,
                 "inputCurvesDomain": CIVector(x: 0, y: 1),
                 "inputColorSpace": CGColorSpace(name: CGColorSpace.linearDisplayP3) as Any,
             ])
@@ -86,15 +113,15 @@ enum CopyLookFilter {
     ///
     /// - Parameters:
     ///   - image: The image.
-    ///   - table: The table.
+    ///   - cube: The table's size and texels.
     ///   - space: The color space the table is applied in.
     /// - Returns: The mapped image.
-    static func mapped(_ image: CIImage, through table: ColorLookupTable, in space: ColorTableSpace) -> CIImage {
+    static func mapped(_ image: CIImage, through cube: (size: Int, data: Data), in space: ColorTableSpace) -> CIImage {
         image.applyingFilter(
             "CIColorCubeWithColorSpace",
             parameters: [
-                "inputCubeDimension": table.size,
-                "inputCubeData": table.cubeData,
+                "inputCubeDimension": cube.size,
+                "inputCubeData": cube.data,
                 "inputColorSpace": colorSpace(for: space) as Any,
             ])
     }

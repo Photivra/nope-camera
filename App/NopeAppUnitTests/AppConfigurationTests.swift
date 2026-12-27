@@ -119,6 +119,9 @@ struct AppConfigurationTests {
         #expect(!values.keepsNightModeAfterAstro)
         #expect(!values.showsLiveActivity)
         #expect(!values.followsFaces)
+        #expect(!values.smoothsPhotoFocus)
+        #expect(!values.stabilizesLens)
+        #expect(values.captureControlItems.isEmpty)
         #expect(values.pinch == .switchLenses)
         #expect(values.hiddenDriveModes.isEmpty)
         #expect(values.timerDelay == .threeSeconds)
@@ -179,7 +182,10 @@ struct AppConfigurationTests {
         #expect(video.format == nil)
         #expect(video.resolution == nil)
         #expect(video.frameRate == 30)
+        #expect(video.keepsShutterAngle)
         #expect(!video.stabilizes)
+        #expect(video.smoothsFocus)
+        #expect(!video.locksExposureAndWhiteBalance)
         #expect(video.recordsSound)
         #expect(video.soundChannels == .stereo)
         #expect(video.microphoneID == nil)
@@ -199,6 +205,7 @@ struct AppConfigurationTests {
         #expect(video.frameGuide == .off)
         #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
+        #expect(video.showsFlickerHint)
         #expect(!video.recordsInThemeColor)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)
@@ -212,8 +219,9 @@ struct AppConfigurationTests {
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
     /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
     /// decision of 2026-12-23), Lens Correction Instructions is set apart from the master, off (the
-    /// decision of 2026-12-25), Noise Data is on (2026-12-24) and a video can finish saving while the
-    /// device is locked (2026-12-23); nothing is written to the store.
+    /// decision of 2026-12-25), Noise Data is on (2026-12-24), a video can finish saving while the
+    /// device is locked (2026-12-23), a shutter speed set by hand keeps its angle, and the autofocus
+    /// moves smoothly in Video (2026-12-27); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -226,6 +234,8 @@ struct AppConfigurationTests {
         expected.save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
         expected.save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
         expected.video.finishesSavingWhileLocked = true
+        expected.video.keepsShutterAngle = true
+        expected.video.smoothsFocus = true
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
@@ -391,6 +401,7 @@ struct AppConfigurationTests {
     @Test func everyFileStartsAsItsOwnPhoto() {
         let save = FactorySettingsConfig.values.save
         #expect(save.rawPairing == .separate)
+        #expect(save.photoDriveID == nil, "photos go to Photos until the person chooses a drive")
         #expect(save.rawPairingChoices == [.separate, .heif])
     }
 
@@ -430,6 +441,8 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
         #expect(timing.steadyHintQuietTime == .seconds(3600))
+        #expect(timing.flickerHintQuietTime == .seconds(3600))
+        #expect(timing.recordingLockSettleTime == .milliseconds(500))
     }
 
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs
@@ -467,6 +480,8 @@ struct AppConfigurationTests {
     @Test func theViewfinderAndTheLevelAre110s() {
         #expect(ViewfinderConfig.backgroundWhite == 0.12)
         #expect(ViewfinderConfig.levelUpdateInterval == 1.0 / 20.0)
+        // The gray card box covers half of the picture's area (issue #418).
+        #expect(ViewfinderConfig.whiteBalanceBoxSide == 0.71)
     }
 
     // MARK: - Lists and limits (decision 211, item A17)

@@ -32,8 +32,8 @@ struct BrightenScreenButtonTests {
     }
 
     @Test func theMessageStaysOnTheScreen() {
-        // No room above a card this tall: 16 points from the top, no higher.
-        #expect(offset(CGRect(x: 16, y: 40, width: 434, height: 400)) == 16 - 294)
+        // No room above a card this tall: 16 points from the top, no higher, 278 above the middle's 294.
+        #expect(offset(CGRect(x: 16, y: 40, width: 434, height: 400)) == -278)
         // A message taller than the screen isn't pushed down.
         #expect(
             BrightenScreenButton.messageOffset(

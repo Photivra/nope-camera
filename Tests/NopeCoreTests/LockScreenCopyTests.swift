@@ -293,7 +293,7 @@ struct LockScreenCopyTests {
         #expect(status.state == .current)
     }
 
-    /// Changes every setting only Video reads.
+    /// Changes the video settings, one of them a name the Lock Screen camera has no use for.
     ///
     /// - Parameter settings: The settings.
     private static func changeVideo(_ settings: NopeSettings) {
@@ -305,30 +305,60 @@ struct LockScreenCopyTests {
         settings.setCameraModeOffer(.videoOnly)
     }
 
-    @Test func theCopyHoldsNoSettingOnlyVideoReads() throws {
+    @Test func theCopyHoldsOnlyTheVideoSettingsTheLockScreenCameraUses() throws {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         settings.setNightMode(true)
         Self.changeVideo(settings)
         let all = try FactorySettingsValuesTests.keys(of: settings.makeSnapshot())
         let copy = try FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot())
-        #expect(all.isSuperset(of: NopeSettings.Key.videoOnlyKeys))
-        #expect(copy == all.subtracting(NopeSettings.Key.videoOnlyKeys), "everything else is copied")
-        #expect(copy.contains(NopeSettings.Key.isNightModeOn))
+        #expect(copy == all && copy.isSuperset(of: [NopeSettings.Key.video, NopeSettings.Key.cameraMode]))
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
+        let video = try #require(values[NopeSettings.Key.video] as? Data)
+        let names = try #require(JSONSerialization.jsonObject(with: video) as? [String: Any]).keys
+        #expect(Array(names) == ["recordsSound"], "only what differs from the factory settings, and no scene")
     }
 
-    @Test func aChangeOfVideoSettingsAfterAHandOffStillComparesAsArrived() async throws {
+    /// Settings that differ only in what the Lock Screen camera doesn't use leave no video settings in
+    /// the copy.
+    @Test func theCopyLeavesOutVideoSettingsItHasNoUseFor() throws {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        var video = settings.video
+        video.driveID = "drive"
+        video.clipScene = "Scene"
+        video.viewfinderLook = .ownTable
+        video.alsoSavesUnmodified = true
+        settings.setVideo(video)
+        #expect(try !FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot()).contains(NopeSettings.Key.video))
+        #expect(try FactorySettingsValuesTests.keys(of: settings.makeSnapshot()).contains(NopeSettings.Key.video))
+    }
+
+    @Test func onlyAVideoSettingTheLockScreenCameraUsesChangesItsCopy() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setVideo(settings.video)
         settings.setNightMode(true)
         let handOff = FakeLockScreenHandOff()
         let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
         await status.settingsDidChange().value
         #expect(status.state == .current)
-        Self.changeVideo(settings)
-        let copy = try #require(handOff.sent.last)
-        #expect(copy == (try settings.makeLockScreenSnapshot()), "the Lock Screen camera has the current copy")
+        let first = try #require(handOff.sent.last)
+        var video = settings.video
+        video.clipScene = "Scene"
+        settings.setVideo(video)
+        // The values, not the bytes: a property list keeps its keys in no fixed order.
+        let values = { (snapshot: NopeSettingsSnapshot) in
+            try #require(PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? NSDictionary)
+        }
+        let sent = try values(first), unchanged = try values(settings.makeLockScreenSnapshot())
+        #expect(sent == unchanged, "the Lock Screen camera has the current copy")
+        video.recordsSound.toggle()
+        settings.setVideo(video)
+        let changed = try values(settings.makeLockScreenSnapshot())
+        #expect(sent != changed)
         await status.settingsDidChange().value
         #expect(status.state == .current)
-        #expect(handOff.sent.last == copy)
+        let last = try values(#require(handOff.sent.last))
+        #expect(last == changed)
     }
 
     // MARK: - Try Again and the foreground
@@ -652,7 +682,7 @@ struct LockScreenCopyTests {
         #expect(!lockScreen.signsPhotos)
     }
 
-    @Test func anOlderCopyWithVideoSettingsIsStillApplied() throws {
+    @Test func aCopyWithEveryVideoSettingIsAppliedToo() throws {
         let app = NopeSettings(defaults: ScratchDefaults().defaults)
         app.setSignsPhotos(true)
         Self.changeVideo(app)
@@ -660,12 +690,14 @@ struct LockScreenCopyTests {
         #expect(lockScreen.applyLockScreenCopy(try app.makeSnapshot()))
         #expect(lockScreen.signsPhotos)
         #expect(lockScreen.video == app.video)
-        // The next copy holds none, and the camera returns to the factory's choices.
+        // The next copy holds the ones that camera uses, and the others return to the factory's.
         #expect(lockScreen.applyLockScreenCopy(try app.makeLockScreenSnapshot()))
         #expect(lockScreen.signsPhotos)
-        #expect(lockScreen.video == lockScreen.factoryVideo)
-        #expect(lockScreen.cameraMode == .photo)
-        #expect(lockScreen.cameraModeOffer == .photoAndVideo)
+        var expected = lockScreen.factoryVideo
+        expected.recordsSound = app.video.recordsSound
+        #expect(lockScreen.video == expected)
+        #expect(lockScreen.cameraMode == .video)
+        #expect(lockScreen.cameraModeOffer == .videoOnly)
     }
 
     @Test func aReadableCopyIsApplied() throws {

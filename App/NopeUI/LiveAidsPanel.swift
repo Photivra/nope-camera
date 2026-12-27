@@ -40,8 +40,12 @@ struct LiveAidsPanel: View {
         static let readout = Parts(rawValue: 1 << 1)
         /// The zebra line.
         static let zebraLine = Parts(rawValue: 1 << 2)
+        /// The waveform (issue #417).
+        static let waveform = Parts(rawValue: 1 << 3)
+        /// The vectorscope (issue #417).
+        static let vectorscope = Parts(rawValue: 1 << 4)
         /// Every part.
-        static let all: Parts = [.histogram, .readout, .zebraLine]
+        static let all: Parts = [.histogram, .waveform, .vectorscope, .readout, .zebraLine]
     }
 
     /// The current text size: at accessibility sizes the panel is under the picture and holds
@@ -69,9 +73,20 @@ struct LiveAidsPanel: View {
     static func shownParts(_ model: CameraModel) -> Parts {
         var parts: Parts = []
         if model.live.needs.contains(.histogram), model.live.analysis?.histogram != nil { parts.insert(.histogram) }
+        if waveformContent(model) != nil { parts.insert(.waveform) }
+        if model.live.needs.contains(.vectorscope), model.live.analysis?.vectorscope != nil { parts.insert(.vectorscope) }
         if model.live.showsStats, model.live.stats != nil { parts.insert(.readout) }
         if showsZebraLine(model) { parts.insert(.zebraLine) }
         return parts
+    }
+
+    /// What the waveform shows now: the brightness graph or the three color graphs, by the style
+    /// that is measured, or `nil` while the waveform is off or has nothing to show. The color
+    /// graphs have nothing to show for frames whose color can't be read.
+    ///
+    /// - Parameter model: The camera model.
+    static func waveformContent(_ model: CameraModel) -> WaveformView.Content? {
+        WaveformView.Content(needs: model.live.needs, analysis: model.live.analysis)
     }
 
     /// Whether the panel has anything to show, so a layout can leave it out (and its spacing)
@@ -79,7 +94,8 @@ struct LiveAidsPanel: View {
     ///
     /// - Parameter model: The camera model.
     static func isShown(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.histogram) || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
+        model.live.needs.contains(.histogram) || !model.live.needs.isDisjoint(with: [.waveform, .rgbParade, .vectorscope])
+            || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
     }
 
     /// Whether the zebra line is shown: while zebras are measured, outside clean view, which
@@ -104,6 +120,12 @@ struct LiveAidsPanel: View {
             if parts.contains(.histogram) {
                 movable(.histogram)
             }
+            if parts.contains(.waveform) {
+                movable(.waveform)
+            }
+            if parts.contains(.vectorscope) {
+                movable(.vectorscope)
+            }
             if parts.contains(.readout) {
                 movable(.liveReadout)
             }
@@ -123,9 +145,10 @@ struct LiveAidsPanel: View {
 }
 
 extension LiveAidsPanel {
-    /// The histogram or the readout, or its slot for ``MovableOverlaysLayer``.
+    /// The histogram, the waveform, the vectorscope or the readout, or its slot for
+    /// ``MovableOverlaysLayer``.
     ///
-    /// - Parameter overlay: The histogram or the readout.
+    /// - Parameter overlay: The overlay.
     @ViewBuilder private func movable(_ overlay: MovableOverlay) -> some View {
         if holdsSlots {
             MovableOverlayContent(overlay, model: model, settings: settings)
@@ -438,6 +461,14 @@ enum LiveReadoutText {
         /// The timecode now, while it is shown and the camera records, or `nil`.
         let timecode: MovieTimecode?
 
+        /// Whether the recording holds the exposure the camera set (`ManualControlsModel.holdsAutomatic(_:)`
+        /// for ISO or the shutter).
+        let holdsExposure: Bool
+
+        /// Whether the recording holds the white balance the camera set
+        /// (`CameraModel.holdsAutomaticWhiteBalance`).
+        let holdsWhiteBalance: Bool
+
         /// Creates the values.
         ///
         /// - Parameters:
@@ -445,11 +476,18 @@ enum LiveReadoutText {
         ///   - isRecording: Whether a recording is under way.
         ///   - canStart: Whether a recording can start now.
         ///   - timecode: The timecode now, or `nil`.
-        init(plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?) {
+        ///   - holdsExposure: Whether the exposure is held. Defaults to `false`.
+        ///   - holdsWhiteBalance: Whether the white balance is held. Defaults to `false`.
+        init(
+            plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?, holdsExposure: Bool = false,
+            holdsWhiteBalance: Bool = false
+        ) {
             self.plan = plan
             self.isRecording = isRecording
             self.canStart = canStart
             self.timecode = timecode
+            self.holdsExposure = holdsExposure
+            self.holdsWhiteBalance = holdsWhiteBalance
         }
     }
 
@@ -472,7 +510,9 @@ enum LiveReadoutText {
         if let timecode = recording.timecode {
             rows.append(Row(id: "timecode", name: String(localized: VideoTimecodeText.timecode), value: timecode.text))
         }
-        rows += cameraRows(reading, frameRate: recording.plan.frameRate)
+        rows += cameraRows(
+            reading, frameRate: recording.plan.frameRate, holdsExposure: recording.holdsExposure,
+            holdsWhiteBalance: recording.holdsWhiteBalance || recording.plan.holdsWhiteBalance)
         rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
             id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22)."),
@@ -486,8 +526,15 @@ enum LiveReadoutText {
     /// - Parameters:
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate, or `nil` in Photo.
-    private static func cameraRows(_ reading: CameraStatsReading, frameRate: Int?) -> [Row] {
-        [exposureRow(reading, frameRate: frameRate), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
+    ///   - holdsExposure: Whether the recording holds the exposure. Defaults to `false`.
+    ///   - holdsWhiteBalance: Whether the recording holds the white balance. Defaults to `false`.
+    private static func cameraRows(
+        _ reading: CameraStatsReading, frameRate: Int?, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false
+    ) -> [Row] {
+        [
+            exposureRow(reading, frameRate: frameRate, isHeld: holdsExposure), biasRow(reading), focusRow(reading),
+            whiteBalanceRow(reading, isHeld: holdsWhiteBalance), gainsRow(reading),
+        ]
     }
 
     /// The lens, the zoom factor and, in Photo, the format.
@@ -538,14 +585,15 @@ enum LiveReadoutText {
     /// - Parameters:
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate, or `nil` in Photo. Defaults to `nil`.
-    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil) -> Row {
+    ///   - isHeld: Whether the recording holds what the camera set. Defaults to `false`.
+    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil, isHeld: Bool = false) -> Row {
         let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }
         // "ISO" is the same in every launch language.
         let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [ControlText.angle($0)] } ?? []) + [
             "ISO " + ControlText.value(reading.iso, of: .iso),
-            ControlText.value(reading.aperture, of: .aperture), name(of: reading.exposureMode),
+            ControlText.value(reading.aperture, of: .aperture), isHeld ? ControlText.held : name(of: reading.exposureMode),
         ]
-        return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked or Custom)."), value: joined(values))
+        return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked, Held or Custom)."), value: joined(values))
     }
 
     /// The exposure bias and the meter offset, such as "+0.3 EV / −0.7 EV".
@@ -570,14 +618,16 @@ enum LiveReadoutText {
 
     /// The white balance temperature and tint and its mode, such as "5,200 K / +3 · Auto".
     ///
-    /// - Parameter reading: The hardware's values.
-    static func whiteBalanceRow(_ reading: CameraStatsReading) -> Row {
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - isHeld: Whether a locked white balance is one the recording holds. Defaults to `false`.
+    static func whiteBalanceRow(_ reading: CameraStatsReading, isHeld: Bool = false) -> Row {
         let temperatureAndTint = reading.whiteBalance.map {
             ControlText.value($0.temperature, of: .whiteBalance) + " / " + signed($0.tint, fractionLength: 0)
         } ?? notAvailable
         return Row(
-            id: "whiteBalance", name: string("White Balance / Tint", "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto or Locked)."),
-            value: joined([temperatureAndTint, reading.whiteBalanceMode == .auto ? auto : locked]))
+            id: "whiteBalance", name: string("White Balance / Tint", "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto, Locked or Held)."),
+            value: joined([temperatureAndTint, reading.whiteBalanceMode == .auto ? auto : isHeld ? ControlText.held : locked]))
     }
 
     /// The white balance gains, such as "R 1.92 G 1.00 B 1.71".

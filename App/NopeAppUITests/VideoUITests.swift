@@ -5,9 +5,22 @@ import XCTest
 /// to end, and each state passes the accessibility audit. The rules behind it are unit tested
 /// (`VideoModelTests`, `VideoControlsTests`).
 extension NopeAppUITests {
+    /// Checks that the line under Video names a format and ends with the time left. The time itself
+    /// depends on the free space, so only its last word is checked.
+    ///
+    /// - Parameters:
+    ///   - line: The line.
+    ///   - format: What it starts with, with ordinary spaces.
+    @MainActor
+    private func assertFormatLine(_ line: XCUIElement, _ format: String, file: StaticString = #filePath, lineNumber: UInt = #line) {
+        let label = plainSpaces(line.label)
+        XCTAssertTrue(label.hasPrefix(format + " · ") && label.hasSuffix(" left"), label, file: file, line: lineNumber)
+    }
+
     /// The Photo and Video button changes the camera to Video, where the format line replaces the
     /// drive strip and the shutter records; while recording the button and the other lenses are
-    /// disabled and the clock shows; after the stop they are free again.
+    /// disabled and the clock shows, and Take Photo in Last Photo's place saves a photo while the
+    /// recording goes on; after the stop they are free again.
     @MainActor
     func testVideoRecordsAndReturnsToPhoto() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
@@ -21,7 +34,7 @@ extension NopeAppUITests {
         XCTAssertEqual(mode.label, "Switch to Photo")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
-        XCTAssertEqual(plainSpaces(line.label), "Apple Log · HEVC · 4K · 30 fps")
+        assertFormatLine(line, "Apple Log · HEVC · 4K · 30 fps")
         XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
         try audit(app)
 
@@ -46,7 +59,14 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5))
         XCTAssertFalse(mode.isEnabled, "the mode can't change while recording")
         XCTAssertFalse(app.buttons["Switch Camera"].isEnabled, "nor the lens")
+        let photo = app.buttons["photoWhileRecording"]
+        XCTAssertTrue(photo.appears(timeout: 5))
+        XCTAssertEqual(photo.label, "Take Photo")
+        XCTAssertEqual(photo.value as? String, "HEIF")
         try audit(app)
+        photo.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { photo.isEnabled }, "the photo wasn't saved")
+        XCTAssertTrue(stop.exists, "the recording goes on")
 
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
@@ -152,7 +172,7 @@ extension NopeAppUITests {
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 5))
-        XCTAssertEqual(plainSpaces(line.label), "Drive · Apple Log · HEVC · 4K · 30 fps")
+        assertFormatLine(line, "Drive · Apple Log · HEVC · 4K · 30 fps")
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
@@ -161,6 +181,51 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
+        // The recording is on the drive, and nothing of it stays on the device (issue #135).
+        XCTAssertEqual(scanTheContainer(), [])
+    }
+
+    /// Settings › Save Photos To, wired end to end (issue #251): the page asks for access, the drive is
+    /// chosen, and the photo taken next is on it, so its viewer names the drive and has no Open in Photos.
+    /// The words and the saving are unit tested (`PhotoDriveTextTests`, `PhotoDriveTests`).
+    @MainActor
+    func testPhotosAreSavedToADrive() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedDrive"])
+        openSettings(app)
+        let row = app.descendants(matching: .any)["settings.savePhotosTo"].firstMatch
+        scrollUntilHittable(app, row)
+        row.tap()
+        let find = app.buttons["settings.savePhotosTo.findDrives"]
+        XCTAssertTrue(find.appears(timeout: 5))
+        find.tap()
+        let drive = app.buttons["T7 Drive"]
+        XCTAssertTrue(drive.appears(timeout: 5))
+        drive.tap()
+        XCTAssertTrue(find.waitForNonExistence(timeout: 5))
+        try audit(app)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["warningChip.photoDrive"].exists)
+        let format = app.buttons["Photo Format"]
+        XCTAssertTrue(format.appears(timeout: 5))
+        XCTAssertTrue((format.value as? String ?? "").contains("Drive, T7 Drive"), "\(String(describing: format.value))")
+        try audit(app)
+        shutter.tap()
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        settle()
+        lastPhoto.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10), "a tap opens the viewer, not Photos")
+        XCTAssertFalse(app.buttons["Open in Photos"].exists)
+        let details = app.buttons["Photo Details"]
+        XCTAssertTrue(details.appears(timeout: 5))
+        XCTAssertTrue((details.value as? String ?? "").contains("On T7 Drive"), "\(String(describing: details.value))")
+        try audit(app)
+        // Nothing of the photo stays on the device outside the simulated drive (issue #135).
+        XCTAssertEqual(scanTheContainer(), [])
     }
 
     /// A saved recording is in Last Photo: its viewer shows the first frame, says where to play the
@@ -544,9 +609,9 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launchOnVideoDetails(
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            launchOnVideoDetails(extraArguments: size)
+        } measure: { app, category in
             // The summary, with the sheet at its top: the highest element with each text.
             let top = app.collectionViews.containing(.any, identifier: "VideoDetails.summary").firstMatch
             XCTAssertTrue(top.exists, category)
@@ -559,6 +624,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
                 areas[name, default: []].append(frame.width * frame.height)
             }
             // The note under Sound, which comes before Processing: the list makes a row only as it
@@ -573,6 +639,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, "Microphone note", frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "the note under Sound at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "the note under Sound at \(category)")
+                TextSizeRun.record("microphone note", at: category, frame.size)
                 areas[Self.measuredVideoMicrophoneText, default: []].append(frame.width * frame.height)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "Microphone note \(category)"
@@ -598,6 +665,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: Processing needs %.1f, has %.1f, a line is %.1f", category, whole, frame.height - 30, textLine)
                 XCTAssertGreaterThan(
                     frame.height - 30, whole - textLine / 2, "the text under Processing is cut off at \(category)")
+                TextSizeRun.record("processing", at: category, frame.size)
                 areas[Self.measuredVideoProcessingText, default: []].append(frame.width * frame.height)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "Processing \(category)"
@@ -621,13 +689,13 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, label, frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(label) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(label) at \(category)")
+                TextSizeRun.record("\(label), Content Credentials", at: category, frame.size)
                 areas[label, default: []].append(frame.width * frame.height)
             }
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Content Credentials \(category)"
             shot.lifetime = .keepAlways
             add(shot)
-            app.terminate()
         }
         let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name)
             + [Self.measuredVideoMicrophoneText, Self.measuredVideoProcessingText]
@@ -661,12 +729,9 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launch(
-                "manual",
-                extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category]
-                    + Self.settingsPageArguments("settings.video"))
-            XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20), category)
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
             for (name, identifier, predicate) in Self.measuredVideoTexts {
                 let row = settingsElement(app, identifier)
                 let text = row.descendants(matching: .staticText).matching(NSPredicate(format: predicate)).firstMatch
@@ -685,9 +750,9 @@ extension NopeAppUITests {
                         width: frame.width)
                     XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
                 }
+                TextSizeRun.record(name, at: category, frame.size)
                 areas[name, default: []].append(frame.width * frame.height)
             }
-            app.terminate()
         }
         for (name, _, _) in Self.measuredVideoTexts {
             let grown = areas[name] ?? []
@@ -736,8 +801,11 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20))
         let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
         scrollSettings(app, to: clipNames)
-        clipNames.switches.firstMatch.tap()
-        XCTAssertEqual(clipNames.value as? String, "1")
+        // In Night Mode the app draws the switch, so the row has no switch inside it to tap. It is on
+        // the title's line, at the row's trailing end: its center is 46 points from the end and 25
+        // below the top (iPhone 18 Pro, iOS 27.2).
+        clipNames.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -46, dy: 25)).tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clipNames.value as? String == "1" }, "Clip Names didn't turn on")
         let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
         for _ in 0..<4 where !take.exists { app.swipeUp() }
         XCTAssertTrue(take.exists, "Take shows once Clip Names is on")

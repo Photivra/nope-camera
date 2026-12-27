@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// An external drive that is connected to the device and can take recordings (issue #251).
+/// An external drive that is connected to the device and can take recordings and photos (issue
+/// #251).
 ///
 /// Stability: stable since 1.3.
 public struct ExternalDrive: Equatable, Identifiable, Sendable {
@@ -58,8 +59,9 @@ public enum DriveAccess: Equatable, Sendable, CaseIterable {
 /// `NopeCapture`'s `SystemExternalStorage` implements it. An app without one, and a device that
 /// can't record to a drive, offer none.
 ///
-/// Every file from ``newFile(on:)`` ends with one of ``finish(_:named:)``, which keeps it,
-/// ``discard(_:)``, which deletes it, and ``leave(_:)``, for one on a drive that is gone.
+/// Every file from ``newFile(on:)`` and ``newFiles(on:extensions:)`` ends with one of the two
+/// `finish` functions, which keep it, ``discard(_:)``, which deletes it, and ``leave(_:)``, for one on
+/// a drive that is gone.
 public protocol ExternalStorage: Sendable {
     /// Whether this device can record to a drive at all.
     var isSupported: Bool { get }
@@ -103,15 +105,36 @@ public protocol ExternalStorage: Sendable {
     ///   the one wanted.
     func finish(_ file: URL, named name: String) async -> String
 
+    /// Chooses the places of one photo's files on a drive, which share one name, and starts the
+    /// app's access to them. The files themselves aren't made.
+    ///
+    /// - Parameters:
+    ///   - driveID: The drive (``ExternalDrive/id``).
+    ///   - extensions: Each file's extension, all different, such as `dng` and `heic`.
+    /// - Returns: Where to write, in the order of `extensions`.
+    /// - Throws: ``RecordingError/driveNotConnected``, or ``RecordingError/startFailed`` when the
+    ///   drive refuses.
+    func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL]
+
+    /// Keeps the finished files of one photo, gives them one new name where the system allows that,
+    /// and ends the app's access.
+    ///
+    /// - Parameters:
+    ///   - files: The files, from ``newFiles(on:extensions:)``.
+    ///   - name: The name wanted, without an extension. A number is added while a file has it.
+    /// - Returns: The names the files have now, with their extensions: the system's own when it
+    ///   refused the one wanted.
+    func finish(_ files: [URL], named name: String) async -> [String]
+
     /// Deletes a file if it is there, and ends the app's access. Does nothing for a file that was
     /// finished or discarded before.
     ///
-    /// - Parameter file: The file, from ``newFile(on:)``.
+    /// - Parameter file: The file, from ``newFile(on:)`` or ``newFiles(on:extensions:)``.
     func discard(_ file: URL)
 
     /// Ends the app's access to a file and touches nothing on the drive.
     ///
-    /// - Parameter file: The file, from ``newFile(on:)``.
+    /// - Parameter file: The file, from ``newFile(on:)`` or ``newFiles(on:extensions:)``.
     func leave(_ file: URL)
 }
 
@@ -194,6 +217,10 @@ public final class ExternalDrivesModel {
     /// The connected drives, as last read.
     public internal(set) var connected: [ExternalDrive] = []
 
+    /// Whether the drives were read since the app started: before that, no drive counts as missing
+    /// for photos (``CameraModel/photoDriveProblem``).
+    var haveBeenRead = false
+
     /// Creates the model without drives.
     init() {}
 
@@ -221,6 +248,7 @@ extension VideoModel {
         guard drives.isSupported, let storage else { return }
         drives.access = await storage.access()
         drives.connected = await storage.drives()
+        drives.haveBeenRead = true
     }
 
     /// Whether the drive being recorded to is gone, by the drives as last read.
@@ -297,6 +325,8 @@ extension CameraModel {
     /// Applies a change of the drives.
     func drivesDidChange() async {
         await video.readDrives()
+        // A drive that was connected again, or another one, may take the next photo.
+        lastPhotoDriveProblem = nil
         if video.state.isActive, video.hasLostDrive { await video.requestStop(.driveDisconnected) }
         await applyWaitingVideoChanges()
     }

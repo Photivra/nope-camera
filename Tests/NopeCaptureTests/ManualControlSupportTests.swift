@@ -9,7 +9,7 @@ struct ManualControlSupportTests {
         customExposure: true, continuousAutoExposure: true, lockedExposure: true, shutterPriority: true,
         isoPriority: true, aperturePriority: true, exposureBiasRange: -8...8, continuousAutoFocus: true,
         lockedFocus: true, lensPositionFocus: true, customWhiteBalance: true, exposureRegion: true, focusPoint: true,
-        exposurePoint: true, focusRangeRestriction: true)
+        exposurePoint: true, focusRangeRestriction: true, smoothFocus: true)
 
     @Test func everyAnswerBecomesACapability() {
         let capabilities = Self.everything.capabilities
@@ -27,6 +27,7 @@ struct ManualControlSupportTests {
         #expect(capabilities.supportsFocusPoint)
         #expect(capabilities.supportsExposurePoint)
         #expect(capabilities.supportsNearFocusLimit)
+        #expect(capabilities.supportsSmoothFocus)
     }
 
     @Test func pointsAndTheRangeNeedTheAutoModes() {
@@ -34,10 +35,11 @@ struct ManualControlSupportTests {
             customExposure: false, continuousAutoExposure: false, lockedExposure: false, shutterPriority: false,
             isoPriority: false, aperturePriority: false, exposureBiasRange: 0...0, continuousAutoFocus: false,
             lockedFocus: false, lensPositionFocus: false, customWhiteBalance: false, exposureRegion: false,
-            focusPoint: true, exposurePoint: true, focusRangeRestriction: true)
+            focusPoint: true, exposurePoint: true, focusRangeRestriction: true, smoothFocus: true)
         #expect(!fixedFocus.capabilities.supportsFocusPoint)
         #expect(!fixedFocus.capabilities.supportsExposurePoint)
         #expect(!fixedFocus.capabilities.supportsNearFocusLimit)
+        #expect(!fixedFocus.capabilities.supportsSmoothFocus)
     }
 
     @Test func meteringAndCompensationNeedAutoExposure() {
@@ -133,6 +135,46 @@ struct ManualControlSupportTests {
             return WhiteBalance(temperature: 5000, tint: 0)
         }
         #expect(whiteBalance == nil)
+        #expect(conversions == 0)
+    }
+
+    @Test func gainsInsideTheCamerasRangeAreAMeasurement() {
+        let gains = WhiteBalanceGains(red: 1.8, green: 1, blue: 2.4)
+        var converted: [WhiteBalanceGains] = []
+        let measured = gains.measurement(maximum: 4) {
+            converted.append($0)
+            return WhiteBalance(temperature: 4800, tint: -6)
+        }
+        #expect(measured == MeasuredWhiteBalance(temperature: 4800, tint: -6))
+        #expect(measured?.whiteBalance.isMeasured == true && measured?.isAtCameraLimit == false)
+        #expect(converted == [gains])
+    }
+
+    @Test(arguments: [
+        (WhiteBalanceGains(red: 5, green: 1, blue: 2), WhiteBalanceGains(red: 4, green: 1, blue: 2)),
+        (WhiteBalanceGains(red: 2, green: 0.5, blue: 2), WhiteBalanceGains(red: 2, green: 1, blue: 2)),
+    ])
+    func aMeasurementBeyondTheCamerasRangeIsTheNearestItAccepts(gains: WhiteBalanceGains, accepted: WhiteBalanceGains) {
+        var converted: [WhiteBalanceGains] = []
+        let measured = gains.measurement(maximum: 4) {
+            converted.append($0)
+            return WhiteBalance(temperature: 2100, tint: 30)
+        }
+        #expect(measured == MeasuredWhiteBalance(temperature: 2100, tint: 30, isAtCameraLimit: true))
+        #expect(converted == [accepted])
+    }
+
+    @Test(arguments: [
+        WhiteBalanceGains(red: 0, green: 2, blue: 2), WhiteBalanceGains(red: 2, green: -1, blue: 2),
+        WhiteBalanceGains(red: 2, green: 2, blue: .nan), WhiteBalanceGains(red: .infinity, green: 2, blue: 2),
+    ])
+    func gainsThatAreNotNumbersAboveZeroAreNoMeasurement(_ gains: WhiteBalanceGains) {
+        var conversions = 0
+        let measured = gains.measurement(maximum: 4) { _ in
+            conversions += 1
+            return WhiteBalance(temperature: 5000, tint: 0)
+        }
+        #expect(measured == nil)
         #expect(conversions == 0)
     }
 

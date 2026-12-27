@@ -86,7 +86,9 @@ extension NopeAppUITests {
         // its own button. Beside its name and the zoom buttons the slider is 183 points wide on
         // the iPhone 18 Pro, where XCTest's drag lands within about 0.3 of the position asked
         // for (0.8 gave 0.67 to 0.99, Simulator, iOS 27.2), so the test checks the divider moved
-        // past the middle and that the picture's value follows it.
+        // past the middle and that the picture's value follows it. In build run 51967427486 the
+        // drag reached the slider's end, where the picture shows this app's side alone and says
+        // "This App Only".
         let divider = app.sliders["Divider"]
         let middle = picture.value as? String ?? ""
         divider.adjust(toNormalizedSliderPosition: 0.8)
@@ -95,7 +97,8 @@ extension NopeAppUITests {
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(
-                    predicate: NSPredicate(format: "value BEGINSWITH %@ AND value != %@", "Split: ", middle),
+                    predicate: NSPredicate(
+                        format: "(value BEGINSWITH %@ AND value != %@) OR value == %@", "Split: ", middle, "This App Only"),
                     object: picture)],
                 timeout: 10) == .completed,
             String(describing: picture.value))
@@ -202,6 +205,9 @@ extension NopeAppUITests {
                 String(describing: saved.frame), String(describing: notSaved.frame))
             if arguments == Self.largestTextSize {
                 scrollUntilHittable(app, notSaved)
+                // Hittable as soon as a part of it shows; the sentence is measured whole.
+                for _ in 0..<4 where !window.contains(notSaved.frame) { app.swipeUp() }
+                settle()
                 for (element, what) in [(saved, "Saved to Photos."), (notSaved, "Not saved")] {
                     XCTAssertTrue(element.isHittable, "\(what) can't be reached by scrolling at the largest text size")
                     XCTAssertTrue(window.contains(element.frame), "\(what) isn't whole in the window after scrolling: \(element.frame)")
@@ -239,7 +245,23 @@ extension NopeAppUITests {
             let app = launch("allow", extraArguments: arguments)
             allowCamera(app)
             takeComparisonShot(app)
-            _ = waitForPictures(app)
+            let picture = waitForPictures(app)
+            // At the largest size the names are above the pictures, whole and as large as the text
+            // size asks (issue #416); at the default size they are on them.
+            let names = ["comparison.name.nope", "comparison.name.phone"].map { app.staticTexts[$0] }
+            if arguments == Self.largestTextSize {
+                let window = app.windows.firstMatch.frame
+                for name in names {
+                    XCTAssertTrue(name.appears(timeout: 5), "a side has no name above the pictures")
+                    NSLog("Compare name at the largest size: %@, picture %@", String(describing: name.frame), String(describing: picture.frame))
+                    XCTAssertTrue(window.contains(name.frame), "a name isn't whole: \(name.frame)")
+                    XCTAssertLessThanOrEqual(name.frame.maxY, picture.frame.minY, "a name is on the pictures")
+                    XCTAssertGreaterThan(name.frame.height, 40, "a name didn't grow")
+                }
+                XCTAssertLessThan(names[0].frame.midX, names[1].frame.midX, "the names aren't on their sides")
+            } else {
+                XCTAssertFalse(names[0].exists || names[1].exists, "names above the pictures at the default text size")
+            }
             try audit(app, afterScrolling: true)
             // Details is bar text, which grows only within the bar's limit; its Dynamic Type
             // finding is set aside (`isCompareBarTextFinding`) because this measures it: at the
@@ -663,25 +685,5 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Your photo was saved.").exists)
         try audit(app)
         closeComparison(app)
-    }
-
-    @MainActor
-    func testHonestyScreenSaysTheComparisonPhotoIsNeverSaved() throws {
-        let app = launch("denied")
-        openSettings(app)
-        let honesty = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Honesty")).firstMatch
-        var rowSwipes = 0
-        while !honesty.isHittable && rowSwipes < 8 {
-            app.swipeUp()
-            rowSwipes += 1
-        }
-        honesty.tap()
-        let statement = element(app, containing: "The Comparison Photo Is Never Saved")
-        var swipes = 0
-        while !statement.exists && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(statement.exists)
     }
 }

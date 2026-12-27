@@ -3,8 +3,8 @@ id: manual-tools
 title: Manual Tools
 summary: Set All Controls to Auto, Exposure Mode, Metering, the Light Meter, Exposure Lock and Focus Lock, with switches for the live aids.
 kind: reference
-keywords: pro tools, set all controls to auto, all auto, reset, exposure mode, program, shutter priority, iso priority, metering, spot, ae lock, af lock, ae-l, af-l
-index: Manual Tools = sheet.manualTools; Pro Tools (see); Set All Controls to Auto > #auto = manualTools.setAllAuto; Exposure Mode = manualTools.exposureMode; Program; Shutter Priority; ISO Priority; Metering = manualTools.metering; Spot metering (see); Light Meter, in Manual Tools > #modes = manualTools.lightMeter; Exposure Lock (AE-L) > #locks = manualTools.exposureLock; AE-L (see); Focus Lock (AF-L) > #locks = manualTools.focusLock; AF-L (see); Live Aids > #aids
+keywords: pro tools, set all controls to auto, all auto, reset, exposure mode, program, aperture priority, shutter priority, iso priority, metering, spot, ae lock, af lock, ae-l, af-l
+index: Manual Tools = sheet.manualTools; Pro Tools (see); Set All Controls to Auto > #auto = manualTools.setAllAuto; Exposure Mode = manualTools.exposureMode; Program; Aperture Priority; Shutter Priority; ISO Priority; Metering = manualTools.metering; Spot metering (see); Light Meter, in Manual Tools > #modes = manualTools.lightMeter; Exposure Lock (AE-L) > #locks = manualTools.exposureLock; AE-L (see); Focus Lock (AF-L) > #locks = manualTools.focusLock; AF-L (see); Live Aids > #aids
 controls: manualTools.setAllAuto, manualTools.exposureMode, manualTools.metering, manualTools.lightMeter, manualTools.exposureLock, manualTools.focusLock
 screens: sheet.manualTools
 since: 1.0.0
@@ -29,8 +29,9 @@ dimmed while every control is on Auto.
 ## Exposure Mode and Metering {#modes}
 
 - **{ui:Exposure Mode}**: **{ui:Program}** (the camera sets ISO and the shutter),
+  **{ui:Aperture Priority}** (you set the aperture, where the lens can change it),
   **{ui:Shutter Priority}** (you set the shutter), **{ui:ISO Priority}** (you set ISO) or
-  **{ui:Manual}** (you set both). Shown when the lens offers more than one.
+  **{ui:Manual}** (ISO and the shutter).
 - **{ui:Metering}**: how auto exposure measures the scene: **{ui:Center}**, **{ui:Spot}** or
   **{ui:Whole Frame}**. The default is {fact:manualTools.meteringDefault}.
 - **{ui:Light Meter}**, below Metering: opens the [Light Meter](topic:light-meter).

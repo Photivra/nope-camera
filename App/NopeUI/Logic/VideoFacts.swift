@@ -18,6 +18,8 @@ struct VideoFact: Equatable, Identifiable {
         case resolution
         /// The frames in a second it plays at.
         case frameRate
+        /// The frames missing from it.
+        case droppedFrames
         /// The Log curve.
         case curve
         /// The LUT in the picture.
@@ -72,10 +74,6 @@ struct VideoFact: Equatable, Identifiable {
 
 /// Works out the rows of What's in This Video.
 enum VideoFacts {
-    /// The frame rate from which the sheet says that the file plays at the speed it was recorded:
-    /// the slow motion rates, 120 and 240 (decision V16).
-    static let highFrameRate = 120
-
     /// The length as the clock on the thumbnail shows it: "0:12", or "1:02:03" from an hour.
     ///
     /// - Parameters:
@@ -97,30 +95,32 @@ enum VideoFacts {
         .seconds(seconds.isFinite ? Int(min(max(seconds, 0), 1e9)) : 0)
     }
 
-    /// The picture: its size, its rate, its curve and the LUT in it.
+    /// The picture: its size, its rate, the frames missing from it, its curve and the LUT in it. Without a
+    /// count of missing frames there is no row: the app may not have been able to tell.
     ///
-    /// - Parameters:
-    ///   - plan: What was recorded.
-    ///   - style: What became of the LUT.
+    /// - Parameter recording: The recording.
     /// - Returns: The rows.
-    static func picture(_ plan: VideoPlan, style: RecordingStyle = .off) -> [VideoFact] {
+    static func picture(_ recording: SavedRecording) -> [VideoFact] {
+        let plan = recording.plan
         let pixels = PhotoDetailsText.pixels(width: plan.option.dimensions.width, height: plan.option.dimensions.height)
         var facts = [
             VideoFact(.resolution, FactLine.joined([VideoText.name(of: plan.option.resolution), pixels])),
             VideoFact(.frameRate, VideoText.frameRate(plan.fileFrameRate)),
         ]
+        if let count = recording.droppedFrames, count > 0 { facts.append(VideoFact(.droppedFrames, count.formatted())) }
         if plan.format.logCurve != nil { facts.append(VideoFact(.curve, VideoText.shortName(of: plan.format))) }
-        if case .applied(let name) = style { facts.append(VideoFact(.style, name)) }
+        if case .applied(let name) = recording.style { facts.append(VideoFact(.style, name)) }
         return facts
     }
 
-    /// Whether the sheet says that the file plays at the speed it was recorded. A time-lapse never
-    /// does.
+    /// Whether the sheet says that the file plays at the speed it was recorded: for a high frame rate
+    /// whose file, as it was read back, says so (Slow Motion Playback).
     ///
-    /// - Parameter plan: What was recorded.
-    /// - Returns: `true` for a high frame rate.
-    static func playsAtRecordedSpeed(_ plan: VideoPlan) -> Bool {
-        plan.timeLapse == nil && plan.frameRate >= highFrameRate
+    /// - Parameter recording: The recording.
+    /// - Returns: `false` for the usual rates, a time-lapse, and a file marked as slow motion.
+    static func playsAtRecordedSpeed(_ recording: SavedRecording) -> Bool {
+        let key = MovieMetadataField.fullFrameRatePlaybackIntent.key
+        return recording.plan.isHighFrameRate && (recording.contents?.details.entries ?? []).contains { $0.name == key && $0.value == "1" }
     }
 
     /// The sound: what the file holds, then the microphone, which the file doesn't name.
@@ -219,8 +219,7 @@ enum VideoFacts {
     /// - Parameter recording: The recording.
     /// - Returns: The words.
     static func place(of recording: SavedRecording) -> String? {
-        guard let drive = recording.place.drive else { return nil }
-        return String(localized: "On \(ExternalDriveText.name(of: drive))", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a video that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.")
+        recording.place.drive.map(ExternalDriveText.on)
     }
 
     /// The facts block's lines under the format and the signature: the position among the session's
@@ -252,13 +251,17 @@ enum VideoFacts {
         .compactMap { $0 }
     }
 
-    /// What a saved video's result says: that it is saved, signed or why not, and why it has no LUT.
+    /// What a saved video's result says: that it is saved, signed or why not, why it has no LUT, and how many
+    /// frames are missing.
     ///
     /// - Parameter recording: The recording.
     /// - Returns: One or more sentences.
     static func result(_ recording: SavedRecording) -> String {
-        [VideoText.saved(recording), VideoText.notSigned(recording.signature), VideoText.notStyled(recording.style)]
-            .compactMap { $0 }.joined(separator: " ")
+        [
+            VideoText.saved(recording), VideoText.notSigned(recording.signature), VideoText.notStyled(recording.style),
+            VideoText.droppedFrames(recording),
+        ]
+        .compactMap { $0 }.joined(separator: " ")
     }
 
     /// The entries whose name or value has a text, for the search of Every Tag. A hidden value isn't

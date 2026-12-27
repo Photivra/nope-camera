@@ -168,7 +168,7 @@ them. Each file's comments say what it controls and what another app may change.
 | `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`), the details that come on when the person turns off Remove All Optional Details (none), the details with a switch of their own outside it (Lens Correction Instructions and Noise Data), and the text written in place of a hidden camera model ("Generic camera") | Another policy (it is then your allowlist to document), any set of `MetadataItem`s for each list, any printable ASCII text that names no device |
 | `FactorySettingsConfig.swift` | Every setting's first value, written out as `FactorySettings`, and the camera the app opens on (`CameraSetup.factory`) | Any value of each setting, and any `CameraSetup` |
 | `CaptureConfig.swift` | The capture options: single-frame Bayer RAW on every lens that has it, a processed photo at `.speed` with every processing switch off on the others, HEIF where the lens offers HEVC, at maximum quality | Any of these values. With processing switches on, the processed photos are your app's own processing to describe |
-| `DevelopmentConfig.swift` | How the HEIF and JPEG copies are developed: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping all off, no global tone curve (`toneCurveAmount` 0), and no look (no tone curve or color table) | Any amount from 0 to 1, a tone curve amount up to 1 (the decoder's full curve), lens correction on, and a look of your own |
+| `DevelopmentConfig.swift` | How the HEIF and JPEG copies are developed: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping all off, no global tone curve (`toneCurveAmount` 0), and no look (no tone curve or color table) | Any amount from 0 to 1, a tone curve amount up to 1 (the decoder's full curve), lens correction on, and a look of your own. To let the person choose lens correction for their copies, offer `DevelopedFileOptions.lensCorrection` in your settings, or set it in your factory settings: with it on, the copies are developed from a DNG that holds the camera's lens correction instructions |
 | `FilesConfig.swift` | The DNG's preview for file browsers, the Last Photo viewer's limits, and the copies' compression and HEIF bit depth, which the app applies to the save settings it hands the camera (`FilesConfig.withCopyQuality(_:)`) | `.none` for no preview or another size within `DNGPreviewOptions`'s bounds, other limits within `ViewerLimits`'s, and any `CompressionQuality` and `HEIFBitDepth` or the person's own choice |
 | `DriveConfig.swift` | The controls' lists and limits (`DriveOptions`): bracket sizes and steps, astro runs, Interval Shooting's lists, the most frames of a burst, the torch's levels, the longest preset name | Any lists. The Siri and Shortcuts actions in `App/NopeApp/Intents/` repeat some of these as constants, and the manual states several, so change those with them |
 | `TimingConfig.swift` | The timings and warning thresholds (`TimingOptions`): the idle pause, the viewfinder's lower rate, the storage and battery warnings, the level a series stops at, the dimmed screen and the Live Activity's times | Any values. Several are stated to the person in the interface's text, so change that text with them |
@@ -355,6 +355,8 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
+| LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Warm Look below |
+| A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
 **Settings store.** The example keeps the settings in memory for one launch when a launch argument
@@ -406,10 +408,81 @@ Viewfinder(source: source, background: .black)
     .accessibilityHidden(true)
 ```
 
+**A LUT the app comes with.** The example makes one LUT from the same table
+(`ExampleConfiguration.swift`), with a fixed identifier of its own:
+
+```swift
+static func builtInLooks(name: String) -> [PictureStyle] {
+    [viewfinderTable.flatMap { PictureStyle.builtIn(named: name, id: warmLookID, table: $0) }].compactMap(\.self)
+}
+```
+
+lists it, with no room for an imported one, and gives the camera the list (`ExampleCameraApp.swift`):
+
+```swift
+@State private var looks = PictureStyles(
+    store: PictureStyleFileStore(folder: ExampleConfiguration.looksFolder), capacity: 0,
+    builtIn: ExampleConfiguration.builtInLooks(name: String(localized: "Warm")))
+// …
+.onChange(of: looks.library, initial: true) { _, library in model.pictureStyles = library }
+```
+
+The saver is told how a LUT's table is read (`pictureStyleOptions:`), and the Warm Look switch in
+Settings chooses the LUT by its identifier (`NopeSettings.setChosenPictureStyle(_:)`). The copy then
+has the LUT's colors, and the switch says that this is processing. Photivra Nope Camera comes with
+no LUT: the person imports their own.
+
 Photivra Nope Camera builds its Red Viewfinder table in code instead
 (`App/NopeUI/Configs/RedViewfinderConfig.swift`). Motion and the Watch link are not in the
 example; Photivra Nope Camera wires them in `App/NopeApp/NopeApp.swift` (`MotionGravitySource`
 for the level, `PhoneWatchSession` for the watch).
+
+### A photo format of your own
+
+The package captures one kind of RAW itself, single-frame Bayer RAW, and the camera's processed
+HEIF or JPEG on a lens without it. An app that wants another photo format the device has adds it
+with two pieces of its own code. The package holds no code for any such format, and what it says
+about its own photos is never said of yours.
+
+1. **The capture step,** an `AddedPhotoCapturing` (`NopeCapture`), passed to
+   `AVFoundationCaptureBackend.init(brand:capture:addedFormats:makeRenderer:)`. It has four
+   methods, each called on the capture session's queue:
+   - `formats(of:camera:)` names the formats a camera offers, each an `AddedPhotoFormat`: an
+     identifier of yours, the file's kind (`.raw` for a DNG, `.heif` or `.jpeg`), whether the
+     device may merge frames for it, and its photo sizes. They appear as `Lens.addedFormats`.
+   - `prepare(_:camera:for:size:)` sets the photo output up for the format, inside the session's
+     configuration; return `false` and the session fails to start rather than take another format.
+   - `photoSettings(for:size:output:)` returns the settings of one photo.
+   - `file(of:in:metadata:)` returns the file of the photo the camera delivered.
+2. **The file check,** an `AddedFileChecking`, passed with
+   `PhotoSaver.checkingAddedFormats(with:)`. `prepared(_:plan:)` is handed the captured file and
+   returns the file to save, with everything removed that your policy doesn't allow.
+   `accepts(_:signed:plan:)` is then asked about each file as it was read back, before and after
+   signing. The saver fails closed: without a checker, or when either method refuses, the photo is
+   not saved.
+
+The person, or your app, chooses the format with `CameraIntent.setAddedFormat(_:)` and an
+`AddedFormatChoice` (the identifier and a photo size); `nil` returns to the package's formats.
+`CameraModel.offeredAddedFormats` lists what the selected lens offers and `CameraModel.addedFormat`
+is the one in use. The package doesn't store the choice: send it again after each launch.
+
+What the package does with such a photo:
+
+- A DNG is developed to the HEIF and JPEG copies the person selected, by the same `PhotoDeveloping`
+  as any RAW, and each copy is checked against your metadata policy as every copy is. A HEIF or
+  JPEG is saved as that one file.
+- Nothing is written into the captured file: no preview, lens correction instructions or LUT.
+- A signed file says "Captured by … in a format the app added, which the device's camera may have
+  processed.", and a copy "Developed by … on the device from a photo in a format the app added, which
+  the device's camera may have processed." Where `mayMergeFrames` is `true`, its source type is
+  the one for a picture computed from several frames.
+- `CaptureFormat.isBayerRAW` is `false`. Write your own name and statement for the format in your
+  interface, and say only what your capture step does.
+- An exposure bracket and the comparison shot are not taken in an added format, and
+  `CameraModel.selectedLensDistortionCorrection` is `nil`.
+
+Photivra Nope Camera adds no format. `Tools/PackageConsumer` holds a capture step and a checker
+that compile against the stable tier.
 
 An app that passes its own `PhotoDeveloping`, `SigningKeyProvider` or `PhotoLibrary` owns what that
 code does: the package's guarantees bind its own implementations. What any adapter writes is still

@@ -194,6 +194,9 @@ struct CameraReadyView: View {
     /// Whether "Hold it steady or use a tripod." shows now (``SteadyHintPresence``).
     @State private var showsSteadyHint = false
 
+    /// Whether the hint that lights may flicker in the video shows now (``SteadyHintPresence``).
+    @State private var showsFlickerHint = false
+
     /// The ends the mode cards still show (``EndedRunsPresence``).
     @State private var endedRuns = EndedRuns()
 
@@ -416,7 +419,7 @@ struct CameraReadyView: View {
                 openPhoto: openPhotos)
         } else {
             PhotoDetailsSheet(
-                photos: sessionPhotos ?? [], openPhoto: openPhotos, lenses: model.capabilities?.lenses ?? [],
+                photos: sessionPhotos ?? [], openPhoto: sessionPhotos?.last?.place.drive == nil ? openPhotos : nil, lenses: model.capabilities?.lenses ?? [],
                 session: model.sessionPhotos.photos)
         }
     }
@@ -434,7 +437,13 @@ struct CameraReadyView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
-        .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
+        .modifier(
+            SteadyHintPresence(
+                isWanted: model.showsSteadyHint, isShown: $showsSteadyHint, announcement: AttributedString(SteadyHint.text)))
+        .modifier(
+            SteadyHintPresence(
+                isWanted: wantsFlickerHint, isShown: $showsFlickerHint,
+                announcement: FlickerHint.announcement(naming: model.evenShutters)))
         // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         .environment(\.noticeArrivals, noticeArrivals)
@@ -615,6 +624,13 @@ struct CameraReadyView: View {
         .onChange(of: model.manual.isEnabled) {
             openControl = nil
             showsExposureDial = false
+        }
+        // The gray card box goes with the White Balance dial, which holds its Set and Cancel (issue
+        // #418): without them the box would stay on the picture with nothing to end it.
+        .onChange(of: openControl) { _, control in
+            if WhiteBalanceMeasureText.endsAiming(model.manual.whiteBalanceMeasurement, openControl: control) {
+                Task { await model.send(.manual(.cancelWhiteBalanceMeasurement)) }
+            }
         }
         // VoiceOver focus goes back to Q when the quick menu closes (BUILD-SPEC.md, 3.6).
         .onChange(of: showsQuickMenu) { _, isOpen in
@@ -801,7 +817,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             if !model.video.isOn { modeCards }
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -956,7 +972,10 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker, styleName: shownStyleName
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: shownStyleName,
+                // In clean view only the Processed marker stays. While a warning says that photos go
+                // to Photos instead, there is no drive here (`storageWarningDrive`).
+                drive: showsControls ? model.storageWarningDrive : nil, isSaving: model.pendingPhoto?.phase == .saving
             ) {
                 showsFormats = true
             }
@@ -1219,10 +1238,15 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The thumbnail slot, or in clean view the Show Controls button in its place.
+    /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
+    /// the photo button.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+        } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
+            PhotoWhileRecordingButton(model: model)
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
@@ -1234,7 +1258,8 @@ struct CameraReadyView: View {
                 isBusy: LastPhotoSpot.showsSaving(
                     model.captureStatus, runsFrames: runsFrames, photosSaving: model.saveQueue.photoCount),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
-                openPhoto: openPhotosApp.map { open in { open() } },
+                // A photo or video on a drive isn't in Photos: a tap opens the viewer (issue #251).
+                openPhoto: sessionPhotos?.last?.place.drive == nil ? openPhotosApp.map { open in { open() } } : nil,
                 showDetails: { showsPhotoDetails = true },
                 isSeriesRunning: isSeriesUnderWay,
                 // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
@@ -1533,7 +1558,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1589,11 +1614,19 @@ struct CameraReadyView: View {
 
     /// Whether a card, dial or hint shows on the picture's lower edge, which takes the guide
     /// card's place while it shows (docs/design/finish-1.0.md, 2.1): a drive mode's card, an open
-    /// dial, or a hint (hold steady, close-up, comparison, an assistant's action).
+    /// dial, or a hint (hold steady, close-up, flicker, comparison, an assistant's action).
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
             || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+            || showsFlickerHint
+    }
+
+    /// Whether the hint that lights may flicker in the video has its place now.
+    private var wantsFlickerHint: Bool {
+        FlickerHint.hasPlace(
+            isWanted: model.showsFlickerHint, hasAssistantNotice: assistantSession?.notice != nil,
+            suggestsCloseUp: model.closeUpLens != nil, isCleanView: model.isCleanView)
     }
 
     /// The hint a sideways swipe shows while no picture style is turned on (PS19).

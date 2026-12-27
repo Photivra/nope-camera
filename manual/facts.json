@@ -67,6 +67,10 @@
     "text": "Full Size",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
   },
+  "cameraControl.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.captureControlItems, empty (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
   "pinch.default": {
     "text": "Switch Lenses",
     "compare": "The name (PinchText.name) of a new NopeSettings()'s pinch, PinchAction.switchLenses (NopeSettings.swift, LensPinchViews.swift)"
@@ -86,6 +90,18 @@
   "focusOnFaces.default": {
     "text": "off",
     "compare": "A new NopeSettings()'s followsFaces, false (Sources/NopeCore/NopeSettings.swift)"
+  },
+  "smoothFocus.photoDefault": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.smoothsPhotoFocus, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
+  "opticalStabilization.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.stabilizesLens, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
+  "smoothFocus.videoDefault": {
+    "text": "on",
+    "compare": "VideoConfig.settings.smoothsFocus, true (App/NopeUI/Configs/VideoConfig.swift)"
   },
   "flash.default": {
     "text": "Flash Off",
@@ -210,6 +226,10 @@
   "steadyHint.quietTime": {
     "text": "1 hour",
     "compare": "TimingConfig.options.steadyHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
+  },
+  "flickerHint.quietTime": {
+    "text": "1 hour",
+    "compare": "TimingConfig.options.flickerHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "warnings.lowStoragePhotos": {
     "text": "25",

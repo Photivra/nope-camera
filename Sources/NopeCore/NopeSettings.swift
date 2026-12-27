@@ -124,6 +124,31 @@ public final class NopeSettings {
     /// app passes it to ``CameraModel/manual`` with ``AutoControlIntent/setFollowsFaces(_:)``.
     public private(set) var followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly in Photo. Off by default: the slower movement is
+    /// meant for video (`AVCaptureDevice.isSmoothAutoFocusEnabled`), which has its own choice
+    /// (``VideoSettings/smoothsFocus``). The app passes it to ``CameraModel`` with
+    /// ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
+    public private(set) var smoothsPhotoFocus: Bool
+
+    /// Whether photos ask the camera to hold the lens steady while they are taken (Optical
+    /// Stabilization; new in 1.3). Its first value is the app's (``FactorySettings/stabilizesLens``);
+    /// a value neither the store nor the factory settings hold is off, as the package took photos
+    /// before the choice existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setLensStabilization(_:)``.
+    ///
+    /// The lens moves; the picture isn't processed, and nothing about it is written into a file
+    /// (``CaptureRequest/stabilizesLens``). Presets store it, as a choice about how a photo is
+    /// taken.
+    public private(set) var stabilizesLens: Bool
+
+    /// What a light press of the capture button offers (the Camera Control; new in 1.3), in the
+    /// order of `CaptureControlItem.allCases`. Its first value is the app's
+    /// (``FactorySettings/captureControlItems``); a value neither the store nor the factory
+    /// settings hold is no item, with which the button is the shutter only, as before the choice
+    /// existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
+    public private(set) var captureControlItems: [CaptureControlItem]
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -293,7 +318,7 @@ public final class NopeSettings {
     public private(set) var meterMatch: MeterMatch
 
     /// Every video choice (issue #22). An interface sends them to the camera with
-    /// ``VideoIntent/setSettings(_:)``. In presets, not in the Lock Screen camera's copy
+    /// ``VideoIntent/setSettings(_:)``. In presets; the Lock Screen camera's copy has the ones it uses
     /// (``makeLockScreenSnapshot()``).
     public private(set) var video: VideoSettings
 
@@ -302,12 +327,12 @@ public final class NopeSettings {
     /// returns a choice to it.
     public let factoryVideo: VideoSettings
 
-    /// Whether the camera was left in Photo or Video, where it opens next. In presets, not in
-    /// the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
+    /// Whether the camera was left in Photo or Video, where it opens next, the Lock Screen camera
+    /// too. In presets.
     public private(set) var cameraMode: CameraMode
 
-    /// The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets,
-    /// not in the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
+    /// The modes the camera offers, the Lock Screen camera too: Settings › Shooting Modes › Camera
+    /// (decision V29). In presets.
     public private(set) var cameraModeOffer: CameraModeOffer
 
     /// The stored values of the app's own settings (``AppSetting``), by key, in their stored form.
@@ -383,6 +408,12 @@ public final class NopeSettings {
         showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
+        smoothsPhotoFocus = reader.bool(forKey: Key.smoothsPhotoFocus)
+        // A missing value (a store and factory settings from before the setting) is off.
+        stabilizesLens = reader.bool(forKey: Key.stabilizesLens)
+        // A missing value is no item; a name this version doesn't know is left out.
+        captureControlItems = CaptureControlItem.ordered(
+            (reader.stringArray(forKey: Key.captureControlItems) ?? []).compactMap(CaptureControlItem.init(rawValue:)))
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -555,6 +586,21 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Changes the copyright line written while ``MetadataItem/nameAndCopyright`` is on, and saves
+    /// the change. The switch doesn't change.
+    ///
+    /// The line is about the person, not about how a photo is taken, so no saved preset stores or
+    /// changes it; Factory Defaults applied in the app removes it.
+    ///
+    /// - Parameter line: The line as typed, stored as ``CopyrightLine/cleaned(_:)`` gives it. Empty
+    ///   means that nothing is written.
+    public func setCopyrightNotice(_ line: String) {
+        let line = CopyrightLine.cleaned(line)
+        guard line != save.metadata.copyrightNotice else { return }
+        save.metadata.copyrightNotice = line
+        storeSave()
+    }
+
     /// Turns signing on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether each photo is signed.
@@ -619,6 +665,17 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether they are mirrored.
     public func setMirrorsFrontCamera(_ isOn: Bool) {
         save.mirrorsFrontCamera = isOn
+        storeSave()
+    }
+
+    /// Sets the external drive photos are saved to, or Photos, and saves the change
+    /// (``SaveSettings/photoDriveID``).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter id: The drive (``ExternalDrive/id``), or `nil` for Photos.
+    public func setPhotoDrive(_ id: String?) {
+        save.photoDriveID = id
         storeSave()
     }
 
@@ -871,6 +928,9 @@ public final class NopeSettings {
             update(\.isNightModeFromAstro, from: stored),
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
+            update(\.smoothsPhotoFocus, from: stored),
+            update(\.stabilizesLens, from: stored),
+            update(\.captureControlItems, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.timerDelay, from: stored),
@@ -944,6 +1004,36 @@ public final class NopeSettings {
     public func setFollowsFaces(_ isOn: Bool) {
         followsFaces = isOn
         store.set(isOn, forKey: Key.followsFaces)
+    }
+
+    /// Turns smooth autofocus in Photo on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether autofocus moves the lens more slowly in Photo.
+    public func setSmoothsPhotoFocus(_ isOn: Bool) {
+        smoothsPhotoFocus = isOn
+        store.set(isOn, forKey: Key.smoothsPhotoFocus)
+    }
+
+    /// Turns Optical Stabilization on or off, and saves the change. It applies from the next photo
+    /// (``CameraIntent/setLensStabilization(_:)``).
+    ///
+    /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.
+    public func setStabilizesLens(_ isOn: Bool) {
+        stabilizesLens = isOn
+        store.set(isOn, forKey: Key.stabilizesLens)
+    }
+
+    /// Adds an item to what a light press of the capture button offers, or takes it away, and
+    /// saves the change. The app then sends ``captureControlItems`` to the camera
+    /// (``CameraIntent/setCaptureControlItems(_:)``).
+    ///
+    /// - Parameters:
+    ///   - item: The item.
+    ///   - isOn: Whether the button offers it.
+    public func setCaptureControl(_ item: CaptureControlItem, isOn: Bool) {
+        let items = isOn ? captureControlItems + [item] : captureControlItems.filter { $0 != item }
+        captureControlItems = CaptureControlItem.ordered(items)
+        store.set(captureControlItems.map(\.rawValue), forKey: Key.captureControlItems)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -1354,6 +1444,13 @@ public final class NopeSettings {
         static let showsLiveActivity = "NopeSettings.showsLiveActivity"
         /// Whether detected faces steer autofocus and auto exposure, a Boolean.
         static let followsFaces = "NopeSettings.followsFaces"
+        /// Whether autofocus moves the lens more slowly in Photo, a Boolean.
+        static let smoothsPhotoFocus = "NopeSettings.smoothsPhotoFocus"
+        /// Whether photos ask the camera to hold the lens steady, a Boolean.
+        static let stabilizesLens = "NopeSettings.stabilizesLens"
+        /// What a light press of the capture button offers, an array of ``CaptureControlItem``
+        /// raw values in the order of its cases.
+        static let captureControlItems = "NopeSettings.captureControlItems"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
@@ -1433,13 +1530,6 @@ public final class NopeSettings {
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
         ])
-        /// Every key only Video reads, which the Lock Screen camera's copy leaves out
-        /// (``NopeSettings/makeLockScreenSnapshot()``): that camera has no Video, and the video
-        /// choices, which hold names a person types and device identifiers, would be the largest
-        /// part of a copy that must stay under Apple's 4 KB
-        /// (``NopeSettingsSnapshot/appContextLimit``). Video on the Lock Screen (issue #22, group
-        /// VL), if it is ever built, has to take back what it needs from here. Presets keep them all.
-        static let videoOnlyKeys: Set<String> = [video, cameraMode, cameraModeOffer]
     }
 }
 

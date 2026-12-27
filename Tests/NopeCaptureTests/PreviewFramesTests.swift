@@ -24,6 +24,12 @@ struct PreviewFramesTests {
     @Test func aFrameKeepsWhatItWasMadeWith() throws {
         let buffer = try #require(testPixelBuffer())
         let frame = PreviewFrame(pixelBuffer: buffer, rotationAngle: 90, isMirrored: true)
+        #expect(frame.time == nil)
+        let timed = PreviewFrame(
+            pixelBuffer: buffer, rotationAngle: 90, isMirrored: true, time: CMTime(value: 5, timescale: 2))
+        #expect(timed.time == 2.5)
+        #expect(timed.pixelBuffer === buffer && timed.rotationAngle == 90 && timed.isMirrored)
+        #expect(PreviewFrame(pixelBuffer: buffer, rotationAngle: 0, isMirrored: false, time: .invalid).time == nil)
         #expect(frame.pixelBuffer === buffer)
         #expect(frame.rotationAngle == 90)
         #expect(frame.isMirrored)

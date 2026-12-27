@@ -110,9 +110,22 @@ struct VideoChoicesTests {
         #expect(abs(measured / megabits - 1) < 0.01)
     }
 
-    @Test(arguments: [VideoFormat.proResRAW, .appleLogHEVC, .appleLog2HEVC, .standard])
-    func aFormatWithoutAPublishedRateHasNoEstimate(format: VideoFormat) async throws {
-        #expect(try #require(VideoPlanTests.plan(options: [VideoFixture.option(format)])).estimatedBytesPerSecond == nil)
+    /// ProRes RAW is counted at ProRes 4444's rate, the upper end of what Apple says about it.
+    @Test func proResRAWHasTheRateOfProRes4444() throws {
+        let plan = try #require(
+            VideoPlanTests.plan(
+                VideoPlanTests.settings { $0.frameRate = 30 }, options: [VideoFixture.option(.proResRAW, rates: [30])]))
+        let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000 / 1.001
+        #expect(abs(measured / 1326 - 1) < 0.01)
+    }
+
+    /// HEVC is counted at the rate the encoder is asked for; a rate left to iOS is unknown.
+    @Test(arguments: [VideoFormat.appleLogHEVC, .appleLog2HEVC, .standard])
+    func hevcHasTheRateItIsAskedFor(format: VideoFormat) async throws {
+        let options = [VideoFixture.option(format, rates: [30])]
+        let high = VideoOptions(offeredFormats: [format], preferredFormats: [], hevcDataRate: .high)
+        #expect(try #require(VideoPlanTests.plan(options: options, app: high)).estimatedBytesPerSecond == 12_500_000)
+        #expect(try #require(VideoPlanTests.plan(options: options)).estimatedBytesPerSecond == nil)
         let (model, _, _) = await Self.model(bytes: 1_000_000_000, format: format)
         #expect(model.recordingSecondsLeft(at: .now) == nil)
     }
@@ -127,6 +140,25 @@ struct VideoChoicesTests {
         #expect(abs(signed - seconds / 2) < 0.001, "room for the signed copy")
         let (unknown, _, _) = await Self.model(bytes: nil)
         #expect(unknown.recordingSecondsLeft(at: .now) == nil)
+    }
+
+    /// A recording saved with and without its picture style is two files.
+    @Test func aSecondFileHalvesTheTimeLeft() async throws {
+        let (model, _, _) = await Self.model(bytes: 12_500_000_000, format: .standard)
+        model.video.options = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high)
+        model.video.pictureStyleOptions = PhotoSaverStyleTests.options
+        await model.send(.video(.setSettings(VideoSettings())))
+        let one = try #require(model.recordingSecondsLeft(at: .now))
+        #expect(abs(one - 1000) < 1)
+        let style = try PhotoSaverStyleTests.style()
+        model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
+        model.saveSettings.chosenPictureStyle = style.id
+        #expect(model.recordingSecondsLeft(at: .now) == one)
+        var settings = VideoSettings()
+        settings.alsoSavesUnmodified = true
+        await model.send(.video(.setSettings(settings)))
+        let two = try #require(model.recordingSecondsLeft(at: .now))
+        #expect(abs(two - one / 2) < 0.001)
     }
 
     @Test func theTimeLeftCountsDownFromTheStart() async throws {

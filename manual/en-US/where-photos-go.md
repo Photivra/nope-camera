@@ -1,17 +1,18 @@
 ---
 id: where-photos-go
 title: Where your photos go
-summary: Every photo goes into the Photos app, and the app can add photos there but can't see the ones already in your library.
+summary: Photos go into the Photos app unless you chose a drive, and the app can add photos there but can't see the ones already in your library.
 kind: concept
 keywords: photos app, library, camera roll, saved, gallery, older photos, add only, permission
 index: Photos app; Camera roll (see); Library, Photos (see); Older photos > #older
 since: 1.0.0
 claims: C8
-related: last-photo, paired-with-raw, open-raw-files, camera-access, no-connections
+related: last-photo, paired-with-raw, save-photos-to-a-drive, open-raw-files, camera-access, no-connections
 tests: PhotoSaverTests, PhotoKitMappingTests, SessionPhotosTests
 ---
 
-Each photo you take is added to the Photos app. When you save a RAW and a copy, each file is
+Each photo you take is added to the Photos app, unless you chose to
+[save photos to a drive](topic:save-photos-to-a-drive). When you save a RAW and a copy, each file is
 added as a photo of its own, unless you pair a copy with the RAW; see
 [Paired with RAW](topic:paired-with-raw).
 

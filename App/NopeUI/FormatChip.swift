@@ -7,6 +7,10 @@ import SwiftUI
 /// the word, shown before the photo is taken (issue #80). Tapping it opens the explanation, the
 /// lens's processing note and the formats (``FormatDetailsSheet``).
 ///
+/// While photos are saved to an external drive, a drive symbol and "Drive" follow the format, as on
+/// the video format line; the symbol is filled while a photo is being saved (issue #251). Photos
+/// that go to Photos have no mark.
+///
 /// The person can hide the marker in Settings (`NopeSettings/showsProcessedMarker`). The status
 /// then names the file the lens saves ("HEIF") with no symbol, and never the teal seal; VoiceOver
 /// still says the photo is processed, and so do the photo's details.
@@ -56,11 +60,20 @@ struct FormatChip: View {
     /// style in use).
     let styleName: String?
 
+    /// The external drive the next photo is saved to, or `nil` for Photos (issue #251).
+    let drive: ExternalDrive?
+
+    /// Whether a photo is being saved now, which fills the drive's symbol.
+    let isSaving: Bool
+
     /// Opens the explanation and the formats.
     let action: () -> Void
 
     /// Whether the status is drawn over the picture, where it gets a backing.
     @Environment(\.isStatusOnPicture) private var isOnPicture
+
+    /// The text size: at accessibility sizes the drive is its symbol alone, for the room.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the format status.
     ///
@@ -70,15 +83,19 @@ struct FormatChip: View {
     ///   - showsProcessedMarker: Whether the "Processed" marker shows on a lens without RAW
     ///     (`NopeSettings/showsProcessedMarker`).
     ///   - styleName: The chosen picture style's name, or `nil`.
+    ///   - drive: The external drive the next photo is saved to, or `nil` for Photos.
+    ///   - isSaving: Whether a photo is being saved now.
     ///   - action: Opens the explanation and the formats.
     init(
         format: CaptureFormat, savedFormats: [PhotoFormat], showsProcessedMarker: Bool = true, styleName: String? = nil,
-        action: @escaping () -> Void
+        drive: ExternalDrive? = nil, isSaving: Bool = false, action: @escaping () -> Void
     ) {
         self.format = format
         self.savedFormats = savedFormats
         self.showsProcessedMarker = showsProcessedMarker
         self.styleName = styleName
+        self.drive = drive
+        self.isSaving = isSaving
         self.action = action
     }
 
@@ -133,13 +150,19 @@ struct FormatChip: View {
     /// The format status.
     var body: some View {
         Button(action: action) {
-            HStack(spacing: NopeSpace.xs) {
-                symbol
-                title
-                if let shownStyleName {
-                    // The person's own name for the style, after the formats.
-                    Text(verbatim: "· " + shownStyleName)
-                        .lineLimit(1)
+            if drive == nil {
+                line(showsDriveWord: false, showsStyleName: true)
+            } else {
+                // Where the line is short, the style's name goes first, then the word "Drive", before
+                // the format's name wraps and moves the picture down.
+                RoundingAllowance {
+                    ViewThatFits(in: .horizontal) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            line(showsDriveWord: true, showsStyleName: true)
+                            line(showsDriveWord: true, showsStyleName: false)
+                        }
+                        line(showsDriveWord: false, showsStyleName: false)
+                    }
                 }
             }
         }
@@ -150,9 +173,54 @@ struct FormatChip: View {
         .accessibilityValue(
             Text(
                 verbatim: Self.spokenValue(for: format, savedFormats: savedFormats)
+                    + (drive.map { ", " + Self.spokenDrive($0) } ?? "")
                     + (shownStyleName.map { ", " + PictureStyleText.announcement(name: $0) } ?? "")))
         .accessibilityInputLabels([Self.accessibilityName, title])
         .accessibilityShowsLargeContentViewer()
+    }
+
+    /// The status's symbol and words in one line. VoiceOver says every part, shown or not.
+    ///
+    /// - Parameters:
+    ///   - showsDriveWord: Whether "Drive" stands beside the drive's symbol.
+    ///   - showsStyleName: Whether the style's name is shown, while a style is in use.
+    private func line(showsDriveWord: Bool, showsStyleName: Bool) -> some View {
+        HStack(spacing: NopeSpace.xs) {
+            symbol
+            title
+            driveMark(showsWord: showsDriveWord)
+            if showsStyleName, let shownStyleName {
+                // The person's own name for the style, after the formats.
+                Text(verbatim: "· " + shownStyleName)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    /// The drive's symbol and "Drive", or nothing while photos go to Photos. The word is never cut.
+    ///
+    /// - Parameter showsWord: Whether the word is shown.
+    @ViewBuilder private func driveMark(showsWord: Bool) -> some View {
+        if let drive {
+            let place = RecordingPlace.drive(drive)
+            if let symbol = ExternalDriveText.symbol(for: place, isRecording: isSaving) {
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            if showsWord, let word = ExternalDriveText.indicator(for: place, isRecording: false) {
+                Text(verbatim: word)
+                    .fixedSize()
+            }
+        }
+    }
+
+    /// The drive in the format status's VoiceOver value: "Drive, T7".
+    ///
+    /// - Parameter drive: The drive.
+    /// - Returns: "Drive" and its name.
+    static func spokenDrive(_ drive: ExternalDrive) -> String {
+        [ExternalDriveText.indicator(for: .drive(drive), isRecording: false), ExternalDriveText.name(of: drive)]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The seal, the triangle, or nothing for a hidden marker.
@@ -193,7 +261,9 @@ struct FormatChip: View {
 
     /// The files a photo with this format is saved as: the selected formats for a single-frame
     /// RAW, or the lens's one processed file (`PhotoSaver` saves only that file for a lens
-    /// without RAW).
+    /// without RAW). A format an app adds to the package (`AddedPhotoFormat`), which Photivra Nope
+    /// Camera has none of, is saved as the selected formats when its file is a DNG and otherwise
+    /// as its one file.
     ///
     /// - Parameters:
     ///   - format: The format of the next photo.
@@ -204,6 +274,7 @@ struct FormatChip: View {
         case .bayerRAW: savedFormats
         case .processedFallback(.heif): [.heif]
         case .processedFallback(.jpeg): [.jpeg]
+        case .added(let added): added.container == .raw ? savedFormats : [added.container]
         }
     }
 
@@ -218,6 +289,9 @@ struct FormatChip: View {
     /// - Returns: The value.
     static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         let files = names(of: files(for: format, savedFormats: savedFormats))
+        // Honesty: an added format is neither single-frame RAW nor the lens's processed fallback,
+        // so only its files are named.
+        guard format.addedFormat == nil else { return files }
         guard !format.isBayerRAW else { return "\(spokenName(for: format, savedFormats: savedFormats)), \(files)" }
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
@@ -267,9 +341,12 @@ struct FormatChip: View {
     ///   - format: A capture format.
     ///   - savedFormats: The selected formats, in display order. Used only for a lens that gives
     ///     Bayer RAW; none counts as RAW only.
-    /// - Returns: The name.
+    /// - Returns: The name. For a format an app adds to the package (`AddedPhotoFormat`), which
+    ///   Photivra Nope Camera has none of, only the files' names: nothing is claimed of it.
     static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         switch format {
+        case .added:
+            return names(of: files(for: format, savedFormats: savedFormats))
         case .bayerRAW:
             let copies = savedFormats.filter { $0 != .raw }
             guard !copies.isEmpty else {
@@ -600,5 +677,49 @@ struct DoneButton: View {
             .nopeHitTarget()
         }
         .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// Offers a `ViewThatFits` one point more than there is, when it is measured and when it is placed.
+///
+/// The width a view reports is rounded to the screen's pixels, so the line that fitted could be a
+/// fraction of a point too wide for its own reported width. `ViewThatFits` then drew the shorter one, in
+/// the middle of the room of the longer (iPhone 18 Pro, iOS 27.2).
+struct RoundingAllowance: Layout {
+    /// The room added, in points: more than any rounding to a pixel, and too little to see.
+    static let allowance: CGFloat = 1
+
+    /// Creates the layout. It holds no state.
+    init() {}
+
+    /// The view's size in the room offered and the allowance.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(Self.widened(proposal)) ?? .zero
+    }
+
+    /// Places the view at the leading edge, with the same room as it was measured in.
+    ///
+    /// - Parameters:
+    ///   - bounds: The room.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin, proposal: Self.widened(ProposedViewSize(width: bounds.width, height: proposal.height)))
+    }
+
+    /// A proposal with the allowance added to its width.
+    ///
+    /// - Parameter proposal: The proposed size.
+    /// - Returns: The wider one; the same without a width.
+    private static func widened(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width.map { $0 + allowance }, height: proposal.height)
     }
 }

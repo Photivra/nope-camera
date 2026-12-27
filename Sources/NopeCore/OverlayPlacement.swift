@@ -9,11 +9,25 @@ public enum MovableOverlay: String, CaseIterable, Sendable {
     /// The live histogram.
     case histogram
 
+    /// The live waveform (issue #417).
+    case waveform = "wave"
+
+    /// The live vectorscope (issue #417).
+    case vectorscope = "scope"
+
     /// The false-color legend.
     case falseColorLegend = "legend"
 
     /// The live camera readout.
     case liveReadout = "readout"
+
+    /// The overlays whose places the Lock Screen camera's copy of the settings leaves out
+    /// (``NopeSettings/makeLockScreenSnapshot()``): the waveform and the vectorscope, added in
+    /// 1.3.0, whose places at their longest would take 128 bytes of a copy that is nearly full
+    /// (worked out from the full copy of `SharedSettingsTests`). On the Lock Screen camera they
+    /// stand where the app puts them: in the column of live aids, under the histogram, where no
+    /// other overlay stands.
+    static let leftOutOfTheLockScreenCopy: Set<MovableOverlay> = [.waveform, .vectorscope]
 }
 
 /// The camera layouts that keep their own overlay places: an overlay moved with the iPhone
@@ -175,6 +189,16 @@ public struct OverlayPlaces: Equatable, Sendable {
 
     /// Whether no overlay was moved in any layout.
     public var isEmpty: Bool { places.isEmpty }
+
+    /// The places without those of some overlays, which go back to where the app puts them.
+    ///
+    /// - Parameter overlays: The overlays to leave out.
+    /// - Returns: The other overlays' places.
+    func leavingOut(_ overlays: Set<MovableOverlay>) -> OverlayPlaces {
+        var kept = self
+        kept.places = places.filter { !overlays.contains($0.key.overlay) }
+        return kept
+    }
 
     /// Where an overlay was moved to in a layout, or `nil` where the app puts it. Setting `nil`
     /// returns it to the app's place.

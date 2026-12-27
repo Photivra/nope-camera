@@ -50,6 +50,16 @@ enum ControlText {
             : String(localized: "Auto", bundle: .module, comment: "A control set automatically by the camera.")
     }
 
+    /// "Held": the camera measured the value once and keeps it.
+    static var held: String {
+        String(localized: "Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.")
+    }
+
+    /// "Measured": the white balance was measured from a gray card (issue #418).
+    static var measured: String {
+        String(localized: "Measured", bundle: .module, comment: "A white balance the person measured from a gray card with Measure in the White Balance dial (issue #418). Shown under the dial's sliders while that value is in use, and spoken by VoiceOver before the value, as in \"Measured, 5,300 K\". Keep it short.")
+    }
+
     /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
     /// "Near".
     ///
@@ -161,6 +171,8 @@ enum ControlText {
         switch mode {
         case .program:
             String(localized: "Program", bundle: .module, comment: "Exposure mode P: the camera sets ISO and shutter.")
+        case .aperturePriority:
+            String(localized: "Aperture Priority", bundle: .module, comment: "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.")
         case .shutterPriority:
             String(localized: "Shutter Priority", bundle: .module, comment: "Exposure mode S: the person sets the shutter speed, the camera sets ISO.")
         case .isoPriority:
@@ -170,12 +182,13 @@ enum ControlText {
         }
     }
 
-    /// The one-letter mark of an exposure mode: P, S, I or M, the marks used on camera dials.
+    /// The one-letter mark of an exposure mode: P, A, S, I or M, the marks used on camera dials.
     ///
     /// - Parameter mode: The mode.
     static func mark(_ mode: ExposureMode) -> String {
         switch mode {
         case .program: "P"
+        case .aperturePriority: "A"
         case .shutterPriority: "S"
         case .isoPriority: "I"
         case .manual: "M"

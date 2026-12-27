@@ -86,6 +86,37 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isOn: Whether the correction stays on.
     case setDistortionCorrection(Bool)
 
+    /// Ask the camera to hold the lens steady while each photo is taken, or not (Optical
+    /// Stabilization; ``NopeSettings/stabilizesLens``). New in 1.3. Send it when the camera screen
+    /// appears and whenever the choice changes; it applies from the next photo
+    /// (``CaptureRequest/stabilizesLens``) and never restarts the camera. Offer it where a lens
+    /// reports stabilization (``Lens/reportsStabilization``).
+    ///
+    /// - Parameter isOn: Whether photos ask for lens stabilization.
+    case setLensStabilization(Bool)
+
+    /// Choose what a light press of the capture button offers (the Camera Control;
+    /// ``CaptureControlItem``; ``NopeSettings/captureControlItems``). New in 1.3. Send it when the
+    /// camera screen appears and whenever the choice changes. With no item, the default, nothing
+    /// is added to the button, which stays the shutter only. It never restarts the camera; the
+    /// pickers follow while ``CameraModel/observeCaptureControls()`` runs.
+    ///
+    /// - Parameter items: The items, in any order; each is used once.
+    case setCaptureControlItems([CaptureControlItem])
+
+    /// Take photos in a format the app added (``AddedPhotoFormat``), or, with `nil`, in the
+    /// package's own formats again. New in 1.3.
+    ///
+    /// The choice applies on every lens that offers the format (``Lens/addedFormats``); on
+    /// another lens the photo is in the package's format. When it changes what the selected
+    /// lens's next photo is, the camera is reconfigured; while a photo or a series is being taken
+    /// (``CameraModel/photoSizeChangeBlocker``), the change waits and is applied once the camera
+    /// is free, as a photo size does. The package doesn't store the choice: an app that wants it
+    /// kept sends it again after each launch, before ``start``.
+    ///
+    /// - Parameter choice: The format and its photo size, or `nil` for the package's formats.
+    case setAddedFormat(AddedFormatChoice?)
+
     /// The app came back to the foreground (`true`) or went to the background (`false`). Send it
     /// whenever the scene phase changes to or from the background (issue #64).
     ///
@@ -179,13 +210,17 @@ extension CameraIntent {
     /// Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
     /// Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
     /// activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-    /// permission, the foreground, the photo sizes, Distortion Correction, releasing previews)
+    /// permission, the foreground, the photo sizes, Distortion Correction, the capture button's items, the format the app added,
+    /// releasing previews)
     /// isn't.
     public var isActivity: Bool {
         switch self {
         case .video(.setOffer), .video(.setSettings), .video(.findMicrophones):
             false
-        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
+        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setLensStabilization,
+            .setCaptureControlItems, .setAddedFormat,
+            .setInForeground,
+            .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison, .video,

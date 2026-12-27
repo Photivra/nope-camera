@@ -225,11 +225,11 @@ struct OfflineContextTests {
 struct SignableFileTests {
     @Test(arguments: SignableFile.allCases)
     func roundTripsThroughPhotoFile(file: SignableFile) {
-        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice)
-        #expect(SignableFile(photoFile) == file)
+        #expect(SignableFile(file.photoFile(Data())) == file)
     }
 
+    /// The package's own DNG; the DNG of a format an app added is never this kind
+    /// (`AddedFormatSigningTests`).
     @Test func aDNGIsAlwaysSingleFrameRAW() {
         #expect(SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true)) == .singleFrameRAW)
         #expect(

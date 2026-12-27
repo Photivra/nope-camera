@@ -129,16 +129,16 @@ struct ManualToolsSheet: View {
         Task { await model.send(.manual(intent)) }
     }
 
-    /// The exposure mode picker: P, S, I or M, as the lens supports.
+    /// The exposure mode picker: P, A, S, I or M, as the lens supports.
     private var exposureModePicker: some View {
         Picker(
-            selection: Binding(get: { manual.settings.exposureMode }, set: { send(.setExposureMode($0)) })
+            selection: Binding(get: { manual.exposureMode }, set: { send(.setExposureMode($0)) })
         ) {
             ForEach(manual.exposureModes, id: \.self) { mode in
                 Text(verbatim: ControlText.name(mode)).tag(mode)
             }
         } label: {
-            Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, S, I or M.")
+            Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, A, S, I or M.")
         }
         // No frame of its own: the whole row opens the menu, so the row, as tall as the form's
         // other rows, is the target. A 44-point frame inside the row made the row 22 points

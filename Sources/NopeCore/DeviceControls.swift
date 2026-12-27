@@ -18,6 +18,9 @@ public struct DeviceControls: Equatable, Sendable {
         case current
         /// A fixed value: an ISO, a duration in seconds or an f-number.
         case value(Double)
+
+        /// The parameter with the camera's own choice kept at the value in use.
+        var held: Parameter { self == .auto ? .current : self }
     }
 
     /// How the camera sets exposure.
@@ -133,9 +136,53 @@ public struct DeviceControls: Equatable, Sendable {
     /// focuses or exposes automatically, because AVFoundation raises an exception otherwise.
     public let followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less
+    /// (`isSmoothAutoFocusEnabled`). Never on while focus is set by hand or locked, or on a lens
+    /// that can't (``ManualCapabilities/supportsSmoothFocus``). A backend sets it before the focus
+    /// mode.
+    public let smoothsFocus: Bool
+
     /// The longest shutter auto exposure may use, in seconds (`activeMaxExposureDuration`), or
     /// `nil` for the camera's default. Set only with ``Exposure/automatic(compensation:)``.
     public let longestAutoExposure: Double?
+
+    /// Whether the parts of ``exposure`` the camera sets by itself stay where they are now, for a
+    /// recording that locks them (``VideoSettings/locksExposureAndWhiteBalance``). ``exposure`` still
+    /// says what the camera returns to afterwards; ``heldExposure`` is what a backend sets meanwhile.
+    ///
+    /// `false` when nothing of the exposure is automatic, or the person locked it themselves, with
+    /// AE-L or at a point: that lock is left alone.
+    public let holdsExposure: Bool
+
+    /// Whether automatic white balance stays where it is now, for a recording that locks it. `false`
+    /// when the person set the white balance.
+    public let holdsWhiteBalance: Bool
+
+    /// The exposure to set on the camera: ``exposure``, or while ``holdsExposure`` the same with
+    /// everything automatic kept at the value in use.
+    ///
+    /// A held continuous auto exposure is ``Exposure/locked``. A backend still applies its
+    /// compensation: Apple documents that the bias changes the exposure in the locked mode too
+    /// (`AVCaptureDevice.exposureTargetBias`), so the person can still brighten or darken the video.
+    public var heldExposure: Exposure {
+        guard holdsExposure else { return exposure }
+        guard case .custom(let iso, let duration, let aperture, let compensation) = exposure else { return .locked }
+        return .custom(iso: iso.held, duration: duration.held, aperture: aperture.held, compensation: compensation)
+    }
+
+    /// Whether these controls differ from others only in what is held: a backend then changes the
+    /// exposure and the white balance alone, and a focus or exposure lock at a point isn't carried out
+    /// again.
+    ///
+    /// - Parameter other: The controls applied before.
+    /// - Returns: `true` when nothing else differs; also for equal controls.
+    public func differsOnlyInHold(from other: DeviceControls) -> Bool {
+        exposure == other.exposure && focus == other.focus && whiteBalance == other.whiteBalance
+            && metering == other.metering && pointOfInterest == other.pointOfInterest
+            && meteringSpot == other.meteringSpot && nearFocusLimit == other.nearFocusLimit
+            && farFocusLimit == other.farFocusLimit && followsFaces == other.followsFaces
+            && longestAutoExposure == other.longestAutoExposure && smoothsFocus == other.smoothsFocus
+    }
 
     /// Everything automatic: how the camera starts.
     public static let automatic = DeviceControls(
@@ -157,10 +204,16 @@ public struct DeviceControls: Equatable, Sendable {
     ///     `true`.
     ///   - meteringSpot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
     ///     Defaults to `nil`; ignored unless `metering` is Spot.
+    ///   - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`; ignored
+    ///     unless `focus` is automatic.
+    ///   - holdsExposure: Whether the exposure's automatic parts stay where they are. Defaults to
+    ///     `false`.
+    ///   - holdsWhiteBalance: Whether automatic white balance stays where it is. Defaults to `false`.
     public init(
         exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode,
         pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil
+        farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil,
+        smoothsFocus: Bool = false, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false
     ) {
         self.exposure = exposure
         self.focus = focus
@@ -172,6 +225,9 @@ public struct DeviceControls: Equatable, Sendable {
         self.longestAutoExposure = longestAutoExposure
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
         self.followsFaces = followsFaces
+        self.smoothsFocus = smoothsFocus && focus == .automatic
+        self.holdsExposure = holdsExposure
+        self.holdsWhiteBalance = holdsWhiteBalance
     }
 
     /// Builds the controls for settings on a lens.
@@ -185,12 +241,15 @@ public struct DeviceControls: Equatable, Sendable {
     ///
     /// - The automatic aids apply only to what is automatic: the tapped point aims autofocus
     ///   only while focus is automatic, and auto exposure only while exposure is automatic; the
-    ///   near and far focus limits need autofocus; the longest shutter needs auto exposure. Each
+    ///   near and far focus limits and smooth autofocus need autofocus; the longest shutter needs auto
+    ///   exposure. Each
     ///   needs the lens to support it. Face detection is passed on as it is; the backend applies
     ///   it to whatever is automatic.
     /// - In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an
     ///   exposure point. A point placed on the Light Meter's picture
     ///   doesn't aim autofocus (``FocusTarget/movesFocus``).
+    /// - ``AssistSettings/holdsAutomaticValues`` holds only what is automatic and not locked by the
+    ///   person, on a lens whose exposure or white balance can be locked.
     ///
     /// - Parameters:
     ///   - settings: The person's settings.
@@ -208,7 +267,7 @@ public struct DeviceControls: Equatable, Sendable {
             focus = .automatic
         }
         if let balance = settings.whiteBalance, capabilities.supportsManualWhiteBalance {
-            whiteBalance = .fixed(balance.limited)
+            whiteBalance = .fixed(balance.forCamera)
         } else {
             whiteBalance = .automatic
         }
@@ -228,9 +287,29 @@ public struct DeviceControls: Equatable, Sendable {
         nearFocusLimit = assist.nearFocusLimit && autoFocuses && capabilities.supportsNearFocusLimit
         farFocusLimit = assist.farFocusLimit && !nearFocusLimit && autoFocuses && capabilities.supportsFarFocusLimit
         followsFaces = assist.followsFaces
+        smoothsFocus = assist.smoothsFocus && autoFocuses && capabilities.supportsSmoothFocus
         longestAutoExposure =
             autoExposes
             ? lens.exposureDurationRange.flatMap { range in assist.longestShutter.map { $0.limited(to: range) } } : nil
+        let locksExposureAtPoint = pointOfInterest.map { $0.exposes && $0.locks } ?? false
+        holdsExposure =
+            assist.holdsAutomaticValues && !locksExposureAtPoint && Self.canHold(exposure, on: capabilities)
+        holdsWhiteBalance =
+            assist.holdsAutomaticValues && whiteBalance == .automatic && capabilities.supportsManualWhiteBalance
+    }
+
+    /// Whether an exposure has something automatic that the lens can keep at its current value.
+    ///
+    /// - Parameters:
+    ///   - exposure: The exposure.
+    ///   - capabilities: What the lens supports.
+    /// - Returns: `false` for a locked exposure and one the person set whole.
+    private static func canHold(_ exposure: Exposure, on capabilities: ManualCapabilities) -> Bool {
+        switch exposure {
+        case .automatic: capabilities.supportsExposureLock
+        case .locked: false
+        case .custom(let iso, let duration, let aperture, _): [iso, duration, aperture].contains(.auto)
+        }
     }
 
     /// The exposure for settings on a lens (see ``init(settings:lens:assist:)``).

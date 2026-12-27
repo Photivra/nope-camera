@@ -27,6 +27,9 @@ enum VideoSettingsRows {
         /// What is recorded: Format, Resolution, Frame Rate, Stabilization, Also Save Unmodified,
         /// Timecode.
         case whatIsRecorded
+        /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
+        /// White Balance.
+        case focusAndExposure
         /// Sound: Sound, Microphone, Headphone Monitoring.
         case sound
         /// Where it is saved: Record To, Clip Names, Finish Saving While Locked.
@@ -34,7 +37,7 @@ enum VideoSettingsRows {
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
         /// On the screen only: Viewfinder Look, Frame Guides, False Color, Show Timecode, Red Frame
-        /// While Recording. Nothing here is recorded, as the group's note says.
+        /// While Recording, Flicker Hint. Nothing here is recorded, as the group's note says.
         case onTheScreenOnly
         /// Apple Watch: Watch Haptics.
         case appleWatch
@@ -47,12 +50,34 @@ enum VideoSettingsRows {
     static func all(in group: Group) -> [SettingsID] {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
+        case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
-        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
-        case .otherWays: [.videoTimeLapse]
+        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
+        case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor]
+            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
+        }
+    }
+
+    /// The setting a row turns on and off, for a row that is a plain switch.
+    ///
+    /// - Parameter id: The row.
+    /// - Returns: The setting; `nil` for a row that isn't a switch of a video setting alone, such as a
+    ///   menu, a page, or False Color, which photos use too.
+    static func switchedSetting(of id: SettingsID) -> WritableKeyPath<VideoSettings, Bool>? {
+        switch id {
+        case .videoKeepShutterAngle: \.keepsShutterAngle
+        case .videoStabilization: \.stabilizes
+        case .videoSmoothFocus: \.smoothsFocus
+        case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
+        case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
+        case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
+        case .videoShowTimecode: \.showsTimecode
+        case .videoRedFrame: \.showsRedFrame
+        case .videoFlickerHint: \.showsFlickerHint
+        case .videoThemeColor: \.recordsInThemeColor
+        default: nil
         }
     }
 
@@ -85,17 +110,32 @@ extension SettingsSearch.Availability {
     ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
     ///   - offersDrives: Whether this device can record to an external drive
     ///     (`ExternalDrivesModel.isSupported`).
+    ///   - hasReservedStorage: Whether it has Pro Video Storage (`VideoModel.reservedStorage`). The row
+    ///     opens iOS Settings, which the Lock Screen camera doesn't do.
+    ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
+    ///     where the person's tables for Log video can't be read and every save can finish.
+    ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
+    ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
+    ///     (``offersSmoothFocus(on:)``).
     /// - Returns: The availability.
-    func withVideo(_ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false) -> Self {
+    func withVideo(
+        _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
+        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false
+    ) -> Self {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
-        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
+        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil && !runsOverLockScreen
+        result.offersFlickerHint = choices != nil && reportsFlicker
+        result.offersFinishSaving = choices != nil && !runsOverLockScreen
+        result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
+        result.offersVideoSmoothFocus = choices != nil && smoothsFocus
         return result
     }
 }
@@ -114,7 +154,7 @@ extension SettingsSearch {
         switch offer {
         case .photoAndVideo: nil
         case .photoOnly: items.contains { $0 == .video || $0.page == .video } ? offer : nil
-        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter } ? offer : nil
+        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter || $0 == .opticalStabilization || $0 == .smoothPhotoFocus } ? offer : nil
         }
     }
 }

@@ -37,6 +37,10 @@
       "comment": "Camera screen: the lens has no RAW, so it takes a HEIF photo the camera has processed.",
       "extractionState": "manual"
     },
+    "Format: added by the app": {
+      "comment": "Camera screen: the next photo is in a format this app adds to the package itself. The example adds none; an app that does says here what its format is.",
+      "extractionState": "manual"
+    },
     "Format: JPEG, processed by the camera": {
       "comment": "Camera screen: the lens has no RAW, so it takes a JPEG photo the camera has processed.",
       "extractionState": "manual"
@@ -133,6 +137,10 @@
       "comment": "Tab and title: the settings screen.",
       "extractionState": "manual"
     },
+    "Processing: gives the HEIF copy warmer colors. A RAW file is never changed.": {
+      "comment": "Settings, under the Warm Look switch: it is processing, and what it changes. HEIF and RAW are file format names.",
+      "extractionState": "manual"
+    },
     "Sign Each Photo": {
       "comment": "Settings switch: signs each photo with Content Credentials.",
       "extractionState": "manual"
@@ -183,6 +191,14 @@
     },
     "Ultra Wide": {
       "comment": "Lens picker: the rear ultra wide camera.",
+      "extractionState": "manual"
+    },
+    "Warm": {
+      "comment": "The name of the LUT the example comes with, which gives warmer colors.",
+      "extractionState": "manual"
+    },
+    "Warm Look": {
+      "comment": "Settings switch: applies the LUT the example comes with to the HEIF copy.",
       "extractionState": "manual"
     },
     "Wide": {

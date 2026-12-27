@@ -50,6 +50,12 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// The least-processed format the lens can give when it has no Bayer RAW.
     public let processedFallback: ProcessedFallback
 
+    /// The formats the app added that this lens offers (``AddedPhotoFormat``), in the app's order;
+    /// empty for an app that adds none, and on a lens its formats don't cover. The app's capture
+    /// code reports them (`AddedPhotoCapturing` in NopeCapture), and the app chooses one with
+    /// ``CameraIntent/setAddedFormat(_:)``. New in 1.3.
+    public let addedFormats: [AddedPhotoFormat]
+
     /// The lens's name on the system camera's zoom scale, relative to the rear wide camera: 0.5
     /// for a typical ultra wide, 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown.
     ///
@@ -116,10 +122,16 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// Whether the camera reports lens stabilization for this lens: the photo output's
     /// `isLensStabilizationDuringBracketedCaptureSupported` with this lens selected, the only
     /// public signal found (docs/design/device-feedback-1.0.md, section 4). `false` when it
-    /// isn't reported. Whether it is true for each lens, and whether a single RAW photo is in
-    /// fact taken stabilized, are device checks (docs/TESTING.md, checks S1 and S2); it only
-    /// moves the steady hint's limit (``AutoShutter/steadyLimit(for:)``).
+    /// isn't reported. Whether it is true for each lens is a device check (docs/TESTING.md,
+    /// checks S1 and S2). A photo is taken stabilized only when its request asks
+    /// (``CaptureRequest/stabilizesLens``), and only then does it move the steady hint's limit
+    /// (``AutoShutter/steadyLimit(for:stabilizes:)``).
     public let reportsStabilization: Bool
+
+    /// Whether the camera says when it finds light that flickers (``ExposureReading/findsFlicker``):
+    /// `AVCaptureDevice.supportedExposureSignals` holds `flicker`, from iOS 27 on. `false` when it
+    /// isn't reported. Which cameras do is a device check (docs/TESTING.md).
+    public let reportsFlicker: Bool
 
     /// The display this front camera sits beside on a device with two displays (``Display``), or
     /// `nil` for every other camera, including the front camera of a device with one display.
@@ -150,8 +162,11 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///     unknown. Defaults to `nil`.
     ///   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     ///     Defaults to `false`, which claims least.
+    ///   - reportsFlicker: Whether the camera says when it finds light that flickers. Defaults to
+    ///     `false`, which claims least.
     ///   - display: The display a front camera sits beside on a device with two displays, or
     ///     `nil`. Defaults to `nil`.
+    ///   - addedFormats: The formats the app added that the lens offers. Defaults to none.
     public init(
         id: String,
         kind: Kind,
@@ -170,7 +185,9 @@ public struct Lens: Identifiable, Equatable, Sendable {
         distortionCorrection: DistortionCorrection = .notSwitchable,
         minimumFocusDistance: Double? = nil,
         reportsStabilization: Bool = false,
-        display: Display? = nil
+        reportsFlicker: Bool = false,
+        display: Display? = nil,
+        addedFormats: [AddedPhotoFormat] = []
     ) {
         self.id = id
         self.kind = kind
@@ -189,7 +206,17 @@ public struct Lens: Identifiable, Equatable, Sendable {
         self.distortionCorrection = distortionCorrection
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+        self.reportsFlicker = reportsFlicker
         self.display = display
+        self.addedFormats = addedFormats
+    }
+
+    /// The format the app added with an identifier, when this lens offers it.
+    ///
+    /// - Parameter id: The format's identifier, or `nil`.
+    /// - Returns: The format, or `nil` when the lens doesn't offer it.
+    public func addedFormat(withID id: AddedPhotoFormat.ID?) -> AddedPhotoFormat? {
+        addedFormats.first { $0.id == id }
     }
 
     /// Whether this lens delivers single-frame Bayer RAW.

@@ -152,6 +152,8 @@ struct OverlaySettingsView: View {
             (options.showsLevel, SettingsText.level),
             (options.showsFocusPeaking, SettingsText.focusPeaking),
             (options.showsHistogram, SettingsText.histogram),
+            (options.showsWaveform, ScopeText.waveform),
+            (options.showsVectorscope, ScopeText.vectorscope),
             (options.showsLiveReadout, SettingsText.liveReadout),
             (options.showsZebras, FalseColorText.zebrasTitle),
             (options.showsFalseColor, FalseColorText.falseColorTitle),
@@ -199,6 +201,7 @@ struct LiveAidToggles: View {
                 explanation: Text("Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3)."))
         }
         .settingsRow(.overlaysHistogram)
+        scopeRows(options)
         Toggle(isOn: Binding(get: { options.showsLiveReadout }, set: { settings.setShowsLiveReadout($0) })) {
             SettingLabel(
                 title: LiveReadoutText.title,
@@ -206,6 +209,40 @@ struct LiveAidToggles: View {
         }
         .settingsRow(.overlaysLiveReadout)
         exposureAidRows(options)
+    }
+
+    /// Waveform, Waveform Style while the waveform is on, and Vectorscope (issue #417;
+    /// docs/design/waveform.md, section 5), each with its Settings search entry.
+    ///
+    /// The style is a segmented control in the row, not a menu: Manual Tools is over the camera,
+    /// where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
+    ///
+    /// - Parameter options: The overlay options.
+    @ViewBuilder
+    private func scopeRows(_ options: OverlayOptions) -> some View {
+        Toggle(isOn: Binding(get: { options.showsWaveform }, set: { settings.setShowsWaveform($0) })) {
+            SettingLabel(
+                title: Text(ScopeText.waveform),
+                explanation: Text("Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Waveform switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26."))
+        }
+        .settingsRow(.overlaysWaveform)
+        if options.showsWaveform {
+            Picker(selection: Binding(get: { options.waveformStyle }, set: { settings.setWaveformStyle($0) })) {
+                ForEach(WaveformStyle.allCases, id: \.self) { style in
+                    ScopeText.name(of: style).tag(style)
+                }
+            } label: {
+                Text(ScopeText.waveformStyle)
+            }
+            .pickerStyle(.segmented)
+            .settingsRow(.overlaysWaveformStyle)
+        }
+        Toggle(isOn: Binding(get: { options.showsVectorscope }, set: { settings.setShowsVectorscope($0) })) {
+            SettingLabel(
+                title: Text(ScopeText.vectorscope),
+                explanation: Text("Shows which colors the processed live preview holds and how strong they are, not those of the RAW. For Apple Log video, it shows the Log signal's colors, which are weak by design.", tableName: "Honesty", bundle: .module, comment: "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26."))
+        }
+        .settingsRow(.overlaysVectorscope)
     }
 
     /// Zebras, Zebra Level while zebras are on, and False Color, each with its Settings search

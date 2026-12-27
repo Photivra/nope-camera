@@ -1,14 +1,14 @@
 import CoreImage
 import Metal
-import NopeCapture
+@_spi(NopeInternals) import NopeCapture
 @_spi(NopeInternals) import NopeCore
 import UIKit
 import os
 
 /// Draws the table mode's frames into a Metal layer on the GPU (issue #350).
 ///
-/// Frames arrive on the capture session's video queue and are drawn there, at most one per
-/// ``TableFrameRate`` interval; the rest return at once. What is drawn is decided in
+/// Frames arrive on the capture session's video queue and are drawn there, one per
+/// ``TableFrameRate`` interval (``FramePacer``); the rest return at once. What is drawn is decided in
 /// ``TableFrameGeometry`` and ``TableCubeData``.
 ///
 /// Its drawing needs a GPU and a running camera, so it is checked on a device (device check 8);
@@ -22,7 +22,7 @@ import os
 /// command queue are thread-safe ("CIContext and CIImage objects are immutable, which means each
 /// can be shared safely among threads", Core Image Programming Guide; `MTLCommandQueue`).
 final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
-    /// The table's cube, the drawing area and the limiter.
+    /// The table's cube, the drawing area and the pacer.
     private struct State {
         /// The table, or `nil` with none.
         var table: ColorLookupTable?
@@ -34,8 +34,8 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         var input = ViewfinderTableInput.displayedColor
         /// The drawing area, in pixels.
         var drawableSize: CGSize = .zero
-        /// Limits the frames drawn.
-        var limiter = RateLimiter()
+        /// Chooses the frames drawn.
+        var pacer = FramePacer()
     }
 
     /// The state, set from the main thread and read on the video queue.
@@ -113,13 +113,13 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
     ///
     /// - Parameter frame: The frame.
     func receive(_ frame: PreviewFrame) {
-        let now = ProcessInfo.processInfo.systemUptime
+        let time = frame.time ?? ProcessInfo.processInfo.systemUptime
         let interval = TableFrameRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             heat: HeatLevel(ProcessInfo.processInfo.thermalState))
         let area = state.withLock { state -> CGSize? in
             guard state.table != nil, state.drawableSize.width > 0, state.drawableSize.height > 0,
-                state.limiter.shouldPass(at: now, interval: interval)
+                state.pacer.shouldDraw(at: time, interval: interval)
             else { return nil }
             return state.drawableSize
         }

@@ -94,4 +94,24 @@ enum ExampleConfiguration {
     static let viewfinderTable: ColorLookupTable? = Bundle.main.url(forResource: "Warm", withExtension: "cube")
         .flatMap { try? Data(contentsOf: $0) }
         .flatMap { try? ColorLookupTable(cubeFile: $0) }
+
+    /// The identifier of the LUT the example comes with: a fixed value, the same in every
+    /// version, because the person's choice of it is kept under this identifier.
+    static let warmLookID = PictureStyleID(rawValue: UUID(uuidString: "0F6E2B7C-3D5A-4E1B-9C2A-7A4D1E8B5F30")!)
+
+    /// How a LUT is applied to a copy: its table is read as sRGB.
+    static let lookRendering = PictureStyleRenderingOptions(tableSpace: .sRGB)
+
+    /// The folder the LUT list is kept in. The example imports no LUT, so nothing is written
+    /// there unless a later version lets the person reorder or turn off its own.
+    static var looksFolder: URL { URL.applicationSupportDirectory.appending(path: "Looks") }
+
+    /// The LUTs the example comes with: one, made from the bundled `Warm.cube`; none when the
+    /// file can't be read.
+    ///
+    /// - Parameter name: The LUT's name, in the person's language.
+    /// - Returns: The LUTs, for `PictureStyles(store:capacity:builtIn:)`.
+    static func builtInLooks(name: String) -> [PictureStyle] {
+        [viewfinderTable.flatMap { PictureStyle.builtIn(named: name, id: warmLookID, table: $0) }].compactMap(\.self)
+    }
 }

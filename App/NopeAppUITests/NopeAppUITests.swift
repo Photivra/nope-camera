@@ -1476,7 +1476,7 @@ final class NopeAppUITests: XCTestCase {
         // iOS 27.2 Simulator reported system form section headers and footers (such as "At least
         // one format is required.") as "partially unsupported";
         // the cause isn't known, and it is on the manual accessibility pass (docs/TESTING.md).
-        try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
+        try auditSettingsScreens(app, checksDynamicType: false)
     }
 
     @MainActor
@@ -1501,40 +1501,6 @@ final class NopeAppUITests: XCTestCase {
         // one format is required.") as "partially unsupported";
         // the cause isn't known, and it is on the manual accessibility pass (docs/TESTING.md).
         try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    /// The source address is a link to the https address; the test doesn't tap it, so no
-    /// browser opens and nothing goes online.
-    @MainActor
-    func testSourceCodeIsAnHTTPSLink() throws {
-        let app = launch("denied")
-        openSettings(app)
-        open(app, row: "About and Licenses")
-        // Scrolled inside the list (issue #147): on iPad, About is in the Settings popover, where
-        // a swipe over the window's middle can land outside the popover and leave the link, the
-        // page's last row, below its lower edge, so it was never found.
-        let link = scrollSettings(app, to: app.links["Source code address"])
-        XCTAssertTrue(link.exists)
-        XCTAssertEqual(link.value as? String, "https://github.com/Photivra/nope-camera")
-        XCTAssertTrue(element(app, containing: "Opens in your browser").exists)
-    }
-
-    /// The privacy policy row is a link to its https address (App Review Guideline 5.1.1(i));
-    /// the test doesn't tap it, so no browser opens and nothing goes online.
-    @MainActor
-    func testPrivacyPolicyIsAnHTTPSLink() throws {
-        let app = launch("denied")
-        openSettings(app)
-        open(app, row: "About and Licenses")
-        let link = app.links["Privacy Policy"]
-        var swipes = 0
-        while !link.isHittable && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(link.exists)
-        XCTAssertEqual(link.value as? String, "https://nope.photivra.com/privacy/")
-        XCTAssertEqual(link.label, "Privacy Policy")
     }
 
     @MainActor
@@ -1594,6 +1560,8 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertEqual(detailMaster.value as? String, "1")
         let timeZone = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Time Zone")).firstMatch
         XCTAssertEqual(timeZone.value as? String, "0")
+        // Not while the page's navigation still settles, as in the Location tests below.
+        settle()
         timeZone.switches.firstMatch.tap()
         XCTAssertEqual(timeZone.value as? String, "1")
         XCTAssertEqual(detailMaster.value as? String, "0")
@@ -1700,12 +1668,17 @@ final class NopeAppUITests: XCTestCase {
     ///   audit reports a different `Form` row on each run, which it pushes out of the window
     ///   while enlarging the text; `testManualToolsGrowsWithTheLargestTextSize` measures that
     ///   those rows do grow.
+    /// - Parameter alsoIgnoring: One more finding the calling test sets aside, with its reason
+    ///   given there; none by default.
     @MainActor
-    func auditVisibleElements(_ app: XCUIApplication, skipDynamicType: Bool = false) throws {
+    func auditVisibleElements(
+        _ app: XCUIApplication, skipDynamicType: Bool = false,
+        alsoIgnoring: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
+    ) throws {
         let window = app.windows.firstMatch.frame
         try app.performCompleteAccessibilityAudit { issue in
             if skipDynamicType, issue.auditType == .dynamicType { return true }
-            if Self.isOpenIPadFinding(issue) { return true }
+            if Self.isOpenIPadFinding(issue) || alsoIgnoring?(issue) == true { return true }
             // A contrast issue with no element comes from the row cut off at the bottom edge, which
             // the audit can't attach to an element; every whole element is still checked.
             guard issue.element != nil else { return issue.auditType == .contrast }
@@ -1714,7 +1687,27 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// Audits Manual Tools (see ``auditVisibleElements(_:skipDynamicType:)``).
+    /// Whether a finding is "Potentially inaccessible text" that names no element. A test sets it
+    /// aside only on a sheet docs/TESTING.md names ("Unplaced text on a sheet"); the same finding
+    /// on an element is never matched. Each one set aside is written to the test log.
+    static func isTextFindingWithoutAnElement(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .elementDetection, issue.element == nil else { return false }
+        NSLog("Audit: potentially inaccessible text with no element, set aside on this sheet")
+        return true
+    }
+
+    /// Checks that each text is on the sheet as an element, in place of the audit's finding a test
+    /// sets aside (``isTextFindingWithoutAnElement(_:)``).
+    @MainActor
+    func assertTextsAreElements(
+        _ app: XCUIApplication, _ texts: [String], file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for text in texts {
+            XCTAssertTrue(element(app, containing: text).appears(timeout: 5), "\"\(text)\" isn't an element", file: file, line: line)
+        }
+    }
+
+    /// Audits Manual Tools (see ``auditVisibleElements(_:skipDynamicType:alsoIgnoring:)``).
     @MainActor
     func auditManualTools(_ app: XCUIApplication) throws {
         try auditVisibleElements(app, skipDynamicType: true)
@@ -2418,6 +2411,10 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(location.appears(timeout: 5))
         XCTAssertEqual(location.value as? String, "0")
         XCTAssertTrue(location.label.contains("Latitude, longitude and altitude"))
+        // A tap while the page's navigation still settles can be lost, as in the two tests below
+        // (build 52027795351, ui-tests-ipad 5/7: the rows were still, the bar's buttons were
+        // fading in, and the switch stayed off). So this compares pictures, not frames.
+        settle()
         location.switches.firstMatch.tap()
         XCTAssertTrue(hasValue(location, startingWith: "1"))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)

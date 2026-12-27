@@ -14,6 +14,9 @@ public struct MovieMetadataField: Hashable, Sendable {
         case optional(Set<MetadataItem>)
         /// Always kept in a recording of this codec, which can't be developed without it.
         case needed(VideoFormat.Codec)
+        /// Always written in a recording of a high frame rate (``VideoPlan/isHighFrameRate``), whose
+        /// player has to be told whether to slow it down.
+        case highFrameRate
     }
 
     /// The key without its namespace, such as `com.apple.quicktime.make`.
@@ -57,9 +60,16 @@ extension MovieMetadataField {
     /// The person's copyright notice, written only when they entered it.
     public static let copyright = MovieMetadataField("com.apple.quicktime.copyright", .optional([.nameAndCopyright]))
 
+    /// Whether a high frame rate recording is meant to play at the rate recorded (1) or in slow motion
+    /// (0) (Apple, `AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
+    public static let fullFrameRatePlaybackIntent = MovieMetadataField(
+        "com.apple.quicktime.full-frame-rate-playback-intent", .highFrameRate)
+
     /// The fields whose text the app writes and the read-back compares; every other field's value
     /// is iOS's own, kept or removed.
-    static let writtenByTheApp: Set<MovieMetadataField> = [location, creationDate, software, author, copyright]
+    static let writtenByTheApp: Set<MovieMetadataField> = [
+        location, creationDate, software, author, copyright, fullFrameRatePlaybackIntent,
+    ]
 
     /// Every field the documented policy holds (docs/plans/1.3.0.md, 3.2, "The starting video
     /// allowlist").
@@ -70,7 +80,7 @@ extension MovieMetadataField {
     /// one. A wrong name can only
     /// remove an item, never let one through.
     public static let catalog: [MovieMetadataField] = [
-        location, creationDate, make, model, software, author, copyright, lensModel,
+        location, creationDate, make, model, software, author, copyright, lensModel, fullFrameRatePlaybackIntent,
         exposure("com.apple.quicktime.camera.focal_length.35mm_equivalent"),
         exposure("com.apple.quicktime.camera.lens_irisfnumber"),
         exposure("com.apple.quicktime.camera.framereadouttimeinmicroseconds"),

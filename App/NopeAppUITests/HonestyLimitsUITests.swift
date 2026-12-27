@@ -134,6 +134,8 @@ extension NopeAppUITests {
         let signing = element(app, containing: "A cryptographically signed file lets anyone check")
         XCTAssertTrue(signing.exists, "Signing Is Your Choice says cryptographically (string 132)")
 
+        XCTAssertTrue(element(app, containing: "The Comparison Photo Is Never Saved").exists)
+
         // The App Store's totals, in the Share with App Developers entry (string 176).
         let developers = element(app, containing: "If you opt in, Apple may share aggregated")
         XCTAssertTrue(developers.exists)

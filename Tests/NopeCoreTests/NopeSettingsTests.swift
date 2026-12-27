@@ -4,10 +4,8 @@ import Testing
 @testable import NopeCore
 
 struct MetadataPresentationTests {
-    @Test func locationIsOfferedAndNameIsNotYet() {
-        #expect(MetadataItem.location.isOfferedInSettings)
-        #expect(!MetadataItem.nameAndCopyright.isOfferedInSettings)
-        #expect(MetadataItem.offeredInSettings.count == MetadataItem.allCases.count - 1)
+    @Test func everyItemIsOffered() {
+        #expect(MetadataItem.offeredInSettings == MetadataItem.allCases)
         #expect(MetadataItem.offeredInSettings.first == .location)
     }
 

@@ -67,6 +67,7 @@ extension CameraModel {
         case .stopInterval: await stopInterval()
         case .setFocusRange(let range): await setFocusRange(range, inbox: inbox)
         case .setPhotoSize(let size): await setPhotoSize(size, settings: settings, inbox: inbox)
+        case .measureWhiteBalance: await measureWhiteBalance(inbox: inbox)
         case .applyPreset(let choice): await applyPreset(choice, presets: presets, inbox: inbox)
         case .startRecording(let seconds): await startRecording(delaySeconds: seconds, inbox: inbox)
         case .stopRecording: await stopRecording(inbox: inbox)
@@ -594,6 +595,23 @@ extension CameraModel {
             await send(.auto(.setFarFocusLimit(true)))
         }
         return .focusRangeSet(range)
+    }
+
+    /// Measures the white balance from the middle of the picture and sets it, with
+    /// ``ManualControlIntent/takeWhiteBalanceMeasurement``, as Set in the White Balance dial does
+    /// (issue #418). No box is shown: the person holds the gray card before the request.
+    ///
+    /// - Parameter inbox: The inbox, for its waits and timeouts.
+    /// - Returns: How it ended.
+    private func measureWhiteBalance(inbox: ShortcutInbox) async -> ShortcutOutcome {
+        if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
+        guard canMeasureWhiteBalance else { return .whiteBalanceMeasurementUnavailable }
+        await send(.manual(.takeWhiteBalanceMeasurement))
+        switch manual.whiteBalanceMeasurement {
+        case .held: return .whiteBalanceMeasured(isAtCameraLimit: false)
+        case .heldAtCameraLimit: return .whiteBalanceMeasured(isAtCameraLimit: true)
+        case .none, .aiming, .failed: return .whiteBalanceNotMeasured
+        }
     }
 
     /// Chooses a lens's photo size in the person's settings

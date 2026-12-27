@@ -11,19 +11,30 @@ extension SimulatedCaptureBackend: LiveViewBackend {
     /// columns step through every false-color band (issue #207): the first column is clipped
     /// black, the next two deep shadows, three around middle gray, four bright, one near clipping
     /// and the last four clipped white, so the zebras at each level and every band can be told
-    /// apart in UI tests.
+    /// apart in UI tests. Its color (issue #417) goes from yellow at the left edge to blue at the
+    /// right and from green at the top to red at the bottom, by BT.709, so the RGB waveform's three
+    /// graphs differ and the vectorscope has a trace.
     public static var placeholderFrame: LumaFrame {
         let (width, height) = placeholderFrameSize
         var luma: [UInt8] = []
         var edges: [UInt8] = []
-        for _ in 0..<height {
+        var cb: [UInt8] = []
+        var cr: [UInt8] = []
+        for row in 0..<height {
             for column in 0..<width {
                 luma.append(UInt8(min(255, column * 255 / (width - 4))))
                 edges.append(column == width / 2 ? 200 : 0)
+                cb.append(UInt8(Int(ChromaSamples.neutral) + (column - width / 2) * placeholderColorStep))
+                cr.append(UInt8(Int(ChromaSamples.neutral) + (row - height / 2) * placeholderColorStep))
             }
         }
-        return LumaFrame(width: width, height: height, luma: luma, edges: edges)
+        return LumaFrame(
+            width: width, height: height, luma: luma, edges: edges, chroma: ChromaSamples(cb: cb, cr: cr, matrix: .bt709))
     }
+
+    /// How much the simulated frame's color differences change from one cell to the next: 4 of
+    /// 255, one step of the vectorscope, which keeps every value of the 30 × 40 frame in range.
+    static let placeholderColorStep = 4
 
     /// The analysis sent when analysis is asked for: ``placeholderFrame``, analyzed for the
     /// needs.

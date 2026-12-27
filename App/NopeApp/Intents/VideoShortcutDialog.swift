@@ -35,8 +35,8 @@ enum VideoShortcutDialog {
         case .noRecording:
             LocalizedStringResource(
                 "No recording to stop.", comment: "Siri's answer when asked to stop recording a video while none is being recorded (issue #22, string VT80).")
-        case .videoSaved(let signature, let lacksMicrophone):
-            saved(signature, lacksMicrophone: lacksMicrophone)
+        case .videoSaved(let signature, let lacksMicrophone, let missesFrames):
+            saved(signature, lacksMicrophone: lacksMicrophone, missesFrames: missesFrames)
         case .videoNotSaved:
             LocalizedStringResource(
                 "The video wasn't saved. nope. shows why.", table: "Honesty",
@@ -94,27 +94,38 @@ enum VideoShortcutDialog {
     }
 
     /// The sentence for a saved video. A signature that couldn't be made is always said; no sound
-    /// for want of the microphone is said otherwise (string VT68).
+    /// for want of the microphone is said otherwise (string VT68), then missing frames (string VT104).
     ///
     /// - Parameters:
     ///   - signature: Whether it is signed.
     ///   - lacksMicrophone: Whether it has no sound only because the app may not use the microphone.
+    ///   - missesFrames: Whether frames were found missing from it.
     /// - Returns: The sentence.
-    private static func saved(_ signature: RecordingSignature, lacksMicrophone: Bool) -> LocalizedStringResource {
-        switch (signature, lacksMicrophone) {
-        case (.failed, _), (.noRoom, _):
+    private static func saved(
+        _ signature: RecordingSignature, lacksMicrophone: Bool, missesFrames: Bool
+    ) -> LocalizedStringResource {
+        switch (signature, lacksMicrophone, missesFrames) {
+        case (.failed, _, true), (.noRoom, _, true):
+            LocalizedStringResource(
+                "Video saved, not signed, frames missing.", table: "Honesty",
+                comment: "Siri's answer after a video was saved without a signature although signing is on, and frames are missing from it because the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
+        case (.failed, _, false), (.noRoom, _, false):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
                 comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
-        case (_, true):
+        case (_, true, _):
             LocalizedStringResource(
                 "Video saved, no sound. Open the app to allow the microphone.", table: "Honesty",
                 comment: "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.")
-        case (.signed, false):
+        case (_, false, true):
+            LocalizedStringResource(
+                "Video saved, frames missing.", table: "Honesty",
+                comment: "Siri's answer after a video was saved and frames were found missing from it: the device couldn't keep up (issue #22, string VT104). Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
+        case (.signed, false, false):
             LocalizedStringResource(
                 "Video saved, signed.", table: "Honesty",
                 comment: "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
-        case (.off, false):
+        case (.off, false, false):
             LocalizedStringResource(
                 "Video saved.", table: "Honesty",
                 comment: "Siri's answer after a video was saved, with signing off (issue #22, string VT80). Approved by the maintainer, 2026-12-23.")

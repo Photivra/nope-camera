@@ -89,7 +89,7 @@ struct TimeLapseWriterTests {
         }
         let movie = try await Self.finish(writer).get()
         #expect(movie.url == url && movie.duration == 0.2 && movie.byteCount > 0)
-        #expect(movie.systemEnd == nil && movie.selection == nil)
+        #expect(movie.systemEnd == nil && movie.selection == nil && movie.missedFrames == 0)
         #expect(try await Self.times(url, rate: 25) == [0, 1, 2, 3, 4])
         let asset = AVURLAsset(url: url)
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)

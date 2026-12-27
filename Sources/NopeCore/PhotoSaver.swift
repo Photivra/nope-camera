@@ -1,7 +1,7 @@
 import Foundation
 
 /// Turns a captured photo into saved files: develops the selected formats, signs them, reads
-/// each one back against its allowlist, and adds only clean files to Photos.
+/// each one back against its allowlist, and saves only clean files, to Photos or an external drive.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -27,6 +27,9 @@ import Foundation
 ///    asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
 ///    ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
 ///    (``ExportFileName``, issue #133).
+///    With a drive chosen (``SaveSettings/photoDriveID``) and a pipeline that has drives
+///    (``savingToDrives(of:)``), the files are written to the drive instead, and to Photos only
+///    when the drive can't take them (``PhotoPlace/photosInstead(_:)``).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.
@@ -50,6 +53,14 @@ public struct PhotoSaver: Sendable {
     /// Marks the Save, Sign and Read back stages in Instruments (issue #254), or `nil` for no
     /// signposts. Set by ``signposted(by:)``.
     private var signposter: (any SaveSignposting)?
+
+    /// The external drives photos can be saved to, or `nil` for Photos only. Set by
+    /// ``savingToDrives(of:)``.
+    private var externalStorage: (any ExternalStorage)?
+
+    /// The app's check of files in a format it added, or `nil` for none: a photo in an added
+    /// format is then refused. Set by ``checkingAddedFormats(with:)``.
+    private var addedFileChecker: (any AddedFileChecking)?
 
     /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
     /// `nil` when this pipeline can't share: then Share… is not offered.
@@ -179,6 +190,41 @@ public struct PhotoSaver: Sendable {
         return saver
     }
 
+    /// The same pipeline, which saves a photo to the drive chosen in its settings
+    /// (``SaveSettings/photoDriveID``). Without this it saves to Photos whatever the settings say.
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter storage: The device's external drives, the same as ``VideoModel/storage``, or
+    ///   `nil` for none. It is never asked for access.
+    /// - Returns: The pipeline with the drives.
+    public func savingToDrives(of storage: (any ExternalStorage)?) -> PhotoSaver {
+        var saver = self
+        saver.externalStorage = storage
+        return saver
+    }
+
+    /// The same pipeline, which also saves photos in the formats the app added
+    /// (``AddedPhotoFormat``), each checked by the app's own code. Without this, a photo in an
+    /// added format is refused with ``CaptureError/metadataNotAllowed`` and nothing of it is
+    /// saved (AGENTS.md, "Fail closed").
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// What the saver does differently for the captured file of an added format: the checker
+    /// prepares it and passes or refuses it, in place of the package's allowlist; no preview,
+    /// lens correction instructions or picture style is written into it; and it has no copy
+    /// without details to share. Copies the package develops from an added format's DNG are
+    /// checked against the app's policy as every copy is.
+    ///
+    /// - Parameter checker: The app's check, or `nil` for none.
+    /// - Returns: The pipeline with the check.
+    public func checkingAddedFormats(with checker: (any AddedFileChecking)?) -> PhotoSaver {
+        var saver = self
+        saver.addedFileChecker = checker
+        return saver
+    }
+
     /// The metadata plan for a set of choices, with the app's name and version, its metadata
     /// policy, its texts and its DNG preview.
     ///
@@ -270,8 +316,9 @@ public struct PhotoSaver: Sendable {
     ) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?) {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
-        let files = try await buildFiles(for: photo, settings: settings, plan: plan, timings: &timings)
-        let unmodified = try await unmodifiedCopies(for: photo, settings: settings, plan: plan, timings: &timings)
+        let built = try await buildFiles(for: photo, settings: settings, plan: plan, timings: &timings)
+        let files = built.files
+        let unmodified = try await unmodifiedCopies(of: built.source, settings: settings, plan: plan, timings: &timings)
         let look = files.contains { $0.format == .raw } ? dngLookSettings(for: settings) : nil
         var status = SignatureStatus.signed
         var finished: [PhotoDetails.CheckedFile] = []
@@ -292,26 +339,27 @@ public struct PhotoSaver: Sendable {
         // The name comes from the files as written, never from the settings (issue #133).
         let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
-        // Also Save Unmodified (PS23): each unmodified copy is its own item in Photos, added in
-        // the same change as the photo's own files.
-        try await addToLibrary(
-            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name)
-                + finishedUnmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
+        let place = try await store(finished.map(\.file), unmodified: finishedUnmodified, name: name, settings: settings)
         timings.save = now() - start
+        // Files on a drive are never one item: pairing is how Photos keeps them.
+        let pairing = place.drive == nil ? settings.rawPairing : .separate
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
-        let saved = SavedPhoto(
-            formats: finished.map(\.file.format), isProcessedFallback: !photo.format.isBayerRAW, signature: status,
+        var saved = SavedPhoto(
+            formats: finished.map(\.file.format), isProcessedFallback: photo.format.isProcessedFallback, signature: status,
             metadata: metadata, thumbnail: thumbnail(of: finished.map(\.file)),
             details: PhotoDetails.build(
                 files: finished, plan: plan, signature: status, timings: timings,
                 rawClipping: photo.rawClipping,
-                // RAW never has the camera's distortion correction (`AVCaptureDevice.h`).
-                distortionCorrection: photo.format.isBayerRAW ? nil : distortionCorrection,
-                options: settings.fileOptions, pairing: settings.rawPairing,
+                // RAW never has the camera's distortion correction (`AVCaptureDevice.h`), and an
+                // added format is configured by the app's own code.
+                distortionCorrection: photo.format.isProcessedFallback ? distortionCorrection : nil,
+                options: settings.fileOptions, pairing: pairing,
                 // Privacy: the shutter, ISO and lens the camera reported stay in memory with the
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
+        saved.place = place
+        saved.addedFormat = photo.format.addedFormat
         let savedFiles = finished.map(\.file)
         let side = previewPixelSize ?? viewer.previewMaximumPixelSize
         let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: side) : nil
@@ -351,7 +399,9 @@ public struct PhotoSaver: Sendable {
     ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
     /// - Returns: The copies, or why there are none.
     @_spi(NopeInternals) public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
-        guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
+        // The package can't check a copy of a file in a format it doesn't know, so there is none.
+        guard let copier = developer as? any DetailFreeCopying, !files.isEmpty, !files.contains(where: Self.isAddedCapture)
+        else { return .failed(.couldNotMake) }
         let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
         var copies: [ShareWithoutDetails.Copy] = []
         for file in files {
@@ -416,7 +466,8 @@ public struct PhotoSaver: Sendable {
         of photo: CapturedPhoto, to file: PhotoFile, settings: MetadataSettings, plan: MetadataPlan,
         timings: inout SaveTimings
     ) -> PhotoFile {
-        guard file.format == .raw, settings.isOn(.lensCorrections), let instructions = photo.lensCorrections,
+        guard file.format == .raw, !Self.isAddedCapture(file), settings.isOn(.lensCorrections),
+            let instructions = photo.lensCorrections,
             DNGLensCorrections.isAllowed(instructions),
             let corrected = (developer as? any DNGLensCorrectionWriting)?.addingLensCorrections(instructions, to: file),
             let readBack = try? check(
@@ -447,7 +498,7 @@ public struct PhotoSaver: Sendable {
         _ file: PhotoFile, look: DNGLookSettings?, signs: Bool, plan: MetadataPlan, rawImageData: Data?,
         timings: inout SaveTimings
     ) async throws(CaptureError) -> Finished {
-        guard file.format == .raw, let look,
+        guard file.format == .raw, !Self.isAddedCapture(file), let look,
             let styled = (developer as? any DNGLookWriting)?.addingLook(look, to: file),
             let result = try? await finish(
                 styled, signs: signs, plan: plan, developSettings: look, rawImageData: rawImageData,
@@ -531,7 +582,8 @@ public struct PhotoSaver: Sendable {
         _ file: PhotoFile, plan: MetadataPlan, developSettings: DNGLookSettings?, rawImageData: Data?,
         timings: inout SaveTimings
     ) -> PhotoDetails.CheckedFile? {
-        guard file.format == .raw, let jpeg = plan.dngPreview.jpeg, let writer = developer as? any DNGPreviewing
+        guard file.format == .raw, !Self.isAddedCapture(file), let jpeg = plan.dngPreview.jpeg,
+            let writer = developer as? any DNGPreviewing
         else { return nil }
         let start = now()
         let made = writer.addingPreview(to: file, jpeg: jpeg)
@@ -564,7 +616,8 @@ public struct PhotoSaver: Sendable {
     ) async -> Finished {
         let file = developSettings.map { unsigned.file.storingPictureStyle(name: $0.styleName) } ?? unsigned.file
         switch await sign(file, isOn: signs, timings: &timings) {
-        case .signed(let signedFile):
+        case .signed(let signed):
+            let signedFile = Self.keepingAddedMarks(of: file, on: signed)
             // A signed file is saved only if it passes too; otherwise the unsigned file, which
             // did, is saved instead and the status says so (issue #66).
             if let readBack = try? check(
@@ -632,6 +685,14 @@ public struct PhotoSaver: Sendable {
             timings.add(now() - start, to: \.readBack)
         }
         let readBack = try reader.readBack(file)
+        if Self.isAddedCapture(file) {
+            // Privacy: the package has no allowlist for a format it doesn't know, so the app's
+            // own check decides, and without one the file is refused (AGENTS.md, "Fail closed").
+            guard let addedFileChecker, addedFileChecker.accepts(readBack, signed: signed, plan: plan) else {
+                throw .metadataNotAllowed
+            }
+            return readBack
+        }
         let violations = MetadataVerifier.violations(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed, developSettings: developSettings),
             expectedRawImageData: rawImageData)
@@ -639,62 +700,190 @@ public struct PhotoSaver: Sendable {
         return readBack
     }
 
-    /// Adds the files to Photos inside the Save interval.
+    /// Whether a file is the captured file of a format the app added, which the app's own code
+    /// checks (``AddedFileChecking``), and not a copy the package developed from it.
     ///
-    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
-    ///
-    /// - Parameter assets: The files, paired as the settings ask.
-    /// - Throws: The library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
-    private func addToLibrary(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
-        let signpost = signposter?.begin(.save)
-        defer { signpost?.end() }
-        try await library.add(assets)
+    /// - Parameter file: A file.
+    /// - Returns: `true` for a file marked with an added format that the camera made.
+    static func isAddedCapture(_ file: PhotoFile) -> Bool {
+        file.addedFormat != nil && file.isProcessedByDevice
     }
 
-    /// Builds the files to save: the DNG and the developed formats for a RAW photo, or the
-    /// processed fallback file.
+    /// A signed file with the added-format marks of the file it was signed from. A signer returns
+    /// a new file, and one an app wrote may not carry the marks over; without them the signed file
+    /// of an added format would be checked as one of the package's own.
+    ///
+    /// - Parameters:
+    ///   - file: The file that was signed.
+    ///   - signed: What the signer returned.
+    /// - Returns: `signed`, marked with `file`'s added format, and as made by the camera when
+    ///   `file` is an added format's captured file.
+    static func keepingAddedMarks(of file: PhotoFile, on signed: PhotoFile) -> PhotoFile {
+        guard isAddedCapture(file) else { return signed.inAddedFormat(file.addedFormat) }
+        return PhotoFile(
+            format: signed.format, data: signed.data, isProcessedByDevice: true, mayMergeFrames: file.mayMergeFrames,
+            contentCredentials: signed.contentCredentials, pictureStyle: signed.pictureStyle
+        ).inAddedFormat(file.addedFormat)
+    }
+
+    /// Saves the finished files inside the Save interval: to the chosen drive, or to Photos when
+    /// none is chosen or the drive can't take them.
+    ///
+    /// Side effects: writes to the drive, or adds the photo to Photos, which may show the add-only
+    /// Photos prompt.
+    ///
+    /// - Parameters:
+    ///   - files: The photo's files.
+    ///   - unmodified: The copies without the picture style (Also Save Unmodified, PS23), each a file
+    ///     or an item in Photos of its own.
+    ///   - name: The files' name.
+    ///   - settings: The drive and the pairing.
+    /// - Returns: Where the files are.
+    /// - Throws: The library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
+    private func store(
+        _ files: [PhotoFile], unmodified: [PhotoFile], name: ExportFileName, settings: SaveSettings
+    ) async throws(CaptureError) -> PhotoPlace {
+        let signpost = signposter?.begin(.save)
+        defer { signpost?.end() }
+        var place = PhotoPlace.photos
+        if let driveID = settings.photoDriveID, let externalStorage, externalStorage.isSupported {
+            let writer = PhotoDriveWriter(storage: externalStorage)
+            do throws(PhotoDriveProblem) {
+                return .drive(try await writer.save([files, unmodified], named: name.base, on: driveID))
+            } catch {
+                place = .photosInstead(error)
+            }
+        }
+        // Each unmodified copy is its own item, added in the same change as the photo's own files.
+        try await library.add(
+            PhotoLibraryAsset.assets(for: files, pairing: settings.rawPairing, name: name)
+                + unmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
+        return place
+    }
+
+    /// Builds the files to save: the DNG and the developed formats for a RAW photo, the
+    /// processed fallback file, or the file of a format the app added, with its copies when it
+    /// is a DNG.
     ///
     /// - Parameters:
     ///   - photo: The captured photo.
     ///   - settings: The selected formats, picture style and file options.
     ///   - plan: The metadata plan for developed files.
     ///   - timings: The timings, which get the development time.
-    /// - Returns: The files, RAW first.
-    /// - Throws: ``CaptureError/developmentFailed`` from the developer.
+    /// - Returns: The files, RAW first, and the DNG their copies come from.
+    /// - Throws: ``CaptureError/developmentFailed`` from the developer, or
+    ///   ``CaptureError/metadataNotAllowed`` for a photo in an added format that the app's check
+    ///   refuses, or that the saver has no check for.
     private func buildFiles(
         for photo: CapturedPhoto, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
-    ) async throws(CaptureError) -> [PhotoFile] {
+    ) async throws(CaptureError) -> BuiltFiles {
         switch photo.format {
         case .processedFallback(let fallback):
-            return [
-                PhotoFile(
-                    format: fallback == .heif ? .heif : .jpeg, data: photo.data, isProcessedByDevice: true,
-                    isProcessedByChoice: photo.isProcessedByChoice, mayMergeFrames: photo.mayMergeFrames)
-            ]
+            let file = PhotoFile(
+                format: fallback == .heif ? .heif : .jpeg, data: photo.data, isProcessedByDevice: true,
+                isProcessedByChoice: photo.isProcessedByChoice, mayMergeFrames: photo.mayMergeFrames)
+            return BuiltFiles(files: [file], source: nil)
         case .bayerRAW:
-            let raw = PhotoFile(format: .raw, data: photo.data)
-            var files = settings.formats.contains(.raw) ? [raw] : []
-            for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
-                let start = now()
-                let developed: PhotoFile
-                if let styled = styledDevelopment(settings) {
-                    // Privacy: the style's name goes into the file only with the person's switch
-                    // on (plan decision PS8).
-                    developed = try await styled.developer.develop(
-                        raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan
-                    ).applying(
-                        AppliedPictureStyle(
-                            name: settings.metadata.namesPictureStyle ? styled.name : nil,
-                            hasToneCurve: styled.rendering.toneCurveAmount > 0))
-                } else {
-                    developed = try await developer.develop(
-                        raw, to: format, options: settings.fileOptions, metadata: plan)
-                }
-                timings.add(now() - start, to: \.develop)
-                files.append(developed)
+            return try await rawAndCopies(
+                of: PhotoFile(format: .raw, data: photo.data), lensCorrections: photo.lensCorrections, settings: settings,
+                plan: plan, timings: &timings)
+        case .added(let added):
+            // Fail closed: without the app's check, or when it refuses the file, nothing is saved.
+            let captured = Self.addedCapture(photo.data, in: added, mayMergeFrames: photo.mayMergeFrames)
+            guard let prepared = addedFileChecker?.prepared(captured, plan: plan), prepared.format == added.container else {
+                throw .metadataNotAllowed
             }
-            return files
+            // Only the bytes are taken from the app's code: what the file is stays as captured.
+            let file = Self.addedCapture(prepared.data, in: added, mayMergeFrames: photo.mayMergeFrames)
+            guard added.container == .raw else { return BuiltFiles(files: [file], source: nil) }
+            return try await rawAndCopies(of: file, lensCorrections: nil, settings: settings, plan: plan, timings: &timings)
         }
+    }
+
+    /// The captured file of a format the app added, marked as what it is: made by the camera, in
+    /// that format.
+    ///
+    /// - Parameters:
+    ///   - data: The file's bytes.
+    ///   - added: The format.
+    ///   - mayMergeFrames: Whether this capture may have merged frames.
+    /// - Returns: The file.
+    private static func addedCapture(_ data: Data, in added: AddedPhotoFormat, mayMergeFrames: Bool) -> PhotoFile {
+        PhotoFile(format: added.container, data: data, isProcessedByDevice: true, mayMergeFrames: mayMergeFrames)
+            .inAddedFormat(added)
+    }
+
+    /// The files of a photo whose captured file is a DNG: the DNG when RAW is selected, and the
+    /// HEIF and JPEG copies developed from it.
+    ///
+    /// - Parameters:
+    ///   - raw: The DNG: the package's single-frame Bayer RAW, or the checked file of a format
+    ///     the app added, whose copies are marked as coming from it.
+    ///   - lensCorrections: The camera's lens correction instructions for the photo, or `nil`.
+    ///   - settings: The selected formats, picture style and file options.
+    ///   - plan: The metadata plan for developed files.
+    ///   - timings: The timings, which get the development time.
+    /// - Returns: The files, RAW first, with the DNG their copies are developed from.
+    /// - Throws: ``CaptureError/developmentFailed`` from the developer.
+    private func rawAndCopies(
+        of saved: PhotoFile, lensCorrections: Data?, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
+    ) async throws(CaptureError) -> BuiltFiles {
+        var files = settings.formats.contains(.raw) ? [saved] : []
+        let raw = developSource(for: saved, lensCorrections: lensCorrections, settings: settings)
+        for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
+            let start = now()
+            let developed: PhotoFile
+            if let styled = styledDevelopment(settings) {
+                // Privacy: the style's name goes into the file only with the person's switch
+                // on (plan decision PS8).
+                developed = try await styled.developer.develop(
+                    raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan
+                ).applying(
+                    AppliedPictureStyle(
+                        name: settings.metadata.namesPictureStyle ? styled.name : nil,
+                        hasToneCurve: styled.rendering.toneCurveAmount > 0))
+            } else {
+                developed = try await developer.develop(
+                    raw, to: format, options: settings.fileOptions, metadata: plan)
+            }
+            timings.add(now() - start, to: \.develop)
+            files.append(developed.inAddedFormat(raw.addedFormat))
+        }
+        return BuiltFiles(files: files, source: raw)
+    }
+
+    /// The DNG the HEIF and JPEG copies are developed from: the captured DNG, or, while the person
+    /// chose lens correction for the copies (``DevelopedFileOptions/lensCorrection`` is `true`),
+    /// the same DNG with the camera's lens correction instructions, which the system leaves out
+    /// of the file (``DNGLensCorrectionWriting``).
+    ///
+    /// Privacy rule (AGENTS.md, "Photos never linger"; "Metadata is allowlisted and verified"):
+    /// the DNG with the instructions exists only in memory, for the developer to read, and is
+    /// never saved, signed or written to disk. The saved RAW gets the instructions only through
+    /// the person's Lens Correction Instructions detail, and every copy is read back as before.
+    /// A list with anything but known corrections is not used (``DNGLensCorrections``). A photo
+    /// in a format the app added comes without a list.
+    ///
+    /// - Parameters:
+    ///   - raw: The captured DNG.
+    ///   - lensCorrections: The camera's lens correction instructions, or `nil`.
+    ///   - settings: The save settings, with the person's choice.
+    /// - Returns: The DNG to develop from; `raw` itself when nothing is added.
+    private func developSource(for raw: PhotoFile, lensCorrections: Data?, settings: SaveSettings) -> PhotoFile {
+        guard settings.fileOptions.lensCorrection == true, let lensCorrections,
+            DNGLensCorrections.isAllowed(lensCorrections),
+            let corrected = (developer as? any DNGLensCorrectionWriting)?.addingLensCorrections(lensCorrections, to: raw)
+        else { return raw }
+        return corrected
+    }
+
+    /// The files built for one photo.
+    private struct BuiltFiles {
+        /// The files to save, RAW first.
+        let files: [PhotoFile]
+        /// The DNG the HEIF and JPEG copies are developed from, or `nil` for a photo that has
+        /// none: the processed fallback, and an added format that isn't a DNG.
+        let source: PhotoFile?
     }
 
     /// The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
@@ -721,24 +910,24 @@ public struct PhotoSaver: Sendable {
     /// unless the copies are styled and the setting is on.
     ///
     /// - Parameters:
-    ///   - photo: The captured photo.
+    ///   - raw: The DNG the copies are developed from, or `nil` for a photo without one.
     ///   - settings: The save settings.
     ///   - plan: The metadata plan for developed files.
     ///   - timings: The timings, which get the development time.
     /// - Returns: The unmodified copies.
     /// - Throws: ``CaptureError/developmentFailed`` from the developer.
     private func unmodifiedCopies(
-        for photo: CapturedPhoto, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
+        of raw: PhotoFile?, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
     ) async throws(CaptureError) -> [PhotoFile] {
-        guard settings.alsoSaveUnmodified, photo.format.isBayerRAW, styledDevelopment(settings) != nil else {
+        guard settings.alsoSaveUnmodified, let raw, styledDevelopment(settings) != nil else {
             return []
         }
-        let raw = PhotoFile(format: .raw, data: photo.data)
         var copies: [PhotoFile] = []
         for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
             let start = now()
             copies.append(
-                try await developer.develop(raw, to: format, options: settings.fileOptions, metadata: plan))
+                try await developer.develop(raw, to: format, options: settings.fileOptions, metadata: plan)
+                    .inAddedFormat(raw.addedFormat))
             timings.add(now() - start, to: \.develop)
         }
         return copies

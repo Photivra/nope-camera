@@ -83,10 +83,15 @@ extension NopeAppUITests {
     /// run's recording, card and row text at the sheet's two sides), as it does beside a popover
     /// (`isTextCutByAPopover`). There only that element-less finding is skipped; every finding on
     /// an element still fails.
+    ///
+    /// On iPhone the same element-less finding is set aside (docs/TESTING.md, "Unplaced text on a
+    /// sheet"), and nothing else.
     @MainActor
     func auditBracketSettings(_ app: XCUIApplication, afterScrolling: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
         guard isPad else {
-            try audit(app, afterScrolling: afterScrolling, checksDynamicType: false, file: file, line: line)
+            try audit(
+                app, afterScrolling: afterScrolling, checksDynamicType: false,
+                alsoIgnoring: Self.isTextFindingWithoutAnElement, file: file, line: line)
             return
         }
         settle()
@@ -152,7 +157,10 @@ extension NopeAppUITests {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists, row)
         }
         XCTAssertTrue(element(app, containing: "Frame 1,").exists)
+        assertTextsAreElements(app, ["Waits before the first frame", "The Frames"])
         try auditBracketSettings(app)
+        XCTAssertTrue(scrollUntilFound(app, element(app, containing: "From the exposure the camera reads now")))
+        XCTAssertTrue(scrollUntilFound(app, element(app, containing: "Nothing is merged.")))
         XCTAssertTrue(scrollUntilFound(app, element(app, containing: "A bracket never fires the flash.")))
         try auditBracketSettings(app, afterScrolling: true)
         closeBracketSettings(app)

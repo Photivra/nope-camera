@@ -102,9 +102,21 @@ public struct VideoSettings: Equatable, Sendable {
     public var resolution: VideoResolution? = nil
     /// The frame rate, in frames per second. A format without it records at its nearest rate.
     public var frameRate = 30
+    /// Whether a shutter speed set by hand changes with the frame rate, so that its angle stays the
+    /// same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
+    /// shutter speed stays, up to the length of a frame.
+    public var keepsShutterAngle = false
     /// Whether the device's standard stabilization is on, where the format supports it. It crops
     /// and warps each frame, so it is processing (decision V4).
     public var stabilizes = false
+    /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
+    /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
+    /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
+    public var smoothsFocus = false
+    /// Whether the exposure and the white balance the camera sets by itself are held from the start of
+    /// a recording to its end, so neither changes while it records. What the person set or locked is
+    /// left alone, and focus isn't held. Read when a recording starts.
+    public var locksExposureAndWhiteBalance = false
     /// Whether sound is recorded.
     public var recordsSound = true
     /// The channels sound is recorded in.
@@ -155,6 +167,9 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the record button, the dot beside "REC" and the frame around the picture have the
     /// interface's theme color instead of red.
     public var recordsInThemeColor = false
+    /// Whether the camera may say that the lights may flicker in the video
+    /// (``CameraModel/showsFlickerHint``).
+    public var showsFlickerHint = true
     /// Whether recordings on a drive are named by scene and take.
     public var namesClips = false
     /// The scene in a clip's name.
@@ -273,8 +288,14 @@ extension VideoSettings: Codable {
         case resolution
         /// ``VideoSettings/frameRate``.
         case frameRate
+        /// ``VideoSettings/keepsShutterAngle``.
+        case keepsShutterAngle
         /// ``VideoSettings/stabilizes``.
         case stabilizes
+        /// ``VideoSettings/smoothsFocus``.
+        case smoothsFocus
+        /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
+        case locksExposureAndWhiteBalance = "locksAEWB"
         /// ``VideoSettings/recordsSound``.
         case recordsSound
         /// ``VideoSettings/soundChannels``.
@@ -317,6 +338,8 @@ extension VideoSettings: Codable {
         case showsRedFrame
         /// ``VideoSettings/recordsInThemeColor``.
         case recordsInThemeColor
+        /// ``VideoSettings/showsFlickerHint``.
+        case showsFlickerHint
         /// ``VideoSettings/namesClips``.
         case namesClips
         /// ``VideoSettings/clipScene``.
@@ -325,6 +348,55 @@ extension VideoSettings: Codable {
         case clipTake
         /// ``VideoSettings/watchHaptics``.
         case watchHaptics
+    }
+
+    /// The stored names the Lock Screen camera has no use for: it has no drive, no imported tables and
+    /// no LUT, its recordings can always be finished while the device is locked, and no Apple Watch
+    /// follows it.
+    private static let leftOutOnTheLockScreen: Set<CodingKeys> = [
+        .driveID, .namesClips, .clipScene, .clipTake, .viewfinderTable, .alsoSavesUnmodified, .finishesSavingWhileLocked,
+        .watchHaptics,
+    ]
+
+    /// What the Lock Screen camera's copy holds of the video settings, as JSON: the ones it uses that
+    /// differ from the app's factory settings, which that camera has too
+    /// (``NopeSettings/makeLockScreenSnapshot()``). The copy must stay under Apple's 4 KB. The keys are
+    /// sorted, so equal settings give equal copies.
+    ///
+    /// Privacy: names a person types and the drive's identifier never leave the app's own store.
+    ///
+    /// - Parameter factory: The app's factory settings.
+    /// - Returns: The JSON, or `nil` when nothing differs.
+    /// - Throws: An encoding error, which these values never give.
+    func lockScreenCopy(factory: VideoSettings) throws -> Data? {
+        var settings = self
+        // One of the person's tables isn't there, so Log video shows as recorded.
+        if settings.viewfinderLook == .ownTable { settings.viewfinderLook = .asRecorded }
+        let own = try Self.jsonValues(of: settings), base = try Self.jsonValues(of: factory)
+        let values = try own.filter { key, value in
+            guard let name = CodingKeys(rawValue: key), !Self.leftOutOnTheLockScreen.contains(name) else { return false }
+            return try Self.json([value]) != Self.json(base.filter { $0.key == key }.map(\.value))
+        }
+        return values.isEmpty ? nil : try Self.json(values)
+    }
+
+    /// The settings' stored values, by stored name. ``encode(to:)`` writes named values, so the JSON is
+    /// always an object.
+    ///
+    /// - Parameter settings: The settings.
+    /// - Returns: The values.
+    /// - Throws: An encoding error.
+    private static func jsonValues(of settings: VideoSettings) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as! [String: Any]
+    }
+
+    /// JSON with sorted keys.
+    ///
+    /// - Parameter value: The object or array.
+    /// - Returns: The JSON.
+    /// - Throws: An encoding error.
+    private static func json(_ value: Any) throws -> Data {
+        try JSONSerialization.data(withJSONObject: value, options: .sortedKeys)
     }
 
     /// The base value's place in a decoder's user info.
@@ -359,7 +431,10 @@ extension VideoSettings: Codable {
         format = value(.format, base.format)
         resolution = value(.resolution, base.resolution)
         frameRate = value(.frameRate, base.frameRate)
+        keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
+        smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
+        locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
         microphoneID = value(.microphoneID, base.microphoneID)
@@ -381,6 +456,7 @@ extension VideoSettings: Codable {
         viewfinderTable = value(.viewfinderTable, base.viewfinderTable)
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
         recordsInThemeColor = value(.recordsInThemeColor, base.recordsInThemeColor)
+        showsFlickerHint = value(.showsFlickerHint, base.showsFlickerHint)
         namesClips = value(.namesClips, base.namesClips)
         clipScene = value(.clipScene, base.clipScene)
         clipTake = value(.clipTake, base.clipTake)
@@ -398,7 +474,10 @@ extension VideoSettings: Codable {
         try values.encode(format, forKey: .format)
         try values.encode(resolution, forKey: .resolution)
         try values.encode(frameRate, forKey: .frameRate)
+        try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(smoothsFocus, forKey: .smoothsFocus)
+        try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)
         try values.encode(microphoneID, forKey: .microphoneID)
@@ -420,6 +499,7 @@ extension VideoSettings: Codable {
         try values.encode(viewfinderTable, forKey: .viewfinderTable)
         try values.encode(showsRedFrame, forKey: .showsRedFrame)
         try values.encode(recordsInThemeColor, forKey: .recordsInThemeColor)
+        try values.encode(showsFlickerHint, forKey: .showsFlickerHint)
         try values.encode(namesClips, forKey: .namesClips)
         try values.encode(clipScene, forKey: .clipScene)
         try values.encode(clipTake, forKey: .clipTake)

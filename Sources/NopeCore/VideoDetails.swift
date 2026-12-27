@@ -163,7 +163,6 @@ extension VideoDetails {
     private static func receipts(_ inventory: MovieInventory, plan: MovieMetadataPlan) -> [PhotoDetails.ItemReceipt] {
         let found = Set(inventory.items.map(\.key))
         return MetadataItem.allCases.compactMap { item in
-            guard item.isOfferedInSettings || plan.settings.isOn(item) else { return nil }
             // The zone is part of the date's text, not a field of its own.
             let source = item == .timeZone ? MetadataItem.dateAndTime : item
             let fields = plan.options.policy.fields.filter { field in

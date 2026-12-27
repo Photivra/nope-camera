@@ -12,6 +12,8 @@ enum VideoSettingsText {
         switch group {
         case .whatIsRecorded:
             LocalizedStringResource("What is recorded", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the format, size, frame rate and stabilization of a recording (issue #22, string VT85).")
+        case .focusAndExposure:
+            LocalizedStringResource("Focus and exposure", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over what focus and exposure do in a recording (issue #22, string VT111).")
         case .sound:
             LocalizedStringResource("Video section: Sound", defaultValue: "Sound", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the settings of a recording's sound (issue #22, string VT85).")
         case .whereItIsSaved:
@@ -35,16 +37,106 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// The line under the Smooth Autofocus switch.
+    static let smoothFocusExplanation = Text(
+        "Focus changes more slowly, so it looks smoother in a video.", bundle: .module,
+        comment: "Explains the Smooth Autofocus switch on the Video page in Settings (decision V44, string VT97). It changes how the lens moves, not the picture. Don't claim that focus is better, or that the video is processed more or less.")
+
+    /// The line under the Keep Shutter Angle switch.
+    static let keepShutterAngleExplanation = Text(
+        "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself.", bundle: .module,
+        comment: "Explains the Keep Shutter Angle switch on the Video page in Settings (issue #22, string VT106). It applies only to a shutter speed set in Manual Controls, not to one on Auto. The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term.")
+
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
         "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.")
+
+    /// The line under Pro Video Storage. The 10 GB are `ReservedVideoStorage.isUsed(for:)`'s.
+    static let reservedStorageExplanation = Text(
+        "Space iOS keeps free for ProRes. The app records ProRes videos to it while it has at least 10 GB left. Set its size in iOS Settings.",
+        bundle: .module,
+        comment: "Explains Pro Video Storage on the Video page in Settings (issue #22), a row that opens iOS Settings. It applies to videos recorded on the device, not to an external drive. ProRes is a name.")
+
+    /// How much of Pro Video Storage is left.
+    ///
+    /// - Parameter storage: The reading.
+    /// - Returns: The value of its row.
+    static func value(of storage: ReservedVideoStorage) -> String {
+        guard storage.isSetUp else {
+            return String(localized: "Pro Video Storage: Not Set Up", defaultValue: "Not Set Up", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).")
+        }
+        let left = storage.remainingBytes.formatted(.byteCount(style: .file))
+        let size = storage.capacityBytes.formatted(.byteCount(style: .file))
+        return String(localized: "\(left) of \(size) left", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings (issue #22): how much of the space set aside is still free, such as 64 GB of 100 GB left. Both values are sizes with their unit.")
+    }
+
+    /// The line under the Lock Exposure and White Balance switch (string VT109).
+    static let lockExposureAndWhiteBalanceExplanation = Text(
+        "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+
+    /// The line under Photo While Recording.
+    static let photoWhileRecordingExplanation = LocalizedStringResource(
+        "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF.",
+        table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.")
+
+    /// Why Photo While Recording changes nothing now, or `nil` when it does.
+    ///
+    /// - Parameters:
+    ///   - offer: What the camera offers.
+    ///   - plan: What the lens records, or `nil` when it can record nothing.
+    /// - Returns: The reason.
+    static func noPhotoReason(offer: CameraModeOffer, plan: VideoPlan?) -> LocalizedStringResource? {
+        if !offer.allows(.photo) {
+            return LocalizedStringResource("The camera is set to Video Only.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).")
+        }
+        if plan?.allowsPhotos == false {
+            return LocalizedStringResource("The camera takes no photos while it records Apple Log 2.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.")
+        }
+        return nil
+    }
+
+    /// A choice of Photo While Recording.
+    ///
+    /// - Parameter choice: The choice.
+    /// - Returns: Its name.
+    @MainActor static func name(of choice: VideoSettings.PhotoWhileRecording) -> String {
+        switch choice {
+        case .leastProcessed:
+            String(localized: "Least Processed", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).")
+        case .heif:
+            FormatsSettingsView.name(of: .heif)
+        case .off:
+            String(localized: "Photo While Recording: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: no photo can be taken during a recording (issue #22).")
+        }
+    }
+
+    /// The line under Slow Motion Playback.
+    static let slowMotionExplanation = LocalizedStringResource(
+        "For videos above 60 fps. Tells other apps how to play them. Not every app follows it.", bundle: SettingsText.bundle,
+        comment: "Explains Slow Motion Playback on the Video page in Settings (issue #22): the file says whether it is meant to play at full speed or in slow motion.")
+
+    /// A choice of Slow Motion Playback.
+    ///
+    /// - Parameter playback: The choice.
+    /// - Returns: Its name.
+    static func name(of playback: VideoSettings.SlowMotionPlayback) -> String {
+        switch playback {
+        case .atRateRecorded:
+            String(localized: "At the Rate Recorded", bundle: .module, comment: "Choice of Slow Motion Playback on the Video page in Settings: the video is meant to play at full speed (issue #22).")
+        case .markedAsSlowMotion:
+            String(localized: "Marked as Slow Motion", bundle: .module, comment: "Choice of Slow Motion Playback on the Video page in Settings: the file says that it is meant to play in slow motion (issue #22).")
+        }
+    }
 
     /// The line under Frame Guides.
     static let frameGuidesExplanation = LocalizedStringResource(
@@ -60,6 +152,12 @@ enum VideoSettingsText {
     static let redFrameExplanation = Text(
         "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
         comment: "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).")
+
+    /// The line under the Flicker Hint switch (string VT116).
+    static let flickerHintExplanation = Text(
+        "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour.",
+        bundle: .module,
+        comment: "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.")
 
     /// The line under the Theme Color for Recording switch.
     static let themeColorExplanation = Text(
@@ -118,6 +216,9 @@ struct VideoSettingsView: View {
     /// The person's tables for previewing Log video, to name the one in use.
     @Environment(\.viewfinderTables) private var viewfinderTables
 
+    /// Whether the app is in front: the person may have been to iOS Settings meanwhile.
+    @Environment(\.sceneActivity) private var sceneActivity
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -169,6 +270,9 @@ struct VideoSettingsView: View {
             }
         }
         .navigationTitle(Text(SettingsText.video))
+        .task(id: sceneActivity) {
+            if sceneActivity == .active { await camera.send(.video(.readReservedStorage)) }
+        }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .video))
     }
 
@@ -203,10 +307,16 @@ struct VideoSettingsView: View {
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
+        case .videoKeepShutterAngle:
+            toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
-            toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+            toggle(id, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoSmoothFocus:
+            toggle(id, explanation: VideoSettingsText.smoothFocusExplanation)
+        case .videoLockExposureAndWhiteBalance:
+            toggle(id, explanation: VideoSettingsText.lockExposureAndWhiteBalanceExplanation)
         case .videoAlsoSaveUnmodified:
-            toggle(id, \.alsoSavesUnmodified, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
+            toggle(id, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
         case .videoTimecode:
             TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
                 .settingsContainerRow(id)
@@ -220,10 +330,46 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+        case .videoReservedStorage:
+            if let storage = camera.video.reservedStorage {
+                Button {
+                    Task { await camera.send(.video(.openReservedStorageSettings)) }
+                } label: {
+                    SettingsValueRow(
+                        title: SettingsText.videoReservedStorage, value: Text(verbatim: VideoSettingsText.value(of: storage)),
+                        mark: .chevron, details: [VideoSettingsText.reservedStorageExplanation])
+                }
+                .foregroundStyle(.primary)
+                .modifier(SettingsRowButtonStyling())
+                .settingsRow(id)
+            }
         case .videoFinishSavingWhileLocked:
-            toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
+            toggle(id, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
             SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
+        case .videoPhotoWhileRecording:
+            let reason = VideoSettingsText.noPhotoReason(
+                offer: settings.cameraModeOffer, plan: camera.videoChoices(settings.video)?.plan)
+            SettingsChoiceRow(
+                title: SettingsText.videoPhotoWhileRecording,
+                selection: Binding(
+                    get: { settings.video.photoWhileRecording },
+                    set: { choice in settings.changeVideo { $0.photoWhileRecording = choice } }),
+                choices: [VideoSettings.PhotoWhileRecording.allCases],
+                details: [VideoSettingsText.photoWhileRecordingExplanation] + [reason].compactMap { $0 },
+                menuName: { VideoSettingsText.name(of: $0) })
+            // Apple Log 2 only sets it aside: another format uses it again.
+            .disabled(!settings.cameraModeOffer.allows(.photo))
+            .settingsContainerRow(id)
+        case .videoSlowMotionPlayback:
+            SettingsChoiceRow(
+                title: SettingsText.videoSlowMotionPlayback,
+                selection: Binding(
+                    get: { settings.video.slowMotionPlayback },
+                    set: { playback in settings.changeVideo { $0.slowMotionPlayback = playback } }),
+                choices: [VideoSettings.SlowMotionPlayback.allCases], details: [VideoSettingsText.slowMotionExplanation],
+                menuName: { VideoSettingsText.name(of: $0) })
+            .settingsContainerRow(id)
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))
@@ -242,11 +388,13 @@ struct VideoSettingsView: View {
                 title: Text(SettingsText.title(of: id)), explanation: VideoSettingsText.falseColorExplanation)
             .settingsRow(id)
         case .videoShowTimecode:
-            toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
+            toggle(id, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
-            toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+            toggle(id, explanation: VideoSettingsText.redFrameExplanation)
+        case .videoFlickerHint:
+            toggle(id, explanation: VideoSettingsText.flickerHintExplanation)
         case .videoThemeColor:
-            toggle(id, \.recordsInThemeColor, explanation: VideoSettingsText.themeColorExplanation)
+            toggle(id, explanation: VideoSettingsText.themeColorExplanation)
         case .videoWatchHaptics:
             SettingsPageRow(page: .videoWatchHaptics, value: WatchHapticsText.value(isOn: settings.video.watchHaptics.isOn))
         default:
@@ -254,17 +402,18 @@ struct VideoSettingsView: View {
         }
     }
 
-    /// A row that is a switch.
+    /// A row that is a switch, of the setting ``VideoSettingsRows/switchedSetting(of:)`` names.
     ///
     /// - Parameters:
     ///   - id: The row.
-    ///   - value: The setting it turns on and off.
     ///   - explanation: What it does.
-    private func toggle(_ id: SettingsID, _ value: WritableKeyPath<VideoSettings, Bool>, explanation: Text) -> some View {
-        ExplainedToggle(
-            isOn: Binding(get: { settings.video[keyPath: value] }, set: { isOn in settings.changeVideo { $0[keyPath: value] = isOn } }),
-            title: Text(SettingsText.title(of: id)), explanation: explanation)
-        .settingsRow(id)
+    @ViewBuilder private func toggle(_ id: SettingsID, explanation: Text) -> some View {
+        if let value = VideoSettingsRows.switchedSetting(of: id) {
+            ExplainedToggle(
+                isOn: Binding(get: { settings.video[keyPath: value] }, set: { isOn in settings.changeVideo { $0[keyPath: value] = isOn } }),
+                title: Text(SettingsText.title(of: id)), explanation: explanation)
+            .settingsRow(id)
+        }
     }
 }
 

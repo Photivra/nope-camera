@@ -37,4 +37,26 @@ struct ExampleCameraTests {
         let blocked = FolderLibrary(folder: folder.appending(path: names[0]).appending(path: "Photos"))
         await #expect(throws: CaptureError.saveFailed) { try await blocked.add([PhotoLibraryAsset(primary: heif)]) }
     }
+
+    /// The example comes with one LUT, made from its bundled table: the library lists it without
+    /// any room for an imported one, and the person chooses it by its identifier.
+    @Test func theExampleComesWithOneLUT() throws {
+        let looks = ExampleConfiguration.builtInLooks(name: "Warm")
+        let look = try #require(looks.first)
+        #expect(looks.count == 1 && look.isBuiltIn && look.isEnabled && look.name == "Warm")
+        #expect(look.id == ExampleConfiguration.warmLookID && look.table == ExampleConfiguration.viewfinderTable)
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 0, builtIn: looks)
+        #expect(styles.library.styles == looks && styles.library.room == 0)
+        #expect(ExampleConfiguration.looksFolder.lastPathComponent == "Looks")
+        // A name with nothing in it makes no LUT.
+        #expect(ExampleConfiguration.builtInLooks(name: " ").isEmpty)
+
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: ExampleConfiguration.configuration)
+        #expect(settings.save.chosenPictureStyle == nil)
+        settings.setChosenPictureStyle(ExampleConfiguration.warmLookID)
+        #expect(settings.save.chosenPictureStyle == ExampleConfiguration.warmLookID)
+        #expect(ExampleConfiguration.lookRendering == PictureStyleRenderingOptions(tableSpace: .sRGB))
+    }
 }

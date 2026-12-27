@@ -465,7 +465,7 @@ struct LightMeterSheet: View {
 
     /// "Held", beside a held reading or under it (``HeldLayout``).
     private var heldLabel: some View {
-        Text("Held", bundle: .module, comment: "Light Meter page: beside the exposure value while Hold keeps it.")
+        Text("Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.")
             .font(.subheadline.weight(.semibold))
             .accessibilityIdentifier("lightMeterHeld")
     }

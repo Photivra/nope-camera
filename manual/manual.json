@@ -19,6 +19,7 @@
         "shoot-raw",
         "save-copies",
         "neutral-copies",
+        "copies-lens-correction",
         "copy-file-options",
         "picture-styles",
         "luts-photos-video",
@@ -26,6 +27,7 @@
         "picture-style-in-raw",
         "get-cube-files",
         "paired-with-raw",
+        "save-photos-to-a-drive",
         "photo-size",
         "processed-marker",
         "mirror-front-camera",
@@ -46,10 +48,13 @@
         "focus-peaking",
         "grid-and-level",
         "histogram-and-readout",
+        "waveform-and-vectorscope",
         "zebras-and-false-color",
         "viewfinder-overlays",
         "move-overlays",
         "focus-on-faces",
+        "smooth-autofocus",
+        "optical-stabilization",
         "flash-and-light",
         "fast-shutter"
       ]
@@ -62,6 +67,7 @@
         "manual-controls",
         "manual-exposure",
         "manual-focus-wb",
+        "gray-card-white-balance",
         "manual-tools",
         "light-meter"
       ]
@@ -79,14 +85,20 @@
         "shooting-modes",
         "photo-and-video",
         "video-settings",
+        "video-stabilization",
+        "keep-shutter-angle",
         "video-histogram-readout",
         "frame-guides-false-color",
+        "flicker-hint",
         "video-sound",
         "headphone-monitoring",
         "record-to-a-drive",
+        "pro-video-storage",
         "finish-saving-while-locked",
         "viewfinder-look",
         "timecode-clip-names",
+        "lock-exposure-white-balance",
+        "photo-while-recording",
         "time-lapse-slow-motion",
         "live-activity",
         "compare"
@@ -111,6 +123,7 @@
       "subtitle": "Details in each photo, location, signatures",
       "topics": [
         "details-in-each-photo",
+        "copyright-line",
         "location",
         "remove-all-details",
         "standard-file-tags",
@@ -158,6 +171,7 @@
         "siri-and-shortcuts",
         "siri-video",
         "buttons",
+        "camera-control",
         "ipad",
         "iphone-duo"
       ]
@@ -180,6 +194,7 @@
       "topics": [
         "photo-not-saved",
         "video-not-saved",
+        "dropped-frames",
         "cube-file-not-imported",
         "style-missing-in-editor",
         "not-signed",

@@ -7,7 +7,7 @@ keywords: heif, heic, jpeg, jpg, copy, copies, raw plus jpeg, both formats, read
 index: HEIF; JPEG; HEIC (see); JPG (see); RAW plus JPEG (see); Save Each Photo As > #turn-on
 since: 1.0.0
 claims: C3
-related: open-raw-files
+related: open-raw-files, save-photos-to-a-drive
 tests: StatusLineTests, StatusLineTests/theViewfinderSaysTheLensAndTheFormat, CaptureSettingsTests, CaptureSettingsUITests, FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
 ---
 

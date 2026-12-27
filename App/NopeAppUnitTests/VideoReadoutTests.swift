@@ -118,6 +118,69 @@ struct VideoReadoutTests {
         return model
     }
 
+    /// ProRes RAW's white balance was measured once: "Held", not "Auto" or "Locked".
+    @Test func aHeldWhiteBalanceSaysSo() async {
+        let model = await manualModel()
+        #expect(!SlotValue.isHeld(.whiteBalance, in: model), "Apple Log follows the light")
+        let spoken = SlotValue.spoken(for: .whiteBalance, in: model.manual, isHeld: true)
+        #expect(spoken.contains(ControlText.held))
+        #expect(!SlotValue.spoken(for: .whiteBalance, in: model.manual).contains(ControlText.held))
+        for isHeld in [false, true] {
+            #expect(ImageRenderer(content: ReadoutModeLetter(isManual: false, isHeld: isHeld)).uiImage != nil)
+        }
+    }
+
+    /// A recording that locks exposure and white balance says "Held" on the readouts and in the live
+    /// readout, and the compensation dial says why it can't be set once the shutter is the person's.
+    @Test func aLockedRecordingSaysHeld() async throws {
+        let model = await manualModel()
+        await model.send(.manual(.setAuto(.shutter)))
+        var settings = model.video.settings
+        settings.locksExposureAndWhiteBalance = true
+        await model.send(.video(.setSettings(settings)))
+        #expect(ManualControl.allCases.allSatisfy { !SlotValue.isHeld($0, in: model) })
+        #expect(!ControlDial.isLockedByRecording(model.manual))
+        await model.send(.video(.startRecording))
+        let held = ManualControl.allCases.filter { SlotValue.isHeld($0, in: model) }
+        #expect(held.contains(.iso) && held.contains(.shutter) && held.contains(.whiteBalance))
+        #expect(!held.contains(.focus) && !held.contains(.exposureCompensation))
+        #expect(ControlDial.isLockedByRecording(model.manual))
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        #expect(!SlotValue.isHeld(.shutter, in: model) && SlotValue.isHeld(.iso, in: model))
+        #expect(model.manual.availability(of: .exposureCompensation) == .blockedByManualExposure)
+        #expect(ImageRenderer(content: ControlDial(model: model, control: .exposureCompensation)).uiImage != nil)
+        // With ISO set too, the note is the usual one: the person set both.
+        await model.send(.manual(.setValue(.iso, 400)))
+        #expect(!ControlDial.isLockedByRecording(model.manual))
+        #expect(ImageRenderer(content: ControlDial(model: model, control: .exposureCompensation)).uiImage != nil)
+
+        var stats = SimulatedCaptureBackend.placeholderStats
+        stats.whiteBalanceMode = .locked
+        let rows = LiveReadoutText.rows(
+            for: stats, lens: LiveReadoutTextTests.lens,
+            recording: .init(
+                plan: try #require(VideoControlsTests.plan(.standard)), isRecording: true, canStart: false, timecode: nil,
+                holdsExposure: true, holdsWhiteBalance: true))
+        for id in ["exposure", "whiteBalance"] {
+            #expect(rows.first { $0.id == id }?.value.hasSuffix(" · Held") == true, "\(id)")
+        }
+    }
+
+    /// With ISO and the shutter both set, an aperture on automatic says "Held", in Video and in Photo;
+    /// no other control does.
+    @Test func aHeldApertureSaysSo() async {
+        let model = await manualModel()
+        #expect(!SlotValue.isHeld(.aperture, in: model), "ISO is on Auto")
+        await model.send(.manual(.setValue(.iso, 400)))
+        for mode in [CameraMode.video, .photo] {
+            await model.send(.video(.setMode(mode)))
+            #expect(ManualControl.allCases.filter { SlotValue.isHeld($0, in: model) } == [.aperture])
+            #expect(SlotValue.spoken(for: .aperture, in: model.manual, isHeld: true).contains(ControlText.held))
+        }
+        await model.send(.manual(.setValue(.aperture, 2.8)))
+        #expect(!SlotValue.isHeld(.aperture, in: model), "the person set it")
+    }
+
     @Test func aReadoutsAngleHasAtMostThreeDigits() {
         #expect(ControlText.shortAngle(172.8) == "173°")
         #expect(ControlText.shortAngle(180) == "180°")
