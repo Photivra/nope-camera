@@ -93,7 +93,7 @@ struct CopiesSettingsView: View {
     static let lensCorrectionText = Text(
         "Develops the copies with the camera's lens correction data, where the camera gives any. This is processing. Off, the copies are developed without it.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Lens Correction switch on the HEIF and JPEG Copies page: when on, the app develops the HEIF and JPEG copies with the lens correction data the camera supplies with the RAW, on cameras that supply it. Must not claim more than the English: it must not say what is corrected or how much. Awaiting the maintainer's approval.")
+        comment: "Explains the Lens Correction switch on the HEIF and JPEG Copies page: when on, the app develops the HEIF and JPEG copies with the lens correction data the camera supplies with the RAW, on cameras that supply it. Must not claim more than the English: it must not say what is corrected or how much. Approved by the maintainer, 2026-12-27.")
 
     /// The two file options.
     private var filesSection: some View {

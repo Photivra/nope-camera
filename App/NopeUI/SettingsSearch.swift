@@ -780,7 +780,7 @@ enum SettingsText {
     /// "Development".
     static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
     /// "Lens Correction", the switch on HEIF and JPEG Copies.
-    static let copiesLensCorrection = LocalizedStringResource("Lens Correction", table: "Honesty", bundle: bundle, comment: "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Awaiting the maintainer's approval.")
+    static let copiesLensCorrection = LocalizedStringResource("Lens Correction", table: "Honesty", bundle: bundle, comment: "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
