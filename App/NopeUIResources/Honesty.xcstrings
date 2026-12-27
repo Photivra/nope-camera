@@ -1141,7 +1141,7 @@
       "extractionState" : "manual"
     },
     "The lens moves to counter hand shake while a photo is taken. The picture isn't processed." : {
-      "comment" : "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "The last photo didn't fit on the drive. It is in Photos." : {
