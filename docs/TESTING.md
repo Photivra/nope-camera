@@ -7528,8 +7528,9 @@ The full release audit is in AGENTS.md, "Before any release, a full security aud
 ### The iPhone Duo check of 1.2.0
 
 Checked on 2026-12-26 in the iPhone Duo Simulator (iOS 27.2, Xcode 27.3), first on the build
-before the fixes and then on commit ae7f22dc. The app has not been run on a real iPhone Duo. The
-cameras and the pictures were simulated.
+before the fixes, then on commit ae7f22dc, and last, with the device closed, on commit
+934302f7. The app has not been run on a real iPhone Duo. The cameras and the pictures were
+simulated.
 
 Positions: closed and upright, closed and held sideways, open and upright, open and sideways,
 and folding and turning while the app runs.
@@ -7537,9 +7538,9 @@ and folding and turning while the app runs.
 Screens: the first run; the camera in full auto and with Manual Controls, with every drive mode,
 warnings, live aids, clean view and the front cameras; Q; Settings with its search, Presets and
 Picture Styles; Compare; the photo viewer, its details and Share a Copy; Help; Notices and
-Trademarks; and the main sheets in Night Mode. Not every screen was seen in every position.
-Right to left was checked open and sideways, on the camera, Manual Controls, Settings and the
-first-run screen.
+Trademarks; the Files picker; and the main sheets in Night Mode. Right to left was checked closed,
+open and upright, and open and sideways. The largest text size was checked closed, in both
+positions.
 
 Found and fixed:
 
@@ -7558,16 +7559,19 @@ Found and fixed:
 - In Night Mode, − and + of Calibration, and of the manual controls list shown at the largest
   text sizes, could not be seen. This was not only on the iPhone Duo.
 
-Found and left for later:
+Found and left for later (issues #414, #415 and #416):
 
 - Manual Tools shows the system's white clock in Night Mode.
 - Compare shows a very small picture while the device is closed and held sideways.
 - On the closed device, the interval's "Screen dimmed" message overlaps the top edge of the
   running card.
-- At the largest text size, the gear on the first-run screen is larger than its circle.
+- At the largest text size, the gear on the first-run screen is larger than its circle, Compare's
+  labels on the picture break inside words (both names are in full below it), and the Controls
+  button in clean view keeps its small text.
 
-Not reached: right to left while closed, or while open and upright; Quick Start opened from
-Settings and Share a Copy, in Night Mode while open and upright; the Files picker.
+Not reached: with the device closed and held sideways, Bracket and an interval other than Astro
+were not tried, nor the values in the manual controls list at the largest text size. Long pages
+were not all scrolled to their end.
 
 A Simulator can't show the real cameras, how the hinge feels and how fast the app follows it,
 haptics, or the Lock Screen camera. These need a real device.
