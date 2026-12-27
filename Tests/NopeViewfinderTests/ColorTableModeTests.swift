@@ -249,11 +249,56 @@ struct ColorTableModeTests {
     }
 
     @Test func theFrameRateIsCapped() {
-        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .nominal) == 1.0 / 30)
-        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .fair) == 1.0 / 30)
-        #expect(TableFrameRate.interval(isLowPowerMode: true, heat: .nominal) == 1.0 / 15)
-        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .serious) == 1.0 / 15)
-        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .critical) == 1.0 / 15)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .nominal) == 1.0 / 60)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .fair) == 1.0 / 60)
+        #expect(TableFrameRate.interval(isLowPowerMode: true, heat: .nominal) == 1.0 / 30)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .serious) == 1.0 / 30)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .critical) == 1.0 / 30)
+    }
+
+    /// The times of the frames drawn in ten seconds of a camera whose frames come early and late in
+    /// turn.
+    private func drawn(cameraRate: Double, interval: Double, unevenness: Double) -> [Double] {
+        var pacer = FramePacer()
+        let shifts = [0, -1, 1, -0.5, 0.5, 1, -1]
+        return (0..<Int(cameraRate * 10)).compactMap { index in
+            let time = 100 + Double(index) / cameraRate + shifts[index % shifts.count] * unevenness
+            return pacer.shouldDraw(at: time, interval: interval) ? time : nil
+        }
+    }
+
+    /// A camera no faster than the cap has every frame drawn, as the preview layer shows it, also when
+    /// its frames are uneven.
+    @Test(arguments: [24.0, 25, 30, 50, 60], [0, 0.0001, 0.001, 0.002])
+    func aCameraUpToTheCapLosesNoFrame(rate: Double, unevenness: Double) {
+        let times = drawn(cameraRate: rate, interval: TableFrameRate.normalInterval, unevenness: unevenness)
+        #expect(times.count == Int(rate * 10))
+    }
+
+    /// At the reduced rate, a camera at 30 frames a second still loses none.
+    @Test(arguments: [24.0, 25, 30])
+    func theReducedRateKeepsThirtyFrames(rate: Double) {
+        let times = drawn(cameraRate: rate, interval: TableFrameRate.reducedInterval, unevenness: 0.001)
+        #expect(times.count == Int(rate * 10))
+    }
+
+    /// A camera at twice or four times the cap is held to it, evenly.
+    @Test(arguments: [
+        (120.0, TableFrameRate.normalInterval), (240.0, TableFrameRate.normalInterval),
+        (60.0, TableFrameRate.reducedInterval),
+    ])
+    func aFasterCameraIsHeldToTheCap(rate: Double, interval: Double) {
+        let times = drawn(cameraRate: rate, interval: interval, unevenness: 0.0001)
+        #expect(times.count == Int((10 / interval).rounded()))
+        for (time, next) in zip(times, times.dropFirst()) { #expect(abs(next - time - interval) <= 0.00021) }
+    }
+
+    /// One late frame doesn't cost the next; after a pause nothing is made up for, and a clock that
+    /// went back doesn't stop the picture.
+    @Test func aLateFrameAPauseOrAnotherClockKeepsThePace() {
+        var pacer = FramePacer()
+        let draws = [0, 1.5, 2, 2.5, 10, 10.5, 11, 3, 3.5, 4].map { pacer.shouldDraw(at: $0, interval: 1) }
+        #expect(draws == [true, true, true, false, true, false, true, true, false, true])
     }
 
     @Test func theCubeDataIsTheEntriesAsFloatTexels() throws {

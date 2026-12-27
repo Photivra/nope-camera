@@ -8598,6 +8598,8 @@ with the Open nope. control on the Lock Screen, locked.
 Not run yet (spike VS8 of the 1.3.0 plan). The Simulator has no camera, so only a device shows whether
 the frames are drawn and encoded in time. Use an iPhone, the format HEVC · Processed, a 65-point LUT and
 a clock with hundredths of a second in the picture. Count the frames and their times with `ffprobe`.
+The goal is the smoothness of a video without a LUT: for each case, record the same without one and
+compare the missing frames.
 
 1. **Every size and rate.** Two minutes in each of 1080p and 4K at 24, 30 and 60 fps, on each lens, with
    Also Save Unmodified off and on. The camera starts, no frame is missing from either file, and both have
@@ -8621,6 +8623,31 @@ a clock with hundredths of a second in the picture. Count the frames and their t
     switch on: the encoder's and the handlers' names are on the allowlist.
 11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
+
+### The viewfinder's smoothness with a LUT on a device (to be run)
+
+Not run yet: the Simulator has no camera. The goal is that the picture with a LUT is as smooth as
+without one. `TableFrameRate` and `FramePacer` decide which frames are drawn. Without a debugger
+attached, with Low Power Mode off and the iPhone cool:
+
+1. **Record the screen.** Point the camera at another screen that shows a running clock with hundredths
+   of a second, record this iPhone's screen for 20 seconds without a LUT and 20 seconds with a 65-point
+   one, and touch the screen now and then: after a while without a touch the app lowers the camera's own
+   rate, with a LUT or not.
+2. **Count the different pictures.** Crop to the camera picture, so that nothing else that moves is
+   counted, and divide the frames `mpdecimate` keeps by the seconds. The pixels of the crop are read from
+   a still of the recording:
+   `ffmpeg -i screen.mov -vf "crop=WIDTH:HEIGHT:X:Y,mpdecimate" -fps_mode vfr -f null -`
+   A screen recording holds at most 60 frames a second, so a faster picture can't be told apart.
+3. **The cases.** Photo; HEVC at 24, 30 and 60 fps, before and during a recording; and Apple Log at the
+   same rates with Normal Contrast and with an imported table. In each, the count with a LUT is no lower
+   than without. Do it with a build from before the change too, for the difference.
+4. **The recording.** During the recordings of 3, no frame is missing from the file that isn't missing
+   without a LUT on the screen (Log and ProRes RAW: Viewfinder Look on As Recorded).
+5. **Low Power Mode, and a warm device.** At 24 and 30 fps the count is the same as without a LUT. At
+   60 fps it is about 30: the table mode halves its rate then.
+6. **Heat and battery.** Ten minutes of 60 fps video on the screen with a LUT and without: the battery
+   used and the heat level.
 
 ### Container scan (issue #135)
 
