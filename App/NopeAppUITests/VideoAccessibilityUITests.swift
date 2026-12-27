@@ -153,11 +153,10 @@ extension NopeAppUITests {
                 ("explanation", NSPredicate(format: "label BEGINSWITH %@", explanation), .footnote),
             ]
             var areas: [String: [CGFloat]] = [:]
-            for category in Self.textSizeCategories {
+            try atEveryTextSize { size in
+                launchOnSettingsPage("manual", page: page, title: title, extraArguments: ["-NopeSimulatedVideo"] + size)
+            } measure: { app, category in
                 let size = "UICTContentSizeCategory" + category
-                let app = launchOnSettingsPage(
-                    "manual", page: page, title: title,
-                    extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", size])
                 settle()
                 let list = app.collectionViews.firstMatch
                 let window = app.windows.firstMatch.frame
@@ -172,13 +171,13 @@ extension NopeAppUITests {
                         frame.minX >= window.minX && frame.maxX <= window.maxX, "\(title): the \(name) runs out of the window at \(category)")
                     // The two round their lines differently, by up to 2.3 points in all; a cut line is a whole one.
                     XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(title): the \(name) is cut off at \(category)")
+                    TextSizeRun.record("\(title), \(name)", at: category, frame.size)
                     areas[name, default: []].append(frame.width * frame.height)
                 }
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "\(title) at \(category)"
                 shot.lifetime = .keepAlways
                 add(shot)
-                app.terminate()
             }
             for (name, _, _) in texts {
                 let grown = areas[name] ?? []

@@ -691,6 +691,28 @@ the same page, unchanged:
 `testACancelledQuestionChangesNothing` stays a UI test: that a canceled question ends without an answer or a
 notice is decided in the app target (`AssistantGate`), which the unit tests can't load.
 
+### Every text size in one launch
+
+Nine UI tests measure texts at each of the nine text sizes and open the app again at each size. They are
+listed at 4,802 s, iPhone plus iPad, 3,823 s of it estimates. Opening the app once and changing the size while
+it runs would leave out eight of nine launches.
+
+By the maintainer's decision of 2026-12-27 this is tried beside the tests as they are. The tests open the app
+at each size as before, through one helper (`atEveryTextSize(open:measure:)`). A trial test for each
+(`TextSizeInOneLaunchUITests.swift`) runs it both ways and fails when a text's width or height differs by more
+than half a point, or was measured one way only. The log says how long each way took. In the one-launch way
+the app sets the size as a trait of its window scene (`-NopeSimulatedTextSizes`, Debug builds only).
+
+- **What one launch can't show:** a fault that appears only when the app opens at that size.
+- **State:** not compiled or run yet. No test uses one launch until every trial test passes on iPhone and iPad
+  and the maintainer has seen the result.
+- **To run it:** the trial tests are skipped without `TEST_RUNNER_NOPE_TEXT_SIZE_TRIAL=1`:
+
+  ```sh
+  TEST_RUNNER_NOPE_TEXT_SIZE_TRIAL=1 scripts/run-ui-test-shard.sh --only "<the nine testOneLaunchMeasures… tests>" \
+    "iPhone 18 Pro" <products dir> <result bundle>
+  ```
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
@@ -2109,6 +2131,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedShareName <name>` | Every share's random name is `<name>` (`SimulatedSaving.swift`, `CameraModel.makesShareName`): `testAskEachTimeOffersBothWithNeitherChosen` uses "KHDSGXUT", and `testShareFileNameIsNotHyphenatedAtTheLargestTextSize` "KHDSGXUT" and "4MBJHXCS". Until this fix the system hyphenated file names at the two largest text sizes ("KHDSGX-" / "UT.dng,"), with hyphens that are not in the name. The audit's "Text clipped" check lays the app out at every text size and reported some of those names ("KHDSGXUT", "GAMN72CA") at Accessibility XXXL only, in every audit; with random names the test failed in about one run in seven. `ShareFileNameRow` now marks the names as no language (`typesettingLanguage`, `zxx`), so they break between characters, never with a hyphen; the audit no longer reports them, and the new test checks that the names take at least 300 points at the largest size (230 points hyphenated before) |
 | `-NopeSimulatedSceneInactive` | Draws the privacy cover as if the scene were not active between the test's two `notify_post` names (issue #136; `SimulatedSceneInactive.swift`; `PrivacyCoverUITests.swift`, `LightMeterUITests.swift`). The cover is the same view drawn by the same rule; the camera and the scene phase the rest of the app reads don't change |
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
+| `-NopeSimulatedTextSizes` | Changes the text size while the app runs, each time the UI test posts `com.photivra.nope.debug.simulatedTextSize.<size>` (`L` to `AccessibilityXXXL`) with `notify_post`, scrolls every list to its top and posts `com.photivra.nope.debug.simulatedTextSizeApplied` (`SimulatedTextSize.swift`; `TextSizeInOneLaunchUITests.swift`; "Every text size in one launch") |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
 | `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`, `testWithOnlyRAWASwipeChangesTheStyle`). Without it the library is empty |

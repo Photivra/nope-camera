@@ -581,6 +581,8 @@ struct NopeApp: App {
             .task { await SimulatedMemoryWarning.run() }
             // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
             .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+            // UI tests only: `-NopeSimulatedTextSizes` changes the text size when a test asks.
+            .task { await SimulatedTextSize.run() }
             // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
             .task { await SimulatedDriveChange.run(model: model) }
             // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.

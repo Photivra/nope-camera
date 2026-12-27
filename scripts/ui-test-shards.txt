@@ -916,3 +916,13 @@
 8 7 NopeAppUITests/testClosingTheFlickerHint 60e 60e
 3 5 NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft 90e 90e
 5 6 NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn 90e 90e
+1 1 NopeAppUITests/testOneLaunchMeasuresAssistantAccess 1e 1e
+2 2 NopeAppUITests/testOneLaunchMeasuresTheGuidePageNumber 1e 1e
+3 3 NopeAppUITests/testOneLaunchMeasuresTheDetailsSwitch 1e 1e
+4 4 NopeAppUITests/testOneLaunchMeasuresChooseDetails 1e 1e
+5 5 NopeAppUITests/testOneLaunchMeasuresTheFormatSheet 1e 1e
+6 6 NopeAppUITests/testOneLaunchMeasuresTheVideoSwitches 1e 1e
+7 7 NopeAppUITests/testOneLaunchMeasuresVideoDetails 1e 1e
+8 1 NopeAppUITests/testOneLaunchMeasuresVideoSettings 1e 1e
+9 2 NopeAppUITests/testTheTextSizeComparisonFindsADifference 1e 1e
+1 3 OverlayUITests/testOneLaunchMeasuresGridStyle 1e 1e

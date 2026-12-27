@@ -208,18 +208,17 @@ extension NopeAppUITests {
     /// size before, in night mode, where Settings is a sheet on iPad too.
     @MainActor
     func testChooseDetailsTextGrowsAtEveryTextSize() throws {
-        let categories = Self.textSizeCategories
         // The master switch's title isn't measured here since 1.0.0: in night mode its row is the
         // switch (NightModeSwitch), whose title has no element of its own and whose row keeps its
         // height until the title wraps. It is measured in the light setting
         // (testDetailsSwitchTextsGrowAtEveryTextSize).
         let labels = Self.measuredNightDetailsLabels
         var previous: [String: CGFloat] = [:]
-        for category in categories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
-            let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each File",
-                extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each File", extraArguments: Self.nightModeOn + size)
+        } measure: { app, category in
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 // Not a subscript: XCUITest refuses an identifier longer than 128 characters.
@@ -238,12 +237,12 @@ extension NopeAppUITests {
                 XCTAssertTrue(text.exists, "\(label) at \(category)")
                 // The text's area: a line that wraps gets narrower and taller.
                 let area = text.frame.width * text.frame.height
+                TextSizeRun.record(label, at: category, text.frame.size)
                 if let before = previous[label] {
                     XCTAssertGreaterThan(area, before, "\(label) isn't larger at \(category) than at the size before")
                 }
                 previous[label] = area
             }
-            app.terminate()
         }
     }
 
@@ -255,20 +254,19 @@ extension NopeAppUITests {
     func testDetailsSwitchTextsGrowAtEveryTextSize() throws {
         useAppearance(.light)
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
-            let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each File",
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage("photosDenied", page: "settings.details", title: "Details in Each File", extraArguments: size)
+        } measure: { app, category in
             for label in Self.measuredLightDetailsLabels {
                 let text = app.staticTexts[label].firstMatch
                 // At the largest sizes the explanation can start below the list's lower edge, and
                 // the list makes no element for a row it hasn't laid out: scroll it into view.
                 if !text.appears(timeout: 2) { scrollSettings(app, to: text) }
                 XCTAssertTrue(text.exists, "\(label) at \(category)")
+                TextSizeRun.record(label, at: category, text.frame.size)
                 areas[label, default: []].append(text.frame.width * text.frame.height)
             }
-            app.terminate()
         }
         for label in Self.measuredLightDetailsLabels {
             let grown = areas[label] ?? []
