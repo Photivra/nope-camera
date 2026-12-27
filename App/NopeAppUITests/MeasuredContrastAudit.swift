@@ -71,7 +71,7 @@ extension XCUIApplication {
         return true
     }
 
-    /// The visible part of the sheet's or popover's list that holds an element, on iPad: between the
+    /// The visible part of the sheet's or popover's list or page that holds an element, on iPad: between the
     /// title bar and the lower edge. `nil` on iPhone, for an element in no such list (one on the camera
     /// behind it, say), and with no title bar, as on the camera.
     ///
@@ -85,7 +85,8 @@ extension XCUIApplication {
             }
         }
         let bars = navigationBars.allElementsBoundByIndex.compactMap { (try? $0.snapshot())?.frame }
-        for list in collectionViews.allElementsBoundByIndex {
+        // Settings' pages are lists; Honesty and other pages of text are plain scroll views.
+        for list in collectionViews.allElementsBoundByIndex + scrollViews.allElementsBoundByIndex {
             guard let snapshot = try? list.snapshot(), holds(snapshot) else { continue }
             let frame = snapshot.frame
             // The bar as wide as the list and above its end, as Settings' list is found.

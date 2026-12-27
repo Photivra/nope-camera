@@ -5607,7 +5607,7 @@ By the maintainer's decision of 2026-12-27, for text in the list of a sheet or p
   finding is set aside: the picture of its frame shows the blurred bar ("Microphone", 1.21:1) or the camera
   behind the sheet ("LUTs Only When You Choose", 1.00:1).
 
-Each finding set aside is logged with its reason. The list must hold the element, so nothing on the camera
+Each finding set aside is logged with its reason. The list, or the page of text such as Honesty, must hold the element, so nothing on the camera
 beside a popover is meant, and on iPhone nothing changes. `MeasuredContrastTests` tests both rules. The app's
 themes are still measured at 7:1 by their own tests (`AppearanceMeasuredUITests`).
 
