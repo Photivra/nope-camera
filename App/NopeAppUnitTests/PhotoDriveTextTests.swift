@@ -80,10 +80,13 @@ struct PhotoDriveTextTests {
         let word = size(Self.drive, style: nil, width: 1200)
         let whole = size(Self.drive, style: "Portrait at Dusk", width: 1200)
         #expect(whole.width > word.width && word.width > alone.width)
-        // One point short of the LUT's name, then of the word.
-        let withoutName = size(Self.drive, style: "Portrait at Dusk", width: whole.width - 1)
+        // Its own width, rounded to a pixel, still holds the line that was measured in it.
+        #expect(size(Self.drive, style: "Portrait at Dusk", width: whole.width - 0.5).width == whole.width)
+        #expect(size(Self.drive, style: "Portrait at Dusk", width: word.width - 0.5).width == word.width)
+        // Two points short of the LUT's name, then of the word.
+        let withoutName = size(Self.drive, style: "Portrait at Dusk", width: whole.width - 2)
         #expect(withoutName.width <= word.width + 0.5 && withoutName.height == alone.height)
-        let symbolOnly = size(Self.drive, style: "Portrait at Dusk", width: word.width - 1)
+        let symbolOnly = size(Self.drive, style: "Portrait at Dusk", width: word.width - 2)
         #expect(symbolOnly.width < word.width && symbolOnly.width > alone.width)
         #expect(symbolOnly.height == alone.height)
     }

@@ -155,12 +155,14 @@ struct FormatChip: View {
             } else {
                 // Where the line is short, the style's name goes first, then the word "Drive", before
                 // the format's name wraps and moves the picture down.
-                ViewThatFits(in: .horizontal) {
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        line(showsDriveWord: true, showsStyleName: true)
-                        line(showsDriveWord: true, showsStyleName: false)
+                RoundingAllowance {
+                    ViewThatFits(in: .horizontal) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            line(showsDriveWord: true, showsStyleName: true)
+                            line(showsDriveWord: true, showsStyleName: false)
+                        }
+                        line(showsDriveWord: false, showsStyleName: false)
                     }
-                    line(showsDriveWord: false, showsStyleName: false)
                 }
             }
         }
@@ -666,5 +668,49 @@ struct DoneButton: View {
             .nopeHitTarget()
         }
         .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// Offers a `ViewThatFits` one point more than there is, when it is measured and when it is placed.
+///
+/// The width a view reports is rounded to the screen's pixels, so the line that fitted could be a
+/// fraction of a point too wide for its own reported width. `ViewThatFits` then drew the shorter one, in
+/// the middle of the room of the longer (iPhone 18 Pro, iOS 27.2).
+struct RoundingAllowance: Layout {
+    /// The room added, in points: more than any rounding to a pixel, and too little to see.
+    static let allowance: CGFloat = 1
+
+    /// Creates the layout. It holds no state.
+    init() {}
+
+    /// The view's size in the room offered and the allowance.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(Self.widened(proposal)) ?? .zero
+    }
+
+    /// Places the view at the leading edge, with the same room as it was measured in.
+    ///
+    /// - Parameters:
+    ///   - bounds: The room.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin, proposal: Self.widened(ProposedViewSize(width: bounds.width, height: proposal.height)))
+    }
+
+    /// A proposal with the allowance added to its width.
+    ///
+    /// - Parameter proposal: The proposed size.
+    /// - Returns: The wider one; the same without a width.
+    private static func widened(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width.map { $0 + allowance }, height: proposal.height)
     }
 }

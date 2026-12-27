@@ -181,7 +181,7 @@ public struct DeviceControls: Equatable, Sendable {
             && metering == other.metering && pointOfInterest == other.pointOfInterest
             && meteringSpot == other.meteringSpot && nearFocusLimit == other.nearFocusLimit
             && farFocusLimit == other.farFocusLimit && followsFaces == other.followsFaces
-            && longestAutoExposure == other.longestAutoExposure
+            && longestAutoExposure == other.longestAutoExposure && smoothsFocus == other.smoothsFocus
     }
 
     /// Everything automatic: how the camera starts.
@@ -241,7 +241,8 @@ public struct DeviceControls: Equatable, Sendable {
     ///
     /// - The automatic aids apply only to what is automatic: the tapped point aims autofocus
     ///   only while focus is automatic, and auto exposure only while exposure is automatic; the
-    ///   near and far focus limits and smooth autofocus need autofocus; the longest shutter needs auto exposure. Each
+    ///   near and far focus limits and smooth autofocus need autofocus; the longest shutter needs auto
+    ///   exposure. Each
     ///   needs the lens to support it. Face detection is passed on as it is; the backend applies
     ///   it to whatever is automatic.
     /// - In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an

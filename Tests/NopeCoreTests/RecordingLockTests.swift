@@ -77,17 +77,17 @@ struct RecordingLockTests {
         let point = DeviceControls.PointOfInterest(point: .center, focuses: true, exposes: true, locks: false)
         func controls(
             point: DeviceControls.PointOfInterest? = nil, spot: FramePoint? = nil, near: Bool = false, far: Bool = false,
-            faces: Bool = true, longest: Double? = nil
+            faces: Bool = true, longest: Double? = nil, smooth: Bool = false
         ) -> DeviceControls {
             DeviceControls(
                 exposure: .automatic(compensation: 0), focus: .automatic, whiteBalance: .automatic, metering: .spot,
                 pointOfInterest: point, nearFocusLimit: near, longestAutoExposure: longest, farFocusLimit: far,
-                followsFaces: faces, meteringSpot: spot, holdsExposure: true, holdsWhiteBalance: true)
+                followsFaces: faces, meteringSpot: spot, smoothsFocus: smooth, holdsExposure: true, holdsWhiteBalance: true)
         }
         let plain = controls()
         for other in [
             controls(point: point), controls(spot: .center), controls(near: true), controls(far: true), controls(faces: false),
-            controls(longest: 0.1),
+            controls(longest: 0.1), controls(smooth: true),
         ] {
             #expect(!other.differsOnlyInHold(from: plain))
         }
