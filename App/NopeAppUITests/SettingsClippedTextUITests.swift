@@ -68,11 +68,16 @@ extension NopeAppUITests {
     /// iOS 27.2, frame (16, 545, 370, 138.3)), while a picture of the page at that frame shows
     /// all five lines whole.
     ///
+    /// On iOS 27, on iPad: the Accessibility page's Shutter Sound row again. Build run 52073323885
+    /// (iPad Air 11-inch (M4), iOS 27.2) reported it in all three rounds; the recording shows it whole
+    /// on one line each time, its letters 107 by 13 points inside the 109.5 by 20.5 frame, more than
+    /// 150 points from the popover's edges.
+    ///
     /// - Parameter onPad: Whether the test runs on iPad.
     /// - Returns: The texts measured instead, by page title.
     static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
         guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else {
-            return onPad ? [:] : ["About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames]]
+            return onPad ? ["Accessibility": ["Shutter Sound"]] : ["About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames]]
         }
         return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
     }

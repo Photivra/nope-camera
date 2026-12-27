@@ -37,6 +37,27 @@ extension NopeAppUITests {
         ]
     }
 
+    /// Checks that "Send Feedback" on About and Licenses holds its whole text, on iPhone from iOS
+    /// 27 on, and returns it as the text whose "Text clipped" finding the audit then skips.
+    ///
+    /// On iPhone (iOS 27.2) the audit reported it as clipped in all three rounds of build runs
+    /// 51382692666 (the left-to-right sweep), 51694004806 (right to left) and 52073323885 (Night
+    /// Mode), and the finding comes and goes. The recordings of the first two show it whole on one
+    /// line. So every audit of the page at the default size measures it instead.
+    ///
+    /// - Parameter app: The app, showing About and Licenses at the default text size.
+    /// - Returns: The measured texts, none while the row is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``.
+    @MainActor
+    func measuredSendFeedback(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> [String] {
+        let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
+        guard link.exists else { return [] }
+        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
+        for text in measured {
+            assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app, file: file, line: line)
+        }
+        return measured
+    }
+
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
     /// Licenses.
     @MainActor
@@ -102,7 +123,8 @@ extension NopeAppUITests {
             assertHoldsItsWholeText(link, row.label, style: .body, category: .large, in: app)
         }
         try audit(
-            app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured.map(\.label))
+            app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad,
+            measuredTexts: measured.map(\.label) + measuredSendFeedback(app))
     }
 
     @MainActor
@@ -146,16 +168,7 @@ extension NopeAppUITests {
         let rightInk = inkPixels(app, in: right, background: paper)
         XCTAssertGreaterThan(rightInk, 0, "no link text in the row's right half")
         XCTAssertEqual(leftInk, 0, "link text in the row's left half")
-        // "Send Feedback" on iPhone (iOS 27.2): in build run 51694004806 the audit reported it as
-        // clipped in all three rounds here too, while the recording shows it whole on one line.
-        // Measured instead, as in the left-to-right sweep (``measuredDefaultTexts(onPad:)``), by the
-        // maintainer's decision of 2026-12-24.
-        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
-        for text in measured {
-            let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
-            assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app)
-        }
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
     }
 
     @MainActor
@@ -174,6 +187,6 @@ extension NopeAppUITests {
             add(shot)
         }
         XCTAssertEqual(pixels, 0, "white, blue or other colors remain on About")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredSendFeedback(app))
     }
 }

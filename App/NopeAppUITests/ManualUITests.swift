@@ -184,7 +184,9 @@ extension NopeAppUITests {
         XCTAssertTrue(quickStart.label.contains("A short tour of the camera"), quickStart.label)
         let foot = helpElement(app, "help.foot")
         XCTAssertTrue(foot.label.hasPrefix("Help is part of the app. It works without a connection. It describes version "))
-        try auditHelp(app)
+        // After a scroll: the bar with its search field covers and blurs the rows under it (1.05:1 in
+        // build run 52073323885, iPad). Their contrast is audited above, before the scroll.
+        try auditHelp(app, afterScrolling: true)
         // The guide opens from the foot, as from Settings › More.
         helpElement(app, "help.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "the guide didn't open from Help")
