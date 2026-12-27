@@ -74,6 +74,12 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// so it never hides a later one in advance.
     case dismissSteadyHint
 
+    /// Hide the hint that the lights may flicker in the video (``CameraModel/showsFlickerHint``) for at
+    /// least the app's ``TimingOptions/flickerHintQuietTime``, and until the camera no longer finds
+    /// flicker: after both, it returns the next time it does. It doesn't change
+    /// ``VideoSettings/showsFlickerHint``. Ignored while the camera finds no flicker.
+    case dismissFlickerHint
+
     /// Show or hide the focus magnifier: an enlarged part of the viewfinder. Preview only: the
     /// photo and the camera's zoom don't change.
     case setMagnifier(Bool)

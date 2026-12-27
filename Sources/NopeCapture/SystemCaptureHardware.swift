@@ -578,6 +578,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             // Read with this camera attached, as the flash modes: the photo output answers for
             // its current configuration. A device check confirms it per lens (docs/TESTING.md, S1).
             reportsStabilization: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
+            reportsFlicker: Self.reportsFlicker(device),
             displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier)
         )
     }
@@ -949,6 +950,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             // search arrive even while the lens position and meter hold still.
             device.observe(\.isAdjustingFocus) { device, _ in changed(device) },
         ]
+        if #available(iOS 27.0, *) {
+            // Key-value observable (AVCaptureDevice.h, `activeExposureSignals`): flickering light is
+            // found, or gone, while the meter holds still.
+            readingObservations.append(device.observe(\.activeExposureSignals) { device, _ in changed(device) })
+        }
     }
 
     /// What a camera is using now.
@@ -970,7 +976,25 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,
             exposureOffset: Double(device.exposureTargetOffset), lensPosition: Double(device.lensPosition),
             aperture: Double(device.lensAperture), whiteBalance: whiteBalance,
-            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device))
+            isAdjustingFocus: device.isAdjustingFocus, longestAutoShutter: longestAutoShutter(of: device),
+            findsFlicker: findsFlicker(device))
+    }
+
+    /// Whether the camera finds artificial light that flickers now (`activeExposureSignals`, iOS 27).
+    /// iOS 26 doesn't say.
+    ///
+    /// - Parameter device: The camera.
+    private static func findsFlicker(_ device: AVCaptureDevice) -> Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return device.activeExposureSignals.contains(.flicker)
+    }
+
+    /// Whether the camera can say so (`supportedExposureSignals`, iOS 27).
+    ///
+    /// - Parameter device: The camera.
+    private static func reportsFlicker(_ device: AVCaptureDevice) -> Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return device.supportedExposureSignals.contains(.flicker)
     }
 
     /// The longest shutter auto exposure may use now (`activeMaxExposureDuration`), or `nil` when

@@ -34,6 +34,7 @@ struct VideoSettingsTests {
         video.viewfinderLook = .ownTable
         video.viewfinderTable = ViewfinderTableID(rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000393")!)
         video.showsRedFrame = false
+        video.showsFlickerHint = false
         video.recordsInThemeColor = true
         video.namesClips = true
         video.clipScene = "12A"

@@ -13,6 +13,8 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case showTimecode
     /// Red Frame While Recording (``VideoSettings/showsRedFrame``).
     case redFrame
+    /// Flicker Hint (``VideoSettings/showsFlickerHint``).
+    case flickerHint
     /// Watch Haptics (``WatchRecordingHaptics/isOn``).
     case watchHaptics
 
@@ -23,6 +25,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
         case .keepShutterAngle: \.keepsShutterAngle
         case .showTimecode: \.showsTimecode
         case .redFrame: \.showsRedFrame
+        case .flickerHint: \.showsFlickerHint
         case .watchHaptics: \.watchHaptics.isOn
         }
     }

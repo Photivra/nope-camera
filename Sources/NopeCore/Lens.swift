@@ -121,6 +121,11 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// moves the steady hint's limit (``AutoShutter/steadyLimit(for:)``).
     public let reportsStabilization: Bool
 
+    /// Whether the camera says when it finds light that flickers (``ExposureReading/findsFlicker``):
+    /// `AVCaptureDevice.supportedExposureSignals` holds `flicker`, from iOS 27 on. `false` when it
+    /// isn't reported. Which cameras do is a device check (docs/TESTING.md).
+    public let reportsFlicker: Bool
+
     /// The display this front camera sits beside on a device with two displays (``Display``), or
     /// `nil` for every other camera, including the front camera of a device with one display.
     public let display: Display?
@@ -150,6 +155,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///     unknown. Defaults to `nil`.
     ///   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     ///     Defaults to `false`, which claims least.
+    ///   - reportsFlicker: Whether the camera says when it finds light that flickers. Defaults to
+    ///     `false`, which claims least.
     ///   - display: The display a front camera sits beside on a device with two displays, or
     ///     `nil`. Defaults to `nil`.
     public init(
@@ -170,6 +177,7 @@ public struct Lens: Identifiable, Equatable, Sendable {
         distortionCorrection: DistortionCorrection = .notSwitchable,
         minimumFocusDistance: Double? = nil,
         reportsStabilization: Bool = false,
+        reportsFlicker: Bool = false,
         display: Display? = nil
     ) {
         self.id = id
@@ -189,6 +197,7 @@ public struct Lens: Identifiable, Equatable, Sendable {
         self.distortionCorrection = distortionCorrection
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+        self.reportsFlicker = reportsFlicker
         self.display = display
     }
 

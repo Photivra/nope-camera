@@ -142,6 +142,12 @@ enum VideoSettingsText {
         "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
         comment: "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).")
 
+    /// The line under the Flicker Hint switch (string VT116).
+    static let flickerHintExplanation = Text(
+        "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour.",
+        bundle: .module,
+        comment: "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.")
+
     /// The line under the Theme Color for Recording switch.
     static let themeColorExplanation = Text(
         "The record button, the dot beside REC and the frame use the theme's color instead of red. With the Standard theme they stay red.",
@@ -370,6 +376,8 @@ struct VideoSettingsView: View {
             toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
             toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+        case .videoFlickerHint:
+            toggle(id, \.showsFlickerHint, explanation: VideoSettingsText.flickerHintExplanation)
         case .videoThemeColor:
             toggle(id, \.recordsInThemeColor, explanation: VideoSettingsText.themeColorExplanation)
         case .videoWatchHaptics:

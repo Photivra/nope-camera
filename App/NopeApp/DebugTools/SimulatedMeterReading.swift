@@ -91,7 +91,8 @@ enum SimulatedMeterReading {
                 aperture: lens.aperture, maxBracketedPhotoCount: lens.maxBracketedPhotoCount,
                 photoDimensions: lens.photoDimensions, manualControls: pointed, equivalentFocalLength: lens.equivalentFocalLength,
                 flashModes: lens.flashModes, hasTorch: lens.hasTorch, distortionCorrection: lens.distortionCorrection,
-                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization)
+                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization,
+                reportsFlicker: lens.reportsFlicker)
         }
     }
 

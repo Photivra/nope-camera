@@ -3,13 +3,14 @@ import Foundation
 /// The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
 /// when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
 /// at which a series stops, how dim the screen goes during a series, the Live Activity's times, and
-/// how long a closed steady hint stays away.
+/// how long a closed hint stays away.
 ///
 /// Stability: stable since 1.2.
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 /// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
-/// ``steadyHintQuietTime``, added in 1.3, has a default, so that calls written for 1.2 compile.
+/// ``steadyHintQuietTime`` and ``flickerHintQuietTime``, added in 1.3, have a default, so that calls
+/// written for 1.2 compile.
 ///
 /// What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 /// the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -66,6 +67,9 @@ public struct TimingOptions: Equatable, Sendable {
     /// The bounds of the time a closed steady hint stays away: 0 to 1 day.
     public static let steadyHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
 
+    /// The bounds of the time a closed flicker hint stays away: 0 to 1 day.
+    public static let flickerHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
+
     /// The time without activity before the camera pauses (``IdlePause``).
     public let idlePause: Duration
 
@@ -121,7 +125,13 @@ public struct TimingOptions: Equatable, Sendable {
     /// stored, so it ends with the app's process.
     public let steadyHintQuietTime: Duration
 
-    /// Creates options. Every argument but the last is required: the package chooses none.
+    /// The shortest time the hint that the lights may flicker in the video stays away once the person
+    /// closed it (``AutoControlIntent/dismissFlickerHint``), whatever the light, the shutter, the lens
+    /// or the mode does meanwhile. After it, the hint returns the next time the camera finds flicker.
+    /// Measured and kept as ``steadyHintQuietTime`` is, and apart from it.
+    public let flickerHintQuietTime: Duration
+
+    /// Creates options. Every argument but the last two is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within
@@ -149,12 +159,14 @@ public struct TimingOptions: Equatable, Sendable {
     ///     ``liveActivityEndedDurationRange``.
     ///   - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
     ///     ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
+    ///   - flickerHintQuietTime: The shortest time a closed flicker hint stays away, within
+    ///     ``flickerHintQuietTimeRange``. Zero by default.
     public init(
         idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration,
         lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double,
         liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double,
         liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double,
-        liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero
+        liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero
     ) {
         self.idlePause = Self.clamped(idlePause, to: Self.idlePauseRange)
         self.previewIdleDelay = Self.clamped(previewIdleDelay, to: Self.previewIdleDelayRange)
@@ -174,6 +186,7 @@ public struct TimingOptions: Equatable, Sendable {
         self.liveActivityEndedDuration = DevelopmentOptions.clamped(
             liveActivityEndedDuration, to: Self.liveActivityEndedDurationRange)
         self.steadyHintQuietTime = Self.clamped(steadyHintQuietTime, to: Self.steadyHintQuietTimeRange)
+        self.flickerHintQuietTime = Self.clamped(flickerHintQuietTime, to: Self.flickerHintQuietTimeRange)
     }
 
     /// A duration kept in a range.

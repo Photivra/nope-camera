@@ -72,7 +72,8 @@ extension SettingsSearch.Availability {
             camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch,
             offersDrives: camera?.video.drives.isSupported ?? false,
             hasReservedStorage: camera?.video.reservedStorage != nil,
-            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false)
+            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
+            reportsFlicker: lenses.contains(where: \.reportsFlicker))
     }
 }
 

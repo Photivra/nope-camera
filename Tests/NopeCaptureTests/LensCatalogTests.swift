@@ -75,14 +75,16 @@ struct LensCatalogTests {
             uniqueID: "wide", deviceType: .wideAngle, position: .back, isVirtual: false, rawPixelFormats: [],
             supportsHEVC: true, isoRange: 50...12800, exposureDurationRange: 0.000014...1, aperture: .fixed(1.78),
             maxBracketedPhotoCount: 8, photoDimensions: [], fieldOfViewDegrees: 70, minimumFocusDistance: 200,
-            reportsStabilization: true)
+            reportsStabilization: true, reportsFlicker: true)
         let lenses = LensCatalog.lenses(from: [wide, camera("ultra", .ultraWide, fieldOfView: 106)], options: TestConfiguration.capture)
         let reported = try #require(lenses.first { $0.id == "wide" })
         #expect(reported.minimumFocusDistance == 200)
         #expect(reported.reportsStabilization)
+        #expect(reported.reportsFlicker)
         let unknown = try #require(lenses.first { $0.id == "ultra" })
         #expect(unknown.minimumFocusDistance == nil)
         #expect(!unknown.reportsStabilization)
+        #expect(!unknown.reportsFlicker)
     }
 
     @Test func proRAWIsNotBayerRAW() throws {

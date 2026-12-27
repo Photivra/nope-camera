@@ -531,6 +531,7 @@ public final class CameraModel {
         manual = ManualControlsModel(
             driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
+        manual.flickerHintQuietTime = timingOptions.flickerHintQuietTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
@@ -863,6 +864,8 @@ public final class CameraModel {
             manual.dismissCloseUpSuggestion()
         case .dismissSteadyHint:
             manual.dismissSteadyHint()
+        case .dismissFlickerHint:
+            manual.dismissFlickerHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }

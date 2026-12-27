@@ -224,7 +224,8 @@ public struct SettingsScreen: View {
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
             offersDrives: camera?.video.drives.isSupported ?? false,
             hasReservedStorage: camera?.video.reservedStorage != nil,
-            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false)
+            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
+            reportsFlicker: lenses.contains(where: \.reportsFlicker))
     }
 
     /// The list or the search results, in the navigation stack.

@@ -209,8 +209,8 @@ extension ManualControlsModel {
         await unlockFocus()
     }
 
-    /// Applies one reading to the aids: the fast shutter limit in full auto, the steady hint and
-    /// the close-up suggestion.
+    /// Applies one reading to the aids: the fast shutter limit in full auto, the steady hint, the
+    /// flicker hint and the close-up suggestion.
     ///
     /// - Parameter reading: What the camera is using now.
     func record(_ reading: ExposureReading) async {
@@ -221,6 +221,7 @@ extension ManualControlsModel {
             return
         }
         lastReading = reading
+        updateFlicker(reading)
         guard let lens else { return }
         if closeUpDismissed || settings.focus != nil || focusTarget?.isLocked == true || holdsControls {
             // Manual focus or a lock is the person's choice; nothing to suggest. So is a lens the
@@ -270,6 +271,7 @@ extension ManualControlsModel {
         showsSteadyHint = false
         endSteadyHintClosingIfDue()
         lastReading = nil
+        updateFlicker(nil)
         longestAutoShutter = lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first }
     }
 

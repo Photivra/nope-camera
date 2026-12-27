@@ -315,6 +315,8 @@ enum VideoOption: String, AppEnum {
     case showTimecode
     /// Red Frame While Recording.
     case redFrame
+    /// Flicker Hint.
+    case flickerHint
     /// Watch Haptics.
     case watchHaptics
 
@@ -332,6 +334,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
+        .flickerHint: DisplayRepresentation(
+            title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")),
         .watchHaptics: DisplayRepresentation(
             title: LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")),
     ]
@@ -347,6 +351,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
+        case .flickerHint:
+            LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")
         case .watchHaptics:
             LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")
         }
@@ -359,6 +365,7 @@ enum VideoOption: String, AppEnum {
         case .keepShutterAngle: .keepShutterAngle
         case .showTimecode: .showTimecode
         case .redFrame: .redFrame
+        case .flickerHint: .flickerHint
         case .watchHaptics: .watchHaptics
         }
     }
