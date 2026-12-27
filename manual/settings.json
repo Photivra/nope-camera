@@ -103,6 +103,10 @@
     "title": "Pinch",
     "place": "Camera"
   },
+  "settings.cameraControl": {
+    "title": "Camera Control",
+    "place": "Camera"
+  },
   "settings.honesty.closeUpFocus": {
     "title": "Lenses Never Switch on Their Own",
     "place": "More › Honesty"

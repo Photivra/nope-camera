@@ -296,6 +296,15 @@ struct NopeApp: App {
             .task(id: settings.stabilizesLens) {
                 await model.send(.setLensStabilization(settings.stabilizesLens))
             }
+            // Camera Control: the settings a light press on the button changes, applied when the
+            // camera opens and whenever they change; the camera keeps the button's pickers in step
+            // with its state, and performs what the person picks there.
+            .task(id: settings.captureControlItems) {
+                model.captureControls.labels = CameraControlButton.labels
+                await model.send(.setCaptureControlItems(settings.captureControlItems))
+            }
+            .task { await model.observeCaptureControls() }
+            .task { await model.serveCaptureControlPicks() }
             // The photo size of each lens that offers a choice (issue #57).
             .task(id: settings.photoSizes) {
                 await model.send(.setPhotoSizes(settings.photoSizes))

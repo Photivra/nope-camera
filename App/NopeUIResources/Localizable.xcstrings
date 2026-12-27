@@ -136,6 +136,10 @@
       "comment" : "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).",
       "extractionState" : "manual"
     },
+    "A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video." : {
+      "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
+      "extractionState" : "manual"
+    },
     "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
       "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
       "extractionState" : "manual"
@@ -440,6 +444,46 @@
       "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed: up to 2 photos a second while the shutter is held.",
       "extractionState" : "manual"
     },
+    "Camera Control" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.",
+      "extractionState" : "manual"
+    },
+    "Camera Control: %lld of %lld" : {
+      "comment" : "Value of the Camera Control row in Settings › Camera: the settings a light press on the button can change (the first number), of the settings its page lists (the second), such as 2 of 5.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Camera Control: Lens" : {
+      "comment" : "Name of a switch on the Camera Control page in Settings, and the title the iPhone shows above the list of lenses after a light press on the Camera Control: the button then switches between the rear lenses. Keep it very short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lens"
+          }
+        }
+      }
+    },
+    "Camera Control: Off" : {
+      "comment" : "Value of the Camera Control row in Settings › Camera while a light press on the button changes nothing: every switch on its page is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Camera mode: Photo" : {
       "comment" : "Announced by VoiceOver when the camera has changed to taking photos (issue #22).",
       "extractionState" : "manual",
@@ -494,6 +538,10 @@
     },
     "Choose one to continue." : {
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
+      "extractionState" : "manual"
+    },
+    "Choose what a light press on the Camera Control changes." : {
+      "comment" : "Explanation under the Camera Control row in Settings › Camera. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation. A light press is Apple's term for pressing it gently, which shows a setting to slide through; a full press takes the photo.",
       "extractionState" : "manual"
     },
     "Clear Clipped Mark" : {
@@ -896,6 +944,10 @@
         }
       }
     },
+    "Makes the picture brighter or darker." : {
+      "comment" : "Camera Control page in Settings: what the Exposure Compensation switch lets the button change.",
+      "extractionState" : "manual"
+    },
     "Making Backup…" : {
       "comment" : "Shown under Export Backup in LUTs while the backup ZIP of the LUTs is made.",
       "extractionState" : "manual"
@@ -1216,6 +1268,10 @@
         }
       }
     },
+    "Press the Camera Control lightly to show a setting, and slide to change it. Press lightly twice to choose another setting." : {
+      "comment" : "Footer of the Camera Control page in Settings: how the button works once a switch is on. Camera Control is Apple's name for the button; use Apple's translation. A light press is a gentle press that doesn't click.",
+      "extractionState" : "manual"
+    },
     "Press the shutter to start." : {
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
@@ -1279,6 +1335,18 @@
     "Save Photos To" : {
       "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
       "extractionState" : "manual"
+    },
+    "Search keywords: Camera Control" : {
+      "comment" : "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens"
+          }
+        }
+      }
     },
     "Search keywords: Save Photos To" : {
       "comment" : "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
@@ -1348,8 +1416,24 @@
         }
       }
     },
+    "Sets the aperture while Manual Controls are on, on a lens that can change it." : {
+      "comment" : "Camera Control page in Settings: what the Aperture switch lets the button change. It applies only while the camera's Manual Controls are on, and only on a lens with a variable aperture. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Sets the ISO while Manual Controls are on." : {
+      "comment" : "Camera Control page in Settings: what the ISO switch lets the button change. It applies only while the camera's Manual Controls are on. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Sets the shutter speed while Manual Controls are on." : {
+      "comment" : "Camera Control page in Settings: what the Shutter switch lets the button change. It applies only while the camera's Manual Controls are on. Manual Controls is the switch's name on the camera; use its translation.",
+      "extractionState" : "manual"
+    },
     "Strongest color: %lld percent." : {
       "comment" : "VoiceOver value of the live vectorscope, second sentence: how strong the strongest color in the picture is, in percent of the graph's edge (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Switches between the rear lenses." : {
+      "comment" : "Camera Control page in Settings: what the Lens switch lets the button change: which of the rear cameras is in use.",
       "extractionState" : "manual"
     },
     "Vectorscope" : {

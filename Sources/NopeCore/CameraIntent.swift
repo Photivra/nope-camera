@@ -95,6 +95,15 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isOn: Whether photos ask for lens stabilization.
     case setLensStabilization(Bool)
 
+    /// Choose what a light press of the capture button offers (the Camera Control;
+    /// ``CaptureControlItem``; ``NopeSettings/captureControlItems``). New in 1.3. Send it when the
+    /// camera screen appears and whenever the choice changes. With no item, the default, nothing
+    /// is added to the button, which stays the shutter only. It never restarts the camera; the
+    /// pickers follow while ``CameraModel/observeCaptureControls()`` runs.
+    ///
+    /// - Parameter items: The items, in any order; each is used once.
+    case setCaptureControlItems([CaptureControlItem])
+
     /// Take photos in a format the app added (``AddedPhotoFormat``), or, with `nil`, in the
     /// package's own formats again. New in 1.3.
     ///
@@ -201,14 +210,15 @@ extension CameraIntent {
     /// Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
     /// Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
     /// activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-    /// permission, the foreground, the photo sizes, Distortion Correction, the format the app added,
+    /// permission, the foreground, the photo sizes, Distortion Correction, the capture button's items, the format the app added,
     /// releasing previews)
     /// isn't.
     public var isActivity: Bool {
         switch self {
         case .video(.setOffer), .video(.setSettings), .video(.findMicrophones):
             false
-        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setLensStabilization, .setAddedFormat,
+        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setLensStabilization,
+            .setCaptureControlItems, .setAddedFormat,
             .setInForeground,
             .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:

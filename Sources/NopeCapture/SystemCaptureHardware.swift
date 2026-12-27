@@ -108,6 +108,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// The movie output, the microphone and the video formats (``SystemVideo``).
     private let video: SystemVideo
 
+    /// The capture button's pickers (``SystemCaptureControls``).
+    let buttonControls: SystemCaptureControls
+
     /// Feeds ``events``.
     private let continuation: AsyncStream<CaptureEvent>.Continuation
 
@@ -228,6 +231,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
             soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("frames"), makeRenderer: makeRenderer,
             logger: logger)
+        buttonControls = SystemCaptureControls(session: session, queue: queue)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }

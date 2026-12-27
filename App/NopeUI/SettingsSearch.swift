@@ -203,6 +203,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case shootingModes = "settings.shootingModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
+    /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
+    /// settings.
+    case cameraControl = "settings.cameraControl"
     /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
     /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
@@ -343,7 +346,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .cameraControl, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -396,7 +399,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .focusOnFaces, .shootingModes, .pinch, .shutterSound, .distortionCorrection, .opticalStabilization,
+        case .camera, .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection, .opticalStabilization,
             .fastShutter, .smoothPhotoFocus:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -466,6 +469,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case fastShutter = "settings.fastShutter"
     /// Shooting Modes (issue #172).
     case shootingModes = "settings.shootingModes"
+    /// Camera Control.
+    case cameraControl = "settings.cameraControl"
     /// Video (issue #22).
     case video = "settings.video"
     /// Format, above Video.
@@ -856,6 +861,8 @@ enum SettingsText {
     /// "Focus on Faces".
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Pinch".
+    /// "Camera Control".
+    static let cameraControl = LocalizedStringResource("Camera Control", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.")
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
     /// Accessibility page (strings 1 and 7).
@@ -1074,6 +1081,7 @@ enum SettingsText {
         case .videoThemeColor: videoThemeColor
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
+        case .cameraControl: cameraControl
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
@@ -1170,6 +1178,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .smoothPhotoFocus:
             LocalizedStringResource("Search keywords: Smooth Autofocus in Photos", defaultValue: "autofocus, focus speed, slow focus, AF, focus pull", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus in Photos, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves. AF is short for autofocus.")
+        case .cameraControl:
+            LocalizedStringResource("Search keywords: Camera Control", defaultValue: "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens", bundle: bundle, comment: "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
         case .showNoRAWOnLensButtons:
@@ -1491,6 +1501,9 @@ enum SettingsSearch {
         /// Whether the device has two or more rear lenses (`LensPinch/isOffered(on:)`), so the
         /// Pinch setting applies.
         var offersPinch = false
+        /// Whether the device's Camera Control can show settings, so the Camera Control row
+        /// applies.
+        var offersCameraControl = false
         /// Whether the Assistant Access page can be opened: everywhere but the Lock Screen
         /// camera, where the row is read only.
         var offersAssistantAccessPage = true
@@ -1596,6 +1609,7 @@ enum SettingsSearch {
         ///   - offersSmoothPhotoFocus: Whether a lens can autofocus more slowly.
         ///   - offersVideoSmoothFocus: Whether the camera records video and a lens can autofocus more slowly.
         ///   - offersOpticalStabilization: Whether a lens reports stabilization.
+        ///   - offersCameraControl: Whether the device's Camera Control can show settings.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1616,7 +1630,8 @@ enum SettingsSearch {
             offersWatchHaptics: Bool = false,
             offersSmoothPhotoFocus: Bool = false,
             offersVideoSmoothFocus: Bool = false,
-            offersOpticalStabilization: Bool = false
+            offersOpticalStabilization: Bool = false,
+            offersCameraControl: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1651,6 +1666,7 @@ enum SettingsSearch {
             self.offersSmoothPhotoFocus = offersSmoothPhotoFocus
             self.offersVideoSmoothFocus = offersVideoSmoothFocus
             self.offersOpticalStabilization = offersOpticalStabilization
+            self.offersCameraControl = offersCameraControl
         }
 
         /// Whether the Optical Stabilization switch changes anything on these lenses: only where the
@@ -1701,6 +1717,7 @@ enum SettingsSearch {
             case .keepNightModeAfterAstro: offersAstro
             case .keepScreenOn, .dimAfter: offersKeepScreenOn
             case .pinch: offersPinch
+            case .cameraControl: offersCameraControl
             case .assistantAccess, .assistantAccessSwitch, .assistantAsk: offersAssistantAccessPage
             case .rateOrReview: offersRateOrReview
             case .help: offersHelp

@@ -54,7 +54,7 @@ enum SettingsRootRows {
             // decision of 2026-12-27). Distortion Correction, which both use, is beside Optical
             // Stabilization: the two are what the lens does.
             rows: [
-                .focusOnFaces, .shootingModes, .pinch, .shutterSound, .distortionCorrection,
+                .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection,
                 .opticalStabilization, .fastShutter, .smoothPhotoFocus,
             ]),
         Group(

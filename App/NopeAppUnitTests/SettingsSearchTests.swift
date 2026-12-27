@@ -349,7 +349,7 @@ struct SettingsSearchTests {
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
             offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersViewfinderLook: true, offersFlickerHint: true, offersDrives: true,
             offersPhotoDrives: true, offersReservedStorage: true, offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true,
-            offersVideoSmoothFocus: true, offersOpticalStabilization: true)
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true, offersCameraControl: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")

@@ -127,6 +127,7 @@ enum TestConfiguration {
             overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
             showsLiveActivity: false, followsFaces: false, smoothsPhotoFocus: false, stabilizesLens: false,
+            captureControlItems: [],
             pinch: .switchLenses, hiddenDriveModes: [],
             timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, interval: nil,
             showsSteadyHint: true,

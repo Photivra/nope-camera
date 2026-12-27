@@ -543,6 +543,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemCaptureControls.swift` | The Camera Control's pickers need a device with the button | On-device check ("Camera Control on a device") |
 | `Sources/NopeCapture/SystemFrameRecorder.swift` | The video output of a time-lapse and of a video with a LUT needs a running camera | On-device checks ("Slow motion and time-lapse on a device", "A LUT in a video on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
@@ -8426,6 +8427,50 @@ Stabilization on, hand-held, with the flash off:
 9. **The hint.** "Hold it steady or use a tripod." appears at a slower shutter with the switch on
    than with it off on a lens that reports stabilization, and at the same shutter on one that doesn't.
    The 2-stop allowance is still provisional (S1 to S5 of "Device feedback for 1.0.0").
+
+### Camera Control on a device (1.3.0, to be run)
+
+Not run yet. The Simulator has no Camera Control, so nothing of what the button shows or does has been
+seen. From Apple's article "Enhancing your app experience with the Camera Control": a session with
+`supportsControls` takes up to `maxControlsCount` controls, shows them after a light press only when it
+has a controls delegate, and an `AVCaptureIndexPicker` reports the index picked on its action queue.
+The app adds one index picker per setting turned on in Settings › Camera › Camera Control
+(`SystemCaptureControls`); which pickers exist and what a pick does are unit-tested
+(`CaptureControlsTests`). Everything below is an open question until it is run, on an iPhone with a
+Camera Control:
+
+1. **The row.** Settings › Camera has Camera Control after Pinch on an iPhone with the button, and
+   not on an iPad or an iPhone without it. Every switch on the page is off after a first install.
+2. **Off changes nothing.** With every switch off, a light press shows nothing of the app's, and a full
+   press takes a photo as before. Note what iOS itself shows, if anything.
+3. **Exposure Compensation.** Turn it on. In Photo, in full auto, a light press shows a picker titled
+   Exposure Compensation with its symbol; a slide changes the value in thirds of a stop, the picture and
+   the pill on the screen follow, and the value is the one the on-screen control then shows. Record
+   whether the title is cut short.
+4. **Lens.** Turn it on. A light double press, then a slide, chooses Lens; the list has the rear lenses
+   as their buttons name them (such as 0.5× and 1×); picking one switches the lens, and the lens buttons
+   show it. On the front camera the Lens picker is gone. While a series or a recording keeps the lens,
+   the picker is dimmed.
+5. **Manual Controls.** Turn on ISO, Shutter and Aperture. With Manual Controls off, the button offers
+   none of the three. With them on, each is offered (Aperture only on a lens with a variable aperture);
+   a pick sets the value as the dial does, and the readout follows. Note how usable the long lists are
+   (ISO has about 30 steps, the shutter about 55).
+6. **In step with the screen.** Change the ISO with the dial on the screen, then press lightly: the
+   picker starts at that value. Change exposure compensation on the button: the on-screen control shows
+   it. Note whether setting a picker's value from the app makes the picker report a pick (the app
+   ignores a pick of the value it already shows).
+7. **How many.** With all five on, note how many pickers iOS offers (`maxControlsCount`) and which are
+   left out.
+8. **Video.** Repeat steps 3 to 6 in Video, before and during a recording. A full press starts and
+   stops the recording. Note any dropped frame or pause of the viewfinder when the pickers change, such
+   as when Manual Controls are turned on during a recording.
+9. **The full press.** In every state above, a full press takes the photo or starts and stops the
+   recording, also while a picker is open; a burst, the self-timer and a running series behave as
+   before.
+10. **Presets and the Lock Screen camera.** A preset saved with two switches on turns them on when
+    applied. Open the camera from the Lock Screen: note whether the button shows the pickers there.
+11. **Accessibility.** With VoiceOver on, note what iOS reads for a picker and its values. The Settings
+    page is checked by `testCameraControlListsItsSettingsOffAndCountsThoseOn`.
 
 ### Smooth autofocus on a device (1.3.0, to be run)
 
