@@ -61,7 +61,7 @@ extension NopeAppUITests {
                 previous = toggle.frame.minY
             }
             XCTAssertTrue(element(app, containing: "A full press still takes the photo").exists)
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+            try audit(app, afterScrolling: true, checksDynamicType: false)
 
             flipSwitch(cameraControlSwitch(app, "iso"))
             XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
@@ -80,7 +80,7 @@ extension NopeAppUITests {
             openCameraControl(app)
             XCTAssertTrue(cameraControlSwitch(app, "lens").exists)
             // The Dynamic Type check at the largest size only, as for the other Settings rows.
-            try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
+            try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize)
         }
     }
 }

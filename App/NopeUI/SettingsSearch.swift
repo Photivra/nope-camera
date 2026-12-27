@@ -206,7 +206,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
     /// settings.
     case cameraControl = "settings.cameraControl"
-    /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
+    /// The Shutter Sound switch (issue #128), after Camera Control; no row where the system doesn't
     /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
     /// The Distortion Correction switch, for photos and videos: the last of the rows both use.

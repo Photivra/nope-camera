@@ -3638,6 +3638,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
+| Settings › Camera Control | the page | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn` |
+| Settings › Camera Control | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn` |
+| Settings › Camera Control | the page | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Camera Control | the page | largest | left to right | light | both | all | `NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Details in Each File | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each File | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDetailsInEachPhotoPage` |

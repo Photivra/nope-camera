@@ -405,7 +405,7 @@ struct CaptureControlsTests {
 
     /// The simulated camera's button takes every picker and never reports a pick.
     @Test func theSimulatedButtonTakesEveryPicker() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized)
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(await backend.supportsCaptureControls())
         let picker = CaptureControlPicker(
             item: .lens, title: "Lens", symbolName: "camera", optionTitles: ["1", "2"], selectedIndex: 0, isEnabled: true)
