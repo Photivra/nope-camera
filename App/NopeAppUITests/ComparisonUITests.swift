@@ -686,24 +686,4 @@ extension NopeAppUITests {
         try audit(app)
         closeComparison(app)
     }
-
-    @MainActor
-    func testHonestyScreenSaysTheComparisonPhotoIsNeverSaved() throws {
-        let app = launch("denied")
-        openSettings(app)
-        let honesty = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Honesty")).firstMatch
-        var rowSwipes = 0
-        while !honesty.isHittable && rowSwipes < 8 {
-            app.swipeUp()
-            rowSwipes += 1
-        }
-        honesty.tap()
-        let statement = element(app, containing: "The Comparison Photo Is Never Saved")
-        var swipes = 0
-        while !statement.exists && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(statement.exists)
-    }
 }

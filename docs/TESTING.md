@@ -663,6 +663,34 @@ In 1.2.0, all 2,878 package tests passed with the setting on a Mac with `xcodebu
 temporary test cases that counted themselves showed that it reaches the tests: at most 6 ran at once
 with it, all 80 without it.
 
+### UI tests that became unit tests in 1.3.0
+
+By the maintainer's decision of 2026-12-27, the UI tests whose checks a unit test can hold were moved. Each
+row says where the old test's checks are now. The seconds are iPhone plus iPad, from
+`scripts/ui-test-shards.txt`; "e" is an estimate.
+
+| Removed UI test | Seconds | Its checks are now in |
+| --- | ---: | --- |
+| `testRateOrReviewIsHiddenWithoutAnAppStoreID` | 163 | `AboutScreenTests.noRateAddressWithoutAValidID` (About draws the section only with an address), `SettingsSearchTests.rateOrReviewIsFoundByItsKeywordsOnlyWithAnID` |
+| `testAnUpperCaseCommitIsNotRecorded` | 70 | `BuildInfoTests.aValueThatIsNotAFullLowercaseHashIsNotRecorded`; the row without a commit stays in the UI test `testBuiltFromCommitNotRecorded` |
+| `testWithNeverAnActionRunsWithoutAsking` | 41 | `AssistantAccessTests.eachAskFirstChoiceAsksOrRuns`, `CameraNoticeTests.aSessionLineSaysTheActionAndWhatHappened`; the answer and the list in the app stay in the UI test `testAnActionThatRanIsShownOnTheCameraAndListed` |
+| `testPinchSettingIsAbsentWithOneRearLens` | 41 | `LensPinchSearchTests.theEntryExistsOnlyWithTwoOrMoreRearLenses` (the row and search) |
+| `testFlickerHintSwitch` | 120e | `VideoSettingsRowsTests.eachSwitchChangesItsOwnSettingOnly`, `LightFlickerTests.theSettingTurnsItOff`; the hint on the camera stays in the UI test `testClosingTheFlickerHint` |
+
+What the unit tests don't see is the row, or its absence, drawn on the running app's screen.
+
+Three checks need the running app but not a launch of their own, so they are now part of a UI test that opens
+the same page, unchanged:
+
+| Removed UI test | Seconds | Now in |
+| --- | ---: | --- |
+| `testPrivacyPolicyIsAnHTTPSLink` | 68 | `testBuiltFromCommitLinksTheCommit` |
+| `testSourceCodeIsAnHTTPSLink` | 60 | `testBuiltFromCommitLinksTheCommit` |
+| `testHonestyScreenSaysTheComparisonPhotoIsNeverSaved` | 36 | `testHonestyLimitsEntriesAreThereInOrder` |
+
+`testACancelledQuestionChangesNothing` stays a UI test: that a canceled question ends without an answer or a
+notice is decided in the app target (`AssistantGate`), which the unit tests can't load.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
@@ -2060,7 +2088,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedViewfinder white`, `yellow` or `black` | The camera with a photo, the manual readout and an open dial over a pure white, a pure yellow and a pure black picture; white and black are the two scenes the backgrounds over the picture are measured over (`OverlayContrastUITests.swift`, issue #250) |
 | `-NopeSimulatedViewfinderImage <path>` | The simulated picture is the still at that path on the Mac (HEIF, JPEG or PNG), shown whole on black, for store screenshots taken on the Simulator (`SimulatedViewfinderImage.swift`; `ViewfinderStillUITests.swift` checks a white still replaces the gray). Only the picture changes: the histogram, focus peaking and zebras still measure the simulated frame, so screenshots with those overlays on don't describe the still. Use only a photo taken with the app and saved unedited |
 | `-NopeSimulatedAppStoreID <digits>` or `none` | `none` simulates an app with no App Store ID (the row and its search entry are absent; the real id is set from 1.0.0). Otherwise an App Store ID, so About shows its Rate or Review row (`RateOrReviewUITests.swift`): a link with its App Store header and footer, last on the page; found by search ("rating", "feedback"); audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). Without the argument the app uses its own id (`AboutScreen.appStoreID`), so the row shows. The link is never tapped: the Simulator has no App Store |
-| `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer; an upper-case hash is not recorded either. Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
+| `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer (that an upper-case hash is not recorded either is unit-tested, `BuildInfoTests`). Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
 | `metadataRejected` | Every file carries a simulated future system tag: "Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."; also at the largest accessibility text size |
 | `photosDenied` | Adding to Photos isn't allowed: the "isn't allowed to add photos" banner with Open Settings |
 | `signingFails` | The signer fails: the photo is saved unsigned, the last-photo slot and the "Not Signed" chip say "Saved. Not signed: the signature couldn't be created.", shutter still enabled; also right-to-left, with the bottom row mirrored |

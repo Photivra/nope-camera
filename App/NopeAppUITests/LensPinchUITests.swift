@@ -341,18 +341,6 @@ extension NopeAppUITests {
         assertPinchChangesNothing(app, lensInUse: "Wide", "set to Off in Settings")
     }
 
-    /// 8. With one rear lens the row isn't there and search doesn't find it.
-    @MainActor
-    func testPinchSettingIsAbsentWithOneRearLens() throws {
-        let app = launch("noRAW")
-        waitForThePinchCamera(app)
-        openSettings(app)
-        settingsElement(app, "settings.focusOnFaces")
-        XCTAssertFalse(app.descendants(matching: .any)["settings.pinch"].exists)
-        searchSettings(app, for: "pinch")
-        XCTAssertFalse(app.buttons["settings.search.settings.pinch"].appears(timeout: 2))
-    }
-
     // MARK: - 9. Accessibility audits
 
     /// 9. The camera with the label showing passes the audit: by default, in Night Mode and

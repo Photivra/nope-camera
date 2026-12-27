@@ -330,15 +330,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testWithNeverAnActionRunsWithoutAsking() throws {
-        let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnNever)
-        XCTAssertTrue(assistantAnswer(app).appears(timeout: 30))
-        XCTAssertEqual(assistantAnswer(app).label, "Now using the ultra wide camera.")
-        openAssistantAccessPage(app)
-        XCTAssertEqual(settingsElement(app, "settings.assistantAccess.session.line").label, "Switch Lens. Ran without asking.")
-    }
-
-    @MainActor
     func testTheTipShowsOnceAfterFiveConfirmations() throws {
         let five = Array(repeating: "lens-ultraWide", count: 5).joined(separator: ",")
         let app = launchAssistantRequests(five, Self.assistantOnEveryAction)

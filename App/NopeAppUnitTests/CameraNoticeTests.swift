@@ -110,6 +110,18 @@ struct CameraNoticeTests {
         #expect(UIImage(systemName: AssistantNoticeHint.systemImage) != nil, "the symbol exists")
     }
 
+    /// The lines of This Session on the Assistant Access page: the action, then what happened. What is
+    /// recorded for each answer and each Ask First choice is in `AssistantAccessTests`.
+    @Test func aSessionLineSaysTheActionAndWhatHappened() {
+        let lines: [(AssistantRequestResult, String)] = [
+            (.askedAllowed, "Switch Lens. Asked, allowed."), (.askedCancelled, "Switch Lens. Asked, canceled."),
+            (.ranWithoutAsking, "Switch Lens. Ran without asking."), (.refused, "Switch Lens. Refused."),
+        ]
+        for (result, line) in lines {
+            #expect(AssistantAccessText.line(for: AssistantRequestRecord(id: 1, action: .switchLens, result: result)) == line)
+        }
+    }
+
     /// The symbols the camera's notices name exist on this system.
     @Test func theHintSymbolsExist() {
         for name in ["hand.raised", "camera.macro", "rectangle.split.2x1", NoticeSeverity.warning.systemImage] {

@@ -60,6 +60,27 @@ enum VideoSettingsRows {
         }
     }
 
+    /// The setting a row turns on and off, for a row that is a plain switch.
+    ///
+    /// - Parameter id: The row.
+    /// - Returns: The setting; `nil` for a row that isn't a switch of a video setting alone, such as a
+    ///   menu, a page, or False Color, which photos use too.
+    static func switchedSetting(of id: SettingsID) -> WritableKeyPath<VideoSettings, Bool>? {
+        switch id {
+        case .videoKeepShutterAngle: \.keepsShutterAngle
+        case .videoStabilization: \.stabilizes
+        case .videoSmoothFocus: \.smoothsFocus
+        case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
+        case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
+        case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
+        case .videoShowTimecode: \.showsTimecode
+        case .videoRedFrame: \.showsRedFrame
+        case .videoFlickerHint: \.showsFlickerHint
+        case .videoThemeColor: \.recordsInThemeColor
+        default: nil
+        }
+    }
+
     /// The rows of a group this device shows, in order.
     ///
     /// - Parameters:
