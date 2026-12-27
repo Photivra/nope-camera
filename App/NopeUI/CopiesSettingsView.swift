@@ -61,7 +61,7 @@ struct CopiesSettingsView: View {
             // Its Learn More is under the sentence, not under the section: the switch below has one
             // of its own, and two links in a row wouldn't say which text each belongs to.
             Self.developmentText
-                .settingsRow(.copiesDevelopment)
+                .settingsRow(.copiesDevelopment, learnMore: SettingsID.copiesDevelopment.rawValue)
             // Honesty: lens correction is processing, so it is the person's choice, off until
             // they turn it on, and the row says so. Only the copies get it; the RAW is unchanged.
             ExplainedToggle(
