@@ -58,8 +58,10 @@ struct CopiesSettingsView: View {
     /// What the development does, in one sentence: there is no choice to make.
     private var developmentSection: some View {
         Section {
+            // Its Learn More is under the sentence, not under the section: the switch below has one
+            // of its own, and two links in a row wouldn't say which text each belongs to.
             Self.developmentText
-                .accessibilityIdentifier(SettingsID.copiesDevelopment.rawValue)
+                .settingsRow(.copiesDevelopment)
             // Honesty: lens correction is processing, so it is the person's choice, off until
             // they turn it on, and the row says so. Only the copies get it; the RAW is unchanged.
             ExplainedToggle(
@@ -72,12 +74,7 @@ struct CopiesSettingsView: View {
             .settingsRow(.copiesLensCorrection, learnMore: SettingsID.copiesLensCorrection.rawValue)
         } header: {
             Text(SettingsText.development)
-        } footer: {
-            // Under the sentence, a row of its own (`docs/design/manual-1.1.md`, 20.4).
-            LearnMoreLink(screen: SettingsID.copiesDevelopment.rawValue)
         }
-        // The scroll identity only: an identifier on the section would replace the link's own.
-        .id(SettingsID.copiesDevelopment)
     }
 
     /// The Development sentence, from `Honesty.xcstrings`: it rests on the app's tone curve amount,
