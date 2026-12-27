@@ -63,6 +63,8 @@ name.
 | 1.2 | 1.3 |
 | --- | --- |
 | `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default |
+| `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:holdsAutomaticValues:)`; `holdsAutomaticValues` is `false` by default |
+| `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:holdsExposure:holdsWhiteBalance:)`; both new parameters are `false` by default |
 | `FalseColorMap.init(frame:)` | `init(frame:signal:)`; `signal` is `.preview` by default |
 | `FrameAnalysis.init(frame:needs:)` | `init(frame:needs:signal:)`; `signal` is `.preview` by default |
 | `FrameAnalysis.init(histogram:focusPeaking:zebras:falseColor:)` | `init(histogram:focusPeaking:zebras:falseColor:waveform:rgbParade:vectorscope:)`; the three new parameters are `nil` by default |
@@ -71,13 +73,13 @@ name.
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
-| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:)`; `steadyHintQuietTime` is zero by default, and a closed steady hint then returns as in 1.2 |
+| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:recordingLockSettleTime:)`; both new parameters are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
 
 Three protocols have a new requirement with a default implementation, so a type of your own that
 conforms compiles as before: `LocationProviding.locationUpdates()` (the default passes on
 `locations()`), `ManualCaptureBackend.measureWhiteBalance()` (the default fails, and the white
-balance stays as it is) and `PhotoPreviewing.preview(of:)` (the default returns `nil`, and Last
+balance stays as it is), `ManualCaptureBackend.waitUntilSteady(atMost:)` (the default returns at once) and `PhotoPreviewing.preview(of:)` (the default returns `nil`, and Last
 Photo then shows a video without its picture).
 
 `AVFoundationCaptureBackend` and `SimulatedCaptureBackend` now also conform to
@@ -125,5 +127,9 @@ Photo then shows a video without its picture).
   `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
 - **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video
   through a color table.
+- `DeviceControls.heldExposure`, `holdsExposure` and `holdsWhiteBalance`: what a recording with
+  `VideoSettings.locksExposureAndWhiteBalance` on keeps. A `ManualCaptureBackend` of your own that
+  records video sets `heldExposure` in place of `exposure`, and locks white balance while
+  `holdsWhiteBalance` is `true`; one that ignores them records with everything automatic.
 - `DeviceControls.exposurePoint`: where auto exposure meters while Metering is Center.
 - The README's quick start, compiled in `Tools/PackageConsumer`.

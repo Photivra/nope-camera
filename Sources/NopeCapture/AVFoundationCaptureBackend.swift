@@ -209,6 +209,21 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         try await hardware.apply(controls)
     }
 
+    /// The time between two questions of ``waitUntilSteady(atMost:)``: about one and a half frames at 30
+    /// frames a second, as the camera adjusts at most once a frame.
+    static let steadyCheckInterval = Duration.milliseconds(50)
+
+    /// Waits until the camera has finished adjusting exposure and white balance
+    /// (`AVCaptureDevice.isAdjustingExposure` and `isAdjustingWhiteBalance`).
+    ///
+    /// - Parameter longest: The longest time to wait, in whole steps of ``steadyCheckInterval``.
+    public func waitUntilSteady(atMost longest: Duration) async {
+        for _ in 0..<Int(longest / Self.steadyCheckInterval) {
+            guard isConfigured, await hardware.isAdjusting() else { return }
+            try? await Task.sleep(for: Self.steadyCheckInterval)
+        }
+    }
+
     /// Locks focus at a lens position and returns the position the camera reports once it is
     /// applied: the step before each frame of a focus bracket.
     ///

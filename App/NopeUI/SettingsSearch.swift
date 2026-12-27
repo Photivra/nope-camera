@@ -154,6 +154,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoKeepShutterAngle = "settings.video.keepShutterAngle"
     /// Stabilization, on Video, where the format supports it.
     case videoStabilization = "settings.video.stabilization"
+    /// Lock Exposure and White Balance, on Video.
+    case videoLockExposureAndWhiteBalance = "settings.video.lockExposureAndWhiteBalance"
     /// Also Save Unmodified, on Video, where the format takes a LUT.
     case videoAlsoSaveUnmodified = "settings.video.alsoSaveUnmodified"
     /// Timecode, on Video.
@@ -352,7 +354,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
-            .videoWatchHaptics:
+            .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -381,6 +383,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoKeepShutterAngle, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
+            .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -846,6 +849,8 @@ enum SettingsText {
     static let videoKeepShutterAngle = LocalizedStringResource("Keep Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.")
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
+    /// "Lock Exposure and White Balance".
+    static let videoLockExposureAndWhiteBalance = LocalizedStringResource("Lock Exposure and White Balance", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name, and the name of its pill on the camera: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108).")
     /// "Sound".
     static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name, and the tile in the camera's quick menu: records sound with videos (issue #22).")
     /// "Microphone".
@@ -1016,6 +1021,7 @@ enum SettingsText {
         case .videoFrameRate: videoFrameRate
         case .videoKeepShutterAngle: videoKeepShutterAngle
         case .videoStabilization: videoStabilization
+        case .videoLockExposureAndWhiteBalance: videoLockExposureAndWhiteBalance
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
@@ -1146,6 +1152,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoLockExposureAndWhiteBalance:
+            LocalizedStringResource("Search keywords: Lock Exposure and White Balance", defaultValue: "video, AE lock, AWB, AEL, hold, constant, flicker, color shift, colour", bundle: bundle, comment: "Settings search keywords for Lock Exposure and White Balance on the Video page, separated by commas. Not shown on screen: include other spellings and the short names photographers use for these locks (issue #22).")
         case .videoAlsoSaveUnmodified:
             LocalizedStringResource("Search keywords: Video Also Save Unmodified", defaultValue: "video, LUT, look, original, copy", bundle: bundle, comment: "Settings search keywords for Also Save Unmodified on the Video page, separated by commas. Not shown on screen (issue #362). LUT is a name.")
         case .videoTimecode, .videoShowTimecode:
@@ -1615,7 +1623,8 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor:
+                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
+                .videoLockExposureAndWhiteBalance:
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

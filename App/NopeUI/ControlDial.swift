@@ -97,6 +97,14 @@ struct ControlDial: View {
         }
     }
 
+    /// Whether exposure compensation can't be set because a recording holds the ISO or the shutter,
+    /// which is otherwise on Auto.
+    ///
+    /// - Parameter manual: The manual controls.
+    static func isLockedByRecording(_ manual: ManualControlsModel) -> Bool {
+        manual.holdsAutomatic(.iso) || manual.holdsAutomatic(.shutter)
+    }
+
     /// Whether the dial shows the meter beside the value: for the controls that change the
     /// exposure, not for focus or white balance.
     ///
@@ -128,7 +136,11 @@ struct ControlDial: View {
         case .fixed:
             note(Text("This lens has a fixed aperture.", bundle: .module, comment: "Explains why the aperture can't be changed on this lens."))
         case .blockedByManualExposure:
-            note(Text("Exposure compensation works only while ISO or the shutter is on Auto.", bundle: .module, comment: "Explains why exposure compensation is disabled when ISO and shutter are both set manually."))
+            if Self.isLockedByRecording(manual) {
+                note(Text("The exposure is locked until the recording stops.", bundle: .module, comment: "Explains why exposure compensation is disabled while a video is recorded with Lock Exposure and White Balance on, in an exposure mode where ISO or the shutter is set by hand (issue #22)."))
+            } else {
+                note(Text("Exposure compensation works only while ISO or the shutter is on Auto.", bundle: .module, comment: "Explains why exposure compensation is disabled when ISO and shutter are both set manually."))
+            }
         case .unavailable:
             note(Text("Not available on this lens.", bundle: .module, comment: "Explains that the selected lens can't set this control."))
         }

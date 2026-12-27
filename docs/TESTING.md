@@ -8354,6 +8354,36 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
 7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
    the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
+### Lock Exposure and White Balance on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone with
+iOS 27, in Video, with the switch on in Settings › Video and the Live Camera Readout shown. The rules
+are covered by `RecordingLockTests`, `WhiteBalanceHoldTests` and `AVFoundationCaptureBackendTests`.
+
+1. **It holds.** Record in full auto and turn from a window to a dark corner, then from daylight to a
+   warm lamp: the shutter, ISO, white balance and gains in the readout don't change, and the file shows
+   the same exposure and color throughout. With the switch off, both change.
+2. **It lets go.** After the recording stops, and after one that fails, exposure and white balance
+   follow the light again.
+3. **The wait.** Press the record button as soon as the camera opens, right after a lens change, and
+   right after turning from dark to light: the held exposure looks right. Note how long the wait is,
+   and whether half a second (`TimingConfig`) is enough and isn't felt as a delay. With a steady camera
+   the recording starts as fast as with the switch off.
+4. **Exposure compensation** during a held recording in full auto brightens and darkens the video.
+   Apple documents this for the locked mode; the app has not measured it.
+5. **Priority modes.** With only the shutter set, and only ISO, and on an iPhone with a variable aperture
+   only the aperture: the set value stays, the others hold, and the compensation dial says why it can't
+   be set.
+6. **The person's own values.** With ISO, the shutter and white balance set, with AE-L on, and with a
+   point locked by touch and hold: starting and stopping a recording changes nothing, and the locked
+   point isn't focused or metered again.
+7. **Focus.** Autofocus goes on, and a tap during the recording focuses there without changing the
+   exposure.
+8. **Every format.** HEVC, each Apple Log format, ProRes RAW (which holds its white balance either way),
+   120 fps, and a time-lapse of 30 minutes toward sunset, which goes dark and doesn't flicker.
+9. **A gray card** measured during the recording still sets the white balance.
+10. **The Lock Screen camera** follows the switch.
+
 ### Gray card white balance on a device (issue #418, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. Nothing of this feature has

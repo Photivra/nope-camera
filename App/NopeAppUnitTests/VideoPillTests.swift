@@ -39,6 +39,7 @@ struct VideoPillTests {
             $0.resolution = .hd1080
             $0.frameRate = 60
             $0.stabilizes = true
+            $0.locksExposureAndWhiteBalance = true
             $0.timecode = .fromZero
             $0.keepsShutterAngle = false
             $0.frameGuide = .scope
@@ -49,10 +50,10 @@ struct VideoPillTests {
         }
         #expect(
             pills == [
-                .resolution(.hd1080), .frameRate(60), .stabilization, .timecode(.fromZero), .keepsShutterSpeed,
-                .frameGuide(.scope), .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
+                .resolution(.hd1080), .frameRate(60), .stabilization, .lock, .timecode(.fromZero),
+                .keepsShutterSpeed, .frameGuide(.scope), .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
             ])
-        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, true, false, false, true, true])
+        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, false, false, true, true])
     }
 
     @Test func aRateTheLensCannotRecordShowsNoPill() {
@@ -89,6 +90,7 @@ struct VideoPillTests {
             $0.resolution = .hd1080
             $0.frameRate = 60
             $0.stabilizes = true
+            $0.locksExposureAndWhiteBalance = true
             $0.timecode = .fromZero
             $0.keepsShutterAngle = false
             $0.frameGuide = .scope
@@ -123,8 +125,8 @@ struct VideoPillTests {
         let ids = StatePills.current(context).map(\.id)
         #expect(
             ids == [
-                "videoResolution", "videoFrameRate", "videoStabilization", "videoTimecode", "videoKeepShutterAngle", "videoFrameGuide",
-                "videoChannels", "videoMicrophone", "videoInputGain", "videoMonitoring",
+                "videoResolution", "videoFrameRate", "videoStabilization", "videoLock", "videoTimecode",
+                "videoKeepShutterAngle", "videoFrameGuide", "videoChannels", "videoMicrophone", "videoInputGain", "videoMonitoring",
             ])
         #expect(StatePills.cleanView(context).isEmpty)
     }

@@ -53,6 +53,19 @@ actor FakeHardware: CaptureHardware {
     }
     func setBracketPhotoCount(_ count: Int?) { bracketPhotoCount = count }
 
+    /// How many more questions are answered with "adjusting".
+    var adjustingAnswers = 0
+    private(set) var steadyQuestions = 0
+
+    func setAdjustingAnswers(_ count: Int) { adjustingAnswers = count }
+
+    func isAdjusting() async -> Bool {
+        steadyQuestions += 1
+        guard adjustingAnswers > 0 else { return false }
+        adjustingAnswers -= 1
+        return true
+    }
+
     func apply(_ controls: DeviceControls) async throws(CaptureError) {
         appliedControls.append(controls)
         if let applyError { throw applyError }
@@ -440,6 +453,26 @@ struct ManualCaptureBackendTests {
         await #expect(throws: CaptureError.configurationFailed) { _ = try await running.measureWhiteBalance() }
         // A hardware without its own measurement gets the protocol's default: none.
         await #expect(throws: CaptureError.configurationFailed) { _ = try await FakeLiveHardware().measureWhiteBalance() }
+    }
+
+    @Test func waitingForASteadyCameraEnds() async throws {
+        let hardware = FakeHardware(cameras: [Self.manualCamera])
+        await AVFoundationCaptureBackendTests.makeBackend(hardware).waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 0, "no camera runs")
+        let (backend, _) = try await started(hardware)
+        await backend.waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 1, "it was steady")
+        await hardware.setAdjustingAnswers(2)
+        await backend.waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 4, "asked until it is")
+        await hardware.setAdjustingAnswers(100)
+        await backend.waitUntilSteady(atMost: AVFoundationCaptureBackend.steadyCheckInterval * 3)
+        #expect(await hardware.steadyQuestions == 7, "the longest wait")
+        await backend.waitUntilSteady(atMost: .zero)
+        #expect(await hardware.steadyQuestions == 7, "no wait")
+        #expect(await hardware.appliedControls.isEmpty, "waiting sets nothing")
+        // A hardware that doesn't say gets the protocol's default.
+        #expect(await FakeLiveHardware().isAdjusting() == false)
     }
 
     @Test func readingsPassThrough() async {

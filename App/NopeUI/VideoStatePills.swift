@@ -68,6 +68,16 @@ enum VideoStatePills {
                         $0.stabilizes = false
                     }
                 ])
+        case .lock:
+            return make(
+                "videoLock", "lock",
+                text: Text("Lock When Recording", bundle: .module, comment: "Short text of the pill on the camera in Video while Lock Exposure and White Balance is on: both stay as they are from the start of a recording to its end (issue #22, string VT110)."),
+                label: Text(SettingsText.videoLockExposureAndWhiteBalance),
+                actions: [
+                    action("off", Text("Turn Off Lock When Recording", bundle: .module, comment: "Action of the Lock When Recording pill on the camera in Video: exposure and white balance follow the light during recordings again (issue #22).")) {
+                        $0.locksExposureAndWhiteBalance = false
+                    }
+                ])
         case .timecode(let source):
             return make(
                 "videoTimecode", "clock", text: Text(verbatim: VideoTimecodeText.name(of: source)),

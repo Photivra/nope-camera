@@ -99,6 +99,10 @@ protocol CaptureHardware: Sendable {
     ///   the gains aren't numbers above zero.
     func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
 
+    /// Whether the attached camera is adjusting its exposure or its white balance now. `false` without
+    /// a camera.
+    func isAdjusting() async -> Bool
+
     /// Starts or stops observing the attached camera's exposure, focus and white balance.
     ///
     /// - Parameter enabled: Whether to send readings.
@@ -133,6 +137,9 @@ protocol CaptureHardware: Sendable {
 extension CaptureHardware {
     /// No virtual cameras: lens names then come from the fields of view.
     func discoverVirtualCameras() async -> [VirtualCameraDescription] { [] }
+
+    /// A hardware that doesn't say when it adjusts.
+    func isAdjusting() async -> Bool { false }
 
     /// A hardware that can't measure a white balance: every request fails.
     ///

@@ -620,8 +620,8 @@ enum SlotValue {
     }
 
     /// Whether the camera holds a control the person left on automatic: the white balance of ProRes
-    /// RAW, measured once (`CameraModel.holdsAutomaticWhiteBalance`), and the aperture while ISO and
-    /// the shutter are both set (`ManualControlsModel.holdsAutomaticAperture`).
+    /// RAW, measured once (`CameraModel.holdsAutomaticWhiteBalance`), the aperture while ISO and the
+    /// shutter are both set, and what a recording locks (`ManualControlsModel.holdsAutomatic(_:)`).
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -629,8 +629,7 @@ enum SlotValue {
     static func isHeld(_ control: ManualControl, in model: CameraModel) -> Bool {
         switch control {
         case .whiteBalance: model.holdsAutomaticWhiteBalance
-        case .aperture: model.manual.holdsAutomaticAperture
-        case .exposureCompensation, .iso, .shutter, .focus: false
+        case .exposureCompensation, .iso, .shutter, .aperture, .focus: model.manual.holdsAutomatic(control)
         }
     }
 

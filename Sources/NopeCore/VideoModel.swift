@@ -181,6 +181,9 @@ public final class VideoModel {
     /// model keeps it for Last Photo (``CameraModel/sessionPhotos``).
     @ObservationIgnored var didSave: @MainActor (SavedRecording) -> Void = { _ in }
 
+    /// Called when a recording has ended or couldn't start, before its save.
+    @ObservationIgnored var recordingDidEnd: @MainActor () -> Void = {}
+
     /// Called once each recording's save has ended, saved or not, after ``state`` says so.
     @ObservationIgnored var saveDidEnd: @MainActor () -> Void = {}
 
@@ -282,6 +285,7 @@ public final class VideoModel {
         guard state == .starting else { return }
         requestedEnd = nil
         state = .failed(driveError(error, hasStarted: false), nil)
+        recordingDidEnd()
     }
 
     /// Asks the camera to stop, once; a later reason doesn't replace the first.
@@ -317,6 +321,7 @@ public final class VideoModel {
         requestedEnd = nil
         sound.clearClipping()
         state = .saving
+        recordingDidEnd()
         saveStep = .saving
         let settings = saveSettings, destination = destination
         // One of two files that failed: the saver isn't told of it.
@@ -362,6 +367,7 @@ public final class VideoModel {
         requestedEnd = nil
         sound.clearClipping()
         state = .failed(driveError(error, hasStarted: true), end)
+        recordingDidEnd()
         discardDriveFiles()
     }
 }
