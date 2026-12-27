@@ -52,6 +52,8 @@ extension NopeAppUITests {
             useAppearance(appearance)
             let app = launch("manual")
             openCameraControl(app)
+            // Before any scroll, which turns the contrast check off.
+            try audit(app, checksDynamicType: false)
             var previous = -CGFloat.infinity
             for item in ["exposureCompensation", "iso", "shutter", "aperture", "lens"] {
                 let toggle = cameraControlSwitch(app, item)
@@ -61,7 +63,6 @@ extension NopeAppUITests {
                 previous = toggle.frame.minY
             }
             XCTAssertTrue(element(app, containing: "A full press still takes the photo").exists)
-            try audit(app, afterScrolling: true, checksDynamicType: false)
 
             flipSwitch(cameraControlSwitch(app, "iso"))
             XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
@@ -78,9 +79,10 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("manual", extraArguments: arguments)
             openCameraControl(app)
-            XCTAssertTrue(cameraControlSwitch(app, "lens").exists)
             // The Dynamic Type check at the largest size only, as for the other Settings rows.
-            try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize)
+            try audit(app, checksDynamicType: arguments == Self.largestTextSize)
+            XCTAssertTrue(cameraControlSwitch(app, "lens").exists)
+            if arguments == Self.largestTextSize { try audit(app, afterScrolling: true) }
         }
     }
 }
