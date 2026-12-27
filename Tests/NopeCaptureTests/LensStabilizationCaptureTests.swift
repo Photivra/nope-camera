@@ -26,7 +26,7 @@ struct LensStabilizationCaptureTests {
     // MARK: - The plan
 
     @Test func aPlanAsksOnlyWhenToldToAndKeepsItsChoice() throws {
-        for plan in try ShutterSoundTests.plans() {
+        for plan in try ShutterSoundCaptureTests.plans() {
             #expect(!plan.stabilizesLens, "a plan doesn't ask unless told to, as a request doesn't")
             let asking = plan.askingForLensStabilization(true)
             #expect(asking.stabilizesLens)
@@ -46,7 +46,7 @@ struct LensStabilizationCaptureTests {
     // MARK: - A single photo
 
     @Test func aPhotoThatAsksIsOneFrameAtTheExposureInUse() throws {
-        for plan in try ShutterSoundTests.plans() {
+        for plan in try ShutterSoundCaptureTests.plans() {
             let asking = plan.askingForLensStabilization(true)
             #expect(Self.frame(asking) == BracketFrame(iso: Self.iso, exposureDuration: Self.exposureDuration), "\(plan)")
             // A bracket of one is enough.
@@ -55,7 +55,7 @@ struct LensStabilizationCaptureTests {
     }
 
     @Test func aPhotoIsPlainUnlessEveryConditionHolds() throws {
-        for plan in try ShutterSoundTests.plans() {
+        for plan in try ShutterSoundCaptureTests.plans() {
             let asking = plan.askingForLensStabilization(true)
             #expect(Self.frame(plan) == nil, "the plan doesn't ask")
             #expect(Self.frame(asking, supported: false) == nil, "setting it where it isn't supported raises an exception")
@@ -76,7 +76,7 @@ struct LensStabilizationCaptureTests {
     /// The settings the hardware makes from that frame: one frame, lens stabilization on, the same
     /// format and switches as a plain photo's.
     @Test func theSettingsOfAStabilizedPhotoAreABracketOfOne() throws {
-        for plan in try ShutterSoundTests.plans() {
+        for plan in try ShutterSoundCaptureTests.plans() {
             let asking = plan.askingForLensStabilization(true)
             let frame = try #require(Self.frame(asking))
             let settings = PhotoSettingsFactory.makeBracketSettings(
@@ -98,17 +98,20 @@ struct LensStabilizationCaptureTests {
 
     /// A bracket is stabilized when the app's options ask for it for brackets or the photo's
     /// request asks, and only where the output supports it.
-    @Test(arguments: [false, true], [false, true], [false, true])
-    func aBracketIsStabilizedWhereTheOptionsOrTheRequestAsk(options: Bool, request: Bool, supported: Bool) throws {
+    @Test(arguments: [false, true], [false, true])
+    func aBracketIsStabilizedWhereTheOptionsOrTheRequestAsk(options: Bool, request: Bool) throws {
         let capture = CaptureOptionsMappingTests.options(stabilizesBrackets: options)
         for lens in [CaptureOptionsMappingTests.wide, CaptureOptionsMappingTests.tele] {
             let session = try CaptureOptionsMappingTests.session(lens, capture)
             let plan = session.photoSettings.askingForLensStabilization(request)
-            let expected = (options || request) && supported
-            #expect(PhotoSettingsFactory.stabilizesBracket(plan, supported: supported) == expected)
-            let settings = PhotoSettingsFactory.makeBracketSettings(
-                for: plan, frames: ShutterSoundTests.frames, maxPhotoDimensions: nil, lensStabilizationSupported: supported)
-            #expect(settings.isLensStabilizationEnabled == expected)
+            for supported in [false, true] {
+                let expected = (options || request) && supported
+                #expect(PhotoSettingsFactory.stabilizesBracket(plan, supported: supported) == expected)
+                let settings = PhotoSettingsFactory.makeBracketSettings(
+                    for: plan, frames: ShutterSoundCaptureTests.frames, maxPhotoDimensions: nil,
+                    lensStabilizationSupported: supported)
+                #expect(settings.isLensStabilizationEnabled == expected)
+            }
         }
     }
 
