@@ -1353,6 +1353,25 @@ text on a sheet" in `testAstroHelperIsRedOnBlackAndSetsUpTheFrames` (both descri
 slider's end. The fixes change shared test helpers, so every UI test runs again on the pull request
 before the merge.
 
+Build run 52027795351 (`b9bb6110`) and build run 52073323885 (`e910a343`) found more faults in tests
+and none in the app. The first run's two were a button cut off by a sheet's edge and a tap lost while
+a bar was still appearing. The second run's fixes, approved by the maintainer on 2026-12-27:
+
+- `testHelpHomeShowsSearchTheGroupsAndTheAToZ` (iPad) and `testNoRAWSwitchDrawsTheLensOnOneLine`
+  (iPhone) checked contrast after a scroll. Both now follow the rule "after a scroll" ("Audit
+  coverage", below). The Help rows were under the top bar, which blurs them; the gray "Off" in
+  Settings measured 5.71:1. So the baseline's row of Help scrolled to its foot leaves contrast out.
+- `testSettingsPagesHaveNoClippedTextAtTheDefaultSize` (iPad, iOS 27.2) reported "Shutter Sound" on the
+  Accessibility page as clipped, while the recording shows it whole. On iPad the row's title is now
+  measured on iOS 27 as well as before it, here and in
+  `testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize`.
+- `testRateOrReviewInNightModeIsAllRed` (iPhone, iOS 27.2) reported "Send Feedback" as clipped in three
+  of three rounds, as earlier runs did left to right and right to left. Every audit of About and
+  Licenses at the default text size on iPhone now measures the row instead (`measuredSendFeedback`).
+
+After that run the pull request runs only the fixed tests ("A test-only fix after a failed run"), by
+the maintainer's decision of 2026-12-27; the run on `main` after the merge runs every test.
+
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
 1.2.0 is released without the manual accessibility pass of issue #320 that AGENTS.md
@@ -3083,7 +3102,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpFileThatCantBeRead` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
-| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
+| Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
 | Help | searched for "raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
 | Help | searched for "paired raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
@@ -3493,7 +3512,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
+| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |

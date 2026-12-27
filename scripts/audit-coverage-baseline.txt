@@ -449,7 +449,7 @@ Help | default | default | right to left | light | both | all but Dynamic Type (
 Help | default | largest | left to right | light | both | all
 Help | pictures fixture file | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
 Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size)
-Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size)
+Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size)
 Help | searched for "raw" | largest | left to right | light | both | all
 Help | searched for "raw", scrolled to the In Settings results | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
