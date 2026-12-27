@@ -20,7 +20,8 @@ extension NopeAppUITests {
         mode.tap()
         XCTAssertTrue(hint.appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "Try a shutter of 1/50 or 1/60.").exists)
-        XCTAssertTrue(app.buttons["help.learnMore.settings.video.flickerHint"].exists)
+        // Learn More is a link for VoiceOver, not a button (`LearnMoreLink`).
+        XCTAssertTrue(app.links["help.learnMore.settings.video.flickerHint"].exists)
         try audit(app)
 
         let dismiss = app.buttons["Dismiss"]
