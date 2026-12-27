@@ -194,7 +194,23 @@ complete file protection. While the device is locked they can't be read: `isLoad
 and `reloadIfNeeded()` reads them when your app becomes active again. Import, rename, reorder and
 delete through `PictureStyles` and `ViewfinderTables`, which check every file and never keep an
 imported byte. The settings and presets refer to a LUT by a random identifier, so a deleted LUT is
-simply no longer in use. To keep them somewhere else, pass your own `PictureStyleStoring`.
+simply no longer in use.
+
+**LUTs your app comes with.** Make each with `PictureStyle.builtIn(named:id:isEnabled:table:)`, from
+a `ColorLookupTable` your app builds in code or reads from a file it bundles, and pass them to
+`PictureStyles(store:capacity:builtIn:)`. They are listed with the person's LUTs. The person can
+turn one off and move it, but not rename or delete it; it takes none of the capacity and is in no
+backup. Give each a fixed identifier, the same in every version of your app: the person's order and
+switch are kept under it. `PictureStyleFileStore` stores that place and switch in its index, never
+the table. A LUT your app no longer passes is left out.
+
+**A store of your own.** To keep the LUTs somewhere else, pass your own `PictureStyleStoring`.
+`load()` makes each style with `PictureStyle(named:id:isEnabled:table:)`, and a style your app
+comes with as `PictureStyle.builtIn(…)` with the stored switch. `save(_:)` is given every style;
+`isBuiltIn` says which are your app's. When something else writes your store, such as a copy of the
+person's LUTs arriving from another of their devices, call `PictureStyles.reload()` and give
+`CameraModel.pictureStyles` the new `library`. The package itself never uses the network; what
+your store does is your app's.
 
 `PictureStyleBackup` makes the ZIP the person can export, with the tables, names, order and
 switches. Settings and presets have no export.

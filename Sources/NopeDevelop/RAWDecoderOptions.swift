@@ -56,8 +56,8 @@ enum NeutralDevelopment {
     /// copy, and each copy's own tone curve amount.
     ///
     /// Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-    /// and local tone mapping get the app's amounts, and lens correction the person's choice or, without one, the app's, wherever
-    /// the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
+    /// and local tone mapping get the app's amounts, and lens correction the person's choice or,
+    /// without one, the app's, wherever the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
     /// off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
     /// tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
     /// no tone curve passes 0), or a styled copy's. A setting the decoder doesn't offer for a file

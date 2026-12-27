@@ -355,6 +355,7 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
+| LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Not used |
 | A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
