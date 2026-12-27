@@ -919,7 +919,7 @@
       "extractionState" : "manual"
     },
     "Optical Stabilization" : {
-      "comment" : "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Awaiting the maintainer's approval.",
+      "comment" : "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Lens Correction Instructions" : {
