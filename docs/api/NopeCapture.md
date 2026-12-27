@@ -711,7 +711,8 @@ internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 func takePhoto(_ settings: PhotoSettingsPlan, request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
 ```
 
-Takes one photo with the flash and the silence its request asks for, and rejects a blank one.
+Takes one photo with the flash, the silence and the lens stabilization its request asks for,
+and rejects a blank one.
 
 - Parameters:
   - settings: What the session is ready to take.
@@ -6268,8 +6269,8 @@ static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFra
 Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
 with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
 delivered as its own photo; nothing is merged. Lens stabilization during the bracket
-(`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the plan asks
-for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
+(`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the app's
+options or the photo's request ask for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
 off, its default. The shutter sound is suppressed for every frame as for a single photo
 (``suppressesShutterSound(_:supported:)``).
 
@@ -6313,6 +6314,46 @@ metadata is written by the app. The shutter sound is suppressed as
     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New settings.
 
+## `PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func stabilizedFrame(for plan: PhotoSettingsPlan, supported: Bool, maxBracketedPhotoCount: Int, iso: Double, exposureDuration: Double) -> BracketFrame?
+```
+
+The one frame a single photo is taken as when it asks for lens stabilization, or `nil` when
+it is taken as a plain photo.
+
+The camera takes the request only with a bracket: `AVCapturePhotoBracketSettings.isLensStabilizationEnabled`
+"specifies whether to stabilize the lens for the duration of the bracketed capture", and
+`AVCapturePhoto.lensStabilizationStatus` is off for a photo "not from a bracketed capture
+where OIS was requested" (developer.apple.com/documentation/avfoundation). So the photo is
+asked for as a manual exposure bracket of one frame, at the ISO and the shutter the camera
+is using at that moment, which are the values a plain photo is recorded with
+(`PhotoCaptureDelegate`). It is still one photo of one frame, and a RAW one is checked as
+every bracket frame is (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+
+Not asked for:
+- unless the plan asks (``PhotoSettingsPlan/stabilizesLens``) and the output supports it:
+  setting it elsewhere raises an exception;
+- with a flash mode other than off: "Bracketed capture does not support flash";
+- where the output takes no bracket (`maxBracketedCapturePhotoCount` below 1);
+- when the camera's ISO or shutter isn't a number above zero.
+
+Untested on a device: that the picture is as bright as a plain photo's, and how much later
+the shutter opens without zero shutter lag, which brackets don't have (docs/TESTING.md,
+"Optical Stabilization on a device").
+
+- Parameters:
+  - plan: The photo's plan.
+  - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
+  - maxBracketedPhotoCount: The photo output's `maxBracketedCapturePhotoCount`.
+  - iso: The camera's `iso` now.
+  - exposureDuration: The camera's `exposureDuration` now, in seconds.
+- Returns: The frame for ``makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:lensStabilizationSupported:)``,
+  or `nil`.
+
 ## `PhotoSettingsFactory/stabilizesBracket(_:supported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
@@ -6321,8 +6362,9 @@ internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 static func stabilizesBracket(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool
 ```
 
-Whether a bracket asks for lens stabilization (decision 211, item A8): only when the plan
-asks for it (``ProcessingSwitches/stabilizesBrackets``) and the photo output supports it.
+Whether a bracket asks for lens stabilization: only when the app's options ask for it for
+brackets (``ProcessingSwitches/stabilizesBrackets``; decision 211, item A8) or the photo's
+request does (``PhotoSettingsPlan/stabilizesLens``), and the photo output supports it.
 `AVCapturePhotoOutput.h` (`AVCapturePhotoBracketSettings.lensStabilizationEnabled`):
 "Default value is NO. This property may only be set to YES if AVCapturePhotoOutput's
 isLensStabilizationDuringBracketedCaptureSupported is YES." A plan that doesn't ask sets
@@ -6368,6 +6410,20 @@ struct PhotoSettingsPlan
 
 What one photo asks for: Bayer RAW only, or one processed fallback format, from one camera.
 
+## `PhotoSettingsPlan/askingForLensStabilization(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func askingForLensStabilization(_ stabilizesLens: Bool) -> PhotoSettingsPlan
+```
+
+The same plan, asking for lens stabilization or not.
+
+- Parameter stabilizesLens: Whether the photo asks the camera to hold its lens steady
+  (`CaptureRequest.stabilizesLens`).
+- Returns: The plan with ``stabilizesLens`` set.
+
 ## `PhotoSettingsPlan/askingForSilence(_:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -6406,12 +6462,12 @@ The same plan, made for one camera.
 - Parameter deviceID: The camera's `uniqueID`.
 - Returns: The plan with ``deviceID`` set.
 
-## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:)`
+## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:stabilizesLens:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true)
+init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false)
 ```
 
 Creates a photo plan.
@@ -6423,6 +6479,8 @@ Creates a photo plan.
   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
   - silent: Whether the photo asks for silence. Defaults to `true`, as
     `CaptureRequest.silent` does.
+  - stabilizesLens: Whether the photo asks for lens stabilization. Defaults to `false`, as
+    `CaptureRequest.stabilizesLens` does.
 
 ## `PhotoSettingsPlan/processedFormat`
 
@@ -6456,6 +6514,21 @@ Whether the photo asks the system not to play its shutter sound (`CaptureRequest
 issue #128). Not a processing switch: it changes nothing in the file.
 ``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
 photo output reports `isShutterSoundSuppressionSupported`.
+
+## `PhotoSettingsPlan/stabilizesLens`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let stabilizesLens: Bool
+```
+
+Whether the photo asks the camera to hold its lens steady (`CaptureRequest.stabilizesLens`).
+Not a processing switch: the lens moves, and nothing in the file is changed.
+``PhotoSettingsFactory`` asks only where the photo output reports
+`isLensStabilizationDuringBracketedCaptureSupported`
+(``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``,
+``PhotoSettingsFactory/stabilizesBracket(_:supported:)``).
 
 ## `PhotoSettingsPlan/switches`
 

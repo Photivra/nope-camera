@@ -711,6 +711,7 @@ NopeCore	CameraIntent/setDisplay(_:)	case setDisplay(Lens.Display?)
 NopeCore	CameraIntent/setDistortionCorrection(_:)	case setDistortionCorrection(Bool)
 NopeCore	CameraIntent/setInForeground(_:)	case setInForeground(Bool)
 NopeCore	CameraIntent/setKeepScreenOnHold(_:)	case setKeepScreenOnHold(KeepScreenOnIdleHold)
+NopeCore	CameraIntent/setLensStabilization(_:)	case setLensStabilization(Bool)
 NopeCore	CameraIntent/setLightMeterOpen(_:)	case setLightMeterOpen(Bool)
 NopeCore	CameraIntent/setPhotoSizes(_:)	case setPhotoSizes([Lens.ID : PhotoDimensions])
 NopeCore	CameraIntent/setViewerOpen(_:)	case setViewerOpen(Bool)
@@ -879,6 +880,7 @@ NopeCore	CameraModel/shutterAngle	@MainActor var shutterAngle: Double? { get }
 NopeCore	CameraModel/shutterSoundIsOn	@MainActor var shutterSoundIsOn: Bool { get set }
 NopeCore	CameraModel/shutterUsesFlash	@MainActor var shutterUsesFlash: Bool { get }
 NopeCore	CameraModel/smoothsPhotoFocus	@MainActor var smoothsPhotoFocus: Bool { get set }
+NopeCore	CameraModel/stabilizesLens	@MainActor var stabilizesLens: Bool { get set }
 NopeCore	CameraModel/state	@MainActor var state: CameraState { get set }
 NopeCore	CameraModel/storageWarning	@MainActor var storageWarning: StorageWarning? { get }
 NopeCore	CameraModel/storageWarningDrive	@MainActor var storageWarningDrive: ExternalDrive? { get }
@@ -1110,11 +1112,12 @@ NopeCore	CaptureRequest/correctsDistortion	let correctsDistortion: Bool
 NopeCore	CaptureRequest/flashMode	let flashMode: FlashMode
 NopeCore	CaptureRequest/format	let format: CaptureFormat
 NopeCore	CaptureRequest/init(lens:format:metadata:)	init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan)
-NopeCore	CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:preference:addedFormat:)	init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
+NopeCore	CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:preference:addedFormat:)	init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
 NopeCore	CaptureRequest/lens	let lens: Lens
 NopeCore	CaptureRequest/metadata	let metadata: MetadataPlan
 NopeCore	CaptureRequest/photoSize	let photoSize: PhotoDimensions?
 NopeCore	CaptureRequest/silent	let silent: Bool
+NopeCore	CaptureRequest/stabilizesLens	let stabilizesLens: Bool
 NopeCore	CaptureRequest/unkeptPlan	static let unkeptPlan: MetadataPlan
 NopeCore	CaptureStatus	: Equatable
 NopeCore	CaptureStatus	: Sendable
@@ -1781,7 +1784,7 @@ NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -1800,6 +1803,7 @@ NopeCore	FactorySettings/showsProcessedMarker	var showsProcessedMarker: Bool
 NopeCore	FactorySettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	FactorySettings/shutterSound	var shutterSound: Bool
 NopeCore	FactorySettings/smoothsPhotoFocus	var smoothsPhotoFocus: Bool
+NopeCore	FactorySettings/stabilizesLens	var stabilizesLens: Bool
 NopeCore	FactorySettings/startsInCleanView	var startsInCleanView: Bool
 NopeCore	FactorySettings/startsOnTimer	var startsOnTimer: Bool
 NopeCore	FactorySettings/timerDelay	var timerDelay: SelfTimerDelay
@@ -3269,6 +3273,7 @@ NopeCore	ManualControlsModel/settings	@MainActor var settings: ManualSettings { 
 NopeCore	ManualControlsModel/showsMeterScale	@MainActor var showsMeterScale: Bool { get }
 NopeCore	ManualControlsModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	ManualControlsModel/smoothsFocus	@MainActor var smoothsFocus: Bool { get set }
+NopeCore	ManualControlsModel/stabilizesLens	@MainActor var stabilizesLens: Bool { get set }
 NopeCore	ManualControlsModel/suggestsCloseUpLens	@MainActor var suggestsCloseUpLens: Bool { get set }
 NopeCore	ManualControlsModel/takesExposureBrackets	@MainActor var takesExposureBrackets: Bool { get set }
 NopeCore	ManualControlsModel/tint	@MainActor var tint: Double { get }
@@ -4079,6 +4084,7 @@ NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: 
 NopeCore	NopeSettings/setShutterSound(_:)	@MainActor func setShutterSound(_ isOn: Bool)
 NopeCore	NopeSettings/setSignsPhotos(_:)	@MainActor func setSignsPhotos(_ isOn: Bool)
 NopeCore	NopeSettings/setSmoothsPhotoFocus(_:)	@MainActor func setSmoothsPhotoFocus(_ isOn: Bool)
+NopeCore	NopeSettings/setStabilizesLens(_:)	@MainActor func setStabilizesLens(_ isOn: Bool)
 NopeCore	NopeSettings/setStartsInCleanView(_:)	@MainActor func setStartsInCleanView(_ isOn: Bool)
 NopeCore	NopeSettings/setStoresPictureStyleInRAW(_:)	@MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
 NopeCore	NopeSettings/setTintsViewfinderInNightMode(_:)	@MainActor func setTintsViewfinderInNightMode(_ isOn: Bool)
@@ -4100,6 +4106,7 @@ NopeCore	NopeSettings/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get
 NopeCore	NopeSettings/shutterSound	@MainActor var shutterSound: Bool { get set }
 NopeCore	NopeSettings/signsPhotos	@MainActor var signsPhotos: Bool { get }
 NopeCore	NopeSettings/smoothsPhotoFocus	@MainActor var smoothsPhotoFocus: Bool { get set }
+NopeCore	NopeSettings/stabilizesLens	@MainActor var stabilizesLens: Bool { get set }
 NopeCore	NopeSettings/startsInCleanView	@MainActor var startsInCleanView: Bool { get set }
 NopeCore	NopeSettings/startsOnTimer	@MainActor var startsOnTimer: Bool { get set }
 NopeCore	NopeSettings/storeRememberedDrive(_:changedFrom:)	@MainActor func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil)

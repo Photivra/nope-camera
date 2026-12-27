@@ -2854,7 +2854,7 @@ margin so it doesn't flicker (docs/design/device-feedback-1.0.md, section 4).
 
 - Parameters:
   - duration: The shutter the camera is using, in seconds.
-  - limit: The lens's ``steadyLimit(for:)``.
+  - limit: The lens's ``steadyLimit(for:stabilizes:)``.
   - isShown: Whether the hint shows now.
 - Returns: `true` when the shutter is slower than the limit; `false` when it is at least
   ``returnMargin`` (half a stop) faster; otherwise `isShown`, unchanged.
@@ -2868,23 +2868,29 @@ static let stabilizationAllowance: Double
 ```
 
 How many stops slower than the handheld rule a lens that reports stabilization
-(``Lens/reportsStabilization``) is taken to hold steady, for the steady hint: 2. A
+(``Lens/reportsStabilization``) is taken to hold steady while the app asks for it, for the
+steady hint: 2. A
 provisional value until device check S2 sets it (docs/TESTING.md; decision 12 of
 docs/design/device-feedback-1.0.md).
 
-## `AutoShutter/steadyLimit(for:)`
+## `AutoShutter/steadyLimit(for:stabilizes:)`
 
 internal, declared in `Sources/NopeCore/AutoControls.swift`
 
 ```swift
-static func steadyLimit(for lens: Lens) -> Double?
+static func steadyLimit(for lens: Lens, stabilizes: Bool) -> Double?
 ```
 
 The steady limit of a lens: the handheld rule moved by the lens's stabilization,
 `1/(2 × focal length) × 2^allowance`, inside the lens's shutter range. The allowance is
-``stabilizationAllowance`` on a lens that reports stabilization and 0 on any other.
+``stabilizationAllowance`` while photos ask for lens stabilization on a lens that reports
+it, and 0 otherwise. A photo that doesn't ask isn't counted as stabilized: Apple documents
+that such a photo reports stabilization as off (`AVCapturePhoto.lensStabilizationStatus`).
 
-- Parameter lens: The lens.
+- Parameters:
+  - lens: The lens.
+  - stabilizes: Whether photos ask the camera to hold the lens steady
+    (``CaptureRequest/stabilizesLens``).
 - Returns: The slowest shutter in seconds the lens is taken to hold by hand, or `nil`
   when the lens reports no focal length or no shutter range.
 
@@ -5288,6 +5294,22 @@ Send ``SeriesScreenKeeper/idleHold`` as the camera screen appears and whenever i
 
 - Parameter hold: The hold now.
 
+## `CameraIntent/setLensStabilization(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setLensStabilization(Bool)
+```
+
+Ask the camera to hold the lens steady while each photo is taken, or not (Optical
+Stabilization; ``NopeSettings/stabilizesLens``). New in 1.3. Send it when the camera screen
+appears and whenever the choice changes; it applies from the next photo
+(``CaptureRequest/stabilizesLens``) and never restarts the camera. Offer it where a lens
+reports stabilization (``Lens/reportsStabilization``).
+
+- Parameter isOn: Whether photos ask for lens stabilization.
+
 ## `CameraIntent/setLightMeterOpen(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -6366,8 +6388,10 @@ viewfinder and the photo.
   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
     the camera uses: the session is not configured by it.
   - flashMode: When the flash fires. Defaults to off.
-- Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
-  session is not configured by the silence or the flash either; they apply per photo.
+- Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off, and
+  for lens stabilization while ``stabilizesLens`` is on and the camera is in Photo: a photo
+  taken in Video is taken as the recording allows. The session is not configured by the
+  silence, the flash or the stabilization either; they apply per photo.
 
 ## `CameraModel/captureStatus`
 
@@ -9356,6 +9380,18 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 Whether autofocus moves the lens more slowly in Photo
 (``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
+
+## `CameraModel/stabilizesLens`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var stabilizesLens: Bool { get set }
+```
+
+Whether photos ask the camera to hold the lens steady while they are taken
+(``CameraIntent/setLensStabilization(_:)``; ``CaptureRequest/stabilizesLens``). Off until
+the app sends its value, as the package took photos before the choice existed.
 
 ## `CameraModel/startBackend(for:)`
 
@@ -12446,15 +12482,15 @@ has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
   - metadata: The metadata plan. Defaults to ``unkeptPlan``.
 
 The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
-capture makes no sound where the system allows that, and for no distortion correction
-(``correctsDistortion``).
+capture makes no sound where the system allows that, for no distortion correction
+(``correctsDistortion``) and for no lens stabilization (``stabilizesLens``).
 
-## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:preference:addedFormat:)`
+## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:preference:addedFormat:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
+init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
 ```
 
 Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
@@ -12471,6 +12507,8 @@ Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:
   - correctsDistortion: Whether a processed photo keeps the camera's geometric distortion
     correction on. Defaults to `false`, the correction off; ``CameraModel`` always passes
     the app's value (``CameraModel/correctsDistortion``).
+  - stabilizesLens: Whether the photo asks the camera to hold its lens steady. Defaults to
+    `false`; ``CameraModel`` always passes the app's value (``CameraModel/stabilizesLens``).
   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     no default (decision 209).
@@ -12529,6 +12567,29 @@ issue #233; ``ShutterSoundState/asksForSilence``). The hardware asks only where 
 silence (``DeviceCapabilities/allowsSilentCapture``); elsewhere the system plays its sound
 whatever this says. It applies to this photo only, like ``flashMode``: the session is
 never configured by it, so a change applies from the next photo.
+
+## `CaptureRequest/stabilizesLens`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+let stabilizesLens: Bool
+```
+
+Whether the photo asks the camera to hold its lens steady while it is taken (Optical
+Stabilization; new in 1.3): the person's ``NopeSettings/stabilizesLens``, which
+``CameraModel`` passes from ``CameraIntent/setLensStabilization(_:)``.
+
+The lens, or the sensor behind it, moves to counter hand shake; the picture isn't processed,
+and the photo is still one frame. The camera takes the request only with a bracket
+(`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`: "the photo output uses optical
+image stabilization to hold the lens steady for the duration of the bracketed capture"), so
+a backend takes a single photo as a bracket of one frame, and asks only on a lens that
+reports stabilization (``Lens/reportsStabilization``). It doesn't ask for a photo whose
+flash may fire, because a bracket takes no flash, and a stabilized photo doesn't use zero
+shutter lag, which brackets don't have (`AVCapturePhotoOutput.h`). An exposure bracket's
+frames are stabilized together. It applies to this photo only, like ``flashMode``: the
+session is never configured by it.
 
 ## `CaptureRequest/unkeptPlan`
 
@@ -21136,9 +21197,9 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the four that 1.3 added. They get the package's
-built-in values: ``smoothsPhotoFocus`` off, ``VideoSettings/neutral``, ``CameraMode/photo`` and
-``CameraModeOffer/photoAndVideo``.
+Creates the values as 1.2 did, without the five that 1.3 added. They get the package's
+built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, ``VideoSettings/neutral``,
+``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
 
 - Parameters:
   - save: See ``save``.
@@ -21176,12 +21237,12 @@ built-in values: ``smoothsPhotoFocus`` off, ``VideoSettings/neutral``, ``CameraM
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -21203,6 +21264,7 @@ Creates the values. Every argument is required: the package chooses none.
   - showsLiveActivity: See ``showsLiveActivity``.
   - followsFaces: See ``followsFaces``.
   - smoothsPhotoFocus: See ``smoothsPhotoFocus``.
+  - stabilizesLens: See ``stabilizesLens``.
   - pinch: See ``pinch``.
   - hiddenDriveModes: See ``hiddenDriveModes``.
   - timerDelay: See ``timerDelay``.
@@ -21411,6 +21473,16 @@ var smoothsPhotoFocus: Bool
 ```
 
 Whether autofocus moves the lens more slowly in Photo (``NopeSettings/smoothsPhotoFocus``).
+
+## `FactorySettings/stabilizesLens`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var stabilizesLens: Bool
+```
+
+Whether photos ask the camera to hold the lens steady (``NopeSettings/stabilizesLens``).
 
 ## `FactorySettings/startsInCleanView`
 
@@ -29385,9 +29457,10 @@ let reportsStabilization: Bool
 Whether the camera reports lens stabilization for this lens: the photo output's
 `isLensStabilizationDuringBracketedCaptureSupported` with this lens selected, the only
 public signal found (docs/design/device-feedback-1.0.md, section 4). `false` when it
-isn't reported. Whether it is true for each lens, and whether a single RAW photo is in
-fact taken stabilized, are device checks (docs/TESTING.md, checks S1 and S2); it only
-moves the steady hint's limit (``AutoShutter/steadyLimit(for:)``).
+isn't reported. Whether it is true for each lens is a device check (docs/TESTING.md,
+checks S1 and S2). A photo is taken stabilized only when its request asks
+(``CaptureRequest/stabilizesLens``), and only then does it move the steady hint's limit
+(``AutoShutter/steadyLimit(for:stabilizes:)``).
 
 ## `Lens/supportsBayerRAW`
 
@@ -36887,6 +36960,19 @@ Makes autofocus move the lens more slowly, or as fast as the camera does by itse
 
 - Parameter isOn: Whether it moves more slowly.
 
+## `ManualControlsModel/setStabilizesLens(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func setStabilizesLens(_ isOn: Bool)
+```
+
+Notes whether photos ask for lens stabilization, and decides the steady hint again, whose
+limit counts the lens's stabilization only while they do.
+
+- Parameter isOn: Whether photos ask the camera to hold the lens steady.
+
 ## `ManualControlsModel/settings`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -36939,6 +37025,18 @@ Whether autofocus moves the lens more slowly now: the person's choice for the mo
 is in, which ``CameraModel`` sets (``NopeSettings/smoothsPhotoFocus`` in Photo,
 ``VideoSettings/smoothsFocus`` in Video). It has no effect on a lens that can't
 (``ManualCapabilities/supportsSmoothFocus``). All Auto doesn't change it.
+
+## `ManualControlsModel/stabilizesLens`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var stabilizesLens: Bool { get set }
+```
+
+Whether photos ask the camera to hold the lens steady (``CameraModel/stabilizesLens``),
+which ``CameraModel`` sets. Here it only decides whether the steady hint counts the lens's
+stabilization (``AutoShutter/steadyLimit(for:stabilizes:)``). All Auto doesn't change it.
 
 ## `ManualControlsModel/startReadings()`
 
@@ -37092,7 +37190,8 @@ Decides whether to show "Hold it steady or use a tripod."
 - Manual controls: never. The Shutter readout shows the speed in use, and the person has
   chosen to decide.
 - Full auto: while the fast shutter limit is lifted and the camera's shutter is slower
-  than the lens's steady limit (``AutoShutter/steadyLimit(for:)``). It turns off only at a
+  than the lens's steady limit (``AutoShutter/steadyLimit(for:stabilizes:)``), which counts
+  the lens's stabilization only while photos ask for it (``stabilizesLens``). It turns off only at a
   reading half a stop faster than the limit (``AutoShutter/returnMargin``), and between
   the two it keeps its state. While the limit holds, the shutter is never slower than the
   handheld rule, so the hint can't show.
@@ -46047,6 +46146,16 @@ static let smoothsPhotoFocus: String
 
 Whether autofocus moves the lens more slowly in Photo, a Boolean.
 
+## `NopeSettings/Key/stabilizesLens`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let stabilizesLens: String
+```
+
+Whether photos ask the camera to hold the lens steady, a Boolean.
+
 ## `NopeSettings/Key/startsInCleanView`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -47743,6 +47852,19 @@ Turns smooth autofocus in Photo on or off, and saves the change.
 
 - Parameter isOn: Whether autofocus moves the lens more slowly in Photo.
 
+## `NopeSettings/setStabilizesLens(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setStabilizesLens(_ isOn: Bool)
+```
+
+Turns Optical Stabilization on or off, and saves the change. It applies from the next photo
+(``CameraIntent/setLensStabilization(_:)``).
+
+- Parameter isOn: Whether photos ask the camera to hold the lens steady.
+
 ## `NopeSettings/setStartsInCleanView(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -48016,6 +48138,24 @@ Whether autofocus moves the lens more slowly in Photo. Off by default: the slowe
 meant for video (`AVCaptureDevice.isSmoothAutoFocusEnabled`), which has its own choice
 (``VideoSettings/smoothsFocus``). The app passes it to ``CameraModel`` with
 ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
+
+## `NopeSettings/stabilizesLens`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var stabilizesLens: Bool { get set }
+```
+
+Whether photos ask the camera to hold the lens steady while they are taken (Optical
+Stabilization; new in 1.3). Its first value is the app's (``FactorySettings/stabilizesLens``);
+a value neither the store nor the factory settings hold is off, as the package took photos
+before the choice existed. The app passes it to ``CameraModel`` with
+``CameraIntent/setLensStabilization(_:)``.
+
+The lens moves; the picture isn't processed, and nothing about it is written into a file
+(``CaptureRequest/stabilizesLens``). Presets store it, as a choice about how a photo is
+taken.
 
 ## `NopeSettings/startsInCleanView`
 
