@@ -204,8 +204,9 @@ enum PhotoViewerFacts {
         if let recording = photo.photo.video {
             if photo.preview != nil, isZoomed { sentences.append(PhotoViewerText.zoomedIn) }
             sentences.append(VideoFacts.place(of: recording).map { $0 + "." } ?? VideoDetailsText.playInPhotos)
-        } else if photo.preview == nil, let drive = photo.photo.place.drive {
-            sentences += [ExternalDriveText.on(drive) + ".", PhotoDriveText.noPreview]
+        } else if photo.preview == nil, photo.photo.place.drive != nil {
+            // The first sentence names the drive.
+            sentences.append(PhotoDriveText.noPreview)
         } else if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")

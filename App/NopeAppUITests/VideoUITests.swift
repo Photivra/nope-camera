@@ -209,6 +209,10 @@ extension NopeAppUITests {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["warningChip.photoDrive"].exists)
+        let format = app.buttons["Photo Format"]
+        XCTAssertTrue(format.appears(timeout: 5))
+        XCTAssertTrue((format.value as? String ?? "").contains("Drive, T7 Drive"), "\(String(describing: format.value))")
+        try audit(app)
         shutter.tap()
         let lastPhoto = app.buttons["Last Photo"]
         XCTAssertTrue(lastPhoto.appears(timeout: 15))

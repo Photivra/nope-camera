@@ -28,6 +28,43 @@ enum PhotoDriveText {
         }
     }
 
+    /// The result of photos saved to a drive, "Photo saved to T7. Signed.": the drive, then whether
+    /// they are signed, and if not, why.
+    ///
+    /// - Parameters:
+    ///   - drive: The drive every one of the photos is on.
+    ///   - count: How many photos were saved.
+    ///   - signature: Their signature: when one isn't signed, that one's.
+    /// - Returns: Two sentences.
+    static func saved(to drive: ExternalDrive, count: Int, signature: SignatureStatus) -> String {
+        let name = ExternalDriveText.name(of: drive)
+        let place =
+            count > 1
+            ? String(localized: "\(count) photos saved to \(name).", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when several photos of one press were saved to an external drive (issue #251). The number is at least 2; the value is the drive's name. A sentence about the signature follows. The plural of \"Photo saved to\", which the maintainer approved on 2026-12-27.")
+            : String(localized: "Photo saved to \(name).", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a photo was saved to an external drive (issue #251). The value is the drive's name. A sentence about the signature follows. Approved by the maintainer, 2026-12-27.")
+        return place + " " + sentence(for: signature)
+    }
+
+    /// Whether a photo is signed, as a sentence of its own: the second half of
+    /// `CaptureMessages.message(for:)`, in the same words.
+    ///
+    /// - Parameter signature: The photo's signature.
+    /// - Returns: The sentence.
+    private static func sentence(for signature: SignatureStatus) -> String {
+        switch signature {
+        case .signed:
+            PhotoViewerText.signedWord + "."
+        case .unsigned(.turnedOff):
+            String(localized: "Not signed: signing is off in Settings.", table: "Honesty", bundle: .module, comment: "Follows \"Photo saved to\" and an external drive's name: the person turned signing off (issue #251). The words of \"Saved. Not signed: signing is off in Settings.\"; use the same translation. Never imply the photo is signed.")
+        case .unsigned(.unavailable):
+            String(localized: "Not signed: this version of the app can't sign photos.", table: "Honesty", bundle: .module, comment: "Follows \"Photo saved to\" and an external drive's name: this build of the app has no signer (issue #251). The words of \"Saved. Not signed: this version of the app can't sign photos.\"; use the same translation. Never imply the photo is signed.")
+        case .unsigned(.failed):
+            String(localized: "Not signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Follows \"Photo saved to\" and an external drive's name: creating the signature failed (issue #251). The words of \"Saved. Not signed: the signature couldn't be created.\"; use the same translation. Never imply the photo is signed.")
+        case .unsigned(.signedFileFailedCheck):
+            String(localized: "Not signed: the signed file didn't pass the check.", table: "Honesty", bundle: .module, comment: "Follows \"Photo saved to\" and an external drive's name: the signed file failed the app's final check, so the unsigned file was saved (issue #251). The words of \"Saved. Not signed: the signed file didn't pass the check.\"; use the same translation. Never imply the photo is signed.")
+        }
+    }
+
     /// "Drive Almost Full", the chip while few photos fit on the drive they are saved to.
     static var almostFullTitle: String {
         String(localized: "Drive Almost Full", bundle: .module, comment: "Warning chip on the camera: the external drive photos are saved to has room for only a few more (issue #251).")

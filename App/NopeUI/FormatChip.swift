@@ -7,6 +7,10 @@ import SwiftUI
 /// the word, shown before the photo is taken (issue #80). Tapping it opens the explanation, the
 /// lens's processing note and the formats (``FormatDetailsSheet``).
 ///
+/// While photos are saved to an external drive, a drive symbol and "Drive" follow the format, as on
+/// the video format line; the symbol is filled while a photo is being saved (issue #251). Photos
+/// that go to Photos have no mark.
+///
 /// The person can hide the marker in Settings (`NopeSettings/showsProcessedMarker`). The status
 /// then names the file the lens saves ("HEIF") with no symbol, and never the teal seal; VoiceOver
 /// still says the photo is processed, and so do the photo's details.
@@ -56,11 +60,20 @@ struct FormatChip: View {
     /// style in use).
     let styleName: String?
 
+    /// The external drive the next photo is saved to, or `nil` for Photos (issue #251).
+    let drive: ExternalDrive?
+
+    /// Whether a photo is being saved now, which fills the drive's symbol.
+    let isSaving: Bool
+
     /// Opens the explanation and the formats.
     let action: () -> Void
 
     /// Whether the status is drawn over the picture, where it gets a backing.
     @Environment(\.isStatusOnPicture) private var isOnPicture
+
+    /// The text size: at accessibility sizes the drive is its symbol alone, for the room.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the format status.
     ///
@@ -70,15 +83,19 @@ struct FormatChip: View {
     ///   - showsProcessedMarker: Whether the "Processed" marker shows on a lens without RAW
     ///     (`NopeSettings/showsProcessedMarker`).
     ///   - styleName: The chosen picture style's name, or `nil`.
+    ///   - drive: The external drive the next photo is saved to, or `nil` for Photos.
+    ///   - isSaving: Whether a photo is being saved now.
     ///   - action: Opens the explanation and the formats.
     init(
         format: CaptureFormat, savedFormats: [PhotoFormat], showsProcessedMarker: Bool = true, styleName: String? = nil,
-        action: @escaping () -> Void
+        drive: ExternalDrive? = nil, isSaving: Bool = false, action: @escaping () -> Void
     ) {
         self.format = format
         self.savedFormats = savedFormats
         self.showsProcessedMarker = showsProcessedMarker
         self.styleName = styleName
+        self.drive = drive
+        self.isSaving = isSaving
         self.action = action
     }
 
@@ -136,6 +153,7 @@ struct FormatChip: View {
             HStack(spacing: NopeSpace.xs) {
                 symbol
                 title
+                driveMark
                 if let shownStyleName {
                     // The person's own name for the style, after the formats.
                     Text(verbatim: "· " + shownStyleName)
@@ -150,9 +168,35 @@ struct FormatChip: View {
         .accessibilityValue(
             Text(
                 verbatim: Self.spokenValue(for: format, savedFormats: savedFormats)
+                    + (drive.map { ", " + Self.spokenDrive($0) } ?? "")
                     + (shownStyleName.map { ", " + PictureStyleText.announcement(name: $0) } ?? "")))
         .accessibilityInputLabels([Self.accessibilityName, title])
         .accessibilityShowsLargeContentViewer()
+    }
+
+    /// The drive's symbol and "Drive", or nothing while photos go to Photos. The word is never cut:
+    /// the style's name after it gives way.
+    @ViewBuilder private var driveMark: some View {
+        if let drive {
+            let place = RecordingPlace.drive(drive)
+            if let symbol = ExternalDriveText.symbol(for: place, isRecording: isSaving) {
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            if !dynamicTypeSize.isAccessibilitySize, let word = ExternalDriveText.indicator(for: place, isRecording: false) {
+                Text(verbatim: word)
+                    .fixedSize()
+            }
+        }
+    }
+
+    /// The drive in the format status's VoiceOver value: "Drive, T7".
+    ///
+    /// - Parameter drive: The drive.
+    /// - Returns: "Drive" and its name.
+    static func spokenDrive(_ drive: ExternalDrive) -> String {
+        [ExternalDriveText.indicator(for: .drive(drive), isRecording: false), ExternalDriveText.name(of: drive)]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The seal, the triangle, or nothing for a hidden marker.

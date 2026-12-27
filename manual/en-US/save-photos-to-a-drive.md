@@ -21,10 +21,12 @@ tests: PhotoDriveTests, PhotoDriveTextTests, SettingsRootRowsTests, VideoUITests
 4. Choose the drive.
 
 {ui:Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.}
-Each photo is checked, and signed if signing is on, as every photo is.
+Each photo is checked, and signed if signing is on.
+
+While photos go there, the top of the camera shows **{ui:Video: Drive}** after the format.
 
 The files of one photo have the same name. [Paired with RAW](topic:paired-with-raw) changes nothing on
-a drive. Videos have a setting of their own; see [Record to a Drive](topic:record-to-a-drive).
+a drive. For videos, see [Record to a Drive](topic:record-to-a-drive).
 
 ## If the drive can't take a photo {#missing}
 

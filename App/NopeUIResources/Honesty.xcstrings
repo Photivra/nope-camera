@@ -3305,6 +3305,30 @@
     "Unmodified Video Not Saved" : {
       "comment" : "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
+    },
+    "%lld photos saved to %@." : {
+      "comment" : "Announced by VoiceOver when several photos of one press were saved to an external drive (issue #251). The number is at least 2; the value is the drive's name. A sentence about the signature follows. The plural of \"Photo saved to\", which the maintainer approved on 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Photo saved to %@." : {
+      "comment" : "Announced by VoiceOver when a photo was saved to an external drive (issue #251). The value is the drive's name. A sentence about the signature follows. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Not signed: signing is off in Settings." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: the person turned signing off (issue #251). The words of \"Saved. Not signed: signing is off in Settings.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: this version of the app can't sign photos." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: this build of the app has no signer (issue #251). The words of \"Saved. Not signed: this version of the app can't sign photos.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: the signature couldn't be created." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: creating the signature failed (issue #251). The words of \"Saved. Not signed: the signature couldn't be created.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
+    },
+    "Not signed: the signed file didn't pass the check." : {
+      "comment" : "Follows \"Photo saved to\" and an external drive's name: the signed file failed the app's final check, so the unsigned file was saved (issue #251). The words of \"Saved. Not signed: the signed file didn't pass the check.\"; use the same translation. Never imply the photo is signed.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

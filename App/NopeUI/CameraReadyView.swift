@@ -963,7 +963,10 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker, styleName: shownStyleName
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: shownStyleName,
+                // In clean view only the Processed marker stays. While a warning says that photos go
+                // to Photos instead, there is no drive here (`storageWarningDrive`).
+                drive: showsControls ? model.storageWarningDrive : nil, isSaving: model.pendingPhoto?.phase == .saving
             ) {
                 showsFormats = true
             }
