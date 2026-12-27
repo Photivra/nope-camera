@@ -75,8 +75,8 @@ enum PhotoSettingsFactory {
     /// Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
     /// with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
     /// delivered as its own photo; nothing is merged. Lens stabilization during the bracket
-    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the plan asks
-    /// for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
+    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the app's
+    /// options or the photo's request ask for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
     /// off, its default. The shutter sound is suppressed for every frame as for a single photo
     /// (``suppressesShutterSound(_:supported:)``).
     ///
@@ -123,8 +123,49 @@ enum PhotoSettingsFactory {
         return settings
     }
 
-    /// Whether a bracket asks for lens stabilization (decision 211, item A8): only when the plan
-    /// asks for it (``ProcessingSwitches/stabilizesBrackets``) and the photo output supports it.
+    /// The one frame a single photo is taken as when it asks for lens stabilization, or `nil` when
+    /// it is taken as a plain photo.
+    ///
+    /// The camera takes the request only with a bracket: `AVCapturePhotoBracketSettings.isLensStabilizationEnabled`
+    /// "specifies whether to stabilize the lens for the duration of the bracketed capture", and
+    /// `AVCapturePhoto.lensStabilizationStatus` is off for a photo "not from a bracketed capture
+    /// where OIS was requested" (developer.apple.com/documentation/avfoundation). So the photo is
+    /// asked for as a manual exposure bracket of one frame, at the ISO and the shutter the camera
+    /// is using at that moment, which are the values a plain photo is recorded with
+    /// (`PhotoCaptureDelegate`). It is still one photo of one frame, and a RAW one is checked as
+    /// every bracket frame is (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+    ///
+    /// Not asked for:
+    /// - unless the plan asks (``PhotoSettingsPlan/stabilizesLens``) and the output supports it:
+    ///   setting it elsewhere raises an exception;
+    /// - with a flash mode other than off: "Bracketed capture does not support flash";
+    /// - where the output takes no bracket (`maxBracketedCapturePhotoCount` below 1);
+    /// - when the camera's ISO or shutter isn't a number above zero.
+    ///
+    /// Untested on a device: that the picture is as bright as a plain photo's, and how much later
+    /// the shutter opens without zero shutter lag, which brackets don't have (docs/TESTING.md,
+    /// "Optical Stabilization on a device").
+    ///
+    /// - Parameters:
+    ///   - plan: The photo's plan.
+    ///   - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
+    ///   - maxBracketedPhotoCount: The photo output's `maxBracketedCapturePhotoCount`.
+    ///   - iso: The camera's `iso` now.
+    ///   - exposureDuration: The camera's `exposureDuration` now, in seconds.
+    /// - Returns: The frame for ``makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:lensStabilizationSupported:)``,
+    ///   or `nil`.
+    static func stabilizedFrame(
+        for plan: PhotoSettingsPlan, supported: Bool, maxBracketedPhotoCount: Int, iso: Double, exposureDuration: Double
+    ) -> BracketFrame? {
+        guard plan.stabilizesLens, supported, plan.switches.flashMode == .off, maxBracketedPhotoCount >= 1,
+            iso.isFinite, iso > 0, exposureDuration.isFinite, exposureDuration > 0
+        else { return nil }
+        return BracketFrame(iso: iso, exposureDuration: exposureDuration)
+    }
+
+    /// Whether a bracket asks for lens stabilization: only when the app's options ask for it for
+    /// brackets (``ProcessingSwitches/stabilizesBrackets``; decision 211, item A8) or the photo's
+    /// request does (``PhotoSettingsPlan/stabilizesLens``), and the photo output supports it.
     /// `AVCapturePhotoOutput.h` (`AVCapturePhotoBracketSettings.lensStabilizationEnabled`):
     /// "Default value is NO. This property may only be set to YES if AVCapturePhotoOutput's
     /// isLensStabilizationDuringBracketedCaptureSupported is YES." A plan that doesn't ask sets
@@ -135,7 +176,7 @@ enum PhotoSettingsFactory {
     ///   - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
     /// - Returns: The value for `isLensStabilizationEnabled`.
     static func stabilizesBracket(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool {
-        plan.switches.stabilizesBrackets && supported
+        (plan.switches.stabilizesBrackets || plan.stabilizesLens) && supported
     }
 
     /// The timescale for exposure durations: nanoseconds, finer than any shutter speed.

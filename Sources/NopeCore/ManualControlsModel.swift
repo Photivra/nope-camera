@@ -185,6 +185,11 @@ public final class ManualControlsModel {
     /// (``ManualCapabilities/supportsSmoothFocus``). All Auto doesn't change it.
     public internal(set) var smoothsFocus = false
 
+    /// Whether photos ask the camera to hold the lens steady (``CameraModel/stabilizesLens``),
+    /// which ``CameraModel`` sets. Here it only decides whether the steady hint counts the lens's
+    /// stabilization (``AutoShutter/steadyLimit(for:stabilizes:)``). All Auto doesn't change it.
+    public internal(set) var stabilizesLens = false
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
     public internal(set) var fastShutter = FastShutter.handheld
 

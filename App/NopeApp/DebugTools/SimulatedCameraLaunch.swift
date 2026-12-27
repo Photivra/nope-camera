@@ -457,7 +457,7 @@ enum SimulatedCameraLaunch {
         whiteBalance: WhiteBalance(temperature: 3200))
 
     /// The same scene once the limit is lifted: auto exposure slows to 1/8 s, slower than the
-    /// stabilized wide lens's steady limit of 1/12 s.
+    /// wide lens's steady limit with Optical Stabilization off or on.
     static let dimSlowReading = ExposureReading(
         iso: 6400, exposureDuration: 1.0 / 8.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
         whiteBalance: WhiteBalance(temperature: 3200))

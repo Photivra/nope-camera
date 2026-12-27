@@ -47,6 +47,9 @@ enum FactorySettingsConfig {
             followsFaces: false,
             // Apple describes the slower lens movement for video (`isSmoothAutoFocusEnabled`).
             smoothsPhotoFocus: false,
+            // Optical Stabilization starts off (the maintainer's decision of 2026-12-27): a photo is
+            // taken as it always was until the person asks for the lens to be held steady.
+            stabilizesLens: false,
             pinch: .switchLenses,
             hiddenDriveModes: [],
             timerDelay: .threeSeconds,

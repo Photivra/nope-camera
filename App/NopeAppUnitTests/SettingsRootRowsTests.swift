@@ -15,7 +15,8 @@ struct SettingsRootRowsTests {
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
             offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true,
             offersViewfinderLook: true, offersFlickerHint: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
-            offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true, offersVideoSmoothFocus: true)
+            offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true, offersVideoSmoothFocus: true,
+            offersOpticalStabilization: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -54,7 +55,8 @@ struct SettingsRootRowsTests {
             .presets,
             .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch,
+            .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
             .matchYourMeter,
@@ -127,6 +129,7 @@ struct SettingsRootRowsTests {
             (\.offersWatchHaptics, []),
             (\.offersSmoothPhotoFocus, [.smoothPhotoFocus]),
             (\.offersVideoSmoothFocus, []),
+            (\.offersOpticalStabilization, [.opticalStabilization]),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {

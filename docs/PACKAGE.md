@@ -195,6 +195,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Live Activity (`showsLiveActivity`) | Off |
 | Follow faces (`followsFaces`) | Off |
 | Smooth autofocus in Photo (`smoothsPhotoFocus`) | Off |
+| Lens stabilization for photos (`stabilizesLens`) | Off |
 | Pinch (`pinch`) | `.switchLenses` |
 | Hidden shooting modes (`hiddenDriveModes`) | None |
 | Self-timer delay, burst speed, start on timer | 3 seconds, `.fast`, off |

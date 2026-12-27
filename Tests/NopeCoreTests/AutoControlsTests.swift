@@ -73,20 +73,26 @@ struct AutoValueTests {
         #expect(AutoShutter.longestShutter(for: bright, lens: noISO, fastShutter: .handheld, current: nil) == nil)
     }
 
-    @Test func theSteadyLimitCountsStabilization() {
+    @Test func theSteadyLimitCountsStabilizationThatPhotosAskFor() {
         // 24 mm without stabilization: the handheld rule, 1/48 s. With it, two stops slower, 1/12 s.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld) == 1.0 / 48.0)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true)) == 1.0 / 12.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld, stabilizes: true) == 1.0 / 48.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true), stabilizes: true) == 1.0 / 12.0)
         // 120 mm stabilized: 1/60 s; 13 mm unstabilized: 1/26 s.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true)) == 1.0 / 60.0)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 13)) == 1.0 / 26.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true), stabilizes: true) == 1.0 / 60.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 13), stabilizes: true) == 1.0 / 26.0)
+        // While photos don't ask for it, a lens that reports stabilization keeps the handheld rule.
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true), stabilizes: false) == 1.0 / 48.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true), stabilizes: false) == 1.0 / 240.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld, stabilizes: false) == 1.0 / 48.0)
         // Kept inside the shutter range, at both ends.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.0001...0.01, stabilized: true)) == 0.01)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.1...1)) == 0.1)
+        #expect(
+            AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.0001...0.01, stabilized: true), stabilizes: true)
+                == 0.01)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.1...1), stabilizes: false) == 0.1)
         // No focal length, a focal length of 0 or no shutter range: no limit.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: nil, stabilized: true)) == nil)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 0)) == nil)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: nil)) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: nil, stabilized: true), stabilizes: true) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 0), stabilizes: false) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: nil), stabilizes: true) == nil)
         #expect(AutoShutter.stabilizationAllowance == 2)
     }
 

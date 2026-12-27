@@ -29,8 +29,8 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 18 enumerations (next table) | 66 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| 18 enumerations (next table) | 67 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -39,7 +39,7 @@ The new cases:
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
 | `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
-| `CameraIntent` | `setAddedFormat(_:)`, `video(_:)` |
+| `CameraIntent` | `setAddedFormat(_:)`, `setLensStabilization(_:)`, `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
@@ -65,7 +65,7 @@ name.
 | 1.2 | 1.3 |
 | --- | --- |
 | `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default. A second initializer, `init(brand:capture:addedFormats:makeRenderer:)`, takes an app's capture step for the photo formats it adds |
-| `CaptureRequest.init(…correctsDistortion:preference:)` | `init(…correctsDistortion:preference:addedFormat:)`; `addedFormat` is `nil` by default, the package's own formats |
+| `CaptureRequest.init(…correctsDistortion:preference:)` | `init(…correctsDistortion:stabilizesLens:preference:addedFormat:)`; `stabilizesLens` is `false` by default, and `addedFormat` is `nil` by default, the package's own formats |
 | `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:smoothsFocus:holdsAutomaticValues:)`; both new parameters are `false` by default |
 | `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)`; the three new parameters are `false` by default |
 | `ManualCapabilities.init(…supportsNearFocusLimit:)` | `init(…supportsNearFocusLimit:supportsSmoothFocus:)`; `supportsSmoothFocus` is `false` by default |
@@ -152,6 +152,11 @@ Photo then shows a video without its picture).
   the settings and in presets. With `true`, `PhotoSaver` develops the copies from a DNG that holds
   the camera's lens correction instructions, in memory only, where the camera gave a list of
   known corrections. The saved RAW is not changed.
+- **Lens stabilization for photos.** `NopeSettings.stabilizesLens`, off unless an app's factory
+  settings turn it on; send it with `CameraIntent.setLensStabilization(_:)`. Each photo's
+  `CaptureRequest.stabilizesLens` then asks for it. The package's backend takes such a photo as a
+  bracket of one frame, without the flash, on a lens with `Lens.reportsStabilization`. A capture
+  backend of your own reads the request's value.
 - **Smooth autofocus.** `VideoSettings.smoothsFocus` and `NopeSettings.smoothsPhotoFocus`, both off
   unless an app's factory settings turn them on, for a lens with
   `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies

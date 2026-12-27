@@ -105,6 +105,8 @@ These work with manual controls off, and never change a manual setting
 - send the person's ``NopeSettings/followsFaces`` with ``AutoControlIntent/setFollowsFaces(_:)``,
   their ``NopeSettings/smoothsPhotoFocus`` with ``AutoControlIntent/setSmoothsPhotoFocus(_:)`` (offer
   it where ``ManualCapabilities/supportsSmoothFocus``),
+  their ``NopeSettings/stabilizesLens`` with ``CameraIntent/setLensStabilization(_:)`` (offer it
+  where ``Lens/reportsStabilization``),
   and their ``NopeSettings/photoSizes`` with ``CameraIntent/setPhotoSizes(_:)`` (offer a size
   only from ``Lens/photoSizeChoices``, and disable the size controls with a reason while
   ``CameraModel/photoSizeChangeBlocker`` is ``PhotoSizeChangeBlocker/runningSeries``; a size sent

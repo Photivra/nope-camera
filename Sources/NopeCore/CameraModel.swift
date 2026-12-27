@@ -333,6 +333,11 @@ public final class CameraModel {
     /// (``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
     public internal(set) var smoothsPhotoFocus = false
 
+    /// Whether photos ask the camera to hold the lens steady while they are taken
+    /// (``CameraIntent/setLensStabilization(_:)``; ``CaptureRequest/stabilizesLens``). Off until
+    /// the app sends its value, as the package took photos before the choice existed.
+    public internal(set) var stabilizesLens = false
+
     /// A Distortion Correction value that arrived while the camera was busy and would have
     /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
     /// waits. The newest wins.
@@ -715,6 +720,9 @@ public final class CameraModel {
             await setPhotoSizes(sizes)
         case .setDistortionCorrection(let isOn):
             await setDistortionCorrection(isOn)
+        case .setLensStabilization(let isOn):
+            stabilizesLens = isOn
+            manual.setStabilizesLens(isOn)
         case .setAddedFormat(let choice):
             await setAddedFormat(choice)
         case .setInForeground(let isInForeground):
@@ -1004,14 +1012,17 @@ public final class CameraModel {
     ///   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
     ///     the camera uses: the session is not configured by it.
     ///   - flashMode: When the flash fires. Defaults to off.
-    /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
-    ///   session is not configured by the silence or the flash either; they apply per photo.
+    /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off, and
+    ///   for lens stabilization while ``stabilizesLens`` is on and the camera is in Photo: a photo
+    ///   taken in Video is taken as the recording allows. The session is not configured by the
+    ///   silence, the flash or the stabilization either; they apply per photo.
     func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off)
         -> CaptureRequest
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference,
+            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion,
+            stabilizesLens: stabilizesLens && !video.isOn, preference: backend.capturePreference,
             // Video takes its photos in the format the camera reports for the recording.
             addedFormat: video.isOn ? nil : addedFormatChoice)
     }

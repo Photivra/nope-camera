@@ -304,22 +304,28 @@ enum AutoShutter {
     }
 
     /// How many stops slower than the handheld rule a lens that reports stabilization
-    /// (``Lens/reportsStabilization``) is taken to hold steady, for the steady hint: 2. A
+    /// (``Lens/reportsStabilization``) is taken to hold steady while the app asks for it, for the
+    /// steady hint: 2. A
     /// provisional value until device check S2 sets it (docs/TESTING.md; decision 12 of
     /// docs/design/device-feedback-1.0.md).
     static let stabilizationAllowance = 2.0
 
     /// The steady limit of a lens: the handheld rule moved by the lens's stabilization,
     /// `1/(2 × focal length) × 2^allowance`, inside the lens's shutter range. The allowance is
-    /// ``stabilizationAllowance`` on a lens that reports stabilization and 0 on any other.
+    /// ``stabilizationAllowance`` while photos ask for lens stabilization on a lens that reports
+    /// it, and 0 otherwise. A photo that doesn't ask isn't counted as stabilized: Apple documents
+    /// that such a photo reports stabilization as off (`AVCapturePhoto.lensStabilizationStatus`).
     ///
-    /// - Parameter lens: The lens.
+    /// - Parameters:
+    ///   - lens: The lens.
+    ///   - stabilizes: Whether photos ask the camera to hold the lens steady
+    ///     (``CaptureRequest/stabilizesLens``).
     /// - Returns: The slowest shutter in seconds the lens is taken to hold by hand, or `nil`
     ///   when the lens reports no focal length or no shutter range.
-    static func steadyLimit(for lens: Lens) -> Double? {
+    static func steadyLimit(for lens: Lens, stabilizes: Bool) -> Double? {
         guard let focalLength = lens.equivalentFocalLength, focalLength > 0, let range = lens.exposureDurationRange
         else { return nil }
-        let allowance = lens.reportsStabilization ? stabilizationAllowance : 0
+        let allowance = stabilizes && lens.reportsStabilization ? stabilizationAllowance : 0
         return (pow(2, allowance) / (2 * focalLength)).limited(to: range)
     }
 
@@ -328,7 +334,7 @@ enum AutoShutter {
     ///
     /// - Parameters:
     ///   - duration: The shutter the camera is using, in seconds.
-    ///   - limit: The lens's ``steadyLimit(for:)``.
+    ///   - limit: The lens's ``steadyLimit(for:stabilizes:)``.
     ///   - isShown: Whether the hint shows now.
     /// - Returns: `true` when the shutter is slower than the limit; `false` when it is at least
     ///   ``returnMargin`` (half a stop) faster; otherwise `isShown`, unchanged.

@@ -62,6 +62,22 @@ public struct CaptureRequest: Equatable, Sendable {
     /// correction off while a Bayer RAW session runs.
     public let correctsDistortion: Bool
 
+    /// Whether the photo asks the camera to hold its lens steady while it is taken (Lens
+    /// Stabilization; new in 1.3): the person's ``NopeSettings/stabilizesLens``, which
+    /// ``CameraModel`` passes from ``CameraIntent/setLensStabilization(_:)``.
+    ///
+    /// The lens, or the sensor behind it, moves to counter hand shake; the picture isn't processed,
+    /// and the photo is still one frame. The camera takes the request only with a bracket
+    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`: "the photo output uses optical
+    /// image stabilization to hold the lens steady for the duration of the bracketed capture"), so
+    /// a backend takes a single photo as a bracket of one frame, and asks only on a lens that
+    /// reports stabilization (``Lens/reportsStabilization``). It doesn't ask for a photo whose
+    /// flash may fire, because a bracket takes no flash, and a stabilized photo doesn't use zero
+    /// shutter lag, which brackets don't have (`AVCapturePhotoOutput.h`). An exposure bracket's
+    /// frames are stabilized together. It applies to this photo only, like ``flashMode``: the
+    /// session is never configured by it.
+    public let stabilizesLens: Bool
+
     /// Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
     ///
     /// - Parameters:
@@ -76,6 +92,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - correctsDistortion: Whether a processed photo keeps the camera's geometric distortion
     ///     correction on. Defaults to `false`, the correction off; ``CameraModel`` always passes
     ///     the app's value (``CameraModel/correctsDistortion``).
+    ///   - stabilizesLens: Whether the photo asks the camera to hold its lens steady. Defaults to
+    ///     `false`; ``CameraModel`` always passes the app's value (``CameraModel/stabilizesLens``).
     ///   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     ///     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     ///     no default (decision 209).
@@ -85,8 +103,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///     is ignored.
     public init(
         lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
-        silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference,
-        addedFormat: AddedFormatChoice? = nil
+        silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false,
+        preference: CapturePreference, addedFormat: AddedFormatChoice? = nil
     ) {
         self.lens = lens
         if let added = lens.addedFormat(withID: addedFormat?.id) {
@@ -100,6 +118,7 @@ public struct CaptureRequest: Equatable, Sendable {
         self.flashMode = flashMode
         self.silent = silent
         self.correctsDistortion = correctsDistortion
+        self.stabilizesLens = stabilizesLens
     }
 
     /// The same request in another format: a photo during a recording, whose format the camera
@@ -116,6 +135,7 @@ public struct CaptureRequest: Equatable, Sendable {
         photoSize = request.photoSize
         silent = request.silent
         correctsDistortion = request.correctsDistortion
+        stabilizesLens = request.stabilizesLens
     }
 
     /// Creates a request for a lens with an explicit format.
@@ -130,8 +150,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - metadata: The metadata plan. Defaults to ``unkeptPlan``.
     ///
     /// The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
-    /// capture makes no sound where the system allows that, and for no distortion correction
-    /// (``correctsDistortion``).
+    /// capture makes no sound where the system allows that, for no distortion correction
+    /// (``correctsDistortion``) and for no lens stabilization (``stabilizesLens``).
     public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan) {
         self.lens = lens
         self.format = format
@@ -140,5 +160,6 @@ public struct CaptureRequest: Equatable, Sendable {
         self.photoSize = nil
         self.silent = true
         self.correctsDistortion = false
+        self.stabilizesLens = false
     }
 }

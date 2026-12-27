@@ -263,7 +263,7 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .copySize, .fastShutter, .smoothPhotoFocus] {
+        for photo in [SettingsID.formats, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus] {
             #expect(offer([photo], .videoOnly) == .videoOnly)
             #expect(offer([photo], .photoOnly) == nil)
         }

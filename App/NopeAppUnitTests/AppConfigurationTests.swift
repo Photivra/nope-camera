@@ -120,6 +120,7 @@ struct AppConfigurationTests {
         #expect(!values.showsLiveActivity)
         #expect(!values.followsFaces)
         #expect(!values.smoothsPhotoFocus)
+        #expect(!values.stabilizesLens)
         #expect(values.pinch == .switchLenses)
         #expect(values.hiddenDriveModes.isEmpty)
         #expect(values.timerDelay == .threeSeconds)

@@ -219,7 +219,8 @@ public struct SettingsScreen: View {
             offersPictureStyles: pictureStyles != nil,
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
-            offersSmoothPhotoFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses)
+            offersSmoothPhotoFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
+            offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses)
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
@@ -461,6 +462,15 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.")
 
+    /// What the Optical Stabilization switch does, from `Honesty.xcstrings`. It says only what is
+    /// documented: the camera holds the lens steady for the photo
+    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`), and the app does nothing to the
+    /// picture. It promises no sharp photo.
+    static let opticalStabilizationExplanation = Text(
+        "The lens moves to counter hand shake while a photo is taken. The picture isn't processed.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.")
+
     /// Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as, and where.
     private var photosSection: some View {
@@ -594,6 +604,14 @@ public struct SettingsScreen: View {
         switch id {
         case .fastShutter:
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
+        case .opticalStabilization:
+            // Honesty: the lens moves and the picture isn't processed, so the text says exactly
+            // that; it starts off, and the photo is taken as it always was until the person asks.
+            ExplainedToggle(
+                isOn: Binding(get: { settings.stabilizesLens }, set: { settings.setStabilizesLens($0) }),
+                title: Text(SettingsText.opticalStabilization),
+                explanation: Self.opticalStabilizationExplanation)
+            .settingsRow(.opticalStabilization, learnMore: nil)
         case .focusOnFaces:
             ExplainedToggle(
                 isOn: Binding(get: { settings.followsFaces }, set: { settings.setFollowsFaces($0) }),

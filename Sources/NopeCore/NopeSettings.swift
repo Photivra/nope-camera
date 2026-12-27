@@ -130,6 +130,17 @@ public final class NopeSettings {
     /// ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
     public private(set) var smoothsPhotoFocus: Bool
 
+    /// Whether photos ask the camera to hold the lens steady while they are taken (Lens
+    /// Stabilization; new in 1.3). Its first value is the app's (``FactorySettings/stabilizesLens``);
+    /// a value neither the store nor the factory settings hold is off, as the package took photos
+    /// before the choice existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setLensStabilization(_:)``.
+    ///
+    /// The lens moves; the picture isn't processed, and nothing about it is written into a file
+    /// (``CaptureRequest/stabilizesLens``). Presets store it, as a choice about how a photo is
+    /// taken.
+    public private(set) var stabilizesLens: Bool
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -390,6 +401,8 @@ public final class NopeSettings {
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
         smoothsPhotoFocus = reader.bool(forKey: Key.smoothsPhotoFocus)
+        // A missing value (a store and factory settings from before the setting) is off.
+        stabilizesLens = reader.bool(forKey: Key.stabilizesLens)
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -905,6 +918,7 @@ public final class NopeSettings {
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
             update(\.smoothsPhotoFocus, from: stored),
+            update(\.stabilizesLens, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.timerDelay, from: stored),
@@ -986,6 +1000,15 @@ public final class NopeSettings {
     public func setSmoothsPhotoFocus(_ isOn: Bool) {
         smoothsPhotoFocus = isOn
         store.set(isOn, forKey: Key.smoothsPhotoFocus)
+    }
+
+    /// Turns Lens Stabilization on or off, and saves the change. It applies from the next photo
+    /// (``CameraIntent/setLensStabilization(_:)``).
+    ///
+    /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.
+    public func setStabilizesLens(_ isOn: Bool) {
+        stabilizesLens = isOn
+        store.set(isOn, forKey: Key.stabilizesLens)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -1398,6 +1421,8 @@ public final class NopeSettings {
         static let followsFaces = "NopeSettings.followsFaces"
         /// Whether autofocus moves the lens more slowly in Photo, a Boolean.
         static let smoothsPhotoFocus = "NopeSettings.smoothsPhotoFocus"
+        /// Whether photos ask the camera to hold the lens steady, a Boolean.
+        static let stabilizesLens = "NopeSettings.stabilizesLens"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.

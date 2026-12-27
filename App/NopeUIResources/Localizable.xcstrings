@@ -5212,6 +5212,18 @@
         }
       }
     },
+    "Search keywords: Optical Stabilization" : {
+      "comment" : "Settings search keywords for the Optical Stabilization switch for photos, separated by commas. Not shown on screen: list the words people in your language would type to find where the camera holds its lens steady for a photo, including other spellings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OIS, optical image stabilization, lens stabilization, sensor shift, steady, shake, blur, handheld, stabilisation"
+          }
+        }
+      }
+    },
     "Search keywords: Details in Each File" : {
       "comment" : "Settings search keywords for Details in Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
       "extractionState" : "manual",

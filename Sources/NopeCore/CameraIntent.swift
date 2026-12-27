@@ -86,6 +86,15 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isOn: Whether the correction stays on.
     case setDistortionCorrection(Bool)
 
+    /// Ask the camera to hold the lens steady while each photo is taken, or not (Lens
+    /// Stabilization; ``NopeSettings/stabilizesLens``). New in 1.3. Send it when the camera screen
+    /// appears and whenever the choice changes; it applies from the next photo
+    /// (``CaptureRequest/stabilizesLens``) and never restarts the camera. Offer it where a lens
+    /// reports stabilization (``Lens/reportsStabilization``).
+    ///
+    /// - Parameter isOn: Whether photos ask for lens stabilization.
+    case setLensStabilization(Bool)
+
     /// Take photos in a format the app added (``AddedPhotoFormat``), or, with `nil`, in the
     /// package's own formats again. New in 1.3.
     ///
@@ -199,7 +208,8 @@ extension CameraIntent {
         switch self {
         case .video(.setOffer), .video(.setSettings), .video(.findMicrophones):
             false
-        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setAddedFormat, .setInForeground,
+        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setLensStabilization, .setAddedFormat,
+            .setInForeground,
             .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false

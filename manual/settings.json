@@ -167,6 +167,10 @@
     "title": "Focus on Faces",
     "place": "Camera"
   },
+  "settings.opticalStabilization": {
+    "title": "Optical Stabilization",
+    "place": "Camera"
+  },
   "settings.smoothPhotoFocus": {
     "title": "Smooth Autofocus in Photos",
     "place": "Camera"

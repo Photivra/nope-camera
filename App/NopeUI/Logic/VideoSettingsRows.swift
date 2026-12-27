@@ -133,7 +133,7 @@ extension SettingsSearch {
         switch offer {
         case .photoAndVideo: nil
         case .photoOnly: items.contains { $0 == .video || $0.page == .video } ? offer : nil
-        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter || $0 == .smoothPhotoFocus } ? offer : nil
+        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter || $0 == .opticalStabilization || $0 == .smoothPhotoFocus } ? offer : nil
         }
     }
 }

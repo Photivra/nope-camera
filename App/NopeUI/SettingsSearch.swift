@@ -140,6 +140,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     /// The Fast Shutter row and page.
     case fastShutter = "settings.fastShutter"
+    /// The Optical Stabilization switch, after Fast Shutter, where a lens reports stabilization.
+    case opticalStabilization = "settings.opticalStabilization"
     /// The Focus on Faces switch.
     case focusOnFaces = "settings.focusOnFaces"
     /// The Smooth Autofocus in Photos switch, after Focus on Faces, where a lens can.
@@ -336,7 +338,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -388,7 +390,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
+        case .camera, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
@@ -839,6 +841,8 @@ enum SettingsText {
     static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on the app's Assistant Access page: when the app asks before an assistant's action runs. A name in the app's Settings.")
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
+    /// "Optical Stabilization", from `Honesty.xcstrings`.
+    static let opticalStabilization = LocalizedStringResource("Optical Stabilization", table: "Honesty", bundle: bundle, comment: "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Awaiting the maintainer's approval.")
     /// "Smooth Autofocus in Photos".
     static let smoothPhotoFocus = LocalizedStringResource("Smooth Autofocus in Photos", bundle: bundle, comment: "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.")
     /// "Focus on Faces".
@@ -1031,6 +1035,7 @@ enum SettingsText {
         case .assistantAccess, .assistantAccessSwitch: assistantAccess
         case .assistantAsk: askFirst
         case .fastShutter: fastShutter
+        case .opticalStabilization: opticalStabilization
         case .focusOnFaces: focusOnFaces
         case .smoothPhotoFocus: smoothPhotoFocus
         case .shootingModes: shootingModes
@@ -1151,6 +1156,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Assistant Access", defaultValue: "siri, shortcuts, assistant, voice, automation, AI, intelligence, ask, confirm", bundle: bundle, comment: "Settings search keywords for Assistant Access, separated by commas. Not shown on screen. Siri and Shortcuts are Apple's names.")
         case .fastShutter:
             LocalizedStringResource("Search keywords: Fast Shutter", defaultValue: "blur, motion, freeze, action, sports", bundle: bundle, comment: "Settings search keywords for Fast Shutter: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
+        case .opticalStabilization:
+            LocalizedStringResource("Search keywords: Optical Stabilization", defaultValue: "OIS, optical image stabilization, lens stabilization, sensor shift, steady, shake, blur, handheld, stabilisation", bundle: bundle, comment: "Settings search keywords for the Optical Stabilization switch for photos, separated by commas. Not shown on screen: list the words people in your language would type to find where the camera holds its lens steady for a photo, including other spellings.")
         case .focusOnFaces:
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .smoothPhotoFocus:
@@ -1538,6 +1545,9 @@ enum SettingsSearch {
         var offersSmoothPhotoFocus = false
         /// Whether the camera records video and a lens can move more slowly while it autofocuses.
         var offersVideoSmoothFocus = false
+        /// Whether a lens reports stabilization (``offersOpticalStabilization(on:)``), so Lens
+        /// Stabilization applies.
+        var offersOpticalStabilization = false
 
         /// Creates the availability.
         ///
@@ -1577,6 +1587,7 @@ enum SettingsSearch {
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         ///   - offersSmoothPhotoFocus: Whether a lens can autofocus more slowly.
         ///   - offersVideoSmoothFocus: Whether the camera records video and a lens can autofocus more slowly.
+        ///   - offersOpticalStabilization: Whether a lens reports stabilization.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1596,7 +1607,8 @@ enum SettingsSearch {
             offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false,
             offersSmoothPhotoFocus: Bool = false,
-            offersVideoSmoothFocus: Bool = false
+            offersVideoSmoothFocus: Bool = false,
+            offersOpticalStabilization: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1630,6 +1642,17 @@ enum SettingsSearch {
             self.offersWatchHaptics = offersWatchHaptics
             self.offersSmoothPhotoFocus = offersSmoothPhotoFocus
             self.offersVideoSmoothFocus = offersVideoSmoothFocus
+            self.offersOpticalStabilization = offersOpticalStabilization
+        }
+
+        /// Whether the Optical Stabilization switch changes anything on these lenses: only where the
+        /// camera reports that it can hold a lens steady for a photo (`Lens.reportsStabilization`,
+        /// the photo output's `isLensStabilizationDuringBracketedCaptureSupported`).
+        ///
+        /// - Parameter lenses: The device's lenses.
+        /// - Returns: `true` when at least one lens reports it.
+        static func offersOpticalStabilization(on lenses: [Lens]) -> Bool {
+            lenses.contains(where: \.reportsStabilization)
         }
 
         /// Whether a smooth autofocus switch changes anything on these lenses: only where a camera
@@ -1692,6 +1715,7 @@ enum SettingsSearch {
             case .videoWatchHaptics: offersWatchHaptics
             case .smoothPhotoFocus: offersSmoothPhotoFocus
             case .videoSmoothFocus: offersVideoSmoothFocus
+            case .opticalStabilization: offersOpticalStabilization
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:

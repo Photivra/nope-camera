@@ -122,9 +122,10 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// Whether the camera reports lens stabilization for this lens: the photo output's
     /// `isLensStabilizationDuringBracketedCaptureSupported` with this lens selected, the only
     /// public signal found (docs/design/device-feedback-1.0.md, section 4). `false` when it
-    /// isn't reported. Whether it is true for each lens, and whether a single RAW photo is in
-    /// fact taken stabilized, are device checks (docs/TESTING.md, checks S1 and S2); it only
-    /// moves the steady hint's limit (``AutoShutter/steadyLimit(for:)``).
+    /// isn't reported. Whether it is true for each lens is a device check (docs/TESTING.md,
+    /// checks S1 and S2). A photo is taken stabilized only when its request asks
+    /// (``CaptureRequest/stabilizesLens``), and only then does it move the steady hint's limit
+    /// (``AutoShutter/steadyLimit(for:stabilizes:)``).
     public let reportsStabilization: Bool
 
     /// Whether the camera says when it finds light that flickers (``ExposureReading/findsFlicker``):

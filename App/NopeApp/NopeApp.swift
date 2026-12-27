@@ -291,6 +291,11 @@ struct NopeApp: App {
             .task(id: settings.smoothsPhotoFocus) {
                 await model.send(.auto(.setSmoothsPhotoFocus(settings.smoothsPhotoFocus)))
             }
+            // Optical Stabilization: applied when the camera opens and whenever it changes. It applies from
+            // the next photo and never restarts the camera.
+            .task(id: settings.stabilizesLens) {
+                await model.send(.setLensStabilization(settings.stabilizesLens))
+            }
             // The photo size of each lens that offers a choice (issue #57).
             .task(id: settings.photoSizes) {
                 await model.send(.setPhotoSizes(settings.photoSizes))

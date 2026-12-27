@@ -190,7 +190,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         return try await takePhoto(configuration.photoSettings, request: request)
     }
 
-    /// Takes one photo with the flash and the silence its request asks for, and rejects a blank one.
+    /// Takes one photo with the flash, the silence and the lens stabilization its request asks for,
+    /// and rejects a blank one.
     ///
     /// - Parameters:
     ///   - settings: What the session is ready to take.
@@ -199,6 +200,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Throws: `CaptureError.blankPicture` for a zero-filled buffer, or the hardware's error.
     func takePhoto(_ settings: PhotoSettingsPlan, request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         let plan = CapturePolicy.photoSettings(settings, flashMode: request.flashMode).askingForSilence(request.silent)
+            .askingForLensStabilization(request.stabilizesLens)
         let photo = try await hardware.capture(plan, metadata: request.metadata)
         guard !PictureCheck.isBlank(photo.pixelSample) else { throw .blankPicture }
         return CapturedPhoto(
@@ -324,7 +326,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             throw .captureFailed
         }
         let photos = try await hardware.captureBracket(
-            configuration.photoSettings.askingForSilence(request.silent), frames: frames, metadata: request.metadata)
+            configuration.photoSettings.askingForSilence(request.silent).askingForLensStabilization(request.stabilizesLens),
+            frames: frames, metadata: request.metadata)
         guard photos.count == frames.count else { throw .captureFailed }
         guard !photos.contains(where: { PictureCheck.isBlank($0.pixelSample) }) else { throw .blankPicture }
         return photos.map { photo in

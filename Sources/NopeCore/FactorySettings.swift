@@ -56,6 +56,8 @@ public struct FactorySettings: Equatable, Sendable {
     public var followsFaces: Bool
     /// Whether autofocus moves the lens more slowly in Photo (``NopeSettings/smoothsPhotoFocus``).
     public var smoothsPhotoFocus: Bool
+    /// Whether photos ask the camera to hold the lens steady (``NopeSettings/stabilizesLens``).
+    public var stabilizesLens: Bool
     /// What a pinch on the viewfinder does (``NopeSettings/pinch``).
     public var pinch: PinchAction
     /// The shooting modes hidden from the drive menu (``NopeSettings/hiddenDriveModes``). Single
@@ -127,6 +129,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - showsLiveActivity: See ``showsLiveActivity``.
     ///   - followsFaces: See ``followsFaces``.
     ///   - smoothsPhotoFocus: See ``smoothsPhotoFocus``.
+    ///   - stabilizesLens: See ``stabilizesLens``.
     ///   - pinch: See ``pinch``.
     ///   - hiddenDriveModes: See ``hiddenDriveModes``.
     ///   - timerDelay: See ``timerDelay``.
@@ -153,7 +156,7 @@ public struct FactorySettings: Equatable, Sendable {
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
         overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
         tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool,
-        showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, pinch: PinchAction,
+        showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, pinch: PinchAction,
         hiddenDriveModes: Set<ShootingMode>,
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
         showsSteadyHint: Bool,
@@ -179,6 +182,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.showsLiveActivity = showsLiveActivity
         self.followsFaces = followsFaces
         self.smoothsPhotoFocus = smoothsPhotoFocus
+        self.stabilizesLens = stabilizesLens
         self.pinch = pinch
         self.hiddenDriveModes = hiddenDriveModes
         self.timerDelay = timerDelay
@@ -205,9 +209,9 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
-    /// Creates the values as 1.2 did, without the four that 1.3 added. They get the package's
-    /// built-in values: ``smoothsPhotoFocus`` off, ``VideoSettings/neutral``, ``CameraMode/photo`` and
-    /// ``CameraModeOffer/photoAndVideo``.
+    /// Creates the values as 1.2 did, without the five that 1.3 added. They get the package's
+    /// built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, ``VideoSettings/neutral``,
+    /// ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
     ///
     /// - Parameters:
     ///   - save: See ``save``.
@@ -246,7 +250,7 @@ extension FactorySettings {
     ///   - meterMatch: See ``meterMatch``.
     @available(
         *, deprecated,
-        message: "Pass smoothsPhotoFocus, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+        message: "Pass smoothsPhotoFocus, stabilizesLens, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
     )
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
@@ -266,7 +270,7 @@ extension FactorySettings {
             torchLevel: torchLevel, isNightModeOn: isNightModeOn,
             tintsViewfinderInNightMode: tintsViewfinderInNightMode, keepsScreenOn: keepsScreenOn, dimAfter: dimAfter,
             keepsNightModeAfterAstro: keepsNightModeAfterAstro, showsLiveActivity: showsLiveActivity,
-            followsFaces: followsFaces, smoothsPhotoFocus: false, pinch: pinch, hiddenDriveModes: hiddenDriveModes, timerDelay: timerDelay,
+            followsFaces: followsFaces, smoothsPhotoFocus: false, stabilizesLens: false, pinch: pinch, hiddenDriveModes: hiddenDriveModes, timerDelay: timerDelay,
             burstSpeed: burstSpeed, startsOnTimer: startsOnTimer, interval: interval,
             showsSteadyHint: showsSteadyHint, appearance: appearance, customColors: customColors,
             shutterSound: shutterSound, whenSharing: whenSharing, neutralFileNames: neutralFileNames,
@@ -293,7 +297,7 @@ extension FactorySettings {
             tintsViewfinderInNightMode: settings.tintsViewfinderInNightMode, keepsScreenOn: settings.keepsScreenOn,
             dimAfter: settings.dimAfter, keepsNightModeAfterAstro: settings.keepsNightModeAfterAstro,
             showsLiveActivity: settings.showsLiveActivity, followsFaces: settings.followsFaces,
-            smoothsPhotoFocus: settings.smoothsPhotoFocus, pinch: settings.pinch,
+            smoothsPhotoFocus: settings.smoothsPhotoFocus, stabilizesLens: settings.stabilizesLens, pinch: settings.pinch,
             hiddenDriveModes: settings.hiddenDriveModes, timerDelay: settings.timerDelay,
             burstSpeed: settings.burstSpeed, startsOnTimer: settings.startsOnTimer, interval: settings.interval,
             showsSteadyHint: settings.showsSteadyHint, appearance: settings.appearance,
@@ -342,6 +346,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.showsLiveActivity, forKey: Key.showsLiveActivity)
         store.set(factory.followsFaces, forKey: Key.followsFaces)
         store.set(factory.smoothsPhotoFocus, forKey: Key.smoothsPhotoFocus)
+        store.set(factory.stabilizesLens, forKey: Key.stabilizesLens)
         store.set(factory.pinch.rawValue, forKey: Key.pinch)
         store.set(
             DriveModeVisibility.storable(factory.hiddenDriveModes).map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)

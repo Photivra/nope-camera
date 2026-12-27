@@ -300,6 +300,12 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// ``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
     /// photo output reports `isShutterSoundSuppressionSupported`.
     let silent: Bool
+    /// Whether the photo asks the camera to hold its lens steady (`CaptureRequest.stabilizesLens`).
+    /// Not a processing switch: the lens moves, and nothing in the file is changed.
+    /// ``PhotoSettingsFactory`` asks only where the photo output reports
+    /// `isLensStabilizationDuringBracketedCaptureSupported` (``PhotoSettingsFactory/stabilizesPhoto(_:supported:)``,
+    /// ``PhotoSettingsFactory/stabilizesBracket(_:supported:)``).
+    let stabilizesLens: Bool
 
     /// Creates a photo plan.
     ///
@@ -310,15 +316,18 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     ///   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
     ///   - silent: Whether the photo asks for silence. Defaults to `true`, as
     ///     `CaptureRequest.silent` does.
+    ///   - stabilizesLens: Whether the photo asks for lens stabilization. Defaults to `false`, as
+    ///     `CaptureRequest.stabilizesLens` does.
     init(
         rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches,
-        deviceID: String? = nil, silent: Bool = true
+        deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false
     ) {
         self.rawPixelFormat = rawPixelFormat
         self.processedFormat = processedFormat
         self.switches = switches
         self.deviceID = deviceID
         self.silent = silent
+        self.stabilizesLens = stabilizesLens
     }
 
     /// The same plan, made for one camera.
@@ -328,7 +337,7 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func forCamera(_ deviceID: String) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent)
+            silent: silent, stabilizesLens: stabilizesLens)
     }
 
     /// The same plan, asking for silence or not.
@@ -338,7 +347,18 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent)
+            silent: silent, stabilizesLens: stabilizesLens)
+    }
+
+    /// The same plan, asking for lens stabilization or not.
+    ///
+    /// - Parameter stabilizesLens: Whether the photo asks the camera to hold its lens steady
+    ///   (`CaptureRequest.stabilizesLens`).
+    /// - Returns: The plan with ``stabilizesLens`` set.
+    func askingForLensStabilization(_ stabilizesLens: Bool) -> PhotoSettingsPlan {
+        PhotoSettingsPlan(
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent, stabilizesLens: stabilizesLens)
     }
 }
 
@@ -540,7 +560,7 @@ enum CapturePolicy {
         PhotoSettingsPlan(
             rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
             switches: plan.switches.withFlashMode(flashMode.captureFlashMode), deviceID: plan.deviceID,
-            silent: plan.silent)
+            silent: plan.silent, stabilizesLens: plan.stabilizesLens)
     }
 
     /// What a photo taken during a recording asks for (decision V18): the least processed photo the

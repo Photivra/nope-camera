@@ -918,6 +918,10 @@
       "comment" : "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
+    "Optical Stabilization" : {
+      "comment" : "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Lens Correction Instructions" : {
       "comment" : "Metadata item: instructions editors can use to correct the lens's vignetting (darker corners). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1134,6 +1138,10 @@
     },
     "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings." : {
       "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.",
+      "extractionState" : "manual"
+    },
+    "The lens moves to counter hand shake while a photo is taken. The picture isn't processed." : {
+      "comment" : "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "The last photo didn't fit on the drive. It is in Photos." : {

@@ -1335,6 +1335,22 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             { self.startCapture(plan, metadata: metadata, completion: completion) }, inFlight: captureDelegates.count,
             responsiveCaptureOn: photoOutput.isResponsiveCaptureEnabled, plan: plan)
         guard !isHeld else { return }
+        // Lens Stabilization: the camera holds the lens steady only for a bracket, so a photo that
+        // asks is taken as a bracket of one frame at the exposure in use
+        // (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``).
+        if let frame = PhotoSettingsFactory.stabilizedFrame(
+            for: plan, supported: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
+            maxBracketedPhotoCount: photoOutput.maxBracketedCapturePhotoCount, iso: Double(device.iso),
+            exposureDuration: device.exposureDuration.seconds)
+        {
+            let stabilized = PhotoSettingsFactory.makeBracketSettings(
+                for: plan, frames: [frame], maxPhotoDimensions: appliedMaxDimensions,
+                shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported, lensStabilizationSupported: true)
+            startCapture(stabilized, device: device, plan: plan, bracketFrameCount: 1, metadata: metadata) { result in
+                completion(result.flatMap { photos in photos.first.map { .success($0) } ?? .failure(.captureFailed) })
+            }
+            return
+        }
         let settings = PhotoSettingsFactory.makeSettings(
             for: plan, maxPhotoDimensions: appliedMaxDimensions,
             shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)

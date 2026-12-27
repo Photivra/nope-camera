@@ -8370,6 +8370,38 @@ fluorescent tube or an LED lamp without a smoothing driver.
 7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
 8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
 
+### Optical Stabilization on a device (1.3.0, to be run)
+
+Not run yet. From Apple's documentation: `AVCapturePhotoBracketSettings.isLensStabilizationEnabled`
+asks the camera to hold the lens steady, only where the photo output's
+`isLensStabilizationDuringBracketedCaptureSupported` is true, and `AVCapturePhoto.lensStabilizationStatus`
+says whether it was active for the whole capture. The app takes a photo that asks as a manual exposure
+bracket of one frame at the camera's current shutter and ISO (`PhotoSettingsFactory.stabilizedFrame`).
+Everything below is an open question until it is run, on an iPhone with Settings › Camera › Optical
+Stabilization on, hand-held, with the flash off:
+
+1. **The row.** Settings › Camera has Optical Stabilization on a device where a lens reports
+   stabilization, and not where none does. Note which lenses report it.
+2. **The lens is steadied.** On each rear lens, take a RAW photo with a debugger attached and read
+   `lensStabilizationStatus`: `.active` with the switch on where the lens reports it, `.off` with it
+   off. Record `.outOfRange` and `.unavailable` where they come up.
+3. **Sharpness.** At 1/8 s and 1/4 s (Manual Controls, a still subject with fine detail), take ten
+   photos with the switch on and ten with it off, and compare them at 100%.
+4. **The same exposure.** In full auto, with Exposure Compensation at 0 and at +1, a photo with the
+   switch on is as bright as one with it off, and its file holds the same shutter and ISO as the
+   readout showed.
+5. **The delay.** A bracket takes no zero shutter lag. Note whether the photo is taken noticeably
+   later with the switch on, and the speed of a burst and of Continuous shooting on and off.
+6. **The file.** A RAW photo taken with the switch on passes the single-frame check, opens, and the
+   on-device tag check finds the same tags as with the switch off.
+7. **Where it isn't used.** With Flash on, the flash fires and the photo is taken as before. A photo
+   taken in Video, and a photo during a recording, are taken as before.
+8. **Brackets.** An exposure bracket and a focus bracket with the switch on save every frame; read
+   the status of each frame as in step 2.
+9. **The hint.** "Hold it steady or use a tripod." appears at a slower shutter with the switch on
+   than with it off on a lens that reports stabilization, and at the same shutter on one that doesn't.
+   The 2-stop allowance is still provisional (S1 to S5 of "Device feedback for 1.0.0").
+
 ### Smooth autofocus on a device (1.3.0, to be run)
 
 Not run yet: which lenses have it, how it looks and a change during use are known only from Apple's

@@ -174,6 +174,16 @@ extension ManualControlsModel {
         await applyCurrentControls()
     }
 
+    /// Notes whether photos ask for lens stabilization, and decides the steady hint again, whose
+    /// limit counts the lens's stabilization only while they do.
+    ///
+    /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.
+    func setStabilizesLens(_ isOn: Bool) {
+        guard isOn != stabilizesLens else { return }
+        stabilizesLens = isOn
+        updateSteadyHint()
+    }
+
     /// Chooses how fast a shutter full auto prefers, and applies the new limit.
     ///
     /// - Parameter choice: The choice.
@@ -344,7 +354,8 @@ extension ManualControlsModel {
     /// - Manual controls: never. The Shutter readout shows the speed in use, and the person has
     ///   chosen to decide.
     /// - Full auto: while the fast shutter limit is lifted and the camera's shutter is slower
-    ///   than the lens's steady limit (``AutoShutter/steadyLimit(for:)``). It turns off only at a
+    ///   than the lens's steady limit (``AutoShutter/steadyLimit(for:stabilizes:)``), which counts
+    ///   the lens's stabilization only while photos ask for it (``stabilizesLens``). It turns off only at a
     ///   reading half a stop faster than the limit (``AutoShutter/returnMargin``), and between
     ///   the two it keeps its state. While the limit holds, the shutter is never slower than the
     ///   handheld rule, so the hint can't show.
@@ -354,7 +365,7 @@ extension ManualControlsModel {
         endSteadyHintClosingIfDue()
         defer { endSteadyHintClosingIfDue() }
         guard !isEnabled, let lens, let reading = lastReading, longestAutoShutter == nil,
-            let limit = AutoShutter.steadyLimit(for: lens)
+            let limit = AutoShutter.steadyLimit(for: lens, stabilizes: stabilizesLens)
         else {
             showsSteadyHint = false
             return

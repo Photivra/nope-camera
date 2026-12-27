@@ -496,6 +496,7 @@ struct NopeSettingsSnapshotTests {
         settings.setShowsLiveActivity(true)
         settings.setFollowsFaces(false)
         settings.setSmoothsPhotoFocus(true)
+        settings.setStabilizesLens(true)
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)

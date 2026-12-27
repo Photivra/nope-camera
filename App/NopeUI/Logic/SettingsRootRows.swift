@@ -46,7 +46,10 @@ enum SettingsRootRows {
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),
         Group(
             header: .camera,
-            rows: [.fastShutter, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound]),
+            rows: [
+                .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch,
+                .showNoRAWOnLensButtons, .shutterSound,
+            ]),
         Group(
             header: .screen,
             rows: [

@@ -91,6 +91,10 @@
     "text": "off",
     "compare": "FactorySettingsConfig.values.smoothsPhotoFocus, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
   },
+  "opticalStabilization.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.stabilizesLens, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
   "smoothFocus.videoDefault": {
     "text": "on",
     "compare": "VideoConfig.settings.smoothsFocus, true (App/NopeUI/Configs/VideoConfig.swift)"
