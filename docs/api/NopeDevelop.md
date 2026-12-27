@@ -43,6 +43,62 @@ keys of `CIColorCurves` and `CIColorCubeWithColorSpace` in `CIFilterBuiltins.h`
 With no curve that bends and no table (`CopyLook/changesCopies` is false), the
 image is rendered exactly as before the look existed, so the copy is the same byte for byte.
 
+## `CopyLookFilter/Prepared`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct Prepared
+```
+
+A look as the data Core Image's filters take. Making it goes through every entry of the
+table, so a video makes it once for all its frames (``MovieLookRenderer``).
+
+## `CopyLookFilter/Prepared/colorTableSpace`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let colorTableSpace: ColorTableSpace
+```
+
+The color space the table is applied in.
+
+## `CopyLookFilter/Prepared/cube`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let cube: (size: Int, data: Data)?
+```
+
+The table's size and texels (`ColorLookupTable.cubeData`), or `nil` for no table.
+
+## `CopyLookFilter/Prepared/curvesData`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+let curvesData: Data?
+```
+
+The curve's samples (``ToneCurveTable/curvesData(for:)``), or `nil` for no curve or the
+identity.
+
+## `CopyLookFilter/Prepared/init(_:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+init(_ look: CopyLook)
+```
+
+Makes the data of a look.
+
+- Parameter look: The look.
+
 ## `CopyLookFilter/applying(_:to:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
@@ -56,6 +112,21 @@ The look applied to an image: the curve, then the table.
 - Parameters:
   - look: The app's look.
   - image: The decoded image.
+- Returns: The image with the look, or `image` itself when the look changes nothing.
+
+## `CopyLookFilter/applying(prepared:to:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+static func applying(prepared look: Prepared, to image: CIImage) -> CIImage
+```
+
+The look applied to an image, as ``applying(_:to:)`` does, with the look's data made before.
+
+- Parameters:
+  - look: The look's data.
+  - image: The image.
 - Returns: The image with the look, or `image` itself when the look changes nothing.
 
 ## `CopyLookFilter/colorSpace(for:)`
@@ -77,14 +148,14 @@ The Core Graphics color space of a table space.
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func curved(_ image: CIImage, by curve: ToneCurve) -> CIImage
+static func curved(_ image: CIImage, by curvesData: Data) -> CIImage
 ```
 
 The image through the tone curve, in linear Display P3.
 
 - Parameters:
   - image: The image.
-  - curve: The curve.
+  - curvesData: The curve's samples (``ToneCurveTable/curvesData(for:)``).
 - Returns: The curved image.
 
 ## `CopyLookFilter/mapped(_:through:in:)`
@@ -92,7 +163,7 @@ The image through the tone curve, in linear Display P3.
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func mapped(_ image: CIImage, through table: ColorLookupTable, in space: ColorTableSpace) -> CIImage
+static func mapped(_ image: CIImage, through cube: (size: Int, data: Data), in space: ColorTableSpace) -> CIImage
 ```
 
 The image through the color table, applied in the table's color space.
@@ -103,7 +174,7 @@ clipped to it (`ColorTableSpace`).
 
 - Parameters:
   - image: The image.
-  - table: The table.
+  - cube: The table's size and texels.
   - space: The color space the table is applied in.
 - Returns: The mapped image.
 
@@ -2885,7 +2956,8 @@ public, declared in `Sources/NopeDevelop/MovieLookRenderer.swift`
 init(look: CopyLook)
 ```
 
-Creates a renderer.
+Creates a renderer for one look, and makes the look's data. Another look needs another
+renderer.
 
 - Parameter look: The look.
 

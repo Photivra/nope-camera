@@ -51,6 +51,7 @@ NopeCapture	AVFoundationCaptureBackend/stopRecording()	func stopRecording() asyn
 NopeCapture	AVFoundationCaptureBackend/stopSession()	func stopSession() async
 NopeCapture	AVFoundationCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
 NopeCapture	AVFoundationCaptureBackend/videoPhotoFormat()	func videoPhotoFormat() async -> CaptureFormat?
+NopeCapture	AVFoundationCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
 NopeCapture	CameraAuthorizing	: Sendable
 NopeCapture	CameraAuthorizing	: SendableMetatype
 NopeCapture	CameraAuthorizing	protocol CameraAuthorizing : Sendable
@@ -220,10 +221,12 @@ NopeCore	AssistSettings	struct AssistSettings
 NopeCore	AssistSettings/farFocusLimit	var farFocusLimit: Bool
 NopeCore	AssistSettings/focusTarget	var focusTarget: FocusTarget?
 NopeCore	AssistSettings/followsFaces	var followsFaces: Bool
-NopeCore	AssistSettings/init(focusTarget:nearFocusLimit:longestShutter:farFocusLimit:followsFaces:)	init(focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true)
+NopeCore	AssistSettings/holdsAutomaticValues	var holdsAutomaticValues: Bool
+NopeCore	AssistSettings/init(focusTarget:nearFocusLimit:longestShutter:farFocusLimit:followsFaces:smoothsFocus:holdsAutomaticValues:)	init(focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false, holdsAutomaticValues: Bool = false)
 NopeCore	AssistSettings/longestShutter	var longestShutter: Double?
 NopeCore	AssistSettings/nearFocusLimit	var nearFocusLimit: Bool
 NopeCore	AssistSettings/none	static let none: AssistSettings
+NopeCore	AssistSettings/smoothsFocus	var smoothsFocus: Bool
 NopeCore	AssistantAccess	: Equatable
 NopeCore	AssistantAccess	: Sendable
 NopeCore	AssistantAccess	: SendableMetatype
@@ -402,6 +405,7 @@ NopeCore	AutoControlIntent	: Sendable
 NopeCore	AutoControlIntent	: SendableMetatype
 NopeCore	AutoControlIntent	enum AutoControlIntent
 NopeCore	AutoControlIntent/dismissCloseUpSuggestion	case dismissCloseUpSuggestion
+NopeCore	AutoControlIntent/dismissFlickerHint	case dismissFlickerHint
 NopeCore	AutoControlIntent/dismissSteadyHint	case dismissSteadyHint
 NopeCore	AutoControlIntent/focusAndExpose(at:)	case focusAndExpose(at: FramePoint)
 NopeCore	AutoControlIntent/lockFocusAndExposure(at:)	case lockFocusAndExposure(at: FramePoint?)
@@ -412,6 +416,7 @@ NopeCore	AutoControlIntent/setFastShutter(_:)	case setFastShutter(FastShutter)
 NopeCore	AutoControlIntent/setFollowsFaces(_:)	case setFollowsFaces(Bool)
 NopeCore	AutoControlIntent/setMagnifier(_:)	case setMagnifier(Bool)
 NopeCore	AutoControlIntent/setNearFocusLimit(_:)	case setNearFocusLimit(Bool)
+NopeCore	AutoControlIntent/setSmoothsPhotoFocus(_:)	case setSmoothsPhotoFocus(Bool)
 NopeCore	AutoControlIntent/stepExposureCompensation(by:)	case stepExposureCompensation(by: Int)
 NopeCore	AutoControlIntent/unlockFocusAndExposure	case unlockFocusAndExposure
 NopeCore	BackgroundTimeRequesting	@MainActor protocol BackgroundTimeRequesting : AnyObject
@@ -752,6 +757,7 @@ NopeCore	CameraModel/deviceStatus	@MainActor let deviceStatus: DeviceStatus
 NopeCore	CameraModel/display	@MainActor var display: Lens.Display? { get set }
 NopeCore	CameraModel/drive	@MainActor let drive: DriveModel
 NopeCore	CameraModel/driveOptions	@MainActor let driveOptions: DriveOptions
+NopeCore	CameraModel/evenShutters	@MainActor var evenShutters: [Double] { get }
 NopeCore	CameraModel/exposureDimmings	@MainActor var exposureDimmings: Int { get set }
 NopeCore	CameraModel/failedBracket	@MainActor var failedBracket: BracketProgress? { get set }
 NopeCore	CameraModel/falseColorIsApproximate	@MainActor var falseColorIsApproximate: Bool { get }
@@ -827,11 +833,13 @@ NopeCore	CameraModel/sessionPhotos	@MainActor let sessionPhotos: SessionPhotos
 NopeCore	CameraModel/sessionStatus	@MainActor var sessionStatus: SessionStatus { get set }
 NopeCore	CameraModel/setAstro(_:settings:)	@MainActor func setAstro(_ isOn: Bool, settings: NopeSettings) async
 NopeCore	CameraModel/setManualControls(_:settings:)	@MainActor func setManualControls(_ isOn: Bool, settings: NopeSettings) async
+NopeCore	CameraModel/showsFlickerHint	@MainActor var showsFlickerHint: Bool { get }
 NopeCore	CameraModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get }
 NopeCore	CameraModel/shutter(_:from:press:)	@discardableResult @MainActor func shutter(_ phase: ShutterPhase, from source: ShutterSource, press: Int? = nil) -> Task<Void, Never>?
 NopeCore	CameraModel/shutterAngle	@MainActor var shutterAngle: Double? { get }
 NopeCore	CameraModel/shutterSoundIsOn	@MainActor var shutterSoundIsOn: Bool { get set }
 NopeCore	CameraModel/shutterUsesFlash	@MainActor var shutterUsesFlash: Bool { get }
+NopeCore	CameraModel/smoothsPhotoFocus	@MainActor var smoothsPhotoFocus: Bool { get set }
 NopeCore	CameraModel/state	@MainActor var state: CameraState { get set }
 NopeCore	CameraModel/storageWarning	@MainActor var storageWarning: StorageWarning? { get }
 NopeCore	CameraModel/storageWarningDrive	@MainActor var storageWarningDrive: ExternalDrive? { get }
@@ -1480,18 +1488,23 @@ NopeCore	DeviceControls/WhiteBalanceControl	enum WhiteBalanceControl
 NopeCore	DeviceControls/WhiteBalanceControl/automatic	case automatic
 NopeCore	DeviceControls/WhiteBalanceControl/fixed(_:)	case fixed(WhiteBalance)
 NopeCore	DeviceControls/automatic	static let automatic: DeviceControls
+NopeCore	DeviceControls/differsOnlyInHold(from:)	func differsOnlyInHold(from other: DeviceControls) -> Bool
 NopeCore	DeviceControls/exposure	let exposure: Exposure
 NopeCore	DeviceControls/exposurePoint	var exposurePoint: FramePoint? { get }
 NopeCore	DeviceControls/farFocusLimit	let farFocusLimit: Bool
 NopeCore	DeviceControls/focus	let focus: Focus
 NopeCore	DeviceControls/followsFaces	let followsFaces: Bool
-NopeCore	DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:meteringSpot:)	init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil)
+NopeCore	DeviceControls/heldExposure	var heldExposure: Exposure { get }
+NopeCore	DeviceControls/holdsExposure	let holdsExposure: Bool
+NopeCore	DeviceControls/holdsWhiteBalance	let holdsWhiteBalance: Bool
+NopeCore	DeviceControls/init(exposure:focus:whiteBalance:metering:pointOfInterest:nearFocusLimit:longestAutoExposure:farFocusLimit:followsFaces:meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)	init(exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode, pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil, farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil, smoothsFocus: Bool = false, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false)
 NopeCore	DeviceControls/init(settings:lens:assist:)	init(settings: ManualSettings, lens: Lens, assist: AssistSettings = .none)
 NopeCore	DeviceControls/longestAutoExposure	let longestAutoExposure: Double?
 NopeCore	DeviceControls/metering	let metering: MeteringMode
 NopeCore	DeviceControls/meteringSpot	let meteringSpot: FramePoint?
 NopeCore	DeviceControls/nearFocusLimit	let nearFocusLimit: Bool
 NopeCore	DeviceControls/pointOfInterest	let pointOfInterest: PointOfInterest?
+NopeCore	DeviceControls/smoothsFocus	let smoothsFocus: Bool
 NopeCore	DeviceControls/whiteBalance	let whiteBalance: WhiteBalanceControl
 NopeCore	DeviceStatus	: Copyable
 NopeCore	DeviceStatus	: Escapable
@@ -1666,7 +1679,8 @@ NopeCore	ExposureReading	struct ExposureReading
 NopeCore	ExposureReading/aperture	let aperture: Double
 NopeCore	ExposureReading/exposureDuration	let exposureDuration: Double
 NopeCore	ExposureReading/exposureOffset	let exposureOffset: Double
-NopeCore	ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:longestAutoShutter:)	init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil)
+NopeCore	ExposureReading/findsFlicker	let findsFlicker: Bool
+NopeCore	ExposureReading/init(iso:exposureDuration:exposureOffset:lensPosition:aperture:whiteBalance:isAdjustingFocus:longestAutoShutter:findsFlicker:)	init(iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double, whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil, findsFlicker: Bool = false)
 NopeCore	ExposureReading/isAdjustingFocus	let isAdjustingFocus: Bool
 NopeCore	ExposureReading/iso	let iso: Double
 NopeCore	ExposureReading/lensPosition	let lensPosition: Double
@@ -1724,7 +1738,7 @@ NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -1742,6 +1756,7 @@ NopeCore	FactorySettings/showsNoRAWOnLensButtons	var showsNoRAWOnLensButtons: Bo
 NopeCore	FactorySettings/showsProcessedMarker	var showsProcessedMarker: Bool
 NopeCore	FactorySettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	FactorySettings/shutterSound	var shutterSound: Bool
+NopeCore	FactorySettings/smoothsPhotoFocus	var smoothsPhotoFocus: Bool
 NopeCore	FactorySettings/startsInCleanView	var startsInCleanView: Bool
 NopeCore	FactorySettings/startsOnTimer	var startsOnTimer: Bool
 NopeCore	FactorySettings/timerDelay	var timerDelay: SelfTimerDelay
@@ -2469,7 +2484,7 @@ NopeCore	Lens/frontChoices(in:)	static func frontChoices(in lenses: [Lens]) -> [
 NopeCore	Lens/frontUltraWide(in:)	static func frontUltraWide(in lenses: [Lens]) -> Lens?
 NopeCore	Lens/hasTorch	let hasTorch: Bool
 NopeCore	Lens/id	let id: String
-NopeCore	Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:display:)	init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, display: Display? = nil)
+NopeCore	Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:reportsFlicker:display:)	init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, reportsFlicker: Bool = false, display: Display? = nil)
 NopeCore	Lens/isFrontUltraWide	var isFrontUltraWide: Bool { get }
 NopeCore	Lens/isoRange	let isoRange: ClosedRange<Double>?
 NopeCore	Lens/kind	let kind: Kind
@@ -2482,6 +2497,7 @@ NopeCore	Lens/photoDimensions	let photoDimensions: [PhotoDimensions]
 NopeCore	Lens/photoSize(for:)	func photoSize(for choice: PhotoDimensions?) -> PhotoDimensions?
 NopeCore	Lens/photoSizeChoices	var photoSizeChoices: [PhotoDimensions] { get }
 NopeCore	Lens/processedFallback	let processedFallback: ProcessedFallback
+NopeCore	Lens/reportsFlicker	let reportsFlicker: Bool
 NopeCore	Lens/reportsStabilization	let reportsStabilization: Bool
 NopeCore	Lens/supportsBayerRAW	var supportsBayerRAW: Bool { get }
 NopeCore	LensChangeBlocker	: Equatable
@@ -2547,6 +2563,10 @@ NopeCore	LightCaptureBackend	: Sendable
 NopeCore	LightCaptureBackend	: SendableMetatype
 NopeCore	LightCaptureBackend	protocol LightCaptureBackend : CaptureBackend
 NopeCore	LightCaptureBackend/setTorch(level:)	func setTorch(level: Double?) async -> TorchStatus
+NopeCore	LightFlicker	enum LightFlicker
+NopeCore	LightFlicker/evenShutters(frameRate:in:)	static func evenShutters(frameRate: Int, in range: ClosedRange<Double>?) -> [Double]
+NopeCore	LightFlicker/mainsFrequencies	static let mainsFrequencies: [Double]
+NopeCore	LightFlicker/showsFlicker(exposureDuration:)	static func showsFlicker(exposureDuration: Double) -> Bool
 NopeCore	LightIntent	: Equatable
 NopeCore	LightIntent	: Sendable
 NopeCore	LightIntent	: SendableMetatype
@@ -3090,7 +3110,7 @@ NopeCore	ManualCapabilities	: SendableMetatype
 NopeCore	ManualCapabilities	struct ManualCapabilities
 NopeCore	ManualCapabilities/exposureCompensationRange	let exposureCompensationRange: ClosedRange<Double>?
 NopeCore	ManualCapabilities/exposureModes	var exposureModes: [ExposureMode] { get }
-NopeCore	ManualCapabilities/init(supportsManualExposure:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:exposureCompensationRange:supportsExposureLock:supportsAutoFocus:supportsFocusLock:supportsManualFocus:supportsManualWhiteBalance:meteringModes:supportsFocusPoint:supportsExposurePoint:supportsNearFocusLimit:)	init(supportsManualExposure: Bool, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool, exposureCompensationRange: ClosedRange<Double>?, supportsExposureLock: Bool, supportsAutoFocus: Bool, supportsFocusLock: Bool, supportsManualFocus: Bool, supportsManualWhiteBalance: Bool, meteringModes: [MeteringMode], supportsFocusPoint: Bool = false, supportsExposurePoint: Bool = false, supportsNearFocusLimit: Bool = false)
+NopeCore	ManualCapabilities/init(supportsManualExposure:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:exposureCompensationRange:supportsExposureLock:supportsAutoFocus:supportsFocusLock:supportsManualFocus:supportsManualWhiteBalance:meteringModes:supportsFocusPoint:supportsExposurePoint:supportsNearFocusLimit:supportsSmoothFocus:)	init(supportsManualExposure: Bool, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool, exposureCompensationRange: ClosedRange<Double>?, supportsExposureLock: Bool, supportsAutoFocus: Bool, supportsFocusLock: Bool, supportsManualFocus: Bool, supportsManualWhiteBalance: Bool, meteringModes: [MeteringMode], supportsFocusPoint: Bool = false, supportsExposurePoint: Bool = false, supportsNearFocusLimit: Bool = false, supportsSmoothFocus: Bool = false)
 NopeCore	ManualCapabilities/meteringModes	let meteringModes: [MeteringMode]
 NopeCore	ManualCapabilities/none	static let none: ManualCapabilities
 NopeCore	ManualCapabilities/supportsAperturePriority	let supportsAperturePriority: Bool
@@ -3106,6 +3126,7 @@ NopeCore	ManualCapabilities/supportsManualFocus	let supportsManualFocus: Bool
 NopeCore	ManualCapabilities/supportsManualWhiteBalance	let supportsManualWhiteBalance: Bool
 NopeCore	ManualCapabilities/supportsNearFocusLimit	let supportsNearFocusLimit: Bool
 NopeCore	ManualCapabilities/supportsShutterPriority	let supportsShutterPriority: Bool
+NopeCore	ManualCapabilities/supportsSmoothFocus	let supportsSmoothFocus: Bool
 NopeCore	ManualCapabilities/supportsTapToFocus	var supportsTapToFocus: Bool { get }
 NopeCore	ManualCaptureBackend	: CaptureBackend
 NopeCore	ManualCaptureBackend	: Sendable
@@ -3117,6 +3138,7 @@ NopeCore	ManualCaptureBackend/exposureReadings	var exposureReadings: AsyncStream
 NopeCore	ManualCaptureBackend/measureWhiteBalance()	func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
 NopeCore	ManualCaptureBackend/setExposureReadingsEnabled(_:)	func setExposureReadingsEnabled(_ enabled: Bool) async
 NopeCore	ManualCaptureBackend/setFocus(lensPosition:)	func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
+NopeCore	ManualCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
 NopeCore	ManualControl	: CaseIterable
 NopeCore	ManualControl	: Equatable
 NopeCore	ManualControl	: Hashable
@@ -3176,7 +3198,9 @@ NopeCore	ManualControlsModel/farFocusLimit	@MainActor var farFocusLimit: Bool { 
 NopeCore	ManualControlsModel/fastShutter	@MainActor var fastShutter: FastShutter { get set }
 NopeCore	ManualControlsModel/focusTarget	@MainActor var focusTarget: FocusTarget? { get set }
 NopeCore	ManualControlsModel/followsFaces	@MainActor var followsFaces: Bool { get set }
+NopeCore	ManualControlsModel/holdsAutomatic(_:)	@MainActor func holdsAutomatic(_ control: ManualControl) -> Bool
 NopeCore	ManualControlsModel/holdsAutomaticAperture	@MainActor var holdsAutomaticAperture: Bool { get }
+NopeCore	ManualControlsModel/holdsForRecording	@MainActor var holdsForRecording: Bool { get set }
 NopeCore	ManualControlsModel/init(driveOptions:backend:clock:)	@MainActor convenience init(driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, clock: NopeClock = .system)
 NopeCore	ManualControlsModel/interval	@MainActor var interval: IntervalSettings { get set }
 NopeCore	ManualControlsModel/intervalProgress	@MainActor var intervalProgress: IntervalProgress? { get set }
@@ -3199,6 +3223,7 @@ NopeCore	ManualControlsModel/scale(for:)	@MainActor func scale(for control: Manu
 NopeCore	ManualControlsModel/settings	@MainActor var settings: ManualSettings { get set }
 NopeCore	ManualControlsModel/showsMeterScale	@MainActor var showsMeterScale: Bool { get }
 NopeCore	ManualControlsModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
+NopeCore	ManualControlsModel/smoothsFocus	@MainActor var smoothsFocus: Bool { get set }
 NopeCore	ManualControlsModel/suggestsCloseUpLens	@MainActor var suggestsCloseUpLens: Bool { get set }
 NopeCore	ManualControlsModel/tint	@MainActor var tint: Double { get }
 NopeCore	ManualControlsModel/value(of:)	@MainActor func value(of control: ManualControl) -> Double?
@@ -4007,6 +4032,7 @@ NopeCore	NopeSettings/setShowsWaveform(_:)	@MainActor func setShowsWaveform(_ is
 NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: Bool)
 NopeCore	NopeSettings/setShutterSound(_:)	@MainActor func setShutterSound(_ isOn: Bool)
 NopeCore	NopeSettings/setSignsPhotos(_:)	@MainActor func setSignsPhotos(_ isOn: Bool)
+NopeCore	NopeSettings/setSmoothsPhotoFocus(_:)	@MainActor func setSmoothsPhotoFocus(_ isOn: Bool)
 NopeCore	NopeSettings/setStartsInCleanView(_:)	@MainActor func setStartsInCleanView(_ isOn: Bool)
 NopeCore	NopeSettings/setStoresPictureStyleInRAW(_:)	@MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
 NopeCore	NopeSettings/setTintsViewfinderInNightMode(_:)	@MainActor func setTintsViewfinderInNightMode(_ isOn: Bool)
@@ -4027,6 +4053,7 @@ NopeCore	NopeSettings/showsProcessedMarker	@MainActor var showsProcessedMarker: 
 NopeCore	NopeSettings/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	NopeSettings/shutterSound	@MainActor var shutterSound: Bool { get set }
 NopeCore	NopeSettings/signsPhotos	@MainActor var signsPhotos: Bool { get }
+NopeCore	NopeSettings/smoothsPhotoFocus	@MainActor var smoothsPhotoFocus: Bool { get set }
 NopeCore	NopeSettings/startsInCleanView	@MainActor var startsInCleanView: Bool { get set }
 NopeCore	NopeSettings/startsOnTimer	@MainActor var startsOnTimer: Bool { get set }
 NopeCore	NopeSettings/storeRememberedDrive(_:changedFrom:)	@MainActor func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil)
@@ -5922,6 +5949,7 @@ NopeCore	SimulatedCaptureBackend/stopSession()	func stopSession() async
 NopeCore	SimulatedCaptureBackend/torchAvailable	let torchAvailable: Bool
 NopeCore	SimulatedCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
 NopeCore	SimulatedCaptureBackend/videoPhotoFormat()	func videoPhotoFormat() async -> CaptureFormat?
+NopeCore	SimulatedCaptureBackend/waitUntilSteady(atMost:)	func waitUntilSteady(atMost longest: Duration) async
 NopeCore	SimulatedExternalStorage	: ExternalStorage
 NopeCore	SimulatedExternalStorage	: Sendable
 NopeCore	SimulatedExternalStorage	: SendableMetatype
@@ -6124,9 +6152,11 @@ NopeCore	TimingOptions/batteryLevelRange	static let batteryLevelRange: ClosedRan
 NopeCore	TimingOptions/constrainedPreviewIdleDelay	let constrainedPreviewIdleDelay: Duration
 NopeCore	TimingOptions/dimmedBrightness	let dimmedBrightness: Double
 NopeCore	TimingOptions/dimmedBrightnessRange	static let dimmedBrightnessRange: ClosedRange<Double>
+NopeCore	TimingOptions/flickerHintQuietTime	let flickerHintQuietTime: Duration
+NopeCore	TimingOptions/flickerHintQuietTimeRange	static let flickerHintQuietTimeRange: ClosedRange<Duration>
 NopeCore	TimingOptions/idlePause	let idlePause: Duration
 NopeCore	TimingOptions/idlePauseRange	static let idlePauseRange: ClosedRange<Duration>
-NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
+NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:recordingLockSettleTime:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero)
 NopeCore	TimingOptions/liveActivityEndedDuration	let liveActivityEndedDuration: Double
 NopeCore	TimingOptions/liveActivityEndedDurationRange	static let liveActivityEndedDurationRange: ClosedRange<Double>
 NopeCore	TimingOptions/liveActivityMinimumUpdateInterval	let liveActivityMinimumUpdateInterval: Double
@@ -6141,6 +6171,8 @@ NopeCore	TimingOptions/lowStoragePhotoCount	let lowStoragePhotoCount: Int
 NopeCore	TimingOptions/lowStoragePhotoCountRange	static let lowStoragePhotoCountRange: ClosedRange<Int>
 NopeCore	TimingOptions/previewIdleDelay	let previewIdleDelay: Duration
 NopeCore	TimingOptions/previewIdleDelayRange	static let previewIdleDelayRange: ClosedRange<Duration>
+NopeCore	TimingOptions/recordingLockSettleTime	let recordingLockSettleTime: Duration
+NopeCore	TimingOptions/recordingLockSettleTimeRange	static let recordingLockSettleTimeRange: ClosedRange<Duration>
 NopeCore	TimingOptions/seriesStopBatteryLevel	let seriesStopBatteryLevel: Double
 NopeCore	TimingOptions/steadyHintQuietTime	let steadyHintQuietTime: Duration
 NopeCore	TimingOptions/steadyHintQuietTimeRange	static let steadyHintQuietTimeRange: ClosedRange<Duration>
@@ -6574,6 +6606,7 @@ NopeCore	VideoSettings/init(from:)	init(from decoder: any Decoder) throws
 NopeCore	VideoSettings/inputGain	var inputGain: Double?
 NopeCore	VideoSettings/isTimeLapse	var isTimeLapse: Bool
 NopeCore	VideoSettings/keepsShutterAngle	var keepsShutterAngle: Bool
+NopeCore	VideoSettings/locksExposureAndWhiteBalance	var locksExposureAndWhiteBalance: Bool
 NopeCore	VideoSettings/maximumSceneLength	static let maximumSceneLength: Int
 NopeCore	VideoSettings/microphoneID	var microphoneID: String?
 NopeCore	VideoSettings/monitorVolume	var monitorVolume: Double?
@@ -6587,9 +6620,11 @@ NopeCore	VideoSettings/recordsInThemeColor	var recordsInThemeColor: Bool
 NopeCore	VideoSettings/recordsSound	var recordsSound: Bool
 NopeCore	VideoSettings/resolution	var resolution: VideoResolution?
 NopeCore	VideoSettings/setClipScene(_:)	mutating func setClipScene(_ scene: String)
+NopeCore	VideoSettings/showsFlickerHint	var showsFlickerHint: Bool
 NopeCore	VideoSettings/showsRedFrame	var showsRedFrame: Bool
 NopeCore	VideoSettings/showsTimecode	var showsTimecode: Bool
 NopeCore	VideoSettings/slowMotionPlayback	var slowMotionPlayback: VideoSettings.SlowMotionPlayback
+NopeCore	VideoSettings/smoothsFocus	var smoothsFocus: Bool
 NopeCore	VideoSettings/soundChannels	var soundChannels: VideoSettings.SoundChannels
 NopeCore	VideoSettings/stabilizes	var stabilizes: Bool
 NopeCore	VideoSettings/timeLapseInterval	var timeLapseInterval: Double?
@@ -6606,9 +6641,12 @@ NopeCore	VideoSwitch	: Hashable
 NopeCore	VideoSwitch	: Sendable
 NopeCore	VideoSwitch	: SendableMetatype
 NopeCore	VideoSwitch	enum VideoSwitch
+NopeCore	VideoSwitch/flickerHint	case flickerHint
 NopeCore	VideoSwitch/keepShutterAngle	case keepShutterAngle
+NopeCore	VideoSwitch/lockExposureAndWhiteBalance	case lockExposureAndWhiteBalance
 NopeCore	VideoSwitch/redFrame	case redFrame
 NopeCore	VideoSwitch/showTimecode	case showTimecode
+NopeCore	VideoSwitch/smoothFocus	case smoothFocus
 NopeCore	VideoSwitch/stabilization	case stabilization
 NopeCore	VideoSwitch/watchHaptics	case watchHaptics
 NopeCore	ViewerLimits	: Equatable
