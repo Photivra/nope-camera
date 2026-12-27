@@ -609,9 +609,9 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launchOnVideoDetails(
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            launchOnVideoDetails(extraArguments: size)
+        } measure: { app, category in
             // The summary, with the sheet at its top: the highest element with each text.
             let top = app.collectionViews.containing(.any, identifier: "VideoDetails.summary").firstMatch
             XCTAssertTrue(top.exists, category)
@@ -624,6 +624,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
                 areas[name, default: []].append(frame.width * frame.height)
             }
             // The note under Sound, which comes before Processing: the list makes a row only as it
@@ -638,6 +639,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, "Microphone note", frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "the note under Sound at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "the note under Sound at \(category)")
+                TextSizeRun.record("microphone note", at: category, frame.size)
                 areas[Self.measuredVideoMicrophoneText, default: []].append(frame.width * frame.height)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "Microphone note \(category)"
@@ -663,6 +665,7 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: Processing needs %.1f, has %.1f, a line is %.1f", category, whole, frame.height - 30, textLine)
                 XCTAssertGreaterThan(
                     frame.height - 30, whole - textLine / 2, "the text under Processing is cut off at \(category)")
+                TextSizeRun.record("processing", at: category, frame.size)
                 areas[Self.measuredVideoProcessingText, default: []].append(frame.width * frame.height)
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "Processing \(category)"
@@ -686,13 +689,13 @@ extension NopeAppUITests {
                 NSLog("Video details text %@: %@ %.1f x %.1f", category, label, frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(label) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(label) at \(category)")
+                TextSizeRun.record("\(label), Content Credentials", at: category, frame.size)
                 areas[label, default: []].append(frame.width * frame.height)
             }
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Content Credentials \(category)"
             shot.lifetime = .keepAlways
             add(shot)
-            app.terminate()
         }
         let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name)
             + [Self.measuredVideoMicrophoneText, Self.measuredVideoProcessingText]
@@ -726,12 +729,9 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launch(
-                "manual",
-                extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category]
-                    + Self.settingsPageArguments("settings.video"))
-            XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20), category)
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
             for (name, identifier, predicate) in Self.measuredVideoTexts {
                 let row = settingsElement(app, identifier)
                 let text = row.descendants(matching: .staticText).matching(NSPredicate(format: predicate)).firstMatch
@@ -750,9 +750,9 @@ extension NopeAppUITests {
                         width: frame.width)
                     XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
                 }
+                TextSizeRun.record(name, at: category, frame.size)
                 areas[name, default: []].append(frame.width * frame.height)
             }
-            app.terminate()
         }
         for (name, _, _) in Self.measuredVideoTexts {
             let grown = areas[name] ?? []

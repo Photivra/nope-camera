@@ -344,20 +344,18 @@ final class OverlayUITests: XCTestCase {
     /// each size from Large to the largest, attached to the result, each taller than the last.
     @MainActor
     func testGridStyleTextGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
         var previous: CGFloat?
         var measured: [String] = []
-        for category in categories {
+        try atEveryTextSize { size in
             // Opened at launch on the page, scrolled to Grid Style (issue #157): the page is opened
             // by tapping in the other tests of this file.
-            let app = launch("manual", [
-                "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category,
-            ] + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.gridStyle"))
-            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20), category)
+            let app = launch(
+                "manual",
+                ["-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour"] + size
+                    + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.gridStyle"))
+            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20))
+            return app
+        } measure: { app, category in
             let title = app.staticTexts["Grid Style"]
             let popover = app.popovers.firstMatch
             let page: XCUIElement = popover.exists ? popover : app
@@ -368,16 +366,16 @@ final class OverlayUITests: XCTestCase {
             }
             XCTAssertTrue(title.exists, category)
             let frame = title.frame
+            TextSizeRun.record("Grid Style", at: category, frame.size)
             measured.append("\(category): \(frame.width) × \(frame.height)")
             if let previous { XCTAssertGreaterThan(frame.height, previous, "Grid Style isn't taller at \(category)") }
             previous = frame.height
-            if category == categories.last {
+            if category == NopeAppUITests.textSizeCategories.last {
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "Grid Style at the largest text size"
                 shot.lifetime = .keepAlways
                 add(shot)
             }
-            app.terminate()
         }
         let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
         attachment.name = "Grid Style heights"

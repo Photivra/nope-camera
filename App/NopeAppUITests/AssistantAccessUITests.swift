@@ -139,30 +139,26 @@ extension NopeAppUITests {
     /// line, that Ask First is not used now, which one iPad run reported (build 51140403445).
     @MainActor
     func testAssistantAccessTitleGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
         var previous: CGFloat?
         var previousLine: CGFloat?
-        for category in categories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the other tests of this file.
-            let app = launchOnSettingsPage(
-                "denied", page: "settings.assistantAccess", title: "Assistant Access",
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage("denied", page: "settings.assistantAccess", title: "Assistant Access", extraArguments: size)
+        } measure: { app, category in
             let row = settingsElement(app, "settings.assistantAccess.switch")
             XCTAssertTrue(row.exists, category)
             // The row's height: the title, the switch and the explanation, all growing.
             let height = row.frame.height
+            TextSizeRun.record("row", at: category, row.frame.size)
             if let previous { XCTAssertGreaterThan(height, previous, "the row isn't taller at \(category)") }
             previous = height
             // Its height only: on iPad the popover is wider from the first accessibility size on.
             let line = app.staticTexts["settings.assistantAccess.notUsedNow"]
             XCTAssertTrue(line.exists, category)
             let lineHeight = line.frame.height
+            TextSizeRun.record("first line", at: category, line.frame.size)
             if let previousLine { XCTAssertGreaterThan(lineHeight, previousLine, "the first line isn't taller at \(category)") }
             previousLine = lineHeight
-            app.terminate()
         }
     }
 

@@ -169,13 +169,15 @@ extension NopeAppUITests {
     @MainActor
     func testGuidePageNumberGrowsAtEveryTextSize() throws {
         var areas: [CGFloat] = []
-        for category in Self.textSizeCategories {
-            let app = launchWithGuideCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            let app = launchWithGuideCard(size)
             openGuideFromCard(app)
+            return app
+        } measure: { app, category in
             let number = app.staticTexts["guide.pageNumber"]
             XCTAssertTrue(number.exists, "no page number at \(category)")
+            TextSizeRun.record("page number", at: category, number.frame.size)
             areas.append(number.frame.width * number.frame.height)
-            app.terminate()
         }
         XCTAssertEqual(areas.count, Self.textSizeCategories.count)
         if let index = Self.firstSizeNotLarger(areas) {
