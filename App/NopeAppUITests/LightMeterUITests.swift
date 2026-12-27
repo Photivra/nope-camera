@@ -1033,11 +1033,13 @@ extension NopeAppUITests {
             let app = launch("lightMeter", extraArguments: arguments)
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+            var visible = CGRect.null
             for sign in ["Decrement", "Increment"] {
                 let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
                 // The largest text makes the page longer than one round of swipes.
                 for _ in 0..<4 where !(button.exists && button.isHittable) { scrollUntilHittable(app, button) }
                 settle()
+                visible = scrollWhollyIntoSettings(app, button)
                 // Inside the shape only: its round ends show the row behind it, which would
                 // measure as contrast with no sign to be seen.
                 let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
@@ -1047,9 +1049,43 @@ extension NopeAppUITests {
             }
             if name.hasPrefix("Night Mode") {
                 settle()
-                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(app.frame)), 0, "\(name): light other than red")
+                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(visible)), 0, "\(name): light other than red")
             }
             app.terminate()
         }
+    }
+
+    /// Scrolls Settings until a control is wholly in its visible part. A control counts as
+    /// hittable with only a sliver of it on screen: on iPad, whose list runs on under the
+    /// popover's foot, − was measured below the foot, on the dimmed camera (1.2.0).
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Settings open.
+    ///   - control: The control, partly on screen. It must fit in the visible part.
+    /// - Returns: Settings' visible part.
+    @MainActor
+    private func scrollWhollyIntoSettings(
+        _ app: XCUIApplication, _ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) -> CGRect {
+        let popover = app.popovers.firstMatch
+        func visible() -> CGRect {
+            let list = visibleSettingsFrame(settingsListFrame(app), in: app)
+            return popover.exists ? list.intersection(popover.frame) : list
+        }
+        for _ in 0..<8 where control.exists && !visible().contains(control.frame) {
+            let area = visible()
+            let isBelow = control.frame.maxY > area.maxY
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            func point(_ fraction: CGFloat) -> XCUICoordinate {
+                origin.withOffset(CGVector(dx: area.midX, dy: area.minY + area.height * fraction))
+            }
+            point(isBelow ? 0.7 : 0.3).press(forDuration: 0.05, thenDragTo: point(0.5))
+            settle()
+        }
+        let area = visible()
+        XCTAssertTrue(
+            control.exists && area.contains(control.frame),
+            "\(control) isn't wholly in Settings' visible part, \(area)", file: file, line: line)
+        return area
     }
 }
