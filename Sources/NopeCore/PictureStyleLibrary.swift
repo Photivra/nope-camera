@@ -139,15 +139,21 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// Creates a library.
     ///
     /// - Parameters:
-    ///   - styles: The styles, in order. Styles beyond `capacity` are dropped.
-    ///   - capacity: The most styles the library holds; a negative value is read as 0.
+    ///   - styles: The styles, in order. Imported styles beyond `capacity` are dropped; the
+    ///     styles the app comes with (``PictureStyle/isBuiltIn``) are all kept.
+    ///   - capacity: The most imported styles the library holds; a negative value is read as 0.
     public init(styles: [PictureStyle] = [], capacity: Int) {
         self.capacity = max(capacity, 0)
-        self.styles = Array(styles.prefix(self.capacity))
+        var left = self.capacity
+        self.styles = styles.filter { style in
+            guard !style.isBuiltIn else { return true }
+            left -= 1
+            return left >= 0
+        }
     }
 
-    /// How many more styles fit.
-    public var room: Int { capacity - styles.count }
+    /// How many more styles fit. The styles the app comes with take no room.
+    public var room: Int { capacity - styles.count { !$0.isBuiltIn } }
 
     /// The enabled styles, in library order: the steps of the swipe after None.
     public var enabledStyles: [PictureStyle] { styles.filter(\.isEnabled) }
@@ -323,7 +329,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     ///   nothing readable is left of the name.
     @discardableResult
     public mutating func rename(_ id: PictureStyleID, to name: String) -> Bool {
-        guard let index = styles.firstIndex(where: { $0.id == id }),
+        guard let index = styles.firstIndex(where: { $0.id == id }), !styles[index].isBuiltIn,
             let cleaned = PictureStyleName.cleaned(name)
         else { return false }
         styles[index].name = cleaned
@@ -359,7 +365,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     ///
     /// - Parameter id: The style's identifier.
     public mutating func delete(_ id: PictureStyleID) {
-        styles.removeAll { $0.id == id }
+        styles.removeAll { $0.id == id && !$0.isBuiltIn }
     }
 
     /// Moves a style to a new place in the order.

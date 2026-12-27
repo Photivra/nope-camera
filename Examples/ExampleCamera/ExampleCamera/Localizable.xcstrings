@@ -137,6 +137,10 @@
       "comment": "Tab and title: the settings screen.",
       "extractionState": "manual"
     },
+    "Processing: gives the HEIF copy warmer colors. A RAW file is never changed.": {
+      "comment": "Settings, under the Warm Look switch: it is processing, and what it changes. HEIF and RAW are file format names.",
+      "extractionState": "manual"
+    },
     "Sign Each Photo": {
       "comment": "Settings switch: signs each photo with Content Credentials.",
       "extractionState": "manual"
@@ -187,6 +191,14 @@
     },
     "Ultra Wide": {
       "comment": "Lens picker: the rear ultra wide camera.",
+      "extractionState": "manual"
+    },
+    "Warm": {
+      "comment": "The name of the LUT the example comes with, which gives warmer colors.",
+      "extractionState": "manual"
+    },
+    "Warm Look": {
+      "comment": "Settings switch: applies the LUT the example comes with to the HEIF copy.",
       "extractionState": "manual"
     },
     "Wide": {

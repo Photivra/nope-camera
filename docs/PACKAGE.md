@@ -144,7 +144,9 @@ in this repository pins the same versions, and that `THIRD_PARTY.md` names them.
   being built. Its cases are in `scripts/test-check-package-adoption.sh`. Both run in `repo-checks`.
 - **`Tools/PackageConsumer/`** is an outside project that depends on the package by its path and
   imports the six products with plain imports only. It wires the real pipeline with a brand and a
-  configuration of its own, and fails to build when the stable tier loses something it uses:
+  configuration of its own: photos, video with a LUT's renderer, saving to external drives, LUT
+  import, LUTs of its own in a store of its own, and a photo format of its own with its capture
+  step and file check. It fails to build when the stable tier loses something it uses:
 
   ```
   cd Tools/PackageConsumer

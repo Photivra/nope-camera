@@ -93,8 +93,9 @@ public enum PictureStyleBackup {
     ) throws(Failure) {
         var taken: Set<String> = [settingsFileName.lowercased()]
         var entries: [Settings.Entry] = []
-        for style in library.styles {
-            // A style whose stored table is damaged has nothing to back up.
+        for style in library.styles where !style.isBuiltIn {
+            // A style whose stored table is damaged has nothing to back up. A style the app
+            // comes with is the app's, not the person's file, and is in every copy of the app.
             guard let table = style.table else { continue }
             let fileName = uniqueFileName(for: style.name, taken: &taken)
             try body(PictureStyleFile(fileName: fileName, data: Data(table.cubeText(title: style.name).utf8)))

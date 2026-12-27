@@ -355,6 +355,7 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
+| LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Warm Look below |
 | A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
@@ -406,6 +407,30 @@ Viewfinder(source: source, background: .black)
     .viewfinderColorTable(ExampleConfiguration.viewfinderTable)
     .accessibilityHidden(true)
 ```
+
+**A LUT the app comes with.** The example makes one LUT from the same table
+(`ExampleConfiguration.swift`), with a fixed identifier of its own:
+
+```swift
+static func builtInLooks(name: String) -> [PictureStyle] {
+    [viewfinderTable.flatMap { PictureStyle.builtIn(named: name, id: warmLookID, table: $0) }].compactMap(\.self)
+}
+```
+
+lists it, with no room for an imported one, and gives the camera the list (`ExampleCameraApp.swift`):
+
+```swift
+@State private var looks = PictureStyles(
+    store: PictureStyleFileStore(folder: ExampleConfiguration.looksFolder), capacity: 0,
+    builtIn: ExampleConfiguration.builtInLooks(name: String(localized: "Warm")))
+// …
+.onChange(of: looks.library, initial: true) { _, library in model.pictureStyles = library }
+```
+
+The saver is told how a LUT's table is read (`pictureStyleOptions:`), and the Warm Look switch in
+Settings chooses the LUT by its identifier (`NopeSettings.setChosenPictureStyle(_:)`). The copy then
+has the LUT's colors, and the switch says that this is processing. Photivra Nope Camera comes with
+no LUT: the person imports their own.
 
 Photivra Nope Camera builds its Red Viewfinder table in code instead
 (`App/NopeUI/Configs/RedViewfinderConfig.swift`). Motion and the Watch link are not in the

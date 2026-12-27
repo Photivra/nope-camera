@@ -141,6 +141,11 @@ Photo then shows a video without its picture).
   `offeredAddedFormats`, `PhotoFile.addedFormat` and `SavedPhoto.addedFormat`. The package holds no
   code for any such format and never calls its photo single-frame Bayer RAW:
   [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), "A photo format of your own".
+- **LUTs of your app's own, and a store of your own.** `PictureStyle.builtIn(named:id:isEnabled:table:)`
+  and `PictureStyles(store:capacity:builtIn:)` list the LUTs your app comes with beside the
+  person's (`PictureStyle.isBuiltIn`). `PictureStyle(named:id:isEnabled:table:)` lets a
+  `PictureStyleStoring` of your own make styles, and `PictureStyles.reload()` reads a store again
+  after something else wrote it: [STORED-DATA.md](STORED-DATA.md), "LUTs and viewfinder tables".
 - **Lens correction for the copies, as the person's choice.** `DevelopedFileOptions.lensCorrection`:
   `nil`, the default, leaves the copies to your app's `DevelopmentOptions.lensCorrection`; `true`
   or `false` decides for the photos saved with it, and is stored with the other file options, in
