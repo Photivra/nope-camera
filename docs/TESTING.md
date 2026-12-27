@@ -8083,6 +8083,13 @@ the message moves above the card (`BrightenScreenButtonTests`,
 growing at XXXL, where the Large Content Viewer takes over (`SettingsGearTests`). The Controls
 button of clean view stops there too, as designed, and offers the Large Content Viewer.
 
+Two more faults were found on the iPhone and iPad Simulators (iOS 27.2) on 2026-12-26 and are fixed in
+1.3.0. An unavailable − or + of a stepper could not be seen in Night Mode and in the themes: the system
+draws the sign and the shape behind it in one style there (measured 1.00:1), so the app draws that sign
+itself in the disabled color (`StepperColorsTests`, `testTakesSignsAreSeenInNightMode`,
+`testCalibrationsSignsAreSeenInNightModeAndInATheme`). At the largest text size, Compare didn't scroll when
+the swipe started on the pictures (`testCompareSavedStatusShowsUnderTheControls`).
+
 Not reached: right to left while closed, or while open and upright; Quick Start opened from
 Settings and Share a Copy, in Night Mode while open and upright; the Files picker.
 

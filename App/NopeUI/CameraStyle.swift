@@ -647,17 +647,61 @@ struct NightModeTrackTint: ViewModifier {
     }
 }
 
+/// A side of a stepper: − or +.
+enum StepperSide: Hashable, CaseIterable {
+    /// −, on the leading side.
+    case decrement
+    /// +, on the trailing side.
+    case increment
+
+    /// The SF Symbol of the side's sign.
+    var symbolName: String {
+        switch self {
+        case .decrement: "minus"
+        case .increment: "plus"
+        }
+    }
+
+    /// The sides that can't be used at a value.
+    ///
+    /// - Parameters:
+    ///   - value: The stepper's value.
+    ///   - range: The values it steps through.
+    /// - Returns: − at the lowest value, + at the highest, otherwise neither.
+    static func unavailable(at value: Int, in range: ClosedRange<Int>) -> Set<StepperSide> {
+        var sides: Set<StepperSide> = []
+        if value <= range.lowerBound { sides.insert(.decrement) }
+        if value >= range.upperBound { sides.insert(.increment) }
+        return sides
+    }
+}
+
 /// The colors of a system stepper in night mode and in a theme.
 ///
 /// SwiftUI draws − and + in the primary text style and fills the shape behind them with the
 /// secondary one, whatever the tint is. Night mode draws every text style in the full red, so the
 /// signs could not be seen there, and in a theme they were faint on the secondary text color.
+///
+/// An unavailable side's sign and the shape behind it are both drawn in the tertiary style
+/// (iOS 27.2), so one solid color hides the sign, whichever it is. The shape takes the disabled
+/// fill, and the sign is drawn over it here in the disabled color (AGENTS.md, "Vision settings": at
+/// least 3:1). The system's stepper stays under it for touch, VoiceOver and Voice Control.
 struct StepperColors: ViewModifier {
+    /// The sides that can't be used now.
+    let unavailable: Set<StepperSide>
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// Creates the modifier. It holds no state.
-    init() {}
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter unavailable: The sides that can't be used now.
+    init(unavailable: Set<StepperSide>) {
+        self.unavailable = unavailable
+    }
 
     /// The color behind − and +.
     ///
@@ -670,24 +714,92 @@ struct StepperColors: ViewModifier {
         return theme.isStandard ? nil : NopeColor.swatch(theme.palette.controlFill)
     }
 
+    /// The colors of an unavailable side.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The color behind the sign and the sign's, or `nil` for the system's drawing.
+    static func unavailableColors(
+        isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool
+    ) -> (fill: Color, label: Color)? {
+        NightModeSwitch.disabledColors(isNightMode: isNightMode, theme: theme, increaseContrast: increaseContrast)
+    }
+
     /// The stepper with its colors. The view's structure is the same in every mode, as
     /// ``NightModeStyle``'s is; with Standard the styles are the ones it already has.
     ///
     /// - Parameter content: The stepper.
     func body(content: Content) -> some View {
-        let fill = Self.fill(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme).map { AnyShapeStyle($0) }
-        content.foregroundStyle(
-            isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
-            fill ?? AnyShapeStyle(SecondaryText()),
-            fill ?? NopeColor.tertiaryStyle)
+        let theme = NopeThemeState.drawn.theme
+        let fill = Self.fill(isNightMode: isNightMode, theme: theme).map { AnyShapeStyle($0) }
+        let colors = Self.unavailableColors(
+            isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
+        content
+            .foregroundStyle(
+                isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+                fill ?? AnyShapeStyle(SecondaryText()),
+                colors.map { AnyShapeStyle($0.fill) } ?? NopeColor.tertiaryStyle)
+            .overlay(alignment: .trailing) {
+                if let colors, !unavailable.isEmpty {
+                    UnavailableStepperSigns(sides: unavailable, color: colors.label)
+                }
+            }
+    }
+}
+
+/// The signs of a stepper's unavailable sides, each in the middle of its half (``StepperColors``).
+/// They only draw: touches reach the system's stepper under them, and VoiceOver reads that one.
+struct UnavailableStepperSigns: View {
+    /// The sides to draw.
+    let sides: Set<StepperSide>
+
+    /// The signs' color.
+    let color: Color
+
+    /// Creates the signs.
+    ///
+    /// - Parameters:
+    ///   - sides: The sides to draw.
+    ///   - color: The signs' color.
+    init(sides: Set<StepperSide>, color: Color) {
+        self.sides = sides
+        self.color = color
+    }
+
+    /// The signs over a hidden stepper without a label, which gives the size of the system's own.
+    var body: some View {
+        Stepper {
+            EmptyView()
+        } onIncrement: {
+        } onDecrement: {
+        }
+        .labelsHidden()
+        .hidden()
+        .overlay {
+            HStack(spacing: 0) {
+                ForEach(StepperSide.allCases, id: \.self) { side in
+                    Image(systemName: side.symbolName)
+                        .opacity(sides.contains(side) ? 1 : 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .foregroundStyle(color)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 extension View {
     /// Keeps − and + of a system stepper visible in night mode and in every theme
     /// (``StepperColors``).
-    func nopeStepperColors() -> some View {
-        modifier(StepperColors())
+    ///
+    /// - Parameter unavailable: The sides that can't be used now, for a stepper whose value has
+    ///   limits. Defaults to neither.
+    func nopeStepperColors(unavailable: Set<StepperSide> = []) -> some View {
+        modifier(StepperColors(unavailable: unavailable))
     }
 
     /// Draws a switch's or slider's filled track in night mode's dark red

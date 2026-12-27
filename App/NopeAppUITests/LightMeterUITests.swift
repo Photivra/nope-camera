@@ -1026,13 +1026,21 @@ extension NopeAppUITests {
     func testCalibrationsSignsAreSeenInNightModeAndInATheme() {
         let night = ["-NopeSettings.isNightModeOn", "YES"]
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let highest = ["-NopeSettings.meterMatch", "6"]
         for (name, arguments) in [
             ("Night Mode", night), ("Night Mode, largest text", night + largest),
             ("purpleAndYellow", Self.theme("purpleAndYellow")),
+            // At +2 stops + can't be used: its sign is drawn in the disabled color.
+            ("Night Mode, at the end", night + highest),
+            ("purpleAndYellow, at the end", Self.theme("purpleAndYellow") + highest),
         ] {
             let app = launch("lightMeter", extraArguments: arguments)
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+            if arguments.contains(highest[0]) {
+                scrollUntilHittable(app, row)
+                XCTAssertEqual(row.value as? String, "+2 stops", "\(name): Calibration isn't at its highest value")
+            }
             assertStepperSignsAreSeen(app, in: row, name)
             if name.hasPrefix("Night Mode") {
                 settle()

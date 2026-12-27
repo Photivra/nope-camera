@@ -401,7 +401,8 @@ struct ComparisonPicturesView: View {
             .clipped()
             .contentShape(.rect)
             .coordinateSpace(.named(Self.space))
-            .gesture(panGesture)
+            // Only while zoomed: at 1× a drag on the pictures scrolls the page, as beside them.
+            .gesture(panGesture, isEnabled: zoom > 1)
             .simultaneousGesture(pinchGesture)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
@@ -656,11 +657,10 @@ struct ComparisonPicturesView: View {
         }
     }
 
-    /// Pans both photos while zoomed.
+    /// Pans both photos. Used only while they are zoomed.
     private var panGesture: some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
-                guard zoom > 1 else { return }
                 let start = dragStartPan ?? pan
                 dragStartPan = start
                 pan = CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height)
@@ -691,7 +691,11 @@ struct ComparisonPicturesView: View {
     /// - Parameter value: The new zoom.
     private func setZoom(_ value: Double) {
         zoom = min(max(value, 1), Self.maximumZoom)
-        if zoom == 1 { pan = .zero }
+        if zoom == 1 {
+            pan = .zero
+            // A pan cut off by the return to 1× has no end of its own.
+            dragStartPan = nil
+        }
     }
 }
 

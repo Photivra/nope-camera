@@ -205,6 +205,9 @@ extension NopeAppUITests {
                 String(describing: saved.frame), String(describing: notSaved.frame))
             if arguments == Self.largestTextSize {
                 scrollUntilHittable(app, notSaved)
+                // Hittable as soon as a part of it shows; the sentence is measured whole.
+                for _ in 0..<4 where !window.contains(notSaved.frame) { app.swipeUp() }
+                settle()
                 for (element, what) in [(saved, "Saved to Photos."), (notSaved, "Not saved")] {
                     XCTAssertTrue(element.isHittable, "\(what) can't be reached by scrolling at the largest text size")
                     XCTAssertTrue(window.contains(element.frame), "\(what) isn't whole in the window after scrolling: \(element.frame)")

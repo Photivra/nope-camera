@@ -21,4 +21,37 @@ struct StepperColorsTests {
             #expect(StepperColors.fill(isNightMode: true, theme: theme) == NightStyle.trackTint, "\(theme.identifier)")
         }
     }
+
+    @Test(arguments: [(1, [.decrement]), (2, []), (9, [.increment])] as [(Int, Set<StepperSide>)])
+    func aSideIsUnavailableAtTheEndOfTheRange(value: Int, sides: Set<StepperSide>) {
+        #expect(StepperSide.unavailable(at: value, in: 1...9) == sides)
+        #expect(StepperSide.unavailable(at: value, in: value...value) == Set(StepperSide.allCases), "one value only")
+    }
+
+    @Test func theSignsHaveTheirOwnSymbols() {
+        #expect(StepperSide.allCases.map(\.symbolName) == ["minus", "plus"])
+    }
+
+    /// The disabled colors, whose contrast `DesignTokensTests` and `NopeThemeTests` measure. The
+    /// system keeps its own drawing with Standard.
+    @Test func anUnavailableSignTakesTheDisabledColors() throws {
+        #expect(StepperColors.unavailableColors(isNightMode: false, theme: .standard, increaseContrast: false) == nil)
+        for theme in NopeTheme.provided {
+            let night = try #require(StepperColors.unavailableColors(isNightMode: true, theme: theme, increaseContrast: false))
+            #expect(night.fill == NopeColor.nightDisabledFillUnderMultiply)
+            #expect(night.label == NopeColor.nightDisabledLabelUnderMultiply)
+        }
+        for theme in NopeTheme.provided where !theme.isStandard {
+            let palette = theme.palette
+            for (isIncreased, label, minimum) in [
+                (false, palette.disabledLabel, 3.0), (true, palette.disabledLabelHighContrast, 4.5),
+            ] {
+                let colors = try #require(
+                    StepperColors.unavailableColors(isNightMode: false, theme: theme, increaseContrast: isIncreased))
+                #expect(colors.fill == NopeColor.swatch(palette.disabledFill))
+                #expect(colors.label == NopeColor.swatch(label))
+                #expect(label.contrast(with: palette.disabledFill) >= minimum, "\(theme.identifier)")
+            }
+        }
+    }
 }

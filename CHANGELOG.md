@@ -100,6 +100,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Lines such as "Apple Log · HEVC · 4K · 30 fps" and "1× · 2:41 PM" break after a dot, never before it.
 - Night Mode on iPad and on an iPhone with a Home button: the Last Photo viewer fits the screen, and its time is whole. The viewer was too tall, and the upper edge of the screen cut the time.
 - Picture Styles, Presets and the tables of Viewfinder Look: a swiped row stands apart from the rows around it in the dark appearance, in every theme and in Night Mode. It had their color, so only its round end showed.
+- In Night Mode, and in every theme except Standard, − or + of a stepper at the end of its range can be seen: iOS draws an unavailable sign in the color behind it there. Seen with Take, under Clip Names; Calibration at −2 and +2 stops had it too.
+- At the largest text sizes, Compare scrolls when the swipe starts on the pictures. They move under the finger only while they are zoomed in.
 - Accessibility: a zoomed photo in the viewer and in Compare can be moved without dragging, by the actions Move Picture Up, Down, Left and Right, for VoiceOver, Voice Control, Switch Control and keyboards; Help's large picture zooms by the accessibility zoom action as well as by a pinch or a double tap.
 - iPad: the left and right arrow keys of a keyboard move between the photos and videos of the Last Photo viewer and between the pages of Quick Start, as on iPhone.
 - Metering: Whole Frame now measures the whole frame after a tap or a lock on the camera's picture too. Before, the camera went back to measuring around the tapped point, in the Light Meter as well. While Metering is Whole Frame, a tap moves focus only (#307).
