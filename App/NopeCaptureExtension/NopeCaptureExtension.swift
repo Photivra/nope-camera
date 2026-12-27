@@ -150,6 +150,12 @@ struct LockedCameraView: View {
         .task(id: settings.stabilizesLens) {
             await model.send(.setLensStabilization(settings.stabilizesLens))
         }
+        .task(id: settings.captureControlItems) {
+            model.captureControls.labels = CameraControlButton.labels
+            await model.send(.setCaptureControlItems(settings.captureControlItems))
+        }
+        .task { await model.observeCaptureControls() }
+        .task { await model.serveCaptureControlPicks() }
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
         }

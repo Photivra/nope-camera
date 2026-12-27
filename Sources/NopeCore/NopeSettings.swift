@@ -141,6 +141,14 @@ public final class NopeSettings {
     /// taken.
     public private(set) var stabilizesLens: Bool
 
+    /// What a light press of the capture button offers (the Camera Control; new in 1.3), in the
+    /// order of ``CaptureControlItem/allCases``. Its first value is the app's
+    /// (``FactorySettings/captureControlItems``); a value neither the store nor the factory
+    /// settings hold is no item, with which the button is the shutter only, as before the choice
+    /// existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
+    public private(set) var captureControlItems: [CaptureControlItem]
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -403,6 +411,9 @@ public final class NopeSettings {
         smoothsPhotoFocus = reader.bool(forKey: Key.smoothsPhotoFocus)
         // A missing value (a store and factory settings from before the setting) is off.
         stabilizesLens = reader.bool(forKey: Key.stabilizesLens)
+        // A missing value is no item; a name this version doesn't know is left out.
+        captureControlItems = CaptureControlItem.ordered(
+            (reader.stringArray(forKey: Key.captureControlItems) ?? []).compactMap(CaptureControlItem.init(rawValue:)))
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -919,6 +930,7 @@ public final class NopeSettings {
             update(\.followsFaces, from: stored),
             update(\.smoothsPhotoFocus, from: stored),
             update(\.stabilizesLens, from: stored),
+            update(\.captureControlItems, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.timerDelay, from: stored),
@@ -1009,6 +1021,19 @@ public final class NopeSettings {
     public func setStabilizesLens(_ isOn: Bool) {
         stabilizesLens = isOn
         store.set(isOn, forKey: Key.stabilizesLens)
+    }
+
+    /// Adds an item to what a light press of the capture button offers, or takes it away, and
+    /// saves the change. The app then sends ``captureControlItems`` to the camera
+    /// (``CameraIntent/setCaptureControlItems(_:)``).
+    ///
+    /// - Parameters:
+    ///   - item: The item.
+    ///   - isOn: Whether the button offers it.
+    public func setCaptureControl(_ item: CaptureControlItem, isOn: Bool) {
+        let items = isOn ? captureControlItems + [item] : captureControlItems.filter { $0 != item }
+        captureControlItems = CaptureControlItem.ordered(items)
+        store.set(captureControlItems.map(\.rawValue), forKey: Key.captureControlItems)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -1423,6 +1448,9 @@ public final class NopeSettings {
         static let smoothsPhotoFocus = "NopeSettings.smoothsPhotoFocus"
         /// Whether photos ask the camera to hold the lens steady, a Boolean.
         static let stabilizesLens = "NopeSettings.stabilizesLens"
+        /// What a light press of the capture button offers, an array of ``CaptureControlItem``
+        /// raw values in the order of its cases.
+        static let captureControlItems = "NopeSettings.captureControlItems"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.

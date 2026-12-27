@@ -197,6 +197,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Smooth autofocus in Photo (`smoothsPhotoFocus`) | Off |
 | Lens stabilization for photos (`stabilizesLens`) | Off |
 | Pinch (`pinch`) | `.switchLenses` |
+| Settings on the capture button, the Camera Control (`captureControlItems`) | None |
 | Hidden shooting modes (`hiddenDriveModes`) | None |
 | Self-timer delay, burst speed, start on timer | 3 seconds, `.fast`, off |
 | Steady hint (`showsSteadyHint`) | On |

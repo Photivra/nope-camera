@@ -51,6 +51,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// The sound calls of video, or `nil` when the hardware has none.
     nonisolated let soundHardware: (any SoundHardware)?
 
+    /// The capture button's picker calls (the Camera Control), or `nil` when the hardware has none.
+    nonisolated let controlsHardware: (any CaptureControlsHardware)?
+
     /// The calls for a photo format the app added, or `nil` when the hardware has none.
     nonisolated let addedHardware: (any AddedFormatHardware)?
 
@@ -95,6 +98,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         videoHardware = hardware as? any VideoHardware
         soundHardware = hardware as? any SoundHardware
         addedHardware = hardware as? any AddedFormatHardware
+        controlsHardware = hardware as? any CaptureControlsHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource

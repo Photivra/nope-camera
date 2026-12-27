@@ -29,8 +29,8 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 18 enumerations (next table) | 67 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| 18 enumerations (next table) | 68 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -39,7 +39,7 @@ The new cases:
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
 | `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
-| `CameraIntent` | `setAddedFormat(_:)`, `setLensStabilization(_:)`, `video(_:)` |
+| `CameraIntent` | `setAddedFormat(_:)`, `setCaptureControlItems(_:)`, `setLensStabilization(_:)`, `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
@@ -152,6 +152,19 @@ Photo then shows a video without its picture).
   the settings and in presets. With `true`, `PhotoSaver` develops the copies from a DNG that holds
   the camera's lens correction instructions, in memory only, where the camera gave a list of
   known corrections. The saved RAW is not changed.
+- **Settings on the capture button (the Camera Control).** After a light press, the button of
+  some iPhones shows a picker over the viewfinder. `NopeSettings.captureControlItems` holds the
+  person's choice of `CaptureControlItem` (exposure compensation, ISO, shutter, aperture, lens),
+  none unless an app's factory settings name some. To use it: set
+  `CameraModel.captureControls.labels` (`CaptureControlLabels`: the titles, SF Symbol names and
+  value texts, since the package holds no interface text), send the choice with
+  `CameraIntent.setCaptureControlItems(_:)`, and run `CameraModel.observeCaptureControls()` and
+  `serveCaptureControlPicks()` as tasks of the camera screen. Offer the setting where
+  `CameraModel.captureControls.isSupported`. The pickers have the steps of the controls on the
+  screen (`ManualCapabilities.scale(for:)`), in Photo and Video; ISO, shutter and aperture are
+  shown only while manual controls are on. The full press is not part of this: it stays a capture
+  event of your interface. A capture backend of your own adopts `CaptureControlsBackend`; without
+  it nothing is shown. Not yet checked on a device (docs/TESTING.md, "Camera Control on a device").
 - **Lens stabilization for photos.** `NopeSettings.stabilizesLens`, off unless an app's factory
   settings turn it on; send it with `CameraIntent.setLensStabilization(_:)`. Each photo's
   `CaptureRequest.stabilizesLens` then asks for it. The package's backend takes such a photo as a

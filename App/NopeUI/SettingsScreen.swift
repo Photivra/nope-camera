@@ -220,7 +220,8 @@ public struct SettingsScreen: View {
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
             offersSmoothPhotoFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
-            offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses)
+            offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses),
+            offersCameraControl: camera?.captureControls.isSupported ?? false
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
@@ -411,6 +412,8 @@ public struct SettingsScreen: View {
                 settings: settings, manualControlsAreOn: camera?.manual.isEnabled ?? settings.showsManualControls)
         case .shootingModes:
             ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
+        case .cameraControl:
+            CameraControlSettingsView(settings: settings)
         case .video:
             if let camera {
                 VideoSettingsView(settings: settings, camera: camera, availability: availability)
@@ -639,6 +642,10 @@ public struct SettingsScreen: View {
                 value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
         case .pinch:
             PinchSettingRow(settings: settings)
+        case .cameraControl:
+            pageRow(
+                .cameraControl, value: CameraControlText.summary(settings.captureControlItems),
+                note: CameraControlText.rowExplanation)
         case .showNoRAWOnLensButtons:
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),

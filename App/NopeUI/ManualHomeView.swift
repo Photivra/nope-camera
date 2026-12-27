@@ -68,7 +68,8 @@ extension SettingsSearch.Availability {
             offersLightMeter: camera?.manual.isSupported ?? true,
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
             offersSmoothPhotoFocus: Self.offersSmoothFocus(on: lenses),
-            offersOpticalStabilization: Self.offersOpticalStabilization(on: lenses)
+            offersOpticalStabilization: Self.offersOpticalStabilization(on: lenses),
+            offersCameraControl: camera?.captureControls.isSupported ?? false
         )
         .withVideo(
             camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch,
@@ -189,6 +190,7 @@ extension SettingsSearch.Availability {
         case "offersSmoothPhotoFocus": offersSmoothPhotoFocus
         case "offersVideoSmoothFocus": offersVideoSmoothFocus
         case "offersOpticalStabilization": offersOpticalStabilization
+        case "offersCameraControl": offersCameraControl
         case "offersFlickerHint": offersFlickerHint
         default: true
         }

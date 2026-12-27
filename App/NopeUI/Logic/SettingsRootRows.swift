@@ -48,7 +48,7 @@ enum SettingsRootRows {
             header: .camera,
             rows: [
                 .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch,
-                .showNoRAWOnLensButtons, .shutterSound,
+                .cameraControl, .showNoRAWOnLensButtons, .shutterSound,
             ]),
         Group(
             header: .screen,

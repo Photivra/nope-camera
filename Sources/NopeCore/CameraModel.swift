@@ -218,6 +218,11 @@ public final class CameraModel {
     /// The astro helper (issue #60). Its intents arrive as ``CameraIntent/astro(_:)``.
     public let astro = AstroModel()
 
+    /// What a light press of the capture button offers (the Camera Control; new in 1.3): the
+    /// person's choice of items, which arrives as ``CameraIntent/setCaptureControlItems(_:)``,
+    /// and the pickers shown for them (``observeCaptureControls()``).
+    public let captureControls = CaptureControlsModel()
+
     /// The bracket type and the focus bracket (``BracketModel``; docs/design/BRACKETING.md,
     /// section 8). The exposure bracket itself is ``ManualControlsModel/bracket``.
     public let bracketing = BracketModel()
@@ -723,6 +728,8 @@ public final class CameraModel {
         case .setLensStabilization(let isOn):
             stabilizesLens = isOn
             manual.setStabilizesLens(isOn)
+        case .setCaptureControlItems(let items):
+            captureControls.items = CaptureControlItem.ordered(items)
         case .setAddedFormat(let choice):
             await setAddedFormat(choice)
         case .setInForeground(let isInForeground):

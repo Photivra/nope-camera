@@ -67,6 +67,10 @@
     "text": "Full Size",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
   },
+  "cameraControl.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.captureControlItems, empty (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
   "pinch.default": {
     "text": "Switch Lenses",
     "compare": "The name (PinchText.name) of a new NopeSettings()'s pinch, PinchAction.switchLenses (NopeSettings.swift, LensPinchViews.swift)"
