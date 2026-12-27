@@ -85,7 +85,7 @@ struct CopyrightLineField: View {
 
     /// The sentence above the example to copy.
     static var sampleHint: String {
-        String(localized: "To start from the example, touch and hold it, then tap Copy:", bundle: .module, comment: "Shown under the empty text field of Copyright Line on Details in Each File, above an example line the person can touch and hold to copy with the system's own menu, then paste into the field and change. Requested by the maintainer on 2026-12-27; the wording awaits the maintainer's approval.")
+        String(localized: "To start from the example, touch and hold it, then tap Copy:", bundle: .module, comment: "Shown under the empty text field of Copyright Line on Details in Each File, above an example line the person can touch and hold to copy with the system's own menu, then paste into the field and change. Approved by the maintainer, 2026-12-27.")
     }
 
     /// The example line a person can copy: what the field's prompt shows, without "Example:", so
@@ -94,7 +94,7 @@ struct CopyrightLineField: View {
     /// - Parameter year: The current year.
     /// - Returns: "© 2027 Your Name".
     static func sample(inYear year: Int) -> String {
-        String(localized: "© \(String(year)) Your Name", bundle: .module, comment: "The example copyright line under the empty text field of Copyright Line on Details in Each File, which the person can touch and hold to copy, then paste into the field and change. The value is the current year, such as 2027. Keep the © sign; translate \"Your Name\". It is never saved by the app itself. Requested by the maintainer on 2026-12-27; the wording awaits the maintainer's approval.")
+        String(localized: "© \(String(year)) Your Name", bundle: .module, comment: "The example copyright line under the empty text field of Copyright Line on Details in Each File, which the person can touch and hold to copy, then paste into the field and change. The value is the current year, such as 2027. Keep the © sign; translate \"Your Name\". It is never saved by the app itself. Approved by the maintainer, 2026-12-27.")
     }
 
     /// An example of a line and its usual format, shown while the field is empty. It is never stored:
