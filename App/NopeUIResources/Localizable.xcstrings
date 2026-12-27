@@ -1969,7 +1969,7 @@
       "extractionState" : "manual"
     },
     "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour." : {
-      "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.",
+      "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Shows a hint when you swipe on the camera with no LUT turned on." : {
@@ -4361,7 +4361,7 @@
       }
     },
     "Flicker Hint" : {
-      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Awaiting the maintainer's approval.",
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
     "Fluorescent" : {

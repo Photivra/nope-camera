@@ -887,7 +887,7 @@ enum SettingsText {
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Flicker Hint" (string VT115).
-    static let videoFlickerHint = LocalizedStringResource("Flicker Hint", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Awaiting the maintainer's approval.")
+    static let videoFlickerHint = LocalizedStringResource("Flicker Hint", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.")
     /// "Theme Color for Recording".
     static let videoThemeColor = LocalizedStringResource("Theme Color for Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the record button, the dot beside REC and the frame around the picture have the theme's color instead of red (issue #22).")
     /// "Watch Haptics".

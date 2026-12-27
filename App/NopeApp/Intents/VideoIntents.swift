@@ -343,7 +343,7 @@ enum VideoOption: String, AppEnum {
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .flickerHint: DisplayRepresentation(
-            title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")),
+            title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")),
         .watchHaptics: DisplayRepresentation(
             title: LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")),
     ]
@@ -364,7 +364,7 @@ enum VideoOption: String, AppEnum {
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .flickerHint:
-            LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")
+            LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")
         case .watchHaptics:
             LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")
         }

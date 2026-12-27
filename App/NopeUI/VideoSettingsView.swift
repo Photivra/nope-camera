@@ -157,7 +157,7 @@ enum VideoSettingsText {
     static let flickerHintExplanation = Text(
         "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour.",
         bundle: .module,
-        comment: "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.")
+        comment: "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.")
 
     /// The line under the Theme Color for Recording switch.
     static let themeColorExplanation = Text(
