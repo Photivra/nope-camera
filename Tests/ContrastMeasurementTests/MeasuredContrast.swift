@@ -38,6 +38,12 @@ enum MeasuredContrast {
     /// black is 5.25:1, the most Night Mode can reach.
     static let nightSetAsideMinimum = 4.5
 
+    /// The lowest measured ratio at which a contrast finding on text in a sheet or popover on iPad is
+    /// set aside: 4.5:1, WCAG 2.2's minimum for text (1.4.3; the maintainer's decision of 2026-12-27).
+    /// The system's secondary gray on a dark sheet's rows is 5.3:1, and the audit reports it there in
+    /// some runs.
+    static let padSheetSetAsideMinimum = 4.5
+
     /// The most green or blue a pixel may have and still count as Night Mode's red: 2 of 255, for
     /// rounding when a screenshot is converted to sRGB.
     static let nightTolerance: UInt8 = 2
@@ -50,11 +56,26 @@ enum MeasuredContrast {
     ///   - isEnabled: Whether the element the finding is on is enabled.
     ///   - isNightRed: Whether its frame is drawn only in Night Mode's red and black
     ///     (``isNightRed(ofRGBA:)``).
+    ///   - isOnPadSheet: Whether it is in the list of a sheet or popover on iPad.
     /// - Returns: ``disabledSetAsideMinimum`` for an element that isn't enabled; otherwise
-    ///   ``nightSetAsideMinimum`` in Night Mode's red and ``setAsideMinimum`` in any other colors.
-    static func setAsideMinimum(isEnabled: Bool, isNightRed: Bool = false) -> Double {
+    ///   ``nightSetAsideMinimum`` in Night Mode's red, ``padSheetSetAsideMinimum`` on an iPad sheet
+    ///   and ``setAsideMinimum`` anywhere else.
+    static func setAsideMinimum(isEnabled: Bool, isNightRed: Bool = false, isOnPadSheet: Bool = false) -> Double {
         guard isEnabled else { return disabledSetAsideMinimum }
-        return isNightRed ? nightSetAsideMinimum : setAsideMinimum
+        if isNightRed { return nightSetAsideMinimum }
+        return isOnPadSheet ? padSheetSetAsideMinimum : setAsideMinimum
+    }
+
+    /// Whether a text in a sheet's list is cut off or hidden by the title bar or by the sheet's lower
+    /// edge. A screenshot of its frame then shows the blurred bar, or the camera behind the sheet,
+    /// so it can't be measured there.
+    ///
+    /// - Parameters:
+    ///   - frame: The text's frame.
+    ///   - visible: The part of the list between the title bar and the sheet's lower edge.
+    /// - Returns: `true` when more than half a point of it is outside, above or below.
+    static func isCutOff(_ frame: CGRect, visible: CGRect) -> Bool {
+        frame.minY < visible.minY - 0.5 || frame.maxY > visible.maxY + 0.5
     }
 
     /// Whether pixels in 8-bit RGBA order are all shades of red or black, as Night Mode draws

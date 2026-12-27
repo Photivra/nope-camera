@@ -10,7 +10,11 @@ extension XCUIApplication {
     /// for a control that isn't enabled, at least ``MeasuredContrast/disabledSetAsideMinimum``
     /// (3:1, the floor of a disabled control; issue #142), or, for an element whose frame is
     /// drawn only in Night Mode's red and black, at least
-    /// ``MeasuredContrast/nightSetAsideMinimum`` (4.5:1). Each finding set aside is written to
+    /// ``MeasuredContrast/nightSetAsideMinimum`` (4.5:1), or, for text in the list of a sheet or popover
+    /// on iPad, at least ``MeasuredContrast/padSheetSetAsideMinimum`` (4.5:1). There a text that the
+    /// title bar or the sheet's lower edge cuts off is set aside without a measurement, since the
+    /// picture of its frame shows what covers it (the maintainer's decision of 2026-12-27; docs/TESTING.md,
+    /// "Contrast on iPad sheets"). Each finding set aside is written to
     /// the test log with the element, the measured ratio and the iOS version, and its screenshot
     /// is attached to the test result.
     ///
@@ -28,6 +32,11 @@ extension XCUIApplication {
     func isSetAsideByMeasuredContrast(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         guard issue.auditType == .contrast, let element = issue.currentElement else { return false }
         let frame = element.frame
+        let sheet = padSheet(holding: element)
+        if let sheet, !frame.isEmpty, MeasuredContrast.isCutOff(frame, visible: sheet) {
+            NSLog("Contrast finding set aside: \"%@\" at %@ is cut off by the sheet, which shows %@", element.label, "\(frame)", "\(sheet)")
+            return true
+        }
         guard !frame.isEmpty, windows.firstMatch.frame.contains(frame) else { return false }
         let appFrame = self.frame
         // The screen's screenshot, not the app's: with the iPad on its side the app's was a wide
@@ -43,7 +52,7 @@ extension XCUIApplication {
         }
         let system = "iOS \(UIDevice.current.systemVersion)"
         let minimum = MeasuredContrast.setAsideMinimum(
-            isEnabled: element.isEnabled, isNightRed: MeasuredContrast.isNightRed(image))
+            isEnabled: element.isEnabled, isNightRed: MeasuredContrast.isNightRed(image), isOnPadSheet: sheet != nil)
         guard measured >= minimum else {
             NSLog(
                 "Contrast finding kept: \"%@\" (%@) at %@, measured %.2f:1, below %.1f:1, %@", element.label,
@@ -60,6 +69,35 @@ extension XCUIApplication {
             $0.add(attachment)
         }
         return true
+    }
+
+    /// The visible part of the sheet's or popover's list that holds an element, on iPad: between the
+    /// title bar and the lower edge. `nil` on iPhone, for an element in no such list (one on the camera
+    /// behind it, say), and with no title bar, as on the camera.
+    ///
+    /// - Parameter element: The element, as the audit's finding names it.
+    @MainActor
+    private func padSheet(holding element: any XCUIElementSnapshot) -> CGRect? {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return nil }
+        func holds(_ parent: any XCUIElementSnapshot) -> Bool {
+            parent.children.contains {
+                $0.elementType == element.elementType && $0.label == element.label && $0.frame == element.frame || holds($0)
+            }
+        }
+        let bars = navigationBars.allElementsBoundByIndex.compactMap { (try? $0.snapshot())?.frame }
+        for list in collectionViews.allElementsBoundByIndex {
+            guard let snapshot = try? list.snapshot(), holds(snapshot) else { continue }
+            let frame = snapshot.frame
+            // The bar as wide as the list and above its end, as Settings' list is found.
+            guard let bar = bars.first(where: { abs($0.minX - frame.minX) < 2 && abs($0.width - frame.width) < 2 && $0.maxY < frame.maxY })
+            else { continue }
+            let top = max(frame.minY, bar.maxY)
+            let shown = CGRect(x: frame.minX, y: top, width: frame.width, height: frame.maxY - top)
+            let popover = popovers.firstMatch
+            guard popover.exists, let edges = (try? popover.snapshot())?.frame, edges.intersects(shown) else { return shown }
+            return shown.intersection(edges)
+        }
+        return nil
     }
 
     /// Whether a contrast finding on a one-letter section header, such as the A to Z's "A", is

@@ -5614,6 +5614,20 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
+##### Contrast on iPad sheets
+
+By the maintainer's decision of 2026-12-27, for text in the list of a sheet or popover on iPad:
+
+- the minimum is **4.5:1**, WCAG 2.2's minimum for text. The system's secondary gray on a dark sheet's
+  rows is 5.3:1. The audit reported it in What's in This Video ("Built-in" and "15 bytes", 5.29:1);
+- a text that the title bar or the sheet's lower edge cuts off, or hides, isn't measured, and the
+  finding is set aside: the picture of its frame shows the blurred bar ("Microphone", 1.21:1) or the camera
+  behind the sheet ("LUTs Only When You Choose", 1.00:1).
+
+Each finding set aside is logged with its reason. The list must hold the element, so nothing on the camera
+beside a popover is meant, and on iPhone nothing changes. `MeasuredContrastTests` tests both rules. The app's
+themes are still measured at 7:1 by their own tests (`AppearanceMeasuredUITests`).
+
 1.2.0 also sets aside, in every audit of the camera, a finding on the small meter text at
 4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at 7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
 
