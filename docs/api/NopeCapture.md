@@ -676,6 +676,33 @@ func stopSession() async
 Stops the session and tears it down; returns once the hardware has finished
 (``CaptureHardware/stop()``).
 
+## `AVFoundationCaptureBackend/takeAddedPhoto(_:plan:request:)`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+func takeAddedPhoto(_ added: AddedFormatSession, plan: PhotoSettingsPlan, request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+```
+
+Takes one photo in the format the app added, with the app's capture step.
+
+Honesty: the photo is labeled with the added format, never as Bayer RAW or as the processed
+fallback, and says that frames may have been merged when the format says so. The package
+reads no RAW reference data, lens corrections or clipping of it and doesn't check its
+picture: what the file holds is the app's to check (`AddedFileChecking`).
+
+``startSession(_:)`` refuses an added format without hardware for it, so
+``capturePhoto(_:)`` never gets here then; the refusal stays, because an ordinary photo must
+not be taken in its place.
+
+- Parameters:
+  - added: The format and size the session is configured for.
+  - plan: The session's photo plan with the request's flash mode and silence.
+  - request: The photo's lens, format and details.
+- Returns: The photo.
+- Throws: `CaptureError.captureFailed` without hardware for added formats, or the
+  hardware's error.
+
 ## `AVFoundationCaptureBackend/takePhoto(_:request:)`
 
 internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
