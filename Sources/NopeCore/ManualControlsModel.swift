@@ -179,6 +179,12 @@ public final class ManualControlsModel {
     /// (``AutoControlIntent/setFollowsFaces(_:)``). All Auto doesn't change it.
     public internal(set) var followsFaces = true
 
+    /// Whether autofocus moves the lens more slowly now: the person's choice for the mode the camera
+    /// is in, which ``CameraModel`` sets (``NopeSettings/smoothsPhotoFocus`` in Photo,
+    /// ``VideoSettings/smoothsFocus`` in Video). It has no effect on a lens that can't
+    /// (``ManualCapabilities/supportsSmoothFocus``). All Auto doesn't change it.
+    public internal(set) var smoothsFocus = false
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
     public internal(set) var fastShutter = FastShutter.handheld
 

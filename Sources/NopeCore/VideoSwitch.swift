@@ -7,6 +7,8 @@ import Foundation
 public enum VideoSwitch: CaseIterable, Sendable {
     /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it.
     case stabilization
+    /// Smooth Autofocus (``VideoSettings/smoothsFocus``), used where the lens can.
+    case smoothFocus
     /// Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
     case keepShutterAngle
     /// Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
@@ -22,6 +24,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
     var keyPath: WritableKeyPath<VideoSettings, Bool> {
         switch self {
         case .stabilization: \.stabilizes
+        case .smoothFocus: \.smoothsFocus
         case .keepShutterAngle: \.keepsShutterAngle
         case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .showTimecode: \.showsTimecode

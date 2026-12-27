@@ -310,6 +310,10 @@ public final class CameraModel {
     /// asked for (``distortionCorrection(of:)``).
     public internal(set) var correctsDistortion = false
 
+    /// Whether autofocus moves the lens more slowly in Photo
+    /// (``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
+    public internal(set) var smoothsPhotoFocus = false
+
     /// A Distortion Correction value that arrived while the camera was busy and would have
     /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
     /// waits. The newest wins.
@@ -859,6 +863,9 @@ public final class CameraModel {
             await manual.setFarFocusLimit(isOn)
         case .setFollowsFaces(let isOn):
             await manual.setFollowsFaces(isOn)
+        case .setSmoothsPhotoFocus(let isOn):
+            smoothsPhotoFocus = isOn
+            if !video.isOn { await manual.setSmoothsFocus(isOn) }
         case .setFastShutter(let choice):
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:

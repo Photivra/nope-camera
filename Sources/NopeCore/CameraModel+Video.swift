@@ -305,7 +305,11 @@ extension CameraModel {
         guard video.isOn, sessionStatus != .stopped else { return }
         await askForMicrophoneIfNeeded()
         let request = selectedLens.flatMap(videoRequest)
-        guard request != runningVideoRequest else { return }
+        guard request != runningVideoRequest else {
+            // The one video setting that reaches a running camera with its controls.
+            await manual.setSmoothsFocus(smoothsFocusInMode)
+            return
+        }
         await startSession()
     }
 
@@ -352,6 +356,12 @@ extension CameraModel {
         }
     }
 
+    /// Whether autofocus moves the lens more slowly in the mode the camera is in: Photo and Video each
+    /// have their own choice.
+    var smoothsFocusInMode: Bool {
+        video.isOn ? video.settings.smoothsFocus : smoothsPhotoFocus
+    }
+
     /// Starts the camera for a lens in the mode it is in.
     ///
     /// - Parameter lens: The lens.
@@ -361,6 +371,8 @@ extension CameraModel {
         runningVideoRequest = nil
         video.photoFormat = nil
         video.sound.cameraChanges(recordsSound: video.recordsSound)
+        // Sent to the camera with the other controls, once it runs (``ManualControlsModel/sessionDidStart()``).
+        manual.smoothsFocus = smoothsFocusInMode
         guard video.isOn else {
             try await backend.startSession(captureRequest(for: lens))
             return

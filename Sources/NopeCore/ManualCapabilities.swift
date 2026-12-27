@@ -61,6 +61,10 @@ public struct ManualCapabilities: Equatable, Sendable {
     /// (`isAutoFocusRangeRestrictionSupported`), for the Close-Up focus limit.
     public let supportsNearFocusLimit: Bool
 
+    /// Whether autofocus can move the lens more slowly (`isSmoothAutoFocusSupported`), for smooth
+    /// autofocus.
+    public let supportsSmoothFocus: Bool
+
     /// A lens with no manual controls, such as one a backend can't describe.
     public static let none = ManualCapabilities(
         supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
@@ -87,12 +91,14 @@ public struct ManualCapabilities: Equatable, Sendable {
     ///     `false`.
     ///   - supportsNearFocusLimit: Whether autofocus can be limited to near subjects. Defaults
     ///     to `false`.
+    ///   - supportsSmoothFocus: Whether autofocus can move the lens more slowly. Defaults to
+    ///     `false`.
     public init(
         supportsManualExposure: Bool, supportsShutterPriority: Bool, supportsISOPriority: Bool,
         supportsAperturePriority: Bool, exposureCompensationRange: ClosedRange<Double>?, supportsExposureLock: Bool,
         supportsAutoFocus: Bool, supportsFocusLock: Bool, supportsManualFocus: Bool, supportsManualWhiteBalance: Bool,
         meteringModes: [MeteringMode], supportsFocusPoint: Bool = false, supportsExposurePoint: Bool = false,
-        supportsNearFocusLimit: Bool = false
+        supportsNearFocusLimit: Bool = false, supportsSmoothFocus: Bool = false
     ) {
         self.supportsManualExposure = supportsManualExposure
         self.supportsShutterPriority = supportsShutterPriority
@@ -108,6 +114,7 @@ public struct ManualCapabilities: Equatable, Sendable {
         self.supportsFocusPoint = supportsFocusPoint
         self.supportsExposurePoint = supportsExposurePoint
         self.supportsNearFocusLimit = supportsNearFocusLimit
+        self.supportsSmoothFocus = supportsSmoothFocus
     }
 
     /// Whether autofocus can be limited to far subjects, for the Far Focus limit (issue #57).

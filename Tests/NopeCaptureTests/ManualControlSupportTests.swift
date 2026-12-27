@@ -9,7 +9,7 @@ struct ManualControlSupportTests {
         customExposure: true, continuousAutoExposure: true, lockedExposure: true, shutterPriority: true,
         isoPriority: true, aperturePriority: true, exposureBiasRange: -8...8, continuousAutoFocus: true,
         lockedFocus: true, lensPositionFocus: true, customWhiteBalance: true, exposureRegion: true, focusPoint: true,
-        exposurePoint: true, focusRangeRestriction: true)
+        exposurePoint: true, focusRangeRestriction: true, smoothFocus: true)
 
     @Test func everyAnswerBecomesACapability() {
         let capabilities = Self.everything.capabilities
@@ -27,6 +27,7 @@ struct ManualControlSupportTests {
         #expect(capabilities.supportsFocusPoint)
         #expect(capabilities.supportsExposurePoint)
         #expect(capabilities.supportsNearFocusLimit)
+        #expect(capabilities.supportsSmoothFocus)
     }
 
     @Test func pointsAndTheRangeNeedTheAutoModes() {
@@ -34,10 +35,11 @@ struct ManualControlSupportTests {
             customExposure: false, continuousAutoExposure: false, lockedExposure: false, shutterPriority: false,
             isoPriority: false, aperturePriority: false, exposureBiasRange: 0...0, continuousAutoFocus: false,
             lockedFocus: false, lensPositionFocus: false, customWhiteBalance: false, exposureRegion: false,
-            focusPoint: true, exposurePoint: true, focusRangeRestriction: true)
+            focusPoint: true, exposurePoint: true, focusRangeRestriction: true, smoothFocus: true)
         #expect(!fixedFocus.capabilities.supportsFocusPoint)
         #expect(!fixedFocus.capabilities.supportsExposurePoint)
         #expect(!fixedFocus.capabilities.supportsNearFocusLimit)
+        #expect(!fixedFocus.capabilities.supportsSmoothFocus)
     }
 
     @Test func meteringAndCompensationNeedAutoExposure() {

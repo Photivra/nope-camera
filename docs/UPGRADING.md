@@ -17,7 +17,7 @@ of 1.3.0.
 ### In short
 
 - An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
-- An app that switches over one of 16 enumerations without a `default` handles their new cases.
+- An app that switches over one of 17 enumerations without a `default` handles their new cases.
 - An app that also depends on swift-crypto allows version 5.
 - Everything else compiles as before. Video is new, and stays off until an app turns it on.
 
@@ -29,8 +29,8 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 16 enumerations (next table) | 63 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| 17 enumerations (next table) | 64 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -38,6 +38,7 @@ The new cases:
 | Enumeration | New cases |
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
+| `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
 | `CameraIntent` | `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `ExposureMode` | `aperturePriority` |
@@ -63,8 +64,9 @@ name.
 | 1.2 | 1.3 |
 | --- | --- |
 | `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default |
-| `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:holdsAutomaticValues:)`; `holdsAutomaticValues` is `false` by default |
-| `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:holdsExposure:holdsWhiteBalance:)`; both new parameters are `false` by default |
+| `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:smoothsFocus:holdsAutomaticValues:)`; both new parameters are `false` by default |
+| `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)`; the three new parameters are `false` by default |
+| `ManualCapabilities.init(…supportsNearFocusLimit:)` | `init(…supportsNearFocusLimit:supportsSmoothFocus:)`; `supportsSmoothFocus` is `false` by default |
 | `FalseColorMap.init(frame:)` | `init(frame:signal:)`; `signal` is `.preview` by default |
 | `FrameAnalysis.init(frame:needs:)` | `init(frame:needs:signal:)`; `signal` is `.preview` by default |
 | `FrameAnalysis.init(histogram:focusPeaking:zebras:falseColor:)` | `init(histogram:focusPeaking:zebras:falseColor:waveform:rgbParade:vectorscope:)`; the three new parameters are `nil` by default |
@@ -123,6 +125,10 @@ Photo then shows a video without its picture).
   needs `NSMicrophoneUsageDescription`.
   [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) lists the values in "Customizing
   Photivra Nope Camera's configuration, file by file" (`VideoConfig.swift`).
+- **Smooth autofocus.** `VideoSettings.smoothsFocus` and `NopeSettings.smoothsPhotoFocus`, both off
+  unless an app's factory settings turn them on, for a lens with
+  `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies
+  `DeviceControls.smoothsFocus`.
 - **Stored data.** `AppSetting` (settings of an app's own in the package's store),
   `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
 - **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video

@@ -168,11 +168,13 @@ enum StatePills {
         fastShutter,
         closeUp,
         farFocus,
+        smoothPhotoFocus,
         magnifier,
         compare,
     ]
 
-    /// The builders of pills that apply in Video too: not Flash and Compare, which are for photos.
+    /// The builders of pills that apply in Video too: not Flash, Smooth
+    /// Autofocus in Photos and Compare, which are for photos.
     /// ``VideoStatePills`` adds the pills of Video's own settings.
     static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
         light,
@@ -395,6 +397,29 @@ enum StatePills {
             ])
     }
 
+    /// The symbol of both smooth autofocus pills.
+    static let smoothFocusSymbol = "scope"
+
+    /// Whether smooth autofocus changes anything now: the lens can, and is autofocusing.
+    ///
+    /// - Parameter context: The model and settings.
+    static func canSmoothFocus(_ context: CameraControlContext) -> Bool {
+        context.model.manual.autoFocusIsInUse && context.model.selectedLens?.manualControls.supportsSmoothFocus == true
+    }
+
+    /// "Smooth AF" while autofocus moves the lens more slowly in Photo (decision V44); not while
+    /// focus is set by hand or locked, or on a lens that can't. Its action turns the setting off.
+    ///
+    /// - Parameter context: The model and settings.
+    static func smoothPhotoFocus(_ context: CameraControlContext) -> StatePill? {
+        let settings = context.settings
+        guard settings.smoothsPhotoFocus, canSmoothFocus(context) else { return nil }
+        return StatePill(
+            id: "smoothPhotoFocus", systemImage: smoothFocusSymbol, text: SmoothFocusText.on,
+            label: Text(SettingsText.smoothPhotoFocus),
+            actions: [StatePill.Action(id: "off", title: SmoothFocusText.turnOff) { settings.setSmoothsPhotoFocus(false) }])
+    }
+
     /// "3×" while the focus magnifier is on (issue #51); its action turns it off.
     ///
     /// - Parameter context: The model and settings.
@@ -412,6 +437,22 @@ enum StatePills {
                 }
             ])
     }
+}
+
+/// The words of the smooth autofocus pills, in Photo and in Video (decision V44, string VT117).
+@MainActor
+enum SmoothFocusText {
+    /// The pill in Photo, where the setting starts off.
+    static let on = Text("Smooth AF", bundle: .module, comment: "Short text of the pill on the camera while autofocus moves the lens more slowly (string VT117). AF is short for autofocus. The setting's full name is Smooth Autofocus.")
+
+    /// The pill in Video, where the setting starts on.
+    static let off = Text("Smooth AF Off", bundle: .module, comment: "Short text of the pill on the camera in Video while Smooth Autofocus is off, so autofocus moves at its usual speed (string VT117). AF is short for autofocus.")
+
+    /// The action that turns the setting off.
+    static let turnOff = Text("Turn Off Smooth Autofocus", bundle: .module, comment: "Action of the Smooth AF pill on the camera: autofocus moves the lens at its usual speed again.")
+
+    /// The action that turns the setting on.
+    static let turnOn = Text("Turn On Smooth Autofocus", bundle: .module, comment: "Action of the Smooth AF Off pill on the camera in Video: autofocus moves the lens more slowly again.")
 }
 
 /// The state pills on the status line, trailing (docs/design/BUILD-SPEC.md, 3.3): at most three
