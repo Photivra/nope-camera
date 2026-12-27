@@ -147,7 +147,9 @@ Rules:
 - **After Dismiss it stays away for one hour,** kept in memory only, as the steady hint's hour
   but counted apart (`TimingOptions.flickerHintQuietTime`, set in `TimingConfig`). The Flicker
   Hint switch turns it off for good. Off shows no pill: it changes nothing recorded.
-- Help: a section in `video-settings.md`, an A to Z entry "Flicker".
+- The speeds named: 1/50 or 1/60 up to 50 fps, 1/60 or 1/100 at 60 fps, 1/100 or 1/120 at
+  100 fps, 1/120 at 120 fps, none at 240 fps.
+- Help: its own topic, "Lights That Flicker" (`flicker-hint.md`), and an A to Z entry "Flicker".
 
 ## 9. What the app may say
 
