@@ -53,7 +53,12 @@ The decisions live here and in ``LensCatalog`` and ``CapturePolicy``, all tested
 The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 coverage gate and verified on a device (docs/TESTING.md).
 
-Create it with ``init(brand:capture:makeRenderer:)`` in the app target.
+An app that adds photo formats of its own passes its capture step
+(``AddedPhotoCapturing``): a photo in such a format is taken with that step, and none of the
+statements above is made of it.
+
+Create it with ``init(brand:capture:makeRenderer:)`` in the app target, or with
+``init(brand:capture:addedFormats:makeRenderer:)`` in an app that adds formats.
 
 ## `AVFoundationCaptureBackend/activeConfiguration`
 
@@ -64,6 +69,16 @@ var activeConfiguration: SessionConfiguration? { get }
 ```
 
 The configuration the session runs with, or `nil` when it is stopped.
+
+## `AVFoundationCaptureBackend/addedHardware`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated let addedHardware: (any AddedFormatHardware)?
+```
+
+The calls for a photo format the app added, or `nil` when the hardware has none.
 
 ## `AVFoundationCaptureBackend/applyControls(_:)`
 
@@ -118,7 +133,8 @@ Takes a manual exposure bracket, in memory only, and rejects it if any frame is 
     `maxBracketedPhotoCount`.
 - Returns: One photo per frame, in order, each a separate single-frame photo.
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
-  `CaptureError.captureFailed` for an invalid frame count or a missing photo,
+  `CaptureError.captureFailed` for an invalid frame count, a missing photo or a session
+  that takes a format the app added,
   `CaptureError.blankPicture` if any frame is blank (all are dropped), or the hardware's
   error.
 
@@ -138,7 +154,8 @@ is never saved, signed or logged. Its metadata is read with the project's own ta
 - Parameter request: the app's request; must match the last ``startSession(_:)``.
 - Returns: The photo.
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
-  `CaptureError.captureFailed` if the hardware can't take it, or the hardware's error.
+  `CaptureError.captureFailed` if the hardware can't take it or the session takes a format
+  the app added, or the hardware's error.
 
 ## `AVFoundationCaptureBackend/capturePhoto(_:)`
 
@@ -152,7 +169,8 @@ Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
 
 - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
   flash mode and its `CaptureRequest.silent` apply to this photo only.
-- Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+- Returns: The photo; in a format the app added, the one its capture step took
+  (``AddedPhotoCapturing``). It carries no preview (`CapturedPhoto.preview` is `nil`): the
   hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
   Saving tile until it does (issue #129, decision 12).
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
@@ -274,6 +292,33 @@ nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 
 The live frame analyses from the hardware; a stream that ends at once if the hardware has
 no live view.
+
+## `AVFoundationCaptureBackend/init(brand:capture:addedFormats:makeRenderer:)`
+
+public, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+convenience init(brand: NopeBrand, capture: CaptureOptions, addedFormats: any AddedPhotoCapturing, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
+```
+
+Creates the backend for the device's cameras in an app that adds photo formats of its own
+(`AddedPhotoFormat`), with the system permission prompt.
+
+Stability: stable since 1.3.
+
+The backend is the same as ``init(brand:capture:makeRenderer:)`` makes, and takes the
+package's own formats the same way. In addition each lens lists the formats the step
+offers with its camera (`Lens.addedFormats`), and a photo the app chose one of them for
+(`CameraIntent.setAddedFormat`) is taken with the step.
+
+- Parameters:
+  - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    signposts and queues.
+  - capture: The app's capture options, the same value as its
+    `NopeConfiguration.capture` (decision 211).
+  - addedFormats: The app's capture step for the formats it adds.
+  - makeRenderer: Makes the renderer of a look, or `nil`, the default, as in
+    ``init(brand:capture:makeRenderer:)``.
 
 ## `AVFoundationCaptureBackend/init(brand:capture:makeRenderer:)`
 
@@ -571,7 +616,8 @@ Configures the session for the request's lens and format, and starts it.
 
 - Parameter request: The lens and format.
 - Throws: `CaptureError.configurationFailed` if the lens wasn't discovered, the format is
-  invalid, or the hardware can't be configured.
+  invalid, the format is one the app added and the backend has no capture step for it, or
+  the hardware can't be configured.
 
 ## `AVFoundationCaptureBackend/startVideoSession(_:)`
 
@@ -714,6 +760,278 @@ Waits until the camera has finished adjusting exposure and white balance
 (`AVCaptureDevice.isAdjustingExposure` and `isAdjustingWhiteBalance`).
 
 - Parameter longest: The longest time to wait, in whole steps of ``steadyCheckInterval``.
+
+## `AddedFormatHardware`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol AddedFormatHardware : Sendable
+```
+
+The camera calls for a photo format the app added (`AddedPhotoFormat`), which only hardware
+that was given the app's capture step has (``AddedPhotoCapturing``).
+
+``CaptureHardware/discoverCameras()`` lists each camera's added formats, and
+``CaptureHardware/configure(_:)`` prepares the photo output for the one a configuration names
+(``SessionConfiguration/added``).
+
+## `AddedFormatHardware/captureAdded(_:plan:metadata:)`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto
+```
+
+Takes one photo in the added format the session was configured for, with the app's capture
+step, in memory only.
+
+- Parameters:
+  - added: The format and size the session was configured for.
+  - plan: The session's photo plan, with the photo's flash mode and silence; its
+    ``PhotoSettingsPlan/deviceID`` names the camera the photo is for.
+  - metadata: The plan the file's metadata is built from.
+- Returns: The file bytes and the photo's size; no RAW reference data, lens corrections,
+  pixel sample or clipping, which the package reads only of its own formats.
+- Throws: `CaptureError.notRunning` if the session isn't running or the attached camera
+  isn't the plan's, or `CaptureError.captureFailed` if the step gives no settings or no
+  file, or the system reports an error.
+
+## `AddedFormatSession`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct AddedFormatSession
+```
+
+The format an app added that a session takes (`AddedPhotoFormat`), with the size the app
+chose.
+
+## `AddedFormatSession/format`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let format: AddedPhotoFormat
+```
+
+The format.
+
+## `AddedFormatSession/init(format:size:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+init(format: AddedPhotoFormat, size: PhotoDimensions?)
+```
+
+Creates the value.
+
+- Parameters:
+  - format: The format.
+  - size: The photo size, or `nil`.
+
+## `AddedFormatSession/size`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let size: PhotoDimensions?
+```
+
+The photo size, one of the format's sizes, or `nil` to leave the size to the app's capture
+step.
+
+## `AddedPhotoCaptureDelegate`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+Conforms to: `AVCapturePhotoCaptureDelegate`, `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`.
+
+```swift
+final class AddedPhotoCaptureDelegate
+```
+
+Receives a photo in a format the app added and hands it to the app's capture step for its
+file.
+
+Privacy: the file's metadata is the step's to build from the plan it is given
+(``AddedPhotoCapturing/file(of:in:metadata:)``); the app's own file check passes or refuses
+the file before `PhotoSaver` saves it. Nothing is written to disk or logged here.
+
+`@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
+capture, and `photo` is only touched in them.
+
+## `AddedPhotoCaptureDelegate/init(step:format:metadata:exposureDuration:iso:onExposureStarted:completion:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+init(step: any AddedPhotoCapturing, format: AddedPhotoFormat, metadata: MetadataPlan, exposureDuration: Double, iso: Double, onExposureStarted: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<HardwarePhoto, CaptureError>) -> Void)
+```
+
+Creates a delegate for one capture.
+
+- Parameters:
+  - step: The app's capture step.
+  - format: The format the photo is taken in.
+  - metadata: The plan the file's metadata is built from.
+  - exposureDuration: The exposure duration before the capture, in seconds.
+  - iso: The ISO before the capture.
+  - onExposureStarted: Called when the system starts the exposure.
+  - completion: Called once with the result.
+
+## `AddedPhotoCaptureDelegate/photoOutput(_:didFinishCaptureFor:error:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: (any Error)?)
+```
+
+Reports the photo, or a failure if the capture failed or the step gave no file.
+
+## `AddedPhotoCaptureDelegate/photoOutput(_:didFinishProcessingPhoto:error:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?)
+```
+
+Keeps the file the app's step makes of the photo, in memory. A capture that delivers more
+than one photo keeps the first the step gives a file for.
+
+## `AddedPhotoCaptureDelegate/photoOutput(_:willCapturePhotoFor:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings)
+```
+
+Reports that the photo's exposure started (`CaptureEvent.exposureStarted`, issue #129).
+
+## `AddedPhotoCapturing`
+
+public, declared in `Sources/NopeCapture/AddedPhotoCapturing.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol AddedPhotoCapturing : Sendable
+```
+
+An app's own capture step for the photo formats it adds to the camera (`AddedPhotoFormat`),
+passed to ``AVFoundationCaptureBackend/init(brand:capture:addedFormats:makeRenderer:)``.
+
+Stability: stable since 1.3.
+
+The package holds no code for any added format: which formats a camera offers, how the photo
+output is set up for one, what a photo asks for and how its file is written are this step's
+answers. The package keeps doing what it does for every photo: it owns the one capture session,
+attaches the camera, starts the session, waits until the output is ready, sets the flash mode
+and the shutter sound from the request, turns the photo upright, reports the start of the
+exposure and keeps the file in memory only.
+
+Honesty and privacy: none of the package's guarantees about its own formats (one checked
+single-frame Bayer RAW, metadata built from the allowlist) is made of a photo this step takes.
+The file ``file(of:in:metadata:)`` returns is checked by the app's own `AddedFileChecking`
+before `PhotoSaver` saves it, and is refused without one.
+
+Every method is called on the package's capture queue, never on the main thread, and never
+two at once. A method must not start or stop the session, add or remove an input or an
+output, or keep the photo output or the camera after it returns.
+
+What ``prepare(_:camera:for:size:)`` may change: the photo output's Apple ProRAW switch, its
+maximum photo quality prioritization, its maximum photo dimensions, its deferred delivery,
+constant color and content-aware distortion correction switches, and the photo settings it
+prepares. The package sets each of these again whenever the camera is configured for one of its
+own formats, so nothing of an added format carries over. Anything else it changes stays changed.
+
+## `AddedPhotoCapturing/file(of:in:metadata:)`
+
+public, declared in `Sources/NopeCapture/AddedPhotoCapturing.swift`
+
+```swift
+func file(of photo: AVCapturePhoto, in format: AddedPhotoFormat, metadata: MetadataPlan) -> Data?
+```
+
+The file of a delivered photo, in memory.
+
+Privacy rule (AGENTS.md, "Build metadata from the allowlist"): build the file's metadata
+from `metadata`, the person's switches and the app's policy, for example with
+`AVCapturePhoto.fileDataRepresentation(with:)` and a customizer that returns
+`MetadataPlan.properties(for:from:orientation:)`. Write nothing to disk and log nothing
+of the photo.
+
+- Parameters:
+  - photo: The photo the camera delivered.
+  - format: The format it was taken in.
+  - metadata: The plan the file's metadata is built from.
+- Returns: The file's bytes, in the format's container, or `nil` to drop the photo
+  (`CaptureError.captureFailed`).
+
+## `AddedPhotoCapturing/formats(of:camera:)`
+
+public, declared in `Sources/NopeCapture/AddedPhotoCapturing.swift`
+
+```swift
+func formats(of output: AVCapturePhotoOutput, camera: AVCaptureDevice) -> [AddedPhotoFormat]
+```
+
+The formats a camera offers, read with the camera attached to the session and the photo
+output as the package configured it for discovery.
+
+- Parameters:
+  - output: The session's photo output.
+  - camera: The attached camera. Never a virtual multi-camera device.
+- Returns: The formats, in the order an interface lists them; empty for a camera that
+  offers none. Two formats with the same identifier are listed once, the first.
+
+## `AddedPhotoCapturing/photoSettings(for:size:output:)`
+
+public, declared in `Sources/NopeCapture/AddedPhotoCapturing.swift`
+
+```swift
+func photoSettings(for format: AddedPhotoFormat, size: PhotoDimensions?, output: AVCapturePhotoOutput) -> AVCapturePhotoSettings?
+```
+
+The settings of one photo in a format. The package sets their flash mode and shutter sound
+from the request afterwards, and takes the photo with its own delegate.
+
+- Parameters:
+  - format: The format the session was prepared for.
+  - size: The photo size the app chose, or `nil`.
+  - output: The session's photo output.
+- Returns: New settings, never used before, or `nil` when no photo can be taken now
+  (`CaptureError.captureFailed`).
+
+## `AddedPhotoCapturing/prepare(_:camera:for:size:)`
+
+public, declared in `Sources/NopeCapture/AddedPhotoCapturing.swift`
+
+```swift
+func prepare(_ output: AVCapturePhotoOutput, camera: AVCaptureDevice, for format: AddedPhotoFormat, size: PhotoDimensions?) -> Bool
+```
+
+Sets the photo output up for a format, inside the package's configuration transaction,
+after the package's own setup for a processed photo and before the session starts.
+
+- Parameters:
+  - output: The session's photo output.
+  - camera: The attached camera.
+  - format: The format, one of those ``formats(of:camera:)`` returned for this camera.
+  - size: The photo size the app chose, one of the format's sizes, or `nil` to leave the
+    size to this step.
+- Returns: `false` when the output can't take the format now; the camera then doesn't
+  start (`CaptureError.configurationFailed`).
 
 ## `CMSampleBuffer/lasting(_:)`
 
@@ -1037,6 +1355,17 @@ let isBayer: Bool
 Whether it is Bayer RAW (`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`), rather
 than Apple ProRAW.
 
+## `CameraDeviceDescription/addedFormats`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let addedFormats: [AddedPhotoFormat]
+```
+
+The photo formats the app's capture step offers with this camera (``AddedPhotoCapturing``),
+in its order; empty for an app that adds none.
+
 ## `CameraDeviceDescription/aperture`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -1125,12 +1454,12 @@ let hasTorch: Bool
 Whether the camera has a torch that can be turned on (`hasTorch` and
 `isTorchModeSupported(.on)`).
 
-## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:reportsFlicker:displayVideoZoomFactorMultiplier:)`
+## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:reportsFlicker:displayVideoZoomFactorMultiplier:addedFormats:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 
 ```swift
-init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, reportsFlicker: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
+init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, reportsFlicker: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil, addedFormats: [AddedPhotoFormat] = [])
 ```
 
 Creates a camera description.
@@ -1161,6 +1490,8 @@ Creates a camera description.
     `false`.
   - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
     Defaults to `nil`.
+  - addedFormats: The formats the app's capture step offers with this camera. Defaults to
+    none.
 
 ## `CameraDeviceDescription/isVirtual`
 
@@ -1807,7 +2138,8 @@ static func correctsDistortion(for request: CaptureRequest) -> Bool
 Whether the camera's geometric distortion correction is on for a request (decision 211,
 item A7): only for a processed photo, on a lens whose camera lets apps turn it off
 (`Lens.distortionCorrection`), when the request asks for it
-(`CaptureRequest.correctsDistortion`). Never for Bayer RAW: Apple's header says "RAW photo
+(`CaptureRequest.correctsDistortion`). Never for a format the app added, whose own capture
+step configures the camera. Never for Bayer RAW: Apple's header says "RAW photo
 captures never have GDC applied" (`AVCaptureDevice.h`), and keeping it off on a Bayer RAW
 session leaves the DNG and the viewfinder as they were. On a lens without the switch the
 value would not be applied (``SystemCaptureHardware`` sets it only where
@@ -1959,6 +2291,11 @@ RAW (capability survey, item 12), or one processed image for the processed path.
   - format: The format the model chose.
   - options: The app's capture options: ``ProcessingSwitches/bayerRAWPhoto(_:)`` for Bayer
     RAW, ``ProcessingSwitches/processed(_:)`` for the processed path.
+
+A format the app added gets the processed path's plan, in JPEG when its file is a JPEG and
+otherwise in HEIF: the photo output is prepared with it before the app's capture step sets
+the output up for the format itself, and no photo of an added format is taken with it.
+
 - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
 
 ## `CapturePolicy/responsiveCapture(requested:zeroShutterLagOn:supported:)`
@@ -2007,6 +2344,12 @@ the photo plan's switches.
 - Parameters:
   - request: The lens and format.
   - options: The app's capture options.
+
+For a format the app added (`CaptureFormat.added`), the camera is set up as for a processed
+photo at the lens's default size, with the distortion correction off, and the configuration
+names the format and the size the app chose (``SessionConfiguration/added``): the app's
+capture step prepares the photo output for it afterwards, the size included.
+
 - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
 
 ## `CapturePolicy/videoPhoto(_:wanted:lens:options:)`
@@ -3435,6 +3778,20 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - where the front camera offers more than one view, the app's `CaptureOptions/frontLenses`
   decides whether all are offered or only the uncropped one (`Lens/offered(_:front:)`,
   issue #297).
+
+## `LensCatalog/addedFormats(of:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func addedFormats(of device: CameraDeviceDescription) -> [AddedPhotoFormat]
+```
+
+The formats the app's capture step offers with a camera, each identifier once: a second
+format with an identifier already listed is dropped, so a choice names one format.
+
+- Parameter device: A physical camera.
+- Returns: The formats, in the step's order.
 
 ## `LensCatalog/bayerFormat(of:preferred:)`
 
@@ -7709,6 +8066,19 @@ struct SessionConfiguration
 What ``CaptureHardware/configure(_:)`` sets up: one camera, its photo size and the photo
 settings to prepare.
 
+## `SessionConfiguration/added`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let added: AddedFormatSession?
+```
+
+The format the app added that the session takes, and its size, or `nil` for one of the
+package's own formats. With it, the camera is first set up as for a processed photo
+(``photoSettings``, ``switches``), and the app's capture step then prepares the photo
+output (``AddedPhotoCapturing``).
+
 ## `SessionConfiguration/deviceID`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -7719,12 +8089,12 @@ let deviceID: String
 
 The camera's `uniqueID`.
 
-## `SessionConfiguration/init(deviceID:maxPhotoDimensions:photoSettings:switches:)`
+## `SessionConfiguration/init(deviceID:maxPhotoDimensions:photoSettings:switches:added:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(deviceID: String, maxPhotoDimensions: PhotoDimensions?, photoSettings: PhotoSettingsPlan, switches: ProcessingSwitches)
+init(deviceID: String, maxPhotoDimensions: PhotoDimensions?, photoSettings: PhotoSettingsPlan, switches: ProcessingSwitches, added: AddedFormatSession? = nil)
 ```
 
 Creates a session configuration.
@@ -7734,6 +8104,8 @@ Creates a session configuration.
   - maxPhotoDimensions: The photo output's maximum photo size, or `nil`.
   - photoSettings: The photo settings to prepare.
   - switches: The processing switches.
+  - added: The format the app added that the session takes. Defaults to `nil`, one of
+    the package's own formats.
 
 ## `SessionConfiguration/maxPhotoDimensions`
 
@@ -8306,7 +8678,7 @@ Side effect: shows the system prompt the first time, with the localized
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
-Conforms to: `CaptureHardware`, `ComparisonHardware`, `Copyable`, `Escapable`, `LiveViewHardware`, `PreviewRateHardware`, `Sendable`, `SendableMetatype`, `SoundHardware`, `VideoHardware`.
+Conforms to: `AddedFormatHardware`, `CaptureHardware`, `ComparisonHardware`, `Copyable`, `Escapable`, `LiveViewHardware`, `PreviewRateHardware`, `Sendable`, `SendableMetatype`, `SoundHardware`, `VideoHardware`.
 
 ```swift
 final class SystemCaptureHardware
@@ -8360,6 +8732,18 @@ func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(Cap
 ```
 
 Waits until the output is ready, then takes one photo.
+
+## `SystemCaptureHardware/captureAdded(_:plan:metadata:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto
+```
+
+Waits until the output is ready, then takes one photo with the app's capture step, on
+`queue`. The package sets the flash mode and the shutter sound on the step's settings,
+turns the photo upright and reports the start of the exposure, as for its own photos.
 
 ## `SystemCaptureHardware/captureBracket(_:frames:metadata:)`
 
@@ -8477,12 +8861,12 @@ var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 
 The analyses of live frames, while analysis is on.
 
-## `SystemCaptureHardware/init(brand:makeRenderer:)`
+## `SystemCaptureHardware/init(brand:makeRenderer:addedFormats:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?)
+init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?, addedFormats: (any AddedPhotoCapturing)? = nil)
 ```
 
 Creates the hardware adapter and starts observing interruptions, runtime errors and the
@@ -8492,6 +8876,8 @@ thermal state.
   - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
     queues' labels.
   - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
+  - addedFormats: The app's capture step for the photo formats it adds, or `nil`, the
+    default, in an app that adds none.
 
 ## `SystemCaptureHardware/isAdjusting()`
 
