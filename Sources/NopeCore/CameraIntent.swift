@@ -86,7 +86,7 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isOn: Whether the correction stays on.
     case setDistortionCorrection(Bool)
 
-    /// Ask the camera to hold the lens steady while each photo is taken, or not (Lens
+    /// Ask the camera to hold the lens steady while each photo is taken, or not (Optical
     /// Stabilization; ``NopeSettings/stabilizesLens``). New in 1.3. Send it when the camera screen
     /// appears and whenever the choice changes; it applies from the next photo
     /// (``CaptureRequest/stabilizesLens``) and never restarts the camera. Offer it where a lens

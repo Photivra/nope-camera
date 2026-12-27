@@ -130,7 +130,7 @@ public final class NopeSettings {
     /// ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
     public private(set) var smoothsPhotoFocus: Bool
 
-    /// Whether photos ask the camera to hold the lens steady while they are taken (Lens
+    /// Whether photos ask the camera to hold the lens steady while they are taken (Optical
     /// Stabilization; new in 1.3). Its first value is the app's (``FactorySettings/stabilizesLens``);
     /// a value neither the store nor the factory settings hold is off, as the package took photos
     /// before the choice existed. The app passes it to ``CameraModel`` with
@@ -1002,7 +1002,7 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.smoothsPhotoFocus)
     }
 
-    /// Turns Lens Stabilization on or off, and saves the change. It applies from the next photo
+    /// Turns Optical Stabilization on or off, and saves the change. It applies from the next photo
     /// (``CameraIntent/setLensStabilization(_:)``).
     ///
     /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.

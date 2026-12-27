@@ -62,7 +62,7 @@ public struct CaptureRequest: Equatable, Sendable {
     /// correction off while a Bayer RAW session runs.
     public let correctsDistortion: Bool
 
-    /// Whether the photo asks the camera to hold its lens steady while it is taken (Lens
+    /// Whether the photo asks the camera to hold its lens steady while it is taken (Optical
     /// Stabilization; new in 1.3): the person's ``NopeSettings/stabilizesLens``, which
     /// ``CameraModel`` passes from ``CameraIntent/setLensStabilization(_:)``.
     ///

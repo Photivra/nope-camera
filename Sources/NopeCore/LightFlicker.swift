@@ -7,7 +7,7 @@ import Foundation
 /// Lights on mains power pulse twice per cycle: 100 times a second at 50 Hz and 120 times at 60 Hz.
 /// A shutter open for whole pulses collects the same light in every row and frame; another leaves
 /// bands, or a picture that pulses
-/// ([RED, "Flicker-Free Video"](https://www.reddigitalcinema.com/red-101/flicker-free-video-tutorial)).
+/// (RED, "Flicker-Free Video", `www.reddigitalcinema.com/red-101/flicker-free-video-tutorial`).
 ///
 /// It is an approximation: it takes the light to pulse as a sine wave at the mains rate. An LED
 /// dimmed at a rate of its own can flicker at any shutter speed.

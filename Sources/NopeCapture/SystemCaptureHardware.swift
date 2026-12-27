@@ -1335,7 +1335,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             { self.startCapture(plan, metadata: metadata, completion: completion) }, inFlight: captureDelegates.count,
             responsiveCaptureOn: photoOutput.isResponsiveCaptureEnabled, plan: plan)
         guard !isHeld else { return }
-        // Lens Stabilization: the camera holds the lens steady only for a bracket, so a photo that
+        // Optical Stabilization: the camera holds the lens steady only for a bracket, so a photo that
         // asks is taken as a bracket of one frame at the exposure in use
         // (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``).
         if let frame = PhotoSettingsFactory.stabilizedFrame(
