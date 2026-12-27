@@ -17,6 +17,16 @@ struct MovieFrameTimes: Equatable, Sendable {
         let count: Int
         /// The value of each, in the track's time scale.
         let value: Int
+
+        /// Creates a run.
+        ///
+        /// - Parameters:
+        ///   - count: How many frames.
+        ///   - value: The value of each, in the track's time scale.
+        init(count: Int, value: Int) {
+            self.count = count
+            self.value = value
+        }
     }
 
     /// The most frames looked at: more than nine hours at 120 frames a second.
@@ -31,6 +41,20 @@ struct MovieFrameTimes: Equatable, Sendable {
     let offsets: [Run]?
     /// The time the movie starts at, or `nil` for the first frame (8.6.6, `elst`).
     let start: Int?
+
+    /// Creates the times.
+    ///
+    /// - Parameters:
+    ///   - timescale: The units of time in a second.
+    ///   - durations: How long each frame lasts, in the order they are decoded.
+    ///   - offsets: How much later than it is decoded each frame is shown, or `nil`.
+    ///   - start: The time the movie starts at, or `nil` for the first frame.
+    init(timescale: Int, durations: [Run], offsets: [Run]?, start: Int?) {
+        self.timescale = timescale
+        self.durations = durations
+        self.offsets = offsets
+        self.start = start
+    }
 
     /// How many frames are missing between the first and the last.
     ///

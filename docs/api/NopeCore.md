@@ -32885,7 +32885,7 @@ struct LockScreenSettingsCopy
 The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
 compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
 checksum, so the full copy stays under Apple's four KB with room to spare (issue #134): at most
-3,072 bytes, which a test checks with every setting at its longest value.
+3,584 bytes, which a test checks with every setting at its longest value.
 
 Stability: stable since 1.2.
 
@@ -35509,6 +35509,26 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Whether the backend offers manual controls at all. When it's `false`, an interface
 shouldn't offer the "Manual controls" option.
+
+## `ManualControlsModel/keepShutterAngle(from:to:)`
+
+internal, declared in `Sources/NopeCore/KeptShutterAngle.swift`
+
+```swift
+@MainActor func keepShutterAngle(from last: VideoPlan, to plan: VideoPlan)
+```
+
+Changes the shutter speed the person set, so that its angle stays the same at the camera's new
+frame rate. A shutter on Auto stays the camera's. ``CameraModel`` calls it before it starts the
+camera at that rate, and the start applies the settings (``sessionDidStart()``).
+
+The value isn't cut to the camera's range here: ``value(of:)`` and ``DeviceControls`` do that,
+so a rate that can't have the angle doesn't lose it for the next one. A time-lapse takes its
+frames by the interval, so its rate changes nothing, before or after it.
+
+- Parameters:
+  - last: What the camera recorded until now.
+  - plan: What it will record.
 
 ## `ManualControlsModel/lastBracket`
 
@@ -40921,10 +40941,10 @@ static let leftOutOfTheLockScreenCopy: Set<MovableOverlay>
 
 The overlays whose places the Lock Screen camera's copy of the settings leaves out
 (``NopeSettings/makeLockScreenSnapshot()``): the waveform and the vectorscope, added in
-1.3.0, whose places at their longest don't fit under the copy's size limit beside every
-other setting (128 bytes of the 3,072 allowed, worked out from the full copy of
-`SharedSettingsTests`). On the Lock Screen camera they stand where the app puts them: in
-the column of live aids, under the histogram, where no other overlay stands.
+1.3.0, whose places at their longest would take 128 bytes of a copy that is nearly full
+(worked out from the full copy of `SharedSettingsTests`). On the Lock Screen camera they
+stand where the app puts them: in the column of live aids, under the histogram, where no
+other overlay stands.
 
 ## `MovableOverlay/liveReadout`
 
@@ -41433,6 +41453,172 @@ let playbackRate: Int
 ```
 
 The frames played each second.
+
+## `MovieFrameTimes`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct MovieFrameTimes
+```
+
+When the frames of a movie's picture play, as the file itself says, and from that how many the
+camera or the app left out.
+
+A camera at a fixed rate gives each frame its time. A frame that never reached the file leaves a
+gap there, whoever wrote it: iOS's movie output or the app. The movie output reports no dropped
+frames, so the finished file is the one place that shows them for every format.
+
+It finds only what the file shows. Frames missing before the first one or after the last leave no
+gap. **Assumption:** that iOS's movie output leaves a gap for every frame it drops, and none
+otherwise, isn't shown on a device yet (docs/TESTING.md, "Dropped frames on a device").
+
+## `MovieFrameTimes/Run`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+Conforms to: `BitwiseCopyable`, `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Run
+```
+
+Neighboring frames with the same value: a duration, or an offset.
+
+## `MovieFrameTimes/Run/count`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let count: Int
+```
+
+How many frames.
+
+## `MovieFrameTimes/Run/init(count:value:)`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+init(count: Int, value: Int)
+```
+
+Creates a run.
+
+- Parameters:
+  - count: How many frames.
+  - value: The value of each, in the track's time scale.
+
+## `MovieFrameTimes/Run/value`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let value: Int
+```
+
+The value of each, in the track's time scale.
+
+## `MovieFrameTimes/droppedFrames(frameRate:)`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+func droppedFrames(frameRate: Int) -> Int?
+```
+
+How many frames are missing between the first and the last.
+
+A gap counts from one and a half frames on, so the camera's small variations aren't taken for
+missing frames.
+
+- Parameter frameRate: The frames the camera gave each second.
+- Returns: The count, or `nil` when the times don't say: never take that for none.
+
+## `MovieFrameTimes/durations`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let durations: [Run]
+```
+
+How long each frame lasts, in the order they are decoded (ISO/IEC 14496-12, 8.6.1.2, `stts`).
+
+## `MovieFrameTimes/init(timescale:durations:offsets:start:)`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+init(timescale: Int, durations: [Run], offsets: [Run]?, start: Int?)
+```
+
+Creates the times.
+
+- Parameters:
+  - timescale: The units of time in a second.
+  - durations: How long each frame lasts, in the order they are decoded.
+  - offsets: How much later than it is decoded each frame is shown, or `nil`.
+  - start: The time the movie starts at, or `nil` for the first frame.
+
+## `MovieFrameTimes/maximumFrames`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+static let maximumFrames: Int
+```
+
+The most frames looked at: more than nine hours at 120 frames a second.
+
+## `MovieFrameTimes/most(_:_:)`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+static func most(_ first: Int?, _ second: Int?) -> Int?
+```
+
+Joins what is known of the two files of one recording.
+
+- Parameters:
+  - first: The frames missing from one, or `nil` when unknown.
+  - second: The frames missing from the other, or `nil` when unknown.
+- Returns: The higher count. `nil` when one is unknown and nothing is missing from the other, so
+  that nobody takes it for none.
+
+## `MovieFrameTimes/offsets`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let offsets: [Run]?
+```
+
+How much later than it is decoded each frame is shown, or `nil` when they are shown in that
+order (8.6.1.3, `ctts`).
+
+## `MovieFrameTimes/start`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let start: Int?
+```
+
+The time the movie starts at, or `nil` for the first frame (8.6.6, `elst`).
+
+## `MovieFrameTimes/timescale`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+let timescale: Int
+```
+
+The units of time in a second.
 
 ## `MovieHeaderTimes`
 
@@ -42792,6 +42978,22 @@ static let datedHeaders: Set<String>
 
 The headers that hold a creation and a modification time first.
 
+## `MovieReader/frameTimes(in:)`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static func frameTimes(in source: any MovieByteSource) -> MovieFrameTimes?
+```
+
+Reads when the frames of the first picture track play.
+
+A table that can't be read says nothing about the rest of the file, so it is no problem with it.
+
+- Parameter source: The file.
+- Returns: The times, or `nil` when there is any problem with the file, no picture, a table that
+  can't be read, or an edit that plays more than one part of the track.
+
 ## `MovieReader/headerTimes(in:)`
 
 internal, declared in `Sources/NopeCore/MovieReader.swift`
@@ -42866,6 +43068,17 @@ static let maximumSoundChannels: Int
 
 The most sound channels taken for real; an iPhone records at most four.
 
+## `MovieReader/maximumTimes`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static let maximumTimes: Int
+```
+
+The largest table of frame times read into memory: 8 bytes for each of
+``MovieFrameTimes/maximumFrames``, and its count.
+
 ## `MovieReader/read(_:)`
 
 internal, declared in `Sources/NopeCore/MovieReader.swift`
@@ -42878,6 +43091,16 @@ Reads a movie.
 
 - Parameter source: The file.
 - Returns: What it carries, and any problem.
+
+## `MovieReader/sampleTables`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static let sampleTables: Set<String>
+```
+
+The boxes of a track that say how its samples are coded, where they are and when they play.
 
 ## `MovieReader/sound(fixedPart:)`
 
@@ -58082,12 +58305,12 @@ let hasLook: Bool
 Whether the picture in ``url`` was recorded through the look asked for (``RecordingLook``).
 `false` when none was, or when only the unmodified file could be made.
 
-## `RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:)`
+## `RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:missedFrames:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none)
+init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil)
 ```
 
 Describes a recording.
@@ -58100,6 +58323,19 @@ Describes a recording.
   - selection: The frames the saved file is to keep, or `nil` for all.
   - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
+  - missedFrames: The frames missing from a time-lapse. Defaults to `nil`, unknown.
+
+## `RecordedMovie/missedFrames`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let missedFrames: Int?
+```
+
+The frames a time-lapse should have between its first and its last and doesn't, or `nil` when the
+camera doesn't know. A time-lapse's file gives every frame a time of its own making, so only the
+camera can say it; for any other recording leave it `nil`.
 
 ## `RecordedMovie/selection`
 
@@ -58541,6 +58777,40 @@ case storageFull
 ```
 
 There is no room for a recording on the device. Say so.
+
+## `RecordingFile`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum RecordingFile
+```
+
+Which of a recording's two files a fact is about (``SavedRecording/droppedFramesFile``).
+
+Stability: stable since 1.3.
+
+## `RecordingFile/recording`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case recording
+```
+
+The recording itself, with the picture style if it has one.
+
+## `RecordingFile/unmodified`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case unmodified
+```
+
+The unmodified one beside it (``SavedRecording/unmodified``).
 
 ## `RecordingFiles`
 
@@ -60918,6 +61188,29 @@ var contents: RecordingContents? { get }
 Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
 ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
 
+## `SavedRecording/droppedFrames`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let droppedFrames: Int?
+```
+
+How many frames are missing between the first and the last, or `nil` when the app couldn't tell.
+With an unmodified recording beside it, the count of the file that misses more. An interface says
+so when it is above 0, and never that nothing is missing when it is `nil`.
+
+## `SavedRecording/droppedFramesFile`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let droppedFramesFile: RecordingFile?
+```
+
+The file ``droppedFrames`` counts, when two files were saved and miss different numbers of frames, or
+`nil` when there is nothing to tell apart. An interface that shows the count says which file it is of.
+
 ## `SavedRecording/duration`
 
 public, declared in `Sources/NopeCore/Recording.swift`
@@ -60938,12 +61231,12 @@ let end: RecordingEnd
 
 Why it ended.
 
-## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:place:contents:)`
+## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:droppedFrames:droppedFramesFile:place:contents:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
+init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil, droppedFramesFile: RecordingFile? = nil, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 ```
 
 Describes a saved recording.
@@ -60960,6 +61253,9 @@ Describes a saved recording.
   - style: Whether it has a picture style. Defaults to ``RecordingStyle/off``.
   - unmodified: What became of the unmodified recording. Defaults to
     ``UnmodifiedRecording/off``.
+  - droppedFrames: How many frames are missing. Defaults to `nil`, unknown.
+  - droppedFramesFile: Which of two files the count is of. Defaults to `nil`: one file, or the same
+    count in both.
   - place: Where it was saved. Defaults to Photos.
   - contents: Its first frame and what's in the file. Defaults to `nil`.
 
@@ -60985,6 +61281,17 @@ let isUnevenlySpaced: Bool
 Whether an automatic time-lapse couldn't be made evenly spaced, for example for lack of
 room, so every frame was saved and its beginning plays slower than its end. An interface
 says so.
+
+## `SavedRecording/missesFrames`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+var missesFrames: Bool { get }
+```
+
+Whether frames were found missing from it. `false` also when the app couldn't tell, so it is no
+claim that nothing is missing.
 
 ## `SavedRecording/place`
 
@@ -65646,17 +65953,18 @@ case videoNotSaved(RecordingError)
 
 The recording stopped and wasn't saved. Say so, and that the app shows why.
 
-## `ShortcutOutcome/videoSaved(_:lacksMicrophone:)`
+## `ShortcutOutcome/videoSaved(_:lacksMicrophone:missesFrames:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-case videoSaved(RecordingSignature, lacksMicrophone: Bool)
+case videoSaved(RecordingSignature, lacksMicrophone: Bool, missesFrames: Bool = false)
 ```
 
 The recording stopped and was saved. Say whether it is signed when signing was on.
 `lacksMicrophone` is `true` when it has no sound only because the app may not use the
-microphone: say so, and to open the app to allow it.
+microphone: say so, and to open the app to allow it. `missesFrames` is `true` when frames were found
+missing from it: say so. When `false`, say nothing about frames.
 
 ## `ShortcutOutcome/videoStillSaving`
 
@@ -65971,6 +66279,26 @@ a second is 180°.
   - frameRate: The frame rate, in frames per second.
 - Returns: The angle in degrees, or `nil` when either isn't a number above 0, as before the
   camera has reported an exposure.
+
+## `ShutterAngle/duration(_:keptFrom:to:)`
+
+internal, declared in `Sources/NopeCore/KeptShutterAngle.swift`
+
+```swift
+static func duration(_ duration: Double, keptFrom rate: Int, to newRate: Int) -> Double
+```
+
+The exposure time that has, at another frame rate, the angle an exposure time has now: 1/60 s
+at 30 frames a second becomes 1/120 s at 60, both 180°.
+
+A time longer than its frame, as one set in Photo can be, is exposed for the whole frame. It
+then lasts at least the whole new frame, and is never made shorter, so Photo gets it back.
+
+- Parameters:
+  - duration: The exposure time, in seconds.
+  - rate: The frame rate it was used at, in frames per second, above 0.
+  - newRate: The new frame rate, in frames per second, above 0.
+- Returns: The exposure time, in seconds. The camera's own limits aren't applied.
 
 ## `ShutterHolds`
 
@@ -70094,6 +70422,16 @@ var count: Int { get }
 
 The number of frames taken.
 
+## `TimeLapseSchedule/emptySlots`
+
+private (SPI, not promised), declared in `Sources/NopeCore/TimeLapse.swift`
+
+```swift
+var emptySlots: Int
+```
+
+The slots left empty between two frames, for a fixed interval only.
+
 ## `TimeLapseSchedule/evenlySpacedCount`
 
 private (SPI, not promised), declared in `Sources/NopeCore/TimeLapse.swift`
@@ -70130,6 +70468,17 @@ Whether a frame of the camera is due.
 
 - Parameter seconds: The frame's time since the first frame of the recording.
 - Returns: `true` when the frame should be written; call ``take(at:)`` once it was.
+
+## `TimeLapseSchedule/missedCount`
+
+public (SPI, not promised), declared in `Sources/NopeCore/TimeLapse.swift`
+
+```swift
+var missedCount: Int { get }
+```
+
+The frames missing between the first and the last taken: slots during which none could be. In an
+automatic time-lapse, of those at the last spacing.
 
 ## `TimeLapseSchedule/nextSlot`
 
@@ -73875,6 +74224,16 @@ case isTimeLapse
 
 ``VideoSettings/isTimeLapse``.
 
+## `VideoSettings/CodingKeys/keepsShutterAngle`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case keepsShutterAngle
+```
+
+``VideoSettings/keepsShutterAngle``.
+
 ## `VideoSettings/CodingKeys/microphoneID`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -74538,6 +74897,18 @@ var isTimeLapse: Bool
 
 Whether a recording is a time-lapse.
 
+## `VideoSettings/keepsShutterAngle`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var keepsShutterAngle: Bool
+```
+
+Whether a shutter speed set by hand changes with the frame rate, so that its angle stays the
+same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
+shutter speed stays, up to the length of a frame.
+
 ## `VideoSettings/lockScreenCopy(factory:)`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -74840,6 +75211,16 @@ A video setting that is on or off and that Siri and Shortcuts can set (AGENTS.md
 Shortcuts").
 
 Stability: stable since 1.3.
+
+## `VideoSwitch/keepShutterAngle`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case keepShutterAngle
+```
+
+Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
 
 ## `VideoSwitch/keyPath`
 
@@ -78165,7 +78546,7 @@ case savedVideo(WatchVideoSummary)
 ```
 
 A recording was saved, whoever started and stopped it. Say "Saved and signed", or "Saved,
-not signed", with its length.
+not signed", with its length, or that frames are missing (``WatchVideoSummary/missesFrames``).
 
 ## `WatchResultPresentation`
 
@@ -78702,17 +79083,17 @@ Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatyp
 struct WatchVideoSummary
 ```
 
-The phone's summary of a saved recording. Only its length and whether it is signed, never
-image data or metadata.
+The phone's summary of a saved recording. Only its length, whether it is signed and
+whether frames are missing, never image data or metadata.
 
 Stability: stable since 1.3.
 
-## `WatchVideoSummary/init(seconds:isSigned:)`
+## `WatchVideoSummary/init(seconds:isSigned:missesFrames:)`
 
 public, declared in `Sources/NopeCore/WatchVideo.swift`
 
 ```swift
-init(seconds: Double, isSigned: Bool)
+init(seconds: Double, isSigned: Bool, missesFrames: Bool = false)
 ```
 
 Creates a summary.
@@ -78720,6 +79101,7 @@ Creates a summary.
 - Parameters:
   - seconds: How long the recording is, in seconds.
   - isSigned: Whether it is signed.
+  - missesFrames: Whether frames were found missing. Defaults to `false`.
 
 ## `WatchVideoSummary/isSigned`
 
@@ -78730,6 +79112,17 @@ let isSigned: Bool
 ```
 
 Whether it is signed.
+
+## `WatchVideoSummary/missesFrames`
+
+public, declared in `Sources/NopeCore/WatchVideo.swift`
+
+```swift
+let missesFrames: Bool
+```
+
+Whether frames were found missing from it (``SavedRecording/droppedFrames``). Say so when `true`;
+when `false`, say nothing about frames: the phone may not have been able to tell.
 
 ## `WatchVideoSummary/seconds`
 
