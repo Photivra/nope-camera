@@ -45,6 +45,34 @@ struct CameraControlSettingsTests {
         #expect(String(localized: "Camera Control: Off", defaultValue: "Off", bundle: .module) == "Off")
     }
 
+    @Test func aSettingTheDeviceCantUseIsNotListed() {
+        let wide = Lens(id: "w", kind: .wide, bayerRAWFormat: nil, magnification: 1)
+        let ultraWide = Lens(id: "u", kind: .ultraWide, bayerRAWFormat: nil, magnification: 0.5)
+        let front = Lens(id: "f", kind: .front, bayerRAWFormat: nil)
+        let variable = Lens(
+            id: "v", kind: .wide, bayerRAWFormat: nil, magnification: 1,
+            aperture: ApertureRange(minimumFNumber: 1.8, maximumFNumber: 4, recommendedStops: [1.8, 2.8, 4]))
+        #expect(CameraControlOffer.items(on: []) == CaptureControlItem.allCases, "before the lenses are known")
+        #expect(CameraControlOffer.items(on: [wide, front]) == [.exposureCompensation, .iso, .shutter])
+        // A fixed aperture, as the camera reports it, is no choice: Aperture isn't listed.
+        let fixed = Lens(id: "x", kind: .wide, bayerRAWFormat: nil, magnification: 1, aperture: .fixed(1.8))
+        #expect(!CameraControlOffer.items(on: [fixed, ultraWide]).contains(.aperture))
+        #expect(CameraControlOffer.items(on: [fixed, ultraWide]).contains(.lens))
+        // One rear lens: no Lens switch, whatever the front camera has.
+        #expect(!CameraControlOffer.items(on: [fixed, front]).contains(.lens))
+        #expect(CameraControlOffer.items(on: [wide, ultraWide, front]) == [.exposureCompensation, .iso, .shutter, .lens])
+        #expect(CameraControlOffer.items(on: [variable, front]) == [.exposureCompensation, .iso, .shutter, .aperture])
+        #expect(CameraControlOffer.items(on: [variable, ultraWide]) == CaptureControlItem.allCases)
+        // A switch left on by a preset isn't counted where the page doesn't list it.
+        let three = CameraControlOffer.items(on: [wide, front])
+        #expect(CameraControlOffer.shown([.iso, .lens], offered: three) == [.iso])
+        #expect(CameraControlText.summary([.iso, .lens], offered: three) == Text(verbatim: "1 of 3"))
+        #expect(CameraControlText.summary([.lens], offered: three) == CameraControlText.summary([]))
+        let settings = NopeSettings(defaults: MemoryDefaults(name: "CameraControlSettingsTests.offer"))
+        #expect(CameraControlSettingsView(settings: settings, offered: three).offered == three)
+        #expect(CameraControlSettingsView(settings: settings).offered == CaptureControlItem.allCases)
+    }
+
     @Test func eachSettingHasItsNameSymbolDescriptionAndIdentifier() {
         let names = CaptureControlItem.allCases.map(CameraControlText.title(of:))
         #expect(names == ["Exposure Compensation", "ISO", "Shutter", "Aperture", "Lens"])

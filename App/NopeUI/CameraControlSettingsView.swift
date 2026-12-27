@@ -10,11 +10,15 @@ enum CameraControlText {
         "Choose what a light press on the Camera Control changes.", bundle: .module,
         comment: "Explanation under the Camera Control row in Settings › Camera. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation. A light press is Apple's term for pressing it gently, which shows a setting to slide through; a full press takes the photo.")
 
-    /// The row's value: "Off" while no setting is on, otherwise "2 of 5".
+    /// The row's value: "Off" while no listed setting is on, otherwise "2 of 5": the settings on,
+    /// of those the page lists on this device.
     ///
-    /// - Parameter items: The settings that are on.
+    /// - Parameters:
+    ///   - items: The settings that are on.
+    ///   - offered: The settings the page lists (`CameraControlOffer.items(on:)`); all by default.
     /// - Returns: The value.
-    static func summary(_ items: [CaptureControlItem]) -> Text {
+    static func summary(_ items: [CaptureControlItem], offered: [CaptureControlItem] = CaptureControlItem.allCases) -> Text {
+        let items = CameraControlOffer.shown(items, offered: offered)
         guard !items.isEmpty else {
             return Text(
                 LocalizedStringResource(
@@ -25,7 +29,7 @@ enum CameraControlText {
         let format = String(
             localized: "Camera Control: %lld of %lld", defaultValue: "%1$lld of %2$lld", bundle: .module,
             comment: "Value of the Camera Control row in Settings › Camera: the settings a light press on the button can change (the first number), of the settings its page lists (the second), such as 2 of 5.")
-        return Text(verbatim: String.localizedStringWithFormat(format, items.count, CaptureControlItem.allCases.count))
+        return Text(verbatim: String.localizedStringWithFormat(format, items.count, offered.count))
     }
 
     /// A setting's name on the page and above its picker on the button: the control's name, or
@@ -123,6 +127,8 @@ public enum CameraControlButton {
 /// - Turning a switch on adds a picker to the button (`NopeSettings.setCaptureControl(_:isOn:)`);
 ///   the app passes the choice to the camera, which decides when each picker is shown and can be
 ///   changed (`CameraModel.captureControlPickers()`).
+/// - A setting the device can't use has no switch (`CameraControlOffer`): Aperture without a
+///   lens that can change its aperture, Lens without a choice of lenses.
 /// - The full press is not a setting: it stays the shutter.
 /// - Each description wraps under its name, and the switch stays on the name's line, at every
 ///   text size and right to left.
@@ -133,18 +139,24 @@ struct CameraControlSettingsView: View {
     /// The settings.
     let settings: NopeSettings
 
+    /// The settings this device can use, in order (`CameraControlOffer.items(on:)`).
+    let offered: [CaptureControlItem]
+
     /// Creates the page.
     ///
-    /// - Parameter settings: The settings.
-    init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - settings: The settings.
+    ///   - offered: The settings this device can use; all by default.
+    init(settings: NopeSettings, offered: [CaptureControlItem] = CaptureControlItem.allCases) {
         self.settings = settings
+        self.offered = offered
     }
 
     /// The list of settings, then the two sentences that explain the button.
     var body: some View {
         NopeForm {
             Section {
-                ForEach(CaptureControlItem.allCases, id: \.self) { item in
+                ForEach(offered, id: \.self) { item in
                     row(for: item)
                 }
             }

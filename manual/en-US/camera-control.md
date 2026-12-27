@@ -26,11 +26,11 @@ along the button changes it. A light press changes nothing until you choose what
 
 - **{ui:Exposure Compensation}**: {ui:Makes the picture brighter or darker.}
 - **ISO**, **{ui:Shutter}** and **{ui:Aperture}** work while
-  [Manual Controls](topic:manual-controls) are on; Aperture needs a lens that can change it.
+  [Manual Controls](topic:manual-controls) are on. Aperture is listed with a lens that can change it.
 - **{ui:Camera Control: Lens}**: {ui:Switches between the rear lenses.}
 
-The row in Settings shows **{ui:Camera Control: Off}**, or how many settings are on, such as
-"2 of 5".
+The page lists only the settings your iPhone can use. The row in Settings shows
+**{ui:Camera Control: Off}**, or how many settings are on, such as "2 of 5".
 
 ## Use the button {#use}
 
@@ -39,11 +39,10 @@ The row in Settings shows **{ui:Camera Control: Off}**, or how many settings are
 {ui:A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video.}
 
 - The button changes the same values, in the same steps, as the controls on the screen.
-- A setting that can't be changed at the moment is shown dimmed by iOS.
 
 ## Good to know {#notes}
 
-- Lens is offered with two or more rear lenses, while a rear lens is in use.
+- Lens is listed with two or more rear lenses.
 - The choice is saved in [presets](topic:presets).
 - An iPad has no Camera Control. For the buttons as a shutter, see
   [Buttons and a keyboard](topic:buttons).
