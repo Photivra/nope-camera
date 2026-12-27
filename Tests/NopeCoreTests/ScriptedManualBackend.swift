@@ -24,6 +24,7 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     private(set) var brackets: [[BracketFrame]] = []
     private(set) var captureCount = 0
     private(set) var measurementCount = 0
+    private(set) var waits: [Duration] = []
 
     init(
         lenses: [Lens], applyErrors: [CaptureError?] = [], bracketError: CaptureError? = nil,
@@ -82,6 +83,11 @@ actor ScriptedManualBackend: ManualCaptureBackend {
         let error = applyErrors.isEmpty ? nil : applyErrors.removeFirst()
         if let error { throw error }
     }
+
+    /// Makes the next change of the controls fail.
+    func failNextControls() { applyErrors = [.configurationFailed] }
+
+    func waitUntilSteady(atMost longest: Duration) async { waits.append(longest) }
 
     func setExposureReadingsEnabled(_ enabled: Bool) async {
         readingSwitches.append(enabled)

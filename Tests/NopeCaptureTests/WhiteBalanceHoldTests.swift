@@ -40,6 +40,17 @@ struct WhiteBalanceHoldTests {
         #expect(ended, "a recording starts")
     }
 
+    /// A recording that locks white balance keeps the gains in use, however often the controls are
+    /// sent; a value the person sets still counts, and so does the format's own hold.
+    @Test func aRecordingsLockKeepsTheGainsInUse() {
+        var hold = WhiteBalanceHold()
+        #expect(hold.step(for: .automatic, isLocked: true) == .lock && hold.step(for: .automatic, isLocked: true) == .lock)
+        #expect(hold.step(for: .fixed(Self.daylight), isLocked: true) == .set(Self.daylight))
+        #expect(hold.step(for: .automatic) == .follow, "the recording ended")
+        hold.cameraChanged(isNeeded: true)
+        #expect(hold.step(for: .automatic, isLocked: true) == .measure(1) && hold.step(for: .automatic, isLocked: true) == .keep)
+    }
+
     @Test func anotherCameraStartsOver() {
         var hold = WhiteBalanceHold()
         hold.cameraChanged(isNeeded: true)

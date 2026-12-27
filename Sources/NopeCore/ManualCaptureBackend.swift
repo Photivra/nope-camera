@@ -23,6 +23,15 @@ public protocol ManualCaptureBackend: CaptureBackend {
     ///   ``CaptureError/configurationFailed`` if the camera refused the change.
     func applyControls(_ controls: DeviceControls) async throws(CaptureError)
 
+    /// Waits until the camera has finished adjusting exposure and white balance, for a short time at
+    /// most: the step before both are held for a recording, so that values in between aren't kept, as
+    /// when a recording starts just after the camera opened.
+    ///
+    /// Nothing is set on the camera. The default returns at once.
+    ///
+    /// - Parameter longest: The longest time to wait (``TimingOptions/recordingLockSettleTime``).
+    func waitUntilSteady(atMost longest: Duration) async
+
     /// Turns the readings on or off. They are off by default. ``ManualControlsModel`` turns them
     /// on once the camera runs, because full auto's fast shutter rule and the close-up hint read
     /// them (issue #56); they arrive at a reduced rate and stop with the camera, so nothing is
@@ -75,6 +84,11 @@ public protocol ManualCaptureBackend: CaptureBackend {
 }
 
 extension ManualCaptureBackend {
+    /// A backend that doesn't say when it adjusts: nothing is waited for.
+    ///
+    /// - Parameter longest: Not used.
+    public func waitUntilSteady(atMost longest: Duration) async {}
+
     /// A backend whose focus can't be locked at a position: every request fails with
     /// ``CaptureError/configurationFailed``, so no focus bracket frame is taken.
     ///

@@ -41,10 +41,14 @@ enum TimingConfig {
     ///   after saving finishes".
     /// - A closed steady hint stays away for at least 1 hour: the maintainer found it came back too
     ///   often (2026-12-26). The hour is a choice, not a measured value.
+    /// - A recording that locks exposure and white balance waits at most half a second for the camera
+    ///   to finish adjusting. An assumption to be checked on a device: long enough for the exposure to
+    ///   settle after the camera opened, short enough after a press of the record button.
     static let options = TimingOptions(
         idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
         lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
         liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
         liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
-        liveActivityEndedDuration: 120, steadyHintQuietTime: .seconds(3600))
+        liveActivityEndedDuration: 120, steadyHintQuietTime: .seconds(3600),
+        recordingLockSettleTime: .milliseconds(500))
 }

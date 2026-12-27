@@ -181,6 +181,7 @@ struct AppConfigurationTests {
         #expect(video.frameRate == 30)
         #expect(video.keepsShutterAngle)
         #expect(!video.stabilizes)
+        #expect(!video.locksExposureAndWhiteBalance)
         #expect(video.recordsSound)
         #expect(video.soundChannels == .stereo)
         #expect(video.microphoneID == nil)
@@ -434,6 +435,7 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
         #expect(timing.steadyHintQuietTime == .seconds(3600))
+        #expect(timing.recordingLockSettleTime == .milliseconds(500))
     }
 
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs

@@ -66,6 +66,10 @@ public struct TimingOptions: Equatable, Sendable {
     /// The bounds of the time a closed steady hint stays away: 0 to 1 day.
     public static let steadyHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
 
+    /// The bounds of the time the camera gets to finish adjusting before a recording locks its values:
+    /// 0 to 5 seconds.
+    public static let recordingLockSettleTimeRange: ClosedRange<Duration> = .zero ... .seconds(5)
+
     /// The time without activity before the camera pauses (``IdlePause``).
     public let idlePause: Duration
 
@@ -121,7 +125,12 @@ public struct TimingOptions: Equatable, Sendable {
     /// stored, so it ends with the app's process.
     public let steadyHintQuietTime: Duration
 
-    /// Creates options. Every argument but the last is required: the package chooses none.
+    /// The longest time a recording waits for the camera to finish adjusting before its exposure and
+    /// white balance are locked (``VideoSettings/locksExposureAndWhiteBalance``), as when it starts just
+    /// after the camera opened. A camera that isn't adjusting is locked at once. Zero: always at once.
+    public let recordingLockSettleTime: Duration
+
+    /// Creates options. Every argument but the last two is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within
@@ -149,12 +158,15 @@ public struct TimingOptions: Equatable, Sendable {
     ///     ``liveActivityEndedDurationRange``.
     ///   - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
     ///     ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
+    ///   - recordingLockSettleTime: The longest wait before a recording locks exposure and white
+    ///     balance, within ``recordingLockSettleTimeRange``. Zero by default: no wait.
     public init(
         idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration,
         lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double,
         liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double,
         liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double,
-        liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero
+        liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero,
+        recordingLockSettleTime: Duration = .zero
     ) {
         self.idlePause = Self.clamped(idlePause, to: Self.idlePauseRange)
         self.previewIdleDelay = Self.clamped(previewIdleDelay, to: Self.previewIdleDelayRange)
@@ -174,6 +186,7 @@ public struct TimingOptions: Equatable, Sendable {
         self.liveActivityEndedDuration = DevelopmentOptions.clamped(
             liveActivityEndedDuration, to: Self.liveActivityEndedDurationRange)
         self.steadyHintQuietTime = Self.clamped(steadyHintQuietTime, to: Self.steadyHintQuietTimeRange)
+        self.recordingLockSettleTime = Self.clamped(recordingLockSettleTime, to: Self.recordingLockSettleTimeRange)
     }
 
     /// A duration kept in a range.
