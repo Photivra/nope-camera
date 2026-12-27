@@ -152,6 +152,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Whether automatic white balance is measured once and held, for ProRes RAW. Queue-confined.
     private var whiteBalanceHold = WhiteBalanceHold()
 
+    /// The controls the attached camera has, or `nil` since it was configured. Queue-confined.
+    private var appliedControls: DeviceControls?
+
     /// The viewfinder rate the model asked for (``setPreviewRate(_:)``). Queue-confined.
     private var requestedPreviewRate: PreviewRate = .full
 
@@ -339,6 +342,13 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             return measured.map { .success($0) } ?? .failure(.configurationFailed)
         }
         return try result.get()
+    }
+
+    /// Reads whether the camera is adjusting exposure or white balance, on `queue`.
+    func isAdjusting() async -> Bool {
+        await perform {
+            self.currentInput.map { $0.device.isAdjustingExposure || $0.device.isAdjustingWhiteBalance } ?? false
+        }
     }
 
     /// Starts or stops the readings, on `queue`.
@@ -626,6 +636,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             return .failure(.configurationFailed)
         }
         defer { device.unlockForConfiguration() }
+        let applied = appliedControls
+        appliedControls = controls
+        if let applied, applied != controls, controls.differsOnlyInHold(from: applied) {
+            applyHold(controls, wasHoldingExposure: applied.holdsExposure, to: device)
+            return .success(())
+        }
         let point = controls.pointOfInterest
         applyMetering(controls.metering, spot: controls.meteringSpot, to: device)
         // In Center, a tapped point replaces the metering region. In Spot and Whole Frame there is
@@ -637,15 +653,46 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         // Face detection is set before the exposure and focus modes, which apply it
         // (AVCaptureDevice.h, faceDrivenAutoExposureEnabled and faceDrivenAutoFocusEnabled).
         applyFaceDetection(controls.followsFaces, to: device)
-        applyExposure(controls.exposure, locksAtPoint: point.map { $0.exposes && $0.locks } ?? false, to: device)
-        applyLongestAutoExposure(controls.longestAutoExposure, to: device)
+        applyExposure(controls, to: device)
         applyFocusAids(controls, to: device)
         applyFocus(controls.focus, locksAtPoint: point.map { $0.focuses && $0.locks } ?? false, to: device)
         // Following a tapped point ends when the scene changes; a lock doesn't
         // (AVCaptureDevice.subjectAreaDidChangeNotification).
         device.isSubjectAreaChangeMonitoringEnabled = point.map { !$0.locks } ?? false
-        applyWhiteBalance(controls.whiteBalance, to: device)
+        applyWhiteBalance(controls, to: device)
         return .success(())
+    }
+
+    /// Holds the exposure and the white balance for a recording, or returns them to automatic, and
+    /// touches nothing else: focus isn't measured again, and a lock at a point stays. Call only on
+    /// `queue`, with the camera locked.
+    ///
+    /// - Parameters:
+    ///   - controls: The controls.
+    ///   - wasHoldingExposure: Whether the exposure was held before.
+    ///   - device: The camera.
+    private func applyHold(_ controls: DeviceControls, wasHoldingExposure: Bool, to device: AVCaptureDevice) {
+        if controls.holdsExposure != wasHoldingExposure { applyExposure(controls, to: device) }
+        applyWhiteBalance(controls, to: device)
+    }
+
+    /// Sets the exposure, held where a recording holds it, and the longest shutter auto exposure may
+    /// use. Call only on `queue`, with the camera locked.
+    ///
+    /// The longest shutter waits until a hold ends: a shorter one would change the held exposure.
+    ///
+    /// - Parameters:
+    ///   - controls: The controls.
+    ///   - device: The camera.
+    private func applyExposure(_ controls: DeviceControls, to device: AVCaptureDevice) {
+        let locksAtPoint = controls.pointOfInterest.map { $0.exposes && $0.locks } ?? false
+        applyExposure(controls.heldExposure, locksAtPoint: locksAtPoint, to: device)
+        guard controls.holdsExposure else {
+            applyLongestAutoExposure(controls.longestAutoExposure, to: device)
+            return
+        }
+        // The bias changes a locked exposure too (AVCaptureDevice, exposureTargetBias).
+        if case .automatic(let compensation) = controls.exposure { setBias(compensation, on: device) }
     }
 
     /// Sets the metering region. Call only on `queue`, with the camera locked.
@@ -857,13 +904,16 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Sets the white balance. Call only on `queue`, with the camera locked.
     ///
     /// - Parameters:
-    ///   - whiteBalance: The white balance.
+    ///   - controls: The controls: the white balance, and whether a recording holds it.
     ///   - device: The camera.
-    private func applyWhiteBalance(_ whiteBalance: DeviceControls.WhiteBalanceControl, to device: AVCaptureDevice) {
-        let step = whiteBalanceHold.step(for: whiteBalance)
+    private func applyWhiteBalance(_ controls: DeviceControls, to device: AVCaptureDevice) {
+        let step = whiteBalanceHold.step(for: controls.whiteBalance, isLocked: controls.holdsWhiteBalance)
         switch step {
         case .keep:
             break
+        case .lock:
+            guard device.isWhiteBalanceModeSupported(.locked) else { return }
+            device.setWhiteBalanceModeLocked(with: AVCaptureDevice.currentWhiteBalanceGains, completionHandler: nil)
         case .follow, .measure:
             if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
                 device.whiteBalanceMode = .continuousAutoWhiteBalance
@@ -1057,6 +1107,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             throw .configurationFailed
         }
         whiteBalanceHold.cameraChanged(isNeeded: false)
+        appliedControls = nil
         // Bayer RAW requires a zoom factor of 1.0 (AVCapturePhotoOutput.h, "Bayer RAW rules").
         device.videoZoomFactor = CGFloat(switches.videoZoomFactor)
         if device.isGeometricDistortionCorrectionSupported {
@@ -1485,8 +1536,9 @@ extension SystemCaptureHardware: VideoHardware {
             throw .configurationFailed
         }
         whiteBalanceHold.cameraChanged(isNeeded: configuration.format.codec == .proResRAW)
+        appliedControls = nil
         if whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil {
-            applyWhiteBalance(.automatic, to: device)
+            applyWhiteBalance(DeviceControls.automatic, to: device)
             device.unlockForConfiguration()
         }
         return photoOffer(photoSwitches, device: device)

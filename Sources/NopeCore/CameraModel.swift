@@ -532,6 +532,7 @@ public final class CameraModel {
             driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
         manual.flickerHintQuietTime = timingOptions.flickerHintQuietTime
+        manual.recordingLockSettleTime = timingOptions.recordingLockSettleTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
@@ -541,6 +542,7 @@ public final class CameraModel {
         sessionPhotos = SessionPhotos(saver: saver)
         deviceStatus.photoDrive = { [weak self] in self?.photoDrive }
         video.didSave = { [weak self] recording in self?.keepInSession(recording) }
+        video.recordingDidEnd = { [weak self] in self?.manual.endHoldForRecording() }
         video.saveDidEnd = { [weak self] in self?.fillReservedStorage() }
     }
 

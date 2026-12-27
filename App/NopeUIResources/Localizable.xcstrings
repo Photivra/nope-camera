@@ -820,6 +820,10 @@
         }
       }
     },
+    "Lock Exposure and White Balance" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name, and the name of its pill on the camera: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108).",
+      "extractionState" : "manual"
+    },
     "Lock Screen copy: Try Again" : {
       "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
       "extractionState" : "manual",
@@ -843,6 +847,10 @@
           }
         }
       }
+    },
+    "Lock When Recording" : {
+      "comment" : "Short text of the pill on the camera in Video while Lock Exposure and White Balance is on: both stay as they are from the start of a recording to its end (issue #22, string VT110).",
+      "extractionState" : "manual"
     },
     "Long exposures for the night sky, taken back to back." : {
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
@@ -1820,6 +1828,18 @@
         }
       }
     },
+    "Search keywords: Lock Exposure and White Balance" : {
+      "comment" : "Settings search keywords for Lock Exposure and White Balance on the Video page, separated by commas. Not shown on screen: include other spellings and the short names photographers use for these locks (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, AE lock, AWB, AEL, hold, constant, flicker, color shift, colour"
+          }
+        }
+      }
+    },
     "Search keywords: When Sharing" : {
       "comment" : "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.",
       "extractionState" : "manual",
@@ -2152,6 +2172,10 @@
       "comment" : "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.",
       "extractionState" : "manual"
     },
+    "The exposure is locked until the recording stops." : {
+      "comment" : "Explains why exposure compensation is disabled while a video is recorded with Lock Exposure and White Balance on, in an exposure mode where ISO or the shutter is set by hand (issue #22).",
+      "extractionState" : "manual"
+    },
     "The last change couldn't be saved on this device. It applies until the app closes." : {
       "comment" : "Shown in LUTs when a change to the LUTs couldn't be written to the device.",
       "extractionState" : "manual"
@@ -2472,6 +2496,10 @@
     },
     "Turn Off Headphone Monitoring" : {
       "comment" : "Action of the Monitoring pill on the camera in Video: the sound no longer plays in the headphones (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Turn Off Lock When Recording" : {
+      "comment" : "Action of the Lock When Recording pill on the camera in Video: exposure and white balance follow the light during recordings again (issue #22).",
       "extractionState" : "manual"
     },
     "Turn off Night Mode to choose custom colors." : {
@@ -6388,7 +6416,7 @@
       "extractionState" : "manual"
     },
     "Held" : {
-      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, and the aperture while ISO and the shutter are both set. Also in the live readout, and spoken by VoiceOver before the value.",
+      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.",
       "extractionState" : "manual"
     },
     "Hold" : {

@@ -66,6 +66,12 @@ enum VideoSettingsText {
         return String(localized: "\(left) of \(size) left", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings (issue #22): how much of the space set aside is still free, such as 64 GB of 100 GB left. Both values are sizes with their unit.")
     }
 
+    /// The line under the Lock Exposure and White Balance switch (string VT109).
+    static let lockExposureAndWhiteBalanceExplanation = Text(
+        "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Draft wording, awaiting the maintainer's approval.")
+
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
@@ -300,6 +306,8 @@ struct VideoSettingsView: View {
             toggle(id, \.keepsShutterAngle, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
             toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoLockExposureAndWhiteBalance:
+            toggle(id, \.locksExposureAndWhiteBalance, explanation: VideoSettingsText.lockExposureAndWhiteBalanceExplanation)
         case .videoAlsoSaveUnmodified:
             toggle(id, \.alsoSavesUnmodified, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
         case .videoTimecode:

@@ -34,7 +34,7 @@ struct VideoSettingsRowsTests {
                     .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
-                [.videoKeepShutterAngle],
+                [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
@@ -218,7 +218,7 @@ struct VideoSettingsRowsTests {
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
-            ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
+            ("AWB", .videoLockExposureAndWhiteBalance), ("exposure", .videoLockExposureAndWhiteBalance), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
         }

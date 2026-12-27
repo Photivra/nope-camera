@@ -9,7 +9,7 @@ settings: settings.video.timeLapse, settings.video.slowMotionPlayback
 screens: settings.video.timeLapse
 needs: offersVideo
 since: 1.3.0
-related: video-settings, interval, photo-and-video, manual-controls
+related: lock-exposure-white-balance, video-settings, interval, photo-and-video, manual-controls
 tests: TimeLapseTests, TimeLapseWriterTests, VideoPlanTests, VideoControlsTests
 ---
 
@@ -33,9 +33,9 @@ One frame every 2 seconds, played at 30 frames a second, turns one minute into o
 
 ## Avoid flicker {#flicker}
 
-In full auto the camera sets the exposure again as the light changes, and a time-lapse can flicker.
-Turn on [Manual Controls](topic:manual-controls), and set the ISO, the shutter speed and the white
-balance.
+In full auto the exposure follows the light, and a time-lapse can flicker. Turn on
+[Manual Controls](topic:manual-controls) and set ISO, shutter and white balance, or use
+[the recording lock](topic:lock-exposure-white-balance). While locked, a sunset goes dark.
 
 ## Record for slow motion {#slow-motion}
 

@@ -145,17 +145,21 @@ struct MovableOverlayContent: View {
     @ViewBuilder private func videoReadout(_ stats: CameraStatsReading, plan: VideoPlan) -> some View {
         let video = model.video
         let isRecording = video.state.isActive
+        let holdsExposure = model.manual.holdsAutomatic(.iso) || model.manual.holdsAutomatic(.shutter)
         if case .recording(let start) = video.state, video.settings.showsTimecode, let first = video.details?.timecode {
             TimelineView(.periodic(from: .now, by: LiveReadoutText.timecodeInterval)) { _ in
                 LiveReadoutView(rows: LiveReadoutText.rows(
                     for: stats, lens: model.selectedLens,
                     recording: .init(
-                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)))))
+                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)),
+                        holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
             }
         } else {
             LiveReadoutView(rows: LiveReadoutText.rows(
                 for: stats, lens: model.selectedLens,
-                recording: .init(plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil)))
+                recording: .init(
+                    plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil,
+                    holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
         }
     }
 }

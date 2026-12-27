@@ -137,6 +137,11 @@ public final class ManualControlsModel {
     /// settings are kept, and applied when the hold ends.
     var holdsControls = false
 
+    /// Whether a recording in progress holds the exposure and the white balance the camera sets by
+    /// itself (``VideoSettings/locksExposureAndWhiteBalance``). ``holdsAutomatic(_:)`` says it for one
+    /// control. A value left or put on Auto meanwhile stays as it is until the recording ends.
+    public internal(set) var holdsForRecording = false
+
     // MARK: Automatic aids (ManualControlsModel+Auto.swift)
 
     /// Where autofocus and auto exposure are aimed after a tap, and whether they are locked
@@ -209,6 +214,11 @@ public final class ManualControlsModel {
     /// The shortest time a closing holds: the app's ``TimingOptions/steadyHintQuietTime``, which
     /// ``CameraModel`` sets. Zero in a model made without one.
     var steadyHintQuietTime = Duration.zero
+
+    /// The longest wait before a recording's values are held (``holdForRecording(while:)``): the app's
+    /// ``TimingOptions/recordingLockSettleTime``, which ``CameraModel`` sets. Zero in a model made
+    /// without one.
+    var recordingLockSettleTime = Duration.zero
 
     /// Whether the person closed the steady hint and the closing still holds (issue #258).
     /// ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
@@ -302,7 +312,11 @@ public final class ManualControlsModel {
         switch control {
         case .exposureCompensation:
             guard scale(for: control) != nil else { return .unavailable }
-            return settings.iso != nil && settings.shutter != nil ? .blockedByManualExposure : .adjustable
+            if settings.iso != nil && settings.shutter != nil { return .blockedByManualExposure }
+            // A priority mode held for a recording leaves the camera nothing to adjust either
+            // (`AVCaptureDevice.exposureTargetBias`: in the custom mode it changes only the meter).
+            if holdsAutomatic(.iso) || holdsAutomatic(.shutter), exposureMode != .program { return .blockedByManualExposure }
+            return .adjustable
         case .iso:
             let settable = capabilities.supportsManualExposure || capabilities.supportsISOPriority
             return settable && lens.isoRange != nil ? .adjustable : .unavailable
@@ -384,14 +398,35 @@ public final class ManualControlsModel {
         return used.exposureMode
     }
 
-    /// Whether the camera holds the aperture where it was, though the person left it on automatic: ISO
-    /// and the shutter are both set, on a lens that can change its aperture
-    /// (``DeviceControls/Parameter/current``). With either back on Auto, the camera sets it again.
+    /// Whether the camera holds the aperture where it was, though the person left it on automatic: on a
+    /// lens that can change its aperture, while ISO and the shutter are both set
+    /// (``DeviceControls/Parameter/current``) or a recording holds the exposure
+    /// (``holdsForRecording``). Afterwards the camera sets it again.
     public var holdsAutomaticAperture: Bool {
-        guard let lens, capabilities.supportsAperturePriority, lens.aperture?.isVariable == true,
-            case .custom(_, _, .current, _) = DeviceControls(settings: settings, lens: lens).exposure
-        else { return false }
-        return true
+        guard let lens, capabilities.supportsAperturePriority, lens.aperture?.isVariable == true else { return false }
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        if case .custom(_, _, .current, _) = controls.heldExposure { return true }
+        return controls.holdsExposure && settings.aperture == nil
+    }
+
+    /// Whether the camera holds a control where it was, though the person left it on automatic: the
+    /// aperture as ``holdsAutomaticAperture`` says, and ISO, the shutter and the white balance while a
+    /// recording holds them (``holdsForRecording``). An interface shows it in place of Auto.
+    ///
+    /// ProRes RAW holds the white balance too; ``CameraModel/holdsAutomaticWhiteBalance`` counts both.
+    ///
+    /// - Parameter control: A control.
+    /// - Returns: `false` for a value the person set, for focus and for exposure compensation.
+    public func holdsAutomatic(_ control: ManualControl) -> Bool {
+        guard let lens else { return false }
+        let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        return switch control {
+        case .iso: controls.holdsExposure && settings.iso == nil
+        case .shutter: controls.holdsExposure && settings.shutter == nil
+        case .aperture: holdsAutomaticAperture
+        case .whiteBalance: controls.holdsWhiteBalance
+        case .focus, .exposureCompensation: false
+        }
     }
 
     /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto

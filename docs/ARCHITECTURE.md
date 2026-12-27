@@ -1267,6 +1267,18 @@ documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent
 the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
 when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
 
+**Locked exposure and white balance.** With `VideoSettings.locksExposureAndWhiteBalance` on,
+`CameraModel.startRecording()` first asks `ManualControlsModel` to hold what the camera sets by itself. It
+waits until the camera has finished adjusting, for `TimingOptions.recordingLockSettleTime` at most
+(`ManualCaptureBackend.waitUntilSteady(atMost:)`), then applies the same settings again with
+`DeviceControls.holdsExposure` and `holdsWhiteBalance`. Full auto becomes the locked exposure mode, where
+Apple documents that the bias still changes the exposure; in a priority mode the camera's own parameters
+are kept at their current values. A value the person set, AE-L and a lock at a point are never held, and
+focus isn't touched. `SystemCaptureHardware` changes nothing else when only the hold differs
+(`DeviceControls.differsOnlyInHold(from:)`), so a point isn't focused again. When the recording ends or
+fails, the controls return to automatic before the save. A camera that refuses the hold records without
+it, and nothing then says "Held" (`ManualControlsModel.holdsAutomatic(_:)`).
+
 **White balance from a gray card** (issue #418). `ManualCaptureBackend.measureWhiteBalance()` reads the
 camera's own gray card value once (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`, which assumes a
 neutral subject in the middle of the picture), limits it to the gains the camera accepts and returns it as

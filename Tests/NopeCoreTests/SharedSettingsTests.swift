@@ -588,6 +588,7 @@ struct NopeSettingsSnapshotTests {
         video.frameRate = 240
         video.keepsShutterAngle.toggle()
         video.stabilizes.toggle()
+        video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
         video.soundChannels = .mono
         // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.

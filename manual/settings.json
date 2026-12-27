@@ -327,6 +327,10 @@
     "title": "Stabilization",
     "place": "Camera › Video"
   },
+  "settings.video.lockExposureAndWhiteBalance": {
+    "title": "Lock Exposure and White Balance",
+    "place": "Camera › Video"
+  },
   "settings.video.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
     "place": "Camera › Video"

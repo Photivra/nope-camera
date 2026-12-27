@@ -54,6 +54,8 @@ enum VideoConfig {
         settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilizes = false
+        // The camera goes on adjusting to the light, as it does before a recording.
+        settings.locksExposureAndWhiteBalance = false
         settings.recordsSound = true
         settings.soundChannels = .stereo
         settings.microphoneID = nil

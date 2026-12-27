@@ -400,6 +400,10 @@
     "Lens" : {
       "comment" : "A setting of nope.'s Take Photo action: which camera to use."
     },
+    "Lock Exposure and White Balance" : {
+      "comment" : "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "More than one takes a burst: separate photos, as fast as the camera allows, up to 50." : {
       "comment" : "Explains the Number of Photos setting of nope.'s Take Photo action."
     },

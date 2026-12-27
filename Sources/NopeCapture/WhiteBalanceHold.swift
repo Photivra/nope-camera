@@ -1,7 +1,8 @@
 import NopeCore
 
 /// Decides when automatic white balance is measured and then held, for a recording that needs fixed
-/// gains: ProRes RAW (`VideoPlan.holdsWhiteBalance`).
+/// gains, ProRes RAW (`VideoPlan.holdsWhiteBalance`), and keeps the gains in use for one that locks
+/// them (`DeviceControls.holdsWhiteBalance`).
 ///
 /// Apple's engineers name `AVCaptureDevice.setWhiteBalanceModeLocked(with:)` as what ProRes RAW is
 /// recorded with (Apple Developer Forums, thread 814335), so there is no continuous automatic white
@@ -20,6 +21,8 @@ struct WhiteBalanceHold: Equatable, Sendable {
         case measure(Int)
         /// Nothing: the gains are held, or being measured.
         case keep
+        /// Keep the gains in use from now on.
+        case lock
         /// Set the person's own white balance.
         case set(WhiteBalance)
     }
@@ -50,16 +53,19 @@ struct WhiteBalanceHold: Equatable, Sendable {
 
     /// The step for the person's white balance.
     ///
-    /// - Parameter control: Automatic, or fixed at a value.
+    /// - Parameters:
+    ///   - control: Automatic, or fixed at a value.
+    ///   - isLocked: Whether a recording locks automatic white balance where it is. A format that needs
+    ///     fixed gains holds its own already. Defaults to `false`.
     /// - Returns: What to do now.
-    mutating func step(for control: DeviceControls.WhiteBalanceControl) -> Step {
+    mutating func step(for control: DeviceControls.WhiteBalanceControl, isLocked: Bool = false) -> Step {
         switch control {
         case .fixed(let balance):
             isHolding = false
             isMeasuring = false
             return .set(balance)
         case .automatic:
-            guard isNeeded else { return .follow }
+            guard isNeeded else { return isLocked ? .lock : .follow }
             guard !isHolding else { return .keep }
             isHolding = true
             isMeasuring = true
