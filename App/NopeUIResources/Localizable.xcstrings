@@ -2615,7 +2615,7 @@
       }
     },
     "Video: Drive" : {
-      "comment" : "First value on the camera's video format line: videos are recorded to an external drive (issue #251, string VT28). Keep it short.",
+      "comment" : "First value on the camera's video format line: videos are recorded to an external drive. Also after the format at the top of the camera in Photo: photos are saved to one (issue #251, string VT28). Keep it short.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

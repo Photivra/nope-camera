@@ -53,7 +53,7 @@ enum ExternalDriveText {
         case .device: nil
         case .drive(let drive) where isRecording: recording(to: drive)
         case .drive:
-            String(localized: "Video: Drive", defaultValue: "Drive", bundle: .module, comment: "First value on the camera's video format line: videos are recorded to an external drive (issue #251, string VT28). Keep it short.")
+            String(localized: "Video: Drive", defaultValue: "Drive", bundle: .module, comment: "First value on the camera's video format line: videos are recorded to an external drive. Also after the format at the top of the camera in Photo: photos are saved to one (issue #251, string VT28). Keep it short.")
         case .missingDrive: name(of: place)
         }
     }

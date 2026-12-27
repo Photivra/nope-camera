@@ -57,6 +57,39 @@ struct PhotoDriveTextTests {
         #expect(Self.warnings(await Self.context([], chosen: nil)).isEmpty)
     }
 
+    /// The format status names the drive to VoiceOver, and draws it in every form.
+    @Test func theFormatStatusShowsTheDrive() {
+        #expect(FormatChip.spokenDrive(Self.drive) == "Drive, T7")
+        func width(_ drive: ExternalDrive?, isSaving: Bool = false, size: DynamicTypeSize = .large) -> CGFloat {
+            let chip = FormatChip(format: .bayerRAW, savedFormats: [.raw], drive: drive, isSaving: isSaving) {}
+            return UIHostingController(rootView: chip.environment(\.dynamicTypeSize, size)).sizeThatFits(in: CGSize(width: 1200, height: 852)).width
+        }
+        #expect(width(Self.drive) > width(nil))
+        #expect(width(Self.drive, isSaving: true) > width(nil))
+        #expect(width(Self.drive, size: .accessibility1) > width(nil, size: .accessibility1))
+    }
+
+    /// The result names the drive only when every photo of the press is on it, and always says
+    /// whether they are signed.
+    @Test func theResultNamesTheDrive() {
+        func saved(_ place: PhotoPlace, _ signature: SignatureStatus = .signed) -> SavedPhoto {
+            var photo = SavedPhoto(formats: [.raw], isProcessedFallback: false, signature: signature, metadata: [:])
+            photo.place = place
+            return photo
+        }
+        let onDrive = PhotoPlace.drive(Self.drive)
+        #expect(CaptureMessages.message(forSaved: [saved(onDrive)]) == "Photo saved to T7. Signed.")
+        #expect(CaptureMessages.message(forSaved: [saved(onDrive), saved(onDrive), saved(onDrive)]) == "3 photos saved to T7. Signed.")
+        for reason in [SignatureStatus.unsigned(.turnedOff), .unsigned(.unavailable), .unsigned(.failed), .unsigned(.signedFileFailedCheck)] {
+            let usual = CaptureMessages.message(for: reason)
+            let message = CaptureMessages.message(forSaved: [saved(onDrive, reason)])
+            #expect(message.replacing("Photo saved to T7.", with: "Saved.") == usual)
+            #expect(CaptureMessages.message(forSaved: [saved(onDrive), saved(onDrive, reason)]).hasPrefix("2 photos saved to T7. Not signed"))
+        }
+        #expect(CaptureMessages.message(forSaved: [saved(.photosInstead(.full))]) == "Saved and signed.")
+        #expect(CaptureMessages.message(forSaved: [saved(onDrive), saved(.photosInstead(.full)), saved(onDrive)]) == "3 photos saved and signed.")
+    }
+
     /// Photos meant for a drive that isn't there go to Photos, and the camera says so.
     @Test func aDriveThatIsntThereIsSaid() async throws {
         let missing = try #require(Self.warnings(await Self.context([])).first)
@@ -86,7 +119,8 @@ struct PhotoDriveTextTests {
     /// A photo on a drive is never said to be in Photos.
     @Test func lastPhotoSaysWhichDrive() {
         let spoken = PhotoViewerFacts.spokenValue(of: Self.photo(.drive(Self.drive)), isZoomed: false)
-        #expect(spoken.hasSuffix("On T7. There is no preview of this photo here. To see it in full, open it from the drive."))
+        #expect(spoken.hasSuffix("There is no preview of this photo here. To see it in full, open it from the drive."))
+        #expect(spoken.hasPrefix("Photo saved to T7. Signed."))
         #expect(!spoken.contains("Photos"))
         for place in [PhotoPlace.photos, .photosInstead(.notConnected)] {
             #expect(PhotoViewerFacts.spokenValue(of: Self.photo(place), isZoomed: false).contains("Saved in Photos"))

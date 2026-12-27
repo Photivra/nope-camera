@@ -72,15 +72,18 @@ enum CaptureMessages {
     }
 
     /// The message for saved photos: how many were saved and signed, or, when one isn't signed,
-    /// why, as for a single photo. A missing signature is never hidden.
+    /// why, as for a single photo. A missing signature is never hidden. Photos that are all on one
+    /// external drive say so (issue #251).
     ///
     /// - Parameter photos: The saved photos: one, or a bracket's frames.
     /// - Returns: The message.
     static func message(forSaved photos: [SavedPhoto]) -> String {
         if let recording = photos.last?.video { return VideoFacts.result(recording) }
-        if let unsigned = photos.first(where: { $0.signature != .signed }) {
-            return message(for: unsigned.signature)
+        let unsigned = photos.first { $0.signature != .signed }
+        if let drive = photos.first?.place.drive, photos.allSatisfy({ $0.place.drive?.id == drive.id }) {
+            return PhotoDriveText.saved(to: drive, count: photos.count, signature: unsigned?.signature ?? .signed)
         }
+        if let unsigned { return message(for: unsigned.signature) }
         guard photos.count > 1 else { return message(for: .signed) }
         return String(
             localized: "\(photos.count) photos saved and signed.", table: "Honesty", bundle: .module,

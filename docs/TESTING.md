@@ -2862,6 +2862,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls readout row, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldInChangingLight` |
 | Camera | manual controls readout row, ultra wide lens, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldWhenAControlMovesAndTheLensChanges` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | left to right | dark | both | all | `OverlayUITests/testHistogramAndReadoutShowWithTheManualControls` |
+| Camera | photos saved to a drive | default | left to right | dark | both | all | `NopeAppUITests/testPhotosAreSavedToADrive` |
 | Camera | waveform on, Brightness style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
 | Camera | waveform on, RGB style | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
 | Camera | vectorscope on | default | left to right | dark | both | all | `OverlayUITests/testWaveformAndVectorscopeShow` |
