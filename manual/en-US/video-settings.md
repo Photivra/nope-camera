@@ -5,7 +5,7 @@ summary: Choose the format, size, frame rate, stabilization and sound of your vi
 kind: task
 keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left, data rate, bitrate, file size
 index: Video settings = settings.video; Format, video > #format = settings.video.format; Resolution, video > #format = settings.video.resolution; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Theme Color for Recording > #screen = settings.video.themeColor; Time left, video > #line
-settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.stabilization, settings.video.sound, settings.video.redFrame, settings.video.themeColor
+settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.sound, settings.video.redFrame, settings.video.themeColor
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
