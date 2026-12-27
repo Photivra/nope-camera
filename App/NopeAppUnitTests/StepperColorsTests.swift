@@ -32,6 +32,18 @@ struct StepperColorsTests {
         #expect(StepperSide.allCases.map(\.symbolName) == ["minus", "plus"])
     }
 
+    /// The system's own signs keep their size, so the drawn ones do too.
+    @Test func theDrawnSignsKeepTheirSizeAtEveryTextSize() throws {
+        let sizes: [DynamicTypeSize] = [.large, .accessibility5]
+        let pictures = try sizes.map { size in
+            let signs = UnavailableStepperSigns(sides: Set(StepperSide.allCases), color: .red)
+                .frame(width: 100, height: 40)
+                .dynamicTypeSize(size)
+            return try #require(ImageRenderer(content: signs).uiImage?.pngData())
+        }
+        #expect(pictures[0] == pictures[1])
+    }
+
     /// The disabled colors, whose contrast `DesignTokensTests` and `NopeThemeTests` measure. The
     /// system keeps its own drawing with Standard.
     @Test func anUnavailableSignTakesTheDisabledColors() throws {

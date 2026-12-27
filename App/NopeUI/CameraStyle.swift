@@ -683,8 +683,8 @@ enum StepperSide: Hashable, CaseIterable {
 /// signs could not be seen there, and in a theme they were faint on the secondary text color.
 ///
 /// An unavailable side's sign and the shape behind it are both drawn in the tertiary style
-/// (iOS 27.2), so one solid color hides the sign, whichever it is. The shape takes the disabled
-/// fill, and the sign is drawn over it here in the disabled color (AGENTS.md, "Vision settings": at
+/// (iOS 27.2), so one solid color hides the sign, whichever it is. The whole shape is drawn in it,
+/// so it takes the disabled fill only while a side is unavailable, and the sign is drawn over it here in the disabled color (AGENTS.md, "Vision settings": at
 /// least 3:1). The system's stepper stays under it for touch, VoiceOver and Voice Control.
 struct StepperColors: ViewModifier {
     /// The sides that can't be used now.
@@ -734,15 +734,16 @@ struct StepperColors: ViewModifier {
     func body(content: Content) -> some View {
         let theme = NopeThemeState.drawn.theme
         let fill = Self.fill(isNightMode: isNightMode, theme: theme).map { AnyShapeStyle($0) }
-        let colors = Self.unavailableColors(
-            isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
+        let colors = unavailable.isEmpty
+            ? nil
+            : Self.unavailableColors(isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
         content
             .foregroundStyle(
                 isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
                 fill ?? AnyShapeStyle(SecondaryText()),
-                colors.map { AnyShapeStyle($0.fill) } ?? NopeColor.tertiaryStyle)
+                colors.map { AnyShapeStyle($0.fill) } ?? fill ?? NopeColor.tertiaryStyle)
             .overlay(alignment: .trailing) {
-                if let colors, !unavailable.isEmpty {
+                if let colors {
                     UnavailableStepperSigns(sides: unavailable, color: colors.label)
                 }
             }
@@ -757,6 +758,11 @@ struct UnavailableStepperSigns: View {
 
     /// The signs' color.
     let color: Color
+
+    /// The signs' font: with 16 points, medium, − measures 13.3 × 2.0 points and + 13.3 × 13.3, as
+    /// the system draws its own on iPhone (iOS 27.2). Fixed, because the system's signs and the
+    /// shape behind them keep their size at every text size.
+    static let signFont = Font.system(size: 16, weight: .medium)
 
     /// Creates the signs.
     ///
@@ -781,6 +787,7 @@ struct UnavailableStepperSigns: View {
             HStack(spacing: 0) {
                 ForEach(StepperSide.allCases, id: \.self) { side in
                     Image(systemName: side.symbolName)
+                        .font(Self.signFont)
                         .opacity(sides.contains(side) ? 1 : 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
