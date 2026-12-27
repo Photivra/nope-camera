@@ -46,4 +46,32 @@ struct SettingsGearTests {
         let grown = try size(isCapped: false)
         #expect(max(grown.width, grown.height) > NopeSize.iconButton, "\(symbol) needs no cap: \(grown)")
     }
+
+    /// Open Photos' symbol stays inside the thumbnail's spot at the largest text size:
+    /// the button looks as it does at XXXL, where the symbol fits the spot, and without the cap
+    /// the symbol is larger than it.
+    @Test func openPhotosSymbolStaysInItsSpotAtTheLargestTextSize() throws {
+        /// The pixels of the button at a text size, in a frame with room for a symbol that sticks out.
+        func pixels(at size: DynamicTypeSize) throws -> Data {
+            let renderer = ImageRenderer(
+                content: OpenPhotosButton {}
+                    .dynamicTypeSize(size)
+                    .environment(\.colorScheme, .dark)
+                    .frame(width: NopeSize.thumbnail * 2, height: NopeSize.thumbnail * 2))
+            renderer.scale = 2
+            return try #require(renderer.cgImage?.dataProvider?.data as Data?)
+        }
+        // The symbol grows up to XXXL and no further.
+        #expect(try pixels(at: .accessibility5) == pixels(at: .xxxLarge))
+        #expect(try pixels(at: .large) != pixels(at: .xxxLarge))
+
+        let symbol = Image(systemName: "photo.on.rectangle").font(.title3.weight(.semibold))
+        func size(_ content: some View) throws -> CGSize {
+            try #require(ImageRenderer(content: content.dynamicTypeSize(.accessibility5)).uiImage).size
+        }
+        let drawn = try size(symbol.iconButtonSymbolSize())
+        #expect(max(drawn.width, drawn.height) <= NopeSize.thumbnail)
+        let grown = try size(symbol)
+        #expect(max(grown.width, grown.height) > NopeSize.thumbnail)
+    }
 }
