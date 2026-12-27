@@ -168,6 +168,8 @@ extension NopeAppUITests {
         for identifier in rows {
             let row = settingsElement(app, identifier)
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
+            // Off the iPad sheet's rounded foot, whose corner would be read as the mark.
+            liftOffTheFoot(app, row)
             guard let measured = measureRow(row, mirrored: mirrored, file: file, line: line) else { continue }
             let center = (measured.mark.lowerBound + measured.mark.upperBound) / 2
             XCTAssertTrue(
