@@ -842,7 +842,7 @@ enum SettingsText {
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
     /// "Optical Stabilization", from `Honesty.xcstrings`.
-    static let opticalStabilization = LocalizedStringResource("Optical Stabilization", table: "Honesty", bundle: bundle, comment: "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Awaiting the maintainer's approval.")
+    static let opticalStabilization = LocalizedStringResource("Optical Stabilization", table: "Honesty", bundle: bundle, comment: "Switch in the Camera group in Settings, its Voice Control name and its Settings search result: when on, the camera steadies a photo optically, by moving its lens to counter hand shake. The lens moves; the picture is not processed. Off by default. Must not claim more than the English: it must not promise a sharp photo. Approved by the maintainer, 2026-12-27.")
     /// "Smooth Autofocus in Photos".
     static let smoothPhotoFocus = LocalizedStringResource("Smooth Autofocus in Photos", bundle: bundle, comment: "Switch in the Camera group in Settings and its Voice Control name: autofocus moves the lens more slowly while the camera is in Photo (decision V44, string VT98). Video has its own switch, Smooth Autofocus; use the same words for it.")
     /// "Focus on Faces".
