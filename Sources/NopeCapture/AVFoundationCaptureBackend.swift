@@ -223,6 +223,10 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// reads no RAW reference data, lens corrections or clipping of it and doesn't check its
     /// picture: what the file holds is the app's to check (`AddedFileChecking`).
     ///
+    /// ``startSession(_:)`` refuses an added format without hardware for it, so
+    /// ``capturePhoto(_:)`` never gets here then; the refusal stays, because an ordinary photo must
+    /// not be taken in its place.
+    ///
     /// - Parameters:
     ///   - added: The format and size the session is configured for.
     ///   - plan: The session's photo plan with the request's flash mode and silence.
@@ -230,7 +234,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Returns: The photo.
     /// - Throws: `CaptureError.captureFailed` without hardware for added formats, or the
     ///   hardware's error.
-    private func takeAddedPhoto(_ added: AddedFormatSession, plan: PhotoSettingsPlan, request: CaptureRequest)
+    func takeAddedPhoto(_ added: AddedFormatSession, plan: PhotoSettingsPlan, request: CaptureRequest)
         async throws(CaptureError) -> CapturedPhoto
     {
         guard let addedHardware else { throw .captureFailed }

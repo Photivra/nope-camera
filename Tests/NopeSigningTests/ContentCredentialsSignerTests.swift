@@ -290,9 +290,7 @@ struct ContentCredentialsSignerTests {
         let example = ContentCredentialsSigner(
             keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: "Example Camera", version: "2.0.0"),
             certificateName: "Example Camera anonymous signer")
-        let signed = try await example.sign(
-            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice))
+        let signed = try await example.sign(file.photoFile(SyntheticPhotos.data(for: file)))
         let manifest = Report(try validate(signed.data, as: file)).manifest
         let generator = try #require((manifest["claim_generator_info"] as? [[String: Any]])?.first)
         #expect(generator["name"] as? String == "Example Camera")

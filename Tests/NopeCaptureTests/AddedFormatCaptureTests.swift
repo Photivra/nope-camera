@@ -157,6 +157,14 @@ struct AddedFormatCaptureTests {
             try await backend.startSession(Self.request(lens, AddedFormatChoice(id: "merged-raw")))
         }
         #expect(await hardware.configurations.isEmpty)
+        // Asked all the same, it takes no ordinary photo instead.
+        let added = AddedFormatSession(format: Self.merged, size: nil)
+        let request = Self.request(lens, AddedFormatChoice(id: "merged-raw"))
+        let plan = try #require(CapturePolicy.photoSettings(for: request.format, options: TestConfiguration.capture))
+        await #expect(throws: CaptureError.captureFailed) {
+            try await backend.takeAddedPhoto(added, plan: plan, request: request)
+        }
+        #expect(await hardware.plans.isEmpty)
         // Its own formats start as before.
         try await backend.startSession(Self.request(lens, nil))
         #expect(await hardware.configurations.count == 1)
