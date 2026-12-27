@@ -37,6 +37,11 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// The line under the Smooth Autofocus switch.
+    static let smoothFocusExplanation = Text(
+        "Focus changes more slowly, so it looks smoother in a video.", bundle: .module,
+        comment: "Explains the Smooth Autofocus switch on the Video page in Settings (decision V44, string VT97). It changes how the lens moves, not the picture. Don't claim that focus is better, or that the video is processed more or less.")
+
     /// The line under the Keep Shutter Angle switch.
     static let keepShutterAngleExplanation = Text(
         "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself.", bundle: .module,
@@ -70,7 +75,7 @@ enum VideoSettingsText {
     static let lockExposureAndWhiteBalanceExplanation = Text(
         "When a recording starts, the camera keeps its exposure and white balance until the recording stops. Focus still changes.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Draft wording, awaiting the maintainer's approval.")
+        comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
@@ -306,6 +311,8 @@ struct VideoSettingsView: View {
             toggle(id, \.keepsShutterAngle, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
             toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoSmoothFocus:
+            toggle(id, \.smoothsFocus, explanation: VideoSettingsText.smoothFocusExplanation)
         case .videoLockExposureAndWhiteBalance:
             toggle(id, \.locksExposureAndWhiteBalance, explanation: VideoSettingsText.lockExposureAndWhiteBalanceExplanation)
         case .videoAlsoSaveUnmodified:

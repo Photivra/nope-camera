@@ -45,6 +45,8 @@ enum FactorySettingsConfig {
             keepsNightModeAfterAstro: false,
             showsLiveActivity: false,
             followsFaces: false,
+            // Apple describes the slower lens movement for video (`isSmoothAutoFocusEnabled`).
+            smoothsPhotoFocus: false,
             pinch: .switchLenses,
             hiddenDriveModes: [],
             timerDelay: .threeSeconds,

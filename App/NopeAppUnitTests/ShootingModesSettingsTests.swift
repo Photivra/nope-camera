@@ -12,7 +12,7 @@ import Testing
 struct ShootingModesSettingsTests {
     // MARK: - Shooting Modes
 
-    @Test func theRowIsInTheCameraGroupAfterFocusOnFacesAndOpensItsPage() throws {
+    @Test func theRowIsInTheCameraGroupAfterTheFocusSwitchesAndOpensItsPage() throws {
         #expect(SettingsID.shootingModes.rawValue == "settings.shootingModes")
         #expect(SettingsID.shootingModes.group == .camera)
         #expect(SettingsID.shootingModes.opensPage == .shootingModes)
@@ -20,7 +20,7 @@ struct ShootingModesSettingsTests {
         #expect(String(localized: SettingsText.title(of: .shootingModes)) == "Shooting Modes")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .shootingModes))
-        #expect(order[row - 1] == .focusOnFaces)
+        #expect(order[row - 1] == .smoothPhotoFocus)
         #expect(SettingsSearch.Availability().offers(.shootingModes), "on every device, the Lock Screen camera too")
     }
 

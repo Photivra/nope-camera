@@ -64,6 +64,7 @@ struct FactorySettingsValuesTests {
         values.keepsNightModeAfterAstro = true
         values.showsLiveActivity = true
         values.followsFaces = true
+        values.smoothsPhotoFocus = true
         values.pinch = .off
         values.hiddenDriveModes = [.burst]
         values.timerDelay = .tenSeconds
@@ -132,10 +133,11 @@ struct FactorySettingsValuesTests {
     }
 
     /// An app written for 1.2 calls the initializer without the video values: it still compiles,
-    /// keeps every value it passes and gets the package's built-in values for the three it doesn't.
+    /// keeps every value it passes and gets the package's built-in values for the four it doesn't.
     @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
         let maker: any InitializerOf12.Type = DeprecatedInitializer.self
         var expected = Self.changed
+        expected.smoothsPhotoFocus = false
         expected.video = .neutral
         expected.cameraMode = .photo
         expected.cameraModeOffer = .photoAndVideo

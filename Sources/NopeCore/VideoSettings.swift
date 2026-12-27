@@ -109,6 +109,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the device's standard stabilization is on, where the format supports it. It crops
     /// and warps each frame, so it is processing (decision V4).
     public var stabilizes = false
+    /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
+    /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
+    /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
+    public var smoothsFocus = false
     /// Whether the exposure and the white balance the camera sets by itself are held from the start of
     /// a recording to its end, so neither changes while it records. What the person set or locked is
     /// left alone, and focus isn't held. Read when a recording starts.
@@ -288,6 +292,8 @@ extension VideoSettings: Codable {
         case keepsShutterAngle
         /// ``VideoSettings/stabilizes``.
         case stabilizes
+        /// ``VideoSettings/smoothsFocus``.
+        case smoothsFocus
         /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
         case locksExposureAndWhiteBalance = "locksAEWB"
         /// ``VideoSettings/recordsSound``.
@@ -427,6 +433,7 @@ extension VideoSettings: Codable {
         frameRate = value(.frameRate, base.frameRate)
         keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
+        smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
         locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
@@ -469,6 +476,7 @@ extension VideoSettings: Codable {
         try values.encode(frameRate, forKey: .frameRate)
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(smoothsFocus, forKey: .smoothsFocus)
         try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)

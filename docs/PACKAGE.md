@@ -192,6 +192,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Dim after (`dimAfter`) | Two minutes (`DimAfter.standard`) |
 | Live Activity (`showsLiveActivity`) | Off |
 | Follow faces (`followsFaces`) | Off |
+| Smooth autofocus in Photo (`smoothsPhotoFocus`) | Off |
 | Pinch (`pinch`) | `.switchLenses` |
 | Hidden shooting modes (`hiddenDriveModes`) | None |
 | Self-timer delay, burst speed, start on timer | 3 seconds, `.fast`, off |
@@ -204,7 +205,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 | Calibration (`meterMatch`) | `MeterMatch.off` |
-| Video (`video`) | `VideoSettings.neutral`: the app's own first format, 30 frames per second, stereo sound, no stabilization |
+| Video (`video`) | `VideoSettings.neutral`: the app's own first format, 30 frames per second, stereo sound, no stabilization, no smooth autofocus |
 | Photo or Video (`cameraMode`), modes offered (`cameraModeOffer`) | `.photo`, `.photoAndVideo` |
 
 The factory camera (`NopeConfiguration.factoryCamera`) is also the app's: `CameraSetup.factory` is

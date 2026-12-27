@@ -27,7 +27,8 @@ enum VideoSettingsRows {
         /// What is recorded: Format, Resolution, Frame Rate, Stabilization, Also Save Unmodified,
         /// Timecode.
         case whatIsRecorded
-        /// Focus and exposure: Keep Shutter Angle, Lock Exposure and White Balance.
+        /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
+        /// White Balance.
         case focusAndExposure
         /// Sound: Sound, Microphone, Headphone Monitoring.
         case sound
@@ -49,7 +50,7 @@ enum VideoSettingsRows {
     static func all(in group: Group) -> [SettingsID] {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
-        case .focusAndExposure: [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
+        case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
@@ -93,10 +94,12 @@ extension SettingsSearch.Availability {
     ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
     ///     where the person's tables for Log video can't be read and every save can finish.
     ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
+    ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
+    ///     (``offersSmoothFocus(on:)``).
     /// - Returns: The availability.
     func withVideo(
         _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
-        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false
+        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
@@ -111,6 +114,7 @@ extension SettingsSearch.Availability {
         result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
+        result.offersVideoSmoothFocus = choices != nil && smoothsFocus
         return result
     }
 }
@@ -129,7 +133,7 @@ extension SettingsSearch {
         switch offer {
         case .photoAndVideo: nil
         case .photoOnly: items.contains { $0 == .video || $0.page == .video } ? offer : nil
-        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter } ? offer : nil
+        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter || $0 == .smoothPhotoFocus } ? offer : nil
         }
     }
 }

@@ -218,14 +218,16 @@ public struct SettingsScreen: View {
             offersLightMeter: camera?.manual.isSupported ?? true,
             offersPictureStyles: pictureStyles != nil,
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
-            offersPhotoDrives: camera?.video.drives.isSupported ?? false
+            offersPhotoDrives: camera?.video.drives.isSupported ?? false,
+            offersSmoothPhotoFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses)
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
             offersDrives: camera?.video.drives.isSupported ?? false,
             hasReservedStorage: camera?.video.reservedStorage != nil,
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
-            reportsFlicker: lenses.contains(where: \.reportsFlicker))
+            reportsFlicker: lenses.contains(where: \.reportsFlicker),
+            smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses))
     }
 
     /// The list or the search results, in the navigation stack.
@@ -600,6 +602,14 @@ public struct SettingsScreen: View {
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces, learnMore: nil)
+        case .smoothPhotoFocus:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.smoothsPhotoFocus }, set: { settings.setSmoothsPhotoFocus($0) }),
+                title: Text(SettingsText.smoothPhotoFocus),
+                explanation: Text(
+                    "Focus changes more slowly. It can be too slow for moving subjects.", bundle: .module,
+                    comment: "Explains the Smooth Autofocus in Photos switch (decision V44, string VT99). It changes how the lens moves, not the picture. Don't claim that focus is better, or that photos are processed more or less."))
+            .settingsRow(.smoothPhotoFocus, learnMore: nil)
         case .shootingModes:
             pageRow(
                 .shootingModes,

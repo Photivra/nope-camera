@@ -8378,6 +8378,24 @@ fluorescent tube or an LED lamp without a smoothing driver.
 7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
 8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
 
+### Smooth autofocus on a device (1.3.0, to be run)
+
+Not run yet: which lenses have it, how it looks and a change during use are known only from Apple's
+documentation of `isSmoothAutoFocusEnabled`. The Simulator has no camera. On an iPhone, with
+Manual Controls off:
+
+1. On each lens, and on the front camera, note whether Settings › Camera has Smooth Autofocus in
+   Photos and Settings › Video has Smooth Autofocus. Both rows show where any lens has it.
+2. In Video, record near and far subjects one after the other, once with Smooth Autofocus on and once
+   off, in Apple Log and in HEVC. With it on, the change of focus takes longer, and with it off it is
+   as fast as before.
+3. In Photo, do the same on the camera with Smooth Autofocus in Photos off, then on. With it off,
+   focus is as fast as in 1.2, also right after leaving Video.
+4. With each switch on, tap the picture: focus moves to the point, more slowly. Turn on Manual
+   Controls: the Focus dial moves the lens as fast as before, and the pill is gone.
+5. Switch lenses and modes, and lock and unlock the device, with a switch on: it still applies.
+6. In the Lock Screen camera, repeat step 2 once.
+
 ### Lock Exposure and White Balance on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone with

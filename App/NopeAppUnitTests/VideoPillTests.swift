@@ -78,6 +78,21 @@ struct VideoPillTests {
         #expect(VideoPill.current(plan: plan, referencePlan: nil, settings: .neutral, defaults: .neutral).isEmpty)
     }
 
+    /// Smooth Autofocus has a pill while it isn't at the app's default, whichever that is, and only
+    /// where it changes something (decision V44).
+    @Test func smoothAutofocusHasAPillOnlyWhereItCounts() {
+        let plan = VideoControlsTests.plan(.standard)
+        var changed = VideoSettings.neutral
+        changed.smoothsFocus = true
+        let pills = { (settings: VideoSettings, defaults: VideoSettings, can: Bool) in
+            VideoPill.current(plan: plan, referencePlan: plan, settings: settings, defaults: defaults, canSmoothFocus: can)
+        }
+        #expect(pills(changed, .neutral, true) == [.smoothFocus(true)])
+        #expect(pills(.neutral, changed, true) == [.smoothFocus(false)])
+        #expect(pills(changed, changed, true).isEmpty)
+        #expect(pills(changed, .neutral, false).isEmpty)
+    }
+
     // MARK: - The pills as drawn
 
     /// A simulated camera in Video with every one of Video's settings changed.
@@ -90,6 +105,7 @@ struct VideoPillTests {
             $0.resolution = .hd1080
             $0.frameRate = 60
             $0.stabilizes = true
+            $0.smoothsFocus.toggle()
             $0.locksExposureAndWhiteBalance = true
             $0.timecode = .fromZero
             $0.keepsShutterAngle = false
@@ -105,7 +121,13 @@ struct VideoPillTests {
                 format: .standard, resolution: size, dimensions: PhotoDimensions(width: width, height: height),
                 frameRates: [24, 30, 60], supportsStabilization: true)
         }
-        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", flashModes: [.off, .on])
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4",
+            manualControls: ManualCapabilities(
+                supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+                supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+                supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: true,
+                supportsManualWhiteBalance: false, meteringModes: [.center], supportsSmoothFocus: true),
+            flashModes: [.off, .on])
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(
@@ -125,10 +147,29 @@ struct VideoPillTests {
         let ids = StatePills.current(context).map(\.id)
         #expect(
             ids == [
-                "videoResolution", "videoFrameRate", "videoStabilization", "videoLock", "videoTimecode",
+                "videoResolution", "videoFrameRate", "videoStabilization", "videoSmoothFocus", "videoLock", "videoTimecode",
                 "videoKeepShutterAngle", "videoFrameGuide", "videoChannels", "videoMicrophone", "videoInputGain", "videoMonitoring",
             ])
         #expect(StatePills.cleanView(context).isEmpty)
+    }
+
+    /// The photo switch's pill: only in Photo, only while the lens is autofocusing.
+    @Test func smoothAutofocusInPhotosHasItsOwnPill() async throws {
+        let context = await context("VideoPillTests.smooth")
+        let ids = { StatePills.current(context).map(\.id) }
+        #expect(!ids().contains("smoothPhotoFocus"), "off by default")
+        context.settings.setSmoothsPhotoFocus(true)
+        #expect(ids().contains("smoothPhotoFocus"))
+        await context.model.send(.video(.setMode(.video)))
+        #expect(!ids().contains("smoothPhotoFocus"))
+        await context.model.send(.video(.setMode(.photo)))
+        await context.model.send(.manual(.setEnabled(true)))
+        await context.model.send(.manual(.setValue(.focus, 0.5)))
+        #expect(!ids().contains("smoothPhotoFocus"), "focus is set by hand")
+        await context.model.send(.manual(.allAuto))
+        try #require(StatePills.current(context).first { $0.id == "smoothPhotoFocus" }).actions.first?.perform()
+        #expect(!context.settings.smoothsPhotoFocus)
+        #expect(!ids().contains("smoothPhotoFocus"))
     }
 
     @Test func aPillsActionsChangeOrResetItsSetting() async {

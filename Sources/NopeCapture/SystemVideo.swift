@@ -187,6 +187,8 @@ final class SystemVideo: @unchecked Sendable {
             device.isGeometricDistortionCorrectionEnabled = configuration.correctsDistortion
         }
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        // Off until the controls are applied, whatever this camera was last used with.
+        device.setSmoothAutoFocus(false)
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
             device.whiteBalanceMode = .continuousAutoWhiteBalance

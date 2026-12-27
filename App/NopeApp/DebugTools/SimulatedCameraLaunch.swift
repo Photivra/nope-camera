@@ -424,7 +424,8 @@ enum SimulatedCameraLaunch {
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
         supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true)
+        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true,
+        supportsSmoothFocus: true)
 
     /// The lenses of the aid scenarios: ultra wide and wide with every aid, and a fixed-focus
     /// front camera that can only meter a tapped point. The wide lens reports stabilization and

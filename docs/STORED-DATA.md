@@ -265,6 +265,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.flashMode` | `off`, `auto`, `on` | Flash | Yes |
 | `NopeSettings.torchLevel` | Number, 0.01 to 1 | The light's brightness | Yes |
 | `NopeSettings.followsFaces` | Boolean | Focus on faces | Yes |
+| `NopeSettings.smoothsPhotoFocus` | Boolean | Smooth autofocus in photos | Yes |
 | `NopeSettings.pinch` | `switchLenses`, `off` | What a pinch does | Yes |
 | `NopeSettings.hiddenDriveModes` | List of `timer`, `burst`, `bracket`, `interval` | Shooting modes left out | No |
 | `NopeSettings.timerDelay` | Whole number, 3 or 10 | The self-timer's seconds | Yes |

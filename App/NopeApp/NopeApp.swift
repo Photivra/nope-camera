@@ -286,6 +286,11 @@ struct NopeApp: App {
             .task(id: settings.followsFaces) {
                 await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
             }
+            // Smooth Autofocus in Photos: applied when the camera opens and whenever it changes. Video's
+            // own choice arrives with the video settings.
+            .task(id: settings.smoothsPhotoFocus) {
+                await model.send(.auto(.setSmoothsPhotoFocus(settings.smoothsPhotoFocus)))
+            }
             // The photo size of each lens that offers a choice (issue #57).
             .task(id: settings.photoSizes) {
                 await model.send(.setPhotoSizes(settings.photoSizes))

@@ -263,7 +263,8 @@ extension ManualCapabilities {
             supportsAutoFocus: supportsAutoFocus, supportsFocusLock: supportsFocusLock,
             supportsManualFocus: supportsManualFocus, supportsManualWhiteBalance: supportsManualWhiteBalance,
             meteringModes: meteringModes, supportsFocusPoint: supportsFocusPoint,
-            supportsExposurePoint: supportsExposurePoint, supportsNearFocusLimit: supportsNearFocusLimit)
+            supportsExposurePoint: supportsExposurePoint, supportsNearFocusLimit: supportsNearFocusLimit,
+            supportsSmoothFocus: supportsSmoothFocus)
     }
 }
 

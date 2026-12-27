@@ -495,6 +495,7 @@ struct NopeSettingsSnapshotTests {
         settings.setKeepsNightModeAfterAstro(true)
         settings.setShowsLiveActivity(true)
         settings.setFollowsFaces(false)
+        settings.setSmoothsPhotoFocus(true)
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
@@ -588,6 +589,7 @@ struct NopeSettingsSnapshotTests {
         video.frameRate = 240
         video.keepsShutterAngle.toggle()
         video.stabilizes.toggle()
+        video.smoothsFocus.toggle()
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
         video.soundChannels = .mono

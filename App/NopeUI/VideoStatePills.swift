@@ -18,7 +18,8 @@ enum VideoStatePills {
         let reference = context.model.selectedLens.flatMap {
             video.choices(for: $0, settings: VideoPill.reference(for: settings, defaults: defaults))?.plan
         }
-        return VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults)
+        return VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults,
+            canSmoothFocus: StatePills.canSmoothFocus(context))
             .map { pill($0, context) }
     }
 
@@ -66,6 +67,15 @@ enum VideoStatePills {
                 actions: [
                     action("off", Text("Turn Off Stabilization", bundle: .module, comment: "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).")) {
                         $0.stabilizes = false
+                    }
+                ])
+        case .smoothFocus(let isOn):
+            return make(
+                "videoSmoothFocus", StatePills.smoothFocusSymbol, text: isOn ? SmoothFocusText.on : SmoothFocusText.off,
+                label: Text(SettingsText.videoSmoothFocus),
+                actions: [
+                    action(isOn ? "off" : "on", isOn ? SmoothFocusText.turnOff : SmoothFocusText.turnOn) {
+                        $0.smoothsFocus = !isOn
                     }
                 ])
         case .lock:

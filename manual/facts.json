@@ -87,6 +87,14 @@
     "text": "off",
     "compare": "A new NopeSettings()'s followsFaces, false (Sources/NopeCore/NopeSettings.swift)"
   },
+  "smoothFocus.photoDefault": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.smoothsPhotoFocus, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
+  "smoothFocus.videoDefault": {
+    "text": "on",
+    "compare": "VideoConfig.settings.smoothsFocus, true (App/NopeUI/Configs/VideoConfig.swift)"
+  },
   "flash.default": {
     "text": "Flash Off",
     "compare": "The name (FlashText.name(of:)) of a new NopeSettings()'s flashMode, FlashMode.off (Sources/NopeCore/NopeSettings.swift)"

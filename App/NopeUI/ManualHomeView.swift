@@ -66,14 +66,16 @@ extension SettingsSearch.Availability {
             offersAssistantAccessPage: offersAssistantAccessPage,
             offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
             offersLightMeter: camera?.manual.isSupported ?? true,
-            offersPhotoDrives: camera?.video.drives.isSupported ?? false
+            offersPhotoDrives: camera?.video.drives.isSupported ?? false,
+            offersSmoothPhotoFocus: Self.offersSmoothFocus(on: lenses)
         )
         .withVideo(
             camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch,
             offersDrives: camera?.video.drives.isSupported ?? false,
             hasReservedStorage: camera?.video.reservedStorage != nil,
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
-            reportsFlicker: lenses.contains(where: \.reportsFlicker))
+            reportsFlicker: lenses.contains(where: \.reportsFlicker),
+            smoothsFocus: Self.offersSmoothFocus(on: lenses))
     }
 }
 
@@ -183,6 +185,8 @@ extension SettingsSearch.Availability {
         case "offersPhotoDrives": offersPhotoDrives
         case "offersReservedStorage": offersReservedStorage
         case "offersWatchHaptics": offersWatchHaptics
+        case "offersSmoothPhotoFocus": offersSmoothPhotoFocus
+        case "offersVideoSmoothFocus": offersVideoSmoothFocus
         default: true
         }
     }
