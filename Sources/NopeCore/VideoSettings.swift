@@ -167,6 +167,9 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the record button, the dot beside "REC" and the frame around the picture have the
     /// interface's theme color instead of red.
     public var recordsInThemeColor = false
+    /// Whether the camera may say that the lights may flicker in the video
+    /// (``CameraModel/showsFlickerHint``).
+    public var showsFlickerHint = true
     /// Whether recordings on a drive are named by scene and take.
     public var namesClips = false
     /// The scene in a clip's name.
@@ -335,6 +338,8 @@ extension VideoSettings: Codable {
         case showsRedFrame
         /// ``VideoSettings/recordsInThemeColor``.
         case recordsInThemeColor
+        /// ``VideoSettings/showsFlickerHint``.
+        case showsFlickerHint
         /// ``VideoSettings/namesClips``.
         case namesClips
         /// ``VideoSettings/clipScene``.
@@ -451,6 +456,7 @@ extension VideoSettings: Codable {
         viewfinderTable = value(.viewfinderTable, base.viewfinderTable)
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
         recordsInThemeColor = value(.recordsInThemeColor, base.recordsInThemeColor)
+        showsFlickerHint = value(.showsFlickerHint, base.showsFlickerHint)
         namesClips = value(.namesClips, base.namesClips)
         clipScene = value(.clipScene, base.clipScene)
         clipTake = value(.clipTake, base.clipTake)
@@ -493,6 +499,7 @@ extension VideoSettings: Codable {
         try values.encode(viewfinderTable, forKey: .viewfinderTable)
         try values.encode(showsRedFrame, forKey: .showsRedFrame)
         try values.encode(recordsInThemeColor, forKey: .recordsInThemeColor)
+        try values.encode(showsFlickerHint, forKey: .showsFlickerHint)
         try values.encode(namesClips, forKey: .namesClips)
         try values.encode(clipScene, forKey: .clipScene)
         try values.encode(clipTake, forKey: .clipTake)

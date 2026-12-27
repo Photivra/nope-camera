@@ -110,7 +110,11 @@ modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` wit
 or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint
 off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`) or closed it: a close button
 sends `.auto(.dismissSteadyHint)`, which hides it for at least your app's
-`TimingOptions.steadyHintQuietTime` and until the shutter is fast enough again. Show
+`TimingOptions.steadyHintQuietTime` and until the shutter is fast enough again. In
+Video, say that lights may flicker while `showsFlickerHint` is `true`, naming the speeds in
+`evenShutters`, and close it with `.auto(.dismissFlickerHint)`; it follows
+`VideoSettings.showsFlickerHint`, and is never `true` on a camera that doesn't report flicker
+(`Lens.reportsFlicker`), so offer its switch only where one does. Show
 `burstProgress.rate` only when it isn't `nil`, and dim the shutter while
 `burstProgress.isSaving` (`canPressShutter` does). Pass a `DeviceStatusReading` to `CameraModel` and show
 `storageWarning` and `deviceStatus.batteryWarning`. During an interval series, call

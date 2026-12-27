@@ -1380,6 +1380,7 @@ and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device c
 | `SystemCaptureHardware.duration(_:format:)` | `AVCaptureDevice.autoExposureDuration` (27.0) | the current duration | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
 | `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the aperture (photo and video formats) | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+| `SystemCaptureHardware.findsFlicker(_:)`, `reportsFlicker(_:)` and `observeReadings` | `activeExposureSignals`, `supportedExposureSignals` (27.0) | `false`: no flicker hint and no Flicker Hint switch | `LensCatalogTests.closestFocusAndStabilizationAreWhatTheCameraReports`, `VideoSettingsRowsTests.flickerHintNeedsACameraThatReportsFlicker` |
 
 The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
 the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
@@ -2973,6 +2974,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | Video, flicker hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheFlickerHint` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
@@ -8356,6 +8358,28 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
    compensation makes the picture brighter and darker.
 7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
    the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+
+### The flicker hint on a device (issue #22, to be run)
+
+Not run yet: every line is an open question until it is. The rules are covered by `LightFlickerTests`,
+`FlickerHintTests` and `VideoSettingsRowsTests`; the camera's report exists only on a device with
+iOS 27 (`AVCaptureDevice.activeExposureSignals`). Use a light that is known to flicker, such as a
+fluorescent tube or an LED lamp without a smoothing driver.
+
+1. **Which cameras report it.** Flicker Hint is in Settings › Video on each iPhone and iPad tried, and
+   the hint comes with each lens. Note the ones without it. The app leaves `enabledExposureSignals` to
+   iOS (`automaticallyEnablesExposureSignals`); that a flicker iOS hasn't enabled is still reported is an
+   assumption. If the switch is there but the hint never comes, check that first.
+2. **With the shutter set by hand,** at 1/250: the camera still reports flicker. Then on Auto.
+3. **In every format:** HEVC, each Apple Log format and ProRes RAW, and at 24, 60, 120 and 240 fps.
+4. **How steady the report is.** The hint doesn't come and go while the light and the shutter stay as
+   they are, and doesn't show in daylight.
+5. **The words are right.** At 1/250 the recording shows bands; at the speeds the hint names, one of
+   them shows none. Compare 1/50 with 1/60 to tell the power's frequency.
+6. **The 5% limit** (`LightFlicker.visibleRipple`, a choice, not a measured value): at 1/48 under 50 Hz
+   light no bands are seen.
+7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
+8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
 
 ### Smooth autofocus on a device (1.3.0, to be run)
 

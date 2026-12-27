@@ -75,7 +75,9 @@ name.
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
-| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:recordingLockSettleTime:)`; both new parameters are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
+| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:recordingLockSettleTime:)`; all three are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
+| `ExposureReading.init(…longestAutoShutter:)` | `init(…longestAutoShutter:findsFlicker:)`; `findsFlicker` is `false` by default |
+| `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:display:)`; `reportsFlicker` is `false` by default |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
 
 Three protocols have a new requirement with a default implementation, so a type of your own that
@@ -133,6 +135,9 @@ Photo then shows a video without its picture).
   `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
 - **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video
   through a color table.
+- **Flicker.** `CameraModel.showsFlickerHint` and `evenShutters` say when lights may flicker in a
+  video and which shutter speeds avoid it (`LightFlicker`), where the camera reports flicker
+  (`Lens.reportsFlicker`, iOS 27).
 - `DeviceControls.heldExposure`, `holdsExposure` and `holdsWhiteBalance`: what a recording with
   `VideoSettings.locksExposureAndWhiteBalance` on keeps. A `ManualCaptureBackend` of your own that
   records video sets `heldExposure` in place of `exposure`, and locks white balance while

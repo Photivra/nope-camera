@@ -80,6 +80,7 @@ enum VideoConfig {
         settings.viewfinderLook = .asRecorded
         settings.viewfinderTable = nil
         settings.showsRedFrame = true
+        settings.showsFlickerHint = true
         // Red by default, and a theme may recolor it (the maintainer's decision of 2026-12-21).
         settings.recordsInThemeColor = false
         settings.namesClips = false

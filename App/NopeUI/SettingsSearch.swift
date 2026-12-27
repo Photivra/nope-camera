@@ -194,6 +194,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoShowTimecode = "settings.video.showTimecode"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
+    /// Flicker Hint, on the Video page, where a camera reports flicker.
+    case videoFlickerHint = "settings.video.flickerHint"
     /// Theme Color for Recording, on the Video page.
     case videoThemeColor = "settings.video.themeColor"
     /// The Watch Haptics row, on Video, and its page.
@@ -357,7 +359,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
             .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -388,7 +390,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
             .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
@@ -884,6 +886,8 @@ enum SettingsText {
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
+    /// "Flicker Hint" (string VT115).
+    static let videoFlickerHint = LocalizedStringResource("Flicker Hint", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Awaiting the maintainer's approval.")
     /// "Theme Color for Recording".
     static let videoThemeColor = LocalizedStringResource("Theme Color for Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the record button, the dot beside REC and the frame around the picture have the theme's color instead of red (issue #22).")
     /// "Watch Haptics".
@@ -1046,6 +1050,7 @@ enum SettingsText {
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
+        case .videoFlickerHint: videoFlickerHint
         case .videoThemeColor: videoThemeColor
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
@@ -1199,6 +1204,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
         case .videoThemeColor:
             LocalizedStringResource("Search keywords: Theme Color for Recording", defaultValue: "video, record button, red, colour, appearance", bundle: bundle, comment: "Settings search keywords for Theme Color for Recording, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoFlickerHint:
+            LocalizedStringResource("Search keywords: Flicker Hint", defaultValue: "video, banding, bands, LED, fluorescent, 50 Hz, 60 Hz, lights", bundle: bundle, comment: "Settings search keywords for Flicker Hint, separated by commas. Not shown on screen.")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1502,6 +1509,8 @@ enum SettingsSearch {
         var offersVideoPictureStyles = false
         /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
         var offersViewfinderLook = false
+        /// Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`, iOS 27).
+        var offersFlickerHint = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
         /// Whether photos can be saved to an external drive (issue #251): on the same devices, also
@@ -1551,6 +1560,7 @@ enum SettingsSearch {
         ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
+        ///   - offersFlickerHint: Whether a camera says when it finds light that flickers.
         ///   - offersDrives: Whether this device can record to an external drive.
         ///   - offersPhotoDrives: Whether photos can be saved to an external drive.
         ///   - offersReservedStorage: Whether this device has Pro Video Storage.
@@ -1570,6 +1580,7 @@ enum SettingsSearch {
             hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
             offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
+            offersFlickerHint: Bool = false,
             offersDrives: Bool = false,
             offersPhotoDrives: Bool = false,
             offersReservedStorage: Bool = false,
@@ -1602,6 +1613,7 @@ enum SettingsSearch {
             self.offersSlowMotion = offersSlowMotion
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
+            self.offersFlickerHint = offersFlickerHint
             self.offersDrives = offersDrives
             self.offersPhotoDrives = offersPhotoDrives
             self.offersReservedStorage = offersReservedStorage
@@ -1665,6 +1677,7 @@ enum SettingsSearch {
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
+            case .videoFlickerHint: offersFlickerHint
             case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics

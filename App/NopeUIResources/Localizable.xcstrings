@@ -1528,6 +1528,18 @@
         }
       }
     },
+    "Search keywords: Flicker Hint" : {
+      "comment" : "Settings search keywords for Flicker Hint, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, banding, bands, LED, fluorescent, 50 Hz, 60 Hz, lights"
+          }
+        }
+      }
+    },
     "Search keywords: Frame Guides" : {
       "comment" : "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -1954,6 +1966,10 @@
     },
     "Shows a box to fill with a gray card." : {
       "comment" : "VoiceOver hint of the Measure button in the White Balance dial (issue #418).",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour." : {
+      "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Shows a hint when you swipe on the camera with no LUT turned on." : {
@@ -4343,6 +4359,10 @@
           }
         }
       }
+    },
+    "Flicker Hint" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
     },
     "Fluorescent" : {
       "comment" : "White balance preset for fluorescent light.",

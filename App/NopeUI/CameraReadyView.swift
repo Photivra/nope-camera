@@ -194,6 +194,9 @@ struct CameraReadyView: View {
     /// Whether "Hold it steady or use a tripod." shows now (``SteadyHintPresence``).
     @State private var showsSteadyHint = false
 
+    /// Whether the hint that lights may flicker in the video shows now (``SteadyHintPresence``).
+    @State private var showsFlickerHint = false
+
     /// The ends the mode cards still show (``EndedRunsPresence``).
     @State private var endedRuns = EndedRuns()
 
@@ -434,7 +437,13 @@ struct CameraReadyView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
-        .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
+        .modifier(
+            SteadyHintPresence(
+                isWanted: model.showsSteadyHint, isShown: $showsSteadyHint, announcement: AttributedString(SteadyHint.text)))
+        .modifier(
+            SteadyHintPresence(
+                isWanted: wantsFlickerHint, isShown: $showsFlickerHint,
+                announcement: FlickerHint.announcement(naming: model.evenShutters)))
         // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         .environment(\.noticeArrivals, noticeArrivals)
@@ -808,7 +817,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             if !model.video.isOn { modeCards }
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -1549,7 +1558,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1605,11 +1614,19 @@ struct CameraReadyView: View {
 
     /// Whether a card, dial or hint shows on the picture's lower edge, which takes the guide
     /// card's place while it shows (docs/design/finish-1.0.md, 2.1): a drive mode's card, an open
-    /// dial, or a hint (hold steady, close-up, comparison, an assistant's action).
+    /// dial, or a hint (hold steady, close-up, flicker, comparison, an assistant's action).
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
             || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+            || showsFlickerHint
+    }
+
+    /// Whether the hint that lights may flicker in the video has its place now.
+    private var wantsFlickerHint: Bool {
+        FlickerHint.hasPlace(
+            isWanted: model.showsFlickerHint, hasAssistantNotice: assistantSession?.notice != nil,
+            suggestsCloseUp: model.closeUpLens != nil, isCleanView: model.isCleanView)
     }
 
     /// The hint a sideways swipe shows while no picture style is turned on (PS19).

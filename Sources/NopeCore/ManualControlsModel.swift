@@ -231,6 +231,18 @@ public final class ManualControlsModel {
     /// camera finds.
     var steadyHintDismissed: Bool { steadyHintClosedAt != nil }
 
+    /// Whether the camera finds flickering light and the shutter in use shows it
+    /// (``updateFlicker(_:)``), in Photo too: ``CameraModel/showsFlickerHint`` asks for Video.
+    var findsFlicker = false
+
+    /// When the person closed the flicker hint (``AutoControlIntent/dismissFlickerHint``), on the
+    /// monotonic clock, or `nil` while no closing holds. Kept in memory only.
+    var flickerHintClosedAt: ContinuousClock.Instant?
+
+    /// The shortest time that closing holds: the app's ``TimingOptions/flickerHintQuietTime``, which
+    /// ``CameraModel`` sets. Zero in a model made without one.
+    var flickerHintQuietTime = Duration.zero
+
     /// Whether the readings were turned on.
     var readingsStarted = false
 

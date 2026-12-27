@@ -203,6 +203,7 @@ struct AppConfigurationTests {
         #expect(video.frameGuide == .off)
         #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
+        #expect(video.showsFlickerHint)
         #expect(!video.recordsInThemeColor)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)
@@ -437,6 +438,7 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
         #expect(timing.steadyHintQuietTime == .seconds(3600))
+        #expect(timing.flickerHintQuietTime == .seconds(3600))
         #expect(timing.recordingLockSettleTime == .milliseconds(500))
     }
 

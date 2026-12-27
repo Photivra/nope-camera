@@ -37,7 +37,7 @@ enum VideoSettingsRows {
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
         /// On the screen only: Viewfinder Look, Frame Guides, False Color, Show Timecode, Red Frame
-        /// While Recording. Nothing here is recorded, as the group's note says.
+        /// While Recording, Flicker Hint. Nothing here is recorded, as the group's note says.
         case onTheScreenOnly
         /// Apple Watch: Watch Haptics.
         case appleWatch
@@ -55,7 +55,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor]
+            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }
@@ -93,12 +93,13 @@ extension SettingsSearch.Availability {
     ///     opens iOS Settings, which the Lock Screen camera doesn't do.
     ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
     ///     where the person's tables for Log video can't be read and every save can finish.
+    ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
     ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
     ///     (``offersSmoothFocus(on:)``).
     /// - Returns: The availability.
     func withVideo(
         _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
-        runsOverLockScreen: Bool = false, smoothsFocus: Bool = false
+        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
@@ -108,6 +109,7 @@ extension SettingsSearch.Availability {
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil && !runsOverLockScreen
+        result.offersFlickerHint = choices != nil && reportsFlicker
         result.offersFinishSaving = choices != nil && !runsOverLockScreen
         result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives

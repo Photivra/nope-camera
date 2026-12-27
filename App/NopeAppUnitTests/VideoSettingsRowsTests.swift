@@ -118,6 +118,22 @@ struct VideoSettingsRowsTests {
         #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
     }
 
+    /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
+    @Test func flickerHintNeedsACameraThatReportsFlicker() {
+        for (choices, reports, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
+            let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: reports)
+            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            #expect(rows.contains(.videoFlickerHint) == isShown)
+            if isShown { #expect(rows.suffix(3) == [.videoRedFrame, .videoFlickerHint, .videoThemeColor]) }
+            for word in ["banding", "LED", "flicker"] {
+                #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoFlickerHint) == isShown)
+            }
+        }
+        #expect(SettingsID.videoFlickerHint.navigationPath == [.video])
+        #expect(SettingsID.videoFlickerHint.scrollTarget == .videoFlickerHint)
+        #expect(String(localized: SettingsText.title(of: .videoFlickerHint)) == "Flicker Hint")
+    }
+
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
         let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
         #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))

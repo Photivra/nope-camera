@@ -36,6 +36,12 @@ public struct ExposureReading: Equatable, Sendable {
     /// not at the lens's longest shutter (issue #184).
     public let longestAutoShutter: Double?
 
+    /// Whether the camera finds artificial light that flickers
+    /// (`AVCaptureDevice.activeExposureSignals`, iOS 27: "which characteristics the auto exposure
+    /// system associates with the current scene"). `false` on a camera that doesn't say
+    /// (``Lens/reportsFlicker``).
+    public let findsFlicker: Bool
+
     /// Creates a reading.
     ///
     /// - Parameters:
@@ -47,9 +53,11 @@ public struct ExposureReading: Equatable, Sendable {
     ///   - whiteBalance: The white balance in use, or `nil`.
     ///   - isAdjustingFocus: Whether autofocus is moving the lens. Defaults to `false`.
     ///   - longestAutoShutter: The longest shutter auto exposure may use, in seconds, or `nil`.
+    ///   - findsFlicker: Whether the camera finds light that flickers. Defaults to `false`.
     public init(
         iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double,
-        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil
+        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil,
+        findsFlicker: Bool = false
     ) {
         self.iso = iso
         self.exposureDuration = exposureDuration
@@ -59,6 +67,7 @@ public struct ExposureReading: Equatable, Sendable {
         self.whiteBalance = whiteBalance
         self.isAdjustingFocus = isAdjustingFocus
         self.longestAutoShutter = longestAutoShutter
+        self.findsFlicker = findsFlicker
     }
 }
 

@@ -407,6 +407,10 @@
     "title": "Red Frame While Recording",
     "place": "Camera › Video"
   },
+  "settings.video.flickerHint": {
+    "title": "Flicker Hint",
+    "place": "Camera › Video"
+  },
   "settings.video.themeColor": {
     "title": "Theme Color for Recording",
     "place": "Camera › Video"

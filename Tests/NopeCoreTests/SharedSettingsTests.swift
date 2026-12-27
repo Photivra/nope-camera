@@ -608,6 +608,7 @@ struct NopeSettingsSnapshotTests {
         video.frameGuide = Self.longest(VideoSettings.FrameGuide.self)
         video.viewfinderLook = .normalContrast
         video.showsRedFrame.toggle()
+        video.showsFlickerHint.toggle()
         video.recordsInThemeColor.toggle()
         return video
     }

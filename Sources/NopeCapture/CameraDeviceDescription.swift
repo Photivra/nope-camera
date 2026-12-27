@@ -170,6 +170,10 @@ struct CameraDeviceDescription: Equatable, Sendable {
     /// stabilization found (docs/design/device-feedback-1.0.md, section 4).
     let reportsStabilization: Bool
 
+    /// Whether the camera's `supportedExposureSignals` holds `flicker` (iOS 27): it then says when it
+    /// finds light that flickers.
+    let reportsFlicker: Bool
+
     /// The camera's `displayVideoZoomFactorMultiplier`: the ratio by which the system's own
     /// interfaces show its zoom factor ("if the videoZoomFactor property value is 1.0 and the
     /// displayVideoZoomFactorMultiplier property value is 0.5, then multiplying 1.0 and 0.5
@@ -202,6 +206,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
     ///     Defaults to −1.
     ///   - reportsStabilization: Whether the photo output supports lens stabilization with this
     ///     camera. Defaults to `false`.
+    ///   - reportsFlicker: Whether the camera says when it finds light that flickers. Defaults to
+    ///     `false`.
     ///   - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
     ///     Defaults to `nil`.
     init(
@@ -211,7 +217,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
         photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false,
         manualControls: ManualControlSupport = .none,
         flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1,
-        reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil
+        reportsStabilization: Bool = false, reportsFlicker: Bool = false,
+        displayVideoZoomFactorMultiplier: Double? = nil
     ) {
         self.uniqueID = uniqueID
         self.deviceType = deviceType
@@ -231,6 +238,7 @@ struct CameraDeviceDescription: Equatable, Sendable {
         self.hasTorch = hasTorch
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+        self.reportsFlicker = reportsFlicker
         self.displayVideoZoomFactorMultiplier = displayVideoZoomFactorMultiplier
     }
 }

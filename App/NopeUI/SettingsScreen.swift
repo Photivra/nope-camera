@@ -226,6 +226,7 @@ public struct SettingsScreen: View {
             offersDrives: camera?.video.drives.isSupported ?? false,
             hasReservedStorage: camera?.video.reservedStorage != nil,
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
+            reportsFlicker: lenses.contains(where: \.reportsFlicker),
             smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses))
     }
 

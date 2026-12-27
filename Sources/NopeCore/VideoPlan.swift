@@ -246,7 +246,7 @@ extension Lens {
             manualControls: support.map(manualControls.withPriorities(of:)) ?? manualControls,
             equivalentFocalLength: equivalentFocalLength, flashModes: flashModes,
             hasTorch: hasTorch, distortionCorrection: distortionCorrection, minimumFocusDistance: minimumFocusDistance,
-            reportsStabilization: reportsStabilization, display: display)
+            reportsStabilization: reportsStabilization, reportsFlicker: reportsFlicker, display: display)
     }
 }
 

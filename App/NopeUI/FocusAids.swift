@@ -663,8 +663,9 @@ struct AutoExposureDial: View {
 }
 
 /// Plain hints over the picture: "Hold it steady or use a tripod." when the shutter is slow
-/// (issue #56), and the suggestion to switch to the ultra wide lens when the subject seems too
-/// close to focus (issue #51). They aren't warnings about the photo, so they aren't amber. Each
+/// (issue #56), the suggestion to switch to the ultra wide lens when the subject seems too
+/// close to focus (issue #51), and that lights may flicker in the video (``FlickerHint``). They
+/// aren't warnings about the photo, so they aren't amber. Each
 /// is announced once when it appears, and stays while its cause lasts.
 struct CameraHints: View {
     /// The camera model.
@@ -674,14 +675,19 @@ struct CameraHints: View {
     /// button sets it to `false`.
     @Binding var showsSteadyHint: Bool
 
+    /// Whether the flicker hint shows, as ``showsSteadyHint``.
+    @Binding var showsFlickerHint: Bool
+
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
-    init(model: CameraModel, showsSteadyHint: Binding<Bool>) {
+    ///   - showsFlickerHint: Whether the flicker hint shows.
+    init(model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>) {
         self.model = model
         _showsSteadyHint = showsSteadyHint
+        _showsFlickerHint = showsFlickerHint
     }
 
     /// The hints that apply, or nothing.
@@ -697,6 +703,7 @@ struct CameraHints: View {
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
+        FlickerHint(model: model, isShown: $showsFlickerHint)
         ComparisonHint(model: model)
         // What an assistant did (issue #82).
         AssistantHints(model: model)
@@ -808,8 +815,9 @@ struct SteadyHint: View {
     }
 }
 
-/// Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`, and at
-/// least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
+/// Decides when ``SteadyHint`` shows, and ``FlickerHint``, each with a modifier of its own: while the
+/// camera wants it (`CameraModel.showsSteadyHint`), and at least ``SteadyHintTiming/minimumShown``
+/// once shown; VoiceOver hears it when it appears.
 ///
 /// It is put on the camera screen, a view that is always there, not on the hint: while the hint
 /// isn't shown it has no view, and modifiers on a view with no content have nowhere to live. On
@@ -827,14 +835,19 @@ struct SteadyHintPresence: ViewModifier {
     /// When it appeared and was announced.
     @State private var timing = SteadyHintTiming()
 
+    /// What VoiceOver hears when it appears.
+    let announcement: AttributedString
+
     /// Creates the modifier.
     ///
     /// - Parameters:
     ///   - isWanted: Whether the camera wants the hint now.
     ///   - isShown: Whether the hint shows; set here.
-    init(isWanted: Bool, isShown: Binding<Bool>) {
+    ///   - announcement: What VoiceOver hears when it appears.
+    init(isWanted: Bool, isShown: Binding<Bool>, announcement: AttributedString) {
         self.isWanted = isWanted
         _isShown = isShown
+        self.announcement = announcement
     }
 
     /// The screen, unchanged, with the hint's state kept up to date.
@@ -845,7 +858,7 @@ struct SteadyHintPresence: ViewModifier {
             .onChange(of: isWanted, initial: true) { _, wanted in
                 guard wanted, !isShown else { return }
                 isShown = true
-                if timing.appear(at: .now) { AccessibilityNotification.Announcement(SteadyHint.text).post() }
+                if timing.appear(at: .now) { AccessibilityNotification.Announcement(announcement).post() }
             }
             // Leaves once the cause has ended and the minimum has passed; nothing runs meanwhile.
             .task(id: isWanted) {

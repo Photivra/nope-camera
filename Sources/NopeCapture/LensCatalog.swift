@@ -117,6 +117,7 @@ enum LensCatalog {
             // −1 means unknown (`AVCaptureDevice.minimumFocusDistance`).
             minimumFocusDistance: device.minimumFocusDistance >= 0 ? Double(device.minimumFocusDistance) : nil,
             reportsStabilization: device.reportsStabilization,
+            reportsFlicker: device.reportsFlicker,
             display: display(of: device)
         )
     }
