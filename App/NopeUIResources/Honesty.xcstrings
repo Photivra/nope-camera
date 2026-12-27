@@ -2621,7 +2621,7 @@
       "extractionState" : "manual"
     },
     "Example: © %@ Your Name" : {
-      "comment" : "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. Approved by the maintainer, 2026-12-26; the year following the calendar, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. Approved by the maintainer, 2026-12-26; the year following the calendar, 2026-12-27. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {

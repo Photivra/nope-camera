@@ -57,6 +57,6 @@ struct CopyrightLineField: View {
     /// - Parameter year: The current year.
     /// - Returns: "Example: © 2027 Your Name".
     static func example(inYear year: Int) -> String {
-        String(localized: "Example: © \(String(year)) Your Name", table: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. Approved by the maintainer, 2026-12-26; the year following the calendar, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.")
+        String(localized: "Example: © \(String(year)) Your Name", table: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. The value is the current year, such as 2027. Keep the © sign. Approved by the maintainer, 2026-12-26; the year following the calendar, 2026-12-27. Honesty wording: a fluent speaker must review every translation before release.")
     }
 }
