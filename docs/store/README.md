@@ -24,7 +24,7 @@ the other submission answers:
 | Field | Limit | Notes |
 |---|---|---|
 | Name | 30 characters | "Photivra Nope Camera" (20) in every language; never translated |
-| Subtitle | 30 characters | "RAW photos. No tracking." (maintainer's choice, 24); translations keep the same meaning within 30 |
+| Subtitle | 30 characters | "Unprocessed RAW. No tracking." (maintainer's choice, 29); translations keep the same meaning within 30 |
 | Promotional text | 170 characters | Can be changed without a new build |
 | Description | 4,000 characters | Plain text, no markup |
 | Keywords | 100 characters | Comma separated, no spaces needed; words in the name are already indexed, so "camera", "Photivra" and "nope" are left out; no other apps' names |
@@ -152,7 +152,7 @@ screenshots. The privacy statements in the app and the listing describe the App 
   Guideline 5.1.1(i)); it opens in the browser.
 - **Support URL:** required: `https://nope.photivra.com/support/`, a page the maintainer publishes
   on the same site as the privacy policy.
-- **Description, store only:** App Store Connect's description adds one last line that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word for word and has no screenshots: "The camera screenshots show the app with a photo taken by the developer in place of the live camera picture." The camera screenshots are made in the Simulator with the developer's photo as the viewfinder picture (decided 2026-11-23). It also leaves out the phonetic spelling after "foh-TIV-ruh": App Store Connect refuses those letters as invalid characters (seen 2026-12-26).
+- **Description, store only:** App Store Connect's description adds one last line that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word for word and has no screenshots: "The camera screenshots show a photo taken by the developer in place of the live camera picture." The camera screenshots are made in the Simulator with the developer's photo as the viewfinder picture (decided 2026-11-23). It also leaves out the phonetic spelling after "foh-TIV-ruh": App Store Connect refuses those letters as invalid characters (seen 2026-12-26).
 - **Copyright:** "2026 Shackelford Creative, LLC" (`store/metadata/en-US/copyright.txt`), the copyright holder named in `NOTICE`. The field holds the years and the holder, without the sign, which the App Store adds: "2026" while the release's year is 2026, then "2026–2027" and so on, with an en dash and no spaces (issue #209; `docs/design/release-1.1.md`, section 43). The last year is the year of the release, the date of its `CHANGELOG.md` entry, so the field changes only with a new version. `scripts/set-copyright-year.sh` writes it with `NOTICE`, the app's bundled notice and `README.md`; `scripts/check-store.sh` checks its form and `scripts/check-repo.sh` that its year matches the others and the release.
 - **Category:** Photo & Video.
 - **Age rating:** the questionnaire answers are all "None" for an app with no user-generated
