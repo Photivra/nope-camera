@@ -104,11 +104,11 @@ struct AddedFormatCaptureTests {
     @Test func aLensListsTheFormatsOfItsCamerasStepOnce() {
         let again = AddedPhotoFormat(id: "merged-raw", container: .heif, mayMergeFrames: false)!
         let lenses = LensCatalog.lenses(
-            from: [Self.camera("wide", formats: [Self.merged, again, Self.single]), camera("tele", .telephoto)],
+            from: [Self.camera("wide", formats: [Self.merged, again, Self.single]), NopeCaptureTests.camera("tele", .telephoto)],
             options: TestConfiguration.capture)
         #expect(lenses.first { $0.id == "wide" }?.addedFormats == [Self.merged, Self.single])
         #expect(lenses.first { $0.id == "tele" }?.addedFormats == [])
-        #expect(camera("tele", .telephoto).addedFormats.isEmpty)
+        #expect(NopeCaptureTests.camera("tele", .telephoto).addedFormats.isEmpty)
     }
 
     // MARK: - The session
