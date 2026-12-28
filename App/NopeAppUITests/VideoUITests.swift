@@ -63,7 +63,11 @@ extension NopeAppUITests {
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogProRes"]
         XCTAssertTrue(format.appears(timeout: 5))
-        try audit(app)
+        // The Dynamic Type finding on the Frame Rate row's three texts, and nothing else, is set aside:
+        // `testVideoFrameRateTextsGrowAtEveryTextSize` measures them instead.
+        try audit(app, alsoIgnoring: {
+            Self.isMeasuredVideoRow($0.auditType, label: $0.currentElement?.label, rows: Self.measuredFrameRateRows)
+        })
         app.navigationBars["Format"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, "settings.video.format").exists, "Format is a row of the Settings list")

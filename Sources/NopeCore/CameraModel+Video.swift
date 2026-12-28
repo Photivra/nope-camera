@@ -436,34 +436,35 @@ extension CameraModel {
     private func startVideoSession(
         for lens: Lens, on backend: any VideoCaptureBackend
     ) async throws(CaptureError) -> VideoRequest {
+        guard var request = videoRequest(for: lens) else { throw .configurationFailed }
         var refused: Set<VideoFormat> = []
-        while true {
-            let settings = video.settings
-            guard let request = videoRequest(for: lens) else { throw .configurationFailed }
-            let refusal = await refusal(of: request, by: backend)
-            await readVideoCapabilities(from: backend)
-            guard let refusal else { return request }
+        let settings = video.settings
+        while let refusal = await refusal(of: request, by: backend) {
             refused.insert(request.plan.format)
-            guard video.settings == settings, let next = video.plan(for: lens), !refused.contains(next.format) else {
+            guard video.settings == settings, let next = videoRequest(for: lens), !refused.contains(next.plan.format) else {
                 throw refusal
             }
-            follow(next, insteadOf: request.plan, on: lens)
+            follow(next.plan, insteadOf: request.plan, on: lens)
+            request = next
         }
+        return request
     }
 
-    /// Asks the camera to run a request.
+    /// Asks the camera to run a request, and reads again what each lens can record.
     ///
     /// - Parameters:
     ///   - request: The request.
     ///   - backend: The camera.
     /// - Returns: The camera's error when it refuses the request, or `nil` when it runs it.
     private func refusal(of request: VideoRequest, by backend: any VideoCaptureBackend) async -> CaptureError? {
+        var refusal: CaptureError?
         do throws(CaptureError) {
             try await backend.startVideoSession(request)
-            return nil
         } catch {
-            return error
+            refusal = error
         }
+        await readVideoCapabilities(from: backend)
+        return refusal
     }
 
     /// Makes the plan and the manual controls those of the format the camera is started with next,

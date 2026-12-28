@@ -5543,6 +5543,41 @@ Their width and height in points, from the default size (Large) to Accessibility
 
 If a measuring test fails, the exception is withdrawn.
 
+#### Seven texts of the video settings
+
+On the same Simulators the audit also reported, at the default text size, "Dynamic Type font sizes are
+partially unsupported" on "Frame Rate", its value "30 fps" and the line under them about slow motion
+(Settings › Video › Format, on iPhone), and on "Next video starts at", its timecode, "Reset Record Run" and,
+on iPad, the heading "Focus and exposure" (Settings › Video, with Record Run chosen); and on iPhone "Text
+clipped" on that timecode. Each is whole and larger at every text size, so the findings are false. By the
+maintainer's decision of 2026-12-28 these findings, on these texts only, are set aside in one test each
+(`isMeasuredVideoRow`, tested by `VideoNoteAuditRuleTests`): the first three in
+`testVideoRecordsAndReturnsToPhoto`, the others in `testRecordRunGoesOnFromTheLastVideo`. They are matched by the
+whole label of the element they name. Every other finding still fails, on these conditions:
+
+- `testVideoFrameRateTextsGrowAtEveryTextSize` measures the three texts of the Frame Rate row at each of the
+  nine text sizes, and `testVideoFormatPageAtTheLargestTextSize` audits that page at the largest.
+- `testRecordRunRowsGrowAtEveryTextSize` measures the four texts under Record Run at each of the nine text
+  sizes and audits the page at the largest.
+
+Their width and height in points; on iPhone "Frame Rate" grows from 87 × 20.3 to 254.3 × 63.3 and "30 fps" from
+49 × 20.3 to 146.3 × 63.3, each on one line:
+
+| Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| the slow motion line | iPhone 18 Pro | 315 × 15.7 | 269.7 × 38 | 298.7 × 42.3 | 330 × 47 | 317.7 × 56.7 | 330 × 65.3 | 311 × 119.7 | 310 × 137.7 | 309.3 × 208.7 |
+| the slow motion line | iPad Air 11-inch (M4) | 315 × 16 | 356 × 18 | 395 × 20.5 | 331.5 × 47 | 510.5 × 27.5 | 596.5 × 32.5 | 548.5 × 79.5 | 578 × 91.5 | 598.5 × 105 |
+| Next video starts at | iPhone 18 Pro | 148 × 20.3 | 164.3 × 23 | 177 × 25.3 | 191.7 × 27.7 | 232.7 × 33.7 | 273 × 39.7 | 329 × 48 | 223.3 × 112.3 | 251 × 125.3 |
+| Next video starts at | iPad Air 11-inch (M4) | 148 × 20.5 | 164.5 × 23 | 177 × 25.5 | 192 × 27.5 | 233 × 33.5 | 273 × 39.5 | 329 × 48 | 384.5 × 56.5 | 432 × 63.5 |
+| the timecode | iPhone 18 Pro | 96.3 × 20.3 | 107 × 23 | 117 × 25.3 | 128.3 × 27.7 | 157.7 × 33.7 | 185.3 × 39.7 | 223.3 × 48 | 261.7 × 56.3 | 294 × 63.3 |
+| the timecode | iPad Air 11-inch (M4) | 96.5 × 20.5 | 107 × 23 | 117 × 25.5 | 128.5 × 27.5 | 158 × 33.5 | 185.5 × 39.5 | 223.5 × 48 | 261.5 × 56.5 | 294 × 63.5 |
+| Reset Record Run (its row) | iPhone 18 Pro | 370 × 52 | 370 × 54 | 370 × 56 | 370 × 59 | 370 × 63.7 | 370 × 69.7 | 370 × 78 | 370 × 142.3 | 370 × 155.3 |
+| Reset Record Run (its row) | iPad Air 11-inch (M4) | 440 × 52 | 440 × 54 | 440 × 56 | 440 × 59 | 652 × 63.5 | 652 × 69.5 | 652 × 78 | 652 × 86.5 | 652 × 93.5 |
+| Focus and exposure (its row) | iPhone 18 Pro | 370 × 40.3 | 370 × 43 | 370 × 45.3 | 370 × 47.7 | 370 × 53.7 | 370 × 59.7 | 370 × 116 | 370 × 132.3 | 370 × 145.3 |
+| Focus and exposure (its row) | iPad Air 11-inch (M4) | 440 × 40.5 | 440 × 43 | 440 × 45.5 | 440 × 47.5 | 652 × 53.5 | 652 × 59.5 | 652 × 68 | 652 × 76.5 | 652 × 83.5 |
+
+If a measuring test fails, the exception is withdrawn.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
