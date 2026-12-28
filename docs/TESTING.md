@@ -3957,6 +3957,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | Record Run chosen, scrolled to the note under it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video › Format | the page | largest | left to right | light | iPhone | all | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
+| Settings › Video › Format | the page | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
+| Settings › Video › Format | scrolled to Frame Rate | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
 | Settings › Video › Save To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
@@ -8634,8 +8637,9 @@ Written without a compiler for Apple's platforms. The rule is unit tested in the
    playback rate.
 
 The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEveryTextSize`) no
-longer has the Resolution and Frame Rate rows; the Format page's Frame Rate row is not measured by
-a test yet.
+longer has the Resolution and Frame Rate rows; `testVideoFrameRateTextsGrowAtEveryTextSize` measures
+the Format page's Frame Rate row, and `testVideoFormatPageAtTheLargestTextSize` audits that page at the
+largest text size.
 
 ### Video's values beside the picture, held sideways (issue #425, to be run)
 

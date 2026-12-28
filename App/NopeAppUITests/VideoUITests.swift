@@ -844,6 +844,66 @@ extension NopeAppUITests {
         }
     }
 
+    /// The texts of the Frame Rate row on Settings, Video, Format, with their text styles, from the top
+    /// down. At the default text size the audit reported them as "Dynamic Type font sizes are partially
+    /// unsupported".
+    static let measuredFrameRateTexts: [(name: String, style: UIFont.TextStyle, predicate: String)] = [
+        ("Frame Rate", .body, "label == 'Frame Rate'"),
+        ("30 fps", .body, "label == '30 fps'"),
+        ("the slow motion line", .footnote, "label BEGINSWITH 'This lens has no rates above 60 fps'"),
+    ]
+
+    /// Each of ``measuredFrameRateTexts`` is larger at every one of the nine text sizes than at the size
+    /// before, stays inside its row, and is as high as all its lines, so that none is cut.
+    @MainActor
+    func testVideoFrameRateTextsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var areas: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            let row = settingsElement(app, "settings.video.frameRate")
+            for (name, style, predicate) in Self.measuredFrameRateTexts {
+                let text = row.descendants(matching: .staticText).matching(NSPredicate(format: predicate)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !text.exists { app.swipeUp() }
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                let frame = text.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of its row at \(category)")
+                let (whole, textLine) = Self.wholeHeight(
+                    of: text.label, style: style, size: "UICTContentSizeCategory" + category, width: frame.width)
+                XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
+                areas[name, default: []].append(frame.width * frame.height)
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Frame Rate \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        for (name, _, _) in Self.measuredFrameRateTexts {
+            let grown = areas[name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
+    /// Settings, Video, Format at the largest text size, audited where it opens and again with the
+    /// Frame Rate row in view. As on the other Video pages, contrast isn't checked in the iPad's popover.
+    @MainActor
+    func testVideoFormatPageAtTheLargestTextSize() throws {
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+        XCTAssertTrue(settingsElement(app, "settings.video.frameRate").exists)
+        try audit(app, afterScrolling: true)
+    }
+
     /// The privacy note under Record Run is larger at every one of the nine text sizes than at the size
     /// before, stays inside the window, and is as high as all its lines, so that none is cut. At the
     /// largest size the page is audited in full with the note in view.
