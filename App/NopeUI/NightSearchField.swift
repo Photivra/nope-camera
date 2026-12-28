@@ -52,6 +52,20 @@ struct NightSearchField: View {
         self.accessibilityName = accessibilityName
     }
 
+    /// The space under the capsule, in points.
+    static let spaceBelow: CGFloat = NopeSpace.xs
+
+    /// The field's height at the standard text sizes, in points: the capsule and the space under
+    /// it. ``NightSearchable`` keeps this much room above the list until the field is measured.
+    ///
+    /// The capsule starts where the system field does. That place is read from two screenshots
+    /// of one iPhone, build 26 of 1.3.0, with and without Night Mode: the system field's top was
+    /// the red field's top less the 8 points this field then kept above itself, and both were as
+    /// high. It is an estimate to within a point, not a measurement; the room the system keeps
+    /// under its field was not read. `testNightModeMovesNothingAtTheTopOfSettings` measures both
+    /// on the Simulator.
+    static let standardHeight: CGFloat = NopeSize.minTarget + spaceBelow
+
     /// Whether Cancel shows: while searching.
     private var showsCancel: Bool {
         isFocused || !text.isEmpty
@@ -75,8 +89,11 @@ struct NightSearchField: View {
         .animation(NopeMotion.fade, value: showsCancel)
         .animation(NopeMotion.fade, value: text.isEmpty)
         .padding(.horizontal, NopeSpace.m)
-        .padding(.vertical, NopeSpace.xs)
-        // Black behind it, so rows don't show through while the list scrolls under it.
+        // No space above it: the system field it stands for starts at the navigation bar's lower
+        // edge, so the field keeps its place when Night Mode is switched (see ``standardHeight``).
+        .padding(.bottom, Self.spaceBelow)
+        // Black behind it and up under the navigation bar, so rows don't show through while the
+        // list scrolls under it.
         .background(NopeColor.nightBackground)
         .onKeyPress(.escape) {
             guard showsCancel else { return .ignored }
@@ -191,6 +208,25 @@ struct NightSearchButtonStyle: ButtonStyle {
 /// ``NightSearchField`` under the navigation bar in it (issues #88 and #98). The text is the
 /// same binding in both, so switching Night Mode keeps the search; the keyboard closes, because
 /// the field that had focus goes away.
+///
+/// The screen's list is one view in both modes, so switching Night Mode while the screen shows
+/// changes the field and the colors and nothing else: the list is not built again, and it keeps
+/// its scroll position and its rows' state. Until 1.3.0 build 27 the list was the content of
+/// `searchable` outside Night Mode and of a stack under the red field in it, two different views
+/// to SwiftUI: every switch built the whole list again, at its top, and all its rows moved.
+///
+/// - The system field is attached to a view of no size beside the list, not to the list, so
+///   taking it away takes nothing else with it.
+/// - The red field lies over the top of the list, in an overlay, and the list keeps as much room
+///   above its rows as the field is high (`safeAreaPadding`), as it does for the system field in
+///   the navigation bar. The list's own frame is the same in both modes. The field is not in a
+///   safe area inset of the list: there it was built again when the results replaced the list at
+///   the first letter, and the keyboard closed.
+///
+/// Not run yet (written without a Mac): that `searchable` on the view beside the list puts the
+/// field in the navigation bar as it did on the list, and that the scroll view keeps its rows in
+/// place while the room above them passes from the system field to the red one.
+/// `NightModeLayoutUITests` checks both.
 struct NightSearchable: ViewModifier {
     /// The search text.
     @Binding var text: String
@@ -201,8 +237,14 @@ struct NightSearchable: ViewModifier {
     /// The system field's placement.
     let placement: SearchFieldPlacement
 
+    /// The system field's placeholder, or `nil` for the system's own.
+    let systemPrompt: Text?
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// The red field's height, measured: the room the list keeps above its rows in Night Mode.
+    @State private var nightFieldHeight = NightSearchField.standardHeight
 
     /// "Search": the night field's placeholder, and its name where the page's system field has
     /// no name of its own (Every Tag).
@@ -216,29 +258,54 @@ struct NightSearchable: ViewModifier {
     ///   - text: The search text.
     ///   - accessibilityName: The night field's VoiceOver and Voice Control name.
     ///   - placement: The system field's placement.
-    init(text: Binding<String>, accessibilityName: Text, placement: SearchFieldPlacement) {
+    ///   - systemPrompt: The system field's placeholder, or `nil` for the system's own.
+    init(text: Binding<String>, accessibilityName: Text, placement: SearchFieldPlacement, systemPrompt: Text? = nil) {
         _text = text
         self.accessibilityName = accessibilityName
         self.placement = placement
+        self.systemPrompt = systemPrompt
+    }
+
+    /// The room the list keeps above its rows for the red field, in points.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - fieldHeight: The red field's height, in points.
+    /// - Returns: The field's height in Night Mode, and none outside it, where the navigation
+    ///   bar holds the system field.
+    nonisolated static func roomAboveList(isNightMode: Bool, fieldHeight: CGFloat) -> CGFloat {
+        isNightMode ? max(fieldHeight, 0) : 0
     }
 
     /// The content with the field for the mode.
     ///
     /// - Parameter content: The screen's list.
     func body(content: Content) -> some View {
-        if isNightMode {
-            // Above the list, not in its safe area inset: an inset is hosted with the list, so
-            // when the results replaced the list at the first letter, the field was built again
-            // and the keyboard closed.
-            VStack(spacing: 0) {
-                NightSearchField(text: $text, prompt: Self.prompt, accessibilityName: accessibilityName)
-                content
-                    // Dragging the results closes the keyboard, as with the system field.
-                    .scrollDismissesKeyboard(.interactively)
+        // A stack, so the list and the results that replace it are one view to the overlay: the
+        // red field is not built again when one takes the other's place.
+        ZStack {
+            if !isNightMode {
+                // The system field's host: no size, nothing to see or to read.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+                    .searchable(text: $text, placement: placement, prompt: systemPrompt)
             }
-        } else {
-            content.searchable(text: $text, placement: placement)
+            content
+                // Dragging the results closes the keyboard, as with the system field.
+                .scrollDismissesKeyboard(isNightMode ? .interactively : .automatic)
+                .safeAreaPadding(.top, Self.roomAboveList(isNightMode: isNightMode, fieldHeight: nightFieldHeight))
         }
+        .overlay(alignment: .top) {
+            if isNightMode {
+                NightSearchField(text: $text, prompt: Self.prompt, accessibilityName: accessibilityName)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                        nightFieldHeight = height
+                    }
+            }
+        }
+        // The field takes the other's place at once: nothing slides or fades into place.
+        .transaction(value: isNightMode) { $0.disablesAnimations = true }
     }
 }
 
@@ -250,9 +317,13 @@ extension View {
     ///   - text: The search text.
     ///   - accessibilityName: The night field's VoiceOver and Voice Control name.
     ///   - placement: The system field's placement; automatic by default.
+    ///   - systemPrompt: The system field's placeholder, or `nil` for the system's own.
     func nightSearchable(
-        text: Binding<String>, accessibilityName: Text, placement: SearchFieldPlacement = .automatic
+        text: Binding<String>, accessibilityName: Text, placement: SearchFieldPlacement = .automatic,
+        systemPrompt: Text? = nil
     ) -> some View {
-        modifier(NightSearchable(text: text, accessibilityName: accessibilityName, placement: placement))
+        modifier(
+            NightSearchable(
+                text: text, accessibilityName: accessibilityName, placement: placement, systemPrompt: systemPrompt))
     }
 }

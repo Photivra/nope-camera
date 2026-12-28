@@ -32,7 +32,7 @@ The field is a plain text field inside the app's views, so night mode's red filt
 
 | Part | Drawing | Tokens |
 | --- | --- | --- |
-| Place | Under the Settings title, above the list, where the system field is. It stays there while the list scrolls. Black behind it, so rows do not show through. Only on the Settings list, never on a page | `NopeSpace.m` at each side, `NopeSpace.xs` above and below |
+| Place | Under the Settings title, above the list, where the system field is: it starts at the navigation bar's lower edge, as the system field does (1.3.0; until then it had `NopeSpace.xs` above it and sat that much lower). It stays there while the list scrolls. Black behind it, so rows do not show through. Only on the Settings list, never on a page | `NopeSpace.m` at each side, `NopeSpace.xs` below |
 | Shape | A capsule, at least 44 pt high. It grows with the text size | `NopeSize.minTarget` |
 | At rest | Black fill, 1 pt outline in the outline red | `NopeColor.nightOutline` (3.1:1 on black) |
 | Focus | 2 pt outline in the full red, and the cursor. The outline grows inward, so nothing moves | `NopeColor.night` |
@@ -83,14 +83,23 @@ Night Mode can change with Settings open: from its own row, from Control Center,
 
 | Change | Result |
 | --- | --- |
-| Night Mode turns on, no search in progress | The red field takes the system field's place. The list scrolls to the Night Mode row, as today |
-| Night Mode turns off, no search in progress | The system field returns. Same scroll |
+| Night Mode turns on, no search in progress | The red field takes the system field's place. The list stays as it is, at its scroll position (1.3.0; see below) |
+| Night Mode turns off, no search in progress | The system field returns. The list stays as it is |
 | Either change while a search is in progress | The search text and the results are kept. The keyboard closes; a tap in the field opens it again (decision 7) |
 | Either change while a page is open | Nothing to show; the Settings list has the right field when the person goes back |
 
 Today the text is cleared on a change because the field goes away. With a field in both modes there is no reason to throw the search away. Focus is not carried from one field to the other: one is drawn by iOS and the other by the app, and handing focus between them at the moment the screen changes color is likely to flicker. Closing the keyboard is the predictable result.
 
 The two fields have the same place and nearly the same height. If the heights differ on a device, the list under the field moves by that difference when the mode changes; device check 5 measures it.
+
+**1.3.0: the switch changes colors and moves nothing.** Until 1.3.0 the list was built again at every switch, because it was the content of the system's `searchable` in one mode and of a stack under the red field in the other; it came back at its top and was then scrolled to the Night Mode row, and on an iPhone every row was seen to jump. A switch row also kept less room beside the drawn switch (63 points) than beside the system's (71), and was at least 31 points high instead of 28, so texts broke at other words and rows changed height. From 1.3.0:
+
+- The list is one view in both modes (`NightSearchable`): the system field is attached to a view of no size beside the list, and the red field lies over the list's top, with as much room kept above the rows as the field is high. The list is not built again and is not scrolled. Only on iPad, where Night Mode turned on in the popover moves Settings to a sheet, the sheet's new list is still scrolled to the Night Mode row.
+- A switch row keeps the room of the system's switch for either switch (`NopeSwitchRow.switchRoom(measured:remembered:)`); the drawn switch, 3 points taller, reaches into the row's inset.
+- The red field has no space above it, so it starts where the system field does. That place was read from two screenshots of one iPhone, to within a point; the room the system keeps under its field was not read. With the list at its top, the first rows move by the difference between that room and the red field's 8 points, if there is one. At the accessibility text sizes the red field grows with its text, so there the first rows of a list at its top start lower in Night Mode; a list that is scrolled keeps its rows in place at every size.
+- The red field is still `NopeSpace.m` from each side, a few points wider than the system field on an iPhone with wider margins (about 3.5 points a side in the screenshots). Not changed: the system's margin isn't given to the app.
+
+`NightModeLayoutUITests` compares every frame in Settings before and after the switch, in the middle of the list at the standard and the largest text size and at its top, on iPhone. Until those have run, the two points above that rest on the system's behavior are untested: that `searchable` on the view beside the list puts the field in the navigation bar, and that the scroll view keeps its rows in place while the room above them passes from one field to the other.
 
 ## 5. iPad and iPhone Duo
 

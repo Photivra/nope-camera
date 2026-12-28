@@ -926,3 +926,6 @@
 1 3 NopeAppUITests/testOneLaunchMeasuresVideoSettings 1e 1e
 2 4 NopeAppUITests/testTheTextSizeComparisonFindsADifference 1e 1e
 3 5 OverlayUITests/testOneLaunchMeasuresGridStyle 1e 1e
+4 - NopeAppUITests/testNightModeSwitchMovesNothingInSettings 60e -
+8 - NopeAppUITests/testNightModeSwitchMovesNothingInSettingsAtTheLargestTextSize 60e -
+6 - NopeAppUITests/testNightModeMovesNothingAtTheTopOfSettings 160e -
