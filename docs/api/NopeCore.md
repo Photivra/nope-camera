@@ -6493,10 +6493,13 @@ viewfinder and the photo.
   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
     the camera uses: the session is not configured by it.
   - flashMode: When the flash fires. Defaults to off.
-- Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off, and
-  for lens stabilization while ``stabilizesLens`` is on and the camera is in Photo: a photo
-  taken in Video is taken as the recording allows. The session is not configured by the
-  silence, the flash or the stabilization either; they apply per photo.
+- Returns: The request, asking for silence while ``shutterSoundIsOn`` is off or the camera
+  is in Video, and for lens stabilization while ``stabilizesLens`` is on and the camera is
+  in Photo: a photo taken in Video is taken as the recording allows, and always asks for
+  silence, so that the shutter sound is not in the recording's sound (the maintainer's
+  decision of 2026-12-28). Where the system requires the sound, it still plays
+  (``ShutterSoundState``). The session is not configured by the silence, the flash or the
+  stabilization either; they apply per photo.
 
 ## `CameraModel/captureStatus`
 
@@ -9510,7 +9513,8 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
-requested, so a change applies from the next photo (issue #128).
+requested, so a change applies from the next photo (issue #128). It is for photos taken in
+Photo: a photo taken in Video asks for silence whatever this says.
 
 ## `CameraModel/shutterUsesFlash`
 
