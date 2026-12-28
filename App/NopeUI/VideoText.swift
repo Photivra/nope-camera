@@ -155,17 +155,17 @@ enum VideoText {
         return FactLine.keepingDots(name)
     }
 
-    /// A format's short name, first on the status line (string VT62): without the codec, which the
-    /// format line has. Standard video still says that it is processed (V39).
+    /// A format's short name (string VT62), without the codec: on the Honesty page and for the curve in
+    /// What's in This Video. Standard video still says that it is processed (V39).
     ///
     /// - Parameter format: The format.
     /// - Returns: The name.
     static func shortName(of format: VideoFormat) -> String {
         switch format.logCurve {
         case .appleLog:
-            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
+            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name, on the Honesty page and in What's in This Video: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case .appleLog2:
-            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
+            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name, on the Honesty page and in What's in This Video: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case nil: name(of: format)
         }
     }
@@ -221,14 +221,14 @@ enum VideoText {
     /// The values of the format line, in order: a time-lapse's, the format, the size, the rate the
     /// file plays at, and "Stabilized" only while stabilization is on (string VT15a).
     ///
-    /// - Parameter plan: What the camera is configured to record.
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - namesFormat: Whether the format is among them. Defaults to `true`.
     /// - Returns: The values.
-    static func formatValues(_ plan: VideoPlan) -> [String] {
+    static func formatValues(_ plan: VideoPlan, namesFormat: Bool = true) -> [String] {
         var values = plan.timeLapse.map { [name(of: $0)] } ?? []
-        values += [
-            name(of: plan.format), name(of: plan.option.resolution),
-            frameRate(plan.fileFrameRate).replacing(" ", with: "\u{00A0}"),
-        ]
+        if namesFormat { values.append(name(of: plan.format)) }
+        values += [name(of: plan.option.resolution), frameRate(plan.fileFrameRate).replacing(" ", with: "\u{00A0}")]
         if plan.stabilizes {
             values.append(stabilized)
         }
@@ -239,8 +239,12 @@ enum VideoText {
     /// of separate values, not a sentence. Where a recording goes is first, while that is an external
     /// drive.
     ///
+    /// Honesty: `namesFormat` is `false` only beside ``VideoFormatStatus``, which names the format and
+    /// says that standard video is processed (the maintainer's decision of 2026-12-28).
+    ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record.
+    ///   - namesFormat: Whether the line names the format. Defaults to `true`.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
@@ -251,7 +255,7 @@ enum VideoText {
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
-        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
+        _ plan: VideoPlan, namesFormat: Bool = true, place: RecordingPlace = .device, isRecording: Bool = false,
         keepsLensData: Bool = false, photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
@@ -259,7 +263,7 @@ enum VideoText {
             keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
             secondsLeft.map { timeLeft($0) },
         ].compactMap { $0 }
-        return FactLine.joined(before + formatValues(plan) + after)
+        return FactLine.joined(before + formatValues(plan, namesFormat: namesFormat) + after)
     }
 
     /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".

@@ -298,11 +298,11 @@
       "extractionState" : "manual"
     },
     "Apple Log" : {
-      "comment" : "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Short video format name, on the Honesty page and in What's in This Video: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log 2" : {
-      "comment" : "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Short video format name, on the Honesty page and in What's in This Video: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log 2 keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off." : {
@@ -2138,8 +2138,8 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
-    "The format line says what is recorded and how much the camera still processes. Tap it to change the format. Log video looks flat until you edit it." : {
-      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
+    "The format at the top says what is recorded and how much the camera still processes. Tap it to change it. Log video looks flat until you edit it." : {
+      "comment" : "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format at the top is the format's name at the start of the camera's status line, such as \"HEVC · Processed\". Must not claim more than the English. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "The least processed standard video this device records." : {

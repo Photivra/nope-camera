@@ -42,7 +42,7 @@ struct VideoLineTipTests {
     @Test func theSentenceReadsAsDesigned() {
         #expect(
             String(localized: VideoLineTipCard.message)
-                == "The format line says what is recorded and how much the camera still processes. Tap it to change the format. Log video looks flat until you edit it.")
+                == "The format at the top says what is recorded and how much the camera still processes. Tap it to change it. Log video looks flat until you edit it.")
         #expect(VideoLineTipCard.message.table == "Honesty")
     }
 }

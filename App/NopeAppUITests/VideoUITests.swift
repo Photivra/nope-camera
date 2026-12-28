@@ -34,8 +34,9 @@ extension NopeAppUITests {
         XCTAssertEqual(mode.label, "Switch to Photo")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
-        assertFormatLine(line, "Apple Log · HEVC · 4K · 30 fps")
-        XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
+        assertFormatLine(line, "4K · 30 fps")
+        // The format is named once, at the top.
+        XCTAssertEqual(plainSpaces(app.buttons["videoFormatStatus"].value as? String ?? ""), "Apple Log · HEVC")
         try audit(app)
 
         // The line opens the formats in Settings; Back shows the Settings list, whose Video group
@@ -175,7 +176,7 @@ extension NopeAppUITests {
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 5))
-        assertFormatLine(line, "Drive · Apple Log · HEVC · 4K · 30 fps")
+        assertFormatLine(line, "Drive · 4K · 30 fps")
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))

@@ -155,7 +155,10 @@ struct VideoControlsTests {
         (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
-        #expect(VideoText.formatLine(try #require(Self.plan(format))) == factLine(line))
+        let plan = try #require(Self.plan(format))
+        #expect(VideoText.formatLine(plan) == factLine(line))
+        // Under the format status, which names the format, the line has the rest.
+        #expect(VideoText.formatLine(plan, namesFormat: false) == factLine("4K · 30 fps"))
     }
 
     @Test func theLineSaysStabilizedAndTheSize() throws {

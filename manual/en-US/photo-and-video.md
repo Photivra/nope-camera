@@ -18,7 +18,7 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 
 1. Tap **{ui:Switch to Video}**. The first time, iOS asks to use the microphone. If you say no,
    videos have no sound. See [Sound in videos](topic:video-sound).
-2. Read the line under the lens row: it says what is recorded. Tap it to change the format.
+2. Read the format at the top: it says what is recorded. Tap it to change it.
 3. Press the shutter to start, and again to stop.
 
 While it records, a red dot, "{ui:REC}" and the time show, with a red frame around the picture.

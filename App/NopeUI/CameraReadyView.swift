@@ -944,11 +944,20 @@ struct CameraReadyView: View {
     }
 
     /// The status line's content: format status leading, pills trailing.
-    private var statusLineContent: some View {
-        HStack(spacing: NopeSpace.xs) {
-            formatChip
-            Spacer(minLength: 0)
-            StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+    @ViewBuilder private var statusLineContent: some View {
+        let pills = StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+        if model.video.isOn {
+            VideoStatusRowLayout(spacing: NopeSpace.xs) {
+                // Each in a stack of its own, so the layout always has the two parts, empty or not.
+                HStack(spacing: 0) { formatChip }
+                HStack(spacing: 0) { pills }
+            }
+        } else {
+            HStack(spacing: NopeSpace.xs) {
+                formatChip
+                Spacer(minLength: 0)
+                pills
+            }
         }
     }
 
@@ -957,7 +966,7 @@ struct CameraReadyView: View {
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
     /// In Video its place shows the recording, the clock or that the video is being saved or signed
-    /// (``RecordingStatusView``), then the short format name and the LUT's (``VideoFormatStatus``), which hide
+    /// (``RecordingStatusView``), then the format's name and the LUT's (``VideoFormatStatus``), which hide
     /// with the controls. At accessibility text sizes the two are under each other.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
@@ -966,6 +975,7 @@ struct CameraReadyView: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xs)) : AnyLayout(HStackLayout(spacing: NopeSpace.xs))
             layout {
                 recordingStatus
+                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
                 if showsControls, model.video.isOn, let plan = model.video.plan {
                     VideoFormatStatus(format: plan.format, styleName: shownStyleName, isRecording: model.video.state.isActive)
                 }
@@ -1490,15 +1500,15 @@ struct CameraReadyView: View {
     /// fit on one line, the pills go under the format status, at the trailing edge.
     ///
     /// In Video sideways, where the picture leaves a bar above it, the recording's clock, the format
-    /// line and the pills are one line in that bar (``SidewaysVideoBars``): the line names the format,
-    /// so its short name isn't shown too, and the pills that don't fit fold into +n.
+    /// line and the pills are one line in that bar (``SidewaysVideoBars``): only there the line names the
+    /// format and the LUT, so ``VideoFormatStatus`` isn't shown too, and the pills that don't fit fold into +n.
     @ViewBuilder private var pictureStatus: some View {
         if usesSidewaysBars {
             HStack(spacing: NopeSpace.xs) {
                 recordingStatus
                     .layoutPriority(2)
                 if showsControls {
-                    VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
+                    VideoFormatLine(model: model, isFormatStatus: true, styleName: shownStyleName, isOnPicture: true)
                         .layoutPriority(1)
                 }
                 Spacer(minLength: 0)

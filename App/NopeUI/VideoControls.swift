@@ -179,9 +179,53 @@ struct VideoLensRowLayout: Layout {
     }
 }
 
+/// The status line in Video: the recording's clock and the format at the leading edge, the state pills at
+/// the trailing one. The clock and the format are never cut: the pills fold into "+n" in the room the
+/// two leave, and a LUT's name takes what is left then.
+struct VideoStatusRowLayout: Layout {
+    /// The space between the two parts, in points.
+    let spacing: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter spacing: The space between the two parts, in points.
+    init(spacing: CGFloat) {
+        self.spacing = spacing
+    }
+
+    /// The widths offered to the status and taken by the pills.
+    ///
+    /// - Parameters:
+    ///   - width: The line's width.
+    ///   - subviews: The status and the pills.
+    /// - Returns: The two proposals.
+    private func proposals(width: CGFloat, subviews: Subviews) -> [ProposedViewSize] {
+        let least = subviews[0].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width
+        let room = ProposedViewSize(width: max(width - least - spacing, 0), height: nil)
+        let pills = subviews[1].sizeThatFits(room).width
+        return [ProposedViewSize(width: max(width - pills - (pills > 0 ? spacing : 0), 0), height: nil), room]
+    }
+
+    /// The width offered, or the natural one, and the height of the taller part.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? subviews.reduce(spacing) { $0 + $1.sizeThatFits(.unspecified).width }
+        let sizes = zip(subviews, proposals(width: width, subviews: subviews)).map { $0.sizeThatFits($1) }
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    /// Places the status at the leading edge and the pills at the trailing one, each centered.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offered = proposals(width: bounds.width, subviews: subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offered[0])
+        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: offered[1])
+    }
+}
+
 /// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
 /// file, the frame guide on the picture, and about how much time the free space holds. It wraps rather than truncating.
+/// The format itself is named once on the camera, by ``VideoFormatStatus`` (the maintainer's decision of
+/// 2026-12-28); the line names it only where it is the status too (``isFormatStatus``).
 ///
 /// A tap opens Settings at the Format page. While a recording is under way, when the format can't
 /// change, it is only text.
@@ -189,8 +233,11 @@ struct VideoFormatLine: View {
     /// The camera.
     let model: CameraModel
 
-    /// The LUT's name to show, or `nil` for none: only where the line is the format status too, in
-    /// the bar beside the picture of an iPhone held sideways. Elsewhere ``VideoFormatStatus`` names it.
+    /// Whether the line is the format status too, so it names the format and the LUT: in the bar
+    /// beside the picture of an iPhone held sideways, which has no ``VideoFormatStatus``.
+    let isFormatStatus: Bool
+
+    /// The LUT's name to show where the line is the format status, or `nil` for none.
     let styleName: String?
 
     /// Whether it lies on the picture, on a backing of its own.
@@ -203,10 +250,12 @@ struct VideoFormatLine: View {
     ///
     /// - Parameters:
     ///   - model: The camera.
-    ///   - styleName: The LUT's name to show, or `nil` for none.
+    ///   - isFormatStatus: Whether it names the format and the LUT too.
+    ///   - styleName: The LUT's name to show where it is the format status, or `nil` for none.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(model: CameraModel, styleName: String? = nil, isOnPicture: Bool = false) {
+    init(model: CameraModel, isFormatStatus: Bool = false, styleName: String? = nil, isOnPicture: Bool = false) {
         self.model = model
+        self.isFormatStatus = isFormatStatus
         self.styleName = styleName
         self.isOnPicture = isOnPicture
     }
@@ -263,9 +312,9 @@ struct VideoFormatLine: View {
             }
             Text(
                 verbatim: VideoText.formatLine(
-                    plan, place: model.video.place, isRecording: isRecording,
+                    plan, namesFormat: isFormatStatus, place: model.video.place, isRecording: isRecording,
                     keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
-                    style: styleName.map(StatusLUTName.shown),
+                    style: isFormatStatus ? styleName.map(StatusLUTName.shown) : nil,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -279,7 +328,7 @@ struct VideoFormatLine: View {
     }
 }
 
-/// The short format name, first on the status line in Video, in the photo format's place
+/// The format's name with its codec, first on the status line in Video, in the photo format's place
 /// (docs/design/release-1.3.md, section 4b). A tap opens Settings at the Format page. While a
 /// recording is under way, when the format can't change, it is only text.
 ///
@@ -300,6 +349,10 @@ struct VideoFormatStatus: View {
 
     /// Opens Settings, or `nil` where it can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// The text size: below the accessibility sizes the format keeps one line, and the LUT's name and
+    /// the pills give way.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the status.
     ///
@@ -323,18 +376,21 @@ struct VideoFormatStatus: View {
     ///   - styleName: The LUT's name, or `nil`.
     /// - Returns: The value.
     static func spokenValue(for format: VideoFormat, styleName: String?) -> String {
-        ([VideoText.shortName(of: format)] + [styleName.map { PictureStyleText.announcement(name: $0) }].compactMap { $0 })
+        ([VideoText.name(of: format)] + [styleName.map { PictureStyleText.announcement(name: $0) }].compactMap { $0 })
             .joined(separator: ", ")
     }
 
     /// The format's name and the LUT's.
     private var line: some View {
-        StatusLineWithLUT(lutName: styleName) { Text(verbatim: VideoText.shortName(of: format)) }
+        StatusLineWithLUT(lutName: styleName) {
+            Text(verbatim: VideoText.name(of: format))
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        }
     }
 
     /// The names, as a button while the format can change.
     var body: some View {
-        let name = Text(verbatim: VideoText.shortName(of: format))
+        let name = Text(verbatim: VideoText.name(of: format))
         let value = Text(verbatim: Self.spokenValue(for: format, styleName: styleName))
         if let openSettingsAt, !isRecording {
             Button { openSettingsAt(.videoFormat) } label: { line }

@@ -5,7 +5,7 @@ import UIKit
 
 @testable import NopeUI
 
-/// The status line in Video: the short format name and the pills of settings that aren't at their
+/// The status line in Video: the format's name and the pills of settings that aren't at their
 /// defaults (issue #22; docs/design/release-1.3.md, section 4b).
 @MainActor
 struct VideoPillTests {
@@ -204,11 +204,13 @@ struct VideoPillTests {
     // MARK: - The format
 
     @Test(arguments: [
-        (VideoFormat.proResRAW, "ProRes RAW"), (.appleLog2ProRes, "Apple Log 2"), (.appleLog2HEVC, "Apple Log 2"),
-        (.appleLogProRes, "Apple Log"), (.appleLogHEVC, "Apple Log"), (.standard, "HEVC · Processed"),
+        (VideoFormat.proResRAW, "ProRes RAW", "ProRes RAW"), (.appleLog2ProRes, "Apple Log 2 · ProRes", "Apple Log 2"),
+        (.appleLog2HEVC, "Apple Log 2 · HEVC", "Apple Log 2"), (.appleLogProRes, "Apple Log · ProRes", "Apple Log"),
+        (.appleLogHEVC, "Apple Log · HEVC", "Apple Log"), (.standard, "HEVC · Processed", "HEVC · Processed"),
     ])
-    func theStatusNamesTheFormatShortly(format: VideoFormat, name: String) {
-        #expect(VideoText.shortName(of: format) == factLine(name))
+    func theStatusNamesTheWholeFormat(format: VideoFormat, name: String, shortName: String) {
+        #expect(VideoFormatStatus.spokenValue(for: format, styleName: nil) == factLine(name))
+        #expect(VideoText.shortName(of: format) == factLine(shortName))
         for isRecording in [false, true] {
             for isOnPicture in [false, true] {
                 let view = VideoFormatStatus(format: format, isRecording: isRecording)
@@ -221,9 +223,27 @@ struct VideoPillTests {
 
     /// The LUT stands after the format, as in Photo (the maintainer's decision of 2026-12-28).
     @Test func theStatusNamesTheLUTAfterTheFormat() {
-        let format = VideoText.shortName(of: .standard)
+        let format = VideoText.name(of: .standard)
         #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: nil) == format)
         #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: "Warm") == "\(format), \(PictureStyleText.announcement(name: "Warm"))")
+    }
+
+    /// On a narrow iPhone, the clock, the longest format, a long LUT name and the pills share one line:
+    /// it is no wider than its room and no higher than without the name.
+    @Test(arguments: [343.0, 370, 408])
+    func theStatusRowKeepsOneLine(width: Double) {
+        func size(_ styleName: String?) -> CGSize {
+            let row = VideoStatusRowLayout(spacing: NopeSpace.xs) {
+                HStack(spacing: NopeSpace.xs) {
+                    RecordingStatusView(state: .recording(since: .now)).fixedSize()
+                    VideoFormatStatus(format: .appleLog2ProRes, styleName: styleName, isRecording: true)
+                }
+                Color.clear.frame(width: 40, height: NopeSize.pill)
+            }
+            return UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 2000))
+        }
+        let long = size("Portrait at Dusk Beside the Harbor in Winter")
+        #expect(long.width <= width + 0.5 && long.height == size(nil).height)
     }
 
     @Test(arguments: [

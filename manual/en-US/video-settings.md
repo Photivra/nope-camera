@@ -19,8 +19,8 @@ Under Video, Settings lists [Format](settings:settings.video.format) and
 
 ## The line on the camera {#line}
 
-In Video, the line under the lens row says the format, the size and the frame rate. Tap it to choose
-another format. It ends with about how much time is left.
+In Video, the format is named at the top. The line under the lens row says the size, the frame rate
+and about how much time is left. Tap either to choose another format.
 
 ## Format, size and frame rate {#format}
 
@@ -32,7 +32,7 @@ another format. It ends with about how much time is left.
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
 - HEVC takes about 750 MB a minute in 4K at 30 fps.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
-- A lens without your format uses another; the camera's line says which.
+- A lens without your format uses another; the camera says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
 - [Lock exposure and white balance](topic:lock-exposure-white-balance).
 - [Photo while recording](topic:photo-while-recording).

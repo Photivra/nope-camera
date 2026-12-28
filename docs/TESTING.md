@@ -6304,7 +6304,7 @@ time, as above.
 | # | Do this | What should happen | iPhone | iPad |
 | --- | --- | --- | --- | --- |
 | VV-1 | VoiceOver on. Find Switch to Video beside the lenses and double-tap it | "Video" is spoken and a tap is felt. The button is now Switch to Photo, the shutter is Record, and the Viewfinder's value names the lens and the video format | | |
-| VV-2 | Swipe through the camera in Video | You hear Video Format with its value, Sound level with "Normal", "Loud" or "Clipping", the format line (such as "Apple Log, HEVC, 4K, 30 fps", and how long the free space lasts), with the hint "Opens the video formats in Settings." | | |
+| VV-2 | Swipe through the camera in Video | You hear Video Format with its value, Sound level with "Normal", "Loud" or "Clipping", the format line (such as "4K, 30 fps", and how long the free space lasts, without the format), with the hint "Opens the video formats in Settings." | | |
 | VV-3 | Double-tap Record. After a few seconds go to the clock above the picture, then double-tap Stop Recording | "Recording started." Then the clock reads "Recording" and the elapsed time when you go to it, not every second. After the stop: "Recording stopped.", "Saving video…", then "Video saved." or "Video saved and signed." | | |
 | VV-4 | While recording, go to Switch to Photo and to a lens that isn't in use | Each is read as dimmed, with "Stop recording to switch to Photo." and "Stop recording to change lenses." | | |
 | VV-5 | Press a volume button to start, and again to stop | The same announcements as VV-3 | | |
