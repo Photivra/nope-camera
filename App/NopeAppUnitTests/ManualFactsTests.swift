@@ -110,7 +110,6 @@ struct ManualFactsTests {
         "zebraLevel.choices": .compare { FactWords.list(ZebraLevel.allCases.map { FalseColorText.name(of: $0) }, "or") },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
-        "smoothFocus.photoDefault": .compare { FactWords.onOff(FactorySettingsConfig.values.smoothsPhotoFocus) },
         "cameraControl.default": .compare { FactWords.onOff(!FactorySettingsConfig.values.captureControlItems.isEmpty) },
         "opticalStabilization.default": .compare { FactWords.onOff(FactorySettingsConfig.values.stabilizesLens) },
         "smoothFocus.videoDefault": .compare { FactWords.onOff(VideoConfig.settings.smoothsFocus) },

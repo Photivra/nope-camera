@@ -24,8 +24,7 @@ Under Photos, the Settings list has the settings used most: [Formats](settings:s
   one size.
 - [Mirror Front Camera](topic:mirror-front-camera), on a device with a front camera.
 - [Shutter Sound](topic:shutter-sound), where iOS lets an app take photos silently.
-- [Optical Stabilization](topic:optical-stabilization) and Smooth Autofocus in Photos, where a lens
-  can.
+- [Optical Stabilization](topic:optical-stabilization), where a lens can.
 - [Fast Shutter](topic:fast-shutter).
 - **{ui:Show Processed Marker}** and
   [Show No RAW on Lens Buttons](topic:no-raw-on-lens-buttons), for

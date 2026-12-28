@@ -21,7 +21,7 @@ extension EnvironmentValues {
 ///   (issue #82), last in the group;
 /// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
 ///   Pinch (with two or more rear lenses), Camera Control and Distortion Correction; the rows only
-///   photos use (Shutter Sound, Optical Stabilization, Fast Shutter, Smooth Autofocus in Photos)
+///   photos use (Shutter Sound, Optical Stabilization, Fast Shutter)
 ///   are on All Photo Settings;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
 ///   Viewfinder Overlays, Show Steady Hint (issue #178), Night Mode, Keep
@@ -223,7 +223,6 @@ public struct SettingsScreen: View {
             offersPictureStyles: pictureStyles != nil,
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
-            offersSmoothPhotoFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
             offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses),
             offersCameraControl: camera?.captureControls.isSupported ?? false
         )
@@ -494,8 +493,8 @@ public struct SettingsScreen: View {
     /// The All Photo Settings page, the photo settings that aren't on the list, in two sections
     /// without headings (``SettingsRootRows/allPhotoSettings(availability:)``; the maintainer's
     /// decisions of 2026-12-28): HEIF and JPEG Copies, Photo Size and Mirror Front Camera, what a
-    /// photo is saved as; then Shutter Sound, Optical Stabilization, Fast Shutter and Smooth
-    /// Autofocus in Photos, how a photo is taken, which were in the Camera group; then Show
+    /// photo is saved as; then Shutter Sound, Optical Stabilization and Fast Shutter,
+    /// how a photo is taken, which were in the Camera group; then Show
     /// Processed Marker, Show No RAW on Lens Buttons and Live Activity, what the screen shows for
     /// photos, which were in the Screen group.
     private var allPhotoSettingsPage: some View {
@@ -519,7 +518,7 @@ public struct SettingsScreen: View {
     @ViewBuilder
     private func allPhotoSettingsRow(_ id: SettingsID) -> some View {
         switch id {
-        case .shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus:
+        case .shutterSound, .opticalStabilization, .fastShutter:
             cameraRow(id)
         case .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity:
             screenRow(id)
@@ -699,14 +698,6 @@ public struct SettingsScreen: View {
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces, learnMore: nil)
-        case .smoothPhotoFocus:
-            ExplainedToggle(
-                isOn: Binding(get: { settings.smoothsPhotoFocus }, set: { settings.setSmoothsPhotoFocus($0) }),
-                title: Text(SettingsText.smoothPhotoFocus),
-                explanation: Text(
-                    "Focus changes more slowly. It can be too slow for moving subjects.", bundle: .module,
-                    comment: "Explains the Smooth Autofocus in Photos switch (decision V44, string VT99). It changes how the lens moves, not the picture. Don't claim that focus is better, or that photos are processed more or less."))
-            .settingsRow(.smoothPhotoFocus, learnMore: nil)
         case .shootingModes:
             pageRow(
                 .shootingModes,

@@ -144,9 +144,6 @@ struct LockedCameraView: View {
         .task(id: settings.followsFaces) {
             await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
         }
-        .task(id: settings.smoothsPhotoFocus) {
-            await model.send(.auto(.setSmoothsPhotoFocus(settings.smoothsPhotoFocus)))
-        }
         .task(id: settings.stabilizesLens) {
             await model.send(.setLensStabilization(settings.stabilizesLens))
         }

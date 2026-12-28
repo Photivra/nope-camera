@@ -45,7 +45,9 @@ enum FactorySettingsConfig {
             keepsNightModeAfterAstro: false,
             showsLiveActivity: false,
             followsFaces: false,
-            // Apple describes the slower lens movement for video (`isSmoothAutoFocusEnabled`).
+            // Photos always focus at the usual speed: the app has no setting for it (the maintainer's
+            // decision of 2026-12-28). Apple describes the slower lens movement for video
+            // (`isSmoothAutoFocusEnabled`).
             smoothsPhotoFocus: false,
             // Optical Stabilization starts off (the maintainer's decision of 2026-12-27): a photo is
             // taken as it always was until the person asks for the lens to be held steady.

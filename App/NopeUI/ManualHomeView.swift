@@ -67,7 +67,6 @@ extension SettingsSearch.Availability {
             offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
             offersLightMeter: camera?.manual.isSupported ?? true,
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
-            offersSmoothPhotoFocus: Self.offersSmoothFocus(on: lenses),
             offersOpticalStabilization: Self.offersOpticalStabilization(on: lenses),
             offersCameraControl: camera?.captureControls.isSupported ?? false
         )
@@ -187,7 +186,6 @@ extension SettingsSearch.Availability {
         case "offersPhotoDrives": offersPhotoDrives
         case "offersReservedStorage": offersReservedStorage
         case "offersWatchHaptics": offersWatchHaptics
-        case "offersSmoothPhotoFocus": offersSmoothPhotoFocus
         case "offersVideoSmoothFocus": offersVideoSmoothFocus
         case "offersOpticalStabilization": offersOpticalStabilization
         case "offersCameraControl": offersCameraControl

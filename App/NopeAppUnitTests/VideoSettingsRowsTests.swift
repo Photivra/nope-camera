@@ -149,7 +149,7 @@ struct VideoSettingsRowsTests {
     }
 
     /// Smooth Autofocus is for a device with a lens that can, in its own group after what is recorded
-    /// (decision V44); the photo switch is in the Camera group.
+    /// (decision V44). Photos have no such switch.
     @Test func smoothAutofocusNeedsALensThatCan() {
         let lens = { (id: String, smooths: Bool) in
             Lens(
@@ -168,10 +168,8 @@ struct VideoSettingsRowsTests {
             #expect(
                 VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
             #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
-            #expect(!video.offers(.smoothPhotoFocus))
         }
-        let photo = SettingsSearch.Availability(offersSmoothPhotoFocus: true)
-        #expect(SettingsSearch.settings(matching: "focus speed", availability: photo) == [.smoothPhotoFocus])
+        #expect(SettingsSearch.settings(matching: "focus speed", availability: SettingsSearch.Availability()).isEmpty)
         let groups = VideoSettingsRows.Group.allCases
         #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
     }
@@ -273,7 +271,7 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus, .shutterSound,
+        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .shutterSound,
             .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity,
         ] {
             #expect(offer([photo], .videoOnly) == .videoOnly)

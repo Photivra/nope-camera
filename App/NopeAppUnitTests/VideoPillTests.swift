@@ -154,25 +154,6 @@ struct VideoPillTests {
         #expect(StatePills.cleanView(context).isEmpty)
     }
 
-    /// The photo switch's pill: only in Photo, only while the lens is autofocusing.
-    @Test func smoothAutofocusInPhotosHasItsOwnPill() async throws {
-        let context = await context("VideoPillTests.smooth")
-        let ids = { StatePills.current(context).map(\.id) }
-        #expect(!ids().contains("smoothPhotoFocus"), "off by default")
-        context.settings.setSmoothsPhotoFocus(true)
-        #expect(ids().contains("smoothPhotoFocus"))
-        await context.model.send(.video(.setMode(.video)))
-        #expect(!ids().contains("smoothPhotoFocus"))
-        await context.model.send(.video(.setMode(.photo)))
-        await context.model.send(.manual(.setEnabled(true)))
-        await context.model.send(.manual(.setValue(.focus, 0.5)))
-        #expect(!ids().contains("smoothPhotoFocus"), "focus is set by hand")
-        await context.model.send(.manual(.allAuto))
-        try #require(StatePills.current(context).first { $0.id == "smoothPhotoFocus" }).actions.first?.perform()
-        #expect(!context.settings.smoothsPhotoFocus)
-        #expect(!ids().contains("smoothPhotoFocus"))
-    }
-
     @Test func aPillsActionsChangeOrResetItsSetting() async {
         let context = await context("VideoPillTests.actions")
         await context.model.send(.video(.setMode(.video)))

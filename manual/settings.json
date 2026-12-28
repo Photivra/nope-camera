@@ -179,10 +179,6 @@
     "title": "Optical Stabilization",
     "place": "Photos › All Photo Settings"
   },
-  "settings.smoothPhotoFocus": {
-    "title": "Smooth Autofocus in Photos",
-    "place": "Photos › All Photo Settings"
-  },
   "settings.keepNightModeAfterAstro": {
     "title": "Keep Night Mode After Astro",
     "place": "Screen"

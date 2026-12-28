@@ -8689,16 +8689,16 @@ Not run yet: which lenses have it, how it looks and a change during use are know
 documentation of `isSmoothAutoFocusEnabled`. The Simulator has no camera. On an iPhone, with
 Manual Controls off:
 
-1. On each lens, and on the front camera, note whether Settings › Photos › All Photo Settings has Smooth Autofocus in
-   Photos and Settings › Video has Smooth Autofocus. Both rows show where any lens has it.
+1. On each lens, and on the front camera, note whether Settings › Video has Smooth Autofocus. The row shows where any
+   lens has it.
 2. In Video, record near and far subjects one after the other, once with Smooth Autofocus on and once
    off, in Apple Log and in HEVC. With it on, the change of focus takes longer, and with it off it is
    as fast as before.
-3. In Photo, do the same on the camera with Smooth Autofocus in Photos off, then on. With it off,
-   focus is as fast as in 1.2, also right after leaving Video.
-4. With each switch on, tap the picture: focus moves to the point, more slowly. Turn on Manual
+3. In Photo, with Smooth Autofocus on, do the same on the camera: focus is as fast as in 1.2, also
+   right after leaving Video.
+4. In Video with the switch on, tap the picture: focus moves to the point, more slowly. Turn on Manual
    Controls: the Focus dial moves the lens as fast as before, and the pill is gone.
-5. Switch lenses and modes, and lock and unlock the device, with a switch on: it still applies.
+5. Switch lenses and modes, and lock and unlock the device, with the switch on: it still applies in Video.
 6. In the Lock Screen camera, repeat step 2 once.
 
 ### Lock Exposure and White Balance on a device (issue #22, to be run)

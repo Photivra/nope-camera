@@ -91,10 +91,6 @@
     "text": "off",
     "compare": "A new NopeSettings()'s followsFaces, false (Sources/NopeCore/NopeSettings.swift)"
   },
-  "smoothFocus.photoDefault": {
-    "text": "off",
-    "compare": "FactorySettingsConfig.values.smoothsPhotoFocus, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
-  },
   "opticalStabilization.default": {
     "text": "off",
     "compare": "FactorySettingsConfig.values.stabilizesLens, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"

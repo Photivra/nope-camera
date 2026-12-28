@@ -280,11 +280,8 @@ struct NopeApp: App {
             .task(id: settings.followsFaces) {
                 await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
             }
-            // Smooth Autofocus in Photos: applied when the camera opens and whenever it changes. Video's
-            // own choice arrives with the video settings.
-            .task(id: settings.smoothsPhotoFocus) {
-                await model.send(.auto(.setSmoothsPhotoFocus(settings.smoothsPhotoFocus)))
-            }
+            // A setting the app offers no more: a choice stored by a test build is undone.
+            .task(id: settings.smoothsPhotoFocus) { RemovedSettings.reset(in: settings) }
             // Optical Stabilization: applied when the camera opens and whenever it changes. It applies from
             // the next photo and never restarts the camera.
             .task(id: settings.stabilizesLens) {

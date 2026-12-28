@@ -84,7 +84,7 @@ enum SettingsRootRows {
     /// about a lens without RAW.
     static let allPhotoSettingsSections: [[SettingsID]] = [
         [.copies, .photoSize, .mirrorFrontCamera],
-        [.shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus],
+        [.shutterSound, .opticalStabilization, .fastShutter],
         [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
     ]
 

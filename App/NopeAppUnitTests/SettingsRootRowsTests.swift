@@ -15,7 +15,7 @@ struct SettingsRootRowsTests {
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
             offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true,
             offersNormalContrast: true, offersFlickerHint: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
-            offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true, offersVideoSmoothFocus: true,
+            offersFinishSaving: true, offersWatchHaptics: true, offersVideoSmoothFocus: true,
             offersOpticalStabilization: true, offersCameraControl: true)
     }
 
@@ -135,7 +135,7 @@ struct SettingsRootRowsTests {
         #expect(
             SettingsRootRows.allPhotoSettings(availability: Self.everything) == [
                 [.copies, .photoSize, .mirrorFrontCamera],
-                [.shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus],
+                [.shutterSound, .opticalStabilization, .fastShutter],
                 [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
             ])
         // HEIF and JPEG Copies and Fast Shutter are on every device. A section with no row is
@@ -155,7 +155,6 @@ struct SettingsRootRowsTests {
         #expect(SettingsID.fastShutter.navigationPath == [.allPhotoSettings, .fastShutter])
         #expect(SettingsSearch.place(of: .fastShutter) == "Photos › All Photo Settings")
         #expect(SettingsID.opticalStabilization.navigationPath == [.allPhotoSettings])
-        #expect(SettingsID.smoothPhotoFocus.scrollTarget == .smoothPhotoFocus)
         // The page holds exactly the rows search places on it.
         #expect(Set(SettingsRootRows.allPhotoSettings) == Set(SettingsID.allCases.filter { $0.page == .allPhotoSettings }))
         #expect(String(localized: SettingsText.title(of: .allPhotoSettings)) == "All Photo Settings")
@@ -222,7 +221,6 @@ struct SettingsRootRowsTests {
             (\.offersReservedStorage, []),
             (\.offersFinishSaving, []),
             (\.offersWatchHaptics, []),
-            (\.offersSmoothPhotoFocus, []),
             (\.offersVideoSmoothFocus, []),
             (\.offersOpticalStabilization, []),
             (\.offersCameraControl, [.cameraControl]),
