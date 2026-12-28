@@ -1195,7 +1195,7 @@ enum SettingsText {
         case .copiesRestoreDefaults:
             LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
-            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+            LocalizedStringResource("Search keywords: Formats", defaultValue: "formats, RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .savePhotosTo:
             LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save To of photos, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
@@ -1253,7 +1253,7 @@ enum SettingsText {
         case .video:
             LocalizedStringResource("Search keywords: Video", defaultValue: "video, record, recording, movie, film, clip", bundle: bundle, comment: "Settings search keywords for the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how videos are recorded (issue #22).")
         case .videoFormat:
-            LocalizedStringResource("Search keywords: Video Format", defaultValue: "video, codec, Apple Log, ProRes, ProRes RAW, HEVC", bundle: bundle, comment: "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.")
+            LocalizedStringResource("Search keywords: Video Format", defaultValue: "formats, video, codec, Apple Log, ProRes, ProRes RAW, HEVC", bundle: bundle, comment: "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.")
         case .videoFrameRate:
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo, size, resolution, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion, and for a video's size, which follows the frame rate (issue #22).")
         case .videoSmoothFocus:
