@@ -96,4 +96,19 @@ struct FrameGuideGeometryTests {
         orientation.update(areaIsLandscape: false, isHeldAcross: false, isRecording: false)
         #expect(!orientation.isLandscape)
     }
+
+    /// A chosen shape holds however the device is held, so an area that stands the other way shows
+    /// the recording turned.
+    @Test(arguments: [(false, false), (false, true), (true, false), (true, true)])
+    func aChosenShapeHoldsHoweverTheDeviceIsHeld(area: Bool, across: Bool) {
+        var orientation = RecordedOrientation()
+        orientation.update(areaIsLandscape: area, isHeldAcross: across, isRecording: false, shape: .wide)
+        #expect(orientation.isLandscape)
+        #expect(orientation.isTurned(areaIsLandscape: area) == !area)
+        orientation.update(areaIsLandscape: area, isHeldAcross: across, isRecording: false, shape: .vertical)
+        #expect(!orientation.isLandscape)
+        #expect(orientation.isTurned(areaIsLandscape: area) == area)
+        orientation.update(areaIsLandscape: area, isHeldAcross: across, isRecording: false, shape: .asHeld)
+        #expect(orientation.isLandscape == (area != across))
+    }
 }

@@ -7,6 +7,8 @@ import Foundation
 public enum VideoSwitch: CaseIterable, Sendable {
     /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it.
     case stabilization
+    /// Vertical Video (``VideoSettings/isVertical``): on for vertical recordings, off for wide ones.
+    case verticalVideo
     /// Smooth Autofocus (``VideoSettings/smoothsFocus``), used where the lens can.
     case smoothFocus
     /// Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
@@ -26,6 +28,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
     var keyPath: WritableKeyPath<VideoSettings, Bool> {
         switch self {
         case .stabilization: \.stabilizes
+        case .verticalVideo: \.isVertical
         case .smoothFocus: \.smoothsFocus
         case .keepShutterAngle: \.keepsShutterAngle
         case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance

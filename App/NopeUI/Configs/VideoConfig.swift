@@ -59,6 +59,9 @@ enum VideoConfig {
         settings.smoothsFocus = true
         // The camera goes on adjusting to the light, as it does before a recording.
         settings.locksExposureAndWhiteBalance = false
+        // Wide unless the person chooses Vertical, however the device is held (the maintainer's
+        // decisions of 2026-12-27).
+        settings.shape = .wide
         settings.recordsSound = true
         settings.soundChannels = .stereo
         settings.microphoneID = nil

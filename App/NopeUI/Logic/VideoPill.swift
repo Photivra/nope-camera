@@ -13,6 +13,8 @@ import NopeCore
 /// To add a setting: add its case here, say in ``canChangeWhileRecording`` whether a recording fixes
 /// it, and draw it in `VideoStatePills`.
 enum VideoPill: Equatable {
+    /// Recordings are vertical, where the app's default is another shape.
+    case vertical
     /// Another size than the format's largest.
     case resolution(VideoResolution)
     /// Another frame rate, in frames per second.
@@ -42,7 +44,7 @@ enum VideoPill: Equatable {
     var canChangeWhileRecording: Bool {
         switch self {
         case .frameGuide, .inputGain, .monitoring: true
-        case .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
+        case .vertical, .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
         }
     }
 
@@ -78,6 +80,7 @@ enum VideoPill: Equatable {
     ) -> [VideoPill] {
         guard let plan, let referencePlan else { return [] }
         var pills: [VideoPill] = []
+        if plan.shape == .vertical, defaults.shape != .vertical { pills.append(.vertical) }
         if plan.option.resolution != referencePlan.option.resolution { pills.append(.resolution(plan.option.resolution)) }
         if plan.frameRate != referencePlan.frameRate { pills.append(.frameRate(plan.frameRate)) }
         if plan.stabilizes, !referencePlan.stabilizes { pills.append(.stabilization) }

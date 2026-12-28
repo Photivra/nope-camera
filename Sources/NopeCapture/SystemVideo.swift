@@ -446,6 +446,17 @@ final class SystemVideo: @unchecked Sendable {
         frames.start(url, writer: writer, started: { both.started(.look, $0) }, ended: { both.ended(.look, $0) })
     }
 
+    /// The angle a recording starting now lies at, in degrees clockwise: as the device is held, or
+    /// the one that gives the shape the person chose (`VideoTurn`).
+    ///
+    /// - Parameter configuration: What the camera is configured to record.
+    /// - Returns: `nil` when the recording lies as the device is held and the angle isn't known yet.
+    private func recordingAngle(_ configuration: VideoSessionConfiguration) -> Double? {
+        VideoTurn.angle(
+            held: rotation.captureAngle.map { Double($0) }, lastWide: rotation.lastCaptureAngles.wide,
+            lastVertical: rotation.lastCaptureAngles.vertical, shape: configuration.shape)
+    }
+
     /// Makes the writer of a video or time-lapse the app writes itself, and has a video's sound sent to
     /// it. Call only on `queue`.
     ///
@@ -460,7 +471,7 @@ final class SystemVideo: @unchecked Sendable {
     ) -> (any FrameWriting)? {
         // The frames' connection may already turn them, so the file is turned by the rest (FrameTurn).
         let rotation = FrameTurn.angle(
-            held: Double(self.rotation.captureAngle ?? 0),
+            held: recordingAngle(configuration) ?? 0,
             applied: Double(frames.output.connection(with: .video)?.videoRotationAngle ?? 0))
         if let lapse = configuration.timeLapse {
             return frameCodec(for: configuration.format).flatMap {
@@ -501,7 +512,10 @@ final class SystemVideo: @unchecked Sendable {
             frames.start(url, writer: writer, started: started, ended: ended)
             return
         }
-        if let connection = movieOutput.connection(with: .video), let angle = rotation.captureAngle,
+        // No pixel is turned: the movie output writes the angle as the track's matrix
+        // (AVCaptureConnection.videoRotationAngle).
+        if let connection = movieOutput.connection(with: .video),
+            let angle = recordingAngle(configuration).map({ CGFloat($0) }),
             connection.isVideoRotationAngleSupported(angle)
         {
             connection.videoRotationAngle = angle

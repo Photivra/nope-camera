@@ -109,6 +109,16 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the device's standard stabilization is on, where the format supports it. It crops
     /// and warps each frame, so it is processing (decision V4).
     public var stabilizes = false
+    /// The shape of a recording: as the device is held when it starts, or always wide or always
+    /// vertical (``VideoShape``). The whole frame is recorded every time and no pixel is turned or
+    /// cut off; the file only says which way it lies (``VideoTurn``).
+    public var shape = VideoShape.asHeld
+    /// Whether recordings are always vertical. Setting it chooses between ``VideoShape/vertical`` and
+    /// ``VideoShape/wide``, for an interface with a switch.
+    public var isVertical: Bool {
+        get { shape == .vertical }
+        set { shape = newValue ? .vertical : .wide }
+    }
     /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
     /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
     /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
@@ -292,6 +302,8 @@ extension VideoSettings: Codable {
         case keepsShutterAngle
         /// ``VideoSettings/stabilizes``.
         case stabilizes
+        /// ``VideoSettings/shape``.
+        case shape
         /// ``VideoSettings/smoothsFocus``.
         case smoothsFocus
         /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
@@ -433,6 +445,7 @@ extension VideoSettings: Codable {
         frameRate = value(.frameRate, base.frameRate)
         keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
         stabilizes = value(.stabilizes, base.stabilizes)
+        shape = value(.shape, base.shape)
         smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
         locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
@@ -476,6 +489,7 @@ extension VideoSettings: Codable {
         try values.encode(frameRate, forKey: .frameRate)
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(shape, forKey: .shape)
         try values.encode(smoothsFocus, forKey: .smoothsFocus)
         try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)

@@ -14,6 +14,7 @@ struct VideoSettingsTests {
         video.frameRate = 24
         video.keepsShutterAngle = true
         video.stabilizes = true
+        video.shape = .vertical
         video.smoothsFocus = true
         video.locksExposureAndWhiteBalance = true
         video.recordsSound = false

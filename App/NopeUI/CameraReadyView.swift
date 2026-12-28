@@ -817,7 +817,8 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             if !model.video.isOn { modeCards }
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
+            CameraHints(
+                model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint, turnShape: turnShape)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -1558,7 +1559,8 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
+            CameraHints(
+                model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint, turnShape: turnShape)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1619,7 +1621,14 @@ struct CameraReadyView: View {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
             || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
-            || showsFlickerHint
+            || showsFlickerHint || turnShape != nil
+    }
+
+    /// The shape to turn the device for, while it is held against the shape videos have (``TurnHint``).
+    private var turnShape: VideoShape? {
+        TurnHint.shape(
+            settings.video.shape, isVideo: model.video.isOn, isCleanView: model.isCleanView,
+            areaIsLandscape: viewfinderSize.aspectRatio > 1, isHeldAcross: rotation.isSideways)
     }
 
     /// Whether the hint that lights may flicker in the video has its place now.
@@ -1771,13 +1780,15 @@ struct CameraReadyView: View {
         .onChange(of: viewfinderSize, initial: true) { followRecordedOrientation() }
         .onChange(of: rotation) { followRecordedOrientation() }
         .onChange(of: model.video.state.isActive) { followRecordedOrientation() }
+        .onChange(of: settings.video.shape) { followRecordedOrientation() }
     }
 
-    /// Follows the way the device is held, for the frame guide, except while recording.
+    /// Follows the way the device is held or the shape videos have, for the frame guide, except while
+    /// recording.
     private func followRecordedOrientation() {
         recordedOrientation.update(
             areaIsLandscape: viewfinderSize.aspectRatio > 1, isHeldAcross: rotation.isSideways,
-            isRecording: model.video.state.isActive)
+            isRecording: model.video.state.isActive, shape: settings.video.shape)
     }
 
     /// The live picture, magnified when the focus magnifier is on, with the focus square. It

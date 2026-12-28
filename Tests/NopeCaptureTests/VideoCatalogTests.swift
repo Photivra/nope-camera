@@ -363,6 +363,7 @@ struct VideoBackendTests {
         #expect(configuration.frameRate == 24)
         #expect(configuration.timeLapse == nil)
         #expect(configuration.stabilizes)
+        #expect(configuration.shape == .asHeld, "as the device is held unless the app or the person chooses a shape")
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
         #expect(configuration.microphoneID == "mic")

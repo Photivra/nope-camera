@@ -107,7 +107,8 @@ public enum FrameGuideGeometry {
     }
 }
 
-/// Which way a recording lies: as the device is held, until a recording starts and keeps it.
+/// Which way a recording lies: as the device is held, until a recording starts and keeps it, or
+/// always wide or always vertical where that is chosen (``VideoShape``).
 ///
 /// Stability: stable since 1.3.
 ///
@@ -129,9 +130,14 @@ public struct RecordedOrientation: Equatable, Sendable {
     ///   - isHeldAcross: Whether the device is held a quarter turn from the way the area stands, as
     ///     an iPhone held sideways whose camera screen stays upright.
     ///   - isRecording: Whether a recording is under way.
-    public mutating func update(areaIsLandscape: Bool, isHeldAcross: Bool, isRecording: Bool) {
+    ///   - shape: The shape recordings have (``VideoSettings/shape``).
+    public mutating func update(areaIsLandscape: Bool, isHeldAcross: Bool, isRecording: Bool, shape: VideoShape = .asHeld) {
         guard !isRecording else { return }
-        isLandscape = areaIsLandscape != isHeldAcross
+        switch shape {
+        case .asHeld: isLandscape = areaIsLandscape != isHeldAcross
+        case .wide: isLandscape = true
+        case .vertical: isLandscape = false
+        }
     }
 
     /// Whether an area shows the recording turned by a quarter.

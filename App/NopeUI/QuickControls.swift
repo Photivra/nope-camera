@@ -149,7 +149,7 @@ struct QuickControlItem: Identifiable {
 /// 13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
 /// open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
 /// tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
-/// at most five rows of three. Video adds Sound after Light (decision V5). Drive and Astro are on
+/// at most five rows of three. Video adds Sound after Light (decision V5), then Vertical Video. Drive and Astro are on
 /// the drive strip, and Hide Controls is a
 /// button in the panel's foot.
 @MainActor
@@ -159,6 +159,7 @@ enum QuickControls {
         flash,
         light,
         sound,
+        verticalVideo,
         videoTimer,
         exposure,
         closeUp,
@@ -318,6 +319,22 @@ enum QuickControls {
         return QuickControlItem(
             id: "sound", title: Text(SettingsText.videoSound), systemImage: isOn ? "microphone" : "microphone.slash",
             kind: .toggle(isOn: isOn) { value in settings.changeVideo { $0.recordsSound = value } })
+    }
+
+    /// Vertical Video: whether videos are recorded vertical or wide, the same switch as in Settings ›
+    /// Video (the maintainer's decision of 2026-12-27). Shown in Video while nothing is recorded: a
+    /// recording keeps the shape it started with.
+    ///
+    /// - Parameter context: The model and settings.
+    static func verticalVideo(_ context: CameraControlContext) -> QuickControlItem? {
+        let video = context.model.video
+        guard video.isOn, !video.state.isActive else { return nil }
+        let isOn = context.settings.video.isVertical
+        let settings = context.settings
+        return QuickControlItem(
+            id: "verticalVideo", title: Text(SettingsText.videoVertical),
+            systemImage: isOn ? "rectangle.portrait" : "rectangle",
+            kind: .toggle(isOn: isOn) { value in settings.changeVideo { $0.isVertical = value } })
     }
 
     /// Timer: the record button's self-timer, Off, 3 or 10 seconds. Shown in Video while nothing is

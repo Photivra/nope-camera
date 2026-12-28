@@ -309,6 +309,8 @@ enum CameraModeChoice: String, AppEnum {
 enum VideoOption: String, AppEnum {
     /// Stabilization.
     case stabilization
+    /// Vertical Video.
+    case verticalVideo
     /// Smooth Autofocus.
     case smoothFocus
     /// Keep Shutter Angle.
@@ -334,6 +336,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
         .smoothFocus: DisplayRepresentation(
             title: LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")),
+        .verticalVideo: DisplayRepresentation(
+            title: LocalizedStringResource("Vertical Video", comment: "A choice of nope.'s Set Video Option action: whether every video is recorded vertical, higher than wide, however the device is held (string VT118). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")),
         .keepShutterAngle: DisplayRepresentation(
             title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
         .lockExposureAndWhiteBalance: DisplayRepresentation(
@@ -355,6 +359,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
         case .smoothFocus:
             LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")
+        case .verticalVideo:
+            LocalizedStringResource("Vertical Video", comment: "A choice of nope.'s Set Video Option action: whether every video is recorded vertical, higher than wide, however the device is held (string VT118). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")
         case .keepShutterAngle:
             LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
         case .lockExposureAndWhiteBalance:
@@ -374,6 +380,7 @@ enum VideoOption: String, AppEnum {
     var videoSwitch: VideoSwitch {
         switch self {
         case .stabilization: .stabilization
+        case .verticalVideo: .verticalVideo
         case .smoothFocus: .smoothFocus
         case .keepShutterAngle: .keepShutterAngle
         case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance

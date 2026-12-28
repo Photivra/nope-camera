@@ -42,6 +42,11 @@ enum VideoSettingsText {
         "Focus changes more slowly, so it looks smoother in a video.", bundle: .module,
         comment: "Explains the Smooth Autofocus switch on the Video page in Settings (decision V44, string VT97). It changes how the lens moves, not the picture. Don't claim that focus is better, or that the video is processed more or less.")
 
+    /// The line under the Vertical Video switch (string VT119).
+    static let verticalExplanation = Text(
+        "Off, every video is wide. On, every video is vertical. The whole picture is recorded either way and nothing is cropped, so hold the device to match: sideways for wide, upright for vertical.", tableName: "Honesty", bundle: .module,
+        comment: "Explains the Vertical Video switch on the Video page in Settings (string VT119). Wide means wider than high, as on a television; vertical means higher than wide, as on a phone held upright. Must not claim more than the English. Awaiting the maintainer's approval.")
+
     /// The line under the Keep Shutter Angle switch.
     static let keepShutterAngleExplanation = Text(
         "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself.", bundle: .module,
@@ -324,6 +329,8 @@ struct VideoSettingsView: View {
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
+        case .videoVertical:
+            toggle(id, explanation: VideoSettingsText.verticalExplanation)
         case .videoKeepShutterAngle:
             toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:

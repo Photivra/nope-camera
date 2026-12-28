@@ -27,7 +27,7 @@ import NopeCore
 enum VideoSettingsRows {
     /// A group of the page, named for what its rows decide (string VT85).
     enum Group: CaseIterable {
-        /// What is recorded: Resolution, Frame Rate, Stabilization, Also Save Unmodified,
+        /// What is recorded: Resolution, Frame Rate, Vertical Video, Stabilization, Also Save Unmodified,
         /// Timecode.
         case whatIsRecorded
         /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
@@ -52,7 +52,7 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
+        case .whatIsRecorded: [.videoResolution, .videoFrameRate, .videoVertical, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
@@ -70,6 +70,7 @@ enum VideoSettingsRows {
     ///   menu, a page, or False Color, which photos use too.
     static func switchedSetting(of id: SettingsID) -> WritableKeyPath<VideoSettings, Bool>? {
         switch id {
+        case .videoVertical: \.isVertical
         case .videoKeepShutterAngle: \.keepsShutterAngle
         case .videoStabilization: \.stabilizes
         case .videoSmoothFocus: \.smoothsFocus
