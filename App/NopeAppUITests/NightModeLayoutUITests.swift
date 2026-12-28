@@ -1,7 +1,7 @@
 import XCTest
 
 /// Switching Night Mode while Settings shows changes colors and moves nothing: every row, the
-/// navigation bar's title and buttons and the search field keep their places, and the list keeps
+/// navigation bar's buttons and the search field keep their places, and the list keeps
 /// its scroll position. Reported from an iPhone on build 26 of 1.3.0, where the whole list was
 /// built again and every row moved (`NightSearchable`, `NopeSwitchRow`).
 ///
@@ -23,7 +23,9 @@ extension NopeAppUITests {
     private static let searchFieldTolerance: CGFloat = 2
 
     /// The frames of what must not move in Settings, by name: every element in view whose
-    /// identifier is a Settings row's or the Help button's, the navigation bar and Done.
+    /// identifier is a Settings row's or the Help button's, and Done. The navigation bar itself
+    /// is left out: it holds the system search field, so it is taller outside Night Mode (108
+    /// and 54 points on the iPhone 18 Pro Simulator, iOS 27.2).
     ///
     /// - Parameter app: The app, with Settings open.
     /// - Returns: The frames, by identifier.
@@ -31,8 +33,6 @@ extension NopeAppUITests {
     private func settingsFramesInView(_ app: XCUIApplication) -> [String: CGRect] {
         let window = app.windows.firstMatch.frame
         var frames: [String: CGRect] = [:]
-        let bar = app.navigationBars["Settings"]
-        if bar.exists { frames["navigation bar"] = bar.frame }
         let done = app.buttons["Done"]
         if done.exists { frames["Done"] = done.frame }
         guard let snapshot = try? app.snapshot() else { return frames }
@@ -40,12 +40,26 @@ extension NopeAppUITests {
         while let element = pending.popLast() {
             pending.append(contentsOf: element.children)
             let identifier = element.identifier
-            guard identifier.hasPrefix("settings.") || identifier.hasPrefix("help.button."), frames[identifier] == nil,
+            guard identifier.hasPrefix("settings.") || identifier.hasPrefix(Self.barButtonPrefix), frames[identifier] == nil,
                 !element.frame.isEmpty, window.contains(element.frame)
             else { continue }
             frames[identifier] = element.frame
         }
         return frames
+    }
+
+    /// The identifier prefix of the navigation bar's Help button. A bar button is compared by
+    /// its center: in Night Mode its mark has the 44-point target of the app's own bar buttons
+    /// in place of the system's 36-point glass, around the same center (290, 82, 36, 36 became
+    /// 286, 78, 44, 44 on the iPhone 18 Pro Simulator, iOS 27.2).
+    private static let barButtonPrefix = "help.button."
+
+    /// Whether an element is compared by its center only (``barButtonPrefix``, and Done).
+    ///
+    /// - Parameter name: The element's name in ``settingsFramesInView(_:)``.
+    /// - Returns: `true` for a bar button.
+    private func isComparedByCenter(_ name: String) -> Bool {
+        name == "Done" || name.hasPrefix(Self.barButtonPrefix)
     }
 
     /// The differences between two readings of ``settingsFramesInView(_:)``: an element that
@@ -66,8 +80,11 @@ extension NopeAppUITests {
                 differences.append("\(name) left the view")
                 continue
             }
-            let moved = [was.minX - now.minX, was.minY - now.minY, was.width - now.width, was.height - now.height]
-                .contains { abs($0) > Self.unmovedTolerance }
+            let offsets =
+                isComparedByCenter(name)
+                ? [was.midX - now.midX, was.midY - now.midY]
+                : [was.minX - now.minX, was.minY - now.minY, was.width - now.width, was.height - now.height]
+            let moved = offsets.contains { abs($0) > Self.unmovedTolerance }
             if moved { differences.append("\(name): \(was) became \(now)") }
         }
         return differences
@@ -135,8 +152,9 @@ extension NopeAppUITests {
 
     /// Night Mode switched from outside Settings, as Siri or the control do, with the list at
     /// its top: the rows under the search field keep their places, and the red field is where
-    /// the system's was. At the standard text sizes only: at the accessibility sizes the red
-    /// field grows with its text, and the list's first rows start lower under it.
+    /// the system's was. The field's own frame is compared at the standard text size only: at
+    /// the accessibility sizes the two fields grow differently (the system's room was 134 points
+    /// and the red field 72 at the largest size), and only the rows are held in place.
     @MainActor
     func testNightModeMovesNothingAtTheTopOfSettings() throws {
         // On 40 seconds after launch, off again 20 seconds later: time for a slow runner to open

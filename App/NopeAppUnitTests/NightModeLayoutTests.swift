@@ -59,12 +59,61 @@ struct NightModeLayoutTests {
     }
 
     /// The list keeps room above its rows for the red field only in Night Mode; outside it the
-    /// navigation bar holds the system field.
-    @Test func theListKeepsRoomForTheRedFieldOnlyInNightMode() {
-        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 52) == 52)
-        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 180) == 180)
-        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: -1) == 0)
-        #expect(NightSearchable.roomAboveList(isNightMode: false, fieldHeight: 52) == 0)
+    /// navigation bar holds the system field. The room is the system field's, and never less
+    /// than the red field is high.
+    @Test func theListKeepsTheSystemFieldsRoomInNightMode() {
+        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 52, systemFieldRoom: 54) == 54)
+        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 72, systemFieldRoom: 134) == 134)
+        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 180, systemFieldRoom: 134) == 180)
+        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: 52, systemFieldRoom: nil) == 52)
+        #expect(NightSearchable.roomAboveList(isNightMode: true, fieldHeight: -1, systemFieldRoom: nil) == 0)
+        #expect(NightSearchable.roomAboveList(isNightMode: false, fieldHeight: 52, systemFieldRoom: 54) == 0)
+    }
+
+    /// The system field's room is the top of the safe area with the field less the top without
+    /// it: 108 less 54 at the standard text size and 188 less 54 at the largest, as measured on
+    /// the iPhone 18 Pro Simulator. Before Night Mode has shown the bar alone, 54 stands for it.
+    @Test func theSystemFieldsRoomIsMeasured() {
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: 108, insetWithoutSystemField: 54, remembered: 10, isAccessibilitySize: false) == 54)
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: 188, insetWithoutSystemField: 54, remembered: nil, isAccessibilitySize: true) == 134)
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: 188, insetWithoutSystemField: nil, remembered: nil, isAccessibilitySize: true) == 134)
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: 120, insetWithoutSystemField: 60, remembered: nil, isAccessibilitySize: false) == 60)
+    }
+
+    /// Without a measurement the room is the one remembered for the text size; else 54 at the
+    /// standard sizes, and not known at the accessibility sizes. A measurement of no room (the
+    /// system field not in the bar yet) counts as none.
+    @Test func withoutAMeasurementTheSystemFieldsRoomIsRememberedOrAssumed() {
+        for isAccessibilitySize in [false, true] {
+            #expect(
+                NightSearchable.systemFieldRoom(
+                    insetWithSystemField: nil, insetWithoutSystemField: 54, remembered: 61,
+                    isAccessibilitySize: isAccessibilitySize) == 61)
+            #expect(
+                NightSearchable.systemFieldRoom(
+                    insetWithSystemField: 54, insetWithoutSystemField: 54, remembered: 61,
+                    isAccessibilitySize: isAccessibilitySize) == 61)
+        }
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: nil, insetWithoutSystemField: nil, remembered: nil, isAccessibilitySize: false)
+                == NightSearchable.assumedSystemFieldRoom)
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: 54, insetWithoutSystemField: nil, remembered: nil, isAccessibilitySize: false) == 54)
+        #expect(
+            NightSearchable.systemFieldRoom(
+                insetWithSystemField: nil, insetWithoutSystemField: nil, remembered: nil, isAccessibilitySize: true) == nil)
+        #expect(NightSearchable.assumedBarHeight == 54)
+        #expect(NightSearchable.assumedSystemFieldRoom == 54)
     }
 
     /// The red field has no space above it, where the system field starts, and 8 points under

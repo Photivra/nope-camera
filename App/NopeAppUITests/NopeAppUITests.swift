@@ -1398,9 +1398,21 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func visibleSettingsFrame(_ frame: CGRect, in app: XCUIApplication) -> CGRect {
         let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? frame.minY
-        let top = max(frame.minY, barBottom)
+        let top = max(frame.minY, barBottom, nightSearchBandBottom(app) ?? frame.minY)
         guard top < frame.maxY else { return frame }
         return CGRect(x: frame.minX, y: top, width: frame.width, height: frame.maxY - top)
+    }
+
+    /// The lower edge of the red search field's band in Night Mode (`NightSearchable`), or `nil`
+    /// where there is none. The list runs up under the band, as it does under the navigation
+    /// bar, and a row there reads as hittable while a tap on it lands on the band.
+    ///
+    /// - Parameter app: The app.
+    /// - Returns: The band's lower edge, in points from the top of the screen.
+    @MainActor
+    func nightSearchBandBottom(_ app: XCUIApplication) -> CGFloat? {
+        let band = app.descendants(matching: .any).matching(identifier: "nightSearchBand").firstMatch
+        return (try? band.snapshot())?.frame.maxY
     }
 
     /// Whether an element is in view in a Settings list, below the navigation bar

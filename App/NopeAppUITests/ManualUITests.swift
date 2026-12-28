@@ -298,23 +298,31 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
     }
 
-    /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
+    /// Scrolls Help's list until an element found by a query is hittable, and in Night Mode clear
+    /// of the red search field's band: down the list in drags
     /// of a third of its height, then back up, so no row is skipped (in the iPad sheet a full
     /// swipe flings past rows); then, while the list can scroll, out of its lowest third. At most 80
     /// drags each way: Help's A to Z has over 640 entries, and "Fast Shutter" is its 164th.
     @MainActor
     func helpElementMatching(_ app: XCUIApplication, _ element: XCUIElement, line: UInt = #line) -> XCUIElement {
         let list = app.collectionViews.firstMatch
+        // In Night Mode the list runs up under the red search field's band, where a row reads as
+        // hittable while a tap on it lands on the band: such a row is not found yet.
+        func canBeTapped() -> Bool {
+            guard element.exists, element.isHittable else { return false }
+            guard let bandBottom = nightSearchBandBottom(app) else { return true }
+            return element.frame.midY > bandBottom
+        }
         for direction in [CGFloat(-1), 1] {
             var drags = 0
-            while !(element.exists && element.isHittable) && drags < 80 {
+            while !canBeTapped() && drags < 80 {
                 let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.7 : 0.35))
                 let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.35 : 0.7))
                 start.press(forDuration: 0.05, thenDragTo: end)
                 drags += 1
             }
         }
-        XCTAssertTrue(element.exists && element.isHittable, "not found in the list", line: line)
+        XCTAssertTrue(canBeTapped(), "not found in the list", line: line)
         // Away from the list's lower edge, where the audit enlarges text past the edge and
         // reports it clipped (`isEnlargedPastTheLowerEdge` in NopeAppUITests).
         var nudges = 0

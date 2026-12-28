@@ -56,14 +56,11 @@ struct NightSearchField: View {
     static let spaceBelow: CGFloat = NopeSpace.xs
 
     /// The field's height at the standard text sizes, in points: the capsule and the space under
-    /// it. ``NightSearchable`` keeps this much room above the list until the field is measured.
+    /// it. ``NightSearchable`` keeps at least this much room above the list until the field is
+    /// measured, and as much as the system field takes where that is more.
     ///
-    /// The capsule starts where the system field does. That place is read from two screenshots
-    /// of one iPhone, build 26 of 1.3.0, with and without Night Mode: the system field's top was
-    /// the red field's top less the 8 points this field then kept above itself, and both were as
-    /// high. It is an estimate to within a point, not a measurement; the room the system keeps
-    /// under its field was not read. `testNightModeMovesNothingAtTheTopOfSettings` measures both
-    /// on the Simulator.
+    /// The capsule has no space above it, so it starts where the system field does: at the
+    /// navigation bar's lower edge.
     static let standardHeight: CGFloat = NopeSize.minTarget + spaceBelow
 
     /// Whether Cancel shows: while searching.
@@ -223,10 +220,13 @@ struct NightSearchButtonStyle: ButtonStyle {
 ///   safe area inset of the list: there it was built again when the results replaced the list at
 ///   the first letter, and the keyboard closed.
 ///
-/// Not run yet (written without a Mac): that `searchable` on the view beside the list puts the
-/// field in the navigation bar as it did on the list, and that the scroll view keeps its rows in
-/// place while the room above them passes from the system field to the red one.
-/// `NightModeLayoutUITests` checks both.
+/// - The room above the rows is the system field's, measured: the top of the safe area with the
+///   system field less the top without it. On the iPhone 18 Pro Simulator (iOS 27.2) that was 54
+///   points at the standard text size and 134 at the largest, where the red field is 72 high.
+///   Until both are measured the room is the remembered or the assumed one
+///   (``systemFieldRoom(insetWithSystemField:insetWithoutSystemField:remembered:isAccessibilitySize:)``).
+///
+/// `NightModeLayoutUITests` compares the rows' places before and after the switch.
 struct NightSearchable: ViewModifier {
     /// The search text.
     @Binding var text: String
@@ -243,8 +243,30 @@ struct NightSearchable: ViewModifier {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// The red field's height, measured: the room the list keeps above its rows in Night Mode.
+    /// The text size: the system field's height changes with it.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The red field's height, measured, in points.
     @State private var nightFieldHeight = NightSearchField.standardHeight
+
+    /// The top of the safe area with the system field in the navigation bar, measured outside
+    /// Night Mode, in points, or `nil` before it is.
+    @State private var insetWithSystemField: CGFloat?
+
+    /// The top of the safe area without the system field, measured in Night Mode, in points,
+    /// or `nil` before it is.
+    @State private var insetWithoutSystemField: CGFloat?
+
+    /// The navigation bar's height without a search field, in points, until Night Mode has
+    /// shown it: 54, measured in the Settings sheet (iPhone 18 Pro Simulator, iOS 27.2), at the
+    /// standard and at the largest text size.
+    static let assumedBarHeight: CGFloat = 54
+
+    /// The room the system field takes under the navigation bar at the standard text sizes, in
+    /// points, until it is measured: the bar was 108 points high with the field and 54 without
+    /// (iPhone 18 Pro Simulator, iOS 27.2). At the largest text size it was 134 (a bar of 188),
+    /// so at the accessibility sizes nothing is assumed.
+    static let assumedSystemFieldRoom: CGFloat = 54
 
     /// "Search": the night field's placeholder, and its name where the page's system field has
     /// no name of its own (Every Tag).
@@ -266,21 +288,57 @@ struct NightSearchable: ViewModifier {
         self.systemPrompt = systemPrompt
     }
 
+    /// The room the system field takes under the navigation bar, in points, so the red field
+    /// can keep as much and the rows stay where they are when Night Mode is switched.
+    ///
+    /// - Parameters:
+    ///   - insetWithSystemField: The top of the safe area with the system field, measured by
+    ///     this screen, or `nil`.
+    ///   - insetWithoutSystemField: The top of the safe area without it, measured by this screen
+    ///     in Night Mode, or `nil`: ``assumedBarHeight`` then stands for it.
+    ///   - remembered: The room a screen measured before at this text size
+    ///     (``MeasuredSystemSearchField``), or `nil`.
+    ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+    /// - Returns: The measured room; else the remembered one; else ``assumedSystemFieldRoom`` at
+    ///   the standard sizes and `nil`, not known, at the accessibility sizes.
+    static func systemFieldRoom(
+        insetWithSystemField: CGFloat?, insetWithoutSystemField: CGFloat?, remembered: CGFloat?, isAccessibilitySize: Bool
+    ) -> CGFloat? {
+        if let insetWithSystemField {
+            let measured = insetWithSystemField - (insetWithoutSystemField ?? assumedBarHeight)
+            // No room measured: the system field isn't in the bar yet, or has scrolled away.
+            if measured > 0 { return measured }
+        }
+        return remembered ?? (isAccessibilitySize ? nil : assumedSystemFieldRoom)
+    }
+
     /// The room the list keeps above its rows for the red field, in points.
     ///
     /// - Parameters:
     ///   - isNightMode: Whether night mode is on.
     ///   - fieldHeight: The red field's height, in points.
-    /// - Returns: The field's height in Night Mode, and none outside it, where the navigation
-    ///   bar holds the system field.
-    nonisolated static func roomAboveList(isNightMode: Bool, fieldHeight: CGFloat) -> CGFloat {
-        isNightMode ? max(fieldHeight, 0) : 0
+    ///   - systemFieldRoom: The room the system field takes
+    ///     (``systemFieldRoom(insetWithSystemField:insetWithoutSystemField:remembered:isAccessibilitySize:)``),
+    ///     or `nil` when it isn't known.
+    /// - Returns: In Night Mode the system field's room, and never less than the red field is
+    ///   high; none outside it, where the navigation bar holds the system field.
+    nonisolated static func roomAboveList(isNightMode: Bool, fieldHeight: CGFloat, systemFieldRoom: CGFloat?) -> CGFloat {
+        isNightMode ? max(fieldHeight, systemFieldRoom ?? 0, 0) : 0
+    }
+
+    /// The room the system field takes, as this screen knows it now.
+    private var systemFieldRoom: CGFloat? {
+        Self.systemFieldRoom(
+            insetWithSystemField: insetWithSystemField, insetWithoutSystemField: insetWithoutSystemField,
+            remembered: MeasuredSystemSearchField.rooms[dynamicTypeSize],
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
     /// The content with the field for the mode.
     ///
     /// - Parameter content: The screen's list.
     func body(content: Content) -> some View {
+        let room = Self.roomAboveList(isNightMode: isNightMode, fieldHeight: nightFieldHeight, systemFieldRoom: systemFieldRoom)
         // A stack, so the list and the results that replace it are one view to the overlay: the
         // red field is not built again when one takes the other's place.
         ZStack {
@@ -294,7 +352,7 @@ struct NightSearchable: ViewModifier {
             content
                 // Dragging the results closes the keyboard, as with the system field.
                 .scrollDismissesKeyboard(isNightMode ? .interactively : .automatic)
-                .safeAreaPadding(.top, Self.roomAboveList(isNightMode: isNightMode, fieldHeight: nightFieldHeight))
+                .safeAreaPadding(.top, room)
         }
         .overlay(alignment: .top) {
             if isNightMode {
@@ -302,11 +360,43 @@ struct NightSearchable: ViewModifier {
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                         nightFieldHeight = height
                     }
+                    // The whole room is the field's band: black, so no row shows between the
+                    // field and the first row where the system field's room is the taller one
+                    // (the largest text sizes), and a tap there reaches no row under it. The UI
+                    // tests read the band's frame to know which rows it covers.
+                    .frame(maxWidth: .infinity, minHeight: room, alignment: .top)
+                    .background(NopeColor.nightBackground)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("nightSearchBand")
             }
+        }
+        // The top of the safe area with and without the system field: their difference is the
+        // room the system field takes, which the red field keeps too.
+        .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { inset in
+            if isNightMode {
+                insetWithoutSystemField = inset
+            } else {
+                insetWithSystemField = inset
+            }
+        }
+        .onChange(of: systemFieldRoom) { _, room in
+            // Remembered for the screens that open in Night Mode, which never show the system
+            // field: only a room measured here, with both insets.
+            guard let room, insetWithSystemField != nil, insetWithoutSystemField != nil else { return }
+            MeasuredSystemSearchField.rooms[dynamicTypeSize] = room
         }
         // The field takes the other's place at once: nothing slides or fades into place.
         .transaction(value: isNightMode) { $0.disablesAnimations = true }
     }
+}
+
+/// The room the system search field takes under the navigation bar, by text size, as the app's
+/// screens last measured it (``NightSearchable``), kept while the app runs. A screen that opens
+/// in Night Mode never shows the system field, so it starts with these.
+@MainActor
+enum MeasuredSystemSearchField {
+    /// The rooms, in points, by text size.
+    static var rooms: [DynamicTypeSize: CGFloat] = [:]
 }
 
 extension View {
