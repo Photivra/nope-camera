@@ -24,8 +24,9 @@ struct SettingsSearchTests {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
             // Only these pages are opened by a page: Video's (issue #22), such as Settings › All
-            // Video Settings › Microphone, and HEIF and JPEG Copies, on All Photo Settings.
-            let parent: SettingsPage? = Self.videoPages.contains(page.id) ? .video : page == .copies ? .allPhotoSettings : nil
+            // Video Settings › Microphone, and HEIF and JPEG Copies and Photo Size, on All Photo Settings.
+            let isPhotoPage = page == .copies || page == .photoSize
+            let parent: SettingsPage? = Self.videoPages.contains(page.id) ? .video : isPhotoPage ? .allPhotoSettings : nil
             #expect(page.id.page == parent, "\(page)")
         }
     }
