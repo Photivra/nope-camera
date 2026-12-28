@@ -60,7 +60,7 @@ struct GuideTests {
             Self.allPages == [
                 .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .pictureStyles, .quickMenu,
             ])
-        #expect(Self.allPages == GuidePage.allCases.filter { $0 != .recordVideo })
+        #expect(Self.allPages == GuidePage.allCases.filter { $0 != .recordVideo && $0 != .recordVideoOnly })
         #expect(Self.allPages.map(\.id) == Self.allPages)
         #expect(Self.allPages.map { $0.number(in: Self.allPages) } == Array(1...9))
         let titles = Self.allPages.map { String(localized: $0.title) }
@@ -85,18 +85,52 @@ struct GuideTests {
     /// Where the camera offers Video, its page follows the drive modes and links to Settings ›
     /// Video (issue #22; docs/design/release-1.3-ux.md, section 11).
     @Test func recordAVideoIsShownOnlyWhereVideoIsOffered() {
-        let pages = GuidePage.pages(offersPictureStyles: true, offersVideo: true)
-        #expect(pages == GuidePage.allCases)
+        let pages = GuidePage.pages(offersPictureStyles: true, video: .besidePhoto)
+        #expect(pages == GuidePage.allCases.filter { $0 != .recordVideoOnly })
         #expect(GuidePage.recordVideo.previous(in: pages) == .driveModes)
         #expect(GuidePage.recordVideo.next(in: pages) == .pictureStyles)
-        #expect(GuidePage.pages(offersPictureStyles: false, offersVideo: true).count == 9)
+        #expect(GuidePage.pages(offersPictureStyles: false, video: .besidePhoto).count == 9)
         #expect(GuideText.announcement(for: .recordVideo, in: pages) == "Page 8 of 10: Record a video")
         #expect(
             String(localized: GuidePage.recordVideo.text(lenses: GuideLenses([])))
-                == "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.")
+                == "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.")
         let link = GuidePage.recordVideo.link(offersHelp: false)
         #expect(link?.destination == .video)
         #expect(link.map { String(localized: $0.title) } == "Video")
+    }
+
+    /// With Camera Modes set to Video Only the camera takes no photo by itself: Record a Video is
+    /// the first page, without the button that camera doesn't have, and Take a Photo is left out
+    /// (the maintainer's decision of 2026-12-28).
+    @Test func recordAVideoComesFirstWhereTheCameraIsInVideoOnly() {
+        let pages = GuidePage.pages(offersPictureStyles: true, video: .only)
+        #expect(
+            pages == [
+                .recordVideoOnly, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .pictureStyles, .quickMenu,
+            ])
+        #expect(GuidePage.recordVideoOnly.previous(in: pages) == nil)
+        #expect(GuidePage.recordVideoOnly.next(in: pages) == .unprocessed)
+        #expect(GuideText.announcement(for: .recordVideoOnly, in: pages) == "Page 1 of 9: Record a video")
+        #expect(
+            String(localized: GuidePage.recordVideoOnly.text(lenses: GuideLenses([])))
+                == "Press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.")
+        let link = GuidePage.recordVideoOnly.link(offersHelp: false)
+        #expect(link?.destination == .video)
+        #expect(link.map { String(localized: $0.title) } == "Video")
+        // Its picture is the record button alone.
+        let figure = GuideFigure(page: .recordVideoOnly, lenses: GuideLenses([Self.wide])).frame(width: 360)
+        #expect(ImageRenderer(content: figure).cgImage != nil)
+    }
+
+    /// Which page about video the guide has follows the device and Camera Modes.
+    @Test func thePageAboutVideoFollowsWhatTheCameraOffers() {
+        #expect(GuideVideo(isAvailable: true, offer: .photoAndVideo) == .besidePhoto)
+        #expect(GuideVideo(isAvailable: true, offer: .videoOnly) == .only)
+        #expect(GuideVideo(isAvailable: true, offer: .photoOnly) == GuideVideo.none)
+        for offer in CameraModeOffer.allCases {
+            #expect(GuideVideo(isAvailable: false, offer: offer) == GuideVideo.none)
+        }
+        #expect(GuidePage.pages(offersPictureStyles: true, video: .none) == Self.allPages)
     }
 
     /// The LUTs page: its text, a processing claim in the Honesty table, and its link to

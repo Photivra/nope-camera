@@ -32,22 +32,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testCopySizeInFileOptions() throws {
-        let app = launch("denied")
-        openSettings(app)
-        // The factory formats hold a HEIF copy (RAW and HEIF, from 1.2), so the copy size applies.
-        openSettingsRow(app, "HEIF and JPEG Copies")
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        XCTAssertTrue(settingsElement(app, "settings.copies.copySize").exists)
-        chooseCopiesOption(app, "Half Size", inRow: "settings.copies.copySize")
-        let restore = app.buttons["Restore Defaults"]
-        scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(restore.appears(timeout: 10))
-        XCTAssertTrue(restore.isHittable)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    @MainActor
     func testFaceDetectionIsOffByDefaultAndCanBeTurnedOn() throws {
         let app = launch("denied")
         openSettings(app)

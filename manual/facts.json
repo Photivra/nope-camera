@@ -63,10 +63,6 @@
     "text": "the smallest size",
     "compare": "Lens.defaultPhotoSize is the smallest of Lens.photoDimensions by pixel count, and NopeSettings.photoSize(for:) is nil (the default) for a new NopeSettings()"
   },
-  "copies.copySizeDefault": {
-    "text": "Full Size",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().size, OutputSize.full"
-  },
   "cameraControl.default": {
     "text": "off",
     "compare": "FactorySettingsConfig.values.captureControlItems, empty (App/NopeUI/Configs/FactorySettingsConfig.swift)"

@@ -248,7 +248,7 @@ struct NopeApp: App {
             // The compare view's pictures (issue #55); set once, as for the location below.
             .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
             // The person's save settings (formats, metadata, signing) apply from the next photo, with
-            // the copies' compression and bit depth always the app's (`FilesConfig`).
+            // the copies' compression, bit depth and size always the app's (`FilesConfig`).
             .onChange(of: settings.save, initial: true) { _, save in
                 model.saveSettings = FilesConfig.withCopyQuality(save)
             }
@@ -419,8 +419,9 @@ struct NopeApp: App {
         .environment(\.assistantSession, Self.simulatesLockScreenCamera ? nil : Self.assistantSession)
         // The Quick Start guide's invitation card (issue #117). The Lock Screen camera shows none.
         .environment(\.guideInvitation, Self.simulatesLockScreenCamera ? nil : Self.guideInvitation)
-        // Quick Start's page about video, where the camera has the button it names (issue #22).
-        .environment(\.guideOffersVideo, model.video.offersModeButton)
+        // Quick Start's page about video: beside Photo, or first where the camera is in Video only
+        // (issue #22).
+        .environment(\.guideVideo, GuideVideo(isAvailable: model.video.isAvailable, offer: model.video.offer))
         // The one-time tip about the video format line (issue #22).
         .environment(\.videoLineTip, Self.simulatesLockScreenCamera ? nil : Self.videoLineTip)
         // The notice in Settings while the Lock Screen camera hasn't received a change (issue

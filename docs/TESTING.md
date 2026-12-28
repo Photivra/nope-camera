@@ -3825,7 +3825,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCopiesPageWithRAWOnly` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › HEIF and JPEG Copies | Half Size chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testCopySizeInFileOptions` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3842,7 +3841,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
 | Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCopiesPageAtTheLargestTextSize` |
+| Settings › HEIF and JPEG Copies | scrolled to Color Space | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCopiesPageAtTheLargestTextSize` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
 | Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
@@ -7486,9 +7485,9 @@ fake (`CoreLocationProviderTests`); its Core Location calls, in
 - **File options** (issue #57): with each color space, a RAW plus HEIF plus JPEG photo is
   saved, opens in Photos and a RAW editor, the HEIF is 10-bit, and both copies' color profile
   (exiftool `ProfileDescription`) matches the choice;
-- **Copy Size** (issue #57): with Half Size and Quarter Size, the HEIF and JPEG open in Photos at
-  half (2016 × 1512 from a 12 MP RAW) and a quarter of the RAW's width and height, the RAW is
-  unchanged, and exiftool's `ExifImageWidth` and `ExifImageHeight` match the copy;
+- **Full-size copies** (the maintainer's decision of 2026-12-28): on an iPhone where an earlier build
+  had Copy Size on Half Size or Quarter Size, the HEIF and JPEG now have the RAW's width and height
+  in Photos, and exiftool's `ExifImageWidth` and `ExifImageHeight` match;
 - **Focus on Faces** (issues #57 and #80; Face Detection before 1.0.0): on a fresh install it is off; with it off, autofocus
   and exposure stay on the center (or the tapped point) with a face in the frame, on the wide
   and the front camera; turned on, they follow a face in the frame in full auto, as before;

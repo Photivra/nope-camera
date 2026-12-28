@@ -13,7 +13,7 @@ extension EnvironmentValues {
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
-/// - Photos: Format, Save To, LUTs, then All Photo Settings, a page with HEIF and JPEG
+/// - Photos: Format, Save To, then All Photo Settings, a page with HEIF and JPEG
 ///   Copies, Photo Size and Mirror Front Camera;
 /// - Video (issue #22), under Photos, where the camera records video: Format, Save To, then All
 ///   Video Settings, the Video page with the rest;
@@ -357,12 +357,27 @@ public struct SettingsScreen: View {
         return shown
     }
 
+    /// Whether the list starts with its section without a heading: where Presets or LUTs is
+    /// offered and has its model.
+    private var showsTopSection: Bool {
+        let top = rows(in: nil)
+        return (presets != nil && top.contains(.presets)) || (pictureStyles != nil && top.contains(.pictureStyles))
+    }
+
     /// The Settings list.
     private var list: some View {
         NopeForm {
-            if let presets, rows(in: nil).contains(.presets) {
+            // Presets and LUTs, which are for photos and videos alike, under no heading. Each row is
+            // drawn only where its model is passed, so the section is left out with neither.
+            if showsTopSection {
                 Section {
-                    pageRow(.presets, value: PresetText.savedCount(presets.saved.count))
+                    ForEach(rows(in: nil), id: \.self) { id in
+                        if id == .presets, let presets {
+                            pageRow(.presets, value: PresetText.savedCount(presets.saved.count))
+                        } else if id == .pictureStyles {
+                            photosRow(id)
+                        }
+                    }
                 }
             }
             photosSection
@@ -504,7 +519,7 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.")
 
-    /// Format, Save To and LUTs, the photo settings used most, then All Photo Settings, the
+    /// Format and Save To, the photo settings used most, then All Photo Settings, the
     /// page with the rest (``allPhotoSettingsPage``): what each photo is saved as, and where.
     private var photosSection: some View {
         Section {

@@ -51,8 +51,8 @@ struct SettingsRootRowsTests {
         let groups = SettingsRootRows.groups(availability: Self.everything)
         #expect(groups.map(\.header) == [nil, .photos, .video, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
-            .presets,
-            .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
+            .presets, .pictureStyles,
+            .formats, .savePhotosTo, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
@@ -104,8 +104,17 @@ struct SettingsRootRowsTests {
         var withoutDrives = Self.everything
         withoutDrives.offersDrives = false
         #expect(SettingsRootRows.rows(in: .video, availability: withoutDrives) == [.videoFormat, .video])
-        // Only Presets is under no header.
-        #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets])
+        // Presets and LUTs, which are for photos and videos alike, are under no header.
+        #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets, .pictureStyles])
+        var withoutPresets = Self.everything
+        withoutPresets.hasPresets = false
+        #expect(SettingsRootRows.rows(in: nil, availability: withoutPresets) == [.pictureStyles])
+        #expect(SettingsRootRows.groups(availability: withoutPresets).first?.header == nil)
+        // LUTs is on the list itself, and its rows on its page; no row is a photo setting in Video Only.
+        #expect(SettingsSearch.place(of: .pictureStyles) == SettingsText.settingsList)
+        #expect(SettingsSearch.place(of: .toneCurveWithStyles) == "LUTs")
+        #expect(SettingsSearch.spokenPlace(of: .importPictureStyles) == "LUTs")
+        #expect(SettingsSearch.offerToName(for: [.pictureStyles, .pictureStyleInUse], offer: .videoOnly) == nil)
         var withoutVideo = Self.everything
         withoutVideo.offersVideo = false
         #expect(SettingsRootRows.rows(in: .video, availability: withoutVideo) == [])
@@ -132,7 +141,7 @@ struct SettingsRootRowsTests {
 
     @Test("Photos has the same shape: its rows used most, then All Photo Settings with the rest")
     func photosEndsWithAllPhotoSettings() {
-        #expect(SettingsRootRows.rows(in: .photos, availability: Self.everything) == [.formats, .savePhotosTo, .pictureStyles, .allPhotoSettings])
+        #expect(SettingsRootRows.rows(in: .photos, availability: Self.everything) == [.formats, .savePhotosTo, .allPhotoSettings])
         #expect(
             SettingsRootRows.allPhotoSettings(availability: Self.everything) == [
                 [.copies, .photoSize, .mirrorFrontCamera],

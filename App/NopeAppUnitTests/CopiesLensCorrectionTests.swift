@@ -85,7 +85,7 @@ struct CopiesLensCorrectionTests {
         #expect(SettingsID.copiesLensCorrection.rawValue == "settings.copies.lensCorrection")
         #expect(SettingsID.copiesLensCorrection.group == .photos)
         #expect(String(localized: SettingsText.title(of: .copiesLensCorrection)) == "Lens Correction")
-        #expect(SettingsSearch.place(of: .copiesLensCorrection) == SettingsSearch.place(of: .copySize))
+        #expect(SettingsSearch.place(of: .copiesLensCorrection) == SettingsSearch.place(of: .colorSpace))
         #expect(SettingsSearch.searchable.contains(.copiesLensCorrection))
         let keywords = try #require(SettingsText.keywords(of: .copiesLensCorrection))
         #expect(String(localized: keywords) == "vignetting, vignette, dark corners, corner shading, lens profile")
