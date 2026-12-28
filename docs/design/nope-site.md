@@ -63,7 +63,9 @@ shows the app's Honesty entry "No AI Image Processing" word for word (issue #216
 and draft copy of 4.1 and 4.2 are the 1.0.0 page, kept for the record. Pictures are WebP with a
 PNG fallback (no AVIF, the owner's decision of 2026-11-29 for the manual, applied here too), read
 from `site/assets/home/manifest.json`; until the store set is captured the sections show no
-picture.
+picture. Since 1.2.0 the page shows the seven iPhone pictures of the store set: 1 in the hero, 2 and
+7 side by side in RAW, 4 in Privacy, 5 in Signing, 3 in Limits and 6 in More ways to shoot. They are the
+store's captures without their caption bands, 240 and 480 pixels wide, with no other edit.
 
 Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-large-text`, `site-home-before`.
 
