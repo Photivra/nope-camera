@@ -829,7 +829,11 @@ public struct SettingsScreen: View {
             .settingsRow(.showSteadyHint)
         case .nightMode:
             ExplainedToggle(
-                isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),
+                // Without animation, as the Quick Menu's: with the switch's own, the rows' color
+                // was measured settling 42 to 75 ms after the red (iPhone 18 Pro Simulator, iOS 27).
+                isOn: Binding(
+                    get: { settings.isNightModeOn },
+                    set: { isOn in withTransaction(NopeMotion.instant) { settings.setNightMode(isOn) } }),
                 title: Text(SettingsText.nightMode),
                 explanation: Text(
                     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
