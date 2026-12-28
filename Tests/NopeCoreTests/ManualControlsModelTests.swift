@@ -438,6 +438,13 @@ struct ManualControlsModelTests {
         #expect(basic.manual.settings == .automatic)
     }
 
+    /// Before the camera runs there is no lens, so a control has no scale to step along.
+    @Test func aStepWithoutALensDoesNothing() async {
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: []))
+        await model.manual.handle(.step(.iso, by: 1), capture: { .taken(startedAt: .now) })
+        #expect(model.manual.settings == .automatic)
+    }
+
     @Test func whiteBalanceTintAndPresets() async {
         let (model, backend) = await makeModel()
         await send(model, .setTint(-20))

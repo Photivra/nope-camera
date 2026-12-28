@@ -225,6 +225,16 @@ public final class SimulatedExternalStorage: ExternalStorage {
         public let granted: URL
         /// Where the file is now.
         public let current: URL
+
+        /// Creates a finished file.
+        ///
+        /// - Parameters:
+        ///   - granted: The place the drive gave, which the app's access belongs to.
+        ///   - current: Where the file is now.
+        init(granted: URL, current: URL) {
+            self.granted = granted
+            self.current = current
+        }
     }
 
     /// The files, oldest first.

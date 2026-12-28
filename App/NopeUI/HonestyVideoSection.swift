@@ -18,7 +18,7 @@ enum HonestyVideoText {
         case .proResRAW: Text(verbatim: VideoText.name(of: .proResRAW))
         case .appleLog: Text(verbatim: VideoText.shortName(of: .appleLogProRes))
         case .appleLog2: Text(verbatim: VideoText.shortName(of: .appleLog2ProRes))
-        case .standard: Text(verbatim: VideoText.name(of: .standard))
+        case .standard: Text(verbatim: VideoText.name(of: VideoFormat.standard))
         case .stabilization:
             Text("Stabilization Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app steadies a video only when the person turns Stabilization on (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .noHDR:

@@ -5,9 +5,9 @@ import Testing
 
 /// How the sound of a recording is asked for (`VideoSettings.recordsUncompressedSound`).
 struct SoundEncodingTests {
-    private static let recommended: [String: Any] = [
-        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100.0, AVNumberOfChannelsKey: 2, AVChannelLayoutKey: Data([1]),
-    ]
+    private static var recommended: [String: Any] {
+        [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100.0, AVNumberOfChannelsKey: 2, AVChannelLayoutKey: Data([1])]
+    }
 
     private static func microphone(
         format: AudioFormatID = kAudioFormatLinearPCM, bits: UInt32, flags: AudioFormatFlags = kAudioFormatFlagIsSignedInteger

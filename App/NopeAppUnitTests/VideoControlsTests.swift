@@ -259,8 +259,10 @@ struct VideoControlsTests {
     }
 
     /// The notice of a recording that was paused too long says for how long, from the app's own limit.
-    @Test func aRecordingPausedTooLongSaysHowLong() {
-        #expect(VideoText.sentence(for: .pausedTooLong) == "It was paused for 5 minutes. What was recorded is saved.")
+    @Test func aRecordingPausedTooLongSaysHowLong() throws {
+        let limit = TimingConfig.options.recordingPauseLimit
+        let notice = try #require(RecordingNotice(try Self.saved(.pausedTooLong), pauseLimit: limit))
+        #expect(notice.sentence == "It was paused for 5 minutes. What was recorded is saved.")
         #expect(VideoText.sentence(for: .pausedTooLong, pauseLimit: .seconds(90))?.contains("1 minute, 30 seconds") == true)
     }
 

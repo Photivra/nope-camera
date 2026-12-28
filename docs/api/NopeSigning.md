@@ -465,7 +465,8 @@ static func description(of plan: VideoPlan, by app: String) -> String
 
 The description of a recording: its format, what the device's camera did to the picture in
 that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), stabilization
-when it was on (docs/plans/1.3.0.md, 3.1), and how a time-lapse was made.
+when it was on (docs/plans/1.3.0.md, 3.1), how a time-lapse was made, and that the recording was
+paused and resumed.
 
 As the description of a photo, it isn't localized and claims no more than is true.
 
@@ -598,6 +599,17 @@ func json() -> String
 The manifest as JSON, for `Builder(context:manifestJSON:)`.
 
 - Returns: The JSON text, with sorted keys.
+
+## `ContentCredentialsManifest/pausedDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let pausedDescription: String
+```
+
+The sentence that says a recording was paused and went on in the same file. Approved by the
+maintainer, 2026-12-28.
 
 ## `ContentCredentialsManifest/pictureStyleDescription`
 

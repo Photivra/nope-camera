@@ -13,6 +13,18 @@ struct ManualExposure: Equatable, Sendable {
     /// The aperture, as an f-number.
     var aperture: Double?
 
+    /// Creates the values, each on Auto when it is left out.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO, or `nil` for Auto.
+    ///   - shutter: The exposure duration, in seconds, or `nil` for Auto.
+    ///   - aperture: The aperture, as an f-number, or `nil` for Auto.
+    init(iso: Double? = nil, shutter: Double? = nil, aperture: Double? = nil) {
+        self.iso = iso
+        self.shutter = shutter
+        self.aperture = aperture
+    }
+
     /// Every value on Auto, what a mode starts with.
     static let automatic = ManualExposure()
 }

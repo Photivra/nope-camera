@@ -30,6 +30,27 @@ before the focus mode. Call only with the camera locked for configuration.
 
 - Parameter isOn: Whether the lens moves more slowly.
 
+## `AVCaptureDevice/turnCenterStageOff()`
+
+internal, declared in `Sources/NopeCapture/CenterStage+AVFoundation.swift`
+
+```swift
+static func turnCenterStageOff()
+```
+
+Takes control of Center Stage from Control Center and turns it off, for every camera this
+process uses.
+
+Center Stage crops the picture and moves the crop with the people in it, which is processing
+(AGENTS.md, rule 3), so no app built on the package records or photographs with it. iOS leaves the
+choice to the person in Control Center by default (`AVCaptureDevice.CenterStageControlMode.user`);
+with `.app` only the app can change it. The control mode is set first, because the state can't be
+set while the person has control. Both are properties of the class, not of one camera, and calling this
+again changes nothing.
+
+Call it before the session starts. Whether Control Center then really can't turn it on is a check on a
+device (docs/TESTING.md, "Center Stage on a device").
+
 ## `AVFoundationCaptureBackend`
 
 public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -442,6 +463,26 @@ func openReservedVideoStorageSettings() async
 
 Opens its page in iOS Settings.
 
+## `AVFoundationCaptureBackend/pauseRecording()`
+
+public, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func pauseRecording() async
+```
+
+Pauses the recording; nothing is written until ``resumeRecording()``.
+
+## `AVFoundationCaptureBackend/pausesRecordings`
+
+public, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+nonisolated var pausesRecordings: Bool { get }
+```
+
+`true`: the movie output pauses every recording (iOS 18), and the app pauses the files it writes.
+
 ## `AVFoundationCaptureBackend/previewRateHardware`
 
 internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
@@ -495,6 +536,16 @@ func reservedVideoStorage() async -> ReservedVideoStorage?
 Reads the space the person set aside for ProRes in iOS Settings.
 
 - Returns: `nil` where there is none to set aside.
+
+## `AVFoundationCaptureBackend/resumeRecording()`
+
+public, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func resumeRecording() async
+```
+
+Goes on with the paused recording, in the same file.
 
 ## `AVFoundationCaptureBackend/sessionWillStart()`
 
@@ -1122,17 +1173,33 @@ after the package's own setup for a processed photo and before the session start
 - Returns: `false` when the output can't take the format now; the camera then doesn't
   start (`CaptureError.configurationFailed`).
 
-## `CMSampleBuffer/lasting(_:)`
+## `CMSampleBuffer/earlier(by:)`
 
 internal, declared in `Sources/NopeCapture/FrameSelector.swift`
 
 ```swift
-func lasting(_ length: CMTime) throws -> CMSampleBuffer
+func earlier(by shift: CMTime) throws -> CMSampleBuffer
 ```
 
-The same frame at its own time, with this length.
+The same sound at an earlier time.
 
-- Parameter length: How long it lasts.
+- Parameter shift: How much earlier.
+- Returns: A copy that shares the sound's data.
+- Throws: Core Media's error when it refuses the copy.
+
+## `CMSampleBuffer/lasting(_:earlierBy:)`
+
+internal, declared in `Sources/NopeCapture/FrameSelector.swift`
+
+```swift
+func lasting(_ length: CMTime, earlierBy shift: CMTime) throws -> CMSampleBuffer
+```
+
+The same frame with this length, at its own time or an earlier one.
+
+- Parameters:
+  - length: How long it lasts.
+  - shift: How much earlier it is than its own time.
 - Returns: A copy that shares the frame's data.
 - Throws: Core Media's error when it refuses the copy.
 
@@ -1811,12 +1878,12 @@ let index: Int
 
 The format's place in `AVCaptureDevice.formats`, by which the hardware finds it again.
 
-## `CameraVideoFormat/init(index:dimensions:pixelFormat:frameRateRanges:logCurves:supportsStandardRange:supportsStabilization:isBinned:fieldOfViewDegrees:isoRange:exposureDurationRange:exposureSupport:)`
+## `CameraVideoFormat/init(index:dimensions:pixelFormat:frameRateRanges:logCurves:supportsStandardRange:stabilization:isBinned:fieldOfViewDegrees:isoRange:exposureDurationRange:exposureSupport:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-init(index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>], logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsStabilization: Bool, isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, exposureSupport: FormatExposureSupport)
+init(index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>], logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, stabilization: Set<VideoStabilization>, isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, exposureSupport: FormatExposureSupport)
 ```
 
 Creates a format's values.
@@ -1828,7 +1895,7 @@ Creates a format's values.
   - frameRateRanges: See ``frameRateRanges``.
   - logCurves: See ``logCurves``.
   - supportsStandardRange: See ``supportsStandardRange``.
-  - supportsStabilization: See ``supportsStabilization``.
+  - stabilization: See ``stabilization``.
   - isBinned: See ``isBinned``.
   - fieldOfViewDegrees: See ``fieldOfViewDegrees``.
   - isoRange: See ``isoRange``.
@@ -1875,16 +1942,16 @@ let pixelFormat: String
 
 The pixel format's four characters, such as `x422`.
 
-## `CameraVideoFormat/supportsStabilization`
+## `CameraVideoFormat/stabilization`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-let supportsStabilization: Bool
+let stabilization: Set<VideoStabilization>
 ```
 
-Whether standard stabilization can be turned on
-(`isVideoStabilizationModeSupported(.standard)`).
+The stabilization levels the format has (`isVideoStabilizationModeSupported(_:)`), without
+`VideoStabilization.off`.
 
 ## `CameraVideoFormat/supportsStandardRange`
 
@@ -3394,6 +3461,17 @@ func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileUR
 Reports the end: a complete file as the recording, anything else as a failure, with the file
 deleted. An end before the start was reported is the start's error.
 
+## `FileRecording/fileOutput(_:didPauseRecordingTo:from:)`
+
+internal, declared in `Sources/NopeCapture/SystemVideo.swift`
+
+```swift
+func fileOutput(_ output: AVCaptureFileOutput, didPauseRecordingTo fileURL: URL, from connections: [AVCaptureConnection])
+```
+
+Notes how much was recorded before a pause, so that a gap there isn't taken for missing frames
+(`RecordedMovie.pauses`).
+
 ## `FileRecording/fileOutput(_:didStartRecordingTo:from:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
@@ -3760,6 +3838,26 @@ Completes the file.
   - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
   - finished: Called once, with the recording, or why there is none. The caller deletes the
     file then.
+
+## `FrameWriting/pause()`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+func pause()
+```
+
+Does nothing: a time-lapse isn't paused (`CameraModel.offersRecordingPause`).
+
+## `FrameWriting/resume()`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+func resume()
+```
+
+Does nothing.
 
 ## `HardwarePhoto`
 
@@ -4528,6 +4626,11 @@ The picture is encoded once, from the camera's own frame, so the look costs no s
 A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
 before it stays longer: the video keeps its length and its sound in step.
 
+While the recording is paused nothing is written. The first frame after it takes the place right
+after the last one before it, and every later frame and sound moves by as much, so the file has no
+gap and the two stay in step. Sound is kept or left out in the parts the microphone gives, so up to
+one part on each side of a pause may be silent.
+
 As a time-lapse, the file is complete only after ``finish(end:_:)``, and no movie fragments are
 asked for (``TimeLapseWriter``).
 
@@ -4583,7 +4686,7 @@ Completes the file, where the last frame ends.
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [String : Any]?, frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
@@ -4593,12 +4696,34 @@ Starts the file.
   - render: Draws a frame through the look, or `nil` to write the frames as they are.
   - settings: The picture's encoder settings
     (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
-  - soundSettings: The sound's encoder settings, or `nil` for a video without sound.
+  - soundSettings: The sound's settings to try, in order: the first AVFoundation takes is used.
+    None for a video without sound.
   - frameRate: The frames the camera gives each second.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - freeBytes: Reads the free space, in bytes; asked for about once a second.
 - Returns: `nil` when AVFoundation refuses any of it.
+
+## `LookMovieWriter/pause()`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+func pause()
+```
+
+Leaves out what comes from now on. Sound that was heard before the pause and arrives after it is
+still taken.
+
+## `LookMovieWriter/resume()`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+func resume()
+```
+
+Goes on with the next frame. Does nothing when nothing is paused.
 
 ## `LookRecording`
 
@@ -8660,6 +8785,81 @@ static let reducedInterval: Double
 
 The shortest time in Low Power Mode or at a serious heat level, in seconds.
 
+## `SoundEncoding`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum SoundEncoding
+```
+
+How the sound of a recording is coded, apart from the hardware so it can be tested
+(`VideoSettings.recordsUncompressedSound`).
+
+## `SoundEncoding/isUncompressed(_:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func isUncompressed(_ settings: [String : Any]) -> Bool
+```
+
+Whether settings give Linear PCM, which isn't compressed. Empty settings do: they leave the
+microphone's samples as they are (`AVCaptureFileOutput.h`, `outputSettingsForConnection:`).
+
+- Parameter settings: Output settings (`AVAudioSettings.h`).
+- Returns: `false` also when they have something in them but no format.
+
+## `SoundEncoding/movieOutputAttempts(system:supportedKeys:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func movieOutputAttempts(system: [String : Any], supportedKeys: [String]) -> [[String : Any]]
+```
+
+The settings to try, in order, until the movie output says that it writes Linear PCM.
+
+None is needed where iOS chose it already. An empty dictionary asks for the microphone's samples
+as they are, and has no key that iOS could refuse with an exception. The format is named only
+where iOS lists that key
+(<https://developer.apple.com/documentation/avfoundation/avcapturemoviefileoutput/setoutputsettings(_:for:)>).
+
+- Parameters:
+  - system: The output settings iOS chose.
+  - supportedKeys: The keys the output takes for the sound's connection.
+- Returns: The settings, none when there is nothing to change.
+
+## `SoundEncoding/unknownBitDepth`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static let unknownBitDepth: Int
+```
+
+The depth asked for while the microphone's own isn't known, in bits: it holds every 16-bit and
+24-bit sample unchanged.
+
+## `SoundEncoding/writerAttempts(uncompressed:recommended:source:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func writerAttempts(uncompressed: Bool, recommended: [String : Any], source: AudioStreamBasicDescription?) -> [[String : Any]]
+```
+
+The settings to try, in order, for the sound of a movie the app writes itself: Linear PCM with the
+samples the microphone gives, then iOS's own choice, for a writer that refuses the first.
+
+- Parameters:
+  - uncompressed: Whether to ask for Linear PCM.
+  - recommended: The settings iOS recommends. The channels and their places are taken from them.
+  - source: The microphone's format, or `nil` before any sound has arrived.
+- Returns: The settings, at least iOS's.
+
 ## `SoundHardware`
 
 internal, declared in `Sources/NopeCapture/SoundHardware.swift`
@@ -8912,6 +9112,36 @@ enum SoundSessionRules
 
 The decisions about the audio session, made from plain values.
 
+## `SoundSessionRules/asksForStereo(_:source:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func asksForStereo(_ channels: VideoSettings.SoundChannels, source: SoundSource?) -> Bool
+```
+
+Whether to ask for stereo.
+
+- Parameters:
+  - channels: The person's choice.
+  - source: The data source of the chosen direction, or `nil` for iOS's choice, which the
+    capture input answers for.
+- Returns: `false` for a direction without stereo: one channel is recorded, and the app says so.
+
+## `SoundSessionRules/directions(_:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func directions(_ sources: [SoundSource]) -> [MicrophoneDirectionOption]
+```
+
+The directions to offer, in the order of `MicrophoneDirection`. Where several sources point the
+same way, the first counts, which ``source(for:in:)`` also takes.
+
+- Parameter sources: The built-in input's data sources.
+- Returns: The directions, each once.
+
 ## `SoundSessionRules/headphones(_:)`
 
 internal, declared in `Sources/NopeCapture/SoundHardware.swift`
@@ -8960,6 +9190,21 @@ playing to that headset (Technical Q&A QA1799).
 - Parameter bluetoothMicrophone: Whether a Bluetooth microphone may record.
 - Returns: The options. Playing to the speaker is never asked for.
 
+## `SoundSessionRules/source(for:in:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func source(for direction: MicrophoneDirection?, in sources: [SoundSource]) -> Int?
+```
+
+The data source that records from a direction.
+
+- Parameters:
+  - direction: The direction, or `nil` for iOS's choice.
+  - sources: The built-in input's data sources.
+- Returns: Its place in the list, or `nil` to leave the choice to iOS.
+
 ## `SoundSessionRules/supportsStereo(input:modeIsSupported:)`
 
 internal, declared in `Sources/NopeCapture/SoundHardware.swift`
@@ -8975,6 +9220,78 @@ only (`AVCaptureDeviceInput.multichannelAudioMode`).
   - input: The input in use, or `nil`.
   - modeIsSupported: Whether the capture input supports stereo.
 - Returns: Whether the choice has an effect.
+
+## `SoundSessionRules/usesDirection(chosenID:builtInID:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func usesDirection(chosenID: String?, builtInID: String?) -> Bool
+```
+
+Whether a microphone's direction can be chosen: only the device's own have one, and only while
+the person hasn't chosen another.
+
+- Parameters:
+  - chosenID: The chosen microphone, or `nil` for iOS's choice.
+  - builtInID: The built-in input's identifier, or `nil` when there is none.
+- Returns: Whether to use the direction.
+
+## `SoundSource`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct SoundSource
+```
+
+A data source of the built-in input, a microphone or several used together, as plain values.
+
+## `SoundSource/direction`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+var direction: MicrophoneDirection? { get }
+```
+
+The direction a person can choose it by, or `nil` for one the app has no name for.
+
+## `SoundSource/init(orientation:supportsStereo:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+init(orientation: AVAudioSession.Orientation?, supportsStereo: Bool)
+```
+
+Creates a data source.
+
+- Parameters:
+  - orientation: The way it points, or `nil` when iOS doesn't say.
+  - supportsStereo: Whether it can record stereo.
+
+## `SoundSource/orientation`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+let orientation: AVAudioSession.Orientation?
+```
+
+The way it points, or `nil` when iOS doesn't say.
+
+## `SoundSource/supportsStereo`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+let supportsStereo: Bool
+```
+
+Whether it can record stereo: `stereo` is among its polar patterns.
 
 ## `SystemCameraAuthorization`
 
@@ -9447,6 +9764,16 @@ func openReservedVideoStorageSettings() async
 
 Opens Pro Video Storage in iOS Settings.
 
+## `SystemCaptureHardware/pauseRecording()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func pauseRecording() async
+```
+
+Pauses the recording, on `queue`.
+
 ## `SystemCaptureHardware/previewSource`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -9477,6 +9804,16 @@ func reservedVideoStorage() async -> ReservedVideoStorage?
 ```
 
 Reads Pro Video Storage.
+
+## `SystemCaptureHardware/resumeRecording()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func resumeRecording() async
+```
+
+Goes on with the paused recording, on `queue`.
 
 ## `SystemCaptureHardware/setControls(_:)`
 
@@ -9773,6 +10110,28 @@ func access() async -> DriveAccess
 
 Reads the access, without asking.
 
+## `SystemExternalStorage/append(_:toNamesOf:on:)`
+
+public, declared in `Sources/NopeCapture/SystemExternalStorage.swift`
+
+```swift
+func append(_ suffix: String, toNamesOf fileNames: [String], on driveID: String) async throws(RecordingError) -> [String]
+```
+
+Renames finished videos, with the app's access to the places iOS gave for them started again for
+that time.
+
+**Assumption** (docs/TESTING.md, "External drives"): that the access also covers the name the file
+was given since, as it does for the first renaming.
+
+- Parameters:
+  - suffix: The text to add.
+  - fileNames: The files' names.
+  - driveID: The drive.
+- Returns: The new names.
+- Throws: `RecordingError.driveNotConnected`, or `RecordingError.saveFailed` when a file isn't there
+  or iOS refuses.
+
 ## `SystemExternalStorage/changes()`
 
 public, declared in `Sources/NopeCapture/SystemExternalStorage.swift`
@@ -9984,6 +10343,16 @@ let output: AVCaptureVideoDataOutput
 
 Gives the camera's frames.
 
+## `SystemFrameRecorder/pause()`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func pause()
+```
+
+Pauses every file in progress (``FrameWriting/pause()``).
+
 ## `SystemFrameRecorder/prepare(isTimeLapse:)`
 
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
@@ -10000,6 +10369,16 @@ An empty dictionary asks for the camera's own pixel format
 
 - Parameter isTimeLapse: Whether only some frames are written: a late one is then worth nothing.
   For a video, frames wait their turn (`alwaysDiscardsLateVideoFrames`).
+
+## `SystemFrameRecorder/resume()`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func resume()
+```
+
+Goes on with every file in progress (``FrameWriting/resume()``).
 
 ## `SystemFrameRecorder/start(_:writer:started:ended:)`
 
@@ -10054,7 +10433,7 @@ Makes the writer of a time-lapse. Call only on the session queue.
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
 
 ```swift
-func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String : Any]?, rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?) -> (any FrameWriting)?
+func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [[String : Any]], rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?) -> (any FrameWriting)?
 ```
 
 Makes the writer of a video with a look, or of Log in HEVC. Call only on the session queue.
@@ -10062,7 +10441,7 @@ Makes the writer of a video with a look, or of Log in HEVC. Call only on the ses
 - Parameters:
   - url: Where to write it.
   - configuration: What the camera is configured to record.
-  - soundSettings: The sound's encoder settings, or `nil` for none.
+  - soundSettings: The sound's settings to try, in order; none for a video without sound.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - render: Draws a frame through the look, or `nil` to write the camera's own.
@@ -10591,6 +10970,19 @@ Applies the person's choices. Call only on `queue`.
 
 - Parameter controls: The choices.
 
+## `SystemSound/asksForStereo(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
+
+```swift
+func asksForStereo(_ channels: VideoSettings.SoundChannels) -> Bool
+```
+
+Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+
+- Parameter channels: The person's choice.
+- Returns: `false` where the chosen direction has none.
+
 ## `SystemSound/attach(stereoIsSupported:)`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
@@ -10664,12 +11056,12 @@ Creates the sound side for a session.
   - soundQueueLabel: The label of the queue the sound arrives on.
   - logger: The capture's log.
 
-## `SystemSound/prepare(microphoneID:)`
+## `SystemSound/prepare(microphoneID:direction:)`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
 
 ```swift
-func prepare(microphoneID: String?)
+func prepare(microphoneID: String?, direction: MicrophoneDirection?)
 ```
 
 Sets the audio session up for a microphone, before it is added to the capture session. Call
@@ -10679,7 +11071,9 @@ The capture session leaves the audio session alone from here on: its own configu
 undo the chosen microphone (`automaticallyConfiguresApplicationAudioSession`). A failure is
 logged and the recording goes on with what iOS gives.
 
-- Parameter microphoneID: The chosen microphone, or `nil` for iOS's choice.
+- Parameters:
+  - microphoneID: The chosen microphone, or `nil` for iOS's choice.
+  - direction: The built-in microphones' direction, or `nil` for iOS's choice.
 
 ## `SystemSound/recordingChanged(_:)`
 
@@ -10703,16 +11097,18 @@ func sessionWasTornDown()
 
 Ends the sound after the output left the session. Call only on `queue`.
 
-## `SystemSound/writerSettings`
+## `SystemSound/writerSettings(uncompressed:)`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
 
 ```swift
-var writerSettings: [String : Any]? { get }
+func writerSettings(uncompressed: Bool) -> [[String : Any]]
 ```
 
-The encoder settings for the sound of a movie the app writes itself, or `nil` when no sound
-arrives here. Read only on `queue`.
+The settings to try, in order, for the sound of a movie the app writes itself. Call only on `queue`.
+
+- Parameter uncompressed: Whether to ask for Linear PCM first.
+- Returns: None when no sound arrives here.
 
 ## `SystemVideo`
 
@@ -10809,6 +11205,22 @@ var isInSession: Bool { get }
 
 Whether the session is configured to record: one of the outputs is in it. Call only on `queue`.
 
+## `SystemVideo/pause()`
+
+internal, declared in `Sources/NopeCapture/SystemVideo.swift`
+
+```swift
+func pause()
+```
+
+Pauses the recording in progress. Call only on `queue`.
+
+The movie output goes on in the same file: "This allows you to record multiple media segments that
+are not contiguous in time to a single file"
+([Apple: resumeRecording()](https://developer.apple.com/documentation/avfoundation/avcapturefileoutput/resumerecording())).
+What it does in each format, ProRes RAW included, isn't checked on a device yet (docs/TESTING.md,
+"Pause and resume on a device").
+
 ## `SystemVideo/prepareOutput(_:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
@@ -10837,6 +11249,16 @@ Reads Pro Video Storage, the space the person set aside in iOS Settings for reco
 data rate. Reads values only.
 
 - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+
+## `SystemVideo/resume()`
+
+internal, declared in `Sources/NopeCapture/SystemVideo.swift`
+
+```swift
+func resume()
+```
+
+Goes on with the paused recording. Call only on `queue`.
 
 ## `SystemVideo/sessionWasTornDown()`
 
@@ -11406,6 +11828,24 @@ check VD2: ProRes RAW and open gate ProRes need a drive, and 4K ProRes above
   - rate: The frame rate.
 - Returns: `false` when only a drive is offered.
 
+## `VideoCatalog/candidates(for:rate:from:)`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static func candidates(for format: VideoFormat, rate: VideoFrameRate, from formats: [CameraVideoFormat]) -> [CameraVideoFormat]
+```
+
+The camera formats a video can be recorded with, equal in what the pixels are: of the pixel
+format that fits the codec best, and not joined where the camera has one that isn't. They differ
+in their view and in the stabilization levels they have.
+
+- Parameters:
+  - format: The video format.
+  - rate: The frame rate.
+  - formats: The camera's formats of one size that can record it.
+- Returns: The formats, in the camera's order; empty when none has the rate.
+
 ## `VideoCatalog/common(_:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
@@ -11480,7 +11920,7 @@ static func format(for plan: VideoPlan, from formats: [CameraVideoFormat]) -> Ca
 ```
 
 The camera format to record a plan with: the pixel format that fits the codec best, then
-one that doesn't join pixels, then the widest view.
+one that doesn't join pixels, then the widest view that has the plan's stabilization level.
 
 - Parameters:
   - plan: What to record.
@@ -11715,6 +12155,16 @@ func openReservedVideoStorageSettings() async
 
 Opens Pro Video Storage in iOS Settings.
 
+## `VideoHardware/pauseRecording()`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func pauseRecording() async
+```
+
+Pauses the recording in progress. Does nothing when none is.
+
 ## `VideoHardware/requestMicrophoneAccess()`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -11738,6 +12188,16 @@ func reservedVideoStorage() async -> ReservedVideoStorage?
 Reads Pro Video Storage (`AVProVideoStorage`).
 
 - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+
+## `VideoHardware/resumeRecording()`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func resumeRecording() async
+```
+
+Goes on with the paused recording in the same file. Does nothing when none is paused.
 
 ## `VideoHardware/startRecording(metadata:to:readableWhileLocked:look:)`
 
@@ -11964,6 +12424,16 @@ let lookUse: RecordingLookUse
 Which files a recording makes. Always `off` for a time-lapse, whose frames the app writes itself
 with a look or without.
 
+## `VideoSessionConfiguration/microphoneDirection`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let microphoneDirection: MicrophoneDirection?
+```
+
+The direction the built-in microphones record from, or `nil` for iOS's choice.
+
 ## `VideoSessionConfiguration/microphoneID`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -11984,6 +12454,16 @@ let photos: VideoSettings.PhotoWhileRecording
 
 What a photo taken during a recording is to be, or `off` for no photo output.
 
+## `VideoSessionConfiguration/recordsUncompressedSound`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let recordsUncompressedSound: Bool
+```
+
+Whether to ask for the sound without compression; `false` without sound.
+
 ## `VideoSessionConfiguration/soundChannels`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -11994,16 +12474,15 @@ let soundChannels: VideoSettings.SoundChannels?
 
 The channels to record sound in, or `nil` for no sound: then no microphone is attached.
 
-## `VideoSessionConfiguration/stabilizes`
+## `VideoSessionConfiguration/stabilization`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
 
 ```swift
-let stabilizes: Bool
+let stabilization: VideoStabilization
 ```
 
-Whether standard stabilization is on. Every other stabilization is off whatever the app
-asks.
+The stabilization level to ask the camera for.
 
 ## `VideoSessionConfiguration/timeLapse`
 
@@ -12050,6 +12529,43 @@ The codecs of the movie output depend on the camera's format
 (<https://developer.apple.com/documentation/technotes/tn3104-recording-video-in-apple-prores>).
 On an iPhone 18 Pro it recorded Apple Log in ProRes and refused it in HEVC every time
 (2026-12-28), so Log never asks it for HEVC, on any device.
+
+## `VideoStabilization/captureMode`
+
+internal, declared in `Sources/NopeCapture/VideoStabilization+AVFoundation.swift`
+
+```swift
+var captureMode: AVCaptureVideoStabilizationMode { get }
+```
+
+The AVFoundation mode for `AVCaptureConnection.preferredVideoStabilizationMode`.
+
+## `VideoStabilization/init(_:)`
+
+internal, declared in `Sources/NopeCapture/VideoStabilization+AVFoundation.swift`
+
+```swift
+init?(_ mode: AVCaptureVideoStabilizationMode)
+```
+
+Converts an AVFoundation mode, such as a connection's `activeVideoStabilizationMode`.
+
+- Parameter mode: The AVFoundation mode.
+- Returns: `nil` for a mode the app never asks for and has no name for, a later iOS's included.
+
+## `VideoStabilization/reported(_:)`
+
+internal, declared in `Sources/NopeCapture/VideoStabilization+AVFoundation.swift`
+
+```swift
+static func reported(_ modes: [AVCaptureVideoStabilizationMode]) -> VideoStabilization?
+```
+
+What to say of a recording made through several connections: the strongest level any of them
+reports, so that a file is never said to be processed less than it may be.
+
+- Parameter modes: Each connection's `activeVideoStabilizationMode`.
+- Returns: The level, or `nil` when there is no connection or one reports a mode without a name here.
 
 ## `VirtualCameraDescription`
 

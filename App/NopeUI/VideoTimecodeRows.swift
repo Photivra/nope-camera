@@ -174,7 +174,7 @@ struct ClipNamesSettingRows: View {
     ///
     /// - Parameters:
     ///   - video: The video settings.
-    ///   - pattern: How the app names clips (``VideoOptions/clipNames``).
+    ///   - pattern: How the app names clips (`VideoOptions.clipNames`).
     init(video: Binding<VideoSettings>, pattern: ClipNamePattern?) {
         _video = video
         self.pattern = pattern

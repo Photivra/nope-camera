@@ -1095,7 +1095,9 @@ struct RecordingBanner: View {
     /// The banner, or nothing.
     var body: some View {
         let suffix = model.video.options?.clipNames.goodTakeSuffix ?? ""
-        if let notice = RecordingNotice(model.video.state, goodTake: model.video.goodTake, suffix: suffix) {
+        if let notice = RecordingNotice(
+            model.video.state, goodTake: model.video.goodTake, suffix: suffix, pauseLimit: model.timingOptions.recordingPauseLimit)
+        {
             NoticeBanner(
                 severity: notice.severity, title: notice.title, sentence: notice.sentence, primary: Self.markGoodTake(model),
                 announces: notice.announces
