@@ -8672,7 +8672,8 @@ Not run yet. In Video, record each of these and look at the file frame by frame:
 2. **The first step** after that goes to the next marked value, and back to Auto works.
 3. **Finer focus.** Move the slider and tap Decrease and Increase from 0 to 100: the number changes by one
    each time ("Near 32", "Middle 33"), the readout keeps its width, and VoiceOver reads the word and the
-   number. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
+   number. On an iPhone 390 or 393 points wide the readouts are in one row, and focus shows its number alone
+   there; its dial has the word. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
 4. **A value for each mode.** In Photo set 1/1000 s and ISO 100. In Video the shutter and ISO start on Auto;
    set 1/50 s. Back in Photo the shutter is 1/1000 s and ISO 100; in Video again it is 1/50 s and ISO is on Auto.
    Focus, white balance and exposure compensation are the same in both. Set All Controls to Auto and

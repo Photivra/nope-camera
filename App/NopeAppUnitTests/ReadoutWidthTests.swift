@@ -97,32 +97,34 @@ struct ReadoutWidthTests {
         #expect(SlotValue.widestText(for: .focus, in: lenses) == "Middle 50")
     }
 
-    /// ISO and focus can put their word beside the mode letter; the other controls have none.
+    /// ISO can put its word beside the mode letter and focus can show its number alone; the other
+    /// controls have no such form.
     @Test func theWidestWordAndNumber() throws {
         let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
         let iso = try #require(SlotValue.widestUnitAndNumber(for: .iso, in: lenses))
         #expect(iso.unit == "ISO" && iso.number == SlotValue.widestValue(for: .iso, in: lenses))
         let focus = try #require(SlotValue.widestUnitAndNumber(for: .focus, in: lenses))
-        #expect(focus.unit == "Middle" && focus.number == "50")
+        #expect(focus.unit == nil && focus.number == "100")
         for control in [ManualControl.shutter, .aperture, .exposureCompensation, .whiteBalance] {
             #expect(SlotValue.widestUnitAndNumber(for: control, in: lenses) == nil)
             #expect(SlotValue.unitAndNumber(for: control, in: ManualControlsModel(driveOptions: DriveConfig.options, backend: nil)) == nil)
         }
     }
 
-    /// The word and the number of a focus set by hand, and none before there is a position.
-    @Test func theWordAndNumberOfAFocus() async throws {
+    /// The number of a focus set by hand, and the text shown before there is a position.
+    @Test func theNumberOfAFocus() async throws {
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: [Self.wide]),
                 capturePreference: .bayerRAWWhereAvailable))
-        #expect(SlotValue.unitAndNumber(for: .focus, in: model.manual) == nil)
+        let none = try #require(SlotValue.unitAndNumber(for: .focus, in: model.manual))
+        #expect(none.unit == nil && none.number == SlotValue.text(for: .focus, in: model.manual))
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.focus, 0.82)))
         let far = try #require(SlotValue.unitAndNumber(for: .focus, in: model.manual))
-        #expect(far.unit == "Far" && far.number == "82")
+        #expect(far.unit == nil && far.number == "82")
         #expect(SlotValue.text(for: .focus, in: model.manual) == "Far 82")
         #expect(SlotValue.unitAndNumber(for: .iso, in: model.manual)?.unit == "ISO")
     }
@@ -211,23 +213,26 @@ struct ReadoutWidthTests {
     /// A readout's ideal and narrowest sizes in its tile, measured as the row measures them: the
     /// value with the widest text, with the tile style's 8 points on each side, and at least the
     /// 44-point target.
-    static func readoutSizes(control: ManualControl, value: String, in lenses: [Lens]) throws -> (ideal: CGSize, narrowest: CGSize) {
+    static func readoutSizes(
+        control: ManualControl, value: String, in lenses: [Lens]
+    ) throws -> (ideal: CGSize, narrowest: CGSize, withWord: CGSize) {
         let widest = ReadoutText(
             value: SlotValue.widestText(for: control, in: lenses), unitAndNumber: SlotValue.widestUnitAndNumber(for: control, in: lenses))
         let visible = SlotValue.visible(value, of: control)
-        // A focus text is its word and number: "Far 82".
-        let words = value.split(separator: " ").map(String.init)
-        let unit: (unit: String, number: String)? =
+        let unit: (unit: String?, number: String)? =
             switch control {
             case .iso: ("ISO", value)
-            case .focus where words.count == 2: (words[0], words[1])
+            // A focus text is its word and number, "Far 82", or the dash.
+            case .focus: (nil, value.split(separator: " ").last.map(String.init) ?? value)
             default: nil
             }
         let readout = ReadoutValue(isManual: false, value: visible, unitAndNumber: unit, widest: widest)
         let ideal = try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size
         let narrowest = try #require(ImageRenderer(content: NarrowestWidthProbe { readout }.fixedSize()).uiImage).size
         let tile = { (size: CGSize) in CGSize(width: max(size.width, NopeSize.minTarget), height: NopeSize.readout) }
-        return (tile(ideal), tile(narrowest))
+        let withWord = try #require(
+            ImageRenderer(content: NarrowestWidthProbe { readout.keepingWord ?? readout }.fixedSize()).uiImage).size
+        return (tile(ideal), tile(narrowest), tile(withWord))
     }
 
     /// The shortest, a middle and the longest value text of a control on a lens.
@@ -292,6 +297,61 @@ struct ReadoutWidthTests {
             // Two rows on a 375-point iPhone, held for every value, until the owner decides.
             #expect(arrangement.isOneRow == (screen >= 390), "a \(Int(screen))-point iPhone: \(form)")
         }
+    }
+
+    /// Focus gives up its word only where the row is too narrow for it: a 402-point iPhone keeps it,
+    /// scaled, and a 390-point one shows the number alone rather than two rows.
+    @Test func focusKeepsItsWordWhereTheRowHasRoom() throws {
+        let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
+        let sizes = try ManualControl.allCases.map {
+            try Self.readoutSizes(control: $0, value: Self.sampleValues(for: $0, on: Self.wide)[1], in: lenses)
+        }
+        let focus = try #require(ManualControl.allCases.firstIndex(of: .focus))
+        #expect(sizes[focus].withWord.width > sizes[focus].narrowest.width)
+        for index in sizes.indices where index != focus {
+            #expect(sizes[index].withWord == sizes[index].narrowest, "\(ManualControl.allCases[index])")
+        }
+        let button = CGSize(width: NopeSize.minTarget, height: NopeSize.readout)
+        for (screen, keepsWord) in [(390, false), (402, true), (440, true)] as [(CGFloat, Bool)] {
+            let arrangement = ReadoutRowLayout.arrangement(
+                ideals: sizes.map(\.ideal) + [button], minimums: sizes.map(\.narrowest) + [button],
+                withWords: sizes.map(\.withWord) + [button], width: screen - 2 * NopeSpace.xs, spacing: NopeSpace.xxs)
+            #expect(arrangement.isOneRow)
+            #expect((arrangement.cellWidths[focus] >= sizes[focus].withWord.width) == keepsWord, "a \(Int(screen))-point iPhone")
+        }
+    }
+
+    /// Only a value that can lose its word has a copy that keeps it, and it draws at every width.
+    @Test func onlyFocusHasACopyThatKeepsItsWord() throws {
+        let widest = ReadoutText(value: "Middle 50", unitAndNumber: (nil, "100"))
+        let focus = ReadoutValue(isManual: true, value: "Far 82", unitAndNumber: (nil, "82"), widest: widest)
+        let copy = try #require(focus.keepingWord)
+        #expect(copy.unitAndNumber == nil && copy.value == "Far 82")
+        #expect(copy.widest?.value == "Middle 50" && copy.widest?.unitAndNumber == nil)
+        #expect(ReadoutValue(isManual: true, value: "ISO 54", unitAndNumber: ("ISO", "54")).keepingWord == nil)
+        #expect(ReadoutValue(isManual: true, value: "1/60").keepingWord == nil)
+        #expect(ReadoutValue(isManual: true, value: "Far 82", unitAndNumber: (nil, "82")).keepingWord?.widest == nil)
+        for width: CGFloat in [44, 50, 60, 80] {
+            for value in [focus, copy] {
+                #expect(ImageRenderer(content: value.frame(width: width, height: 48)).uiImage != nil)
+            }
+        }
+    }
+
+    /// The row's tries: the narrowest forms with their words come before those without.
+    @Test func theRowTriesTheWordsBeforeTheNumberAlone() {
+        let sizes = { (widths: [CGFloat]) in widths.map { CGSize(width: $0, height: 48) } }
+        let ideals = sizes([60, 80, 44]), minimums = sizes([44, 44, 44]), withWords = sizes([0, 56, 0])
+        let row = { (width: CGFloat) in
+            ReadoutRowLayout.arrangement(ideals: ideals, minimums: minimums, withWords: withWords, width: width, spacing: 4)
+        }
+        // The button and two gaps take 52 points; the words need 44 + 56.
+        #expect(row(152).cellWidths == [44, 56])
+        #expect(row(151).cellWidths == [49.5, 49.5])
+        #expect(row(140).cellWidths == [44, 44])
+        #expect(!row(139).isOneRow)
+        #expect(ReadoutRowLayout.tiers(needs: [64, 84], ideals: ideals, minimums: minimums, total: 100).count == 3)
+        #expect(ReadoutRowLayout.tiers(needs: [64, 84], ideals: ideals, minimums: minimums, withWords: withWords, total: 100).count == 4)
     }
 
     @Test func theSizesAreTheWiderOfTheValueAndTheWidest() {
