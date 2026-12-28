@@ -1432,6 +1432,10 @@
       "comment" : "Footer of the Camera Control page in Settings: how the button works once a switch is on. Camera Control is Apple's name for the button; use Apple's translation. A light press is a gentle press that doesn't click.",
       "extractionState" : "manual"
     },
+    "Press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones." : {
+      "comment" : "Quick Start's first page, \"Record a video\", where Camera Modes is set to Video Only (issue #22). The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "Press the shutter to start." : {
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
