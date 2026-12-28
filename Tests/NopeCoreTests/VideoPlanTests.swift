@@ -117,8 +117,6 @@ struct VideoPlanTests {
                     })
             ).stabilizes, "a size it hasn't is the largest")
         #expect(VideoPlan.nearest(to: 27, in: [24, 30]) == 24, "the lower of two as near")
-        #expect(plan.shape == .asHeld, "as the device is held unless a shape is chosen")
-        #expect(try #require(Self.plan(Self.settings { $0.shape = .vertical })).shape == .vertical)
         #expect(VideoPlan.nearest(to: 30, in: []) == nil)
     }
 

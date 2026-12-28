@@ -740,18 +740,6 @@
       "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.",
       "extractionState" : "manual"
     },
-    "Off, every video is wide. On, every video is vertical. The whole picture is recorded either way and nothing is cropped, so hold the device to match: sideways for wide, upright for vertical." : {
-      "comment" : "Explains the Vertical Video switch on the Video page in Settings (string VT119). Wide means wider than high, as on a television; vertical means higher than wide, as on a phone held upright. Must not claim more than the English. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
-    "Wide video. Hold the device sideways, or the video plays on its side." : {
-      "comment" : "Hint on the camera in Video while Vertical Video is off and the device is held upright (string VT120). The whole picture is still recorded; a video recorded now is wide and shows the scene turned a quarter turn. Must not claim more than the English. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
-    "Vertical video. Hold the device upright, or the video plays on its side." : {
-      "comment" : "Hint on the camera in Video while Vertical Video is on and the device is held sideways (string VT121). The whole picture is still recorded; a video recorded now is vertical and shows the scene turned a quarter turn. Must not claim more than the English. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
     "Lights may flicker in the video at this shutter speed." : {
       "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and no other shutter speed fits the frame rate (string VT114). \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"

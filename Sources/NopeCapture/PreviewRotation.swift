@@ -1,5 +1,4 @@
 import AVFoundation
-import NopeCore
 import os
 
 // Hardware adapter: a rotation coordinator needs a camera device, which the Simulator doesn't
@@ -41,10 +40,6 @@ final class PreviewRotation {
     /// The latest capture angle, in degrees, for the capture queue.
     private nonisolated let captureAngleStore = OSAllocatedUnfairLock<CGFloat?>(initialState: nil)
 
-    /// The latest capture angles that were wide and vertical, in degrees, for a recording whose shape
-    /// is chosen while the device is held the other way (`VideoTurn`).
-    private nonisolated let lastCaptureAnglesStore = OSAllocatedUnfairLock<VideoTurn.LastAngles>(initialState: .init())
-
     /// The latest preview angle, in degrees, for the live analysis queue.
     private nonisolated let previewAngleStore = OSAllocatedUnfairLock<CGFloat?>(initialState: nil)
 
@@ -62,13 +57,6 @@ final class PreviewRotation {
     /// or `nil` when no camera is configured yet. Safe to read from any thread.
     nonisolated var captureAngle: CGFloat? {
         captureAngleStore.withLock { $0 }
-    }
-
-    /// The last capture angles that made a wide and a vertical picture with the camera in use, each
-    /// `nil` when the device hasn't been held that way since the camera was chosen. Safe to read from
-    /// any thread.
-    nonisolated var lastCaptureAngles: VideoTurn.LastAngles {
-        lastCaptureAnglesStore.withLock { $0 }
     }
 
     /// Uses a new preview layer.
@@ -94,13 +82,10 @@ final class PreviewRotation {
         observations = []
         coordinator = nil
         captureAngleStore.withLock { $0 = nil }
-        // Another camera's angles can differ, so its last angles start again too.
-        lastCaptureAnglesStore.withLock { $0 = .init() }
         guard let deviceID, let device = AVCaptureDevice(uniqueID: deviceID) else { return }
         let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
         self.coordinator = coordinator
         let captureAngleStore = captureAngleStore
-        let lastCaptureAnglesStore = lastCaptureAnglesStore
         observations = [
             coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) {
                 [weak self] coordinator, _ in
@@ -112,7 +97,6 @@ final class PreviewRotation {
                 coordinator, _ in
                 let angle = coordinator.videoRotationAngleForHorizonLevelCapture
                 captureAngleStore.withLock { $0 = angle }
-                lastCaptureAnglesStore.withLock { $0.note(Double(angle)) }
             },
         ]
     }

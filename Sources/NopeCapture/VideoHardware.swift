@@ -21,9 +21,6 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// Whether standard stabilization is on. Every other stabilization is off whatever the app
     /// asks.
     let stabilizes: Bool
-    /// The shape of a recording: as the device is held, or always wide or always vertical
-    /// (`VideoTurn`).
-    let shape: VideoShape
     /// Whether the camera corrects the lens's distortion, where it can.
     let correctsDistortion: Bool
     /// The channels to record sound in, or `nil` for no sound: then no microphone is attached.
@@ -77,7 +74,6 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         bitsPerSecond = request.plan.bitsPerSecond
         timeLapse = request.plan.timeLapse
         stabilizes = request.plan.stabilizes
-        shape = request.plan.shape
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
         microphoneID = request.microphoneID

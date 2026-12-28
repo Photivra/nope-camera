@@ -46,16 +46,6 @@ enum VideoStatePills {
         }
         let choices = context.model.videoChoices(settings.video)
         switch item {
-        case .vertical:
-            return make(
-                "videoShape", "rectangle.portrait",
-                text: Text("Vertical", bundle: .module, comment: "Short text of the pill on the camera in Video while Vertical Video is on: every video is recorded higher than wide (string VT122). Awaiting the maintainer's approval."),
-                label: Text(SettingsText.videoVertical),
-                actions: [
-                    action("wide", Text("Turn Off Vertical Video", bundle: .module, comment: "Action of the Vertical pill on the camera in Video: videos are recorded wide again (string VT123). Vertical Video is the name of the switch in Settings. Awaiting the maintainer's approval.")) {
-                        $0.shape = defaults.shape
-                    }
-                ])
         case .resolution(let size):
             return make(
                 "videoResolution", "aspectratio", text: Text(verbatim: VideoText.name(of: size)),

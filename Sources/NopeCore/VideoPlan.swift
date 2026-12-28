@@ -92,9 +92,6 @@ public struct VideoPlan: Equatable, Sendable {
     /// Whether stabilization is on.
     public let stabilizes: Bool
 
-    /// The recording's shape (``VideoSettings/shape``).
-    public let shape: VideoShape
-
     /// Whether sound is recorded: the setting is on, the microphone is allowed, and the recording
     /// isn't a time-lapse (decision V36).
     public let recordsSound: Bool
@@ -171,7 +168,6 @@ public struct VideoPlan: Equatable, Sendable {
         self.timeLapse = timeLapse
         frameRate = rate
         stabilizes = settings.stabilizes && option.supportsStabilization
-        shape = settings.shape
         recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
         replacesChosenFormat = settings.format != nil && settings.format != format

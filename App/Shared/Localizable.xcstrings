@@ -354,10 +354,6 @@
     "First frame in %@" : {
       "comment" : "Live Activity: the countdown before the night sky helper's first frame. The placeholder is the time left, such as 0:07, counted down by the system."
     },
-    "Vertical Video" : {
-      "comment" : "A choice of nope.'s Set Video Option action: whether every video is recorded vertical, higher than wide, however the device is held (string VT118). The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
     "Flicker Hint" : {
       "comment" : "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"

@@ -678,21 +678,16 @@ struct CameraHints: View {
     /// Whether the flicker hint shows, as ``showsSteadyHint``.
     @Binding var showsFlickerHint: Bool
 
-    /// The shape to turn the device for (``TurnHint``), or `nil`.
-    let turnShape: VideoShape?
-
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
     ///   - showsFlickerHint: Whether the flicker hint shows.
-    ///   - turnShape: The shape to turn the device for, or `nil`.
-    init(model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>, turnShape: VideoShape? = nil) {
+    init(model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>) {
         self.model = model
         _showsSteadyHint = showsSteadyHint
         _showsFlickerHint = showsFlickerHint
-        self.turnShape = turnShape
     }
 
     /// The hints that apply, or nothing.
@@ -708,7 +703,6 @@ struct CameraHints: View {
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
-        TurnHint(shape: turnShape)
         FlickerHint(model: model, isShown: $showsFlickerHint)
         ComparisonHint(model: model)
         // What an assistant did (issue #82).

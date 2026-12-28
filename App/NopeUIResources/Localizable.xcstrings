@@ -1612,18 +1612,6 @@
         }
       }
     },
-    "Search keywords: Vertical Video" : {
-      "comment" : "Settings search keywords for Vertical Video, separated by commas. Not shown on screen: list the words people in your language would type to choose between wide and vertical video.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "video, portrait, upright, tall, wide, landscape, sideways, orientation, rotate, 9:16, 16:9"
-          }
-        }
-      }
-    },
     "Search keywords: Flicker Hint" : {
       "comment" : "Settings search keywords for Flicker Hint, separated by commas. Not shown on screen.",
       "extractionState" : "manual",
@@ -4459,18 +4447,6 @@
           }
         }
       }
-    },
-    "Vertical Video" : {
-      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether every video is recorded vertical, higher than wide, however the device is held (string VT118). Off, every video is wide. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
-    "Vertical" : {
-      "comment" : "Short text of the pill on the camera in Video while Vertical Video is on: every video is recorded higher than wide (string VT122). Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
-    },
-    "Turn Off Vertical Video" : {
-      "comment" : "Action of the Vertical pill on the camera in Video: videos are recorded wide again (string VT123). Vertical Video is the name of the switch in Settings. Awaiting the maintainer's approval.",
-      "extractionState" : "manual"
     },
     "Flicker Hint" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.",
