@@ -2159,7 +2159,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, codec, Apple Log, ProRes, ProRes RAW, HEVC"
+            "value" : "formats, video, codec, Apple Log, ProRes, ProRes RAW, HEVC"
           }
         }
       }
@@ -5713,7 +5713,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RAW, DNG, HEIF, HEIC, JPEG, file type"
+            "value" : "formats, RAW, DNG, HEIF, HEIC, JPEG, file type"
           }
         }
       }
