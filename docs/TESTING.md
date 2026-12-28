@@ -9184,6 +9184,9 @@ compare the missing frames.
 8. **Changing the LUT.** Turning a LUT on or off restarts the camera once, and how long the viewfinder
    stands still; changing from one LUT to another doesn't. A press of the record button right after either
    records what the viewfinder shows.
+   During the restart note what the viewfinder shows, the last picture or black, and that "Starting the
+   camera…" shows only when the restart lasts longer than one second (`SlowStart`); the same for another
+   lens, another photo size and a change between Photo and Video. Not run yet.
 9. **On a drive,** both files are there, named after the clip.
 10. **What the files hold.** The on-device tag check on both files, with every switch off and with every
     switch on: the encoder's and the handlers' names are on the allowlist.

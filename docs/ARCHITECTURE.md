@@ -1865,7 +1865,9 @@ the pinned row (Last Photo, shutter, Q) is drawn from the start; the pinned row 
 edge (`PinnedRowTop`), and where the plate would come within `NopeSpace.s` of it the indicator
 leaves out the words and the plate and shows the mark alone (docs/design/LAUNCH-SCREEN.md, 13).
 The indicator fades (`NopeMotion.fade`)
-when the first start ends; later starts use the spinner. The Lock Screen camera has no launch
+when the first start ends; later starts use the spinner, on the camera screen only once a start has
+lasted one second (`SlowStart`, `App/NopeUI/Logic/`), so that a restart for a LUT, a lens, a photo size or
+a camera mode shows no message. The Lock Screen camera has no launch
 screen of its own: it draws black until its settings arrive, then the same `CameraScreen`, so it
 shows the indicator for its first start too. `scripts/check-launch-screen.sh` checks the color
 set, the image and, given a built app, its Info.plist; `LaunchHandOffUITests` checks the first

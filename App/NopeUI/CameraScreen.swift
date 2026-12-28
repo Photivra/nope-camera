@@ -65,6 +65,9 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// worked out from it (``SettingsScreen/panelSize(in:textSize:)``).
     @State private var windowSize: CGSize = .zero
 
+    /// Whether the camera has been starting for long enough to say so (``SlowStart``).
+    @State private var slowStart = SlowStart()
+
     /// Makes the live viewfinder for the model's preview source.
     private let viewfinder: (any CameraPreviewSource) -> Viewfinder
 
@@ -164,6 +167,11 @@ public struct CameraScreen<Viewfinder: View>: View {
         }
         .animation(NopeMotion.fade, value: model.isFirstStart)
         .environment(\.showsStartIndicator, model.isFirstStart)
+        // A later start says "Starting the camera…" only once it has lasted a moment.
+        .onChange(of: model.sessionStatus == .starting, initial: true) { _, isStarting in
+            slowStart.follow(isStarting: isStarting)
+        }
+        .environment(\.isCameraStartSlow, slowStart.isSlow)
         .nightModeStyle(settings.isNightModeOn)
         // Nothing turns upright in a window that rotates with the device (iPad, or the inner
         // display of a foldable iPhone).
