@@ -1,4 +1,5 @@
 import AVFoundation
+import NopeCore
 import Testing
 import VideoToolbox
 
@@ -63,13 +64,23 @@ struct MovieFrameDrawerTests {
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 5, AVVideoProfileLevelKey: "8", AVVideoExpectedSourceFrameRateKey: 30],
         ]
         for (rate, expected) in [(Int?.none, 5), (4, 5), (9, 9)] {
-            let settings = MovieFrameDrawer.videoSettings(recommended, bitsPerSecond: rate)
+            let settings = MovieFrameDrawer.videoSettings(recommended, codec: .hevc, bitsPerSecond: rate)
             #expect(settings[AVVideoWidthKey] as? Int == 1920)
             let compression = try #require(settings[AVVideoCompressionPropertiesKey] as? [String: Any])
             #expect(compression[AVVideoAverageBitRateKey] as? Int == expected && compression[AVVideoExpectedSourceFrameRateKey] as? Int == 30)
             #expect(compression[AVVideoProfileLevelKey] as? String == MovieFrameDrawer.hevcMain10)
         }
-        let bare = MovieFrameDrawer.videoSettings([:], bitsPerSecond: nil)[AVVideoCompressionPropertiesKey] as? [String: Any]
+        let bare = MovieFrameDrawer.videoSettings([:], codec: .hevc, bitsPerSecond: nil)[AVVideoCompressionPropertiesKey] as? [String: Any]
         #expect(bare?.count == 1)
+    }
+
+    /// A ProRes codec has one profile and its own data rate: the system's settings are used as they
+    /// are, whatever rate the plan names.
+    @Test(arguments: VideoFormat.Codec.allCases.filter { $0 != .hevc })
+    func aProResEncoderHasTheSystemsSettings(codec: VideoFormat.Codec) throws {
+        let recommended: [String: Any] = [AVVideoCodecKey: "apcn", AVVideoWidthKey: 1920, AVVideoHeightKey: 1080]
+        let settings = MovieFrameDrawer.videoSettings(recommended, codec: codec, bitsPerSecond: 9)
+        #expect(settings.count == 3 && settings[AVVideoCompressionPropertiesKey] == nil)
+        #expect(settings[AVVideoCodecKey] as? String == "apcn" && settings[AVVideoWidthKey] as? Int == 1920)
     }
 }

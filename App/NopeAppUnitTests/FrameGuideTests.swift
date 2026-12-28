@@ -36,7 +36,7 @@ struct FrameGuideTests {
     @Test func theFormatLineNamesTheGuideBeforeTheTimeLeft() throws {
         let plan = try #require(VideoControlsTests.plan(.appleLogProRes))
         let guide = try #require(FrameGuideText.lineValue(.scope))
-        #expect(VideoText.formatLine(plan, guide: .scope) == factLine("Apple Log · ProRes · 4K · 30 fps · \(guide)"))
+        #expect(VideoText.formatLine(plan, guide: .scope) == factLine("Apple Log · ProRes 422 HQ · 4K · 30 fps · \(guide)"))
         #expect(VideoText.formatLine(plan, guide: .scope, secondsLeft: 0).contains(factLine(" · \(guide) · Less")))
         #expect(VideoText.formatLine(plan, guide: .off) == VideoText.formatLine(plan))
     }

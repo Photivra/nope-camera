@@ -20,7 +20,7 @@ struct FactLineTests {
     @Test func theDotStaysWithTheFactBeforeIt() {
         #expect(FactLine.joined(["1×", "2:41 PM"]) == "1×\u{00A0}· 2:41 PM")
         #expect(FactLine.joined(["4K"]) == "4K")
-        #expect(FactLine.keepingDots("Apple Log · HEVC") == "Apple Log\u{00A0}· HEVC")
+        #expect(FactLine.keepingDots("Apple Log · ProRes 422") == "Apple Log\u{00A0}· ProRes 422")
     }
 
     /// Wrapped at any width, no line of a format's text starts with the dot, and the frame rate

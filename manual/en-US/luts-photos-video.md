@@ -22,8 +22,8 @@ tests: PictureStyleVideoNoteTests, LogPreviewTests, PhotoSaverStyleTests
 
 ## Video {#video}
 
-- **Formats marked Processed** ({ui:HEVC · Processed} and ProRes 422), slow motion and time-lapse
-  included: get the same LUT as photos, whatever photo formats you save.
+- **{ui:Standard Video · Processed}** ({ui:HEVC · Processed} and its ProRes 422 formats), slow motion and
+  time-lapse included: gets the same LUT as photos, whatever photo formats you save.
 - **Apple Log and ProRes RAW:** never get a LUT. [Normal Contrast LUT](topic:normal-contrast-lut) can show Log
   video with normal contrast on the camera, as a preview.
 

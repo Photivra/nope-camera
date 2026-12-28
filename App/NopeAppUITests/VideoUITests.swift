@@ -55,13 +55,13 @@ extension NopeAppUITests {
         XCTAssertTrue(line.appears(timeout: 5))
         assertFormatLine(line, "4K · 30 fps")
         // The format is named once, at the top.
-        XCTAssertEqual(plainSpaces(app.buttons["videoFormatStatus"].value as? String ?? ""), "Apple Log · HEVC")
+        XCTAssertEqual(plainSpaces(app.buttons["videoFormatStatus"].value as? String ?? ""), "Apple Log · ProRes 422 HQ")
         try audit(app)
 
         // The line opens the formats in Settings; Back shows the Settings list, whose Video group
         // ends with All Video Settings, the row of the Video page.
         line.tap()
-        let format = app.descendants(matching: .any)["settings.video.format.appleLogHEVC"]
+        let format = app.descendants(matching: .any)["settings.video.format.appleLogProRes"]
         XCTAssertTrue(format.appears(timeout: 5))
         try audit(app)
         app.navigationBars["Format"].buttons["BackButton"].tap()
@@ -170,7 +170,7 @@ extension NopeAppUITests {
         XCTAssertTrue(line.appears(timeout: 10))
         XCTAssertFalse(line.label.contains("Drive"))
         line.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogProRes"].appears(timeout: 5))
         app.navigationBars["Format"].buttons["BackButton"].tap()
 
         // Record To is a row of the Settings list, under Format.

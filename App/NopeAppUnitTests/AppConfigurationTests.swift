@@ -153,12 +153,14 @@ struct AppConfigurationTests {
 
     // MARK: - Video (issue #22; docs/plans/1.3.0.md, 3.7)
 
-    /// Every format is offered. Apple Log comes first, in ProRes where the storage can take it,
-    /// then in HEVC, then standard video on a lens without Log (the maintainer's decision of
-    /// 2026-12-21, and V39).
-    @Test func videoStartsInAppleLog() {
+    /// Every format is offered. The highest quality the device has comes first (the maintainer's
+    /// decision of 2026-12-28): ProRes RAW HQ and ProRes RAW, which need a drive, then ProRes 422 HQ in
+    /// the newest Log curve the lens has, then in standard colors, then HEVC on a lens without ProRes.
+    @Test func videoStartsInTheHighestQualityTheDeviceHas() {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
-        #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
+        #expect(
+            VideoConfig.options.preferredFormats
+                == [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard])
         #expect(VideoConfig.options.hevcDataRate == .high)
         #expect(VideoConfig.options.keepsExposurePerMode)
         #expect(VideoConfig.options.recordsLargestSize, "no Resolution setting: Help and the store text say so")

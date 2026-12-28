@@ -247,7 +247,7 @@ extension NopeAppUITests {
         XCTAssertTrue(formatLine.appears(timeout: 5), file: file, line: line)
         formatLine.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5), file: file, line: line)
+            app.descendants(matching: .any)["settings.video.format.appleLogProRes"].appears(timeout: 5), file: file, line: line)
         app.navigationBars["Format"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
         settingsElement(app, "settings.video").tap()

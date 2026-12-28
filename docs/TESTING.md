@@ -9053,8 +9053,8 @@ second, and that the system's movie writer keeps drop-frame timecode, are assump
 and an editor that reads timecode, such as DaVinci Resolve.
 
 1. **What is offered.** For each lens and format, whether Frame Rate lists 23.98, 29.97 and 59.94 fps.
-2. **The rate.** Record two minutes at each in Apple Log ProRes, Apple Log HEVC, standard video, and standard
-   video with a LUT. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
+2. **The rate.** Record two minutes at each in Apple Log ProRes 422 HQ, standard video in HEVC, and standard
+   video with a LUT in HEVC and in ProRes 422 HQ. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
    frame times differ from that by less than one frame over the two minutes; the app reports no dropped frame.
 3. **Sound.** A clap at the start and at the end of ten minutes at 23.98 is in step with the picture.
 4. **Timecode.** With Time of Day at 29.97 and 59.94, the camera with Show Timecode, and the editor, show a

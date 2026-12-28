@@ -11,7 +11,7 @@ import Testing
 struct LookMovieWriterTests {
     typealias Movies = SystemMovieRewriterTests
 
-    static var videoSettings: [String: Any] { MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, bitsPerSecond: nil) }
+    static var videoSettings: [String: Any] { MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, codec: .hevc, bitsPerSecond: nil) }
     static var soundSettings: [String: Any] {
         [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1]
     }
@@ -300,7 +300,7 @@ struct LookMovieWriterTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
         let writer = try #require(
-            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil), render: Self.drawNothing))
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, codec: .hevc, bitsPerSecond: nil), render: Self.drawNothing))
         var written = 0, last = FrameStep.written
         while last == .written, written < 300 {
             last = writer.append(try TimeLapseWriterTests.frame(at: Double(written) / 30, width: 3840, height: 2160))
