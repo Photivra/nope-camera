@@ -395,6 +395,9 @@ private struct FaultyStorage: ExternalStorage {
         return files
     }
     func finish(_ file: URL, named name: String) async -> String { await base.finish(file, named: name) }
+    func append(_ suffix: String, toNamesOf fileNames: [String], on driveID: String) async throws(RecordingError) -> [String] {
+        try await base.append(suffix, toNamesOf: fileNames, on: driveID)
+    }
     func finish(_ files: [URL], named name: String) async -> [String] { await base.finish(files, named: name) }
     func discard(_ file: URL) { base.discard(file) }
     func leave(_ file: URL) { base.leave(file) }

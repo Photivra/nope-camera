@@ -378,7 +378,9 @@ struct VideoSettingsView: View {
         case .videoMonitoring:
             SettingsPageRow(page: .videoMonitoring, value: nil)
         case .videoClipNames:
-            ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+            ClipNamesSettingRows(
+                video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }),
+                pattern: camera.video.options?.clipNames)
         case .videoReservedStorage:
             if let storage = camera.video.reservedStorage {
                 Button {

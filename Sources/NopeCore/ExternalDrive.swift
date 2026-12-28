@@ -126,6 +126,22 @@ public protocol ExternalStorage: Sendable {
     ///   refused the one wanted.
     func finish(_ files: [URL], named name: String) async -> [String]
 
+    /// Adds a text to the names of the newest video files the app finished on a drive, before their
+    /// extensions: `Kitchen_T3.mov` becomes `Kitchen_T3_G.mov`. What the files hold isn't touched.
+    ///
+    /// Only for files from ``finish(_:named:)-(URL,_)`` since the app was opened: at least those of the
+    /// newest recording, which are at most two.
+    ///
+    /// - Parameters:
+    ///   - suffix: The text.
+    ///   - fileNames: The names the files have, with their extensions.
+    ///   - driveID: The drive (``ExternalDrive/id``).
+    /// - Returns: The files' new names, in the order of `fileNames`. A number is added while a file has
+    ///   the name.
+    /// - Throws: ``RecordingError/driveNotConnected``, or ``RecordingError/saveFailed`` when a file isn't
+    ///   there or can't be renamed. Every file then has the name it had.
+    func append(_ suffix: String, toNamesOf fileNames: [String], on driveID: String) async throws(RecordingError) -> [String]
+
     /// Deletes a file if it is there, and ends the app's access. Does nothing for a file that was
     /// finished or discarded before.
     ///
@@ -180,6 +196,11 @@ public enum SavedRecordingPlace: Equatable, Sendable {
     /// The drive, or `nil`.
     public var drive: ExternalDrive? {
         if case .drive(let drive, _, _) = self { drive } else { nil }
+    }
+
+    /// The name the file has on a drive, with its extension, or `nil` in Photos.
+    var fileName: String? {
+        if case .drive(_, let fileName, _) = self { fileName } else { nil }
     }
 
     /// The clip name the file on a drive has, or `nil` when it has another or none was asked for.
@@ -278,7 +299,7 @@ extension VideoModel {
         // Kept one by one, so a first file is discarded when there is no second.
         for _ in 0..<count { driveFiles.append(try await storage.newFile(on: drive.id)) }
         recordingPlace = .drive(drive)
-        destination = .drive(drive, clipName: settings.namesClips ? settings.nextClipName : nil)
+        destination = .drive(drive, clipName: settings.namesClips ? options?.clipNames.name(for: settings) : nil)
         return driveFiles
     }
 
@@ -307,6 +328,69 @@ extension VideoModel {
         }
         // Off the main actor: deleting a large file on a slow drive takes time.
         Task.detached { for file in files { storage.discard(file) } }
+    }
+}
+
+/// The mark of a good take on the newest recording (``VideoModel/goodTake``).
+///
+/// Stability: stable since 1.3.
+public enum GoodTakeMark: Equatable, Sendable, CaseIterable {
+    /// The recording can be marked.
+    case offered
+    /// Its file is being renamed.
+    case marking
+    /// Marked: its name on the drive ends with ``ClipNamePattern/goodTakeSuffix``.
+    case marked
+    /// Not marked, because the drive isn't connected. Nothing changed, and it can be tried again.
+    case driveNotConnected
+    /// Not marked, because the file couldn't be renamed. Nothing changed.
+    case failed
+
+    /// Whether ``VideoIntent/markGoodTake`` does something now.
+    public var canMark: Bool {
+        switch self {
+        case .offered, .driveNotConnected: true
+        case .marking, .marked, .failed: false
+        }
+    }
+}
+
+extension VideoModel {
+    /// Whether a recording can be marked as a good take: it is on a drive under the person's clip name,
+    /// so the drive lets the app rename it.
+    ///
+    /// - Parameter recording: The recording.
+    /// - Returns: ``GoodTakeMark/offered``, or `nil`.
+    func goodTakeOffer(for recording: SavedRecording) -> GoodTakeMark? {
+        guard recording.place.savedClipName != nil, storage != nil, options?.clipNames.goodTakeSuffix.isEmpty == false
+        else { return nil }
+        return .offered
+    }
+
+    /// Marks the newest recording as a good take, by its file's name on the drive only. The unmodified
+    /// file beside it is the same take, so it is marked too.
+    ///
+    /// Privacy rule (docs/PRIVACY.md, "Videos"): the mark is never written inside the file.
+    ///
+    /// - Returns: The recording before and after, or `nil` when it wasn't marked.
+    func markGoodTake() async -> (old: SavedRecording, new: SavedRecording)? {
+        guard case .saved(let recording) = state, goodTake?.canMark == true, let storage,
+            let suffix = options?.clipNames.goodTakeSuffix, case .drive(let drive, let fileName, _) = recording.place
+        else { return nil }
+        goodTake = .marking
+        var marked: SavedRecording?
+        let result: GoodTakeMark
+        do throws(RecordingError) {
+            let names = try await storage.append(
+                suffix, toNamesOf: [fileName] + [recording.unmodifiedFileName].compactMap(\.self), on: drive.id)
+            marked = recording.renamed(names)
+            result = .marked
+        } catch {
+            result = error == .driveNotConnected ? .driveNotConnected : .failed
+        }
+        // The message may have been closed, or another recording started, meanwhile.
+        if goodTake == .marking, state == .saved(recording) { goodTake = result }
+        return marked.map { (recording, $0) }
     }
 }
 

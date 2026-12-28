@@ -635,16 +635,23 @@ struct RecordingNotice: Equatable {
     /// Why, and what to do.
     let sentence: String
 
+    /// Whether VoiceOver announces the banner when it arrives.
+    let announces: Bool
+
     /// Works out the notice.
     ///
-    /// - Parameter state: The recording.
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - goodTake: The mark of a good take, or `nil` where none is offered.
+    ///   - suffix: What a marked file's name ends with.
     /// - Returns: `nil` while there is nothing to say.
-    init?(_ state: RecordingState) {
+    init?(_ state: RecordingState, goodTake: GoodTakeMark? = nil, suffix: String = "") {
         switch state {
         case .failed(let error, let end):
             severity = .failure
             title = VideoText.title(for: error, hasStarted: end != nil)
             sentence = VideoText.sentence(for: error, hasStarted: end != nil)
+            announces = true
         case .saved(let recording):
             let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
             // Each with the title it has alone, the most important first.
@@ -673,13 +680,31 @@ struct RecordingNotice: Equatable {
             if let sentence = ExternalDriveText.otherName(recording.place) {
                 problems.append((ExternalDriveText.otherNameTitle, sentence))
             }
-            guard let title = end == nil ? problems.first?.title : VideoText.stoppedTitle else { return nil }
-            severity = .warning
+            let mark = goodTake.map { ExternalDriveText.words(for: $0, suffix: suffix) }
+            let result = end == nil ? problems.first?.title : VideoText.stoppedTitle
+            // Nothing needs saying, unless the video can be marked as a good take.
+            guard let title = mark?.title ?? result ?? mark.map({ _ in ExternalDriveText.savedTitle }) else { return nil }
             self.title = title
-            // Whole sentences, each complete on its own.
-            sentence = ([end].compactMap(\.self) + problems.map(\.sentence)).joined(separator: " ")
+            severity = result == nil && goodTake?.isRefused != true ? .information : .warning
+            // Whole sentences, each complete on its own: what became of a mark first, an offer last.
+            var sentences = [end].compactMap(\.self) + problems.map(\.sentence)
+            if let mark { sentences.insert(mark.sentence, at: mark.title == nil ? sentences.endIndex : 0) }
+            sentence = sentences.joined(separator: " ")
+            // A video saved with nothing to say of it is announced without the banner
+            // (``VideoText/announcement(for:)``), and the press of the button needs no words.
+            announces = goodTake != .marking && (mark?.title ?? result) != nil
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
+        }
+    }
+}
+
+extension GoodTakeMark {
+    /// Whether the video couldn't be marked.
+    fileprivate var isRefused: Bool {
+        switch self {
+        case .driveNotConnected, .failed: true
+        case .offered, .marking, .marked: false
         }
     }
 }

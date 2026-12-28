@@ -15,7 +15,7 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
     public let id: Int
 
     /// What was saved: the formats, the signature, the thumbnail and the details.
-    public let photo: SavedPhoto
+    public internal(set) var photo: SavedPhoto
 
     /// The lens the photo was taken with, for the caption, or `nil` if unknown.
     public let lens: Lens?
@@ -293,6 +293,17 @@ public final class SessionPhotos {
     func replacePreview(of id: Int, with preview: PhotoPreview) {
         guard let index = photos.firstIndex(where: { $0.id == id }), photos[index].preview != nil else { return }
         photos[index].preview = preview
+    }
+
+    /// Changes what is said of a recording whose files on a drive were renamed. Nothing happens for one
+    /// whose record was dropped.
+    ///
+    /// - Parameters:
+    ///   - old: The recording as it was saved.
+    ///   - new: The recording with its new names.
+    func replaceRecording(_ old: SavedRecording, with new: SavedRecording) {
+        guard let index = photos.lastIndex(where: { $0.photo.video == old }) else { return }
+        photos[index].photo.video = new
     }
 
     /// Drops the records of photos the app no longer holds: no preview and no saved files

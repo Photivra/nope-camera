@@ -186,7 +186,8 @@ struct RecordingSaverStyleTests {
         #expect(one.files == ["A.mov": Data(Self.styled)] && one.open == 0)
         let both = try await Self.saveOnDrive(beside: .file(B.clean))
         #expect(both.files == ["A.mov": Data(Self.styled), "A 2.mov": Data(B.clean)] && both.open == 0)
-        #expect(both.saved.unmodified == .saved(.off))
+        #expect(both.saved.unmodified == .saved(.off) && both.saved.unmodifiedFileName == "A 2.mov")
+        #expect(one.saved.unmodifiedFileName == nil)
     }
 
     /// On a drive too, only what passes its check stays.

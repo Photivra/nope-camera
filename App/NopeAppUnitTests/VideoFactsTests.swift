@@ -24,7 +24,8 @@ struct VideoFactsTests {
         return try #require(
             VideoPlan(
                 settings: settings, options: [option],
-                app: VideoOptions(offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .system), hasDrive: true,
+                app: VideoOptions(offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .system,
+                clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G")), hasDrive: true,
                 microphoneIsAllowed: true))
     }
 

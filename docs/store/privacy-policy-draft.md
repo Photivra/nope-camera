@@ -59,8 +59,9 @@ connection.
   or read anything else on the drive. The app doesn't encrypt the video, so anyone who has the
   drive may be able to open it. If the drive is removed, or the app is closed, before the video is
   saved, an unfinished file can stay on the drive. The app hasn't checked that file, so it may hold
-  details you turned off, and the app can't delete it. With Clip Names on, the scene name you type
-  is in the video's file name on the drive, never inside the file.
+  details you turned off, and the app can't delete it. With Clip Names on, the camera letter, reel,
+  scene and take you set, and the mark of a good take, are in the video's file name on the drive,
+  never inside the file.
 - **Details of your last photo or video.** To show you what's in the photo or video you just took,
   the app keeps a list of its details in memory. The list is gone when the app quits.
 - **Your settings and presets.** Your choices (formats, privacy switches, signing and other

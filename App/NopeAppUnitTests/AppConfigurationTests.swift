@@ -158,6 +158,7 @@ struct AppConfigurationTests {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
         #expect(VideoConfig.options.hevcDataRate == .high)
+        #expect(VideoConfig.options.clipNames == ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
     }
 
     /// The documented video allowlist, and a timecode that never tells the time while Date and Time
@@ -206,6 +207,7 @@ struct AppConfigurationTests {
         #expect(video.showsFlickerHint)
         #expect(!video.recordsInThemeColor)
         #expect(!video.namesClips)
+        #expect(video.clipCamera.isEmpty && video.clipReel == 1)
         #expect(video.clipScene.isEmpty)
         #expect(video.clipTake == 1)
         #expect(video.watchHaptics.isOn)

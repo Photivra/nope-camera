@@ -257,16 +257,50 @@ struct MovieTimecodeTests {
 
 /// The names of recordings.
 struct ClipNameTests {
+    /// The name of a clip with these parts.
+    static func name(
+        camera: String = "", reel: Int = 1, scene: String, take: Int, pattern: ClipNamePattern = VideoFixture.clipNames
+    ) -> String {
+        var settings = VideoSettings.neutral
+        settings.clipCamera = camera
+        settings.clipReel = reel
+        settings.clipScene = scene
+        settings.clipTake = take
+        return pattern.name(for: settings)
+    }
+
     @Test func aClipIsNamedBySceneAndTake() {
-        #expect(ClipName.base(scene: "Kitchen", take: 3) == "Kitchen_T3")
-        #expect(ClipName.base(scene: "  ", take: 1) == "T1")
-        #expect(ClipName.base(scene: "../a/b:c\u{7}", take: 2) == "-a-b-c-_T2")
-        #expect(ClipName.base(scene: "..", take: 2) == "T2")
+        #expect(Self.name(scene: "Kitchen", take: 3) == "Kitchen_T3")
+        #expect(Self.name(scene: "  ", take: 1) == "T1")
+        #expect(Self.name(scene: "../a/b:c\u{7}", take: 2) == "-a-b-c-_T2")
+        #expect(Self.name(scene: "..", take: 2) == "T2")
         // A dot behind a space would otherwise lead the name, and the file wouldn't show.
-        #expect(ClipName.base(scene: ". .hidden", take: 1) == "hidden_T1")
-        #expect(ClipName.base(scene: " . . ", take: 1) == "T1")
-        let long = ClipName.base(scene: String(repeating: "👩‍👩‍👧‍👦", count: 40), take: 9999)
-        #expect(long.utf8.count <= ClipName.maximumSceneBytes + 6 && long.hasSuffix("👩‍👩‍👧‍👦_T9999"))
+        #expect(Self.name(scene: ". .hidden", take: 1) == "hidden_T1")
+        #expect(Self.name(scene: " . . ", take: 1) == "T1")
+        let long = Self.name(camera: "A", reel: 999, scene: String(repeating: "👩‍👩‍👧‍👦", count: 40), take: 9999)
+        #expect(long.utf8.count <= ClipName.maximumSceneBytes + 11 && long.hasSuffix("👩‍👩‍👧‍👦_T9999"))
+    }
+
+    /// The camera and its reel come first; without a camera the reel isn't used.
+    @Test func aCameraAndItsReelComeFirst() {
+        #expect(Self.name(camera: "A", scene: "Kitchen", take: 3) == "A001_Kitchen_T3")
+        #expect(Self.name(camera: "Z", reel: 12, scene: "", take: 1) == "Z012_T1")
+        #expect(Self.name(camera: "B", reel: 999, scene: "Hall", take: 2) == "B999_Hall_T2")
+        #expect(Self.name(reel: 12, scene: "Kitchen", take: 3) == "Kitchen_T3")
+        for refused in ["a", "AB", "/", ".", "É", "1"] {
+            #expect(Self.name(camera: refused, scene: "Kitchen", take: 3) == "Kitchen_T3", "\(refused)")
+        }
+        #expect(VideoSettings.clipCameraLetters.count == 26)
+    }
+
+    /// An app's own pattern, with nothing in it that a file's name can't hold.
+    @Test func anAppChoosesThePattern() {
+        let own = ClipNamePattern(reelDigits: 2, takePrefix: "Take-", goodTakeSuffix: "-OK")
+        #expect(Self.name(camera: "C", reel: 7, scene: "Hall", take: 4, pattern: own) == "C07_Hall_Take-4")
+        #expect(Self.name(camera: "C", reel: 123, scene: "Hall", take: 4, pattern: own) == "C123_Hall_Take-4")
+        let unsafe = ClipNamePattern(reelDigits: 9, takePrefix: "../é", goodTakeSuffix: "/. 123456789")
+        #expect(unsafe.reelDigits == 3 && unsafe.takePrefix.isEmpty && unsafe.goodTakeSuffix == "12345678")
+        #expect(ClipNamePattern(reelDigits: 0, takePrefix: "", goodTakeSuffix: "").reelDigits == 1)
     }
 
     @Test func aTakenNameGetsANumber() {
@@ -288,16 +322,17 @@ struct ClipNameTests {
     }
 
     @Test func aNewSceneStartsAtTakeOne() {
+        let pattern = VideoFixture.clipNames
         var settings = VideoSettings.neutral
         settings.setClipScene("Kitchen")
-        settings.advanceClipTake(after: settings.nextClipName)
-        #expect(settings.nextClipName == "Kitchen_T2")
+        settings.advanceClipTake(after: pattern.name(for: settings), pattern: pattern)
+        #expect(pattern.name(for: settings) == "Kitchen_T2")
         settings.setClipScene("Kitchen")
         #expect(settings.clipTake == 2)
         settings.setClipScene(String(repeating: "a", count: 99))
         #expect(settings.clipTake == 1 && settings.clipScene.count == VideoSettings.maximumSceneLength)
         settings.clipTake = 9999
-        settings.advanceClipTake(after: settings.nextClipName)
+        settings.advanceClipTake(after: pattern.name(for: settings), pattern: pattern)
         #expect(settings.clipTake == 9999)
         #expect(VideoSettings.offeredTimecodeSources == [.timeOfDay, .fromZero, .recordRun], "MIDI isn't read yet")
     }

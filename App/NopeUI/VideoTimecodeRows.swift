@@ -11,13 +11,19 @@ enum VideoTimecodeText {
     static let showTimecode = LocalizedStringResource("Show Timecode", bundle: SettingsText.bundle, comment: "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).")
 
     /// "Clip Names".
-    static let clipNames = LocalizedStringResource("Clip Names", bundle: SettingsText.bundle, comment: "Switch in the video settings: videos recorded to an external drive are named by scene and take (issue #22).")
+    static let clipNames = LocalizedStringResource("Clip Names", bundle: SettingsText.bundle, comment: "Switch in the video settings: videos recorded to an external drive are named by camera, reel, scene and take (issue #22).")
+
+    /// "Camera".
+    static let camera = LocalizedStringResource("Clip Names: Camera", defaultValue: "Camera", bundle: SettingsText.bundle, comment: "Menu in the video settings, under Clip Names: the letter of the camera, A to Z, with which a video's file name starts (issue #22). For people who film with more than one camera.")
+
+    /// "Reel".
+    static let reel = LocalizedStringResource("Reel", bundle: SettingsText.bundle, comment: "Stepper in the video settings, under Clip Names: the number of the reel, the usual film word for a card or drive that recordings are kept on, which follows the camera's letter in a video's file name (issue #22).")
 
     /// "Scene".
-    static let scene = LocalizedStringResource("Scene", bundle: SettingsText.bundle, comment: "Text field in the video settings, under Clip Names: the scene of a film, the first part of a video's file name (issue #22).")
+    static let scene = LocalizedStringResource("Scene", bundle: SettingsText.bundle, comment: "Text field in the video settings, under Clip Names: the scene of a film, the part of a video's file name before the take (issue #22).")
 
     /// "Take".
-    static let take = LocalizedStringResource("Take", bundle: SettingsText.bundle, comment: "Stepper in the video settings, under Clip Names: the number of the next take of a scene, the second part of a video's file name (issue #22). A noun, as in film making.")
+    static let take = LocalizedStringResource("Take", bundle: SettingsText.bundle, comment: "Stepper in the video settings, under Clip Names: the number of the next take of a scene, the last part of a video's file name (issue #22). A noun, as in film making.")
 
     /// What the timecode says, and what happens while the date detail is off. It describes
     /// `VideoConfig.metadata(appVersion:)`'s `timecodeWithoutDate`; change both together.
@@ -36,7 +42,7 @@ enum VideoTimecodeText {
     static let showTimecodeExplanation = Text("In place of the elapsed time, while recording.", bundle: .module, comment: "Explains the Show Timecode switch in the video settings (issue #22).")
 
     /// Where a clip's name goes, and where it doesn't.
-    static let clipNamesExplanation = Text("Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file.", tableName: "Honesty", bundle: .module, comment: "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+    static let clipNamesExplanation = Text("Names videos recorded to a drive by camera, reel, scene and take. These are only in the file's name, never inside the file.", tableName: "Honesty", bundle: .module, comment: "Explains the Clip Names switch in the video settings (issue #22). Camera, Reel, Scene and Take are the settings under it; use their translations. A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 
     /// A timecode source's name.
     ///
@@ -55,12 +61,24 @@ enum VideoTimecodeText {
         }
     }
 
+    /// A camera's name in the menu.
+    ///
+    /// - Parameter letter: The camera's letter, or empty for no camera.
+    /// - Returns: The letter, or "None".
+    static func name(ofCamera letter: String) -> String {
+        letter.isEmpty
+            ? String(localized: "Clip Names: No Camera", defaultValue: "None", bundle: .module, comment: "Choice of Camera under Clip Names in the video settings: the file name has no camera letter and no reel (issue #22).")
+            : letter
+    }
+
     /// The next clip's file name, as an example.
     ///
-    /// - Parameter settings: The video settings.
+    /// - Parameters:
+    ///   - settings: The video settings.
+    ///   - pattern: How the app names clips.
     /// - Returns: The sentence.
-    static func nextName(_ settings: VideoSettings) -> Text {
-        Text("Next: \(settings.nextClipName).mov", bundle: .module, comment: "Under Clip Names in the video settings: the file name of the next video, such as Next: Kitchen_T3.mov (issue #22). The placeholder is the name; .mov is the file type and stays.")
+    static func nextName(_ settings: VideoSettings, pattern: ClipNamePattern) -> Text {
+        Text("Next: \(pattern.name(for: settings)).mov", bundle: .module, comment: "Under Clip Names in the video settings: the file name of the next video, such as Next: A001_Kitchen_T3.mov (issue #22). The placeholder is the name; .mov is the file type and stays.")
     }
 
     /// A timecode as VoiceOver reads it, not as a row of digits: "1 hour, 2 minutes, frame 7".
@@ -133,17 +151,24 @@ struct RecordRunRows: View {
     }
 }
 
-/// Settings › Video › Clip Names: the switch, and while it is on the scene, the take and an example
-/// of the next name. For a form that offers external drives: only their recordings are named so.
+/// Settings › Video › Clip Names: the switch, and while it is on the camera, its reel, the scene,
+/// the take and an example of the next name. For a form that offers external drives: only their
+/// recordings are named so.
 struct ClipNamesSettingRows: View {
     /// The video settings.
     @Binding var video: VideoSettings
 
+    /// How the app names clips, or `nil` for an app without video: no example shows then.
+    let pattern: ClipNamePattern?
+
     /// Creates the rows.
     ///
-    /// - Parameter video: The video settings.
-    init(video: Binding<VideoSettings>) {
+    /// - Parameters:
+    ///   - video: The video settings.
+    ///   - pattern: How the app names clips (``VideoOptions/clipNames``).
+    init(video: Binding<VideoSettings>, pattern: ClipNamePattern?) {
         _video = video
+        self.pattern = pattern
     }
 
     /// The rows.
@@ -153,6 +178,14 @@ struct ClipNamesSettingRows: View {
             explanation: VideoTimecodeText.clipNamesExplanation)
         .settingsRow(.videoClipNames)
         if video.namesClips {
+            // A menu, so no letter has to be checked or refused.
+            SettingsChoiceRow(
+                title: VideoTimecodeText.camera, selection: $video.clipCamera, choices: [[""], VideoSettings.clipCameraLetters],
+                menuName: VideoTimecodeText.name(ofCamera:))
+            // A reel is part of the name only behind a camera's letter.
+            if !video.clipCamera.isEmpty {
+                numberRow(VideoTimecodeText.reel, value: $video.clipReel, in: VideoSettings.clipReelRange)
+            }
             // The name stays visible beside what was typed; a long scene wraps.
             LabeledContent {
                 TextField(text: Binding(get: { video.clipScene }, set: { video.setClipScene($0) }), axis: .vertical) {
@@ -163,17 +196,29 @@ struct ClipNamesSettingRows: View {
             } label: {
                 Text(VideoTimecodeText.scene)
             }
-            Stepper(value: $video.clipTake, in: VideoSettings.clipTakeRange) {
-                LabeledContent {
-                    Text(video.clipTake, format: .number)
-                } label: {
-                    Text(VideoTimecodeText.take)
-                }
+            numberRow(VideoTimecodeText.take, value: $video.clipTake, in: VideoSettings.clipTakeRange)
+            if let pattern {
+                VideoTimecodeText.nextName(video, pattern: pattern)
+                    .font(.footnote)
+                    .foregroundStyle(CameraStyle.secondaryText)
             }
-            .nopeStepperColors(unavailable: StepperSide.unavailable(at: video.clipTake, in: VideoSettings.clipTakeRange))
-            VideoTimecodeText.nextName(video)
-                .font(.footnote)
-                .foregroundStyle(CameraStyle.secondaryText)
         }
+    }
+
+    /// A number with − and +.
+    ///
+    /// - Parameters:
+    ///   - title: The row's title.
+    ///   - value: The number.
+    ///   - range: The numbers offered.
+    private func numberRow(_ title: LocalizedStringResource, value: Binding<Int>, in range: ClosedRange<Int>) -> some View {
+        Stepper(value: value, in: range) {
+            LabeledContent {
+                Text(value.wrappedValue, format: .number)
+            } label: {
+                Text(title)
+            }
+        }
+        .nopeStepperColors(unavailable: StepperSide.unavailable(at: value.wrappedValue, in: range))
     }
 }

@@ -1259,7 +1259,7 @@ enum SettingsText {
         case .videoRecordTo:
             LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
         case .videoClipNames:
-            LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, scene, take, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
+            LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, camera, reel, scene, take, slate, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
         case .videoReservedStorage:
             LocalizedStringResource("Search keywords: Pro Video Storage", defaultValue: "video, ProRes, reserved space, free space, dropped frames, record to", bundle: bundle, comment: "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.")
         case .videoFinishSavingWhileLocked:

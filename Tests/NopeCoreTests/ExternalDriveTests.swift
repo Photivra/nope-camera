@@ -77,10 +77,10 @@ struct ExternalDriveTests {
     /// The next take follows only the clip that was saved under its name.
     @Test func theTakeRisesAfterItsClip() {
         var settings = Self.settings(clip: "Kitchen")
-        settings.advanceClipTake(after: nil)
-        settings.advanceClipTake(after: "Hall_T1")
+        settings.advanceClipTake(after: nil, pattern: VideoFixture.clipNames)
+        settings.advanceClipTake(after: "Hall_T1", pattern: VideoFixture.clipNames)
         #expect(settings.clipTake == 1, "the scene was changed meanwhile")
-        settings.advanceClipTake(after: "Kitchen_T1")
+        settings.advanceClipTake(after: "Kitchen_T1", pattern: VideoFixture.clipNames)
         #expect(settings.clipTake == 2)
     }
 
@@ -154,8 +154,8 @@ struct ExternalDriveTests {
         await waitUntil { if case .saved = model.video.state { true } else { false } }
         #expect(await saver.destinations == [.drive(Self.drive, clipName: "Kitchen_T1")])
         #expect(model.video.place == .device)
-        // The next one goes to the device.
-        await waitUntil { model.runningVideoRequest?.plan.format == .standard }
+        // The next one goes to the device, once the camera has restarted for it.
+        await waitUntil { model.runningVideoRequest?.plan.format == .standard && model.canStartRecording }
         await model.send(.video(.startRecording))
         #expect(await backend.recordingFiles.last == .some(nil))
         backend.emit(.recordingFinished(VideoModelTests.movie()))

@@ -230,7 +230,7 @@ public struct RecordingSaver: RecordingSaving {
             droppedFrames: second.map { MovieFrameTimes.most(first.droppedFrames, $0.droppedFrames) } ?? first.droppedFrames,
             droppedFramesFile: second == nil || missing == missingInSecond
                 ? nil : missing > missingInSecond ? .recording : .unmodified,
-            place: first.place,
+            unmodifiedFileName: second?.place.fileName, place: first.place,
             contents: RecordingContents(
                 preview: first.frame?.preview, thumbnail: first.frame?.thumbnail,
                 details: VideoDetails(

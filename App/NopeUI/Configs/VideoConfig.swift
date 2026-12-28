@@ -17,7 +17,10 @@ enum VideoConfig {
     /// For another app: any formats, and any to start with.
     static let options = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-        hevcDataRate: .high)
+        hevcDataRate: .high,
+        // `A001_Kitchen_T3`, and `A001_Kitchen_T3_G` once it is marked as a good take. A mark can't
+        // be taken back in the app. For another app: any prefix and suffix, or no suffix for no mark.
+        clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
 
     /// What a recording may say about itself (issue #22): the documented video allowlist
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
@@ -84,6 +87,8 @@ enum VideoConfig {
         // Red by default, and a theme may recolor it (the maintainer's decision of 2026-12-21).
         settings.recordsInThemeColor = false
         settings.namesClips = false
+        settings.clipCamera = ""
+        settings.clipReel = 1
         settings.clipScene = ""
         settings.clipTake = 1
         settings.watchHaptics = WatchRecordingHaptics(

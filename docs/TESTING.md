@@ -3076,6 +3076,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
+| Camera | Video, a good take offered | default | left to right | dark | both | all | `NopeAppUITests/testAGoodTakeIsMarkedOnADrive` |
 | Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Camera | Video, ready to record | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
@@ -8376,7 +8377,14 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
    and `exiftool` lists only what the switches allow.
 4. **The name.** With Clip Names on, the file is `<scene>_T<take>.mov` in the folder iOS chose. If iOS
    refuses to rename it, the camera says that it has another name; note whether it refuses. With Clip
-   Names off, the name is the date, or a random one while the date is off.
+   Names off, the name is the date, or a random one while the date is off. With camera A and reel 1 the
+   name starts with `A001_`; with no camera there is no reel in it.
+   **A good take.** After such a recording, Mark Good Take adds `_G` before `.mov`, right away and also
+   after several minutes. Note whether iOS lets the app rename the file again after its access ended: it
+   isn't documented, and the app starts the access once more. With Sign Each File on, the signature is
+   still valid afterwards (the name isn't part of what is signed: an assumption to check with
+   `c2patool`). With a LUT and Also Save Unmodified on, both files get `_G`. With the drive pulled out
+   first, the camera says that it isn't connected, and connected again a second tap works.
 5. **The copies.** With a timecode, and with Sign Each File on, the drive holds one file afterwards,
    and every write went to the drive, not to the device.
 6. **Pulled out** while recording, while stopping and while signing: the recording stops, the camera

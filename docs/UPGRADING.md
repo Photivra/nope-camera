@@ -149,6 +149,7 @@ Photo then shows a video without its picture).
   backend of your own lists the levels in `VideoFormatOption.stabilization`, each with its frame
   rates, and says what it did in `RecordedMovie.stabilization`. The on and off value a build made
   before 1.3.0 was released stored reads as Standard or Off.
+  `VideoOptions.clipNames`, a `ClipNamePattern`, says how your app names a recording on a drive.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,

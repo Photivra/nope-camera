@@ -929,10 +929,27 @@ struct RecordingBanner: View {
         self.model = model
     }
 
+    /// Mark Good Take, which renames the newest video's file on the drive.
+    ///
+    /// - Parameter model: The camera.
+    /// - Returns: The button, or `nil` where the video can't be marked or already is.
+    static func markGoodTake(_ model: CameraModel) -> NoticeAction? {
+        guard let mark = model.video.goodTake, mark.canMark || mark == .marking else { return nil }
+        return NoticeAction(
+            ExternalDriveText.markGoodTake, isRunning: mark == .marking, identifier: "recordingBanner.markGoodTake"
+        ) {
+            Task { await model.send(.video(.markGoodTake)) }
+        }
+    }
+
     /// The banner, or nothing.
     var body: some View {
-        if let notice = RecordingNotice(model.video.state) {
-            NoticeBanner(severity: notice.severity, title: notice.title, sentence: notice.sentence) {
+        let suffix = model.video.options?.clipNames.goodTakeSuffix ?? ""
+        if let notice = RecordingNotice(model.video.state, goodTake: model.video.goodTake, suffix: suffix) {
+            NoticeBanner(
+                severity: notice.severity, title: notice.title, sentence: notice.sentence, primary: Self.markGoodTake(model),
+                announces: notice.announces
+            ) {
                 let model = model
                 Task { await model.send(.video(.dismissResult)) }
             }

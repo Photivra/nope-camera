@@ -22,6 +22,9 @@ public final class SystemExternalStorage: ExternalStorage {
     /// The files handed out whose access hasn't ended, so each access ends exactly once.
     private let open = OSAllocatedUnfairLock(initialState: Set<URL>())
 
+    /// The newest finished videos, for a good take's mark.
+    private let finished = OSAllocatedUnfairLock(initialState: FinishedDriveFiles())
+
     /// Logs failures, never a drive's or a file's name.
     private let logger: Logger
 
@@ -125,7 +128,39 @@ public final class SystemExternalStorage: ExternalStorage {
     /// - Returns: The name the file has.
     public func finish(_ file: URL, named name: String) async -> String {
         defer { leave(file) }
-        return DriveFileName.rename(file, to: name)
+        let fileName = DriveFileName.rename(file, to: name)
+        finished.withLock { $0.add(file, named: fileName) }
+        return fileName
+    }
+
+    /// Renames finished videos, with the app's access to the places iOS gave for them started again for
+    /// that time.
+    ///
+    /// **Assumption** (docs/TESTING.md, "External drives"): that the access also covers the name the file
+    /// was given since, as it does for the first renaming.
+    ///
+    /// - Parameters:
+    ///   - suffix: The text to add.
+    ///   - fileNames: The files' names.
+    ///   - driveID: The drive.
+    /// - Returns: The new names.
+    /// - Throws: `RecordingError.driveNotConnected`, or `RecordingError.saveFailed` when a file isn't there
+    ///   or iOS refuses.
+    public func append(
+        _ suffix: String, toNamesOf fileNames: [String], on driveID: String
+    ) async throws(RecordingError) -> [String] {
+        guard await drives().contains(where: { $0.id == driveID }) else { throw .driveNotConnected }
+        guard let files = finished.withLock({ $0.files(named: fileNames) }) else { throw .saveFailed }
+        let opened = files.filter { $0.granted.startAccessingSecurityScopedResource() }
+        defer { for file in opened { file.granted.stopAccessingSecurityScopedResource() } }
+        guard opened.count == files.count, let names = DriveFileName.append(suffix, to: files.map(\.current)) else {
+            logger.error("Drives: a finished video couldn't be renamed")
+            throw .saveFailed
+        }
+        finished.withLock { finished in
+            for (file, name) in zip(files, names) { finished.add(file.granted, named: name) }
+        }
+        return names
     }
 
     /// Renames a photo's finished files and ends the access to them.

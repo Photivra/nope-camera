@@ -22,7 +22,10 @@ enum VideoFixture {
     /// An app that offers everything and prefers Apple Log.
     static let app = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-        hevcDataRate: .system)
+        hevcDataRate: .system, clipNames: clipNames)
+
+    /// Names like `A001_Kitchen_T3`, with `_G` for a good take.
+    static let clipNames = ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G")
 
     /// Two lenses: the wide records Log and standard video, the telephoto only standard.
     static let capabilities = VideoCapabilities(options: [

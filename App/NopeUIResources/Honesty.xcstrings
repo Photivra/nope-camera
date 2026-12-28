@@ -1006,10 +1006,6 @@
       "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
-    "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
-      "comment" : "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
     "Neutral File Names" : {
       "comment" : "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
@@ -3418,6 +3414,42 @@
     },
     "Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows." : {
       "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Names videos recorded to a drive by camera, reel, scene and take. These are only in the file's name, never inside the file." : {
+      "comment" : "Explains the Clip Names switch in the video settings (issue #22). Camera, Reel, Scene and Take are the settings under it; use their translations. A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Mark Good Take" : {
+      "comment" : "Button on the banner after a video was saved to an external drive under a name of Clip Names: adds letters to the file's name on the drive that mark it as a good take (issue #22). A take is one recording of a scene, as in film making. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Video Saved" : {
+      "comment" : "Title of the banner on the camera after a video was saved to an external drive, when it can be marked as a good take (issue #22). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Mark Good Take adds %@ to the video's name on the drive." : {
+      "comment" : "Under \"Video Saved\" on the camera (issue #22). Mark Good Take is the button below; use its translation. The placeholder is the letters added, _G. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Good Take Marked" : {
+      "comment" : "Title of the banner on the camera after a video's file on an external drive was renamed as a good take (issue #22). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "%@ was added to the video's name on the drive." : {
+      "comment" : "Under \"Good Take Marked\" on the camera (issue #22). The placeholder is the letters added, _G. Never show the file's name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Good Take Not Marked" : {
+      "comment" : "Title of the banner on the camera when a video's file on an external drive couldn't be renamed as a good take (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "The drive isn't connected, so the video keeps its name. Connect the drive to try again." : {
+      "comment" : "Under \"Good Take Not Marked\" on the camera: the external drive with the video was removed (issue #22). Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "The video couldn't be renamed, so it keeps its name." : {
+      "comment" : "Under \"Good Take Not Marked\" on the camera: iOS or the drive refused the new name (issue #22). Never show the file's name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     }
   },
