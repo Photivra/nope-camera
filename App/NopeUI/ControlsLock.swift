@@ -297,8 +297,11 @@ struct ControlsLockGate: ViewModifier {
                             .contentShape(ControlsLockShield(openings: anchors.map { proxy[$0] }), eoFill: true)
                             // Takes the touch; a shape without a gesture lets it through.
                             .onTapGesture {}
+                            // Hidden here, not on the reader around it: hiding the reader left an element
+                            // without a name over the whole camera (the audit's "Element has no
+                            // description", iOS 27.2 Simulators, 2026-12-28).
+                            .accessibilityHidden(true)
                     }
-                    .accessibilityHidden(true)
                 }
             }
             .sensoryFeedback(NopeHaptic.controlsLockChanged, trigger: isLocked)
