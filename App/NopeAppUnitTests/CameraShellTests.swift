@@ -107,8 +107,8 @@ struct CameraShellTests {
     @Test func theGapTakesTwoPointsThenAThirdOrAQuarterUpToTheCap() {
         #expect(CameraLayout.minimumRowGap == 2)
         #expect(CameraLayout.roomyStackedSpareHeight == NopeSpace.l)
-        #expect(CameraLayout.rowShare(spareHeight: 0) == 1.0 / 3.0)
-        #expect(CameraLayout.rowShare(spareHeight: 23.9) == 1.0 / 3.0)
+        #expect(CameraLayout.rowShare(spareHeight: 0) == CGFloat(1) / 3)
+        #expect(CameraLayout.rowShare(spareHeight: 23.9) == CGFloat(1) / 3)
         #expect(CameraLayout.rowShare(spareHeight: 24) == 0.25)
         #expect(CameraLayout.rowGap(spareHeight: -5) == 0)
         #expect(CameraLayout.rowGap(spareHeight: 0) == 0)
