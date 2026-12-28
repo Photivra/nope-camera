@@ -104,7 +104,7 @@ enum VideoSettingsText {
     /// The line under the Uncompressed Sound switch.
     static let uncompressedSoundExplanation = Text(
         "Records sound without compression, as Linear PCM. Off, or where iOS doesn't allow it, sound is saved in the best compressed format iOS offers.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says what is saved then. Must not claim more than the English. Awaiting the maintainer's approval.")
+        comment: "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says what is saved then. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
