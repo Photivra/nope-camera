@@ -54,14 +54,7 @@ public protocol LocationProviding: Sendable {
 extension LocationProviding {
     /// ``locations()``, for a service that never says that it has no location.
     public func locationUpdates() -> AsyncStream<PhotoLocation?> {
-        let locations = locations()
-        return AsyncStream { continuation in
-            let task = Task {
-                for await location in locations { continuation.yield(location) }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        .whenRead(locations) { .some($0) }
     }
 }
 

@@ -1,5 +1,5 @@
 import CoreLocation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// The device's location for photo tagging (issue #43), from Core Location.
 ///
@@ -62,16 +62,7 @@ public final class CoreLocationProvider: LocationProviding {
     ///
     /// - Returns: The locations; a fix without a valid position is skipped.
     public nonisolated func locations() -> AsyncStream<PhotoLocation> {
-        let updates = locationUpdates()
-        return AsyncStream { continuation in
-            let task = Task {
-                for await location in updates {
-                    if let location { continuation.yield(location) }
-                }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        .whenRead(locationUpdates) { $0 }
     }
 
     /// The device's locations as ``locations()`` gives them, and `nil` when Core Location says
@@ -79,19 +70,10 @@ public final class CoreLocationProvider: LocationProviding {
     ///
     /// - Returns: The locations; a fix without a valid position is skipped.
     public nonisolated func locationUpdates() -> AsyncStream<PhotoLocation?> {
-        let updates = updates
-        return AsyncStream { continuation in
-            let task = Task {
-                for await fix in updates() {
-                    guard let fix else {
-                        continuation.yield(nil)
-                        continue
-                    }
-                    if let location = Self.photoLocation(fix) { continuation.yield(location) }
-                }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
+        .whenRead(updates) { fix in
+            // No fix is passed on as no location; a fix without a valid position is left out.
+            guard let fix else { return .some(nil) }
+            return Self.photoLocation(fix).map { .some($0) }
         }
     }
 
