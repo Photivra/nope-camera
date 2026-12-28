@@ -167,9 +167,9 @@ public struct VideoFormatOption: Equatable, Sendable {
     /// The frame rates offered, in frames per second, rising.
     public let frameRates: [VideoFrameRate]
 
-    /// Whether the device's standard stabilization can be turned on
-    /// (`AVCaptureDevice.Format.isVideoStabilizationModeSupported(_:)`).
-    public let supportsStabilization: Bool
+    /// The stabilization levels the camera has (`AVCaptureDevice.Format.isVideoStabilizationModeSupported(_:)`),
+    /// each with the frame rates it has it at, rising. ``VideoStabilization/off`` is never listed.
+    public let stabilization: [VideoStabilization: [VideoFrameRate]]
 
     /// Where the recording must be written.
     public let storageNeed: StorageNeed
@@ -192,25 +192,35 @@ public struct VideoFormatOption: Equatable, Sendable {
     ///   - resolution: The size's name.
     ///   - dimensions: The size in pixels.
     ///   - frameRates: The frame rates offered, in frames per second. Kept rising, once each.
-    ///   - supportsStabilization: Whether stabilization can be turned on. Defaults to `false`.
+    ///   - stabilization: The stabilization levels, each with its frame rates. Defaults to none. A rate
+    ///     the option doesn't have is left out.
     ///   - storageNeed: Where the recording must be written. Defaults to anywhere.
     ///   - isoRange: The ISO values, or `nil` when unknown.
     ///   - exposureDurationRange: The exposure times in seconds, or `nil` when unknown.
     ///   - exposureSupport: The apertures and priority modes, or `nil` when unknown.
     public init(
         format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [VideoFrameRate],
-        supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil,
+        stabilization: [VideoStabilization: [VideoFrameRate]] = [:], storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil,
         exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil
     ) {
         self.format = format
         self.resolution = resolution
         self.dimensions = dimensions
         self.frameRates = Set(frameRates).sorted()
-        self.supportsStabilization = supportsStabilization
+        self.stabilization = stabilization.filter { $0.key != .off }
+            .mapValues { Set($0).intersection(frameRates).sorted() }.filter { !$0.value.isEmpty }
         self.storageNeed = storageNeed
         self.isoRange = isoRange
         self.exposureDurationRange = exposureDurationRange
         self.exposureSupport = exposureSupport
+    }
+
+    /// The stabilization levels offered at a frame rate.
+    ///
+    /// - Parameter frameRate: The frame rate.
+    /// - Returns: The levels, the weakest first, without ``VideoStabilization/off``; empty for none.
+    public func stabilizationLevels(at frameRate: VideoFrameRate) -> [VideoStabilization] {
+        stabilization.filter { $0.value.contains(frameRate) }.keys.sorted()
     }
 }
 

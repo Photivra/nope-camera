@@ -13,7 +13,7 @@ struct VideoSettingsTests {
         video.resolution = .hd1080
         video.frameRate = 24
         video.keepsShutterAngle = true
-        video.stabilizes = true
+        video.stabilization = .cinematicExtendedEnhanced
         video.smoothsFocus = true
         video.locksExposureAndWhiteBalance = true
         video.recordsSound = false
@@ -55,10 +55,10 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Three names are stored short, for the Lock Screen camera's copy.
+        // Three names are stored short, for the Lock Screen camera's copy, and one is the switch's it replaced.
         let short = [
             "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
-            "showsCleanMonitorPicture": "cleanMonitor",
+            "showsCleanMonitorPicture": "cleanMonitor", "stabilization": "stabilizes",
         ]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))

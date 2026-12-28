@@ -11,17 +11,17 @@ import Testing
 struct VideoControlsTests {
     /// A plan for a format at 4K and 30 frames a second.
     static func plan(
-        _ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilizes: Bool = false, timeLapse: TimeLapse? = nil
+        _ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilization: VideoStabilization = .off, timeLapse: TimeLapse? = nil
     ) -> VideoPlan? {
         var settings = VideoSettings.neutral
         settings.isTimeLapse = timeLapse != nil
         settings.timeLapseInterval = timeLapse?.interval
         settings.timeLapsePlaybackRate = timeLapse?.playbackRate ?? 30
-        settings.stabilizes = stabilizes
+        settings.stabilization = stabilization
         settings.frameRate = 30
         let option = VideoFormatOption(
             format: format, resolution: resolution, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
-            supportsStabilization: true)
+            stabilization: Dictionary(uniqueKeysWithValues: VideoStabilization.allCases.map { ($0, [30]) }))
         return VideoPlan(settings: settings, options: [option], app: VideoConfig.options, hasDrive: true, microphoneIsAllowed: true)
     }
 
@@ -159,8 +159,18 @@ struct VideoControlsTests {
         #expect(VideoText.formatLine(plan, namesFormat: false) == factLine("4K · 30 fps"))
     }
 
-    @Test func theLineSaysStabilizedAndTheSize() throws {
-        #expect(VideoText.formatLine(try #require(Self.plan(.standard, stabilizes: true))).hasSuffix(factLine("30 fps · Stabilized")))
+    @Test(arguments: [
+        (VideoStabilization.off, "30 fps", "Off"), (.standard, "30 fps · Stabilized: Standard", "Standard"),
+        (.cinematic, "30 fps · Stabilized: Cinematic", "Cinematic"),
+        (.cinematicExtended, "30 fps · Stabilized: Cinematic Extended", "Cinematic Extended"),
+        (.cinematicExtendedEnhanced, "30 fps · Stabilized: Cinematic Extended Enhanced", "Cinematic Extended Enhanced"),
+    ])
+    func theLineNamesTheStabilization(level: VideoStabilization, end: String, name: String) throws {
+        #expect(VideoText.formatLine(try #require(Self.plan(.standard, stabilization: level))).hasSuffix(factLine(end)))
+        #expect(VideoText.name(of: level) == name)
+    }
+
+    @Test func theLineSaysTheSize() {
         #expect(VideoText.name(of: .openGate) == "Open Gate")
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }

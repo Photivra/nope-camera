@@ -49,7 +49,8 @@ enum SimulatedVideo {
         guard ProcessInfo.processInfo.arguments.contains(argument) else { return .none }
         let size = PhotoDimensions(width: 3840, height: 2160)
         let standard = VideoFormatOption(
-            format: .standard, resolution: .uhd4K, dimensions: size, frameRates: [24, 30, 60], supportsStabilization: true)
+            format: .standard, resolution: .uhd4K, dimensions: size, frameRates: [24, 30, 60],
+            stabilization: [.standard: [24, 30, 60], .cinematic: [24, 30, 60], .cinematicExtended: [24, 30]])
         let log = VideoFormatOption(format: .appleLogHEVC, resolution: .uhd4K, dimensions: size, frameRates: [24, 30])
         let options = lenses.map { ($0.id, $0.kind == .front ? [standard] : [log, standard]) }
         return VideoCapabilities(options: Dictionary(uniqueKeysWithValues: options))

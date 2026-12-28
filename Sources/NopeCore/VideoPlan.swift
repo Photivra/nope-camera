@@ -89,8 +89,12 @@ public struct VideoPlan: Equatable, Sendable {
     /// The time-lapse, or `nil` for a recording of every frame.
     public let timeLapse: TimeLapse?
 
-    /// Whether stabilization is on.
-    public let stabilizes: Bool
+    /// The stabilization in use: the person's level where the format has it at this frame rate, else
+    /// the strongest weaker one it has, else none.
+    public private(set) var stabilization: VideoStabilization
+
+    /// Whether the picture is steadied, at any level.
+    public var stabilizes: Bool { stabilization != .off }
 
     /// Whether sound is recorded: the setting is on, the microphone is allowed, and the recording
     /// isn't a time-lapse (decision V36).
@@ -167,7 +171,7 @@ public struct VideoPlan: Equatable, Sendable {
         self.option = option
         self.timeLapse = timeLapse
         frameRate = rate
-        stabilizes = settings.stabilizes && option.supportsStabilization
+        stabilization = settings.stabilization.nearest(in: option.stabilizationLevels(at: rate))
         recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
         replacesChosenFormat = settings.format != nil && settings.format != format
@@ -175,6 +179,18 @@ public struct VideoPlan: Equatable, Sendable {
             option.format.codec == .hevc
             ? app.hevcDataRate.bitsPerSecond(
                 pixelCount: option.dimensions.pixelCount, frameRate: playbackRate ?? rate) : nil
+    }
+
+    /// The plan as the camera carried it out, for what is said about the finished file.
+    ///
+    /// Honesty: a file is never said to be steadied less, or more, than the camera reports.
+    ///
+    /// - Parameter movie: The recording.
+    /// - Returns: The plan with the recording's own stabilization, where the camera reported one.
+    func carriedOut(by movie: RecordedMovie) -> VideoPlan {
+        var plan = self
+        plan.stabilization = movie.stabilization ?? stabilization
+        return plan
     }
 
     /// Chooses the format.
@@ -305,8 +321,9 @@ public struct VideoChoices: Equatable, Sendable {
     /// The frame rates of the format and size in use, in frames per second, rising.
     public let frameRates: [VideoFrameRate]
 
-    /// Whether stabilization can be turned on for the format and size in use.
-    public let offersStabilization: Bool
+    /// The stabilization levels of the format, size and frame rate in use, the weakest first, without
+    /// ``VideoStabilization/off``. Empty where there is none to choose.
+    public let stabilizationLevels: [VideoStabilization]
 
     /// What the lens records with the person's choices, or `nil` when it can record nothing now.
     public let plan: VideoPlan?
@@ -334,7 +351,7 @@ public struct VideoChoices: Equatable, Sendable {
             .sorted { $0.dimensions.pixelCount > $1.dimensions.pixelCount }
         resolutions = sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         frameRates = plan?.option.frameRates ?? []
-        offersStabilization = plan?.option.supportsStabilization ?? false
+        stabilizationLevels = plan.map { $0.option.stabilizationLevels(at: $0.frameRate) } ?? []
     }
 }
 

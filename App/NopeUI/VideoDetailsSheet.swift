@@ -79,8 +79,10 @@ enum VideoDetailsText {
     }
 
     /// What stabilization did (text 81).
-    static var stabilized: Text {
-        Text("Stabilized: the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). Honesty wording: this is processing. Approved by the maintainer, 2026-12-23.")
+    ///
+    /// - Parameter level: The level the camera reported while it recorded.
+    static func stabilized(_ level: VideoStabilization) -> Text {
+        Text("Stabilized (\(VideoText.name(of: level))): the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Awaiting the maintainer's approval.")
     }
 
     /// What the LUT did to the file.
@@ -412,7 +414,7 @@ struct VideoDetailsSections: View {
         let plan = recording.plan
         Section {
             HonestyVideoText.text(of: HonestyVideoRow(plan.format))
-            if plan.stabilizes { VideoDetailsText.stabilized }
+            if plan.stabilizes { VideoDetailsText.stabilized(plan.stabilization) }
             if plan.timeLapse != nil { VideoDetailsText.timeLapse }
             if case .applied = recording.style { VideoDetailsText.styled }
             if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }

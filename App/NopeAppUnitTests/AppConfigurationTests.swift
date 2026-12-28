@@ -179,7 +179,7 @@ struct AppConfigurationTests {
         #expect(video.resolution == nil)
         #expect(video.frameRate == 30)
         #expect(video.keepsShutterAngle)
-        #expect(!video.stabilizes)
+        #expect(video.stabilization == .off)
         #expect(video.smoothsFocus)
         #expect(!video.locksExposureAndWhiteBalance)
         #expect(video.recordsSound)

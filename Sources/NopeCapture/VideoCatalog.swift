@@ -17,9 +17,9 @@ struct CameraVideoFormat: Equatable, Sendable {
     /// Whether the format can record in a standard dynamic range color space (sRGB, which the
     /// camera records as Rec. 709, or Display P3).
     let supportsStandardRange: Bool
-    /// Whether standard stabilization can be turned on
-    /// (`isVideoStabilizationModeSupported(.standard)`).
-    let supportsStabilization: Bool
+    /// The stabilization levels the format has (`isVideoStabilizationModeSupported(_:)`), without
+    /// `VideoStabilization.off`.
+    let stabilization: Set<VideoStabilization>
     /// Whether the sensor joins pixels in this format (`isVideoBinned`).
     let isBinned: Bool
     /// The horizontal field of view in degrees (`videoFieldOfView`).
@@ -41,7 +41,7 @@ struct CameraVideoFormat: Equatable, Sendable {
     ///   - frameRateRanges: See ``frameRateRanges``.
     ///   - logCurves: See ``logCurves``.
     ///   - supportsStandardRange: See ``supportsStandardRange``.
-    ///   - supportsStabilization: See ``supportsStabilization``.
+    ///   - stabilization: See ``stabilization``.
     ///   - isBinned: See ``isBinned``.
     ///   - fieldOfViewDegrees: See ``fieldOfViewDegrees``.
     ///   - isoRange: See ``isoRange``.
@@ -49,7 +49,7 @@ struct CameraVideoFormat: Equatable, Sendable {
     ///   - exposureSupport: See ``exposureSupport``.
     init(
         index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>],
-        logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsStabilization: Bool,
+        logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, stabilization: Set<VideoStabilization>,
         isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>,
         exposureDurationRange: ClosedRange<Double>, exposureSupport: FormatExposureSupport
     ) {
@@ -59,7 +59,7 @@ struct CameraVideoFormat: Equatable, Sendable {
         self.frameRateRanges = frameRateRanges
         self.logCurves = logCurves
         self.supportsStandardRange = supportsStandardRange
-        self.supportsStabilization = supportsStabilization
+        self.stabilization = stabilization
         self.isBinned = isBinned
         self.fieldOfViewDegrees = fieldOfViewDegrees
         self.isoRange = isoRange
@@ -171,12 +171,21 @@ enum VideoCatalog {
         // another size's format would be offered and then not found.
         let sized = formats.filter { $0.dimensions == first.dimensions }
         let rates = Set(sized.flatMap(rates(of:))).sorted()
+        // The levels of the formats each rate is recorded with, so that turning stabilization on never
+        // changes the pixels to fewer bits or joined ones (``candidates(for:rate:from:)``).
+        let levelsByRate = rates.map { rate in
+            (rate: rate, levels: Set(candidates(for: format, rate: rate, from: sized).flatMap(\.stabilization)))
+        }
+        let stabilization = Dictionary(
+            uniqueKeysWithValues: VideoStabilization.allCases.map { level in
+                (level, levelsByRate.filter { $0.levels.contains(level) }.map(\.rate))
+            })
         let option = { (rates: [VideoFrameRate], need: VideoFormatOption.StorageNeed) in
             // The limits every one of the formats has, so a value offered is accepted whichever
             // is used.
             VideoFormatOption(
                 format: format, resolution: resolution, dimensions: first.dimensions, frameRates: rates,
-                supportsStabilization: sized.allSatisfy(\.supportsStabilization), storageNeed: need,
+                stabilization: stabilization, storageNeed: need,
                 isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)),
                 exposureSupport: common(sized.map(\.exposureSupport)))
         }
@@ -244,23 +253,37 @@ enum VideoCatalog {
     }
 
     /// The camera format to record a plan with: the pixel format that fits the codec best, then
-    /// one that doesn't join pixels, then the widest view.
+    /// one that doesn't join pixels, then the widest view that has the plan's stabilization level.
     ///
     /// - Parameters:
     ///   - plan: What to record.
     ///   - formats: The camera's formats.
     /// - Returns: The format, or `nil` when none fits.
     static func format(for plan: VideoPlan, from formats: [CameraVideoFormat]) -> CameraVideoFormat? {
-        let fitting = formats.filter {
-            canRecord($0, as: plan.format) && $0.dimensions == plan.option.dimensions
-                && rates(of: $0).contains(plan.frameRate) && (!plan.stabilizes || $0.supportsStabilization)
+        let sized = formats.filter { canRecord($0, as: plan.format) && $0.dimensions == plan.option.dimensions }
+        return candidates(for: plan.format, rate: plan.frameRate, from: sized)
+            .filter { !plan.stabilizes || $0.stabilization.contains(plan.stabilization) }
+            .max { $0.fieldOfViewDegrees < $1.fieldOfViewDegrees }
+    }
+
+    /// The camera formats a video can be recorded with, equal in what the pixels are: of the pixel
+    /// format that fits the codec best, and not joined where the camera has one that isn't. They differ
+    /// in their view and in the stabilization levels they have.
+    ///
+    /// - Parameters:
+    ///   - format: The video format.
+    ///   - rate: The frame rate.
+    ///   - formats: The camera's formats of one size that can record it.
+    /// - Returns: The formats, in the camera's order; empty when none has the rate.
+    static func candidates(
+        for format: VideoFormat, rate: VideoFrameRate, from formats: [CameraVideoFormat]
+    ) -> [CameraVideoFormat] {
+        let fitting = formats.filter { rates(of: $0).contains(rate) }
+        for pixelFormat in pixelFormats(for: format) {
+            let same = fitting.filter { $0.pixelFormat == pixelFormat }
+            let unjoined = same.filter { !$0.isBinned }
+            if !same.isEmpty { return unjoined.isEmpty ? same : unjoined }
         }
-        for pixelFormat in pixelFormats(for: plan.format) {
-            let candidates = fitting.filter { $0.pixelFormat == pixelFormat }
-            let unjoined = candidates.filter { !$0.isBinned }
-            let best = (unjoined.isEmpty ? candidates : unjoined).max { $0.fieldOfViewDegrees < $1.fieldOfViewDegrees }
-            if let best { return best }
-        }
-        return nil
+        return []
     }
 }

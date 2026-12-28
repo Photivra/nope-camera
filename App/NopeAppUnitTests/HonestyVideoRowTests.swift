@@ -59,7 +59,7 @@ struct HonestyVideoRowTests {
         "Apple Log 2 keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off.",
         "The camera processes standard video before the app receives it, with noise reduction, sharpening and tone changes. The app can't turn that off.",
         "Stabilization Is Your Choice",
-        "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized. It also uses optical stabilization on a lens that has it.",
+        "Photivra Nope Camera doesn't ask the camera to steady a video unless you choose a level in Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized and names the level. The Cinematic levels crop more than Standard. Every level also uses optical stabilization on a lens that has it.",
         "No Video HDR",
         "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off.",
         "Video Sound",

@@ -71,7 +71,6 @@ enum VideoSettingsRows {
     static func switchedSetting(of id: SettingsID) -> WritableKeyPath<VideoSettings, Bool>? {
         switch id {
         case .videoKeepShutterAngle: \.keepsShutterAngle
-        case .videoStabilization: \.stabilizes
         case .videoSmoothFocus: \.smoothsFocus
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
@@ -148,7 +147,7 @@ extension SettingsSearch.Availability {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
-        result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.offersVideoStabilization = choices.map { !$0.stabilizationLevels.isEmpty } ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The app's tables are made for a Log signal, so there is nothing to show for another format.

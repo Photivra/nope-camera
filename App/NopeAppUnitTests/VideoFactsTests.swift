@@ -20,7 +20,7 @@ struct VideoFactsTests {
         change(&settings)
         let option = VideoFormatOption(
             format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [24, 30, 120, 240],
-            supportsStabilization: true)
+            stabilization: [.standard: [24, 30, 120, 240]])
         return try #require(
             VideoPlan(
                 settings: settings, options: [option],

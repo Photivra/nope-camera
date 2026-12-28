@@ -136,7 +136,7 @@ struct FrameGuideTests {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
         let option = VideoFormatOption(
             format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
-            supportsStabilization: true)
+            stabilization: [.standard: [30]])
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(

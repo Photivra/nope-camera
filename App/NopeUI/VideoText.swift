@@ -183,9 +183,41 @@ enum VideoText {
         Text("Video Format", bundle: .module, comment: "VoiceOver and Voice Control name of the format at the start of the camera's status line in Video; its value is the format, such as Apple Log. A tap opens the formats in Settings (issue #22).")
     }
 
-    /// "Stabilized", on the format line and on the Stabilization pill (string VT15a).
-    static var stabilized: String {
-        String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a). Approved by the maintainer, 2026-12-23.")
+    /// "Stabilized" and the level, on the format line and on the Stabilization pill (string VT15a).
+    ///
+    /// - Parameter level: The level.
+    /// - Returns: Such as "Stabilized: Cinematic", or `nil` for none.
+    static func stabilized(_ level: VideoStabilization) -> String? {
+        switch level {
+        case .off: nil
+        case .standard:
+            String(localized: "Stabilized: Standard", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Standard is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.")
+        case .cinematic:
+            String(localized: "Stabilized: Cinematic", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.")
+        case .cinematicExtended:
+            String(localized: "Stabilized: Cinematic Extended", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.")
+        case .cinematicExtendedEnhanced:
+            String(localized: "Stabilized: Cinematic Extended Enhanced", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended Enhanced is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.")
+        }
+    }
+
+    /// A stabilization level's name in Settings: iOS's own.
+    ///
+    /// - Parameter level: The level.
+    /// - Returns: Such as "Cinematic Extended", or "Off".
+    static func name(of level: VideoStabilization) -> String {
+        switch level {
+        case .off:
+            String(localized: "Stabilization level: Off", defaultValue: "Off", bundle: .module, comment: "Choice of video Stabilization in Settings: videos aren't steadied (issue #22).")
+        case .standard:
+            String(localized: "Stabilization level: Standard", defaultValue: "Standard", bundle: .module, comment: "Choice of video Stabilization in Settings: iOS's level named Standard (issue #22). Use Apple's name for it in your language, if it has one.")
+        case .cinematic:
+            String(localized: "Stabilization level: Cinematic", defaultValue: "Cinematic", bundle: .module, comment: "Choice of video Stabilization in Settings: iOS's level named Cinematic (issue #22). Use Apple's name for it in your language, if it has one.")
+        case .cinematicExtended:
+            String(localized: "Stabilization level: Cinematic Extended", defaultValue: "Cinematic Extended", bundle: .module, comment: "Choice of video Stabilization in Settings: iOS's level named Cinematic Extended (issue #22). Use Apple's name for it in your language, if it has one.")
+        case .cinematicExtendedEnhanced:
+            String(localized: "Stabilization level: Cinematic Extended Enhanced", defaultValue: "Cinematic Extended Enhanced", bundle: .module, comment: "Choice of video Stabilization in Settings: iOS's level named Cinematic Extended Enhanced (issue #22). Use Apple's name for it in your language, if it has one.")
+        }
     }
 
     /// A size's name on the format line.
@@ -241,7 +273,7 @@ enum VideoText {
     }
 
     /// The values of the format line, in order: a time-lapse's, the format, the size, the rate the
-    /// file plays at, and "Stabilized" only while stabilization is on (string VT15a).
+    /// file plays at, and "Stabilized" with its level only while stabilization is on (string VT15a).
     ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record.
@@ -251,10 +283,7 @@ enum VideoText {
         var values = plan.timeLapse.map { [name(of: $0)] } ?? []
         if namesFormat { values.append(name(of: plan.format)) }
         values += [name(of: plan.option.resolution), frameRate(plan.fileFrameRate).replacing(" ", with: "\u{00A0}")]
-        if plan.stabilizes {
-            values.append(stabilized)
-        }
-        return values
+        return values + [stabilized(plan.stabilization)].compactMap { $0 }
     }
 
     /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · Guide 2.39:1 · 40 min left": a row

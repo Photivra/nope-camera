@@ -144,6 +144,11 @@ Photo then shows a video without its picture).
   `VideoModel.recordRun` to `NopeSettings.setRecordRun(_:)` when that changes. Without them it counts
   until the app closes. `MovieMetadataOptions.keepsRecordRunWithoutDate`, off by default, keeps it
   counting while the Date and Time detail is off.
+  Stabilization is a level, `VideoSettings.stabilization` (`VideoStabilization`): offer
+  `VideoChoices.stabilizationLevels`, and name `VideoPlan.stabilization`, the level in use. A camera
+  backend of your own lists the levels in `VideoFormatOption.stabilization`, each with its frame
+  rates, and says what it did in `RecordedMovie.stabilization`. The on and off value a build made
+  before 1.3.0 was released stored reads as Standard or Off.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,
