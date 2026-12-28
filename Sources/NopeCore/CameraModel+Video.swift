@@ -507,7 +507,7 @@ extension CameraModel {
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
             timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)),
-            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil)
+            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil, logCurve: plan.format.logCurve)
         video.details = details
         video.setTimecode(at: startedAt)
         let sound = video.sound.status

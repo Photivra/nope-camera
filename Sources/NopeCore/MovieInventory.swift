@@ -42,6 +42,8 @@ import Foundation
         /// The channels and the sample rate of a sound entry, or `nil` for any other entry and one
         /// whose numbers can't be right.
         public let sound: VideoDetails.Sound?
+        /// What the entry's `logs` box says, the name of the picture's log curve, or `nil` without one.
+        public let logCurveName: String?
 
         /// Creates an entry.
         ///
@@ -51,15 +53,17 @@ import Foundation
         ///   - extensions: See ``extensions``.
         ///   - timedKeys: See ``timedKeys``.
         ///   - sound: See ``sound``.
+        ///   - logCurveName: See ``logCurveName``.
         init(
             codec: String, compressorName: String, extensions: [String], timedKeys: [String],
-            sound: VideoDetails.Sound? = nil
+            sound: VideoDetails.Sound? = nil, logCurveName: String? = nil
         ) {
             self.codec = codec
             self.compressorName = compressorName
             self.extensions = extensions
             self.timedKeys = timedKeys
             self.sound = sound
+            self.logCurveName = logCurveName
         }
     }
 

@@ -1,5 +1,5 @@
 import AVFoundation
-@_spi(NopeInternals) import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 
 @testable import NopeCapture
@@ -21,6 +21,12 @@ struct MovieMetadataMappingTests {
         ]
         let names = Set(constants.map { $0.rawValue.replacingOccurrences(of: "mdta/", with: "") })
         #expect(Set(MovieMetadataField.catalog.map(\.key)) == names)
+    }
+
+    /// The names of the log curves are the system's: with a wrong one, every Log recording would be refused.
+    @Test func theLogCurvesNamesAreTheSystems() {
+        #expect(VideoFormat.LogCurve.appleLog.movieName == kCVImageBufferLogTransferFunction_AppleLog as String)
+        #expect(VideoFormat.LogCurve.appleLog2.movieName == kCVImageBufferLogTransferFunction_AppleLog2 as String)
     }
 
     /// A plan with these details on.
