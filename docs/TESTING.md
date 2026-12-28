@@ -5464,6 +5464,10 @@ compared with leading ones, whose letters start elsewhere, while their size and 
 text's lines are now compared centered and trailing too. The second test failed on its own wording: it
 expected the style "body", and other styles draw the same letters.
 
+Second run (iPhone 52210838259, iPad 52210850418): on iPhone all fifteen were judged right. On iPad four texts
+meant to be broken passed, because they weren't: with the iPad's width they had room for every word (the cut
+line was 537 points wide, exactly the whole text). The screen now gives its texts an iPhone's width on iPad too.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest

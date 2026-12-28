@@ -20,6 +20,10 @@ struct TextRuleGallery: View {
         ProcessInfo.processInfo.arguments.contains(argument)
     }
 
+    /// The most room the texts have, in points: what a 402-point iPhone leaves them. On an iPad's
+    /// whole width the texts meant to be cut or shrunk fit, and nothing is wrong with them.
+    private static let width: CGFloat = 362
+
     /// A text of one line at the default text size.
     private let short = "Photo saved"
     /// A text of several lines at the largest text size.
@@ -34,6 +38,7 @@ struct TextRuleGallery: View {
                 notGrowing
                 hidden
             }
+            .frame(maxWidth: Self.width, alignment: .leading)
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
