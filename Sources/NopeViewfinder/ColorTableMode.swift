@@ -309,18 +309,19 @@ enum TableFrameGeometry {
     ///
     /// - Parameters:
     ///   - frame: The frame.
-    ///   - cube: The table's size and Core Image data (``TableCubeData``).
+    ///   - cube: The table's size and Core Image data (``TableCubeData``), or `nil` to draw the
+    ///     frame with no table (``plain(_:input:)``).
     ///   - input: What the table reads.
     ///   - area: The drawing area's size, in pixels.
     /// - Returns: The picture, with the drawing area as its extent.
     static func image(
-        for frame: PreviewFrame, cube: (size: Int, data: Data), input: ViewfinderTableInput = .displayedColor,
+        for frame: PreviewFrame, cube: (size: Int, data: Data)?, input: ViewfinderTableInput = .displayedColor,
         area: CGSize
     ) -> CIImage {
         var picture = Self.picture(of: frame.pixelBuffer, input: input)
             .oriented(forExifOrientation: exifOrientation(rotationAngle: frame.rotationAngle))
         if frame.isMirrored { picture = picture.oriented(forExifOrientation: mirroredOrientation) }
-        let looked = Self.looked(picture, cube: cube, input: input) ?? picture
+        let looked = cube.flatMap { Self.looked(picture, cube: $0, input: input) } ?? plain(picture, input: input)
         let bounds = CGRect(origin: .zero, size: area)
         let fitted = looked.transformed(by: aspectFit(picture.extent, in: area))
         return fitted.composited(over: CIImage(color: .black).cropped(to: bounds)).cropped(to: bounds)
@@ -338,6 +339,25 @@ enum TableFrameGeometry {
         // A null color space asks Core Image not to convert the image's colors
         // (`CIImageOption.colorSpace`), so the table gets the signal's own values.
         case .recordedSignal, .recordedSignalToSRGB: CIImage(cvPixelBuffer: pixelBuffer, options: [.colorSpace: NSNull()])
+        }
+    }
+
+    /// A picture with no table, for a monitor's picture as recorded.
+    ///
+    /// For the displayed color it is the picture as Core Image reads it. For the recorded signal,
+    /// which was read with no color conversion, the values are shown as they are: taken as being in
+    /// the input's output color space, so a Log signal looks flat, as a monitor without a LUT of
+    /// its own shows a camera's Log output.
+    ///
+    /// - Parameters:
+    ///   - picture: The picture, read for the same input (``picture(of:input:)``).
+    ///   - input: How the picture was read.
+    /// - Returns: The picture, in Core Image's working color space.
+    static func plain(_ picture: CIImage, input: ViewfinderTableInput) -> CIImage {
+        switch input {
+        case .displayedColor: picture
+        case .recordedSignal, .recordedSignalToSRGB:
+            CGColorSpace(name: input.outputColorSpace).flatMap { picture.matchedToWorkingSpace(from: $0) } ?? picture
         }
     }
 

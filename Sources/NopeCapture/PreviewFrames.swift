@@ -32,6 +32,12 @@ public struct PreviewFrame: @unchecked Sendable {
     /// frame arrives, it doesn't depend on how busy the video queue is.
     @_spi(NopeInternals) public let time: Double?
 
+    /// The clockwise angle, in degrees, that turns the frame the way a recording started now would
+    /// lie (`AVCaptureDevice.RotationCoordinator.videoRotationAngleForHorizonLevelCapture`), for a
+    /// picture shown away from the device, such as a connected monitor's
+    /// (``turnedAsRecorded()``). The viewfinder's own angle before one is known.
+    @_spi(NopeInternals) public let captureAngle: Double
+
     /// Creates a frame whose time isn't known.
     ///
     /// - Parameters:
@@ -42,6 +48,7 @@ public struct PreviewFrame: @unchecked Sendable {
         self.pixelBuffer = pixelBuffer
         self.rotationAngle = rotationAngle
         self.isMirrored = isMirrored
+        captureAngle = rotationAngle
         time = nil
     }
 
@@ -51,12 +58,39 @@ public struct PreviewFrame: @unchecked Sendable {
     ///   - pixelBuffer: The frame's pixels.
     ///   - rotationAngle: The clockwise angle to turn it by, in degrees.
     ///   - isMirrored: Whether to mirror it after turning.
+    ///   - captureAngle: The clockwise angle that turns it the way a recording lies, in degrees, or
+    ///     `nil` before one is known.
     ///   - time: The frame's presentation time.
-    init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, time: CMTime) {
+    init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, captureAngle: Double? = nil, time: CMTime) {
         self.pixelBuffer = pixelBuffer
         self.rotationAngle = rotationAngle
         self.isMirrored = isMirrored
+        self.captureAngle = captureAngle ?? rotationAngle
         self.time = time.isNumeric ? time.seconds : nil
+    }
+
+    /// Creates a frame from another's pixels and time.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame.
+    ///   - rotationAngle: The clockwise angle to turn it by, in degrees.
+    ///   - isMirrored: Whether to mirror it after turning.
+    private init(_ frame: PreviewFrame, rotationAngle: Double, isMirrored: Bool) {
+        pixelBuffer = frame.pixelBuffer
+        self.rotationAngle = rotationAngle
+        self.isMirrored = isMirrored
+        captureAngle = frame.captureAngle
+        time = frame.time
+    }
+
+    /// The frame as a recording holds it: turned by ``captureAngle`` and not mirrored, for a picture
+    /// shown away from the device, such as a connected monitor's. A video is never mirrored, also
+    /// from the front camera, and it lies the way the device is held, whichever way the app's own
+    /// interface is turned.
+    ///
+    /// - Returns: The same pixels and time, with the recording's turn.
+    @_spi(NopeInternals) public func turnedAsRecorded() -> PreviewFrame {
+        PreviewFrame(self, rotationAngle: captureAngle, isMirrored: false)
     }
 }
 
@@ -75,6 +109,10 @@ public typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
 /// under the Light Meter page's. Each has a handler of its own; the newest gets the frames, and
 /// when it leaves, the one before gets them again, as the shared preview layer goes back to it.
 ///
+/// A picture shown beside the viewfinder, such as a connected monitor's, has a handler of another
+/// kind (``setMonitorHandler(_:for:)``): each of those gets every frame, whichever viewfinder is the
+/// newest, and the viewfinder's frames go on as before.
+///
 /// Each ``CaptureSessionPreviewSource`` has one. The session's live view
 /// (``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
 /// stays in the session, also when no analysis is on, so the histogram and a table mode share it
@@ -89,6 +127,10 @@ final class PreviewFrameFeed: @unchecked Sendable {
     private struct State {
         /// Each viewfinder's handler, oldest first; the last one gets the frames.
         var handlers: [(viewer: ObjectIdentifier, handler: PreviewFrameHandler)] = []
+        /// Each monitor picture's handler; every one gets the frames.
+        var monitors: [(viewer: ObjectIdentifier, handler: PreviewFrameHandler)] = []
+        /// Whether any handler is set.
+        var isWanted: Bool { !handlers.isEmpty || !monitors.isEmpty }
         /// The live view's listener, or `nil` before one is attached.
         var listener: Listener?
     }
@@ -101,7 +143,7 @@ final class PreviewFrameFeed: @unchecked Sendable {
 
     /// Whether a handler is set. Safe to read from any thread.
     var wantsFrames: Bool {
-        state.withLock { !$0.handlers.isEmpty }
+        state.withLock { $0.isWanted }
     }
 
     /// Sets or removes one viewfinder's handler, and waits until the listener has followed. The
@@ -114,11 +156,28 @@ final class PreviewFrameFeed: @unchecked Sendable {
     ///   - viewer: The viewfinder the handler belongs to.
     func setHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async {
         let change = state.withLock { state -> (listener: Listener?, isWanted: Bool)? in
-            let wasWanted = !state.handlers.isEmpty
+            let wasWanted = state.isWanted
             state.handlers.removeAll { $0.viewer == viewer }
             if let handler { state.handlers.append((viewer, handler)) }
-            let isWanted = !state.handlers.isEmpty
-            return isWanted == wasWanted ? nil : (state.listener, isWanted)
+            return state.isWanted == wasWanted ? nil : (state.listener, state.isWanted)
+        }
+        guard let change else { return }
+        await change.listener?(change.isWanted)
+    }
+
+    /// Sets or removes the handler of one picture shown beside the viewfinder, and waits until the
+    /// listener has followed. Every such handler gets every frame, and the viewfinders' handlers
+    /// stay as they are. The listener is called only when frames become wanted or no longer wanted.
+    ///
+    /// - Parameters:
+    ///   - handler: The handler, or `nil` to stop this picture's frames.
+    ///   - viewer: The picture the handler belongs to.
+    func setMonitorHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async {
+        let change = state.withLock { state -> (listener: Listener?, isWanted: Bool)? in
+            let wasWanted = state.isWanted
+            state.monitors.removeAll { $0.viewer == viewer }
+            if let handler { state.monitors.append((viewer, handler)) }
+            return state.isWanted == wasWanted ? nil : (state.listener, state.isWanted)
         }
         guard let change else { return }
         await change.listener?(change.isWanted)
@@ -133,15 +192,17 @@ final class PreviewFrameFeed: @unchecked Sendable {
         state.withLock { $0.listener = listener }
     }
 
-    /// Gives a frame to the newest handler, if one is set. Called on the video queue.
+    /// Gives a frame to the newest viewfinder's handler, if one is set, and to every monitor
+    /// picture's. Called on the video queue.
     ///
     /// - Parameter frame: The frame.
     /// - Returns: Whether a handler took it.
     @discardableResult
     func deliver(_ frame: PreviewFrame) -> Bool {
-        guard let handler = state.withLock({ $0.handlers.last?.handler }) else { return false }
-        handler(frame)
-        return true
+        let (newest, monitors) = state.withLock { ($0.handlers.last?.handler, $0.monitors.map(\.handler)) }
+        newest?(frame)
+        for monitor in monitors { monitor(frame) }
+        return newest != nil || !monitors.isEmpty
     }
 }
 

@@ -454,7 +454,7 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
             frameFeed.deliver(
                 PreviewFrame(
                     pixelBuffer: pixelBuffer, rotationAngle: Double(rotation.previewAngle ?? 0), isMirrored: mirrored,
-                    time: sampleBuffer.presentationTimeStamp))
+                    captureAngle: rotation.captureAngle.map { Double($0) }, time: sampleBuffer.presentationTimeStamp))
         }
         let now = ProcessInfo.processInfo.systemUptime
         let interval = LiveUpdateRate.interval(

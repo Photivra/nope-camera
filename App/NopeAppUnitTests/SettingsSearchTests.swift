@@ -355,7 +355,7 @@ struct SettingsSearchTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
-            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersNormalContrast: true, offersFlickerHint: true, offersDrives: true,
+            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersNormalContrast: true, offersFlickerHint: true, offersCleanMonitor: true, offersDrives: true,
             offersPhotoDrives: true, offersReservedStorage: true, offersFinishSaving: true, offersWatchHaptics: true,
             offersVideoSmoothFocus: true, offersOpticalStabilization: true, offersCameraControl: true)
         for id in SettingsSearch.searchable {

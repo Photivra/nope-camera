@@ -76,7 +76,8 @@ extension SettingsSearch.Availability {
             hasReservedStorage: camera?.video.reservedStorage != nil,
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
-            smoothsFocus: Self.offersSmoothFocus(on: lenses))
+            smoothsFocus: Self.offersSmoothFocus(on: lenses),
+            showsMonitorPicture: CleanMonitorRule.isOffered())
     }
 }
 
@@ -190,6 +191,7 @@ extension SettingsSearch.Availability {
         case "offersOpticalStabilization": offersOpticalStabilization
         case "offersCameraControl": offersCameraControl
         case "offersFlickerHint": offersFlickerHint
+        case "offersCleanMonitor": offersCleanMonitor
         default: true
         }
     }

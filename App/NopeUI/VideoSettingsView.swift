@@ -52,6 +52,11 @@ enum VideoSettingsText {
         "Shows the shutter's angle, such as 180°, beside the shutter speed. Keep Shutter Angle works with it on or off.", bundle: .module,
         comment: "Explains the Show Shutter Angle switch on the Video page in Settings (issue #22). The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term. Keep Shutter Angle is the name of another switch on the page: use its translation.")
 
+    /// The line under the Clean Picture on Monitor switch.
+    static let cleanMonitorExplanation = Text(
+        "In Video, a connected monitor shows only the camera's picture, without the controls. Off: it shows the iPhone's screen.", bundle: .module,
+        comment: "Explains the Clean Picture on Monitor switch on the Video page in Settings. A monitor is an external display or television connected to the iPhone or iPad. With the switch off, iOS mirrors the device's screen on it. Approved by the maintainer, 2026-12-28.")
+
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
         "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
@@ -407,6 +412,8 @@ struct VideoSettingsView: View {
             toggle(id, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoShowShutterAngle:
             toggle(id, explanation: VideoSettingsText.showShutterAngleExplanation)
+        case .videoCleanMonitor:
+            toggle(id, explanation: VideoSettingsText.cleanMonitorExplanation)
         case .videoRedFrame:
             toggle(id, explanation: VideoSettingsText.redFrameExplanation)
         case .videoFlickerHint:

@@ -83,6 +83,79 @@ struct PreviewFramesTests {
         #expect(calls.withLock { $0 } == [true, false])
     }
 
+    /// A connected monitor's picture is turned the way a recording lies and never mirrored, whichever
+    /// way the viewfinder shows the frame.
+    @Test func aFrameTurnsAsARecordingLies() throws {
+        let buffer = try #require(testPixelBuffer())
+        let time = CMTime(value: 5, timescale: 2)
+        let frame = PreviewFrame(pixelBuffer: buffer, rotationAngle: 90, isMirrored: true, captureAngle: 180, time: time)
+        #expect(frame.rotationAngle == 90 && frame.isMirrored && frame.captureAngle == 180)
+        let recorded = frame.turnedAsRecorded()
+        #expect(recorded.pixelBuffer === buffer)
+        #expect(recorded.rotationAngle == 180 && recorded.captureAngle == 180)
+        #expect(!recorded.isMirrored)
+        #expect(recorded.time == 2.5)
+        // Before the camera's capture angle is known, the viewfinder's own.
+        let early = PreviewFrame(pixelBuffer: buffer, rotationAngle: 90, isMirrored: true, time: time)
+        #expect(early.captureAngle == 90)
+        #expect(early.turnedAsRecorded().rotationAngle == 90)
+        #expect(PreviewFrame(pixelBuffer: buffer, rotationAngle: 270, isMirrored: false).captureAngle == 270)
+    }
+
+    /// A monitor's picture gets every frame beside the newest viewfinder, and keeps the video output
+    /// in use by itself.
+    @Test func aMonitorPictureGetsTheFramesBesideTheViewfinder() async throws {
+        let feed = PreviewFrameFeed()
+        let frame = PreviewFrame(pixelBuffer: try #require(testPixelBuffer()), rotationAngle: 0, isMirrored: false)
+        let calls = OSAllocatedUnfairLock(initialState: [Bool]())
+        feed.listen { wanted in calls.withLock { $0.append(wanted) } }
+        let received = OSAllocatedUnfairLock(initialState: [String]())
+        let camera = Viewer()
+        let monitor = Viewer()
+        let second = Viewer()
+
+        // The monitor alone: the viewfinder shows its preview layer and takes no frames.
+        await feed.setMonitorHandler({ _ in received.withLock { $0.append("monitor") } }, for: ObjectIdentifier(monitor))
+        #expect(feed.wantsFrames)
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == ["monitor"])
+
+        // With a viewfinder that draws its frames, both get each frame; a second monitor too.
+        await feed.setHandler({ _ in received.withLock { $0.append("camera") } }, for: ObjectIdentifier(camera))
+        await feed.setMonitorHandler({ _ in received.withLock { $0.append("second") } }, for: ObjectIdentifier(second))
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == ["monitor", "camera", "monitor", "second"])
+
+        // A new handler for the same monitor replaces its earlier one.
+        await feed.setMonitorHandler({ _ in received.withLock { $0.append("again") } }, for: ObjectIdentifier(monitor))
+        await feed.setMonitorHandler(nil, for: ObjectIdentifier(second))
+        received.withLock { $0 = [] }
+        #expect(feed.deliver(frame))
+        #expect(received.withLock { $0 } == ["camera", "again"])
+
+        // The viewfinder leaves: the monitor still wants frames, and the session isn't told.
+        await feed.setHandler(nil, for: ObjectIdentifier(camera))
+        #expect(feed.wantsFrames)
+        #expect(feed.deliver(frame))
+        await feed.setMonitorHandler(nil, for: ObjectIdentifier(monitor))
+        #expect(!feed.wantsFrames)
+        #expect(!feed.deliver(frame))
+        #expect(calls.withLock { $0 } == [true, false])
+
+        // No listener: setting a monitor's handler still works.
+        let quiet = PreviewFrameFeed()
+        await quiet.setMonitorHandler({ _ in }, for: ObjectIdentifier(monitor))
+        #expect(quiet.wantsFrames)
+    }
+
+    @Test func thePreviewHandleSetsItsFeedsMonitorHandler() async throws {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        await source.setMonitorFrameHandler({ _ in }, for: ObjectIdentifier(viewer))
+        #expect(source.frameFeed.wantsFrames)
+        await source.setMonitorFrameHandler(nil, for: ObjectIdentifier(viewer))
+        #expect(!source.frameFeed.wantsFrames)
+    }
+
     @Test func theListenerFollowsEachChange() async {
         let feed = PreviewFrameFeed()
         let calls = OSAllocatedUnfairLock(initialState: [Bool]())

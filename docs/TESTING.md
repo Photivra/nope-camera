@@ -9009,6 +9009,38 @@ attached, with Low Power Mode off and the iPhone cool:
 6. **Heat and battery.** Ten minutes of 60 fps video on the screen with a LUT and without: the battery
    used and the heat level.
 
+### A clean picture on a monitor (to be run)
+
+Not run yet: it needs an iPhone or iPad with iOS 27 and a monitor or television on a USB-C to HDMI
+cable or adapter. The code was written from Apple's documentation ("Presenting content on a connected
+display", `UISceneAccessory`) and has not been compiled against a connected display. With Settings ›
+Video › Clean Picture on Monitor on:
+
+1. **The scene connects.** In Video the monitor shows only the camera's picture; in Photo, and with
+   the switch off, it mirrors the iPhone. This also checks three assumptions of
+   `MonitorRegistrationController`: that a controller SwiftUI hosts may register the scene, that the
+   app needs no `UIApplicationSupportsMultipleScenes`, and that the registration follows `isEnabled`.
+2. **Nothing but the picture.** With the histogram, zebras, focus peaking, false color, a frame guide,
+   the grid and Night Mode with Red Viewfinder on, none of them is on the monitor, and the monitor's
+   picture is not red.
+3. **A recording goes on.** Start a recording, plug the monitor in, pull it out, plug it in again and
+   turn the switch off and on from Siri's Set Video Option: the recording never ends, and its file
+   has every frame (compare the frame count with a recording without a monitor).
+4. **Which way it lies.** Held sideways, a 16:9 video fills a 16:9 monitor; held upright, the picture
+   stands upright between black bars. The front camera's picture is not mirrored. Note whether the
+   picture turns during a recording when the iPhone is turned, while the file keeps its direction.
+5. **What it shows.** Standard HEVC with a LUT: the LUT. Apple Log and Apple Log 2: flat, and with
+   Normal Contrast LUT on the same picture as the iPhone's. ProRes RAW: note what the frames hold.
+6. **Sheets and other screens.** Open Settings, Help and the Last Photo viewer over the camera: note
+   whether the monitor keeps the picture, goes black or mirrors.
+7. **Smoothness and delay.** Film the iPhone and the monitor together while a clock with hundredths
+   of a second is in the picture, at 24, 30 and 60 fps: the monitor's delay behind the iPhone, and
+   whether 24 fps looks even on a 60 Hz monitor. The app leaves the display's rate to the system.
+8. **Load.** Ten minutes of 4K 60 fps with a LUT recorded and the monitor on: dropped frames
+   (the app's notice), the heat level and the battery used, against the same without the monitor.
+9. **AirPlay.** With a television chosen under Screen Mirroring, note what it shows.
+10. **iOS 26.** The switch is not in Settings, and the monitor mirrors the iPhone.
+
 ### Container scan (issue #135)
 
 Photivra Nope Camera writes temporary files in four folders of its own inside its temporary

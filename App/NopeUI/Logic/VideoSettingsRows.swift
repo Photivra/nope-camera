@@ -58,7 +58,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
+            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoCleanMonitor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }
@@ -79,6 +79,7 @@ enum VideoSettingsRows {
         case .videoNormalContrast: \.showsNormalContrast
         case .videoShowTimecode: \.showsTimecode
         case .videoShowShutterAngle: \.showsShutterAngle
+        case .videoCleanMonitor: \.showsCleanMonitorPicture
         case .videoRedFrame: \.showsRedFrame
         case .videoFlickerHint: \.showsFlickerHint
         case .videoThemeColor: \.recordsInThemeColor
@@ -122,10 +123,13 @@ extension SettingsSearch.Availability {
     ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
     ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
     ///     (``offersSmoothFocus(on:)``).
+    ///   - showsMonitorPicture: Whether this system can show a picture of the app's own on a
+    ///     connected monitor (``CleanMonitorRule/isOffered(systemMajorVersion:)``).
     /// - Returns: The availability.
     func withVideo(
         _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
-        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false
+        runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false,
+        showsMonitorPicture: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
@@ -136,6 +140,8 @@ extension SettingsSearch.Availability {
         // The app's tables are made for a Log signal, so there is nothing to show for another format.
         result.offersNormalContrast = choices?.plan?.format.logCurve != nil
         result.offersFlickerHint = choices != nil && reportsFlicker
+        // The Lock Screen camera has no scene for a monitor of its own.
+        result.offersCleanMonitor = choices != nil && showsMonitorPicture && !runsOverLockScreen
         result.offersFinishSaving = choices != nil && !runsOverLockScreen
         result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives

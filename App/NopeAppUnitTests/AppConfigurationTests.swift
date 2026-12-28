@@ -194,6 +194,7 @@ struct AppConfigurationTests {
         #expect(video.timecode == .timeOfDay)
         #expect(!video.showsTimecode)
         #expect(!video.showsShutterAngle)
+        #expect(!video.showsCleanMonitorPicture)
         #expect(video.slowMotionPlayback == .atRateRecorded)
         #expect(!video.isTimeLapse)
         #expect(video.timeLapseInterval == 2)

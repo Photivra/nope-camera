@@ -148,6 +148,11 @@ public struct VideoSettings: Equatable, Sendable {
     /// (``CameraModel/shutterAngle``). Only what the screen shows: ``keepsShutterAngle`` works with it
     /// on or off.
     public var showsShutterAngle = false
+    /// Whether a monitor connected to the device shows only the camera's picture in Video, without
+    /// the interface, in place of the device's mirrored screen. Only what a screen shows: nothing
+    /// that is recorded changes. An interface shows the picture, for example with `NopeViewfinder`'s
+    /// `View.cleanMonitorPicture(_:)`.
+    public var showsCleanMonitorPicture = false
     /// How a high frame rate recording plays.
     public var slowMotionPlayback = SlowMotionPlayback.atRateRecorded
     /// Whether a recording is a time-lapse.
@@ -323,6 +328,8 @@ extension VideoSettings: Codable {
         case showsTimecode
         /// ``VideoSettings/showsShutterAngle``, stored short for the Lock Screen camera's copy.
         case showsShutterAngle = "showsAngle"
+        /// ``VideoSettings/showsCleanMonitorPicture``, stored short for the Lock Screen camera's copy.
+        case showsCleanMonitorPicture = "cleanMonitor"
         /// ``VideoSettings/slowMotionPlayback``.
         case slowMotionPlayback
         /// ``VideoSettings/isTimeLapse``.
@@ -452,6 +459,7 @@ extension VideoSettings: Codable {
         timecode = value(.timecode, base.timecode)
         showsTimecode = value(.showsTimecode, base.showsTimecode)
         showsShutterAngle = value(.showsShutterAngle, base.showsShutterAngle)
+        showsCleanMonitorPicture = value(.showsCleanMonitorPicture, base.showsCleanMonitorPicture)
         slowMotionPlayback = value(.slowMotionPlayback, base.slowMotionPlayback)
         isTimeLapse = value(.isTimeLapse, base.isTimeLapse)
         timeLapseInterval = value(.timeLapseInterval, base.timeLapseInterval)
@@ -496,6 +504,7 @@ extension VideoSettings: Codable {
         try values.encode(timecode, forKey: .timecode)
         try values.encode(showsTimecode, forKey: .showsTimecode)
         try values.encode(showsShutterAngle, forKey: .showsShutterAngle)
+        try values.encode(showsCleanMonitorPicture, forKey: .showsCleanMonitorPicture)
         try values.encode(slowMotionPlayback, forKey: .slowMotionPlayback)
         try values.encode(isTimeLapse, forKey: .isTimeLapse)
         try values.encode(timeLapseInterval, forKey: .timeLapseInterval)

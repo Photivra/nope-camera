@@ -14,7 +14,7 @@ struct SettingsRootRowsTests {
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
             offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true,
-            offersNormalContrast: true, offersFlickerHint: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
+            offersNormalContrast: true, offersFlickerHint: true, offersCleanMonitor: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
             offersFinishSaving: true, offersWatchHaptics: true, offersVideoSmoothFocus: true,
             offersOpticalStabilization: true, offersCameraControl: true)
     }
@@ -215,6 +215,7 @@ struct SettingsRootRowsTests {
             (\.offersVideoPictureStyles, []),
             (\.offersNormalContrast, []),
             (\.offersFlickerHint, []),
+            (\.offersCleanMonitor, []),
             (\.offersDrives, [.videoRecordTo]),
             (\.offersReservedStorage, []),
             (\.offersFinishSaving, []),

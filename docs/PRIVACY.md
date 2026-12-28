@@ -518,6 +518,19 @@ video. It changes the viewfinder only: no recording, photo or metadata carries i
 - **Said in Settings.** The line under the switch says that the recording isn't changed.
 - **Test builds.** Builds of 1.3.0 up to 26 could import tables. The app deletes them when it opens.
 
+## Clean Picture on Monitor
+
+Clean Picture on Monitor, a switch in All Video Settings, off by default, shows the camera's picture
+alone on a monitor connected to the device while the camera is in Video.
+
+- **Only a screen.** The live frames are drawn on the monitor's screen as they are on the device's
+  own: none is stored, copied or logged, and no photo, video or metadata changes.
+- **No network use by the app.** The app draws into a window that iOS places on the connected
+  display. A display the person connects over AirPlay is served by iOS, as its screen mirroring
+  is with the switch off; the app opens no connection and links no networking code.
+- **What others can see.** With the switch off, a connected monitor shows the whole screen, with
+  the Last Photo spot and Settings. With it on, in Video it shows the camera's picture only.
+
 ## The Quick Start guide (issues #117, #237)
 
 Whether the guide's invitation card on the camera was answered (Open, Dismiss, or the guide
