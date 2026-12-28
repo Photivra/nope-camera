@@ -107,7 +107,8 @@ enum CameraLayout: Equatable {
     /// 6 points between the picture's lower edge and the lens row, and between the lens row and
     /// the drive strip, as in the design (docs/design/screens/camera-auto: picture to 639, lens
     /// group 645 to 689, strip from 695). The row grows rather than lose this gap when its
-    /// controls are taller, as with larger text.
+    /// controls are taller, as with larger text. A screen with spare height adds to both
+    /// (``lensRowTopGap(spareHeight:)``, ``rowGap(spareHeight:)``).
     static var lensRowInset: CGFloat {
         (NopeSize.lensRow - NopeSize.minTarget) / 2
     }
@@ -118,7 +119,8 @@ enum CameraLayout: Equatable {
     /// (``bandsOverlayPicture(in:bandsHeight:)``) or nothing is left.
     ///
     /// `bandsHeight` must be the rows' own height, without the gap ``rowGap(spareHeight:)``
-    /// puts between them, or the gap would feed back into the height it is worked out from.
+    /// puts between them and the space ``lensRowTopGap(spareHeight:)`` puts above them, or they
+    /// would feed back into the height they are worked out from.
     ///
     /// - Parameters:
     ///   - space: The space between the status line and the shutter row at its smallest.
@@ -136,17 +138,24 @@ enum CameraLayout: Equatable {
         max(NopeSize.targetGap - lensRowInset, 0)
     }
 
-    /// The largest gap between the lens row and the drive strip, in points (``NopeSpace/l``,
-    /// docs/design/finish-1.0.md, 1.2).
+    /// The largest gap between the lens row and the drive strip, and the most the spare height
+    /// adds above the lens row, in points (``NopeSpace/l``, docs/design/finish-1.0.md, 1.2).
     static var maximumRowGap: CGFloat { NopeSpace.l }
 
+    /// The part of the spare height, after its first 2 points (``minimumRowGap``), that goes above
+    /// the lens row, and the same part again between the lens row and the drive strip: a quarter
+    /// each. The shutter row takes the other half, above and below the shutter.
+    static var rowShareOfSpareHeight: CGFloat { 0.25 }
+
     /// The gap the spare height adds between the lens row and the drive strip, in points (issue
-    /// #116; docs/design/finish-1.0.md, 1.2): the first 2 points of the spare height
+    /// #116; docs/design/finish-1.0.md, 1.2 and 1.7): the first 2 points of the spare height
     /// (``minimumRowGap``), which bring the lens controls 8 points from the drive strip's
-    /// targets, then a third of the rest, rounded down to a whole point, and never more than 24
-    /// points (``maximumRowGap``). The shutter row takes what is left. The picture keeps its size.
+    /// targets, then a quarter of the rest (``rowShareOfSpareHeight``), rounded down to a whole
+    /// point, and never more than 24 points (``maximumRowGap``). The space above the lens row
+    /// takes another quarter (``lensRowTopGap(spareHeight:)``) and the shutter row what is left.
+    /// The picture keeps its size.
     ///
-    /// For example, a 440 × 956 point iPhone has 41 spare points and gets a 15-point gap; a
+    /// For example, a 440 × 956 point iPhone has 41 spare points and gets an 11-point gap; a
     /// 393 × 852 point iPhone has 3 and gets 2.
     ///
     /// - Parameter spareHeight: The spare height (``spareHeight(in:bandsHeight:)``), in points.
@@ -154,8 +163,26 @@ enum CameraLayout: Equatable {
     static func rowGap(spareHeight: CGFloat) -> CGFloat {
         guard spareHeight > 0 else { return 0 }
         let first = min(spareHeight, minimumRowGap)
-        let rest = max(spareHeight - minimumRowGap, 0) / 3
+        let rest = max(spareHeight - minimumRowGap, 0) * rowShareOfSpareHeight
         return min((first + rest).rounded(.down), maximumRowGap)
+    }
+
+    /// The space the spare height adds between the picture and the lens row, in points, on top of
+    /// the row's own 6 points (``lensRowInset``), so the lens controls don't sit at the picture's
+    /// edge on a screen with room (the maintainer's request of 2026-12-28;
+    /// docs/design/finish-1.0.md, 1.7): a quarter (``rowShareOfSpareHeight``) of the spare height
+    /// after its first 2 points (``minimumRowGap``), rounded down to a whole point, and never more
+    /// than 24 points (``maximumRowGap``). The picture keeps its size.
+    ///
+    /// For example, a 440 × 956 point iPhone has 41 spare points and gets 9, so its lens controls
+    /// are 15 points below the picture; a 402 × 874 point iPhone has 10 and gets 2; a 393 × 852
+    /// point iPhone has 3 and gets none, as where the rows overlay the picture.
+    ///
+    /// - Parameter spareHeight: The spare height (``spareHeight(in:bandsHeight:)``), in points.
+    /// - Returns: The added space, in whole points; zero when there is no spare height.
+    static func lensRowTopGap(spareHeight: CGFloat) -> CGFloat {
+        let rest = max(spareHeight - minimumRowGap, 0) * rowShareOfSpareHeight
+        return min(rest.rounded(.down), maximumRowGap)
     }
 
     /// How far the lens row's controls move up, toward the picture, so they stay 8 points from
