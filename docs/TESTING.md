@@ -9046,7 +9046,10 @@ second in the picture and an editor that reads timecode.
    the old values.
 10. **Apple Watch:** the screen turns black with "PAUSED" and a time that stands still, and red again after.
     Stop on the watch ends a paused recording. VoiceOver says each change once, on both.
-11. **Quick presses** on Pause and Resume leave the camera in the state the button shows.
+11. **What is said of it.** After a pause and going on, with and without a LUT, What's in This Video and the
+    signed claim (`c2patool`) say that the recording was paused, and Recording stopped is the time it stopped.
+    After one pause and a stop they don't say it.
+12. **Quick presses** on Pause and Resume leave the camera in the state the button shows.
 
 ### Dropped frames on a device (issue #22, to be run)
 

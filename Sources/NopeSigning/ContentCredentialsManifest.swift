@@ -307,7 +307,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
 
     /// The description of a recording: its format, what the device's camera did to the picture in
     /// that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), stabilization
-    /// when it was on (docs/plans/1.3.0.md, 3.1), and how a time-lapse was made.
+    /// when it was on (docs/plans/1.3.0.md, 3.1), how a time-lapse was made, and that the recording was
+    /// paused and resumed.
     ///
     /// As the description of a photo, it isn't localized and claims no more than is true.
     ///
@@ -330,7 +331,12 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                     + "and tone."
             }
         return recorded + stabilizationDescription(plan.stabilization) + (plan.timeLapse.map(timeLapseDescription) ?? "")
+            + (plan.wasPausedAndResumed ? " " + pausedDescription : "")
     }
+
+    /// The sentence that says a recording was paused and went on in the same file. Approved by the
+    /// maintainer, 2026-12-28.
+    static let pausedDescription = "The recording was paused and resumed, so it is not one unbroken take."
 
     /// The sentence that says the picture was steadied, with the level under Apple's name.
     ///

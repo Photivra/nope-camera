@@ -211,7 +211,8 @@ enum VideoFacts {
     }
 
     /// When the recording started and stopped, and its first timecode. A time-lapse's length is the
-    /// file's, not the time it took, so it has no stop.
+    /// file's, not the time it took, so it has no stop. Time spent paused isn't in the length either, and is
+    /// added.
     ///
     /// - Parameters:
     ///   - recording: The recording.
@@ -222,7 +223,7 @@ enum VideoFacts {
         func time(_ date: Date) -> String { date.formatted(Date.FormatStyle(date: .omitted, time: .standard).locale(locale)) }
         var facts = [VideoFact(.started, time(details.startedAt))]
         if recording.plan.timeLapse == nil {
-            let length = TimeInterval(duration(recording.duration).components.seconds)
+            let length = TimeInterval((duration(recording.duration) + recording.plan.timePaused).components.seconds)
             facts.append(VideoFact(.stopped, time(details.startedAt.addingTimeInterval(length))))
         }
         if let timecode = details.timecode {

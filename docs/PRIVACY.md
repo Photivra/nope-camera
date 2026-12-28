@@ -150,7 +150,8 @@ for any user-facing claim comes from
   rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
   sound's format, channels and sample rate, the optional details written or left out and why, and the
   metadata, tracks and boxes by name. It also shows what the file doesn't hold: the kind and gain
-  of the microphone, never its name, and when the recording started and stopped. All of it is kept
+  of the microphone, never its name, when the recording started and stopped, and whether it was paused
+  and resumed. All of it is kept
   in memory until the app quits, and never stored or logged. The location reads "Hidden" until the
   person taps Show Value. The app keeps no copy of the video, so it neither plays nor shares it.
 - **Last Photo viewer previews:** for the viewer that shows this session's photos inside the
@@ -619,7 +620,9 @@ Descriptions (written into the file in English; owner-approved wording pending):
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
   noise and developed each frame." With stabilization on, it ends with the level, for
   example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
-  reported it when the recording started. The format is named because it says how much was processed;
+  reported it when the recording started. A recording that was paused and resumed ends with "The recording was
+  paused and resumed, so it is not one unbroken take." (approved by the maintainer, 2026-12-28); how often and
+  how long is not in the file. The format is named because it says how much was processed;
   the size, frame rate, length and sound are not.
 
 The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes

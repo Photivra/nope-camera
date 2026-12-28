@@ -216,6 +216,13 @@ public final class VideoModel {
     /// Ends a recording that stays paused for too long, while one is paused.
     @ObservationIgnored private(set) var pauseLimit: Task<Void, Never>?
 
+    /// When the last pause began.
+    @ObservationIgnored private var pauseBegan = ContinuousClock.now
+
+    /// How long this recording was paused in all, without a pause that hasn't ended
+    /// (``VideoPlan/timePaused``).
+    @ObservationIgnored private var timePaused = Duration.zero
+
     /// Whether the camera is being told to pause or go on. Another press waits for the next one, so the
     /// camera never gets the two in the wrong order.
     @ObservationIgnored private var isChangingPause = false
@@ -314,6 +321,7 @@ public final class VideoModel {
         // An end that arrived first (a full disk at once) already moved the state on.
         guard state == .starting else { return }
         setTimecode(at: date)
+        timePaused = .zero
         state = .recording(since: instant)
     }
 
@@ -370,6 +378,7 @@ public final class VideoModel {
         isChangingPause = true
         defer { isChangingPause = false }
         state = .paused(elapsed: max(start.duration(to: instant), .zero))
+        pauseBegan = instant
         pauseLimit = Task { [weak self] in
             guard (try? await clock.sleep(seconds: limit / .seconds(1))) != nil, !Task.isCancelled else { return }
             // Forgotten first: the change of state would cancel the task that stops the camera.
@@ -387,6 +396,7 @@ public final class VideoModel {
         isChangingPause = true
         defer { isChangingPause = false }
         state = .recording(since: instant - elapsed)
+        timePaused += pauseBegan.duration(to: instant)
         await backend?.resumeRecording()
     }
 
@@ -406,7 +416,7 @@ public final class VideoModel {
         state = .saving
         recordingDidEnd()
         saveStep = .saving
-        let settings = saveSettings, destination = destination, recorded = plan.carriedOut(by: movie)
+        let settings = saveSettings, destination = destination, recorded = plan.carriedOut(by: movie, timePaused: timePaused)
         // One of two files that failed: the saver isn't told of it.
         driveFiles.removeAll { movie.files.contains($0) }
         discardDriveFiles()

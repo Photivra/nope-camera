@@ -165,6 +165,37 @@ struct RecordingPauseTests {
         #expect(await recording.saver.saved.map(\.end) == [.pausedTooLong])
     }
 
+    /// The saved recording says how long it was paused in all; a pause it never went on after doesn't
+    /// count, and the next recording starts anew.
+    @Test func theSavedRecordingKnowsItsPauses() async {
+        let recording = await Self.recording()
+        defer { recording.events.cancel() }
+        let (model, clock) = (recording.model, recording.clock)
+        /// Ends the recording and waits for its save.
+        func finish(_ count: Int) async {
+            await model.send(.video(.stopRecording))
+            recording.backend.emit(.recordingFinished(VideoModelTests.movie()))
+            #expect(await waitUntilAsync { await recording.saver.saved.count == count })
+            await waitUntil { if case .saved = model.video.state { true } else { false } }
+        }
+        for seconds in [20.0, 15] {
+            await model.send(.video(.pauseRecording))
+            clock.advance(by: seconds)
+            await model.send(.video(.resumeRecording))
+            clock.advance(by: 5)
+        }
+        await finish(1)
+        // Paused once and stopped: the file is one unbroken take.
+        await model.send(.video(.startRecording))
+        await model.send(.video(.pauseRecording))
+        clock.advance(by: 9)
+        await finish(2)
+        let plans = await recording.saver.saved.map(\.plan)
+        #expect(plans.map(\.timePaused) == [.seconds(35), .zero])
+        #expect(plans.map(\.wasPausedAndResumed) == [true, false])
+        #expect(model.video.plan?.wasPausedAndResumed == false, "the next recording's plan has no pause")
+    }
+
     /// The Photo button stays, and takes a photo of what the camera sees.
     @Test func aPhotoCanBeTakenWhilePaused() async {
         let recording = await Self.recording(ScriptedVideoBackend(photoFormat: PhotoWhileRecordingTests.heif))
