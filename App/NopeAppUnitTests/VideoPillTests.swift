@@ -166,7 +166,7 @@ struct VideoPillTests {
         let model = context.model
         model.comparison.renderer = NoRenderer()
         await model.send(.comparison(.setOn(true)))
-        await model.send(.drive(.setMode(.timer(.three))))
+        await model.send(.drive(.setMode(.timer(.threeSeconds))))
         let ids = { QuickControls.current(context).map(\.id) }
         #expect(ids().contains("compare") && ids().contains("flash"))
         #expect(!ids().contains("sound") && !ids().contains("videoTimer"))
