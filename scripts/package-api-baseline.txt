@@ -6795,6 +6795,7 @@ NopeCore	VideoSettings/recordsInThemeColor	var recordsInThemeColor: Bool
 NopeCore	VideoSettings/recordsSound	var recordsSound: Bool
 NopeCore	VideoSettings/resolution	var resolution: VideoResolution?
 NopeCore	VideoSettings/setClipScene(_:)	mutating func setClipScene(_ scene: String)
+NopeCore	VideoSettings/showsCleanMonitorPicture	var showsCleanMonitorPicture: Bool
 NopeCore	VideoSettings/showsFlickerHint	var showsFlickerHint: Bool
 NopeCore	VideoSettings/showsRedFrame	var showsRedFrame: Bool
 NopeCore	VideoSettings/showsShutterAngle	var showsShutterAngle: Bool
@@ -6817,6 +6818,7 @@ NopeCore	VideoSwitch	: Hashable
 NopeCore	VideoSwitch	: Sendable
 NopeCore	VideoSwitch	: SendableMetatype
 NopeCore	VideoSwitch	enum VideoSwitch
+NopeCore	VideoSwitch/cleanMonitorPicture	case cleanMonitorPicture
 NopeCore	VideoSwitch/flickerHint	case flickerHint
 NopeCore	VideoSwitch/keepShutterAngle	case keepShutterAngle
 NopeCore	VideoSwitch/lockExposureAndWhiteBalance	case lockExposureAndWhiteBalance
@@ -7440,17 +7442,32 @@ NopeViewfinder	CameraPreviewView	: Sendable
 NopeViewfinder	CameraPreviewView	: View
 NopeViewfinder	CameraPreviewView	@MainActor struct CameraPreviewView
 NopeViewfinder	CameraPreviewView/body	@MainActor var body: some View { get }
+NopeViewfinder	CameraPreviewView/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
 NopeViewfinder	CameraPreviewView/init(source:)	@MainActor init(source: CaptureSessionPreviewSource)
 NopeViewfinder	CameraPreviewView/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
 NopeViewfinder	CameraPreviewView/viewfinderColorTable(_:input:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+NopeViewfinder	MonitorPicture	: Equatable
+NopeViewfinder	MonitorPicture	: Sendable
+NopeViewfinder	MonitorPicture	: SendableMetatype
+NopeViewfinder	MonitorPicture	struct MonitorPicture
+NopeViewfinder	MonitorPicture/init(table:input:)	init(table: ColorLookupTable? = nil, input: ViewfinderTableInput = .displayedColor)
+NopeViewfinder	MonitorPicture/input	var input: ViewfinderTableInput
+NopeViewfinder	MonitorPicture/isSupported	static var isSupported: Bool { get }
+NopeViewfinder	MonitorPicture/table	var table: ColorLookupTable?
+NopeViewfinder	MonitorRegistration/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+NopeViewfinder	MonitorRegistration/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+NopeViewfinder	MonitorRegistration/viewfinderColorTable(_:input:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+NopeViewfinder	PreviewHost/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
 NopeViewfinder	PreviewHost/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
 NopeViewfinder	PreviewHost/viewfinderColorTable(_:input:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+NopeViewfinder	View/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
 NopeViewfinder	View/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
 NopeViewfinder	View/viewfinderColorTable(_:input:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
 NopeViewfinder	Viewfinder	: Sendable
 NopeViewfinder	Viewfinder	: View
 NopeViewfinder	Viewfinder	@MainActor struct Viewfinder<Placeholder> where Placeholder : View
 NopeViewfinder	Viewfinder/body	@MainActor var body: some View { get }
+NopeViewfinder	Viewfinder/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
 NopeViewfinder	Viewfinder/init(source:background:)	@MainActor init(source: any CameraPreviewSource, background: Color)
 NopeViewfinder	Viewfinder/init(source:placeholder:)	@MainActor init(source: any CameraPreviewSource, @ViewBuilder placeholder: () -> Placeholder)
 NopeViewfinder	Viewfinder/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
@@ -7459,6 +7476,7 @@ NopeViewfinder	ViewfinderPlaceholder	: Sendable
 NopeViewfinder	ViewfinderPlaceholder	: View
 NopeViewfinder	ViewfinderPlaceholder	@MainActor struct ViewfinderPlaceholder
 NopeViewfinder	ViewfinderPlaceholder/body	@MainActor var body: some View { get }
+NopeViewfinder	ViewfinderPlaceholder/cleanMonitorPicture(_:)	@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
 NopeViewfinder	ViewfinderPlaceholder/init(background:)	@MainActor init(background: Color)
 NopeViewfinder	ViewfinderPlaceholder/viewfinderColorTable(_:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
 NopeViewfinder	ViewfinderPlaceholder/viewfinderColorTable(_:input:)	@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
