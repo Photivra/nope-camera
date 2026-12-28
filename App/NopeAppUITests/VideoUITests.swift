@@ -854,12 +854,14 @@ extension NopeAppUITests {
     ]
 
     /// Each of ``measuredFrameRateTexts`` is larger at every one of the nine text sizes than at the size
-    /// before, stays inside its row, and is as high as all its lines, so that none is cut.
+    /// before, stays inside its row, and is as high as all its lines, so that none is cut. What is compared
+    /// is the height of a line: on iPad the page is wider at the accessibility sizes, so a text of two
+    /// lines becomes one, and its frame smaller, while its letters grow.
     @MainActor
     func testVideoFrameRateTextsGrowAtEveryTextSize() throws {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
-        var areas: [String: [CGFloat]] = [:]
+        var lineHeights: [String: [CGFloat]] = [:]
         try atEveryTextSize { size in
             launchOnSettingsPage("manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + size)
         } measure: { app, category in
@@ -877,7 +879,7 @@ extension NopeAppUITests {
                     of: text.label, style: style, size: "UICTContentSizeCategory" + category, width: frame.width)
                 XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
                 TextSizeRun.record(name, at: category, frame.size)
-                areas[name, default: []].append(frame.width * frame.height)
+                lineHeights[name, default: []].append(frame.height / max(1, (whole / textLine).rounded()))
             }
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Frame Rate \(category)"
@@ -885,7 +887,7 @@ extension NopeAppUITests {
             add(shot)
         }
         for (name, _, _) in Self.measuredFrameRateTexts {
-            let grown = areas[name] ?? []
+            let grown = lineHeights[name] ?? []
             XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
             if let index = Self.firstSizeNotLarger(grown) {
                 XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
