@@ -97,7 +97,7 @@ enum VideoSettingsText {
     /// - Returns: The reason.
     static func noPhotoReason(offer: CameraModeOffer, plan: VideoPlan?) -> LocalizedStringResource? {
         if !offer.allows(.photo) {
-            return LocalizedStringResource("The camera is set to Video Only.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).")
+            return LocalizedStringResource("The camera is set to Video Only.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera Modes in Settings is Video Only, which takes no photos (issue #22, string VT93).")
         }
         if plan?.allowsPhotos == false {
             return LocalizedStringResource("The camera takes no photos while it records Apple Log 2.", bundle: SettingsText.bundle, comment: "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.")
@@ -201,15 +201,15 @@ enum VideoSettingsText {
 
     /// The note among search results for what the camera doesn't offer now (string VT65).
     ///
-    /// - Parameter offer: The choice in Settings › Shooting Modes › Camera.
+    /// - Parameter offer: The choice of Settings › Camera › Camera Modes.
     /// - Returns: The note, or `nil` when the camera offers both.
     static func searchNote(for offer: CameraModeOffer) -> Text? {
         switch offer {
         case .photoAndVideo: nil
         case .photoOnly:
-            Text("The camera is set to Photo Only. Change Camera in Shooting Modes.", bundle: .module, comment: "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.")
+            VideoText.photoOnlyNote
         case .videoOnly:
-            Text("The camera is set to Video Only. Change Camera in Shooting Modes.", bundle: .module, comment: "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.")
+            VideoText.videoOnlyNote
         }
     }
 }

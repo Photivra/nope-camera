@@ -14,7 +14,7 @@ extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
     static let alignedSettingsRows = [
-        "settings.allPhotoSettings", "settings.details", "settings.whenSharing", "settings.shootingModes",
+        "settings.allPhotoSettings", "settings.details", "settings.whenSharing",
         "settings.overlays", "settings.dimAfter",
     ]
 
@@ -156,13 +156,14 @@ extension NopeAppUITests {
     ///
     /// - Parameters:
     ///   - app: The app, with Settings open.
-    ///   - rows: The rows' identifiers; by default Shooting Modes' chevron is the edge the
-    ///     others are held to (Fast Shutter's before its row moved to All Photo Settings in 1.3.0).
+    ///   - rows: The rows' identifiers; by default Viewfinder Overlays' chevron is the edge the
+    ///     others are held to (Fast Shutter's, then Shooting Modes', before those rows moved to All
+    ///     Photo Settings in 1.3.0).
     ///   - mirrored: Whether the layout is right to left.
     @MainActor
     func assertSettingsRowsAligned(
         _ app: XCUIApplication, rows: [String] = NopeAppUITests.alignedSettingsRows, mirrored: Bool = false,
-        reference: String = "settings.shootingModes", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
+        reference: String = "settings.overlays", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
         line: UInt = #line
     ) {
         var trailingEdges: [String: CGFloat] = [:]
@@ -536,13 +537,13 @@ extension NopeAppUITests {
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
-    /// the title's first line and ends at Shooting Modes' chevron's edge.
+    /// the title's first line and ends at Viewfinder Overlays' chevron's edge.
     @MainActor
     func testPinchRowAlignsWithTheChevrons() throws {
         let app = launch("slowSaving")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
-        assertSettingsRowsAligned(app, rows: ["settings.shootingModes", "settings.pinch", "settings.dimAfter"])
+        assertSettingsRowsAligned(app, rows: ["settings.pinch", "settings.overlays", "settings.dimAfter"])
     }
 
     /// Right to left the rows mirror: the titles at the right edge, and every mark on the title's

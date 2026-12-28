@@ -1,12 +1,12 @@
 import XCTest
 
 /// UI tests for Shooting Modes (issue #172; docs/design/release-1.1.md, section 27): the row in
-/// Settings › Camera with its value, the page with a switch for each mode and "Always Shown" for
+/// All Photo Settings with its value, the page with a switch for each mode and "Always Shown" for
 /// Single, a hidden mode leaving the camera's row, the switch to Single when the mode in use is
 /// hidden, and search. The `manual` scenario offers all five modes. Each screen is audited in light
 /// and dark, at the largest text size and right to left.
 extension NopeAppUITests {
-    /// Opens Settings › Shooting Modes from its row, checking the row's value first.
+    /// Opens Shooting Modes from its row on All Photo Settings, checking the row's value first.
     ///
     /// - Parameters:
     ///   - app: The app.
@@ -16,8 +16,8 @@ extension NopeAppUITests {
         _ app: XCUIApplication, value: String = "All", file: StaticString = #filePath, line: UInt = #line
     ) {
         openSettingsScreen(app, file: file, line: line)
-        let row = settingsElement(app, "settings.shootingModes")
-        XCTAssertTrue(row.exists, "Shooting Modes is in Settings", file: file, line: line)
+        let row = settingsListElement(app, "settings.shootingModes", file: file, line: line)
+        XCTAssertTrue(row.exists, "Shooting Modes is on All Photo Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Shooting Modes"), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: value), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Choose the modes in the camera's row."), row.debugDescription, file: file, line: line)
@@ -83,8 +83,8 @@ extension NopeAppUITests {
             let burst = shootingModeSwitch(app, "burst")
             flipSwitch(burst)
             XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
-            app.navigationBars.buttons["BackButton"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+            app.navigationBars["Shooting Modes"].buttons["BackButton"].tap()
+            XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
             XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
             closeSettingsToCamera(app)
             XCTAssertTrue(driveStripWord(app, "Single").exists)

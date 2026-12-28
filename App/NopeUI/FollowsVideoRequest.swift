@@ -43,7 +43,7 @@ struct FollowsVideoRequest: ViewModifier {
                     Text("OK", bundle: .module, comment: "Closes the alert that says the camera is set to Photo Only.")
                 }
             } message: {
-                Text("The camera is set to Photo Only. Change Camera in Settings, Shooting Modes.", bundle: .module, comment: "The app's message after its Video control was pressed while the camera is set to take only photos (issue #22, string VT92). Photo Only, Camera, Settings and Shooting Modes are names in the app: use their translations.")
+                VideoText.photoOnlyNote
             }
     }
 

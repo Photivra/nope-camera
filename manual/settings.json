@@ -317,6 +317,10 @@
   },
   "settings.shootingModes": {
     "title": "Shooting Modes",
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cameraModes": {
+    "title": "Camera Modes",
     "place": "Camera"
   },
   "settings.video": {

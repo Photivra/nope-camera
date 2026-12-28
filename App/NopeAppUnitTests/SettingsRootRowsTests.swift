@@ -42,7 +42,6 @@ struct SettingsRootRowsTests {
     static let checkedOnTheSimulator: [SettingsID] = [
         .presets, .formats, .allPhotoSettings,
         .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
-        .shootingModes,
         .startInCleanView, .overlays, .nightMode, .redViewfinder,
         .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
     ]
@@ -56,7 +55,7 @@ struct SettingsRootRowsTests {
             .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection,
+            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection,
             .startInCleanView, .lastPhotoOpens, .overlays, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
@@ -79,7 +78,7 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .shootingModes,
+            .focusOnFaces,
             .startInCleanView, .overlays, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
@@ -135,11 +134,11 @@ struct SettingsRootRowsTests {
         #expect(
             SettingsRootRows.allPhotoSettings(availability: Self.everything) == [
                 [.copies, .photoSize, .mirrorFrontCamera],
-                [.shutterSound, .opticalStabilization, .fastShutter],
+                [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
                 [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
             ])
-        // HEIF and JPEG Copies, Fast Shutter and Show Steady Hint are on every device.
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.fastShutter], [.showSteadyHint]])
+        // HEIF and JPEG Copies, Shooting Modes, Fast Shutter and Show Steady Hint are on every device.
+        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.shootingModes, .fastShutter], [.showSteadyHint]])
         var withoutLiveActivity = Self.everything
         withoutLiveActivity.offersLiveActivity = false
         #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
@@ -172,7 +171,7 @@ struct SettingsRootRowsTests {
     @Test("The Camera group has only the rows photos and videos both use; the rows only photos use are on All Photo Settings")
     func theCameraGroupsRows() {
         let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
-        #expect(rows == [.focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection])
+        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection])
         // Search treats no row of the group as a photo setting in Video Only, and every row of
         // All Photo Settings as one.
         for row in rows {

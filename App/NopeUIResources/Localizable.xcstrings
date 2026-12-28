@@ -504,17 +504,9 @@
         }
       }
     },
-    "Camera modes: Camera" : {
-      "comment" : "Heading on the Shooting Modes page in Settings, over the choice of what the camera offers: Photo and Video, Photo Only or Video Only (issue #22, string VT94).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera"
-          }
-        }
-      }
+    "Camera Modes" : {
+      "comment" : "Menu in Settings › Camera and its Voice Control name: what the camera offers, Photo and Video, Photo Only or Video Only (issue #22, string VT94).",
+      "extractionState" : "manual"
     },
     "Camera paused to save battery. Tap to resume." : {
       "comment" : "Shown over the viewfinder when the camera paused after a while without a touch or a photo (design string 190). A touch anywhere resumes it and takes no photo. Must not claim more than the English: don't say a button resumes it.",
@@ -1173,11 +1165,11 @@
       "extractionState" : "manual"
     },
     "Photo and Video" : {
-      "comment" : "Choice on the Shooting Modes page in Settings: the camera takes photos and records video, with a button to switch (issue #22, string VT94).",
+      "comment" : "Choice of Camera Modes in Settings › Camera: the camera takes photos and records video, with a button to switch (issue #22, string VT94).",
       "extractionState" : "manual"
     },
     "Photo Only" : {
-      "comment" : "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).",
+      "comment" : "Choice of Camera Modes in Settings › Camera: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
     },
     "Photo While Recording" : {
@@ -1336,6 +1328,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens"
+          }
+        }
+      }
+    },
+    "Search keywords: Camera Modes" : {
+      "comment" : "Settings search keywords for Camera Modes, separated by commas. Not shown on screen: list the words people in your language would type to make the camera offer only photos or only video, and the names of the choices (Photo and Video, Photo Only, Video Only; use the same translations) (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "photo only, video only, photo and video, mode, hide, switch"
           }
         }
       }
@@ -2236,16 +2240,12 @@
       "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, after a gray card measurement whose value is beyond what the camera can set (issue #418). The camera is set to the closest value it allows.",
       "extractionState" : "manual"
     },
-    "The camera is set to Photo Only. Change Camera in Shooting Modes." : {
-      "comment" : "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.",
-      "extractionState" : "manual"
-    },
     "The camera is set to Video Only." : {
-      "comment" : "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera in Settings, Shooting Modes is Video Only, which takes no photos (issue #22, string VT93).",
+      "comment" : "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera Modes in Settings is Video Only, which takes no photos (issue #22, string VT93).",
       "extractionState" : "manual"
     },
-    "The camera is set to Video Only. Change Camera in Shooting Modes." : {
-      "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.",
+    "The camera is set to Video Only. Change Camera Modes in Settings." : {
+      "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera Modes and Settings are names in the app: use their translations.",
       "extractionState" : "manual"
     },
     "The camera takes no photos while it records Apple Log 2." : {
@@ -2683,7 +2683,7 @@
       }
     },
     "Video Only" : {
-      "comment" : "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).",
+      "comment" : "Choice of Camera Modes in Settings › Camera: the camera only records video (issue #22, string VT94).",
       "extractionState" : "manual"
     },
     "Video saved to: Photos" : {
@@ -5921,6 +5921,10 @@
       "comment" : "Shown over the viewfinder when the device is too hot to run the camera.",
       "extractionState" : "manual"
     },
+    "The camera is set to Photo Only. Change Camera Modes in Settings." : {
+      "comment" : "Settings search, over results that are video settings, and the app's message after its Video control was pressed, while the camera is set to take only photos (issue #22, strings VT65 and VT92). Photo Only, Camera Modes and Settings are names in the app: use their translations.",
+      "extractionState" : "manual"
+    },
     "The camera is taking photos. Try again when it's done." : {
       "comment" : "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.",
       "extractionState" : "manual"
@@ -6978,7 +6982,7 @@
       "extractionState" : "manual"
     },
     "Shooting Modes" : {
-      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "comment" : "Row on All Photo Settings, in Settings, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
       "extractionState" : "manual"
     },
     "Show Steady Hint" : {
@@ -7014,11 +7018,11 @@
       "extractionState" : "manual"
     },
     "Choose the modes in the camera's row." : {
-      "comment" : "Explanation under the Shooting Modes row in Settings › Camera: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "comment" : "Explanation under the Shooting Modes row on All Photo Settings, in Settings: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
       "extractionState" : "manual"
     },
     "Shooting Modes: All" : {
-      "comment" : "Value of the Shooting Modes row in Settings › Camera when the camera's row shows every mode this device offers (issue #172).",
+      "comment" : "Value of the Shooting Modes row on All Photo Settings, in Settings, when the camera's row shows every mode this device offers (issue #172).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7030,7 +7034,7 @@
       }
     },
     "Shooting Modes: %lld of %lld" : {
-      "comment" : "Value of the Shooting Modes row in Settings › Camera when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).",
+      "comment" : "Value of the Shooting Modes row on All Photo Settings, in Settings, when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7507,10 +7511,6 @@
     },
     "Video Is Off" : {
       "comment" : "Title of the alert after the person pressed the Open nope. in Video control while the camera is set to take only photos (issue #22).",
-      "extractionState" : "manual"
-    },
-    "The camera is set to Photo Only. Change Camera in Settings, Shooting Modes." : {
-      "comment" : "The app's message after its Video control was pressed while the camera is set to take only photos (issue #22, string VT92). Photo Only, Camera, Settings and Shooting Modes are names in the app: use their translations.",
       "extractionState" : "manual"
     },
     "Watch Haptics" : {

@@ -298,8 +298,10 @@ extension NopeAppUITests {
         modes.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
         XCTAssertTrue(app.navigationBars["Shooting Modes"].appears(timeout: 10), "the link didn't open Shooting Modes")
-        // The LUTs page, 8 of 9, links to Settings › LUTs (issue #362).
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        // The LUTs page, 8 of 9, links to Settings › LUTs (issue #362). Back goes to All Photo
+        // Settings, which has the Shooting Modes row, then to the list.
+        app.navigationBars["Shooting Modes"].buttons["BackButton"].tap()
+        leaveAllPhotoSettings(app, after: "settings.shootingModes")
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))

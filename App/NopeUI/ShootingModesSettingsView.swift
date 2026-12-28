@@ -4,10 +4,10 @@ import SwiftUI
 /// The words of Shooting Modes (issue #172; docs/design/release-1.1.md, section 27, strings 169
 /// to 171). The modes' own names are the drive strip's (`DriveWord`).
 enum ShootingModesText {
-    /// The row's explanation in Settings › Camera.
+    /// The row's explanation on All Photo Settings.
     static let rowExplanation = Text(
         "Choose the modes in the camera's row.", bundle: .module,
-        comment: "Explanation under the Shooting Modes row in Settings › Camera: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
+        comment: "Explanation under the Shooting Modes row on All Photo Settings, in Settings: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
 
     /// The row's value: "All" when no offered mode is hidden, otherwise "4 of 5". A hidden mode
     /// the device doesn't offer isn't counted.
@@ -22,12 +22,12 @@ enum ShootingModesText {
             return Text(
                 LocalizedStringResource(
                     "Shooting Modes: All", defaultValue: "All", bundle: SettingsText.bundle,
-                    comment: "Value of the Shooting Modes row in Settings › Camera when the camera's row shows every mode this device offers (issue #172)."))
+                    comment: "Value of the Shooting Modes row on All Photo Settings, in Settings, when the camera's row shows every mode this device offers (issue #172)."))
         }
         // Its own key, as "4 of 5" shares its words with other counts that have other comments.
         let format = String(
             localized: "Shooting Modes: %lld of %lld", defaultValue: "%1$lld of %2$lld", bundle: .module,
-            comment: "Value of the Shooting Modes row in Settings › Camera when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).")
+            comment: "Value of the Shooting Modes row on All Photo Settings, in Settings, when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).")
         return Text(verbatim: String.localizedStringWithFormat(format, shown, offered.count))
     }
 
@@ -88,9 +88,9 @@ enum ShootingModesText {
 /// - Each mode's description wraps under its name, and the switch stays on the name's line, at
 ///   every text size and right to left.
 ///
-/// Where the camera can record video, the page starts with Camera: Photo and Video, Photo Only or
-/// Video Only (decision V29). The app passes the choice to the camera, which changes its mode once
-/// nothing is being taken or recorded.
+/// The page is for photos only, so its row is on All Photo Settings. Whether the camera offers
+/// photos, videos or both is Camera Modes, a menu in Settings › Camera (the maintainer's decision of
+/// 2026-12-28).
 ///
 /// VoiceOver reads each switch with the mode's name, its description as the hint, and its state;
 /// Single reads "Single, Always Shown".
@@ -116,22 +116,9 @@ struct ShootingModesSettingsView: View {
         self.camera = camera
     }
 
-    /// What the camera offers, the list of modes, then the two sentences that explain it.
+    /// The list of modes, then the two sentences that explain it.
     var body: some View {
         NopeForm {
-            if let camera, camera.video.isAvailable {
-                Section {
-                    SettingsChoiceGroup(
-                        title: VideoText.offerTitle,
-                        selection: Binding(get: { settings.cameraModeOffer }, set: { settings.setCameraModeOffer($0) }),
-                        choices: CameraModeOffer.allCases
-                    ) { offer in
-                        VideoText.name(of: offer)
-                    }
-                } header: {
-                    VideoText.offerTitle
-                }
-            }
             Section {
                 ForEach(offered) { mode in
                     row(for: mode)

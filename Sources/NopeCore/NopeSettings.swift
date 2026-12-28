@@ -331,7 +331,7 @@ public final class NopeSettings {
     /// too. In presets.
     public private(set) var cameraMode: CameraMode
 
-    /// The modes the camera offers, the Lock Screen camera too: Settings › Shooting Modes › Camera
+    /// The modes the camera offers, the Lock Screen camera too: Settings › Camera › Camera Modes
     /// (decision V29). In presets.
     public private(set) var cameraModeOffer: CameraModeOffer
 

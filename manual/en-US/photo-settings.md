@@ -23,6 +23,7 @@ Under Photos, the Settings list has the settings used most: [Formats](settings:s
 - [Photo Size](topic:photo-size), on a device with a lens that can't save RAW and has more than
   one size.
 - [Mirror Front Camera](topic:mirror-front-camera), on a device with a front camera.
+- [Shooting Modes](topic:shooting-modes): the modes in the camera's row.
 - [Shutter Sound](topic:shutter-sound), where iOS lets an app take photos silently.
 - [Optical Stabilization](topic:optical-stabilization), where a lens can.
 - [Fast Shutter](topic:fast-shutter).

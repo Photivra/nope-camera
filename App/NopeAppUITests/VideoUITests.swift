@@ -17,6 +17,25 @@ extension NopeAppUITests {
         XCTAssertTrue(label.hasPrefix(format + " · ") && label.hasSuffix(" left"), label, file: file, line: lineNumber)
     }
 
+    /// Camera Modes, a menu on its row in Settings › Camera, reaches the camera: with Photo Only the
+    /// button that changes to Video is gone.
+    @MainActor
+    func testCameraModesPhotoOnlyRemovesTheVideoButton() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        openSettingsScreen(app)
+        let modes = settingsElement(app, "settings.cameraModes")
+        XCTAssertTrue(row(modes, shows: "Camera Modes"), modes.debugDescription)
+        XCTAssertTrue(row(modes, shows: "Photo and Video"), modes.debugDescription)
+        chooseCopiesOption(app, "Photo Only", inRow: "settings.cameraModes")
+        XCTAssertTrue(row(settingsElement(app, "settings.cameraModes"), shows: "Photo Only"))
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        closeSettingsToCamera(app)
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
+        XCTAssertTrue(mode.waitForNonExistence(timeout: 5), "Photo Only has no button to change to Video")
+    }
+
     /// The Photo and Video button changes the camera to Video, where the format line replaces the
     /// drive strip and the shutter records; while recording the button and the other lenses are
     /// disabled and the clock shows, and Take Photo in Last Photo's place saves a photo while the

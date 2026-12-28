@@ -12,21 +12,41 @@ import Testing
 struct ShootingModesSettingsTests {
     // MARK: - Shooting Modes
 
-    @Test func theRowIsInTheCameraGroupAfterTheFocusSwitchesAndOpensItsPage() throws {
+    @Test func theRowIsOnAllPhotoSettingsBeforeShutterSoundAndOpensItsPage() throws {
         #expect(SettingsID.shootingModes.rawValue == "settings.shootingModes")
-        #expect(SettingsID.shootingModes.group == .camera)
+        #expect(SettingsID.shootingModes.group == .photos)
+        #expect(SettingsID.shootingModes.page == .allPhotoSettings)
+        #expect(SettingsSearch.place(of: .shootingModes) == "Photos › All Photo Settings")
         #expect(SettingsID.shootingModes.opensPage == .shootingModes)
-        #expect(SettingsID.shootingModes.navigationPath == [.shootingModes])
+        #expect(SettingsID.shootingModes.navigationPath == [.allPhotoSettings, .shootingModes])
         #expect(String(localized: SettingsText.title(of: .shootingModes)) == "Shooting Modes")
-        let order = SettingsID.allCases
-        let row = try #require(order.firstIndex(of: .shootingModes))
-        #expect(order[row - 1] == .focusOnFaces)
+        let rows = SettingsRootRows.allPhotoSettings
+        let row = try #require(rows.firstIndex(of: .shootingModes))
+        #expect(rows[row + 1] == .shutterSound)
         #expect(SettingsSearch.Availability().offers(.shootingModes), "on every device, the Lock Screen camera too")
     }
 
     @Test(arguments: ["Shooting Modes", "modes", "hide", "drive", "Single", "Timer", "Burst", "Bracket", "Interval", "Astro"])
     func searchFindsTheRow(_ word: String) {
         #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.shootingModes), "\(word)")
+    }
+
+    /// Camera Modes, a menu in Settings › Camera, only where the camera records video.
+    @Test func cameraModesIsARowOfTheCameraGroupWhereThereIsVideo() {
+        #expect(SettingsID.cameraModes.rawValue == "settings.cameraModes")
+        #expect(SettingsID.cameraModes.group == .camera)
+        #expect(SettingsID.cameraModes.page == nil)
+        #expect(SettingsID.cameraModes.opensPage == nil, "a menu, not a page")
+        #expect(SettingsID.cameraModes.navigationPath.isEmpty)
+        #expect(SettingsID.cameraModes.scrollTarget == .cameraModes)
+        #expect(String(localized: SettingsText.title(of: .cameraModes)) == "Camera Modes")
+        let video = SettingsSearch.Availability(offersVideo: true)
+        #expect(SettingsRootRows.rows(in: .camera, availability: video).contains(.cameraModes))
+        #expect(!SettingsRootRows.rows(in: .camera, availability: .init()).contains(.cameraModes))
+        for word in ["Camera Modes", "photo only", "video only"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.cameraModes), "\(word)")
+            #expect(!SettingsSearch.settings(matching: word, availability: .init()).contains(.cameraModes), "\(word)")
+        }
     }
 
     @Test func eachModeHasAStableIdentifierAndTheStripsWord() {

@@ -70,9 +70,7 @@ struct VideoControlsTests {
     }
 
     @Test func eachOfferHasAName() {
-        let names = CameraModeOffer.allCases.map { VideoText.name(of: $0) }
-        #expect(names.count == 3)
-        #expect(names[0] != names[1] && names[1] != names[2])
+        #expect(CameraModeOffer.allCases.map(VideoText.offerName) == ["Photo and Video", "Photo Only", "Video Only"])
     }
 
     // MARK: - The lens row

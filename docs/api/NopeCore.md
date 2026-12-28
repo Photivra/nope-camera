@@ -5516,7 +5516,7 @@ Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, 
 enum CameraModeOffer
 ```
 
-Which modes the camera offers: Settings › Shooting Modes › Camera (decision V29).
+Which modes the camera offers: Settings › Camera › Camera Modes (decision V29).
 
 Stability: stable since 1.3.
 
@@ -47218,7 +47218,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var cameraModeOffer: CameraModeOffer { get set }
 ```
 
-The modes the camera offers, the Lock Screen camera too: Settings › Shooting Modes › Camera
+The modes the camera offers, the Lock Screen camera too: Settings › Camera › Camera Modes
 (decision V29). In presets.
 
 ## `NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)`

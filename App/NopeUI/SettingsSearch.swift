@@ -63,6 +63,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case photoSize = "settings.photoSize"
     /// The Mirror Front Camera switch.
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
+    /// The Shooting Modes row and page (issue #172), on All Photo Settings: which modes the
+    /// camera's row shows in Photo.
+    case shootingModes = "settings.shootingModes"
     /// The Shutter Sound switch (issue #128), on All Photo Settings, the first of the rows on how a
     /// photo is taken, which were in the Camera group; no row where the system doesn't allow
     /// silence (issue #233).
@@ -219,9 +222,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     /// The Focus on Faces switch.
     case focusOnFaces = "settings.focusOnFaces"
-    /// The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
-    /// camera's row shows.
-    case shootingModes = "settings.shootingModes"
+    /// The Camera Modes menu, after Focus on Faces, where the camera records video: photos and
+    /// videos, or one of them only.
+    case cameraModes = "settings.cameraModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
     /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
@@ -348,7 +351,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
-            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .shootingModes, .video, .pinch, .cameraControl,
+            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl,
             .startInCleanView, .lastPhotoOpens, .overlays, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -357,7 +360,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .honestyCloseUpFocus, .honestyShutterSound, .honestyVideo: .honesty
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
-        case .copies, .photoSize, .mirrorFrontCamera, .shutterSound, .opticalStabilization, .fastShutter,
+        case .copies, .photoSize, .mirrorFrontCamera, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
             .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
             .allPhotoSettings
         case .pairedWithRAW: .formats
@@ -393,7 +396,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// none. The Video group's header is ``video``, the identifier of its last row too.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shutterSound, .opticalStabilization, .fastShutter,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
             .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
@@ -405,7 +408,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection:
+        case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
@@ -871,8 +874,10 @@ enum SettingsText {
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
     /// Accessibility page (strings 1 and 7).
     static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
+    /// "Camera Modes": photos and videos, or one of them only (issue #22, string VT94).
+    static let cameraModes = LocalizedStringResource("Camera Modes", bundle: bundle, comment: "Menu in Settings › Camera and its Voice Control name: what the camera offers, Photo and Video, Photo Only or Video Only (issue #22, string VT94).")
     /// "Shooting Modes" (issue #172, string 169).
-    static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
+    static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row on All Photo Settings, in Settings, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Video".
     static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Heading of the Video group on the Settings list, under the Photos group, and the title of the Video page: every choice for recording video (issue #22).")
     /// "All Photo Settings": the Photos group's last row and its page (the maintainer's decision of
@@ -1073,6 +1078,7 @@ enum SettingsText {
         case .fastShutter: fastShutter
         case .opticalStabilization: opticalStabilization
         case .focusOnFaces: focusOnFaces
+        case .cameraModes: cameraModes
         case .shootingModes: shootingModes
         case .video: video
         case .videoFormat: videoFormat
@@ -1206,6 +1212,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
             LocalizedStringResource("Search keywords: The Shutter Sound", defaultValue: "sound, silent, shutter, mute, country, region", bundle: bundle, comment: "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).")
+        case .cameraModes:
+            LocalizedStringResource("Search keywords: Camera Modes", defaultValue: "photo only, video only, photo and video, mode, hide, switch", bundle: bundle, comment: "Settings search keywords for Camera Modes, separated by commas. Not shown on screen: list the words people in your language would type to make the camera offer only photos or only video, and the names of the choices (Photo and Video, Photo Only, Video Only; use the same translations) (issue #22).")
         case .shootingModes:
             LocalizedStringResource("Search keywords: Shooting Modes", defaultValue: "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro", bundle: bundle, comment: "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).")
         case .video:
@@ -1736,7 +1744,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+            case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo

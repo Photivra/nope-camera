@@ -75,12 +75,12 @@ enum VideoShortcutDialog {
                 "The camera is in Video. Switch to Photo first.", comment: "Siri's answer when asked to take a photo or a series while nope.'s camera is set to record video; nothing was taken.")
         case .cameraIsPhotoOnly:
             LocalizedStringResource(
-                "The camera is set to Photo Only. Change Camera in Settings, Shooting Modes.",
-                comment: "Siri's answer when asked for video while nope.'s camera is set to take only photos (issue #22, string VT92). Photo Only, Camera, Settings and Shooting Modes are names in nope.")
+                "The camera is set to Photo Only. Change Camera Modes in Settings.",
+                comment: "Siri's answer when asked for video while nope.'s camera is set to take only photos (issue #22, string VT92). Photo Only, Camera Modes and Settings are names in nope.")
         case .cameraIsVideoOnly:
             LocalizedStringResource(
-                "The camera is set to Video Only. Change Camera in Settings, Shooting Modes.",
-                comment: "Siri's answer when asked for a photo while nope.'s camera is set to record only video (issue #22, string VT91). Video Only, Camera, Settings and Shooting Modes are names in nope.")
+                "The camera is set to Video Only. Change Camera Modes in Settings.",
+                comment: "Siri's answer when asked for a photo while nope.'s camera is set to record only video (issue #22, string VT91). Video Only, Camera Modes and Settings are names in nope.")
         case .cameraModeSet(.photo):
             LocalizedStringResource(
                 "Camera set to Photo.", comment: "Siri's answer after nope.'s camera was switched to taking photos (issue #22, string VT81).")

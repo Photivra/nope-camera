@@ -4,7 +4,9 @@ title: Photo and Video
 summary: Change the camera between photos and video, record, and choose which of the two it offers.
 kind: task
 keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
-index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
+index: Photo and Video; Camera Modes = settings.cameraModes; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
+settings: settings.cameraModes
+screens: settings.cameraModes
 since: 1.3.0
 claims: C9
 related: video-settings, video-histogram-readout, video-sound, watch-video, siri-video, sign-each-photo, shooting-modes, take-a-photo, camera-screen, video-not-saved
@@ -32,9 +34,9 @@ unsigned and the camera says so.
 
 ## Choose what the camera offers {#choose}
 
-Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
-**{ui:Camera modes: Camera}**, choose **{ui:Photo and Video}**, **{ui:Photo Only}** or
-**{ui:Video Only}**. With one of them only, the button is not shown.
+In Settings, under Camera, tap [Camera Modes](settings:settings.cameraModes) and choose
+**{ui:Photo and Video}**, **{ui:Photo Only}** or **{ui:Video Only}**. With one of them only, the
+button is not shown.
 
 ## Good to know {#notes}
 

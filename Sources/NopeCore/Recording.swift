@@ -10,7 +10,7 @@ public enum CameraMode: String, Codable, CaseIterable, Sendable {
     case video
 }
 
-/// Which modes the camera offers: Settings › Shooting Modes › Camera (decision V29).
+/// Which modes the camera offers: Settings › Camera › Camera Modes (decision V29).
 ///
 /// Stability: stable since 1.3.
 public enum CameraModeOffer: String, Codable, CaseIterable, Sendable {

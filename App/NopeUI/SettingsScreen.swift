@@ -19,9 +19,9 @@ extension EnvironmentValues {
 ///   Video Settings, the Video page with the rest;
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
-/// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
-///   Pinch (with two or more rear lenses), Camera Control and Distortion Correction; the rows only
-///   photos use (Shutter Sound, Optical Stabilization, Fast Shutter)
+/// - Camera: the rows photos and videos both use, Focus on Faces, Camera Modes (where the
+///   camera records video), Pinch (with two or more rear lenses), Camera Control and Distortion Correction; the rows only
+///   photos use (Shooting Modes, issue #172, Shutter Sound, Optical Stabilization, Fast Shutter)
 ///   are on All Photo Settings;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
 ///   Viewfinder Overlays, Night Mode, Keep Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
@@ -517,8 +517,8 @@ public struct SettingsScreen: View {
     /// The All Photo Settings page, the photo settings that aren't on the list, in two sections
     /// without headings (``SettingsRootRows/allPhotoSettings(availability:)``; the maintainer's
     /// decisions of 2026-12-28): HEIF and JPEG Copies, Photo Size and Mirror Front Camera, what a
-    /// photo is saved as; then Shutter Sound, Optical Stabilization and Fast Shutter,
-    /// how a photo is taken, which were in the Camera group; then Show
+    /// photo is saved as; then Shooting Modes, Shutter Sound, Optical Stabilization and Fast
+    /// Shutter, how a photo is taken, which were in the Camera group; then Show
     /// Processed Marker, Show No RAW on Lens Buttons and Live Activity, what the screen shows for
     /// photos, which were in the Screen group.
     private var allPhotoSettingsPage: some View {
@@ -542,7 +542,7 @@ public struct SettingsScreen: View {
     @ViewBuilder
     private func allPhotoSettingsRow(_ id: SettingsID) -> some View {
         switch id {
-        case .shutterSound, .opticalStabilization, .fastShutter:
+        case .shootingModes, .shutterSound, .opticalStabilization, .fastShutter:
             cameraRow(id)
         case .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
             screenRow(id)
@@ -684,8 +684,8 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Focus on Faces, Shooting Modes, Pinch, Camera Control and Distortion Correction, which photos
-    /// and videos both use: how the camera focuses and exposes, which modes its row shows, how it
+    /// Focus on Faces, Camera Modes, Pinch, Camera Control and Distortion Correction, which photos
+    /// and videos both use: how the camera focuses and exposes, whether it offers both, how it
     /// answers a pinch and a light press, and what the lens does. The rows only photos use are on
     /// All Photo Settings (``allPhotoSettingsPage``).
     private var cameraSection: some View {
@@ -722,6 +722,15 @@ public struct SettingsScreen: View {
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces, learnMore: nil)
+        case .cameraModes:
+            // A menu on the row rather than a page: three short choices (the maintainer's decision
+            // of 2026-12-28). The app passes the choice to the camera, which changes its mode once
+            // nothing is being taken or recorded (decision V29).
+            SettingsChoiceRow(
+                title: SettingsText.cameraModes,
+                selection: Binding(get: { settings.cameraModeOffer }, set: { settings.setCameraModeOffer($0) }),
+                choices: [CameraModeOffer.allCases], menuName: VideoText.offerName)
+            .settingsContainerRow(.cameraModes)
         case .shootingModes:
             pageRow(
                 .shootingModes,

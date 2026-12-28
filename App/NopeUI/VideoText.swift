@@ -48,26 +48,34 @@ enum VideoText {
         }
     }
 
-    /// The title of Settings › Shooting Modes › Camera (string VT94).
-    static let offerTitle = Text(
-        LocalizedStringResource(
-            "Camera modes: Camera", defaultValue: "Camera", bundle: SettingsText.bundle,
-            comment: "Heading on the Shooting Modes page in Settings, over the choice of what the camera offers: Photo and Video, Photo Only or Video Only (issue #22, string VT94)."))
-
-    /// The name of one choice of what the camera offers (string VT94).
+    /// The name of one choice of what the camera offers, in the Camera Modes menu of Settings ›
+    /// Camera (string VT94): the menu's item and the row's value.
     ///
     /// - Parameter offer: The choice.
-    /// - Returns: Its name.
-    static func name(of offer: CameraModeOffer) -> Text {
+    /// - Returns: Its name, localized.
+    static func offerName(_ offer: CameraModeOffer) -> String {
         switch offer {
         case .photoAndVideo:
-            Text("Photo and Video", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera takes photos and records video, with a button to switch (issue #22, string VT94).")
+            String(localized: "Photo and Video", bundle: .module, comment: "Choice of Camera Modes in Settings › Camera: the camera takes photos and records video, with a button to switch (issue #22, string VT94).")
         case .photoOnly:
-            Text("Photo Only", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).")
+            String(localized: "Photo Only", bundle: .module, comment: "Choice of Camera Modes in Settings › Camera: the camera only takes photos (issue #22, string VT94).")
         case .videoOnly:
-            Text("Video Only", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).")
+            String(localized: "Video Only", bundle: .module, comment: "Choice of Camera Modes in Settings › Camera: the camera only records video (issue #22, string VT94).")
         }
     }
+
+    /// What the app says where the camera is set to take only photos and a video is asked for:
+    /// over video settings that Settings search found (string VT65), and after the Video control
+    /// was pressed (string VT92).
+    static let photoOnlyNote = Text(
+        "The camera is set to Photo Only. Change Camera Modes in Settings.", bundle: .module,
+        comment: "Settings search, over results that are video settings, and the app's message after its Video control was pressed, while the camera is set to take only photos (issue #22, strings VT65 and VT92). Photo Only, Camera Modes and Settings are names in the app: use their translations.")
+
+    /// What Settings search says over photo settings while the camera is set to record only video
+    /// (string VT65).
+    static let videoOnlyNote = Text(
+        "The camera is set to Video Only. Change Camera Modes in Settings.", bundle: .module,
+        comment: "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera Modes and Settings are names in the app: use their translations.")
 
     // MARK: - The record button and the clock
 

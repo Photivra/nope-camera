@@ -56,7 +56,7 @@ enum SettingsRootRows {
             header: .camera,
             // Only the rows photos and videos both use. The rows only photos use are on All Photo
             // Settings (the maintainer's decision of 2026-12-28): ``allPhotoSettingsSections``.
-            rows: [.focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection]),
+            rows: [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection]),
         Group(
             header: .screen,
             // What the screen shows for photos only (the Processed marker, "No RAW", the steady
@@ -84,7 +84,7 @@ enum SettingsRootRows {
     /// about a lens without RAW.
     static let allPhotoSettingsSections: [[SettingsID]] = [
         [.copies, .photoSize, .mirrorFrontCamera],
-        [.shutterSound, .opticalStabilization, .fastShutter],
+        [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
         [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
     ]
 

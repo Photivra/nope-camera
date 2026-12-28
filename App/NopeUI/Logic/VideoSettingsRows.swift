@@ -145,7 +145,7 @@ extension SettingsSearch.Availability {
 }
 
 extension SettingsSearch {
-    /// The choice of Settings › Shooting Modes › Camera to name beside search results that are for
+    /// The choice of Settings › Camera › Camera Modes to name beside search results that are for
     /// what the camera doesn't offer now (string VT65), or `nil` when none is: a video setting
     /// found in Photo Only, or a photo setting found in Video Only. The settings stay where they
     /// are; the note says why they change nothing on the camera.
