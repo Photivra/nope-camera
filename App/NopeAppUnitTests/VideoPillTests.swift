@@ -279,6 +279,7 @@ struct VideoPillTests {
         #expect(pills.count >= 3)
         let clocks: [(String, RecordingStatusView, Bool)] = [
             ("recording", RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30)), true),
+            ("paused", RecordingStatusView(state: .paused(elapsed: .seconds(3)), timecode: MovieTimecode(frameNumber: 90, frameRate: 30)), true),
             ("saving", RecordingStatusView(state: .saving), false),
             ("signing", RecordingStatusView(state: .saving, saveStep: .signing(0.4)), false),
         ]

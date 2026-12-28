@@ -159,6 +159,12 @@ protocol VideoHardware: Sendable {
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
 
+    /// Pauses the recording in progress. Does nothing when none is.
+    func pauseRecording() async
+
+    /// Goes on with the paused recording in the same file. Does nothing when none is paused.
+    func resumeRecording() async
+
     /// Reads Pro Video Storage (`AVProVideoStorage`).
     ///
     /// - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
@@ -255,6 +261,19 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
     /// Asks the recording to end; the file arrives as an event.
     public func stopRecording() async {
         await videoHardware?.stopRecording()
+    }
+
+    /// `true`: the movie output pauses every recording (iOS 18), and the app pauses the files it writes.
+    public nonisolated var pausesRecordings: Bool { true }
+
+    /// Pauses the recording; nothing is written until ``resumeRecording()``.
+    public func pauseRecording() async {
+        await videoHardware?.pauseRecording()
+    }
+
+    /// Goes on with the paused recording, in the same file.
+    public func resumeRecording() async {
+        await videoHardware?.resumeRecording()
     }
 
     /// Reads the space the person set aside for ProRes in iOS Settings.

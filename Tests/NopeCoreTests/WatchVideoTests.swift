@@ -10,6 +10,7 @@ import Testing
 struct WatchVideoTests {
     nonisolated static let ready = WatchStatus.videoReady(WatchVideoReady(recordsSound: true, isTimeLapse: false))
     nonisolated static let recording = WatchStatus.recording(WatchRecording(isOnDrive: false, isNightMode: false))
+    nonisolated static let paused = WatchStatus.recording(WatchRecording(isOnDrive: false, isNightMode: false, isPaused: true))
 
     /// A phone in Video: the camera, its link to the watch and the server, which follows it.
     struct Phone {
@@ -63,7 +64,7 @@ struct WatchVideoTests {
     @Test(arguments: [
         PhoneUpdate(status: ready), PhoneUpdate(status: .countingDownToRecording(secondsLeft: 3)),
         PhoneUpdate(status: .startingRecording), PhoneUpdate(status: recording, recordingSeconds: 12.5, haptic: .start),
-        PhoneUpdate(status: .savingVideo),
+        PhoneUpdate(status: .savingVideo), PhoneUpdate(status: paused, recordingSeconds: 12.5),
         PhoneUpdate(status: ready, result: .savedVideo(WatchVideoSummary(seconds: 4, isSigned: true))),
         PhoneUpdate(status: ready, result: .recordingStopped, haptic: .error),
         PhoneUpdate(status: ready, result: .notRecorded), PhoneUpdate(status: ready, result: .recordingCancelled),
@@ -90,6 +91,8 @@ struct WatchVideoTests {
         #expect(model.watchStatus == .startingRecording)
         model.video.state = .recording(since: phone.clock.now)
         #expect(model.watchStatus == Self.recording)
+        model.video.state = .paused(elapsed: .seconds(3))
+        #expect(model.watchStatus == Self.paused)
         model.video.state = .stopping
         #expect(model.watchStatus == .savingVideo)
         model.video.state = .saving
@@ -117,6 +120,8 @@ struct WatchVideoTests {
         #expect(phone.server.status == Self.ready)
         phone.model.video.state = .recording(since: phone.clock.now)
         #expect(phone.server.status == .recording(WatchRecording(isOnDrive: false, isNightMode: true)))
+        phone.model.video.state = .paused(elapsed: .zero)
+        #expect(phone.server.status == .recording(WatchRecording(isOnDrive: false, isNightMode: true, isPaused: true)))
     }
 
     @Test func refusals() {
@@ -187,9 +192,11 @@ struct WatchVideoTests {
     @Test func otherChangesAreNoEvent() {
         let haptics = WatchRecordingHaptics()
         #expect(WatchRecordingEvent(from: .idle, to: .idle, haptics: haptics) == nil)
-        for state in [RecordingState.idle, .starting, .stopping, .saving] {
+        for state in [RecordingState.idle, .starting, .paused(elapsed: .zero), .stopping, .saving] {
             #expect(WatchRecordingEvent(from: .failed(.saveFailed, nil), to: state, haptics: haptics) == nil)
         }
+        let resumed = WatchRecordingEvent(from: .paused(elapsed: .zero), to: .recording(since: .now), haptics: haptics)
+        #expect(resumed == nil, "a recording that goes on didn't start")
     }
 
     @Test func hapticsFollowTheSettings() {
@@ -371,6 +378,36 @@ struct WatchVideoTests {
         remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .savingVideo)))
         #expect(remote.recordingElapsed(at: clock.date) == nil)
         #expect(remote.display == .savingVideo && !remote.isMainActionEnabled)
+    }
+
+    /// The time stands still while the phone's recording is paused, and Stop still works.
+    @Test func aPausedRecordingsTimeStandsStillOnTheWatch() async {
+        let clock = FakeClock()
+        let (remote, _) = await makeRemote(PhoneUpdate(status: Self.paused, recordingSeconds: 5.6), clock: clock)
+        #expect(remote.display == .recording(WatchRecording(isOnDrive: false, isNightMode: false, isPaused: true)))
+        #expect(remote.mainAction == .stopRecording && remote.isMainActionEnabled && remote.recordingStart == nil)
+        clock.advance(by: 100)
+        #expect(remote.recordingElapsed(at: clock.date) == .seconds(6))
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: Self.recording, recordingSeconds: 5.6)))
+        clock.advance(by: 10)
+        #expect(remote.recordingElapsed(at: clock.date) == .seconds(16))
+    }
+
+    /// The watch hears that the recording paused and went on, with the time recorded and no haptic.
+    @Test func aPauseIsToldToTheWatch() async throws {
+        let phone = await makePhone()
+        defer { phone.stop() }
+        await phone.model.send(.video(.startRecording))
+        await waitUntil { phone.events.count == 1 }
+        phone.clock.advance(by: 7)
+        phone.model.video.state = .paused(elapsed: .seconds(7))
+        await waitUntil { phone.link.sent.last?.status == Self.paused }
+        phone.clock.advance(by: 30)
+        #expect(try await phone.reply(to: .requestStatus) == PhoneUpdate(status: Self.paused, recordingSeconds: 7))
+        phone.model.video.state = .recording(since: phone.clock.now - .seconds(7))
+        await waitUntil { phone.link.sent.last?.status == Self.recording }
+        #expect(phone.link.sent.last == PhoneUpdate(status: Self.recording, recordingSeconds: 7))
+        #expect(phone.events.count == 1, "no haptic for either")
     }
 
     /// A length the system doesn't know is "not a number", which can't be sent, counted from or

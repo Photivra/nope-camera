@@ -13,7 +13,7 @@ import NopeCore
 
 /// Photivra Nope Camera's timings and thresholds.
 enum TimingConfig {
-    /// The values, as in 1.1.0 but for the last two:
+    /// The values, as in 1.1.0 but for the last four:
     ///
     /// - The idle pause: 3 minutes without activity (design 37.2; plan, decision table of 4.5).
     ///   Provisional: device check 28 measures the idle power and may give a reason for another
@@ -46,6 +46,8 @@ enum TimingConfig {
     /// - A recording that locks exposure and white balance waits at most half a second for the camera
     ///   to finish adjusting. An assumption to be checked on a device: long enough for the exposure to
     ///   settle after the camera opened, short enough after a press of the record button.
+    /// - A recording that stays paused for 5 minutes is stopped and saved, so that a forgotten pause
+    ///   doesn't keep the camera running. The 5 minutes are a choice, not a measured value.
     static let options = TimingOptions(
         idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
         lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
@@ -54,5 +56,5 @@ enum TimingConfig {
         liveActivityEndedDuration: 120, steadyHintQuietTime: .seconds(3600),
         flickerHintQuietTime: .seconds(3600),
         tooBrightHintQuietTime: .seconds(3600),
-        recordingLockSettleTime: .milliseconds(500))
+        recordingLockSettleTime: .milliseconds(500), recordingPauseLimit: .seconds(300))
 }

@@ -33,14 +33,19 @@ public struct WatchRecording: Equatable, Codable, Sendable {
     /// Whether the phone is in Night Mode. Draw the screen red on black, not on a red background.
     public let isNightMode: Bool
 
+    /// Whether it is paused. Show "PAUSED" in place of "REC".
+    public let isPaused: Bool
+
     /// Describes the recording.
     ///
     /// - Parameters:
     ///   - isOnDrive: Whether it is written to an external drive.
     ///   - isNightMode: Whether the phone is in Night Mode.
-    public init(isOnDrive: Bool, isNightMode: Bool) {
+    ///   - isPaused: Whether it is paused. Defaults to `false`.
+    public init(isOnDrive: Bool, isNightMode: Bool, isPaused: Bool = false) {
         self.isOnDrive = isOnDrive
         self.isNightMode = isNightMode
+        self.isPaused = isPaused
     }
 }
 
@@ -103,6 +108,8 @@ struct WatchRecordingEvent: Equatable {
         guard old != new else { return nil }
         switch new {
         case .recording:
+            // A recording that goes on after a pause didn't start: the status says enough.
+            if case .paused = old { return nil }
             result = nil
             unsignedReason = nil
             haptic = haptics.pattern(for: \.started)
@@ -127,7 +134,7 @@ struct WatchRecordingEvent: Equatable {
             result = .notRecorded
             haptic = nil
             unsignedReason = nil
-        case .idle, .starting, .stopping, .saving:
+        case .idle, .starting, .paused, .stopping, .saving:
             return nil
         }
     }

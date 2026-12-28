@@ -161,6 +161,16 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
         queue.async { for recording in self.recordings { self.finish(recording.url, end: end) } }
     }
 
+    /// Pauses every file in progress (``FrameWriting/pause()``).
+    func pause() {
+        queue.async { for recording in self.recordings { recording.writer.pause() } }
+    }
+
+    /// Goes on with every file in progress (``FrameWriting/resume()``).
+    func resume() {
+        queue.async { for recording in self.recordings { recording.writer.resume() } }
+    }
+
     /// Hands the microphone's sound to the files in progress, in step with their frames.
     ///
     /// - Parameter sound: The sound.

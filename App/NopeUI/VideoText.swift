@@ -99,6 +99,43 @@ enum VideoText {
         String(localized: "REC", bundle: .module, comment: "Shown beside the elapsed time while a video is being recorded, and on the record button in Night Mode: the usual short mark for recording on cameras (issue #22). Keep it very short.")
     }
 
+    /// The name of the button that pauses a recording and lets it go on.
+    ///
+    /// - Parameter isPaused: Whether the recording is paused.
+    /// - Returns: "Resume Recording" while it is paused, otherwise "Pause Recording".
+    static func pauseButtonName(isPaused: Bool) -> String {
+        isPaused
+            ? String(localized: "Resume Recording", bundle: .module, comment: "VoiceOver and Voice Control name of the round button beside the shutter button while a video recording is paused: a press goes on recording in the same video (issue #22). Starts with a verb. Approved by the maintainer, 2026-12-28.")
+            : String(localized: "Pause Recording", bundle: .module, comment: "VoiceOver and Voice Control name of the round button beside the shutter button while a video is being recorded: a press pauses the recording, and the same video goes on later (issue #22). Starts with a verb. Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// "PAUSED", in place of "REC" while a recording is paused.
+    static var paused: String {
+        String(localized: "PAUSED", bundle: .module, comment: "Shown beside the elapsed time, in place of REC, while a video recording is paused (issue #22). In capitals like REC. Keep it very short. Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// "Recording paused", the spoken name of the clock while the recording is paused.
+    static var recordingPaused: String {
+        String(localized: "Recording paused", bundle: .module, comment: "VoiceOver name of the clock while a video recording is paused; its value is the time recorded so far. Also announced when the recording pauses (issue #22). Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// What VoiceOver says when a recording starts, pauses, goes on or stops.
+    ///
+    /// - Parameters:
+    ///   - old: How far the recording was.
+    ///   - new: How far it is now.
+    ///   - place: Where it is recorded to.
+    /// - Returns: The announcement.
+    static func announcement(from old: RecordingPhase, to new: RecordingPhase, place: RecordingPlace) -> String {
+        switch new {
+        case .none: stopped
+        case .paused: recordingPaused
+        case .recording where old == .paused:
+            String(localized: "Recording resumed", bundle: .module, comment: "VoiceOver announcement on the camera when a paused video recording goes on (issue #22). Approved by the maintainer, 2026-12-28.")
+        case .recording: ExternalDriveText.started(place)
+        }
+    }
+
     /// "Recording", the clock's spoken name.
     static var recording: Text {
         Text("Recording", bundle: .module, comment: "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).")
@@ -494,10 +531,16 @@ enum VideoText {
     /// - Parameters:
     ///   - end: Why it ended.
     ///   - place: Where it was saved.
+    ///   - pauseLimit: How long a recording may stay paused.
     /// - Returns: The sentences under "Recording Stopped", or `nil` when the person stopped it.
-    static func sentence(for end: RecordingEnd, savedTo place: SavedRecordingPlace = .photos) -> String? {
+    static func sentence(
+        for end: RecordingEnd, savedTo place: SavedRecordingPlace = .photos,
+        pauseLimit: Duration = TimingConfig.options.recordingPauseLimit
+    ) -> String? {
         switch end {
         case .person: nil
+        case .pausedTooLong:
+            String(localized: "It was paused for \(pauseLimit.formatted(.units(allowed: [.minutes, .seconds], width: .wide))). What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the person paused the recording and didn't go on, so the app ended it (issue #22). The placeholder is a length of time written by the system, such as \"5 minutes\". Approved by the maintainer, 2026-12-28.")
         case .storageFull where place.drive != nil:
             String(localized: "The drive is full. What was recorded is saved. Free up space on it to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.")
         case .leftForeground:
@@ -577,7 +620,7 @@ enum VideoText {
         switch state {
         case .saving: saving
         case .saved(let recording): RecordingNotice(state) == nil ? saved(recording) : nil
-        case .idle, .starting, .recording, .stopping, .failed: nil
+        case .idle, .starting, .recording, .paused, .stopping, .failed: nil
         }
     }
 
@@ -678,7 +721,7 @@ struct RecordingNotice: Equatable {
             self.title = title
             // Whole sentences, each complete on its own.
             sentence = ([end].compactMap(\.self) + problems.map(\.sentence)).joined(separator: " ")
-        case .idle, .starting, .recording, .stopping, .saving:
+        case .idle, .starting, .recording, .paused, .stopping, .saving:
             return nil
         }
     }

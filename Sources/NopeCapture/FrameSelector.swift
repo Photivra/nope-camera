@@ -76,13 +76,29 @@ extension CMSampleBuffer {
         return try CMSampleBuffer(copying: self, withNewTiming: [timing])
     }
 
-    /// The same frame at its own time, with this length.
+    /// The same frame with this length, at its own time or an earlier one.
     ///
-    /// - Parameter length: How long it lasts.
+    /// - Parameters:
+    ///   - length: How long it lasts.
+    ///   - shift: How much earlier it is than its own time.
     /// - Returns: A copy that shares the frame's data.
     /// - Throws: Core Media's error when it refuses the copy.
-    func lasting(_ length: CMTime) throws -> CMSampleBuffer {
-        let timing = CMSampleTimingInfo(duration: length, presentationTimeStamp: presentationTimeStamp, decodeTimeStamp: .invalid)
+    func lasting(_ length: CMTime, earlierBy shift: CMTime) throws -> CMSampleBuffer {
+        let timing = CMSampleTimingInfo(
+            duration: length, presentationTimeStamp: presentationTimeStamp - shift, decodeTimeStamp: .invalid)
+        return try CMSampleBuffer(copying: self, withNewTiming: [timing])
+    }
+
+    /// The same sound at an earlier time.
+    ///
+    /// - Parameter shift: How much earlier.
+    /// - Returns: A copy that shares the sound's data.
+    /// - Throws: Core Media's error when it refuses the copy.
+    func earlier(by shift: CMTime) throws -> CMSampleBuffer {
+        // Every sample of a buffer of sound lasts as long as the first, so one timing is all of them.
+        let timing = CMSampleTimingInfo(
+            duration: try sampleTimingInfo(at: 0).duration, presentationTimeStamp: presentationTimeStamp - shift,
+            decodeTimeStamp: .invalid)
         return try CMSampleBuffer(copying: self, withNewTiming: [timing])
     }
 }

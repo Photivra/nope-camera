@@ -85,7 +85,7 @@ enum TestConfiguration {
         liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
         liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600), flickerHintQuietTime: .seconds(300), tooBrightHintQuietTime: .seconds(240),
-            recordingLockSettleTime: .seconds(2))
+            recordingLockSettleTime: .seconds(2), recordingPauseLimit: .seconds(60))
 
     /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of
     /// 3, 5 or 7 frames 1/3, 2/3, 1 or 2 EV apart, focus brackets of 3 to 50 frames, astro runs of

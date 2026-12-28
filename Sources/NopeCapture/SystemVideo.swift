@@ -543,6 +543,24 @@ final class SystemVideo: @unchecked Sendable {
         if movieOutput.isRecording { movieOutput.stopRecording() }
         frames.stop()
     }
+
+    /// Pauses the recording in progress. Call only on `queue`.
+    ///
+    /// The movie output goes on in the same file: "This allows you to record multiple media segments that
+    /// are not contiguous in time to a single file"
+    /// ([Apple: resumeRecording()](https://developer.apple.com/documentation/avfoundation/avcapturefileoutput/resumerecording())).
+    /// What it does in each format, ProRes RAW included, isn't checked on a device yet (docs/TESTING.md,
+    /// "Pause and resume on a device").
+    func pause() {
+        if movieOutput.isRecording, !movieOutput.isRecordingPaused { movieOutput.pauseRecording() }
+        frames.pause()
+    }
+
+    /// Goes on with the paused recording. Call only on `queue`.
+    func resume() {
+        if movieOutput.isRecording, movieOutput.isRecordingPaused { movieOutput.resumeRecording() }
+        frames.resume()
+    }
 }
 
 /// One file of the movie output: receives its callbacks and reports the start and the end, each
@@ -558,6 +576,9 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
 
     /// Called once with the end of a file that was started.
     private let ended: @Sendable (Result<RecordedMovie, RecordingError>) -> Void
+
+    /// Where in the file it was paused, in seconds.
+    private let pauses = OSAllocatedUnfairLock<[Double]>(initialState: [])
 
     /// Creates the delegate of one recording.
     ///
@@ -589,6 +610,13 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         takeStarted()?(nil)
     }
 
+    /// Notes how much was recorded before a pause, so that a gap there isn't taken for missing frames
+    /// (`RecordedMovie.pauses`).
+    func fileOutput(_ output: AVCaptureFileOutput, didPauseRecordingTo fileURL: URL, from connections: [AVCaptureConnection]) {
+        let seconds = output.recordedDuration.seconds
+        pauses.withLock { $0.append(seconds) }
+    }
+
     /// Reports the end: a complete file as the recording, anything else as a failure, with the file
     /// deleted. An end before the start was reported is the start's error.
     func fileOutput(
@@ -603,7 +631,8 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
             ended(
                 .success(
                     RecordedMovie(
-                        url: url, duration: output.recordedDuration.seconds, byteCount: output.recordedFileSize, systemEnd: end)))
+                        url: url, duration: output.recordedDuration.seconds, byteCount: output.recordedFileSize, systemEnd: end,
+                        pauses: pauses.withLock { $0 })))
         case .failed(let failure):
             TemporaryFiles.app.release(url)
             if let start {

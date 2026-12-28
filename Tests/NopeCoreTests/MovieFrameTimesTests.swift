@@ -57,6 +57,23 @@ struct MovieFrameTimesTests {
         #expect(Self.times(gap, timescale: 30_000).droppedFrames(frameRate: .fps29_97) == 1)
     }
 
+    /// The gap at a pause is no missing frame; every other gap is. Frames play at 0.5 s, 1 s and so on:
+    /// a gap of 3 frames at 1 s and one of 1 frame at 4 s.
+    @Test func aPauseIsNoMissingFrame() {
+        let runs = [Run(count: 30, value: 20), Run(count: 1, value: 80), Run(count: 85, value: 20), Run(count: 1, value: 40), Run(count: 30, value: 20)]
+        let times = Self.times(runs)
+        #expect(times.droppedFrames(frameRate: 30) == 4)
+        #expect(times.droppedFrames(frameRate: 30, pauses: [1.02]) == 1)
+        #expect(times.droppedFrames(frameRate: 30, pauses: [1, 4]) == 0)
+        #expect(times.droppedFrames(frameRate: 30, pauses: [2.5]) == 4, "no gap near it")
+        #expect(times.droppedFrames(frameRate: 30, pauses: [1, 1.1]) == 1, "two pauses, one gap")
+        // Times count from where the movie starts.
+        #expect(Self.times(runs, start: 1200).droppedFrames(frameRate: 30, pauses: [2]) == 0)
+        // Of two gaps near a pause the larger is the pause's.
+        let close = Self.times([Run(count: 10, value: 20), Run(count: 1, value: 40), Run(count: 1, value: 100), Run(count: 9, value: 20)])
+        #expect(close.droppedFrames(frameRate: 30, pauses: [0.35]) == 1)
+    }
+
     /// Unknown is never none.
     @Test func whatCannotBeToldIsUnknown() {
         let fine = [Run(count: 3, value: 20)]
@@ -132,6 +149,23 @@ struct MovieFrameTimesTests {
     @Test func aSavedRecordingSaysHowManyFramesAreMissing() async throws {
         for (bytes, count) in [(Self.movie([(5, 20)]), 0), (Self.movie([(5, 20), (1, 60), (2, 20)]), 2), (B.clean, nil)] {
             let saved = try await RecordingSaverTests.save(bytes, library: .init()).result.get()
+            #expect(saved.droppedFrames == count)
+        }
+    }
+
+    /// A pause the camera noted is left out of a saved recording's count.
+    @Test func aSavedRecordingsPauseIsNotCounted() async throws {
+        for (pauses, count) in [([], 2), ([0.2], 0), ([.nan], 2)] as [([Double], Int)] {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+            try Data(Self.movie([(5, 20), (1, 60), (2, 20)])).write(to: url)
+            let plan = try #require(
+                VideoPlan(
+                    settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: false,
+                    microphoneIsAllowed: true))
+            let saver = RecordingSaver(library: RecordingSaverTests.FakeMovieLibrary(), rewriter: nil, signer: nil)
+            let saved = try await saver.save(
+                RecordedMovie(url: url, duration: 1, byteCount: 1, pauses: pauses), plan: plan, end: .person,
+                settings: SaveSettings(), details: MovieMetadataPlanTests.plan([], codec: .hevc), to: .photos) { _ in }
             #expect(saved.droppedFrames == count)
         }
     }

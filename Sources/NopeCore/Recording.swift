@@ -80,6 +80,8 @@ public enum RecordingEnd: Equatable, Sendable {
     case driveDisconnected
     /// The camera stopped with an error, and the file up to then is complete.
     case cameraStopped
+    /// It was paused for as long as the app allows (``TimingOptions/recordingPauseLimit``).
+    case pausedTooLong
 }
 
 /// Why a recording didn't start, or wasn't saved.
@@ -154,6 +156,11 @@ public struct RecordedMovie: Equatable, Sendable {
     /// name here: the file is then described with the level that was asked for.
     public var stabilization: VideoStabilization?
 
+    /// Where in the file the recording was paused, in seconds from its start, for a file the system
+    /// joined itself: a small gap in the frames there is the pause's and no missing frame. Leave it empty
+    /// for a file whose maker leaves no gap.
+    public let pauses: [Double]
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -166,10 +173,11 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
     ///   - missedFrames: The frames missing from a time-lapse. Defaults to `nil`, unknown.
     ///   - stabilization: The stabilization the camera reported. Defaults to `nil`, unknown.
+    ///   - pauses: Where it was paused, in seconds. Defaults to none.
     public init(
         url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil,
         hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil,
-        stabilization: VideoStabilization? = nil
+        stabilization: VideoStabilization? = nil, pauses: [Double] = []
     ) {
         self.url = url
         self.duration = RecordingLength.limited(duration)
@@ -180,6 +188,7 @@ public struct RecordedMovie: Equatable, Sendable {
         self.unmodified = unmodified
         self.missedFrames = missedFrames
         self.stabilization = stabilization
+        self.pauses = pauses.filter(\.isFinite)
     }
 
     /// Every file of the recording, which whoever takes it deletes or moves.
@@ -422,16 +431,22 @@ public enum UnmodifiedRecording: Equatable, Sendable {
 ///
 /// Stability: stable since 1.3.
 ///
-/// ``VideoModel/state`` holds it. The states follow one another in the order listed; every
-/// recording that starts ends in ``saved(_:)`` or ``failed(_:_:)``.
+/// ``VideoModel/state`` holds it. The states follow one another in the order listed, except that a
+/// recording can go from ``recording(since:)`` to ``paused(elapsed:)`` and back; every recording that
+/// starts ends in ``saved(_:)`` or ``failed(_:_:)``.
 public enum RecordingState: Equatable, Sendable {
     /// Nothing is recording. The record button starts one.
     case idle
     /// The camera was asked to record and hasn't confirmed it. The button waits.
     case starting
     /// Recording since a moment on the monotonic clock, from which an interface counts the
-    /// elapsed time. The button stops it.
+    /// elapsed time. After a pause the moment lies later by the time paused, so what is counted is
+    /// always the recorded time. The button stops it.
     case recording(since: ContinuousClock.Instant)
+    /// Paused (``VideoIntent/pauseRecording``), with the time recorded so far, which doesn't change
+    /// until the recording goes on. Nothing is written to the file. Say that it is paused in words, not
+    /// by color alone. The button still stops the recording and saves it.
+    case paused(elapsed: Duration)
     /// The camera was asked to stop and is finishing the file.
     case stopping
     /// The file is being checked, signed and saved; ``VideoModel/saveStep`` says which. Another
@@ -443,12 +458,20 @@ public enum RecordingState: Equatable, Sendable {
     /// was recorded. A new recording can start.
     case failed(RecordingError, RecordingEnd?)
 
-    /// Whether a recording is under way: the camera is starting, recording or finishing one. The
-    /// lens, the mode and the format can't change then.
+    /// Whether a recording is under way: the camera is starting, recording, pausing or finishing one.
+    /// The lens, the mode and the format can't change then.
     public var isActive: Bool {
         switch self {
-        case .starting, .recording, .stopping: true
+        case .starting, .recording, .paused, .stopping: true
         case .idle, .saving, .saved, .failed: false
+        }
+    }
+
+    /// Whether the camera has confirmed a recording that nobody has stopped yet, paused or not.
+    var isRecordingOrPaused: Bool {
+        switch self {
+        case .recording, .paused: true
+        case .idle, .starting, .stopping, .saving, .saved, .failed: false
         }
     }
 
@@ -568,6 +591,19 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// records.
     func stopRecording() async
 
+    /// Whether the camera can pause a recording and go on in the same file
+    /// (``pauseRecording()``, ``resumeRecording()``). `false` in a camera that says nothing: no pause is
+    /// offered then.
+    var pausesRecordings: Bool { get }
+
+    /// Pauses the recording in progress: nothing more is written until ``resumeRecording()``. Does
+    /// nothing when nothing records. ``stopRecording()`` ends a paused recording like any other.
+    func pauseRecording() async
+
+    /// Goes on with the paused recording, in the same file and without a gap in it. Does nothing when
+    /// nothing is paused.
+    func resumeRecording() async
+
     /// The format of a photo the camera can take while it records, as it is configured now
     /// (``VideoRequest/photos``). It is known only once the camera runs: what a camera gives beside a
     /// recording depends on the format it records.
@@ -598,6 +634,15 @@ public protocol VideoCaptureBackend: CaptureBackend {
 }
 
 extension VideoCaptureBackend {
+    /// `false`: a camera that can't pause needs nothing more.
+    public var pausesRecordings: Bool { false }
+
+    /// Does nothing.
+    public func pauseRecording() async {}
+
+    /// Does nothing.
+    public func resumeRecording() async {}
+
     /// None: a camera that takes no photo while it records needs nothing more.
     public func videoPhotoFormat() async -> CaptureFormat? { nil }
 

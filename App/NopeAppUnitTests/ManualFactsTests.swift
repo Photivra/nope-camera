@@ -179,6 +179,9 @@ struct ManualFactsTests {
         },
         "warnings.lowStoragePhotos": .compare { String(TimingConfig.options.lowStoragePhotoCount) },
         "warnings.lowBattery": .compare { FactWords.percent(TimingConfig.options.lowBatteryLevel) },
+        "recording.pauseLimit": .compare {
+            try FactWords.count(FactWords.wholeMinutes(TimingConfig.options.recordingPauseLimit), "minute")
+        },
         "warnings.recordingBattery": .compare { FactWords.percent(TimingConfig.options.seriesStopBatteryLevel) },
         "cleanView.startDefault": .compare { FactWords.onOff(FactWords.newSettings().startsInCleanView) },
         "nightMode.default": .compare { FactWords.onOff(FactWords.newSettings().isNightModeOn) },

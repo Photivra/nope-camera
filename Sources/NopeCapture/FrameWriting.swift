@@ -18,6 +18,12 @@ protocol FrameWriting: AnyObject, Sendable {
     /// - Parameter sound: The sound.
     func append(sound: CMSampleBuffer)
 
+    /// Leaves out every frame from now on, and the sound heard with them, until ``resume()``.
+    func pause()
+
+    /// Goes on with the next frame, placed right after the last one before the pause.
+    func resume()
+
     /// Completes the file.
     ///
     /// - Parameters:
@@ -25,6 +31,14 @@ protocol FrameWriting: AnyObject, Sendable {
     ///   - finished: Called once, with the recording, or why there is none. The caller deletes the
     ///     file then.
     func finish(end: RecordingEnd?, _ finished: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
+}
+
+extension FrameWriting {
+    /// Does nothing: a time-lapse isn't paused (`CameraModel.offersRecordingPause`).
+    func pause() {}
+
+    /// Does nothing.
+    func resume() {}
 }
 
 /// What became of a camera's frame.

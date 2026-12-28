@@ -8113,6 +8113,26 @@
     "Normal Contrast LUT" : {
       "comment" : "Switch on the Video page in Settings and in Manual Tools, and its Voice Control name: the camera shows Log video with the contrast of ordinary video, through a color table (a LUT) of the app's own (issues #22 and #393, string VT86). Name chosen by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
+    },
+    "PAUSED" : {
+      "comment" : "Shown beside the elapsed time, in place of REC, while a video recording is paused (issue #22). In capitals like REC. Keep it very short. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Pause Recording" : {
+      "comment" : "VoiceOver and Voice Control name of the round button beside the shutter button while a video is being recorded: a press pauses the recording, and the same video goes on later (issue #22). Starts with a verb. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Recording paused" : {
+      "comment" : "VoiceOver name of the clock while a video recording is paused; its value is the time recorded so far. Also announced when the recording pauses (issue #22). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Recording resumed" : {
+      "comment" : "VoiceOver announcement on the camera when a paused video recording goes on (issue #22). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Resume Recording" : {
+      "comment" : "VoiceOver and Voice Control name of the round button beside the shutter button while a video recording is paused: a press goes on recording in the same video (issue #22). Starts with a verb. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

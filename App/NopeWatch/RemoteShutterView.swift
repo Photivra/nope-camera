@@ -138,6 +138,8 @@ struct RemoteShutterView: View {
             if remote.isAwaitingBurst { announce(WatchText.burstStarted) }
         case (.videoReady, .recording), (.countingDownToRecording, .recording), (.startingRecording, .recording):
             announce(WatchText.recordingStarted)
+        case (.recording(let before), .recording(let now)) where before.isPaused != now.isPaused:
+            announce(now.isPaused ? WatchText.recordingPaused : WatchText.recordingResumed)
         default: break
         }
     }
@@ -327,7 +329,7 @@ struct RemoteShutterView: View {
     /// The red screen's look, which Stop takes too.
     private var recordingStyle: RecordingScreenStyle? {
         guard case .recording(let recording) = remote.display else { return nil }
-        return RecordingScreenStyle(isNightMode: recording.isNightMode)
+        return RecordingScreenStyle(isNightMode: recording.isNightMode, isPaused: recording.isPaused)
     }
 
     // MARK: Delay

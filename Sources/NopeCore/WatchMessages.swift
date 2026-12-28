@@ -101,7 +101,8 @@ public enum WatchStatus: Equatable, Codable, Sendable {
     case startingRecording
 
     /// The phone records. Show "REC" with the time, which the watch counts from
-    /// ``PhoneUpdate/recordingSeconds``, and offer Stop.
+    /// ``PhoneUpdate/recordingSeconds``, and offer Stop. While ``WatchRecording/isPaused``, show
+    /// "PAUSED" and a time that stands still.
     case recording(WatchRecording)
 
     /// The recording stopped and is being finished, checked and saved. Keep Start Recording
@@ -278,7 +279,7 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
 
     /// How long the phone had recorded when it sent this, in seconds, while ``status`` is
     /// ``WatchStatus/recording(_:)``; otherwise `nil`. The watch counts on from it, so no message
-    /// is sent each second.
+    /// is sent each second, unless the recording is paused (``WatchRecording/isPaused``).
     public let recordingSeconds: Double?
 
     /// The haptic the watch plays for this update, from the person's Watch Haptics settings, or

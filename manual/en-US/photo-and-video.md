@@ -9,7 +9,7 @@ settings: settings.cameraModes
 screens: settings.cameraModes
 since: 1.3.0
 claims: C9
-related: video-settings, video-histogram-readout, video-sound, watch-video, siri-video, sign-each-photo, shooting-modes, take-a-photo, camera-screen, video-not-saved
+related: pause-recording, video-settings, video-histogram-readout, video-sound, watch-video, siri-video, sign-each-photo, shooting-modes, take-a-photo, camera-screen, video-not-saved
 tests: VideoModelTests, VideoControlsTests, VideoUITests
 ---
 
@@ -24,7 +24,7 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 3. Press the shutter to start, and again to stop.
 
 While it records, a red dot, "{ui:REC}" and the time show, with a red frame around the picture.
-The lens and the mode can't change until you stop. Leaving the app stops the recording and saves
+The lens and the mode can't change. You can [pause](topic:pause-recording). Leaving the app stops the recording and saves
 it.
 
 After a recording, the camera says "{ui:Saving video…}" until the video is in Photos. With

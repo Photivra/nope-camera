@@ -20,13 +20,22 @@ extension CameraModel {
 
     /// Whether a photo can be taken now, during the recording: the camera gives one beside it
     /// (``VideoModel/photoFormat``), and the photos before it leave room (``SaveQueue``). An interface
-    /// shows its button while a recording is in progress and ``VideoModel/photoFormat`` isn't `nil`, and
+    /// shows its button while a recording is in progress, paused or not, and ``VideoModel/photoFormat`` isn't `nil`, and
     /// enables it while this is `true`.
     public var canTakePhotoWhileRecording: Bool {
-        guard case .recording = video.state, video.photoFormat != nil, sessionStatus.canCapture, captureStatus != .capturing,
+        guard video.state.isRecordingOrPaused, video.photoFormat != nil, sessionStatus.canCapture, captureStatus != .capturing,
             let lens = selectedLens
         else { return false }
         return saveQueue.hasRoom(nextPhotoSize: lens.photoSize(for: photoSizes[lens.id]))
+    }
+
+    /// Whether the recording in progress can be paused, or is paused and can go on: an interface shows its
+    /// Pause button, or Resume, only while this is `true`. Never for a time-lapse, which already leaves
+    /// time out, with a camera that can't pause (``VideoCaptureBackend/pausesRecordings``), or in an app
+    /// that allows no time paused (``TimingOptions/recordingPauseLimit``).
+    public var offersRecordingPause: Bool {
+        video.state.isRecordingOrPaused && video.plan?.timeLapse == nil && video.backend?.pausesRecordings == true
+            && timingOptions.recordingPauseLimit > .zero
     }
 
     /// Whether a recording is in progress while the battery is at or below the app's
@@ -57,6 +66,8 @@ extension CameraModel {
         case .recording(let start):
             let elapsed = start.duration(to: instant) / .seconds(1)
             return video.secondsLeftAtStart.map { max($0 - max(elapsed, 0), 0) }
+        case .paused(let elapsed):
+            return video.secondsLeftAtStart.map { max($0 - elapsed / .seconds(1), 0) }
         case .starting, .stopping:
             return video.secondsLeftAtStart
         case .idle, .saving, .saved, .failed:
@@ -225,6 +236,11 @@ extension CameraModel {
             await startRecording()
         case .stopRecording:
             await video.requestStop(.person)
+        case .pauseRecording:
+            guard offersRecordingPause else { return }
+            await video.pause(at: now(), limit: timingOptions.recordingPauseLimit, clock: clock)
+        case .resumeRecording:
+            await video.resume(at: now())
         case .takePhoto:
             await takePhotoWhileRecording()
         case .findDrives:

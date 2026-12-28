@@ -206,6 +206,62 @@ struct VideoControlsTests {
         #expect(!PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: nil))
         #expect(!PhotoWhileRecordingButton.isShown(state: .idle, photoFormat: heif))
         #expect(!PhotoWhileRecordingButton.isShown(state: try Self.saved(.person), photoFormat: heif))
+        #expect(PhotoWhileRecordingButton.isShown(state: .paused(elapsed: .seconds(3)), photoFormat: heif))
+        #expect(!PhotoWhileRecordingButton.isShown(state: .paused(elapsed: .seconds(3)), photoFormat: nil))
+    }
+
+    // MARK: - Pause and resume
+
+    /// A recording is recording or paused only between its start and its stop.
+    @Test func aRecordingHasThreePhases() throws {
+        #expect(RecordingPhase(.recording(since: .now)) == .recording)
+        #expect(RecordingPhase(.paused(elapsed: .seconds(3))) == .paused)
+        for state in [RecordingState.idle, .starting, .stopping, .saving, .failed(.saveFailed, nil), try Self.saved(.person)] {
+            #expect(RecordingPhase(state) == .none)
+        }
+    }
+
+    /// The button is named and drawn for what a press does, and sends that.
+    @Test func thePauseButtonSaysWhatAPressDoes() {
+        #expect(VideoText.pauseButtonName(isPaused: false) == "Pause Recording")
+        #expect(VideoText.pauseButtonName(isPaused: true) == "Resume Recording")
+        #expect(RecordingPauseButton.intent(isPaused: false) == .pauseRecording)
+        #expect(RecordingPauseButton.intent(isPaused: true) == .resumeRecording)
+        #expect(RecordingPauseButton.symbol(isPaused: false) != RecordingPauseButton.symbol(isPaused: true))
+        for isPaused in [false, true] {
+            #expect(UIImage(systemName: RecordingPauseButton.symbol(isPaused: isPaused)) != nil)
+        }
+    }
+
+    /// The shutter stops a paused recording, as one that runs.
+    @Test func theShutterStopsAPausedRecording() {
+        #expect(VideoText.recordButtonName(.paused(elapsed: .seconds(3))) == "Stop Recording")
+    }
+
+    /// A pause is announced as a pause and not as the recording's end, and going on not as a start.
+    @Test func eachPhaseIsAnnounced() {
+        #expect(VideoText.announcement(from: .none, to: .recording, place: .device) == ExternalDriveText.started(.device))
+        #expect(VideoText.announcement(from: .recording, to: .paused, place: .device) == "Recording paused")
+        #expect(VideoText.announcement(from: .paused, to: .recording, place: .device) == "Recording resumed")
+        #expect(VideoText.announcement(from: .paused, to: .none, place: .device) == VideoText.stopped)
+        #expect(VideoText.announcement(from: .recording, to: .none, place: .device) == VideoText.stopped)
+    }
+
+    /// The clock says "PAUSED" beside the time or the timecode, which stand still.
+    @Test func thePausedClockIsDrawn() {
+        func size(_ state: RecordingState, _ timecode: MovieTimecode? = nil) -> CGSize {
+            ImageRenderer(content: RecordingStatusView(state: state, timecode: timecode)).uiImage?.size ?? .zero
+        }
+        let timecode = MovieTimecode(frameNumber: 90, frameRate: 30)
+        #expect(VideoText.paused == "PAUSED")
+        #expect(size(.paused(elapsed: .seconds(3))).width > 0)
+        #expect(size(.paused(elapsed: .seconds(3)), timecode).width > size(.paused(elapsed: .seconds(3))).width)
+    }
+
+    /// The notice of a recording that was paused too long says for how long, from the app's own limit.
+    @Test func aRecordingPausedTooLongSaysHowLong() {
+        #expect(VideoText.sentence(for: .pausedTooLong) == "It was paused for 5 minutes. What was recorded is saved.")
+        #expect(VideoText.sentence(for: .pausedTooLong, pauseLimit: .seconds(90))?.contains("1 minute, 30 seconds") == true)
     }
 
     @Test func theLineEndsWithTheTimeLeft() throws {
@@ -315,7 +371,7 @@ struct VideoControlsTests {
     @Test func aRecordingThePersonStoppedNeedsNoBanner() throws {
         #expect(RecordingNotice(try Self.saved(.person)) == nil)
         #expect(RecordingNotice(try Self.saved(.person, .signed)) == nil)
-        for state in [RecordingState.idle, .starting, .recording(since: .now), .stopping, .saving] {
+        for state in [RecordingState.idle, .starting, .recording(since: .now), .paused(elapsed: .seconds(3)), .stopping, .saving] {
             #expect(RecordingNotice(state) == nil)
         }
         #expect(VideoText.saved(.off) == "Video saved.")
@@ -323,7 +379,7 @@ struct VideoControlsTests {
     }
 
     @Test(arguments: [
-        RecordingEnd.leftForeground, .interrupted(.inUseElsewhere), .tooHot, .storageFull, .driveDisconnected, .cameraStopped,
+        RecordingEnd.leftForeground, .interrupted(.inUseElsewhere), .tooHot, .storageFull, .driveDisconnected, .cameraStopped, .pausedTooLong,
     ])
     func aRecordingThatEndedByItselfSaysWhy(end: RecordingEnd) throws {
         let notice = try #require(RecordingNotice(try Self.saved(end)))
@@ -351,7 +407,7 @@ struct VideoControlsTests {
         #expect(VideoText.announcement(for: .saving) == "Saving video…")
         #expect(VideoText.announcement(for: try Self.saved(.person, .signed)) == "Video saved and signed.")
         #expect(VideoText.announcement(for: try Self.saved(.person, .failed)) == nil, "the banner says it")
-        for state in [RecordingState.idle, .starting, .recording(since: .now), .stopping, .failed(.saveFailed, nil)] {
+        for state in [RecordingState.idle, .starting, .recording(since: .now), .paused(elapsed: .seconds(3)), .stopping, .failed(.saveFailed, nil)] {
             #expect(VideoText.announcement(for: state) == nil)
         }
     }

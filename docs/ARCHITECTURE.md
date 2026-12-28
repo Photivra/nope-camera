@@ -1294,6 +1294,17 @@ one (`droppedFramesFile`). An interface shows it above 0 only, and never says th
 Nothing is written into the file. The method isn't checked on a device yet (docs/TESTING.md, "Dropped
 frames on a device").
 
+**Pause and resume.** `VideoIntent.pauseRecording` and `resumeRecording` leave one file without a gap.
+`RecordingState.paused(elapsed:)` holds the time recorded so far, and `recording(since:)` after a pause
+starts earlier by it, so every clock and timecode counts recorded time only. iOS's movie file output pauses
+by itself (`pauseRecording()`, `resumeRecording()`); the app's own writer (`LookMovieWriter`) leaves out the
+frames and sound of the pause and moves the later ones earlier. `RecordedMovie.pauses` says where the
+pauses are, and `MovieFrameTimes` doesn't count the largest gap within half a second of each as dropped
+frames, so a frame lost exactly there goes unsaid. `CameraModel.offersRecordingPause` says when an interface
+shows the button: never for a time-lapse, nor while `TimingOptions.recordingPauseLimit` is zero. A recording
+paused for that long ends with `RecordingEnd.pausedTooLong` and is saved. The Apple Watch gets
+`WatchRecording.isPaused`. Not checked on a device yet (docs/TESTING.md, "Pause and resume on a device").
+
 **Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
 240 fps where the camera has them, and the file holds every frame at the rate recorded (decision V16).
 Some apps slow such files down on their own, so one above `VideoPlan.fastestUsualFrameRate` says how it is

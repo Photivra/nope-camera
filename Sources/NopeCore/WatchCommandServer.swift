@@ -112,7 +112,8 @@ public protocol WatchLink: AnyObject {
     public var status: WatchStatus {
         let status = model.watchStatus
         if case .recording(let recording) = status {
-            return .recording(WatchRecording(isOnDrive: recording.isOnDrive, isNightMode: isNightModeOn()))
+            return .recording(
+                WatchRecording(isOnDrive: recording.isOnDrive, isNightMode: isNightModeOn(), isPaused: recording.isPaused))
         }
         guard isCountingDownToBurst, case .countingDown(let seconds) = status else { return status }
         return .countingDownToBurst(secondsLeft: seconds)
@@ -215,6 +216,7 @@ public protocol WatchLink: AnyObject {
         let seconds: Double? =
             switch model.video.state {
             case .recording(let since): (model.clock.now() - since) / .seconds(1)
+            case .paused(let elapsed): elapsed / .seconds(1)
             default: nil
             }
         return PhoneUpdate(

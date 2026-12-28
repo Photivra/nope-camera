@@ -52,6 +52,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private(set) var videoStarts: [VideoRequest] = []
     private(set) var recordingStarts = 0
     private(set) var recordingStops = 0
+
+    /// What the camera was told about pauses, in order.
+    enum PauseCall { case pause, resume }
+    private(set) var pauseCalls: [PauseCall] = []
+    private var whilePausing: (@Sendable () async -> Void)?
+    nonisolated let pausesRecordings: Bool
     private(set) var recordingFiles: [URL?] = []
     private(set) var recordingsReadableWhileLocked: [Bool] = []
     private(set) var recordingMetadata: [MovieMetadataItem] = []
@@ -76,8 +82,9 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
             Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 5),
         ]), recordable: VideoCapabilities = VideoFixture.capabilities, microphone: MicrophoneAccess = .allowed,
         answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil, photoFormat: CaptureFormat? = nil,
-        photoError: CaptureError? = nil
+        photoError: CaptureError? = nil, pausesRecordings: Bool = true
     ) {
+        self.pausesRecordings = pausesRecordings
         self.photoFormat = photoFormat
         self.photoError = photoError
         self.capabilities = capabilities
@@ -125,6 +132,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { recordingStops += 1 }
+    func pauseRecording() async {
+        pauseCalls.append(.pause)
+        await whilePausing?()
+    }
+    func resumeRecording() async { pauseCalls.append(.resume) }
+    func setWhilePausing(_ hook: @escaping @Sendable () async -> Void) { whilePausing = hook }
     func setReserved(_ storage: ReservedVideoStorage?, whileFilling: (@Sendable () async -> Void)? = nil) {
         reserved = storage
         self.whileFilling = whileFilling

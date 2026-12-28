@@ -3076,6 +3076,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, too bright hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheTooBrightHint` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
+| Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
@@ -4058,6 +4060,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Remote Shutter | recording stopped | default | left to right | dark | watch | all | `NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen` |
 | Watch › Remote Shutter | recording | default | left to right | dark | watch | all | `NopeWatchUITests/testStartRecordingAndStop` |
 | Watch › Remote Shutter | recording | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRecordingScreenInNightModeAndAtTheLargestTextSize` |
+| Watch › Remote Shutter | recording paused on the phone | default | left to right | dark | watch | all | `NopeWatchUITests/testAPausedRecordingSaysSo` |
 | Watch › Remote Shutter | recording, the phone in Night Mode | default | left to right | dark | watch | all | `NopeWatchUITests/testTheRecordingScreenInNightModeAndAtTheLargestTextSize` |
 | Watch › Remote Shutter | saving a video | default | left to right | dark | watch | all | `NopeWatchUITests/testSavingAVideoKeepsStartRecordingUnavailable` |
 | Watch › Remote Shutter | several photos saved and signed | default | left to right | dark | watch | all | `NopeWatchUITests/testSeveralPhotosSavedAndSigned` |
@@ -8944,6 +8947,33 @@ which ones a camera has, how much each crops, and how the recording outputs beha
    notice; note the thermal state.
 9. **Stored settings.** With Stabilization on in a build before this one, the update shows Standard.
 10. **The Lock Screen camera** uses the same level.
+
+### Pause and resume on a device (issue #22, to be run)
+
+**Untested until this is run.** Apple documents that `AVCaptureMovieFileOutput` pauses and goes on in the same
+file, not what is at the join. That it leaves no gap there larger than half a second, and that the file then
+has one timecode track that goes on, are assumptions. Use an iPhone, `ffprobe`, a clock with hundredths of a
+second in the picture and an editor that reads timecode.
+
+1. **Every format,** ProRes RAW included, at each rate, with and without a LUT and Also Save Unmodified:
+   record 10 seconds, pause for 20, go on for 10. The file plays for 20 seconds, the clock jumps once, and
+   `ffprobe` shows the size of the gap between the frame times at the join.
+2. **Dropped frames.** The app says nothing after a pause. When frames are really lost elsewhere in a recording
+   with a pause, it still says how many.
+3. **Sound.** A clap before and after each of ten pauses is in step with the picture, and nothing clicks at
+   the joins.
+4. **Timecode.** The camera with Show Timecode and the editor agree after the pause. Time of Day runs behind the
+   clock by the pause. The next Record Run video starts where this one ends.
+5. **Stop while paused,** leave the app while paused, lock the device and take a call: each video is saved
+   with what was recorded, signed when signing is on, and the banner says why where the app stopped it.
+6. **Five minutes paused:** the recording stops, is saved, and the banner says so.
+7. **A drive, and Pro Video Storage:** pause and go on with each.
+8. **A photo while paused** is saved, and the recording goes on afterwards.
+9. **Manual controls** changed while paused apply when the recording goes on, and the join shows no frame with
+   the old values.
+10. **Apple Watch:** the screen turns black with "PAUSED" and a time that stands still, and red again after.
+    Stop on the watch ends a paused recording. VoiceOver says each change once, on both.
+11. **Quick presses** on Pause and Resume leave the camera in the state the button shows.
 
 ### Dropped frames on a device (issue #22, to be run)
 

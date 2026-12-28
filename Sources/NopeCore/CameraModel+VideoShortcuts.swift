@@ -59,7 +59,7 @@ extension CameraModel {
         case .saved(let recording):
             return .videoSaved(recording.signature, lacksMicrophone: lacksMicrophone, missesFrames: recording.missesFrames)
         case .failed(let error, _): return .videoNotSaved(error)
-        case .idle, .starting, .recording, .stopping, .saving: return .videoStillSaving
+        case .idle, .starting, .recording, .paused, .stopping, .saving: return .videoStillSaving
         }
     }
 

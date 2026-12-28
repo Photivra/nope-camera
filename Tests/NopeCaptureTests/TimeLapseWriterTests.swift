@@ -84,6 +84,9 @@ struct TimeLapseWriterTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try #require(Self.writer(url, rotation: 90))
         for second in 0..<10 {
+            // A time-lapse can't be paused: both change nothing.
+            if second == 4 { writer.pause() }
+            if second == 6 { writer.resume() }
             let isDue = second.isMultiple(of: 2)
             // The camera's clock doesn't start at zero.
             #expect(try await Self.append(100 + Double(second), to: writer, isDue: isDue) == (isDue ? .written : .skipped))

@@ -10,6 +10,10 @@ import Foundation
 /// It finds only what the file shows. Frames missing before the first one or after the last leave no
 /// gap. **Assumption:** that iOS's movie output leaves a gap for every frame it drops, and none
 /// otherwise, isn't shown on a device yet (docs/TESTING.md, "Dropped frames on a device").
+///
+/// Where a recording was paused, the system may leave a gap of its own between the two parts it
+/// joins, so one gap near each pause isn't counted. A frame dropped just there may then go unsaid,
+/// which is better than taking a pause for a fault.
 struct MovieFrameTimes: Equatable, Sendable {
     /// Neighboring frames with the same value: a duration, or an offset.
     struct Run: Equatable, Sendable {
@@ -31,6 +35,11 @@ struct MovieFrameTimes: Equatable, Sendable {
 
     /// The most frames looked at: more than nine hours at 120 frames a second.
     static let maximumFrames = 1 << 22
+
+    /// How far from a pause its gap may lie, in seconds. The camera notes the pause by the length recorded
+    /// so far, which needn't be the last frame's own time. The value is a choice, not a measurement
+    /// (docs/TESTING.md, "Pause and resume on a device").
+    static let pauseTolerance = 0.5
 
     /// The units of time in a second.
     let timescale: Int
@@ -61,16 +70,28 @@ struct MovieFrameTimes: Equatable, Sendable {
     /// A gap counts from one and a half frames on, so the camera's small variations aren't taken for
     /// missing frames.
     ///
-    /// - Parameter frameRate: The frames the camera gave each second.
+    /// - Parameters:
+    ///   - frameRate: The frames the camera gave each second.
+    ///   - pauses: Where the recording was paused, in seconds from its start (``RecordedMovie/pauses``). The
+    ///     largest gap near each isn't counted. Defaults to none.
     /// - Returns: The count, or `nil` when the times don't say: never take that for none.
-    func droppedFrames(frameRate: VideoFrameRate) -> Int? {
+    func droppedFrames(frameRate: VideoFrameRate, pauses: [Double] = []) -> Int? {
         guard timescale > 0, let times = shownTimes(), times.count > 1 else { return nil }
-        var dropped = 0
+        let zero = start ?? times[0]
+        /// Where each gap begins and ends, in seconds from the start, and the frames that fit in it.
+        var gaps: [(range: ClosedRange<Double>, frames: Int)] = []
         for (earlier, later) in zip(times, times.dropFirst()) where later > start ?? .min {
-            let frames = Double(later - earlier) * frameRate.framesPerSecond / Double(timescale)
-            dropped += max(Int(frames.rounded()) - 1, 0)
+            let frames = Int((Double(later - earlier) * frameRate.framesPerSecond / Double(timescale)).rounded()) - 1
+            guard frames > 0 else { continue }
+            gaps.append((Double(earlier - zero) / Double(timescale)...Double(later - zero) / Double(timescale), frames))
         }
-        return dropped
+        for pause in pauses {
+            let near = gaps.indices.filter {
+                gaps[$0].range.overlaps(pause - Self.pauseTolerance...pause + Self.pauseTolerance)
+            }
+            if let largest = near.max(by: { gaps[$0].frames < gaps[$1].frames }) { gaps.remove(at: largest) }
+        }
+        return gaps.reduce(0) { $0 + $1.frames }
     }
 
     /// The time each frame is shown at, rising.
