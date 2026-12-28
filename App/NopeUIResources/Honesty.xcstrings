@@ -2385,7 +2385,7 @@
       "extractionState" : "manual"
     },
     "These change what you see. They are never recorded." : {
-      "comment" : "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Note under the groups \"On the screen only\" and \"Signs and hints\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "These files include their location." : {
