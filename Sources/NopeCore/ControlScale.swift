@@ -87,6 +87,31 @@ public struct ControlScale: Equatable, Sendable {
         values[0]...values[values.count - 1]
     }
 
+    /// How far apart two shutter speeds are that a camera writes the same way, as a part of the speed:
+    /// 1%. The marked speeds are about 20% apart, and an exact 180° speed is at least 4% from the marked
+    /// one beside it (1/48 s and 1/50 s) or as good as equal to it.
+    static let sameSpeedTolerance = 0.01
+
+    /// Whether two shutter speeds count as the same (``sameSpeedTolerance``).
+    ///
+    /// - Parameters:
+    ///   - speed: A shutter speed, in seconds.
+    ///   - other: Another, in seconds, above 0.
+    static func isSameSpeed(_ speed: Double, as other: Double) -> Bool {
+        abs(speed / other - 1) < sameSpeedTolerance
+    }
+
+    /// The shutter's scale with one more speed. It takes the place of a marked speed that counts as the
+    /// same (``isSameSpeed(_:as:)``), so no speed is listed twice; the scale's ends stay.
+    ///
+    /// - Parameter speed: The speed, in seconds, or `nil` for none.
+    /// - Returns: The scale, unchanged for a speed outside its range.
+    func including(speed: Double?) -> ControlScale {
+        guard let speed, range.contains(speed) else { return self }
+        let inner = values.dropFirst().dropLast().filter { !Self.isSameSpeed($0, as: speed) }
+        return ControlScale(nonEmpty: [range.lowerBound] + inner + [speed, range.upperBound])
+    }
+
     /// The marked values strictly inside a range, plus both ends of the range.
     ///
     /// - Parameters:

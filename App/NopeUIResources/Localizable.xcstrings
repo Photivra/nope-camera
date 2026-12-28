@@ -5683,6 +5683,14 @@
       "comment" : "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).",
       "extractionState" : "manual"
     },
+    "180° Shutter" : {
+      "comment" : "VoiceOver and Voice Control name of the 180° button in the Shutter control in Video (issue #22). It sets the shutter speed to half of each frame's time, such as 1/48 at 24 fps. The button itself shows 180°. Shutter angle is the film camera term.",
+      "extractionState" : "manual"
+    },
+    "Sets the shutter to half of each frame's time." : {
+      "comment" : "VoiceOver hint of the 180° button in the Shutter control in Video (issue #22), such as 1/48 at 24 fps.",
+      "extractionState" : "manual"
+    },
     "Show Shutter Angle" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video (issue #22). Shutter angle is the film camera term.",
       "extractionState" : "manual"

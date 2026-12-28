@@ -3,8 +3,8 @@ id: keep-shutter-angle
 title: Keep Shutter Angle
 summary: Let a shutter speed you set by hand follow the video's frame rate, so its shutter angle stays the same.
 kind: reference
-keywords: shutter angle, shutter speed, 180 degrees, frame rate, fps, motion blur, video
-index: Keep Shutter Angle = settings.video.keepShutterAngle
+keywords: shutter angle, shutter speed, 180 degrees, 180 rule, double the frame rate, matching shutter, frame rate, fps, motion blur, video
+index: Keep Shutter Angle = settings.video.keepShutterAngle; 180° shutter > #matching
 settings: settings.video.keepShutterAngle
 needs: offersVideo
 since: 1.3.0
@@ -24,3 +24,14 @@ For example, 1/60 at 30 fps becomes 1/120 at 60 fps. Both are 180°.
 - It doesn't apply to a [time-lapse](topic:time-lapse-slow-motion).
 - Off, the shutter speed stays as you set it, up to the length of a frame, and the camera shows
   **{ui:Keeps Shutter Speed}**.
+
+## 180° shutter {#matching}
+
+A common rule for video is a shutter speed of half of each frame's time, such as 1/48 at 24 fps: a 180° shutter. It
+gives the motion blur of film.
+
+In Video, tap **{ui:Shutter}** in [Manual Controls](topic:manual-exposure), then **180°**. That speed is also a step on
+the slider. It isn't always the best choice:
+
+- **Bright light.** Outdoors, 1/48 can be too bright, even at the lowest ISO, without a neutral density filter.
+- **Flickering lamps.** Use 1/50 or 1/100 where the mains is 50 Hz, 1/60 or 1/120 where it is 60 Hz.

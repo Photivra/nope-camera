@@ -307,6 +307,35 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
+    /// In Video the Shutter dial has 180°, which sets half of each frame's time: 1/60 at 30 fps. It is
+    /// shown as selected at that speed and not a step away, and Photo's dial doesn't have it. The speeds
+    /// and rules are unit tested (`MatchingShutterTests`); the button and the audit need the running app.
+    @MainActor
+    func testTheMatchingShutterInVideoPassesTheAudit() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSettings.showsManualControls", "YES"])
+        let shutter = app.buttons["Shutter"].firstMatch
+        XCTAssertTrue(shutter.appears(timeout: 20))
+        shutter.tap()
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
+        let matching = app.buttons["matchingShutter"].firstMatch
+        XCTAssertFalse(matching.exists, "a photo has no frame rate")
+        shutter.tap()
+
+        _ = changeToVideo(app)
+        shutter.tap()
+        XCTAssertTrue(matching.appears(timeout: 5))
+        XCTAssertEqual(matching.label, "180° Shutter")
+        XCTAssertFalse(matching.isSelected, "the shutter starts on Auto")
+        matching.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { matching.isSelected })
+        XCTAssertEqual(shutter.value as? String, "Manual, 1/60, 180°")
+        try app.performCompleteAccessibilityAudit { _ in false }
+        app.buttons["Increase"].firstMatch.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !matching.isSelected })
+        app.buttons["Decrease"].firstMatch.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { matching.isSelected }, "a step back returns to it")
+    }
+
     /// With Time-lapse on, the record button is named "Record time-lapse", and the camera passes the
     /// audit ready to record and while recording.
     @MainActor

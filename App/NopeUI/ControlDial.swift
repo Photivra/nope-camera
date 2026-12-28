@@ -8,7 +8,9 @@ import SwiftUI
 ///
 /// In Auto the value is the camera's; a step or the slider switches the control to Manual, and
 /// Auto hands it back. The aperture uses a segmented picker of the recommended stops while they
-/// are few, and white balance adds a tint slider and presets. A control the lens can't change says so in words
+/// are few, and white balance adds a tint slider and presets. In Video the shutter's dial has 180°
+/// beside the range, under Auto (``MatchingShutterButton``): the header has no room for a second
+/// button at larger text sizes. A control the lens can't change says so in words
 /// instead of showing a slider. While the camera reports readings, the meter shows how the
 /// exposure compares with its reading.
 struct ControlDial: View {
@@ -48,11 +50,17 @@ struct ControlDial: View {
             header
             content
             if isAdjustable, let scale = manual.scale(for: control) {
-                Text(
-                    "This lens: \(ControlText.range(scale, of: control))", bundle: .module,
-                    comment: "The range of a control on the selected lens, for example This lens: 54 – 12,096.")
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: NopeSpace.xs) {
+                    Text(
+                        "This lens: \(ControlText.range(scale, of: control))", bundle: .module,
+                        comment: "The range of a control on the selected lens, for example This lens: 54 – 12,096.")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if MatchingShutterButton.isOffered(for: control, in: manual) {
+                        Spacer(minLength: 0)
+                        MatchingShutterButton(model: model)
+                    }
+                }
             }
         }
         .foregroundStyle(NopeColor.label)
@@ -229,9 +237,54 @@ struct ScaleSlider: View {
                 Text(verbatim: ControlText.name(control))
             }
             .accessibilityValue(
-                Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: model.manual), angle: SlotValue.angle(for: control, in: model))))
+                Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: model.manual), angle: SlotValue.spokenAngle(for: control, in: model))))
             .dialSliderTint()
         }
+    }
+}
+
+/// 180° in the Shutter control in Video: sets the shutter to half of each frame's time, such as 1/48 s
+/// at 24 frames a second (`ManualControlIntent.matchShutterToFrameRate`). It is filled white while the
+/// shutter set by hand is that speed. Pressing it again changes nothing; Auto hands the shutter back.
+struct MatchingShutterButton: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// Creates the button.
+    ///
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// Whether a control shows the button: the shutter, while the camera has a 180° speed
+    /// (`ManualControlsModel.matchingShutter`), so not in Photo or a time-lapse.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - manual: The manual controls.
+    static func isOffered(for control: ManualControl, in manual: ManualControlsModel) -> Bool {
+        control == .shutter && manual.matchingShutter != nil
+    }
+
+    /// The button.
+    var body: some View {
+        let isMatched = model.manual.isShutterMatched
+        Button {
+            Task { await model.send(.manual(.matchShutterToFrameRate)) }
+        } label: {
+            Text(verbatim: ControlText.angle(ShutterAngle.halfTurn))
+        }
+        .buttonStyle(NopeCapsuleStyle(isSelected: isMatched, isCompact: true, idleFill: .tile))
+        .fixedSize()
+        .accessibilityLabel(Text("180° Shutter", bundle: .module, comment: "VoiceOver and Voice Control name of the 180° button in the Shutter control in Video (issue #22). It sets the shutter speed to half of each frame's time, such as 1/48 at 24 fps. The button itself shows 180°. Shutter angle is the film camera term."))
+        .accessibilityInputLabels([
+            Text(verbatim: ControlText.angle(ShutterAngle.halfTurn)),
+            Text("180° Shutter", bundle: .module, comment: "VoiceOver and Voice Control name of the 180° button in the Shutter control in Video (issue #22). It sets the shutter speed to half of each frame's time, such as 1/48 at 24 fps. The button itself shows 180°. Shutter angle is the film camera term."),
+        ])
+        .accessibilityHint(Text("Sets the shutter to half of each frame's time.", bundle: .module, comment: "VoiceOver hint of the 180° button in the Shutter control in Video (issue #22), such as 1/48 at 24 fps."))
+        .accessibilityAddTraits(isMatched ? .isSelected : [])
+        .accessibilityIdentifier("matchingShutter")
     }
 }
 

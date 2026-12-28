@@ -1089,6 +1089,7 @@ public final class CameraModel {
         if video.settings.keepsShutterAngle, let last, let plan = video.plan {
             manual.keepShutterAngle(from: last, to: plan)
         }
+        manual.matchingShutter = video.plan?.matchingShutter
         // The exposure bracket uses the camera's own bracket call, which an added format has none of.
         manual.takesExposureBrackets = addedFormat == nil
         manual.lensWillStart(video.plan?.lens(lens) ?? lens)
