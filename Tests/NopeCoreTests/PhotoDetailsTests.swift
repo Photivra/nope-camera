@@ -109,7 +109,7 @@ struct PhotoDetailsTests {
         #expect(details.files[0].bitDepth == nil)
         #expect(details.files[0].processing == .developed)
         #expect(details.exposure == nil)
-        #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile])
+        #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile, .versionNumbers])
     }
 
     @Test func rawClippingSharesPerColorAndOverall() {

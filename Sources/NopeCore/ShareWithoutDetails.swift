@@ -19,8 +19,8 @@ public protocol DetailFreeCopying: Sendable {
     ///
     /// - Parameters:
     ///   - file: The saved file, as it was added to Photos.
-    ///   - plan: The plan of the copy: every optional detail removed, with the person's Standard
-    ///     File Tags choice (``ShareWithoutDetails/settings(from:)``).
+    ///   - plan: The plan of the copy: every optional detail removed, with the person's Color
+    ///     Space Tags choice (``ShareWithoutDetails/settings(from:)``).
     /// - Returns: The copy, unsigned, or `nil` when it can't be made for this file.
     func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
 }
@@ -31,8 +31,8 @@ public protocol DetailFreeCopying: Sendable {
 /// Stability: stable since 1.2.
 public enum ShareWithoutDetails {
     /// The metadata choices of a copy without optional details: exactly those of "Remove All
-    /// Optional Details", with the person's Standard File Tags choice, and no signature (a
-    /// signature doesn't survive a change to the file; string 32).
+    /// Optional Details", with the person's Color Space Tags choice, and no
+    /// signature (a signature doesn't survive a change to the file; string 32).
     ///
     /// A copy of a DNG keeps the preview the saved file has, whatever
     /// ``MetadataSettings/writesRAWPreview`` says now: it is part of the image data the copy must
@@ -42,7 +42,7 @@ public enum ShareWithoutDetails {
     /// - Returns: The copy's choices.
     public static func settings(from current: MetadataSettings) -> MetadataSettings {
         var settings = MetadataSettings()
-        settings.writesStandardFileTags = current.writesStandardFileTags
+        settings.writesColorSpaceTags = current.writesColorSpaceTags
         return settings
     }
 }

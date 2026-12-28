@@ -451,7 +451,7 @@ struct NopeSettingsSnapshotTests {
             String((0..<CopyrightLine.maximumByteCount).map { Character(UnicodeScalar(UInt8(33 + $0 * 37 % 90))) }))
         #expect(settings.metadata.copyrightNotice.utf8.count == CopyrightLine.maximumByteCount)
         settings.setSignsPhotos(true)
-        settings.setWritesStandardFileTags(false)
+        settings.setWritesColorSpaceTags(false)
         settings.setWritesRAWPreview(false)
         settings.setRAWPairing(.heif)
         settings.setMirrorsFrontCamera(true)

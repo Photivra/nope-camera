@@ -207,8 +207,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsCopyrightLine = "settings.details.copyrightLine"
     /// App Name and Version.
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
-    /// Standard File Tags.
-    case detailsStandardFileTags = "settings.details.standardFileTags"
+    /// Color Space Tags.
+    case detailsColorSpaceTags = "settings.details.colorSpaceTags"
     /// The Neutral File Names switch (issue #133), last under Date and Time (decision 40).
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
@@ -390,7 +390,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
+            .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
@@ -421,7 +421,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection:
@@ -861,8 +861,8 @@ enum SettingsText {
     static let details = LocalizedStringResource("Details in Each File", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Approved by the maintainer, 2026-12-19. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Remove All Optional Details".
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
-    /// "Standard File Tags".
-    static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
+    /// "Color Space Tags".
+    static let colorSpaceTags = LocalizedStringResource("Color Space Tags", table: "Honesty", bundle: bundle, comment: "Switch: HEIF and JPEG copies carry the tags that name their color space and the order of their color channels. Draft, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Preview in RAW Files".
     static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Always Saved".
@@ -1094,7 +1094,7 @@ enum SettingsText {
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
         case .detailsCopyrightLine: PrivacySettingsView.title(of: .nameAndCopyright)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
-        case .detailsStandardFileTags: standardFileTags
+        case .detailsColorSpaceTags: colorSpaceTags
         case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
         case .detailsPictureStyleName: pictureStyleName

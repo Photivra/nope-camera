@@ -90,11 +90,11 @@ struct FileCompatibilityTests {
         let items = Set(CompatibilityCase.metadataClasses.flatMap(\.metadata.enabledItems))
         #expect(items == Set(MetadataItem.allCases))
         #expect(Set(all.map(\.metadata.signsPhotos)) == [true, false])
-        #expect(Set(all.map(\.metadata.writesStandardFileTags)) == [true, false])
+        #expect(Set(all.map(\.metadata.writesColorSpaceTags)) == [true, false])
         for format in PhotoFormat.allCases {
-            #expect(all.contains { !$0.metadata.writesStandardFileTags && $0.formats.contains(format) && $0.fallback == nil })
+            #expect(all.contains { !$0.metadata.writesColorSpaceTags && $0.formats.contains(format) && $0.fallback == nil })
         }
-        #expect(Set(all.filter { !$0.metadata.writesStandardFileTags }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
+        #expect(Set(all.filter { !$0.metadata.writesColorSpaceTags }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
         #expect(Set(all.map(\.orientation)) == Set(1...8))
         #expect(Set(all.map(\.mirrored)) == [true, false])
         for format in PhotoFormat.allCases {
@@ -239,7 +239,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
         return cases
     }
 
-    /// The Standard File Tags off (the minimal set; every other case has them on, the default):
+    /// The Color Space Tags off (every other case has them on, the default):
     /// first launch and every item on, signed and unsigned, as RAW, HEIF and JPEG and as each
     /// processed fallback.
     static var standardTagsOff: [CompatibilityCase] {
@@ -248,7 +248,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
             for signed in [true, false] {
                 var metadata = settings
                 metadata.signsPhotos = signed
-                metadata.writesStandardFileTags = false
+                metadata.writesColorSpaceTags = false
                 let suffix = "\(name)-\(signed ? "signed" : "unsigned")"
                 let place = settings.isOn(.location) ? location : nil
                 cases.append(CompatibilityCase(name: "standard-tags-off-\(suffix)", metadata: metadata, location: place))

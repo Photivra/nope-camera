@@ -247,8 +247,8 @@
     "title": "Location",
     "place": "Privacy › Details in Each File"
   },
-  "settings.details.standardFileTags": {
-    "title": "Standard File Tags",
+  "settings.details.colorSpaceTags": {
+    "title": "Color Space Tags",
     "place": "Privacy › Details in Each File"
   },
   "settings.signEachPhoto": {

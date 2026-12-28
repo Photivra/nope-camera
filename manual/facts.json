@@ -211,9 +211,9 @@
     "text": "off",
     "compare": "A new MetadataSettings().isOn(.location), false; NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location), false"
   },
-  "standardFileTags.default": {
+  "colorSpaceTags.default": {
     "text": "on",
-    "compare": "A new MetadataSettings().writesStandardFileTags, true"
+    "compare": "A new MetadataSettings().writesColorSpaceTags, true"
   },
   "signing.default": {
     "text": "off",

@@ -17,7 +17,9 @@ of 1.3.0.
 ### In short
 
 - An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
-- An app that switches over one of 18 enumerations without a `default` handles their new cases.
+- An app that reads or sets `writesStandardFileTags` sees a deprecation warning: the choice now
+  covers the color space tags only.
+- An app that switches over one of 19 enumerations without a `default` handles their new cases.
 - An app that also depends on swift-crypto allows version 5.
 - Everything else compiles as before. Video is new, and stays off until an app turns it on.
 
@@ -30,7 +32,8 @@ advisories (issue #409).
 | Declaration | What changed | What to do |
 | --- | --- | --- |
 | `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
-| 18 enumerations (next table) | 68 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| `MetadataSettings.writesStandardFileTags`, `NopeSettings.setWritesStandardFileTags(_:)`, `PhotoDetails.writesStandardFileTags` and the `PhotoDetails` initializer that takes it | Deprecated. `writesColorSpaceTags` and `setWritesColorSpaceTags(_:)` replace them. The old names read and set the same choice. | Nothing, unless your app treats warnings as errors. Rename them, and change the text beside your switch: it no longer decides the version numbers ("Changes in what the package does"). |
+| 19 enumerations (next table) | 69 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -44,6 +47,7 @@ The new cases:
 | `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
 | `LensChangeBlocker` | `recording` |
+| `LockedMetadataItem` | `versionNumbers` |
 | `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `takeWhiteBalanceMeasurement` |
 | `MetadataItem` | `noiseData` |
 | `MovableOverlay` | `vectorscope`, `waveform` |
@@ -99,6 +103,14 @@ Photo then shows a video without its picture).
   without one.
 - `MetadataItem.allCases` has a new item, `noiseData`. A list of switches built from `allCases`
   shows it; it is off unless the person or the app's factory settings turn it on.
+- The fixed tags the Exif standard asks for no longer hang on one choice. `ExifVersion` and
+  `FlashpixVersion` are always in HEIF and JPEG copies, `GPSVersionID` in every file with a
+  location, and the standard's blank `DateTime` in a DNG saved without its date.
+  `MetadataSettings.writesColorSpaceTags` decides `ColorSpace` and `ComponentsConfiguration`. A
+  stored choice of 1.2 with the standard file tags off reads as color space tags off. With the
+  default, on, files are the same as in 1.2.
+- `PhotoDetails.lockedItems` has a new item, `versionNumbers`, for a photo with a HEIF or JPEG. A
+  list built from `LockedMetadataItem.allCases` shows it too.
 - `CaptureFormat` has a third kind, `added(_:)`, a photo format an app adds. It appears only in an
   app that passes a capture step for such formats and chooses one
   (`CameraIntent.setAddedFormat(_:)`), so an app that adds none never sees it. For such a photo

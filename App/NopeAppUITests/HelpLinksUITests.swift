@@ -176,7 +176,7 @@ extension NopeAppUITests {
         openSettings(app)
         settingsElement(app, "settings.details").tap()
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
-        for (screen, title) in [("settings.details.location", "Location"), ("settings.details.standardFileTags", "Standard File Tags")] {
+        for (screen, title) in [("settings.details.location", "Location"), ("settings.details.colorSpaceTags", "Color Space Tags")] {
             let link = settingsElement(app, "help.learnMore.\(screen)")
             XCTAssertEqual(link.label, "Learn more about \(title)")
             pushHelpTopic(app, from: link, title: title, on: "Details in Each File")

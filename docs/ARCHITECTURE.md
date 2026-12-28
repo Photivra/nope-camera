@@ -1177,7 +1177,7 @@ camera names (`LensAndCamera`), a DNG's structure (`RAWStructure`), each written
 (`ItemReceipt.value`: text, a `Date`, or a `PhotoLocation`), every entry of each file grouped by
 where it lives (`File.entries`, `TagEntry`, built as `MetadataComparison` builds its items),
 the developed copies' color space and quality, how Photos pairs a RAW and a copy
-(`PhotosPairing`), whether the Standard File Tags were written, and what the camera reported
+(`PhotosPairing`), whether the Color Space Tags were written, and what the camera reported
 (`CaptureReport`: shutter, ISO and lens, shown only where the files don't hold them).
 `NopeUI` decodes nothing; it formats these values and hides identifying ones until asked.
 

@@ -139,7 +139,7 @@ struct PhotoSaverDetailsValuesTests {
         let details = try #require(saved.details)
         #expect(details.capture == PhotoDetails.CaptureReport(photo))
         #expect(details.inPhotos == PhotoDetails.PhotosPairing(pairedFormat: .heif, separateFormat: nil))
-        #expect(details.writesStandardFileTags)
+        #expect(details.writesColorSpaceTags && details.hasHEIFOrJPEG)
         let heif = try #require(details.files.first { $0.format == .heif })
         #expect(heif.colorSpace == .sRGB && heif.quality == .medium)
         #expect(details.files.first { $0.format == .raw }?.colorSpace == nil)

@@ -163,7 +163,7 @@ enum DetailedTestDNG {
         standardFileTags: Bool = true, metadataText: MetadataTextOptions = TestConfiguration.metadataText
     ) -> MetadataPlan {
         var settings = MetadataSettings()
-        settings.writesStandardFileTags = standardFileTags
+        settings.writesColorSpaceTags = standardFileTags
         return MetadataPlan(
             settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented,
             metadataText: metadataText, dngPreview: TestConfiguration.dngPreview)
@@ -268,7 +268,7 @@ struct DNGDetailFreeWriterTests {
             #expect(text(0x0131) == "")
             #expect(text(0x010F) == "")
             #expect(text(0xC614) == "Generic camera")
-            #expect(text(0x0132) == (standardFileTags ? MetadataPlan.unknownDateTime : ""))
+            #expect(text(0x0132) == MetadataPlan.unknownDateTime)
             // Every byte of the copy is accounted for, and its image data is the saved file's.
             let account = try #require(CopyImageData.account(copy, format: .raw))
             let savedAccount = try #require(CopyImageData.account(saved, format: .raw))

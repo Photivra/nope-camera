@@ -1,16 +1,16 @@
 import XCTest
 
-/// UI test for the Standard File Tags switch in Details in Each File (owner decision
-/// 2026-11-16): on by default, outside "Remove All Optional Details", with an accessibility audit.
+/// UI test for the Color Space Tags switch in Details in Each File (the maintainer's decision of
+/// 2026-12-28): on by default, outside "Remove All Optional Details", with an accessibility audit.
 extension NopeAppUITests {
     @MainActor
-    func testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff() throws {
+    func testColorSpaceTagsAreOnByDefaultAndCanBeTurnedOff() throws {
         let app = launch("denied")
         openSettings(app)
         let details = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Details in Each File")).firstMatch
         XCTAssertTrue(details.appears(timeout: 10))
         details.tap()
-        let tags = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Standard File Tags")).firstMatch
+        let tags = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Color Space Tags")).firstMatch
         var swipes = 0
         while !(tags.exists && tags.isHittable) && swipes < 10 {
             app.swipeUp()
@@ -18,8 +18,8 @@ extension NopeAppUITests {
         }
         XCTAssertTrue(tags.exists)
         XCTAssertEqual(tags.value as? String, "1")
-        XCTAssertTrue(tags.label.contains(deviceText("Nothing in them identifies you or your phone", iPad: "Nothing in them identifies you or your iPad")), tags.label)
-        // The master switch is on, and the standard tags stay on with it.
+        XCTAssertTrue(tags.label.contains("The color profile is always saved"), tags.label)
+        // The master switch is on, and the color space tags stay on with it.
         tags.switches.firstMatch.tap()
         XCTAssertEqual(tags.value as? String, "0")
         try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Details in This Photo (`docs/design/BUILD-SPEC.md`, 3.15, group 6): the location first, hidden
 /// until the person asks; then In the Files (open), each optional detail the files hold with its
-/// value; Left Out, with the reason beside each item; Always Saved, the locked items; and whether
-/// the Standard File Tags were written.
+/// value; Left Out, with the reason beside each item; Always Saved, the locked items; and, with a
+/// HEIF or JPEG, whether the Color Space Tags were written.
 ///
 /// Privacy: the location is an identifying value. It reads "Hidden" until Show Value, and what
 /// was revealed lives in the sheet's state only, forgotten when it closes.
@@ -64,13 +64,16 @@ struct MetadataItemsSection: View {
                         value: Text("Always kept", tableName: "Honesty", bundle: .module, comment: "In the photo details, next to a metadata item every file keeps because the photo can't be opened without it."))
                 }
             } label: {
-                CountLabel(title: Text("Always Saved", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."), count: details.lockedItems.count)
+                CountLabel(title: Text("Always Saved", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the details every file keeps. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."), count: details.lockedItems.count)
             }
-            DetailRow(
-                title: Text("Standard File Tags", tableName: "Honesty", bundle: .module, comment: "Settings switch, on by default: whether files carry the tags the Exif standard requires that say nothing about the photo, the device or the person (version numbers and the color space)."),
-                value: details.writesStandardFileTags
-                    ? Self.inTheFiles
-                    : PhotoDetailsSections.reason(.removed))
+            // The switch changes no RAW file, so a photo without a HEIF or JPEG has no row.
+            if details.hasHEIFOrJPEG {
+                DetailRow(
+                    title: Text("Color Space Tags", tableName: "Honesty", bundle: .module, comment: "In the photo details: whether the HEIF and JPEG files carry the tags that name their color space and the order of their color channels."),
+                    value: details.writesColorSpaceTags
+                        ? Self.inTheFiles
+                        : PhotoDetailsSections.reason(.removed))
+            }
         } header: {
             Text("Details in This Photo", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: which metadata details the saved files hold and which they don't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         } footer: {
