@@ -101,7 +101,7 @@ public struct VideoSettings: Equatable, Sendable {
     /// The size, or `nil` for the largest the format has.
     public var resolution: VideoResolution? = nil
     /// The frame rate, in frames per second. A format without it records at its nearest rate.
-    public var frameRate = 30
+    public var frameRate: VideoFrameRate = 30
     /// Whether a shutter speed set by hand changes with the frame rate, so that its angle stays the
     /// same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
     /// shutter speed stays, up to the length of a frame.
@@ -202,7 +202,6 @@ public struct VideoSettings: Equatable, Sendable {
     /// The value with every number inside its range, as it is stored and used.
     var clamped: VideoSettings {
         var result = self
-        result.frameRate = max(frameRate, 1)
         result.inputGain = inputGain.map { DevelopmentOptions.clamped($0, to: 0...1) }
         result.monitorVolume = monitorVolume.map { DevelopmentOptions.clamped($0, to: 0...1) }
         result.timeLapseInterval = timeLapseInterval.map {

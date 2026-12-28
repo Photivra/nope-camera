@@ -30,7 +30,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// Draws the frames, or `nil` to write them as they are.
     private let drawer: MovieFrameDrawer?
     /// The frames the camera gives each second.
-    private let frameRate: Int
+    private let frameRate: VideoFrameRate
     /// Reads the free space, in bytes; `nil` when unknown.
     private let freeBytes: () -> Int64?
     /// The camera's time of the first frame written.
@@ -59,7 +59,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, render: MovieFrameRenderer?, settings: [String: Any], soundSettings: [String: Any]?,
-        frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
+        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
             let picture = Self.input(.video, settings: settings, for: writer)
@@ -67,8 +67,9 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         // The way the phone is held is the track's transform, as in every other recording
         // (docs/plans/1.3.0.md, 3.2): the frames are drawn as the camera gave them.
         picture.transform = CGAffineTransform(rotationAngle: rotation * .pi / 180)
-        // Exact for every frame rate the camera has.
-        picture.mediaTimeScale = CMTimeScale(frameRate * Self.timescalePerFrame)
+        // Exact for every frame rate the camera has. A broadcast rate's own units are fine enough.
+        picture.mediaTimeScale = CMTimeScale(
+            frameRate.isBroadcast ? frameRate.unitsPerSecond : frameRate.countedFrames * Self.timescalePerFrame)
         writer.add(picture)
         var sound: AVAssetWriterInput?
         if let soundSettings {
@@ -114,16 +115,16 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     func append(_ frame: CMSampleBuffer) -> FrameStep {
         guard writer.status == .writing else { return .full(nil) }
         defer { taken += 1 }
-        if taken.isMultiple(of: frameRate), let free = freeBytes(), free < TimeLapseWriter.reservedBytes {
+        if taken.isMultiple(of: frameRate.countedFrames), let free = freeBytes(), free < TimeLapseWriter.reservedBytes {
             return .full(.storageFull)
         }
         guard picture.isReadyForMoreMediaData else { return .skipped }
         // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
-        let length = CMTime(value: 1, timescale: CMTimeScale(frameRate))
+        let length = CMTime(frameAt: frameRate)
         // One pool per frame: a 4K frame is about 25 MB.
         guard let drawn = autoreleasepool(invoking: { try? (drawer?.drawn(frame) ?? frame).lasting(length) }) else {
             failures += 1
-            return failures < frameRate ? .skipped : .full(.cameraStopped)
+            return failures < frameRate.countedFrames ? .skipped : .full(.cameraStopped)
         }
         failures = 0
         let time = drawn.presentationTimeStamp

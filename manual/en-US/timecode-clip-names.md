@@ -3,7 +3,7 @@ id: timecode-clip-names
 title: Timecode
 summary: The hours, minutes, seconds and frames in each video, for lining up clips in an editor.
 kind: task
-keywords: video, timecode, time code, sync, clips, editor, frames, clock, time of day, from zero
+keywords: video, timecode, time code, sync, clips, editor, frames, clock, time of day, from zero, drop frame, drop-frame, non-drop, semicolon, 29.97, 59.94, 23.98
 index: Timecode = settings.video.timecode; Show Timecode > #show = settings.video.showTimecode
 settings: settings.video.timecode, settings.video.showTimecode
 needs: offersVideo
@@ -23,6 +23,12 @@ While **{ui:Date and Time Taken}** is off, every video starts at zero, whichever
 timecode then says nothing about when you recorded.
 
 If the timecode can't be added, the video is saved without it, and the camera says so.
+
+## At 23.98, 29.97 and 59.94 fps {#drop-frame}
+
+At 29.97 and 59.94 fps the timecode is drop-frame: it skips a few numbers, never a frame of the video, so
+that it stays with the clock. A semicolon before the frames marks it. At 23.98 fps it skips none, and falls
+about 4 seconds behind the clock in an hour.
 
 ## On the camera {#show}
 

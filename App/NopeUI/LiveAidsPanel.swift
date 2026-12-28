@@ -534,7 +534,7 @@ enum LiveReadoutText {
     ///   - holdsExposure: Whether the recording holds the exposure. Defaults to `false`.
     ///   - holdsWhiteBalance: Whether the recording holds the white balance. Defaults to `false`.
     private static func cameraRows(
-        _ reading: CameraStatsReading, frameRate: Int?, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false
+        _ reading: CameraStatsReading, frameRate: VideoFrameRate?, holdsExposure: Bool = false, holdsWhiteBalance: Bool = false
     ) -> [Row] {
         [
             exposureRow(reading, frameRate: frameRate, isHeld: holdsExposure), biasRow(reading), focusRow(reading),
@@ -591,7 +591,7 @@ enum LiveReadoutText {
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate while its angle is shown, or `nil`. Defaults to `nil`.
     ///   - isHeld: Whether the recording holds what the camera set. Defaults to `false`.
-    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil, isHeld: Bool = false) -> Row {
+    static func exposureRow(_ reading: CameraStatsReading, frameRate: VideoFrameRate? = nil, isHeld: Bool = false) -> Row {
         let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }
         // "ISO" is the same in every launch language.
         let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [ControlText.angle($0)] } ?? []) + [

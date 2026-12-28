@@ -24,6 +24,8 @@ struct VideoEncodingTests {
         #expect(VideoEncoding.hevcSettings(Self.system, dimensions: size, frameRate: 24).count == Self.system.count)
         let own = VideoEncoding.hevcSettings(nil, dimensions: size, frameRate: 24)
         #expect(own[AVVideoCodecKey] as? AVVideoCodecType == .hevc)
+        let broadcast = VideoEncoding.hevcSettings(nil, dimensions: size, frameRate: .fps29_97)[AVVideoCompressionPropertiesKey]
+        #expect((broadcast as? [String: Any])?[AVVideoExpectedSourceFrameRateKey] as? Int == 30, "a hint, in whole frames")
         #expect(own[AVVideoWidthKey] as? Int == 3840 && own[AVVideoHeightKey] as? Int == 2160)
         let compression = try #require(own[AVVideoCompressionPropertiesKey] as? [String: Any])
         #expect(compression[AVVideoExpectedSourceFrameRateKey] as? Int == 24)

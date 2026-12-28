@@ -330,7 +330,7 @@ struct VideoModelTests {
             let (model, events) = await Self.recordingModel(backend)
             defer { events.cancel() }
             var settings = VideoSettings()
-            settings.frameRate = rate
+            settings.frameRate = VideoFrameRate(rate)
             settings.slowMotionPlayback = .markedAsSlowMotion
             model.video.metadataOptions = MovieMetadataPlanTests.options()
             await model.send(.video(.setSettings(settings)))

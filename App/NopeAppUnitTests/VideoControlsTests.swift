@@ -448,12 +448,22 @@ struct VideoControlsTests {
         #expect(try notice(.tooHot).title == "Recording Stopped")
     }
 
+    @Test(arguments: [(.fps23_98, "23.98 fps", "23,98 fps"), (.fps29_97, "29.97 fps", "29,97 fps"), (.fps59_94, "59.94 fps", "59,94 fps")] as [(VideoFrameRate, String, String)])
+    func aBroadcastRateHasTwoDecimals(rate: VideoFrameRate, english: String, german: String) {
+        #expect(VideoText.frameRate(rate, locale: Locale(identifier: "en_US")) == english)
+        #expect(VideoText.frameRate(rate, locale: Locale(identifier: "de_DE")) == german)
+        #expect(VideoText.frameRate(VideoFrameRate(30)) == "30 fps")
+    }
+
     // MARK: - Timecode and clip names
 
     @Test func aTimecodeIsReadInWords() {
         let english = Locale(identifier: "en_US")
         let timecode = MovieTimecode(frameNumber: 65 * 30 + 7, frameRate: 30)
         #expect(VideoTimecodeText.spoken(timecode, locale: english) == "1 minute, 5 seconds, frame 7")
+        // Drop-frame timecode is read as it is shown: 00:01:00;02.
+        let dropFrame = MovieTimecode(frameNumber: 1800, frameRate: .fps29_97)
+        #expect(VideoTimecodeText.spoken(dropFrame, locale: english) == "1 minute, frame 2")
     }
 
     @Test func eachTimecodeSourceHasAName() {

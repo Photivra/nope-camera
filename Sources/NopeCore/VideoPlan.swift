@@ -59,7 +59,7 @@ public enum HEVCDataRate: Equatable, Sendable, CaseIterable {
     ///   - pixelCount: The pixels of a frame.
     ///   - frameRate: The rate the file plays at, in frames per second.
     /// - Returns: The bits a second, or `nil` to leave it to iOS.
-    func bitsPerSecond(pixelCount: Int, frameRate: Int) -> Int? {
+    func bitsPerSecond(pixelCount: Int, frameRate: VideoFrameRate) -> Int? {
         guard self == .high else { return nil }
         let megabits =
             switch frameRate {
@@ -84,7 +84,7 @@ public struct VideoPlan: Equatable, Sendable {
 
     /// The camera's frame rate, in frames per second: one of the option's. In a time-lapse it is
     /// the nearest to the playback rate, and only some of its frames are recorded.
-    public let frameRate: Int
+    public let frameRate: VideoFrameRate
 
     /// The time-lapse, or `nil` for a recording of every frame.
     public let timeLapse: TimeLapse?
@@ -121,13 +121,13 @@ public struct VideoPlan: Equatable, Sendable {
 
     /// The rate the file plays at, in frames per second: the rate recorded, also for slow motion
     /// (decision V16), and a time-lapse's playback rate. The timecode counts at it.
-    public var fileFrameRate: Int { timeLapse?.playbackRate ?? frameRate }
+    public var fileFrameRate: VideoFrameRate { timeLapse.map { VideoFrameRate($0.playbackRate) } ?? frameRate }
 
     /// The fastest rate every player shows at the speed it was recorded, in frames per second. Apple
     /// says only that some apps play "120fps or higher" in slow motion
     /// (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`), so every rate above the
     /// usual ones counts as high.
-    public static let fastestUsualFrameRate = 60
+    public static let fastestUsualFrameRate: VideoFrameRate = 60
 
     /// Whether players may slow the recording down, so that the file has to say how it is meant to be
     /// played (``VideoSettings/slowMotionPlayback``).
@@ -158,11 +158,11 @@ public struct VideoPlan: Equatable, Sendable {
         let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
         let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
         let sizes = usable.filter { $0.format == format }
-        let timeLapse = TimeLapse(settings)
+        let timeLapse = TimeLapse(settings), playbackRate = timeLapse.map { VideoFrameRate($0.playbackRate) }
         guard
             let option = sizes.first(where: { $0.resolution == settings.resolution })
                 ?? sizes.max(by: { $0.dimensions.pixelCount < $1.dimensions.pixelCount }),
-            let rate = Self.nearest(to: timeLapse?.playbackRate ?? settings.frameRate, in: option.frameRates)
+            let rate = Self.nearest(to: playbackRate ?? settings.frameRate, in: option.frameRates)
         else { return nil }
         self.option = option
         self.timeLapse = timeLapse
@@ -174,7 +174,7 @@ public struct VideoPlan: Equatable, Sendable {
         bitsPerSecond =
             option.format.codec == .hevc
             ? app.hevcDataRate.bitsPerSecond(
-                pixelCount: option.dimensions.pixelCount, frameRate: timeLapse?.playbackRate ?? rate) : nil
+                pixelCount: option.dimensions.pixelCount, frameRate: playbackRate ?? rate) : nil
     }
 
     /// Chooses the format.
@@ -196,8 +196,9 @@ public struct VideoPlan: Equatable, Sendable {
     ///   - rate: The rate asked for.
     ///   - rates: The rates offered, rising.
     /// - Returns: The rate, or `nil` when none is offered.
-    static func nearest(to rate: Int, in rates: [Int]) -> Int? {
-        rates.min { abs($0 - rate) < abs($1 - rate) }
+    static func nearest(to rate: VideoFrameRate, in rates: [VideoFrameRate]) -> VideoFrameRate? {
+        let distance = { (other: VideoFrameRate) in abs(other.framesPerSecond - rate.framesPerSecond) }
+        return rates.min { distance($0) < distance($1) }
     }
 
     /// The lens as the camera sees it while it records with this plan: the same lens, with the
@@ -221,9 +222,9 @@ public struct VideoPlan: Equatable, Sendable {
     ///   - range: The camera's range in seconds, or `nil` when unknown.
     ///   - frameRate: The frame rate.
     /// - Returns: The range, or `nil` when unknown.
-    static func duration(_ range: ClosedRange<Double>?, frameRate: Int) -> ClosedRange<Double>? {
+    static func duration(_ range: ClosedRange<Double>?, frameRate: VideoFrameRate) -> ClosedRange<Double>? {
         guard let range else { return nil }
-        return range.lowerBound...max(range.lowerBound, min(range.upperBound, 1 / Double(frameRate)))
+        return range.lowerBound...max(range.lowerBound, min(range.upperBound, 1 / frameRate.framesPerSecond))
     }
 }
 
@@ -302,7 +303,7 @@ public struct VideoChoices: Equatable, Sendable {
     public let resolutions: [VideoResolution]
 
     /// The frame rates of the format and size in use, in frames per second, rising.
-    public let frameRates: [Int]
+    public let frameRates: [VideoFrameRate]
 
     /// Whether stabilization can be turned on for the format and size in use.
     public let offersStabilization: Bool
@@ -368,10 +369,10 @@ extension VideoPlan {
             switch format.codec {
             case .proRes422HQ: Self.proRes422HQBitsPerPixel * pixels
             case .proResRAW: Self.proRes4444BitsPerPixel * pixels
-            case .hevc: bitsPerSecond.map { Double($0) / Double(fileFrameRate) }
+            case .hevc: bitsPerSecond.map { Double($0) / fileFrameRate.framesPerSecond }
             }
         guard let bytesPerFrame = bitsPerFrame.map({ $0 / 8 }) else { return nil }
-        guard let timeLapse else { return bytesPerFrame * Double(frameRate) }
+        guard let timeLapse else { return bytesPerFrame * frameRate.framesPerSecond }
         return timeLapse.interval.map { bytesPerFrame / $0 }
     }
 }

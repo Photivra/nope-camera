@@ -106,9 +106,9 @@ public struct MovieFrameSelection: Equatable, Sendable {
     /// - Parameters:
     ///   - timeLapse: What is recorded.
     ///   - cameraFrameRate: The frames the camera gives each second.
-    public init(_ timeLapse: TimeLapse, cameraFrameRate: Int) {
+    public init(_ timeLapse: TimeLapse, cameraFrameRate: VideoFrameRate) {
         self.timeLapse = timeLapse
-        tolerance = 0.5 / Double(max(cameraFrameRate, 1))
+        tolerance = 0.5 / cameraFrameRate.framesPerSecond
     }
 
     /// Whether a frame of the camera is due.

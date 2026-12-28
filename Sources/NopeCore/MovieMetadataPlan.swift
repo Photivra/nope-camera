@@ -204,7 +204,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///   - frameRate: The recording's frame rate.
     ///   - date: When the first frame is taken.
     /// - Returns: The timecode, or `nil` for none.
-    func timecode(_ source: VideoSettings.TimecodeSource, frameRate: Int, at date: Date) -> MovieTimecode? {
+    func timecode(_ source: VideoSettings.TimecodeSource, frameRate: VideoFrameRate, at date: Date) -> MovieTimecode? {
         let zero = MovieTimecode(frameNumber: 0, frameRate: frameRate)
         guard source != .fromZero else { return zero }
         if !settings.isOn(.dateAndTime) {

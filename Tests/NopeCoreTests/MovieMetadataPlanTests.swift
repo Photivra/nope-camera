@@ -177,6 +177,8 @@ struct MovieMetadataPlanTests {
         #expect(plan.allowlist().timecode == MovieTimecodeTrack(frameRate: 24, sampleCount: 1, firstFrame: 7))
         #expect(plan.allowlist(withTimecode: false) == .playable(.hevc))
         #expect(MovieRewrite(plan).timecode == plan.timecode)
+        plan.timecode = MovieTimecode(frameNumber: 7, frameRate: .fps59_94)
+        #expect(plan.allowlist().timecode == MovieTimecodeTrack(frameRate: 60, isDropFrame: true, sampleCount: 1, firstFrame: 7))
     }
 }
 
@@ -196,6 +198,52 @@ struct MovieTimecodeTests {
         #expect(last.advanced(by: .seconds(3 * 86_400)) == last)
         #expect(last.advanced(by: .seconds(-5)) == last)
         #expect(MovieTimecode(frameNumber: 3, frameRate: 0).text == "00:00:03:00")
+    }
+
+    /// Drop-frame timecode leaves out the first numbers of every minute but each tenth (SMPTE ST 12-1).
+    @Test(arguments: [
+        (.fps29_97, 1799, "00:00:59;29"), (.fps29_97, 1800, "00:01:00;02"), (.fps29_97, 3597, "00:01:59;29"),
+        (.fps29_97, 3598, "00:02:00;02"), (.fps29_97, 17_981, "00:09:59;29"), (.fps29_97, 17_982, "00:10:00;00"),
+        (.fps29_97, 19_782, "00:11:00;02"), (.fps29_97, 107_892, "01:00:00;00"), (.fps29_97, -1, "23:59:59;29"),
+        (.fps59_94, 3599, "00:00:59;59"), (.fps59_94, 3600, "00:01:00;04"), (.fps59_94, 35_964, "00:10:00;00"),
+        (.fps59_94, 5_178_815, "23:59:59;59"), (.fps59_94, 5_178_816, "00:00:00;00"),
+        // 23.98 leaves out none.
+        (.fps23_98, 1440, "00:01:00:00"), (.fps23_98, 24 * 86_400 - 1, "23:59:59:23"),
+    ] as [(VideoFrameRate, Int, String)])
+    func dropFrameTimecodeLeavesNumbersOut(rate: VideoFrameRate, frame: Int, text: String) {
+        #expect(MovieTimecode(frameNumber: frame, frameRate: rate).text == text)
+    }
+
+    /// Each frame of a day has the number after the last one's, but for the ones left out.
+    @Test func everyNumberFollowsTheLast() {
+        var last = MovieTimecode(frameNumber: 0, frameRate: .fps29_97), skipped = 0
+        for frame in 1..<107_892 {
+            let next = MovieTimecode(frameNumber: frame, frameRate: .fps29_97)
+            let step = next.secondOfDay * 30 + next.frames - last.secondOfDay * 30 - last.frames
+            if step == 3 { skipped += 1 } else if step != 1 { Issue.record("\(last.text) to \(next.text)") }
+            last = next
+        }
+        #expect(skipped == 54, "every minute of the hour but six")
+    }
+
+    /// The time of day stays with the clock at 29.97 and 59.94; at 23.98 the start does.
+    @Test(arguments: [.fps29_97, .fps59_94] as [VideoFrameRate]) func dropFrameTimecodeStaysWithTheClock(rate: VideoFrameRate) {
+        for second in stride(from: 0, to: 86_400, by: 977) {
+            let timecode = MovieTimecode(timeOfDay: Date(timeIntervalSince1970: Double(second) + 0.5), in: .gmt, frameRate: rate)
+            let shown = Double(timecode.secondOfDay) + Double(timecode.frames) / Double(rate.countedFrames)
+            #expect(abs(shown - Double(second) - 0.5) < 0.2, "\(timecode.text)")
+        }
+        let start = MovieTimecode(timeOfDay: Date(timeIntervalSince1970: 0), in: .gmt, frameRate: rate)
+        #expect(start.advanced(by: .seconds(3600)).text == "01:00:00;00")
+    }
+
+    @Test func aFilmRateStartsAtTheClocksTimeAndCountsTwentyFour() {
+        let noon = MovieTimecode(timeOfDay: Date(timeIntervalSince1970: 43_200.5), in: .gmt, frameRate: .fps23_98)
+        #expect(noon.text == "12:00:00:12" && !noon.isDropFrame)
+        // An hour has 86,313 frames, 87 fewer than the 86,400 numbers of an hour of timecode.
+        let zero = MovieTimecode(frameNumber: 0, frameRate: .fps23_98)
+        #expect(zero.advanced(by: .seconds(3600)).frameNumber == 86_313)
+        #expect(zero.advanced(by: .seconds(3600)).text == "00:59:56:09")
     }
 
     @Test func theTimeOfDayIsTheZones() throws {

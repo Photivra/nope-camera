@@ -1253,6 +1253,20 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
+**Frame rates and drop-frame timecode.** A rate is a `VideoFrameRate`: a whole number, or 23.98, 29.97
+or 59.94 kept as the exact fractions 24000/1001, 30000/1001 and 60000/1001, so no duration worked out
+from one drifts. `VideoCatalog` offers each where the camera's format has it, `CMTime(frameAt:)` sets the
+camera's frame duration, and `ShutterAngle` and Keep Shutter Angle use the exact rate. A time-lapse plays at
+24, 25 or 30. In settings and presets a whole rate is stored as the number it always was and the others by
+name (`"29.97"`), so stored settings need no update step.
+
+`MovieTimecode` counts 24 frames a second at 23.98 and leaves out no number, so its count falls 3.6 s an
+hour behind the clock; Time of Day is right at the start of each recording. At 29.97 and 59.94 it is
+drop-frame timecode (SMPTE ST 12-1): the first 2 or 4 numbers of every minute but each tenth are left out,
+which keeps Time of Day with the clock. No frame is dropped. It is shown with a semicolon before the frames
+(`01:30:15;07`), the timecode track has the drop-frame flag (Apple's Technical Note TN2310), and the
+read-back refuses a file whose flag differs.
+
 **Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
 times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a
 half frames or more at the camera's fixed rate. A time-lapse's file has no gaps, so its

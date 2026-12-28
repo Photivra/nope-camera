@@ -24,8 +24,8 @@ final class SystemVideo: @unchecked Sendable {
     /// (`AVCaptureMovieFileOutput.movieFragmentInterval`; docs/plans/1.3.0.md, 3.2).
     private static let fragmentSeconds = 10.0
 
-    /// The time scale of a frame's duration: every whole frame rate divides it exactly enough.
-    private static let frameTimescale: Int32 = 600
+    /// The time scale of ``fragmentSeconds``.
+    private static let fragmentTimescale: Int32 = 600
 
     /// The capture session, owned by ``SystemCaptureHardware``.
     private let session: AVCaptureSession
@@ -178,8 +178,7 @@ final class SystemVideo: @unchecked Sendable {
         // A fixed rate: the shortest and the longest frame are the same. The automatic frame rate
         // must be off, or setting one raises an exception.
         if format.isAutoVideoFrameRateSupported { device.isAutoVideoFrameRateEnabled = false }
-        let frame = CMTime(
-            value: CMTimeValue(Self.frameTimescale), timescale: Self.frameTimescale * Int32(configuration.frameRate))
+        let frame = CMTime(frameAt: configuration.frameRate)
         device.activeVideoMinFrameDuration = frame
         device.activeVideoMaxFrameDuration = frame
         device.videoZoomFactor = 1
@@ -234,7 +233,7 @@ final class SystemVideo: @unchecked Sendable {
                 movieOutput.setOutputSettings(
                     [AVVideoCodecKey: codec, AVVideoCompressionPropertiesKey: compression], for: connection)
             }
-            movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.frameTimescale)
+            movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.fragmentTimescale)
             // The app adds no metadata of its own; what iOS writes is read back before the file is
             // saved (MovieAllowlist).
             movieOutput.metadata = []

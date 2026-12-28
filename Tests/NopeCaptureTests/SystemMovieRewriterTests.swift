@@ -122,11 +122,12 @@ struct SystemMovieRewriterTests {
         }
     }
 
-    /// The timecode is there as the read-back expects it: one sample with the first frame's number.
-    @Test func aCopyHasTheTimecode() async throws {
+    /// The timecode is there as the read-back expects it: one sample with the first frame's number, and
+    /// at 29.97 the flag for drop-frame timecode.
+    @Test(arguments: [30, .fps29_97, .fps23_98] as [VideoFrameRate]) func aCopyHasTheTimecode(rate: VideoFrameRate) async throws {
         let source = try await Self.movie([])
         defer { try? FileManager.default.removeItem(at: source) }
-        let timecode = MovieTimecode(frameNumber: 108_005, frameRate: 30)
+        let timecode = MovieTimecode(frameNumber: 108_005, frameRate: rate)
         let copy = Self.newFile()
         defer { try? FileManager.default.removeItem(at: copy) }
         try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([], timecode: timecode))
@@ -134,7 +135,8 @@ struct SystemMovieRewriterTests {
         #expect(inventory.problems.isEmpty)
         #expect(inventory.tracks.map(\.handler).sorted() == ["tmcd", "vide"])
         let found = inventory.tracks.compactMap(\.timecode)
-        #expect(found.map(\.frameRate) == [30] && found.map(\.sampleCount) == [1] && found.map(\.firstFrame) == [108_005])
+        #expect(found.map(\.frameRate) == [rate.countedFrames] && found.map(\.isDropFrame) == [rate.usesDropFrameTimecode])
+        #expect(found.map(\.sampleCount) == [1] && found.map(\.firstFrame) == [108_005])
         #expect(inventory.boxes.contains("moov/trak/tref/tmcd"), "the picture refers to it")
         Self.expectListedNames(in: inventory)
     }

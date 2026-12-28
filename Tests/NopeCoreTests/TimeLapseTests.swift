@@ -9,7 +9,7 @@ struct TimeLapseTests {
     static func run(
         _ interval: Double?, seconds: Double, cameraFrameRate: Int = 30, dropping: (Double) -> Bool = { _ in false }
     ) -> (times: [Double], schedule: TimeLapseSchedule) {
-        var schedule = TimeLapseSchedule(TimeLapse(interval: interval, playbackRate: 30), cameraFrameRate: cameraFrameRate)
+        var schedule = TimeLapseSchedule(TimeLapse(interval: interval, playbackRate: 30), cameraFrameRate: VideoFrameRate(cameraFrameRate))
         var times: [Double] = []
         for frame in 0..<Int(seconds * Double(cameraFrameRate)) {
             let time = Double(frame) / Double(cameraFrameRate)

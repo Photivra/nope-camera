@@ -57,15 +57,16 @@ struct VideoCatalogTests {
     @Test func fast4KProResNeedsADrive() {
         let options = VideoCatalog.options(from: [videoFormat()]).filter { $0.format == .appleLogProRes }
         #expect(options.map(\.storageNeed) == [.externalDrive, .any])
-        #expect(options.map(\.frameRates) == [[24, 25, 30, 48, 50, 60], [24, 25, 30]])
+        #expect(options.map(\.frameRates) == [[.fps23_98, 24, 25, .fps29_97, 30, 48, 50, .fps59_94, 60], [.fps23_98, 24, 25, .fps29_97, 30]])
     }
 
     @Test(arguments: [
-        (VideoFormat.appleLogHEVC, VideoResolution.openGate, 60, true), (.standard, .uhd4K, 120, true),
+        (.appleLogHEVC, .openGate, 60, true), (.standard, .uhd4K, 120, true),
         (.proResRAW, .uhd4K, 24, false), (.appleLogProRes, .openGate, 24, false), (.appleLogProRes, .uhd4K, 30, true),
         (.appleLogProRes, .uhd4K, 48, false), (.appleLog2ProRes, .hd1080, 240, true),
-    ])
-    func storageFollowsTheFormatSizeAndRate(_ format: VideoFormat, _ size: VideoResolution, _ rate: Int, _ inside: Bool) {
+        (.appleLogProRes, .uhd4K, .fps29_97, true), (.appleLogProRes, .uhd4K, .fps59_94, false),
+    ] as [(VideoFormat, VideoResolution, VideoFrameRate, Bool)])
+    func storageFollowsTheFormatSizeAndRate(_ format: VideoFormat, _ size: VideoResolution, _ rate: VideoFrameRate, _ inside: Bool) {
         #expect(VideoCatalog.canRecordInside(format, at: size, rate: rate) == inside)
     }
 
@@ -98,6 +99,8 @@ struct VideoCatalogTests {
         #expect(VideoCatalog.options(from: [videoFormat(pixels: "420f")]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(width: 1280, height: 720)]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(rates: [1...10])]).isEmpty)
+        // A camera that has only the whole rate isn't asked for the one beside it.
+        #expect(VideoCatalog.options(from: [videoFormat(rates: [30...30])]).allSatisfy { $0.frameRates == [30] })
         #expect(VideoCatalog.options(from: []).isEmpty)
     }
 
@@ -107,7 +110,7 @@ struct VideoCatalogTests {
         let small = videoFormat(0, width: 4032, height: 3024, rates: [1...30], iso: 50...3000)
         let large = videoFormat(1, width: 5712, height: 4284, rates: [1...60], stabilization: false, iso: 100...2000)
         let option = try #require(VideoCatalog.options(from: [small, large]).first { $0.format == .appleLogHEVC })
-        #expect(option.dimensions == small.dimensions && option.frameRates == [24, 25, 30])
+        #expect(option.dimensions == small.dimensions && option.frameRates == [.fps23_98, 24, 25, .fps29_97, 30])
         #expect(option.supportsStabilization && option.isoRange == 50...3000)
         for rate in option.frameRates {
             var settings = VideoSettings.neutral
@@ -126,7 +129,7 @@ struct VideoCatalogTests {
                 1, pixels: "x420", rates: [1...60], curves: [], stabilization: false, iso: 50...3000, exposure: 0.0001...0.5),
         ]
         let options = VideoCatalog.options(from: formats)
-        #expect(options.map(\.frameRates) == [[24, 25, 30, 48, 50, 60]])
+        #expect(options.map(\.frameRates) == [[.fps23_98, 24, 25, .fps29_97, 30, 48, 50, .fps59_94, 60]])
         #expect(options[0].isoRange == 50...2000)
         #expect(options[0].exposureDurationRange == 0.001...0.5)
         #expect(!options[0].supportsStabilization)
@@ -457,8 +460,8 @@ struct VideoBackendTests {
         #expect(await TimeLapseWriterTests.finish(writer) == .failure(.recordingFailed), "no frame was written")
     }
 
-    /// Slow motion is one of the camera's own rates (V16).
-    @Test(arguments: [120, 240]) func slowMotionIsConfiguredAtItsRate(_ rate: Int) async throws {
+    /// Slow motion is one of the camera's own rates (V16), and so is a broadcast rate.
+    @Test(arguments: [120, 240, .fps23_98, .fps29_97] as [VideoFrameRate]) func aRateIsConfiguredAsItIs(_ rate: VideoFrameRate) async throws {
         let format = videoFormat(pixels: VideoCatalog.tenBit420, rates: [1...240], curves: [])
         let hardware = FakeVideoHardware(formats: ["wide": [format]])
         let backend = Self.backend(hardware)

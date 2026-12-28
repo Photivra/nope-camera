@@ -13,7 +13,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// What is recorded.
     let format: VideoFormat
     /// The frame rate, in frames per second: every frame lasts the same time.
-    let frameRate: Int
+    let frameRate: VideoFrameRate
     /// The data rate to ask the encoder for, in bits per second, or `nil` to leave it to iOS.
     let bitsPerSecond: Int?
     /// The time-lapse to record, or `nil` to record every frame.

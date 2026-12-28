@@ -591,7 +591,7 @@ struct NopeSettingsSnapshotTests {
         var video = factory
         video.format = Self.longest(VideoFormat.self)
         video.resolution = Self.longest(VideoResolution.self)
-        video.frameRate = 240
+        video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
         video.stabilizes.toggle()
         video.smoothsFocus.toggle()

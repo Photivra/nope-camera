@@ -32,8 +32,12 @@
       "comment" : "A frame in Bracket Settings that the lens can't give: the exposure offset it will have, such as \"+2 EV\", then the one asked for, such as \"+4\".",
       "extractionState" : "manual"
     },
+    "%@ fps" : {
+      "comment" : "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.",
+      "extractionState" : "manual"
+    },
     "%lld fps" : {
-      "comment" : "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).",
+      "comment" : "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.",
       "extractionState" : "manual"
     },
     "%lld frames were not at their planned focus" : {
@@ -1867,7 +1871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo"
+            "value" : "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo"
           }
         }
       }

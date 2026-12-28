@@ -8813,14 +8813,33 @@ Not run yet. In Video at 30 fps, with Show Shutter Angle and Manual Controls on 
 
 Not run yet. In Video with Manual Controls on, open Shutter:
 
-1. At 24, 25, 30, 48, 50, 60, 100, 120 and 240 fps, where the camera has them, tap 180°: the readout shows
-   1/48, 1/50, 1/60, 1/96, 1/100, 1/120, 1/200, 1/240 and 1/480, the live readout shows the same time in use,
+1. At 23.98, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 120 and 240 fps, where the camera has them, tap 180°: the
+   readout shows 1/48, 1/48, 1/50, 1/60, 1/60, 1/96, 1/100, 1/120, 1/120, 1/200, 1/240 and 1/480, the live readout shows the same time in use,
    and 180° is filled.
 2. Step once each way and back: the same speed returns, and 180° is filled again. VoiceOver says the speed and
    "180 degrees" there, with Show Shutter Angle off too.
 3. Change the frame rate, the lens and the format with Keep Shutter Angle on: 180° stays filled.
 4. In Photo and in a time-lapse there is no 180°.
 5. At the largest text sizes and in Night Mode, 180° is whole and readable, in the dial and in the list.
+
+### Broadcast frame rates on a device (issue #22, to be run)
+
+**Untested until this is run.** That an iPhone's camera holds 24000/1001, 30000/1001 and 60000/1001 frames a
+second, and that the system's movie writer keeps drop-frame timecode, are assumptions. Use an iPhone, `ffprobe`
+and an editor that reads timecode, such as DaVinci Resolve.
+
+1. **What is offered.** For each lens and format, whether Frame Rate lists 23.98, 29.97 and 59.94 fps.
+2. **The rate.** Record two minutes at each in Apple Log ProRes, Apple Log HEVC, standard video, and standard
+   video with a LUT. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
+   frame times differ from that by less than one frame over the two minutes; the app reports no dropped frame.
+3. **Sound.** A clap at the start and at the end of ten minutes at 23.98 is in step with the picture.
+4. **Timecode.** With Time of Day at 29.97 and 59.94, the camera with Show Timecode, and the editor, show a
+   semicolon before the frames and the same time, and after ten minutes the time is still within 0.2 s of a
+   radio-controlled clock. At 23.98 there is a colon, the start is the clock's time, and the count is 0.6 s
+   behind after ten minutes. From Zero starts at zero at each.
+5. **180° and Keep Shutter Angle** at each rate: see "180° shutter on a device".
+6. **Stored settings.** A preset saved with 30 fps before the update still gives 30 fps; one saved with
+   29.97 fps gives 29.97, also after a restart and on the Lock Screen camera.
 
 ### Dropped frames on a device (issue #22, to be run)
 

@@ -11,7 +11,7 @@ enum VideoFixture {
 
     /// One option at 4K, 24 to 60 fps, that fits on the device.
     static func option(
-        _ format: VideoFormat, _ resolution: VideoResolution = .uhd4K, rates: [Int] = [24, 30, 60],
+        _ format: VideoFormat, _ resolution: VideoResolution = .uhd4K, rates: [VideoFrameRate] = [24, 30, 60],
         stabilizes: Bool = false, storage: VideoFormatOption.StorageNeed = .any
     ) -> VideoFormatOption {
         VideoFormatOption(

@@ -205,10 +205,24 @@ enum VideoText {
 
     /// A frame rate, on the format line and in Settings.
     ///
+    /// - Parameters:
+    ///   - rate: The rate.
+    ///   - locale: The locale a broadcast rate is written for; the person's by default.
+    /// - Returns: Such as "30 fps", or "29.97 fps".
+    static func frameRate(_ rate: VideoFrameRate, locale: Locale = .current) -> String {
+        guard !rate.isBroadcast else {
+            let number = rate.framesPerSecond.formatted(.number.precision(.fractionLength(2)).locale(locale))
+            return String(localized: "\(number) fps", bundle: .module, comment: "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.")
+        }
+        return frameRate(rate.countedFrames)
+    }
+
+    /// A whole frame rate, such as a time-lapse's playback rate.
+    ///
     /// - Parameter rate: The rate, in frames per second.
     /// - Returns: Such as "30 fps".
     static func frameRate(_ rate: Int) -> String {
-        String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).")
+        String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.")
     }
 
     /// What a time-lapse is, first on the format line, so nobody takes it for a normal recording
