@@ -232,7 +232,9 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    # Two runs of 2026-12-28 took 28 and 30 minutes with every step passing, and the second was
+    # canceled at the old limit of 30 as it ended. A hang is stopped by run-with-watchdog.sh.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
