@@ -28,6 +28,19 @@ struct LensNoRAWLabelTests {
         #expect(!LensNoRAWLabel.isShown(for: Self.withRAW, isOn: true))
     }
 
+    @Test func inVideoNoLensSaysNoRAWAndVoiceOverReadsNoReason() {
+        // "No RAW" is about a lens's photos: in Video the switch is taken as off and the hint is gone.
+        #expect(LensNoRAWLabel.isOn(setting: true, inVideo: false))
+        #expect(!LensNoRAWLabel.isOn(setting: true, inVideo: true))
+        #expect(!LensNoRAWLabel.isOn(setting: false, inVideo: false))
+        #expect(!LensNoRAWLabel.isOn(setting: false, inVideo: true))
+        #expect(LensNoRAWLabel.hasHint(for: Self.withoutRAW, inVideo: false))
+        #expect(!LensNoRAWLabel.hasHint(for: Self.withoutRAW, inVideo: true))
+        #expect(!LensNoRAWLabel.hasHint(for: Self.withRAW, inVideo: false))
+        #expect(!LensNoRAWLabel.hasHint(for: Self.withRAW, inVideo: true))
+        #expect(!EnvironmentValues().lensesAreInVideo)
+    }
+
     @Test func theLensViewsSayNoRAWWhereNoCameraSetsTheSwitch() {
         #expect(EnvironmentValues().showsNoRAWOnLensButtons)
     }

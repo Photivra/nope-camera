@@ -54,8 +54,8 @@ enum DimAfterText {
 
     /// The note under the row, for every choice.
     static let note = LocalizedStringResource(
-        "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: SettingsText.bundle,
-        comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).")
+        "With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records.", bundle: SettingsText.bundle,
+        comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Approved by the maintainer, 2026-12-28: the second sentence is new (issue #119).")
 
     /// The note's addition with Never chosen: what Never costs, and when the screen still dims.
     static let neverNote = LocalizedStringResource(

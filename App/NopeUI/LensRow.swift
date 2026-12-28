@@ -166,6 +166,9 @@ struct LensButton: View {
     /// the one-line capsule too.
     @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
 
+    /// Whether the camera is in Video, where VoiceOver reads no reason for "No RAW".
+    @Environment(\.lensesAreInVideo) private var inVideo
+
     /// Creates a lens button.
     ///
     /// - Parameters:
@@ -184,7 +187,7 @@ struct LensButton: View {
             .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
             .accessibilityValue(title)
             // Disabled while the lens can't be changed, unless it is the lens in use (issue #96).
-            .lensBusyControl(isSelected: isSelected, hint: lens.supportsBayerRAW ? nil : Self.noRAWHint)
+            .lensBusyControl(isSelected: isSelected, hint: LensNoRAWLabel.hasHint(for: lens, inVideo: inVideo) ? Self.noRAWHint : nil)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityInputLabels([title, Text(verbatim: LensName.string(for: lens))])
             .accessibilityShowsLargeContentViewer()
@@ -552,6 +555,9 @@ struct LensRows: View {
     /// Whether Show No RAW on Lens Buttons is on (issue #267).
     @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
 
+    /// Whether the camera is in Video, where VoiceOver reads no reason for "No RAW".
+    @Environment(\.lensesAreInVideo) private var inVideo
+
     /// Creates the rows.
     ///
     /// - Parameters:
@@ -581,7 +587,7 @@ struct LensRows: View {
                 // changed, unless it is the lens in use; no row is added or removed (issue #96).
                 .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
                 .accessibilityValue(value(of: lens) ?? Text(verbatim: ""))
-                .lensBusyControl(isSelected: isSelected, hint: lens.supportsBayerRAW ? nil : LensButton.noRAWHint)
+                .lensBusyControl(isSelected: isSelected, hint: LensNoRAWLabel.hasHint(for: lens, inVideo: inVideo) ? LensButton.noRAWHint : nil)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityInputLabels([Text(verbatim: LensName.string(for: lens))])
             }
@@ -651,6 +657,11 @@ enum LensName {
 extension EnvironmentValues {
     /// Whether Show No RAW on Lens Buttons is on (issue #267; docs/design/release-1.2.md, section
     /// 2.3): the camera sets it from `NopeSettings.showsNoRAWOnLensButtons`, and the lens buttons,
-    /// the lens rows and the pinch label read it. On where no camera sets it.
+    /// the lens rows and the pinch label read it. On where no camera sets it. Off in Video
+    /// (``LensNoRAWLabel/isOn(setting:inVideo:)``).
     @Entry var showsNoRAWOnLensButtons = true
+
+    /// Whether the camera the lens views belong to is in Video, where they read no reason for
+    /// "No RAW" (``LensNoRAWLabel/hasHint(for:inVideo:)``). `false` where no camera sets it.
+    @Entry var lensesAreInVideo = false
 }

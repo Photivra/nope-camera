@@ -24,7 +24,7 @@ extension NopeAppUITests {
     ]
 
     /// The Dim After note, under every choice.
-    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo."
+    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records."
 
     /// The Dim After note's addition with Never chosen. The string has device variants: it
     /// names the iPad on an iPad and the phone on an iPhone.

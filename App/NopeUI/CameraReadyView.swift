@@ -471,8 +471,11 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
-        // Whether the lens views say "No RAW" (issue #267).
-        .environment(\.showsNoRAWOnLensButtons, settings.showsNoRAWOnLensButtons)
+        // Whether the lens views say "No RAW" (issue #267), and read its reason: in Photo only.
+        .environment(
+            \.showsNoRAWOnLensButtons, LensNoRAWLabel.isOn(setting: settings.showsNoRAWOnLensButtons, inVideo: model.video.isOn)
+        )
+        .environment(\.lensesAreInVideo, model.video.isOn)
         // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsManualTools || model.isViewerOpen)
