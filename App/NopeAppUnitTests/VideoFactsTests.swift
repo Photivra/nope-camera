@@ -155,6 +155,21 @@ struct VideoFactsTests {
         #expect(VideoFacts.timing(Self.recording(lapse), Self.details(), locale: Self.locale).map(\.id) == [.started])
     }
 
+    /// A video with a pause in it says so, and its stop is the time it stopped, not the start plus the
+    /// length of the file.
+    @Test func aPausedVideoSaysSo() throws {
+        let timecode = MovieTimecode(frameNumber: 90, frameRate: 30)
+        var plan = try Self.plan()
+        #expect(VideoDetailsText.timingNotes(Self.recording(plan), Self.details()).isEmpty)
+        #expect(VideoDetailsText.timingNotes(Self.recording(plan), Self.details(timecode: timecode)).count == 1)
+        plan.timePaused = .seconds(20)
+        #expect(VideoDetailsText.timingNotes(Self.recording(plan), Self.details()) == [VideoDetailsText.paused])
+        #expect(VideoDetailsText.timingNotes(Self.recording(plan), Self.details(timecode: timecode)).count == 2)
+        let paused = VideoFacts.timing(Self.recording(plan, seconds: 10), Self.details(), locale: Self.locale)
+        let unbroken = VideoFacts.timing(Self.recording(try Self.plan(), seconds: 30), Self.details(), locale: Self.locale)
+        #expect(paused == unbroken)
+    }
+
     @Test func aResultSaysThatTheVideoIsSavedAndWhyItIsNotSigned() throws {
         let plan = try Self.plan()
         #expect(VideoFacts.result(Self.recording(plan, signature: .signed)) == "Video saved and signed.")

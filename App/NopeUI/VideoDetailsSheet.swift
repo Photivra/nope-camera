@@ -116,6 +116,25 @@ enum VideoDetailsText {
             : Text("The timecode is the time of day when the recording started.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it is the time of day (issue #22). Approved by the maintainer, 2026-12-23.")
     }
 
+    /// That the video isn't one unbroken take.
+    static var paused: Text {
+        Text("The recording was paused and resumed, so it is not one unbroken take.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under when the recording started and stopped, for a video that was paused and resumed while recording (issue #22). The signed file says the same in English. Honesty wording: must not claim less than the English. Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// What is said under the times, in order: that the recording was paused, and what the timecode counts
+    /// from.
+    ///
+    /// - Parameters:
+    ///   - recording: The recording.
+    ///   - details: The read-back.
+    /// - Returns: The notes, or none.
+    static func timingNotes(_ recording: SavedRecording, _ details: VideoDetails) -> [Text] {
+        [
+            recording.plan.wasPausedAndResumed ? paused : nil,
+            details.timecode.map { explanation(of: $0, countsRecordRun: details.countsRecordRun) },
+        ].compactMap(\.self)
+    }
+
     /// Where to change what a video holds (text 85).
     static var changeDetails: Text {
         Text("To change what the next videos hold, open Details in Each File in Settings. The file of this video stays as it is.", tableName: "Honesty", bundle: .module, comment: "Footer of Details in This Video in What's in This Video (issue #22). Details in Each File is the name of the Settings page. Approved by the maintainer, 2026-12-23.")
@@ -462,7 +481,8 @@ struct VideoDetailsSections: View {
             Text("Video details: Timing", bundle: .module, comment: "Heading in What's in This Video: when the recording started and stopped, and its timecode (issue #22).")
         } footer: {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                details.timecode.map { VideoDetailsText.explanation(of: $0, countsRecordRun: details.countsRecordRun) }
+                let notes = VideoDetailsText.timingNotes(recording, details)
+                ForEach(notes.indices, id: \.self) { notes[$0] }
                 VideoDetailsText.sessionOnly
             }
         }

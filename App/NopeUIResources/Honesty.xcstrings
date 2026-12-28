@@ -3471,6 +3471,10 @@
     "It was paused for %@. What was recorded is saved." : {
       "comment" : "Sentence under \"Recording Stopped\": the person paused the recording and didn't go on, so the app ended it (issue #22). The placeholder is a length of time written by the system, such as \"5 minutes\". Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
+    },
+    "The recording was paused and resumed, so it is not one unbroken take." : {
+      "comment" : "In What's in This Video, under when the recording started and stopped, for a video that was paused and resumed while recording (issue #22). The signed file says the same in English. Honesty wording: must not claim less than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

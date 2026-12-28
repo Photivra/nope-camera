@@ -190,6 +190,19 @@ struct RecordingSigningTests {
         }
     }
 
+    /// A recording with a pause in it isn't one unbroken take, so the claim says so, in every format.
+    @Test func aPausedRecordingIsStated() {
+        for format in VideoFormat.allCases {
+            var plan = FixtureMovie.plan(format, stabilization: .standard)
+            let unbroken = ContentCredentialsManifest.description(of: plan, by: "App")
+            #expect(!unbroken.contains("paused"))
+            plan.timePaused = .seconds(3)
+            #expect(
+                ContentCredentialsManifest.description(of: plan, by: "App")
+                    == unbroken + " The recording was paused and resumed, so it is not one unbroken take.")
+        }
+    }
+
     /// The speed of a time-lapse isn't the scene's, so the claim says how it was made.
     @Test func aTimeLapseIsStated() {
         let cases: [(Double?, String)] = [
