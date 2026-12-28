@@ -16,14 +16,17 @@ enum VideoConfig {
     /// 2026-12-24, V43).
     /// Photo and Video each keep their own ISO, shutter speed and aperture, so a shutter for a video
     /// doesn't reach a photo (the maintainer's decision of 2026-12-28).
-    /// For another app: any formats, any to start with, and one set of values for both modes.
+    /// Every video has the largest size the lens has in its format and at its frame rate, open gate
+    /// included, so there is no Resolution setting (the maintainer's decisions of 2026-12-28).
+    /// For another app: any formats, any to start with, one set of values for both modes, and the
+    /// size left to the person (`recordsLargestSize: false`).
     static let options = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
         hevcDataRate: .high,
         // `A001_Kitchen_T3`, and `A001_Kitchen_T3_G` once it is marked as a good take. A mark can't
         // be taken back in the app. For another app: any prefix and suffix, or no suffix for no mark.
         clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"),
-        keepsExposurePerMode: true)
+        keepsExposurePerMode: true, recordsLargestSize: true)
 
     /// What a recording may say about itself (issue #22): the documented video allowlist
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
@@ -46,8 +49,9 @@ enum VideoConfig {
     /// (docs/design/release-1.3.md, section 5): the least processing and the least added.
     static var settings: VideoSettings {
         var settings = VideoSettings()
-        // The app's own first choice on each lens (`options`), at its largest size.
+        // The app's own first choice on each lens (`options`).
         settings.format = nil
+        // Never read: `options` records the largest size.
         settings.resolution = nil
         settings.frameRate = 30
         // A shutter speed set by hand follows the frame rate. For another app: `false` leaves it as set.

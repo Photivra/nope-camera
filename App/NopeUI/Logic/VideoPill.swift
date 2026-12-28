@@ -10,11 +10,12 @@ import NopeCore
 /// already shows has none either: Sound off is the meter's "No sound", and False Color has its
 /// legend. Normal Contrast LUT has no sign on the camera (the maintainer's decision of 2026-12-28).
 ///
+/// The camera shows the format line with the pills, so it leaves out the settings the line names
+/// (``besideFormatLine(_:)``); an interface without that line shows them all.
+///
 /// To add a setting: add its case here, say in ``canChangeWhileRecording`` whether a recording fixes
 /// it, and draw it in `VideoStatePills`.
 enum VideoPill: Equatable {
-    /// Another size than the format's largest.
-    case resolution(VideoResolution)
     /// Another frame rate, in frames per second.
     case frameRate(VideoFrameRate)
     /// Stabilization is on, at a level.
@@ -44,12 +45,31 @@ enum VideoPill: Equatable {
     var canChangeWhileRecording: Bool {
         switch self {
         case .frameGuide, .safeArea, .inputGain, .monitoring: true
-        case .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
+        case .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
         }
     }
 
+    /// Whether the format line names the setting's value whenever it shows: the frame rate and
+    /// "Stabilized" with its level are fixed in the file, and the line says what is recorded.
+    /// A frame guide is drawn on the picture and can change during a recording, so it keeps its pill.
+    var isNamedOnFormatLine: Bool {
+        switch self {
+        case .frameRate, .stabilization: true
+        case .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .frameGuide, .safeArea, .soundChannels, .microphone, .inputGain, .monitoring: false
+        }
+    }
+
+    /// The pills of a camera that shows the format line: each value shows once, so a setting the
+    /// line names has no pill (issue #425). A tap on the line opens its settings.
+    ///
+    /// - Parameter pills: The settings that aren't at their defaults (``current(plan:referencePlan:settings:defaults:canSmoothFocus:)``).
+    /// - Returns: Those the line doesn't name, in the same order.
+    static func besideFormatLine(_ pills: [VideoPill]) -> [VideoPill] {
+        pills.filter { !$0.isNamedOnFormatLine }
+    }
+
     /// The settings a pill is compared with: the app's defaults, in the person's format, so another
-    /// format's own size or frame rate doesn't count as a change.
+    /// format's own frame rate doesn't count as a change.
     ///
     /// - Parameters:
     ///   - settings: The person's settings.
@@ -63,8 +83,9 @@ enum VideoPill: Equatable {
 
     /// The settings to show, in display order.
     ///
-    /// Size, frame rate and stabilization are read from the recording's plan, so a choice that the
-    /// lens can't record shows no pill that would be untrue.
+    /// Frame rate and stabilization are read from the recording's plan, so a choice that the
+    /// lens can't record shows no pill that would be untrue. The size is no setting: it follows the
+    /// format and the frame rate (`VideoConfig.options`), so it has no pill.
     ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record, or `nil` for nothing.
@@ -80,7 +101,6 @@ enum VideoPill: Equatable {
     ) -> [VideoPill] {
         guard let plan, let referencePlan else { return [] }
         var pills: [VideoPill] = []
-        if plan.option.resolution != referencePlan.option.resolution { pills.append(.resolution(plan.option.resolution)) }
         if plan.frameRate != referencePlan.frameRate { pills.append(.frameRate(plan.frameRate)) }
         if plan.stabilizes, plan.stabilization != referencePlan.stabilization { pills.append(.stabilization(plan.stabilization)) }
         if canSmoothFocus, settings.smoothsFocus != defaults.smoothsFocus { pills.append(.smoothFocus(settings.smoothsFocus)) }

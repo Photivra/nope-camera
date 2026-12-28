@@ -705,7 +705,7 @@
       }
     },
     "Frame Rate" : {
-      "comment" : "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).",
+      "comment" : "Row on the Format page of Video in Settings, under the formats, and its Voice Control name: how many frames a second videos are recorded at (issue #22).",
       "extractionState" : "manual"
     },
     "Front Ultra Wide" : {
@@ -1749,7 +1749,7 @@
       "extractionState" : "manual"
     },
     "Resolution" : {
-      "comment" : "Row on the Video page in Settings and its Voice Control name: the size videos are recorded in, such as 4K (issue #22).",
+      "comment" : "Row in What's in This Video: the size the video was recorded in, such as 4K (issue #22). Not a setting: every video has the largest size its format and frame rate have.",
       "extractionState" : "manual"
     },
     "Retake Interrupted Photos" : {
@@ -2137,13 +2137,13 @@
       }
     },
     "Search keywords: Video Frame Rate" : {
-      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).",
+      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion, and for a video's size, which follows the frame rate (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo"
+            "value" : "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo, size, resolution, 4K, 1080p, HD, open gate"
           }
         }
       }
@@ -2156,18 +2156,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "video, audio, sound, mic, input, gain, level, stereo, mono, channels, direction, front, back, USB, Bluetooth"
-          }
-        }
-      }
-    },
-    "Search keywords: Video Resolution" : {
-      "comment" : "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "video, size, 4K, 1080p, HD, open gate"
           }
         }
       }
@@ -2871,19 +2859,19 @@
       "extractionState" : "manual"
     },
     "Rates above 60 fps are for slow motion. Slow the video down in an editor." : {
-      "comment" : "Under Frame Rate on the Video page in Settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Awaiting the maintainer's approval.",
+      "comment" : "Under Frame Rate on the Format page of the video settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
-    "For slow motion, set Resolution to %@, which has rates above 60 fps." : {
-      "comment" : "Under Frame Rate on the Video page in Settings, where the chosen size has no rate for slow motion but another has (issue #22). Resolution is the row above; use its translation. The placeholder is a size, such as 4K. Awaiting the maintainer's approval.",
+    "They may record in a smaller size." : {
+      "comment" : "Under Frame Rate on the Format page of the video settings, after the line about slow motion (issue #22): the rates above 60 fps may record in a smaller size than the usual rates, such as 1080p instead of 4K. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
-    "For slow motion, set Format to %@, which has rates above 60 fps." : {
-      "comment" : "Under Frame Rate on the Video page in Settings, where the chosen format has no rate for slow motion but another has (issue #22). Format is a row of the Settings list; use its translation. The placeholder is a format, such as HEVC · Processed. Awaiting the maintainer's approval.",
+    "For slow motion, choose %@, which has rates above 60 fps." : {
+      "comment" : "Under Frame Rate on the Format page of the video settings, where the chosen format has no rate for slow motion but another has (issue #22). The placeholder is a format of the list above, such as HEVC · Processed. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "This lens has no rates above 60 fps for slow motion." : {
-      "comment" : "Under Frame Rate on the Video page in Settings, where the lens in use has no rate for slow motion in any format or size (issue #22). Lens is the camera's, such as the ultra wide. Awaiting the maintainer's approval.",
+      "comment" : "Under Frame Rate on the Format page of the video settings, where the lens in use has no rate for slow motion in any format (issue #22). Lens is the camera's, such as the ultra wide. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Time-lapse has its own playback rate." : {

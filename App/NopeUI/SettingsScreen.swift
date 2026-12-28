@@ -453,7 +453,7 @@ public struct SettingsScreen: View {
             }
         case .videoFormat:
             if let camera {
-                VideoFormatSettingsView(settings: settings, camera: camera)
+                VideoFormatSettingsView(settings: settings, camera: camera, availability: availability)
             }
         case .videoMicrophone:
             MicrophoneSettingsView(settings: settings, camera: camera)

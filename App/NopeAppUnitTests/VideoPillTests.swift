@@ -32,7 +32,7 @@ struct VideoPillTests {
     @Test func theDefaultsShowNoPill() {
         #expect(Self.pills { _ in }.isEmpty)
         #expect(Self.pills { $0.format = .standard }.isEmpty, "the format has the line's first place")
-        #expect(Self.pills { $0.resolution = .uhd4K }.isEmpty, "the largest size is the default")
+        #expect(Self.pills { $0.resolution = .hd1080 }.isEmpty, "a stored size is not read: the largest is recorded")
     }
 
     @Test func eachChangedSettingHasAPillInOrder() {
@@ -52,10 +52,14 @@ struct VideoPillTests {
         }
         #expect(
             pills == [
-                .resolution(.hd1080), .frameRate(60), .stabilization(.cinematic), .lock, .timecode(.fromZero),
+                .frameRate(60), .stabilization(.cinematic), .lock, .timecode(.fromZero),
                 .keepsShutterSpeed, .frameGuide(.scope), .safeArea, .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
             ])
-        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, true, false, false, true, true])
+        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, true, true, false, false, true, true])
+        // Beside the format line each value shows once: what the line names has no pill (issue #425).
+        #expect(pills.map(\.isNamedOnFormatLine) == [true, true, false, false, false, false, false, false, false, false, false])
+        #expect(VideoPill.besideFormatLine(pills) == Array(pills.dropFirst(2)))
+        #expect(!VideoPill.smoothFocus(true).isNamedOnFormatLine)
     }
 
     @Test func aRateTheLensCannotRecordShowsNoPill() {
@@ -156,7 +160,7 @@ struct VideoPillTests {
         let ids = StatePills.current(context).map(\.id)
         #expect(
             ids == [
-                "videoResolution", "videoFrameRate", "videoStabilization", "videoSmoothFocus", "videoLock", "videoTimecode",
+                "videoSmoothFocus", "videoLock", "videoTimecode",
                 "videoKeepShutterAngle", "videoFrameGuide", "videoSafeArea", "videoChannels", "videoMicrophone", "videoInputGain", "videoMonitoring",
             ])
         #expect(StatePills.cleanView(context).isEmpty)
@@ -196,13 +200,15 @@ struct VideoPillTests {
         let context = await context("VideoPillTests.actions")
         await context.model.send(.video(.setMode(.video)))
         let pills = StatePills.current(context)
-        #expect(pills.first { $0.id == "videoFrameRate" }?.actions.map(\.id) == ["24", "30"])
         #expect(pills.allSatisfy { $0.blockedHint == nil })
-        // The last of each pill's actions: 4K is the only other size, 30 the last other rate.
+        // The last of each pill's actions resets its setting. The size, the frame rate and the
+        // stabilization have no pill: the format line names them (issue #425).
         for pill in pills { pill.actions.last?.perform() }
         var expected = VideoConfig.settings
         expected.format = .standard
-        expected.resolution = .uhd4K
+        expected.resolution = .hd1080
+        expected.frameRate = 60
+        expected.stabilization = .cinematic
         #expect(context.settings.video == expected)
     }
 
@@ -313,8 +319,7 @@ struct VideoPillTests {
         let pills = StatePills.current(context)
         #expect(pills.count >= 3)
         let plan = try #require(VideoControlsTests.plan(format))
-        let forms = VideoText.statusLines(
-            plan, place: .device, isRecording: true, photo: .processedFallback(.heif), style: "Presetpr…ilm Warm", guide: .scope, secondsLeft: 1560)
+        let forms = VideoText.statusLines(plan, style: "Presetpr…ilm Warm")
         for textSize in [DynamicTypeSize.large, .xxxLarge, .accessibility1] {
             let row = SidewaysVideoStatusRow(showsLine: true, pills: pills) {
                 RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))

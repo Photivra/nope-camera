@@ -30,10 +30,7 @@ struct VideoSettingsRowsTests {
     @Test func everyRowInItsGroupInOrder() {
         #expect(
             Self.shown(Self.choices()) == [
-                [
-                    .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
-                    .videoTimecode,
-                ],
+                [.videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode],
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
@@ -44,9 +41,22 @@ struct VideoSettingsRowsTests {
     @Test func aRowTheFormatDoesNotHaveIsHidden() {
         #expect(
             Self.shown(Self.choices(levels: [])).first
-                == [.videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
+                == [.videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoTimecode])
+    }
+
+    /// Frame Rate is on the Format page, under the formats (the maintainer's decision of 2026-12-28),
+    /// where the lens records something; no row of the Video page repeats it, and no row chooses a size.
+    @Test func frameRateIsOnTheFormatPage() {
+        let recording = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        #expect(VideoSettingsRows.formatPageRows == [.videoFrameRate])
+        #expect(VideoSettingsRows.formatPageRows(availability: recording) == [.videoFrameRate])
+        let nothing = SettingsSearch.Availability()
+            .withVideo(Self.choices(.proResRAW, storage: .externalDrive), canPairAppleWatch: true)
+        #expect(VideoSettingsRows.formatPageRows(availability: nothing).isEmpty)
+        #expect(!Self.shown(Self.choices()).joined().contains(.videoFrameRate))
+        #expect(!SettingsID.allCases.contains { $0.rawValue == "settings.video.resolution" })
     }
 
     /// The line under Stabilization speaks of the Cinematic levels only where one can be chosen.
@@ -207,11 +217,13 @@ struct VideoSettingsRowsTests {
 
     /// The line under Frame Rate says what the fast rates are for, or what to change to get them.
     @Test func frameRateSaysWhereSlowMotionIs() {
-        let line = { String(localized: VideoSettingsText.frameRateHint($0)) }
-        #expect(line(.offered) == "Rates above 60 fps are for slow motion. Slow the video down in an editor.")
-        #expect(line(.inResolution(.uhd4K)) == "For slow motion, set Resolution to 4K, which has rates above 60 fps.")
-        #expect(line(.inFormat(.standard)) == "For slow motion, set Format to HEVC · Processed, which has rates above 60 fps.")
-        #expect(line(.notOnThisLens) == "This lens has no rates above 60 fps for slow motion.")
+        let lines = { VideoSettingsText.frameRateHints($0).map { String(localized: $0) } }
+        let purpose = "Rates above 60 fps are for slow motion. Slow the video down in an editor."
+        #expect(lines(.offered(inSmallerSize: false)) == [purpose])
+        #expect(lines(.offered(inSmallerSize: true)) == [purpose, "They may record in a smaller size."])
+        #expect(lines(.inFormat(.standard)) == ["For slow motion, choose HEVC · Processed, which has rates above 60 fps."])
+        #expect(lines(.notOnThisLens) == ["This lens has no rates above 60 fps for slow motion."])
+        #expect(lines(.inResolution(.uhd4K)).isEmpty && lines(nil).isEmpty)
     }
 
     /// Record Run's next start is on the page only while videos count from it, at the rate they record.
@@ -331,12 +343,14 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoFormat.scrollTarget == nil)
         #expect(SettingsID.videoWatchHaptics.navigationPath == [.video, .videoWatchHaptics])
         #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
-        #expect(SettingsID.videoFrameRate.navigationPath == [.video])
+        #expect(SettingsID.videoFrameRate.navigationPath == [.videoFormat])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
-        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › All Video Settings")
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › Format")
+        #expect(SettingsID.videoStabilization.navigationPath == [.video])
+        #expect(SettingsSearch.place(of: .videoStabilization) == "Video › All Video Settings")
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
-            ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
+            ("ProRes", SettingsID.videoFormat), ("4K", .videoFrameRate), ("open gate", .videoFrameRate), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("180", .videoKeepShutterAngle), ("motion blur", .videoKeepShutterAngle),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),

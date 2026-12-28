@@ -34,4 +34,5 @@ degree from 10° up, and beside the value on its dial. The switch is off until y
 
 It starts with the short name of the video's format; tap it to choose another. After it comes a pill
 for each Video setting that isn't at its default. Tap a pill to change or reset it. While you
-record, a pill that can't change is dimmed.
+record, a pill that can't change is dimmed. Size, frame rate and Stabilization have no pill: the
+line above the record button says them.

@@ -33,7 +33,15 @@ public struct VideoOptions: Equatable, Sendable {
     /// How clips on a drive are named while the person has them named (``VideoSettings/namesClips``).
     public let clipNames: ClipNamePattern
 
-    /// Creates options. Every argument but the last is required: the package chooses none.
+    /// Whether every recording has the largest size the lens has in the format, at the frame rate
+    /// and with the stabilization in use, on the storage it is written to, so that the person
+    /// chooses no size: ``VideoSettings/resolution`` is then left unread,
+    /// ``VideoChoices/resolutions`` is empty, and ``VideoChoices/frameRates`` and
+    /// ``VideoChoices/stabilizationLevels`` list what the format has in any size. `false` leaves
+    /// the size to the person.
+    public let recordsLargestSize: Bool
+
+    /// Creates options. Every argument but the last two is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - offeredFormats: The formats the app offers.
@@ -42,10 +50,13 @@ public struct VideoOptions: Equatable, Sendable {
     ///   - clipNames: How clips on a drive are named.
     ///   - keepsExposurePerMode: Whether Photo and Video each keep their own ISO, shutter speed and
     ///     aperture. `true` by default.
+    ///   - recordsLargestSize: Whether the size is always the largest, with no choice. `false` by
+    ///     default: the person chooses the size.
     public init(
         offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate,
-        clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true
+        clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false
     ) {
+        self.recordsLargestSize = recordsLargestSize
         self.offeredFormats = offeredFormats
         self.preferredFormats = preferredFormats
         self.hevcDataRate = hevcDataRate
@@ -175,6 +186,11 @@ public struct VideoPlan: Equatable, Sendable {
     /// is the person's, else the format's largest; the frame rate the person's, else the format's
     /// nearest, the lower of two as near. A time-lapse asks for its playback rate instead.
     ///
+    /// An app that always records the largest size (``VideoOptions/recordsLargestSize``) turns the
+    /// last two around: the frame rate is the person's, else the nearest the format has in any
+    /// size, and the size is the largest that has that rate and the person's stabilization, or the
+    /// strongest weaker level any size has.
+    ///
     /// - Parameters:
     ///   - settings: The person's choices.
     ///   - options: What the lens can record.
@@ -192,10 +208,13 @@ public struct VideoPlan: Equatable, Sendable {
         let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
         let sizes = usable.filter { $0.format == format }
         let timeLapse = TimeLapse(settings), playbackRate = timeLapse.map { VideoFrameRate($0.playbackRate) }
+        let wanted = playbackRate ?? settings.frameRate
         guard
-            let option = sizes.first(where: { $0.resolution == settings.resolution })
-                ?? sizes.max(by: { $0.dimensions.pixelCount < $1.dimensions.pixelCount }),
-            let rate = Self.nearest(to: playbackRate ?? settings.frameRate, in: option.frameRates)
+            let option = app.recordsLargestSize
+                ? Self.largest(
+                    of: sizes, at: Self.nearest(to: wanted, in: Self.frameRates(of: sizes)), stabilized: settings.stabilization)
+                : sizes.first(where: { $0.resolution == settings.resolution }) ?? Self.largest(of: sizes, at: nil),
+            let rate = Self.nearest(to: wanted, in: option.frameRates)
         else { return nil }
         self.option = option
         self.timeLapse = timeLapse
@@ -239,6 +258,34 @@ public struct VideoPlan: Equatable, Sendable {
         guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
         // The cases are in order from the least processed.
         return VideoFormat.allCases.drop { $0 != chosen }.first(where: formats.contains) ?? formats.first
+    }
+
+    /// Every frame rate some size has.
+    ///
+    /// - Parameter sizes: One format's sizes.
+    /// - Returns: The rates, rising, each once.
+    static func frameRates(of sizes: [VideoFormatOption]) -> [VideoFrameRate] {
+        sizes.flatMap(\.frameRates).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+            .sorted { $0.framesPerSecond < $1.framesPerSecond }
+    }
+
+    /// The largest size, by its number of pixels, among those that steady the picture as nearly as
+    /// asked: a level a smaller size has is not given up for a larger size without it.
+    ///
+    /// - Parameters:
+    ///   - sizes: One format's sizes.
+    ///   - rate: The frame rate the size must have, or `nil` for any.
+    ///   - level: The stabilization asked for at that rate. ``VideoStabilization/off`` asks for none.
+    /// - Returns: The size, or `nil` when no size has the rate.
+    static func largest(
+        of sizes: [VideoFormatOption], at rate: VideoFrameRate?, stabilized level: VideoStabilization = .off
+    ) -> VideoFormatOption? {
+        let steadied = { (size: VideoFormatOption) in
+            rate.map { level.nearest(in: size.stabilizationLevels(at: $0)) } ?? .off
+        }
+        let sizes = sizes.filter { size in rate.map(size.frameRates.contains) ?? true }
+        let strongest = sizes.map(steadied).max()
+        return sizes.filter { steadied($0) == strongest }.max { $0.dimensions.pixelCount < $1.dimensions.pixelCount }
     }
 
     /// The nearest rate, the lower of two as near.
@@ -350,22 +397,46 @@ public struct VideoChoices: Equatable, Sendable {
     /// The formats, the least processed first.
     public let formats: [FormatChoice]
 
-    /// The sizes the format in use can be recorded in now, the largest first.
+    /// The sizes the format in use can be recorded in now, the largest first. Empty in an app that
+    /// always records the largest size (``VideoOptions/recordsLargestSize``): there is none to choose.
     public let resolutions: [VideoResolution]
 
-    /// The frame rates of the format and size in use, in frames per second, rising.
+    /// The frame rates of the format and size in use, in frames per second, rising. In an app that
+    /// always records the largest size, every rate the format has in any size (``resolution(at:)``
+    /// says which size a rate is recorded in).
     public let frameRates: [VideoFrameRate]
 
+    /// The sizes of the format in use that can be recorded now, where the app always records the
+    /// largest; empty where the person chooses the size.
+    let largestSizes: [VideoFormatOption]
+
+    /// The stabilization the person asked for, which the largest size keeps.
+    let stabilization: VideoStabilization
+
+    /// The size a frame rate is recorded in, in an app that always records the largest size
+    /// (``VideoOptions/recordsLargestSize``): the largest the format in use has at that rate, with
+    /// the person's stabilization, on the storage in use. A fast rate often has a smaller size
+    /// than the usual ones.
+    ///
+    /// - Parameter frameRate: One of ``frameRates``.
+    /// - Returns: The size, or `nil` for a rate that isn't offered, and in an app whose size is the
+    ///   person's choice.
+    public func resolution(at frameRate: VideoFrameRate) -> VideoResolution? {
+        VideoPlan.largest(of: largestSizes, at: frameRate, stabilized: stabilization)?.resolution
+    }
+
     /// The stabilization levels of the format, size and frame rate in use, the weakest first, without
-    /// ``VideoStabilization/off``. Empty where there is none to choose.
+    /// ``VideoStabilization/off``. Empty where there is none to choose. In an app that always
+    /// records the largest size, the levels any size has at the frame rate in use.
     public let stabilizationLevels: [VideoStabilization]
 
     /// Where frame rates for slow motion, above ``VideoPlan/fastestUsualFrameRate``, are found. An
     /// interface says it beside the frame rates, so that a person who misses them knows what to change.
     public enum SlowMotion: Equatable, Sendable {
-        /// In ``VideoChoices/frameRates``.
-        case offered
-        /// In another size of the format in use: the largest that has one.
+        /// In ``VideoChoices/frameRates``. In an app that always records the largest size, a fast rate may
+        /// be recorded in a smaller one than the usual rates (``VideoChoices/resolution(at:)``).
+        case offered(inSmallerSize: Bool)
+        /// In another size of the format in use, the largest that has one, where the person chooses the size.
         case inResolution(VideoResolution)
         /// In another format, the least processed that has one.
         case inFormat(VideoFormat)
@@ -401,10 +472,23 @@ public struct VideoChoices: Equatable, Sendable {
         }
         let sizes = usable.filter { $0.format == plan?.format }
             .sorted { $0.dimensions.pixelCount > $1.dimensions.pixelCount }
-        resolutions = sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
-        frameRates = plan?.option.frameRates ?? []
-        slowMotion = plan.flatMap { Self.slowMotion(for: $0, sizes: sizes, usable: usable, offered: offered) }
-        stabilizationLevels = plan.map { $0.option.stabilizationLevels(at: $0.frameRate) } ?? []
+        largestSizes = app.recordsLargestSize ? sizes : []
+        resolutions =
+            app.recordsLargestSize ? [] : sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        frameRates = app.recordsLargestSize ? VideoPlan.frameRates(of: sizes) : plan?.option.frameRates ?? []
+        stabilization = settings.stabilization
+        slowMotion = plan.flatMap { plan in
+            Self.slowMotion(
+                for: plan, sizes: sizes, usable: usable, offered: offered,
+                largestFor: app.recordsLargestSize ? settings.stabilization : nil)
+        }
+        stabilizationLevels =
+            plan.map { plan in
+                guard app.recordsLargestSize else { return plan.option.stabilizationLevels(at: plan.frameRate) }
+                let levels = sizes.filter { $0.frameRates.contains(plan.frameRate) }
+                    .flatMap { $0.stabilizationLevels(at: plan.frameRate) }
+                return VideoStabilization.allCases.filter(levels.contains)
+            } ?? []
     }
 
     /// Works out ``slowMotion-swift.property``.
@@ -414,14 +498,27 @@ public struct VideoChoices: Equatable, Sendable {
     ///   - sizes: The options of the format in use, the largest first.
     ///   - usable: The options that can be recorded now.
     ///   - offered: Those and the ones that need a drive.
+    ///   - stabilization: The person's stabilization, which the largest size keeps, or `nil` where the
+    ///     person chooses the size.
     /// - Returns: Where the rates are.
     private static func slowMotion(
-        for plan: VideoPlan, sizes: [VideoFormatOption], usable: [VideoFormatOption], offered: [VideoFormatOption]
+        for plan: VideoPlan, sizes: [VideoFormatOption], usable: [VideoFormatOption], offered: [VideoFormatOption],
+        largestFor stabilization: VideoStabilization?
     ) -> SlowMotion? {
         func isFast(_ option: VideoFormatOption) -> Bool {
             option.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate }
         }
-        if isFast(plan.option) { return .offered }
+        if let stabilization, sizes.contains(where: isFast) {
+            let rates = VideoPlan.frameRates(of: sizes)
+            func pixels(_ isIncluded: (VideoFrameRate) -> Bool) -> [Int] {
+                rates.filter(isIncluded).compactMap {
+                    VideoPlan.largest(of: sizes, at: $0, stabilized: stabilization)?.dimensions.pixelCount
+                }
+            }
+            let usual = pixels { $0 <= VideoPlan.fastestUsualFrameRate }.max() ?? 0
+            return .offered(inSmallerSize: pixels { $0 > VideoPlan.fastestUsualFrameRate }.contains { $0 < usual })
+        }
+        if isFast(plan.option) { return .offered(inSmallerSize: false) }
         if let size = sizes.first(where: isFast) { return .inResolution(size.resolution) }
         let others = usable.filter(isFast).map(\.format)
         if let format = VideoFormat.allCases.first(where: others.contains) { return .inFormat(format) }

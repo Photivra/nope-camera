@@ -216,6 +216,12 @@ Photo then shows a video without its picture).
 - **An exposure for each mode.** Photo and Video each keep their own ISO, shutter speed and aperture, and
   a `CameraSetup` holds both (`videoISO`, `videoShutter`, `videoAperture`). An app whose modes share one
   set passes `VideoOptions.keepsExposurePerMode` as `false`.
+- **The largest size, with no choice.** `VideoOptions.recordsLargestSize` is `false` unless your app
+  passes `true`, so nothing changes for an app that offers sizes. With `true`, every video has the
+  largest size the lens has in the format, at the frame rate and with the stabilization in use, on
+  the storage in use; `VideoSettings.resolution` is not read, `VideoChoices.resolutions` is empty,
+  `VideoChoices.frameRates` lists every rate the format has in any size, and
+  `VideoChoices.resolution(at:)` says which size a rate is recorded in.
 - **Holding a control.** `ManualControlIntent.step(_:by:)` with 0 steps now holds the camera's exact value;
   in 1.2 it moved it to the nearest step, a jump that shows in a video. The aperture is still held at a
   recommended stop. Focus has 100 steps, where it had 20.

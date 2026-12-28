@@ -346,23 +346,17 @@ enum VideoText {
         _ plan: VideoPlan, namesFormat: Bool = true, place: RecordingPlace = .device, isRecording: Bool = false,
         keepsLensData: Bool = false, photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
-        let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
-        let after = [
-            keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
-            secondsLeft.map { timeLeft($0) },
-        ].compactMap { $0 }
-        return FactLine.joined(before + formatValues(plan, namesFormat: namesFormat) + after)
+        FactLine.joined(
+            lineValues(
+                plan, namesFormat: namesFormat, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo,
+                style: style, guide: guide, secondsLeft: secondsLeft))
     }
 
-    /// The format line and its shorter forms, for a place with room for two lines only: the bar beside the
-    /// picture of a small iPhone held sideways. What gives way, in order: the LUT's name, the frame
-    /// guide, a photo's format, the time left, then everything but the format. The room running out,
-    /// "Less than 1 min left", is in every form. All of it stays in the first form, which VoiceOver reads, and on the camera held upright.
-    ///
-    /// Honesty: every form names the format, and with it that standard video is processed.
+    /// The format line's values, one by one, in the line's order.
     ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record.
+    ///   - namesFormat: Whether the format is one of them.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
@@ -370,26 +364,57 @@ enum VideoText {
     ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
-    /// - Returns: The forms, the longest first, each one different.
-    static func statusLines(
-        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, keepsLensData: Bool = false,
-        photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+    /// - Returns: The values.
+    private static func lineValues(
+        _ plan: VideoPlan, namesFormat: Bool, place: RecordingPlace, isRecording: Bool, keepsLensData: Bool, photo: CaptureFormat?,
+        style: String?, guide: VideoSettings.FrameGuide, secondsLeft: Double?
     ) -> [String] {
-        let line = { (photo: CaptureFormat?, style: String?, guide: VideoSettings.FrameGuide, secondsLeft: Double?) in
-            formatLine(
-                plan, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo, style: style,
-                guide: guide, secondsLeft: secondsLeft)
-        }
-        let forms = [
-            line(photo, style, guide, secondsLeft),
-            line(photo, nil, guide, secondsLeft),
-            line(photo, nil, .off, secondsLeft),
-            line(nil, nil, .off, secondsLeft),
-            // The room running out is never left out.
-            line(nil, nil, .off, isLastMinute(secondsLeft) ? secondsLeft : nil),
-            isLastMinute(secondsLeft) ? FactLine.joined([name(of: plan.format), timeLeft(0)]) : name(of: plan.format),
-        ]
-        return forms.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+        let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
+        let after = [
+            keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
+            secondsLeft.map { timeLeft($0) },
+        ].compactMap { $0 }
+        return before + formatValues(plan, namesFormat: namesFormat) + after
+    }
+
+    /// The format line's values for the column beside the picture of an iPhone held sideways
+    /// (``SidewaysVideoColumn``; issue #425): every value of the line under ``VideoFormatStatus``, each
+    /// on lines of its own, so none is left out and the format is named once, by the status.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - place: Where the recording goes.
+    ///   - isRecording: Whether it is being recorded.
+    ///   - keepsLensData: Whether the file keeps the lens's correction data.
+    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
+    ///   - guide: The frame guide drawn on the picture.
+    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
+    /// - Returns: The values, from the top; their words may wrap.
+    static func columnValues(
+        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, keepsLensData: Bool = false,
+        photo: CaptureFormat? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+    ) -> [String] {
+        SidewaysVideoColumn.values(
+            lineValues(
+                plan, namesFormat: false, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo,
+                style: nil, guide: guide, secondsLeft: secondsLeft))
+    }
+
+    /// The format with the LUT's name, and the format alone, for the bar above the picture of an iPhone
+    /// held sideways, which has room for two lines only: the LUT's name gives way where both don't
+    /// fit. The other values are in the column beside the picture (``columnValues(_:place:isRecording:keepsLensData:photo:guide:secondsLeft:)``;
+    /// issue #425), so each shows once. VoiceOver reads the first form.
+    ///
+    /// Honesty: every form names the format, and with it that standard video is processed.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - style: The name of the LUT the recording gets, or `nil` to show none.
+    /// - Returns: The forms, the longest first, each one different.
+    static func statusLines(_ plan: VideoPlan, style: String? = nil) -> [String] {
+        let format = name(of: plan.format)
+        guard let style else { return [format] }
+        return [FactLine.joined([format, style]), format]
     }
 
     /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".

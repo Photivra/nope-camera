@@ -161,6 +161,7 @@ struct AppConfigurationTests {
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
         #expect(VideoConfig.options.hevcDataRate == .high)
         #expect(VideoConfig.options.keepsExposurePerMode)
+        #expect(VideoConfig.options.recordsLargestSize, "no Resolution setting: Help and the store text say so")
         #expect(VideoConfig.options.clipNames == ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
     }
 

@@ -3952,7 +3952,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
-| Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
+| Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
@@ -5371,8 +5371,7 @@ every one of the nine text sizes than at the size before.
 At the default text size the audit reported texts of Settings › Video as "Dynamic Type font sizes
 are partially unsupported" (iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3): Resolution, 4K, Frame
 Rate, 30 fps, Timecode, Time of Day and the explanation under it, Sound and the explanation under
-it. It named nine in one run that listed every finding, before Frame Rate had an explanation, which is
-measured too since 2026-12-28 (to be run). The cause wasn't found. By the
+it. It named nine in one run that listed every finding. The cause wasn't found. By the
 maintainer's decision of 2026-12-23 the Dynamic Type check alone is left out of this page's audit
 at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, each kept by a test:
 
@@ -8577,6 +8576,55 @@ transform (`FrameTurn`). Only a device shows that each file opens the right way 
    the viewfinder with the edges of the video, with Stabilization off and on.
 7. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
 8. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
+
+### Frame Rate on the Format page, and the largest size (issue #22, to be run)
+
+Written without a compiler for Apple's platforms. The rule is unit tested in the package
+(`LargestSizeTests`) and the rows in the app (`VideoSettingsRowsTests`, `VideoPillTests`,
+`AppConfigurationTests`); none of them has run yet. On an iPhone, in Video:
+
+1. Settings › Video › Format lists the formats, then Frame Rate. All Video Settings has neither
+   Frame Rate nor Resolution. A search for "fps" or "4K" finds Frame Rate, "Video › Format", and
+   opens the page at that row.
+2. A tap on the camera's format line opens that page; a frame rate chosen there shows on the line.
+3. For each format of each lens, at each frame rate listed: the line names the largest size the
+   camera has for it (compare with `AVCaptureDevice.formats`, device check VS1), and the file has
+   that size. Note which rates open gate has, and whether a rate is listed that a recording
+   then refuses.
+4. With Stabilization at a level: the size is the largest that has the level at that rate, and the
+   line says "Stabilized" with the level. Note whether open gate has any level.
+5. ProRes without a drive records the largest size the device's own storage takes; with a drive
+   connected, the larger one.
+6. A preset or settings saved by an earlier build with 1080p records the largest size.
+7. Time-lapse on: Frame Rate is dimmed with its note, and the file has the largest size of the
+   playback rate.
+
+The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEveryTextSize`) no
+longer has the Resolution and Frame Rate rows; the Format page's Frame Rate row is not measured by
+a test yet.
+
+### Video's values beside the picture, held sideways (issue #425, to be run)
+
+The column was written without a compiler for Apple's platforms; its width and where it lies are unit
+tested (`SidewaysVideoColumnTests`), and what it looks like is not. On an iPhone, in Video, held
+sideways both ways round, at the default text size and at the largest:
+
+1. The size, the frame rate and the time left are under each other between the lens buttons and the
+   record button, upright as the iPhone is held, and touch neither. None of them is on the picture.
+   On an iPhone whose lens row already lies over the picture's lower edge (4.7-inch), the column does too.
+2. The format, with "Processed", and the LUT's name are at the picture's top, once. With a 16:9
+   video, they are in the bar above the picture.
+3. No word is broken inside: a long one, such as "Stabilized:", is drawn smaller instead. This
+   rests on how the system shrinks text (`minimumScaleFactor`), which is an assumption until seen.
+4. The longest case: record to a drive in ProRes RAW with Lens Correction Instructions on, a frame
+   guide, Stabilization at its highest level in another format, and take a photo while recording.
+   The column stays between the row's ends, and Pause, beside Last Photo, is not covered.
+5. A tap on the column before a recording opens Format; while recording it does nothing. VoiceOver
+   reads the whole line, and holding the column shows it in the Large Content Viewer at the
+   accessibility text sizes.
+6. Turning the iPhone moves neither the picture nor the shutter.
+7. With another size, frame rate or Stabilization than the defaults, no pill names them; the other
+   pills are as before.
 
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 

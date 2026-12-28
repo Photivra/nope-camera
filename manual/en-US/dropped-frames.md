@@ -22,8 +22,8 @@ format too much data at that size and frame rate.
 ## What to try {#try}
 
 - Let the device cool before you record again.
-- Choose a lower **{ui:Frame Rate}**, a smaller size or an HEVC format in
-  [Video](settings:settings.video).
+- Choose a lower **{ui:Frame Rate}** or an HEVC format in
+  [Format](settings:settings.video.format).
 - With a [drive](topic:record-to-a-drive), use a faster one, or record to this device.
 - Record without a [LUT](topic:luts-photos-video#video), or without the unmodified video beside it.
 

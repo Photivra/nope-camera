@@ -124,8 +124,10 @@ struct SettingsRootRowsTests {
         #expect(SettingsSearch.place(of: .video) == "Video")
         #expect(SettingsSearch.place(of: .videoFormat) == "Video")
         #expect(SettingsSearch.place(of: .videoRecordTo) == "Video")
-        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › All Video Settings")
-        #expect(SettingsSearch.spokenPlace(of: .videoFrameRate) == SettingsText.spokenPath("Video", "All Video Settings"))
+        #expect(SettingsSearch.place(of: .videoStabilization) == "Video › All Video Settings")
+        #expect(SettingsSearch.spokenPlace(of: .videoStabilization) == SettingsText.spokenPath("Video", "All Video Settings"))
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › Format")
+        #expect(SettingsSearch.spokenPlace(of: .videoFrameRate) == SettingsText.spokenPath("Video", "Format"))
     }
 
     @Test("Photos has the same shape: its rows used most, then All Photo Settings with the rest")

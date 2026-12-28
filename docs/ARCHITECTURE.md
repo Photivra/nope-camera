@@ -1538,6 +1538,10 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   step of the shutter's `scale(for:)`, in place of a marked speed within 1% of it, and
   `ManualControlIntent.matchShutterToFrameRate` sets it (`MatchingShutterButton` in the app). VoiceOver
   says the angle at that speed while Show Shutter Angle is off too (`SlotValue.spokenAngle`).
+  An app chooses whether the person picks the size (`VideoOptions.recordsLargestSize`): Photivra
+  Nope Camera passes `true`, so `VideoPlan` takes the frame rate first, from every rate the format
+  has in any size, and then the largest size that has the rate and the stabilization asked for
+  (`VideoPlan.largest(of:at:stabilized:)`); `VideoChoices.resolution(at:)` says which size a rate has.
   Photo and Video each keep their own ISO, shutter speed and aperture
   (`VideoOptions.keepsExposurePerMode`): `ManualControlsModel` holds the values of the mode in use in
   `settings` and swaps them with the other mode's when the mode changes. A frame rate changed while in

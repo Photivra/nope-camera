@@ -142,10 +142,13 @@ extension NopeAppUITests {
             let up = orientation == .landscapeLeft ? "right" : "left"
             let down = orientation == .landscapeLeft ? "left" : "right"
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
-            XCTAssertEqual(bar("videoFormatLine"), up, "the format line, \(orientation.rawValue)")
+            XCTAssertEqual(bar("videoFormatStatus"), up, "the format, \(orientation.rawValue)")
             XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
+            // The size, the frame rate and the time left are in the column beside the picture (issue
+            // #425); where it lies is unit tested (`SidewaysVideoColumnTests`).
+            XCTAssertTrue(app.descendants(matching: .any)["videoFormatLine"].firstMatch.exists, "the column, \(orientation.rawValue)")
             settle()
-            for (identifier, side) in [("recordingClock", up), ("videoFormatLine", up), ("soundMeter", down)] {
+            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down)] {
                 XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
             }
         }
@@ -784,11 +787,6 @@ extension NopeAppUITests {
     /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
     /// font sizes are partially unsupported", with the row that holds each, from the top down.
     static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [
-        ("Resolution", "settings.video.resolution", "label == 'Resolution'"),
-        ("4K", "settings.video.resolution", "label == '4K'"),
-        ("Frame Rate", "settings.video.frameRate", "label == 'Frame Rate'"),
-        ("30 fps", "settings.video.frameRate", "label == '30 fps'"),
-        ("the Frame Rate explanation", "settings.video.frameRate", "label CONTAINS 'slow motion'"),
         ("Timecode", "settings.video.timecode", "label == 'Timecode'"),
         ("Time of Day", "settings.video.timecode", "label == 'Time of Day'"),
         ("the Timecode explanation", "settings.video.timecode", "label BEGINSWITH 'Time of Day writes the time'"),

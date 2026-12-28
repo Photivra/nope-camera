@@ -149,20 +149,23 @@ enum VideoSettingsText {
         }
     }
 
-    /// The line under Frame Rate: what the fast rates are for, or where to find them.
+    /// The lines under Frame Rate: what the fast rates are for, or where to find them.
     ///
-    /// - Parameter slowMotion: Where the lens has them.
-    /// - Returns: The line.
-    static func frameRateHint(_ slowMotion: VideoChoices.SlowMotion) -> LocalizedStringResource {
+    /// - Parameter slowMotion: Where the lens has them, or `nil` when there is nothing to say.
+    /// - Returns: The lines. None for ``VideoChoices/SlowMotion/inResolution(_:)``, which this app, with no
+    ///   size to choose, never gets.
+    static func frameRateHints(_ slowMotion: VideoChoices.SlowMotion?) -> [LocalizedStringResource] {
         switch slowMotion {
-        case .offered:
-            LocalizedStringResource("Rates above 60 fps are for slow motion. Slow the video down in an editor.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Awaiting the maintainer's approval.")
-        case .inResolution(let resolution):
-            LocalizedStringResource("For slow motion, set Resolution to \(VideoText.name(of: resolution)), which has rates above 60 fps.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the chosen size has no rate for slow motion but another has (issue #22). Resolution is the row above; use its translation. The placeholder is a size, such as 4K. Awaiting the maintainer's approval.")
+        case .offered(let inSmallerSize):
+            let purpose = LocalizedStringResource("Rates above 60 fps are for slow motion. Slow the video down in an editor.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Format page of the video settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Awaiting the maintainer's approval.")
+            let size = LocalizedStringResource("They may record in a smaller size.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Format page of the video settings, after the line about slow motion (issue #22): the rates above 60 fps may record in a smaller size than the usual rates, such as 1080p instead of 4K. Awaiting the maintainer's approval.")
+            return inSmallerSize ? [purpose, size] : [purpose]
         case .inFormat(let format):
-            LocalizedStringResource("For slow motion, set Format to \(VideoText.name(of: format)), which has rates above 60 fps.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the chosen format has no rate for slow motion but another has (issue #22). Format is a row of the Settings list; use its translation. The placeholder is a format, such as HEVC · Processed. Awaiting the maintainer's approval.")
+            return [LocalizedStringResource("For slow motion, choose \(VideoText.name(of: format)), which has rates above 60 fps.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Format page of the video settings, where the chosen format has no rate for slow motion but another has (issue #22). The placeholder is a format of the list above, such as HEVC · Processed. Awaiting the maintainer's approval.")]
         case .notOnThisLens:
-            LocalizedStringResource("This lens has no rates above 60 fps for slow motion.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the lens in use has no rate for slow motion in any format or size (issue #22). Lens is the camera's, such as the ultra wide. Awaiting the maintainer's approval.")
+            return [LocalizedStringResource("This lens has no rates above 60 fps for slow motion.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Format page of the video settings, where the lens in use has no rate for slow motion in any format (issue #22). Lens is the camera's, such as the ultra wide. Awaiting the maintainer's approval.")]
+        case .inResolution, nil:
+            return []
         }
     }
 
@@ -351,29 +354,6 @@ struct VideoSettingsView: View {
     /// - Parameter id: The row, one of ``VideoSettingsRows/all(in:)``.
     @ViewBuilder private func row(_ id: SettingsID) -> some View {
         switch id {
-        case .videoResolution:
-            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
-                SettingsChoiceRow(
-                    title: SettingsText.videoResolution,
-                    selection: Binding(get: { plan.option.resolution }, set: { size in settings.changeVideo { $0.resolution = size } }),
-                    choices: [choices.resolutions], menuName: { VideoText.name(of: $0) })
-                .settingsContainerRow(id)
-            }
-        case .videoFrameRate:
-            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
-                // A time-lapse plays at its own rate, on its page.
-                let isTimeLapse = plan.timeLapse != nil
-                SettingsChoiceRow(
-                    title: SettingsText.videoFrameRate,
-                    selection: Binding(
-                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
-                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates],
-                    details: [isTimeLapse ? TimeLapseText.frameRateNote : choices.slowMotion.map(VideoSettingsText.frameRateHint)].compactMap { $0 },
-                    menuName: { VideoText.frameRate($0) })
-                .disabled(isTimeLapse)
-                .settingsContainerRow(id)
-            }
         case .videoKeepShutterAngle:
             toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
@@ -509,7 +489,8 @@ struct VideoSettingsView: View {
 }
 
 /// Settings › Video › Format: every format the lens has, the least processed first, each with a
-/// line that says what it is for. One that needs an external drive while none is
+/// line that says what it is for, then Frame Rate (the maintainer's decision of 2026-12-28), whose
+/// choices are the format's. One that needs an external drive while none is
 /// connected stays in the list, dimmed, with the reason (decision V35).
 struct VideoFormatSettingsView: View {
     /// The settings to show and change.
@@ -518,18 +499,26 @@ struct VideoFormatSettingsView: View {
     /// The camera, for the formats of its lens.
     let camera: CameraModel
 
+    /// What this device and screen offer, which decides the rows under the formats.
+    let availability: SettingsSearch.Availability
+
+    /// The Settings navigation, so that a search result scrolls to Frame Rate; `nil` outside Settings.
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+
     /// Creates the page.
     ///
     /// - Parameters:
     ///   - settings: The settings to show and change.
     ///   - camera: The camera.
-    init(settings: NopeSettings, camera: CameraModel) {
+    ///   - availability: What this device and screen offer.
+    init(settings: NopeSettings, camera: CameraModel, availability: SettingsSearch.Availability) {
         self.settings = settings
         self.camera = camera
+        self.availability = availability
     }
 
-    /// The list. The checkmark is on the format that is recorded, which is another than the person
-    /// chose while the lens can't record that one.
+    /// The list, then Frame Rate. The checkmark is on the format that is recorded, which is another
+    /// than the person chose while the lens can't record that one.
     var body: some View {
         let choices = camera.videoChoices(settings.video)
         NopeForm {
@@ -538,8 +527,40 @@ struct VideoFormatSettingsView: View {
                     row(choice, isSelected: choice.format == choices?.plan?.format)
                 }
             }
+            let rows = VideoSettingsRows.formatPageRows(availability: availability)
+            if !rows.isEmpty {
+                Section {
+                    ForEach(rows, id: \.self) { settingRow($0) }
+                }
+            }
         }
         .navigationTitle(Text(SettingsText.videoFormat))
+        .modifier(SettingsScrollTarget(navigation: navigation, page: .videoFormat))
+    }
+
+    /// One row under the formats.
+    ///
+    /// - Parameter id: The row, one of ``VideoSettingsRows/formatPageRows``.
+    @ViewBuilder private func settingRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .videoFrameRate:
+            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                // A time-lapse plays at its own rate, on its page.
+                let isTimeLapse = plan.timeLapse != nil
+                SettingsChoiceRow(
+                    title: SettingsText.videoFrameRate,
+                    selection: Binding(
+                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
+                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
+                    choices: [choices.frameRates],
+                    details: isTimeLapse ? [TimeLapseText.frameRateNote] : VideoSettingsText.frameRateHints(choices.slowMotion),
+                    menuName: { VideoText.frameRate($0) })
+                .disabled(isTimeLapse)
+                .settingsContainerRow(id)
+            }
+        default:
+            EmptyView()
+        }
     }
 
     /// One format's row.

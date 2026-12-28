@@ -50,7 +50,7 @@ struct VideoChoicesTests {
         let slow = VideoFixture.option(.appleLogHEVC), fast: [VideoFrameRate] = [30, 120]
         let small = VideoFixture.option(.appleLogHEVC, .hd1080, rates: fast)
         let standard = VideoFixture.option(.standard, rates: fast)
-        #expect(found([VideoFixture.option(.appleLogHEVC, rates: fast), small]) == .offered)
+        #expect(found([VideoFixture.option(.appleLogHEVC, rates: fast), small]) == .offered(inSmallerSize: false))
         #expect(found([slow, small, standard]) == .inResolution(.hd1080))
         #expect(found([slow, standard, VideoFixture.option(.appleLogProRes, rates: fast)]) == .inFormat(.appleLogProRes))
         #expect(found([slow]) == .notOnThisLens, "60 fps isn't slow motion")
