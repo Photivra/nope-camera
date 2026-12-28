@@ -222,6 +222,8 @@ final class SystemVideo: @unchecked Sendable {
             // More than 1 and the session can't run (AVCaptureSession.hardwareCost).
             guard session.hardwareCost <= 1 else { throw refused("the outputs are too much for the camera") }
         }
+        // Known only now that the session runs in this format: iOS has no list of it by device.
+        var offersUncompressed = configuration.usesFrames && sound.writesUncompressed()
         if configuration.usesMovieOutput {
             guard let codec = movieCodec(for: configuration.format) else { throw refused("the codec is not available") }
             movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
@@ -234,7 +236,7 @@ final class SystemVideo: @unchecked Sendable {
                 movieOutput.setOutputSettings(
                     [AVVideoCodecKey: codec, AVVideoCompressionPropertiesKey: compression], for: connection)
             }
-            prepareSound(uncompressed: configuration.recordsUncompressedSound)
+            if prepareSound(uncompressed: configuration.recordsUncompressedSound) { offersUncompressed = true }
             movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.fragmentTimescale)
             // The app adds no metadata of its own; what iOS writes is read back before the file is
             // saved (MovieAllowlist).
@@ -243,6 +245,7 @@ final class SystemVideo: @unchecked Sendable {
             // (docs/plans/1.3.0.md, 3.2).
             movieOutput.setRecordsVideoOrientationAndMirroringChangesAsMetadataTrack(false, for: connection)
         }
+        if configuration.soundChannels != nil { sound.report(offersUncompressed: offersUncompressed, in: configuration.format) }
         self.configuration = configuration
         for connection in connections {
             if connection.isVideoStabilizationSupported {
@@ -256,28 +259,46 @@ final class SystemVideo: @unchecked Sendable {
         }
     }
 
-    /// Asks the movie output for uncompressed sound, or gives the choice back to iOS. A recording with
-    /// iOS's choice is still a recording, so a refusal is only logged. Call only on `queue`.
+    /// Asks the movie output for uncompressed sound, or for the best compressed sound it takes
+    /// (``SoundEncoding``). A recording with iOS's own choice is still a recording, so a refusal is only
+    /// logged. Call only on `queue`.
+    ///
+    /// iOS lists the keys the output takes, not the formats, and only for a session that is set up. So
+    /// Linear PCM is always tried first, and what the output will write is read back.
     ///
     /// Assumption, to be checked on a device (docs/TESTING.md, "Uncompressed sound on a device"): that
     /// iOS takes the settings with every video format, and says afterwards what it will write.
     ///
-    /// - Parameter uncompressed: Whether to ask for Linear PCM.
-    private func prepareSound(uncompressed: Bool) {
-        guard let connection = movieOutput.connection(with: .audio) else { return }
+    /// - Parameter uncompressed: Whether the person wants Linear PCM.
+    /// - Returns: Whether the output writes Linear PCM from this format, also when it wasn't wanted.
+    private func prepareSound(uncompressed: Bool) -> Bool {
+        guard let connection = movieOutput.connection(with: .audio) else { return false }
         // Undoes an earlier choice: the connection stays when only the video's format changes.
         movieOutput.setOutputSettings(nil, for: connection)
-        guard uncompressed else { return }
-        let attempts = SoundEncoding.movieOutputAttempts(
-            system: movieOutput.outputSettings(for: connection),
-            supportedKeys: movieOutput.supportedOutputSettingsKeys(for: connection))
-        for settings in attempts {
-            movieOutput.setOutputSettings(settings, for: connection)
-            if SoundEncoding.isUncompressed(movieOutput.outputSettings(for: connection)) { return }
+        let system = movieOutput.outputSettings(for: connection)
+        let keys = movieOutput.supportedOutputSettingsKeys(for: connection)
+        let attempts = SoundEncoding.movieOutputAttempts(system: system, supportedKeys: keys)
+        let isOffered = attempts.isEmpty || takesOne(of: attempts, for: connection)
+        if !isOffered { logger.info("Video: no uncompressed sound in this format") }
+        if uncompressed, isOffered { return true }
+        let compressed = SoundEncoding.compressedAttempts(
+            system: system, source: nil, supportedKeys: keys, highestBitRate: SoundEncoding.highestAACBitRate)
+        if !takesOne(of: compressed, for: connection) { movieOutput.setOutputSettings(nil, for: connection) }
+        return isOffered
+    }
+
+    /// Gives the movie output one setting after the other, until it says that it writes one. Call only on
+    /// `queue`.
+    ///
+    /// - Parameters:
+    ///   - attempts: The settings, in order.
+    ///   - connection: The sound's connection.
+    /// - Returns: `false` when it took none; the last one is then still set.
+    private func takesOne(of attempts: [[String: Any]], for connection: AVCaptureConnection) -> Bool {
+        attempts.contains {
+            movieOutput.setOutputSettings($0, for: connection)
+            return SoundEncoding.takes($0, written: movieOutput.outputSettings(for: connection))
         }
-        guard !attempts.isEmpty else { return }
-        movieOutput.setOutputSettings(nil, for: connection)
-        logger.error("Video: uncompressed sound was refused")
     }
 
     /// The codec the movie output writes a format in.

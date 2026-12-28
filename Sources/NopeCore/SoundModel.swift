@@ -29,6 +29,12 @@ public final class SoundModel {
     /// The microphones and headphones, or `nil` while the camera runs without sound.
     public private(set) var status: SoundStatus?
 
+    /// The video formats this device was found to record only compressed sound in
+    /// (``SoundStatus/uncompressedSound``). Kept while the camera runs without sound. An interface doesn't
+    /// offer ``VideoSettings/recordsUncompressedSound`` with them; one that isn't listed can record it, or
+    /// isn't known yet.
+    public private(set) var formatsWithoutUncompressedSound: Set<VideoFormat> = []
+
     /// The controls the running camera has, or `nil` before they were sent.
     @ObservationIgnored var appliedControls: SoundControls?
 
@@ -59,7 +65,15 @@ public final class SoundModel {
         guard isRunning else { return }
         switch event {
         case .levels(let levels): meter.show(levels, at: instant)
-        case .status(let status): self.status = status
+        case .status(let status):
+            self.status = status
+            for (format, isOffered) in status.uncompressedSound {
+                if isOffered {
+                    formatsWithoutUncompressedSound.remove(format)
+                } else {
+                    formatsWithoutUncompressedSound.insert(format)
+                }
+            }
         }
     }
 

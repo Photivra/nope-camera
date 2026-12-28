@@ -197,7 +197,10 @@ Photo then shows a video without its picture).
   `DeviceControls.smoothsFocus`.
 - **Uncompressed sound.** `VideoSettings.recordsUncompressedSound`, off unless an app's factory settings
   turn it on, asks for Linear PCM. `VideoPlan.recordsUncompressedSound` tells a `VideoCaptureBackend` of
-  your own; `VideoDetails.Sound.codec` and `isUncompressed` say what a saved file holds.
+  your own; `VideoDetails.Sound.codec`, `isUncompressed` and `isLossless` say what a saved file holds. The
+  package's camera otherwise records the best compressed sound the system takes. Don't offer the switch
+  with a format in `SoundModel.formatsWithoutUncompressedSound`; a backend of your own fills it through
+  `SoundStatus.uncompressedSound`.
 - **Microphone direction.** `VideoSettings.microphoneDirection`, `nil` for the system's choice, reaches a
   `VideoCaptureBackend` of your own in `VideoRequest.microphoneDirection`. `SoundStatus.directions` lists
   what the built-in microphones offer; `offeredDirections(_:)` and `directionRecordsOnlyMono(_:)` say

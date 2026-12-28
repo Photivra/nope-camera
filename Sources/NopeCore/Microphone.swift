@@ -110,6 +110,11 @@ public struct SoundStatus: Equatable, Sendable {
     /// microphone is in use, and where the device reports none.
     public let directions: [MicrophoneDirectionOption]
 
+    /// Whether uncompressed sound (``VideoSettings/recordsUncompressedSound``) can be recorded, by the video
+    /// formats the camera was set up for so far. The system says it only then, so a format that isn't
+    /// listed isn't known yet.
+    public let uncompressedSound: [VideoFormat: Bool]
+
     /// Describes the sound.
     ///
     /// - Parameters:
@@ -119,9 +124,11 @@ public struct SoundStatus: Equatable, Sendable {
     ///   - headphones: The headphones connected.
     ///   - supportsStereo: Whether the microphone in use offers stereo and mono.
     ///   - directions: The directions the built-in microphones can record from. Defaults to none.
+    ///   - uncompressedSound: Whether uncompressed sound can be recorded, by video format. Defaults to
+    ///     nothing known.
     public init(
         microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones,
-        supportsStereo: Bool, directions: [MicrophoneDirectionOption] = []
+        supportsStereo: Bool, directions: [MicrophoneDirectionOption] = [], uncompressedSound: [VideoFormat: Bool] = [:]
     ) {
         self.microphones = microphones
         self.currentMicrophoneID = currentMicrophoneID
@@ -129,6 +136,7 @@ public struct SoundStatus: Equatable, Sendable {
         self.headphones = headphones
         self.supportsStereo = supportsStereo
         self.directions = directions
+        self.uncompressedSound = uncompressedSound
     }
 
     /// The directions to choose from: none while the person chose another microphone than the
