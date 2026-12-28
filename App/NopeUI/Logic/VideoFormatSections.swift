@@ -25,7 +25,7 @@ enum VideoFormatSections {
     /// Groups the formats a lens offers by their picture, the least processed first. A picture the
     /// lens has no format for has no group.
     ///
-    /// - Parameter formats: The formats (``VideoChoices/formats``).
+    /// - Parameter formats: The formats (`VideoChoices/formats`).
     /// - Returns: The groups.
     static func sections(of formats: [VideoChoices.FormatChoice]) -> [VideoFormatSection] {
         VideoFormat.Picture.allCases.compactMap { picture in
@@ -37,7 +37,7 @@ enum VideoFormatSections {
     /// About how many bytes a minute of a format takes, with the person's other choices.
     ///
     /// - Parameter choice: The format.
-    /// - Returns: The bytes, or `nil` where nothing says (``VideoChoices/FormatChoice/estimatedBytesPerSecond``).
+    /// - Returns: The bytes, or `nil` where nothing says (`VideoChoices/FormatChoice/estimatedBytesPerSecond`).
     static func bytesPerMinute(of choice: VideoChoices.FormatChoice) -> Int64? {
         choice.estimatedBytesPerSecond.map { Int64(($0 * secondsPerMinute).rounded()) }
     }
