@@ -55,6 +55,8 @@ struct PhotoWhileRecordingTests {
         #expect(await backend.videoPhotos.map(\.silent) == [true])
         // Back in Photo the setting decides again.
         await model.send(.video(.stopRecording))
+        backend.emit(.recordingFinished(VideoModelTests.movie()))
+        await waitUntil { !model.video.state.isActive }
         await model.send(.video(.setMode(.photo)))
         #expect(!model.video.isOn)
         let lens = try #require(model.selectedLens)

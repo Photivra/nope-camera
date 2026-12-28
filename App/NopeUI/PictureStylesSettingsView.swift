@@ -284,7 +284,7 @@ struct PictureStylesSettingsView: View {
         case .processedVideo:
             Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .logAndRAWVideo:
-            Text("Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Awaiting the maintainer's approval.")
+            Text("Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         }
     }
 

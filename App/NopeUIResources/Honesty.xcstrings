@@ -3397,11 +3397,11 @@
       "extractionState" : "manual"
     },
     "Shows Log like ordinary video, on the camera only. The recording isn't changed." : {
-      "comment" : "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     }
   },

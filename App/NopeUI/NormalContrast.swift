@@ -6,7 +6,7 @@ enum NormalContrastText {
     /// The line under the switch: what it changes, and what it doesn't.
     static let explanation = Text(
         "Shows Log like ordinary video, on the camera only. The recording isn't changed.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Awaiting the maintainer's approval.")
+        comment: "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 
     /// The label on the picture while Normal Contrast is drawn (string VT87).
     static let label =
