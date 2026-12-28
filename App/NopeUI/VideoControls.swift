@@ -418,9 +418,10 @@ struct TwoLineStatusText: View {
     /// The symbol before the text, or `nil` for none. The text says the same, for VoiceOver too.
     let symbol: String?
 
-    /// The height two lines fit and three don't, at the default text size, in points: two and a half
-    /// lines of Subheadline, which is 20 points high.
-    @ScaledMetric(relativeTo: .subheadline) private var twoLines: CGFloat = 50
+    /// The height two lines fit and three don't, at the default text size, in points: a line of
+    /// Subheadline is 18 to 20 points high. No more than a target's 44 points, because the text takes
+    /// all of it.
+    @ScaledMetric(relativeTo: .subheadline) private var twoLines: CGFloat = NopeSize.minTarget
 
     /// Creates the text.
     ///

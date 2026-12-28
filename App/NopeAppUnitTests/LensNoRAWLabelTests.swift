@@ -56,7 +56,7 @@ struct LensNoRAWLabelTests {
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: id))
         #expect(order[row - 1] == .showProcessedMarker)
-        #expect(order[row + 1] == .liveActivity)
+        #expect(order[row + 1] == .showSteadyHint)
     }
 
     @Test(arguments: ["no raw", "lens labels", "lens buttons", "Show No RAW"])
