@@ -73,9 +73,11 @@ struct MovieMetadataPlanTests {
 
     /// The white balance tables ProRes RAW is developed with stay whatever the switches say.
     @Test func rawKeepsWhatDevelopingNeeds() {
-        let keys = Self.plan([], codec: .proResRAW).keptKeys
-        #expect(keys.count == 2 && keys.allSatisfy { $0.hasPrefix("com.apple.proresraw.whitebalance.bycct.") })
-        #expect(Self.plan([], codec: .proRes422HQ).keptKeys.isEmpty)
+        for codec in VideoFormat.Codec.allCases {
+            let keys = Self.plan([], codec: codec).keptKeys
+            #expect(keys.count == (codec.isRAW ? 2 : 0), "\(codec)")
+            #expect(keys.allSatisfy { $0.hasPrefix("com.apple.proresraw.whitebalance.bycct.") })
+        }
     }
 
     /// A high frame rate recording says how it is meant to be played, whatever the switches say: Apple's

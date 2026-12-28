@@ -9,8 +9,8 @@ struct VideoPlanTests {
     static let options = [
         VideoFixture.option(.proResRAW, storage: .externalDrive), VideoFixture.option(.appleLogProRes, storage: .externalDrive),
         VideoFixture.option(.appleLogProRes, .hd1080, rates: [24, 30]),
-        VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120], levels: [.standard: [24, 30, 60, 120], .cinematicExtended: [24, 30]]),
-        VideoFixture.option(.appleLogHEVC, .hd1080), VideoFixture.option(.standard, levels: [.standard: [24, 30, 60]]),
+        VideoFixture.option(.appleLogProRes422, rates: [24, 30, 60, 120], levels: [.standard: [24, 30, 60, 120], .cinematicExtended: [24, 30]]),
+        VideoFixture.option(.appleLogProRes422, .hd1080), VideoFixture.option(.standard, levels: [.standard: [24, 30, 60]]),
     ]
 
     static func plan(
@@ -36,8 +36,8 @@ struct VideoPlanTests {
 
     /// A lens without any preferred format records in its least processed one.
     @Test func withoutAPreferredFormatTheLeastProcessedIsUsed() throws {
-        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW], hevcDataRate: .system, clipNames: VideoFixture.clipNames)
-        #expect(try #require(Self.plan(app: app)).format == .appleLogHEVC)
+        let app = VideoOptions(offeredFormats: [.appleLogProRes422, .standard], preferredFormats: [.proResRAW], hevcDataRate: .system, clipNames: VideoFixture.clipNames)
+        #expect(try #require(Self.plan(app: app)).format == .appleLogProRes422)
     }
 
     /// A format that needs a drive gives way to the next one that can be recorded (V35).
@@ -51,11 +51,25 @@ struct VideoPlanTests {
         #expect(!withDrive.replacesChosenFormat)
     }
 
+    /// A codec the lens doesn't write gives way to the nearest one of the same picture: the next
+    /// smaller, else the next larger. Only then to a more processed picture (``VideoFormat/substitutes``).
+    @Test(arguments: [
+        (.appleLogProRes422, [.appleLogProRes, .appleLogProResLT, .standard], .appleLogProResLT),
+        (.appleLogProResProxy, [.appleLogProRes, .appleLogProRes422, .standard], .appleLogProRes422),
+        (.appleLog2ProRes, [.appleLogProRes422, .standardProRes, .standard], .appleLogProRes422),
+        (.standardProRes, [.appleLogProRes, .standard], .standard), (.proResRAWHQ, [.proResRAW, .appleLogProRes], .proResRAW),
+    ] as [(VideoFormat, [VideoFormat], VideoFormat)])
+    func aMissingCodecMovesToTheNearestOne(chosen: VideoFormat, offered: [VideoFormat], recorded: VideoFormat) throws {
+        let plan = try #require(
+            Self.plan(Self.settings { $0.format = chosen }, options: offered.map { VideoFixture.option($0) }, hasDrive: true))
+        #expect(plan.format == recorded && plan.replacesChosenFormat)
+    }
+
     /// With nothing more processed, the least processed of what is left.
     @Test func aMissingLastFormatGoesBackToTheLeastProcessed() throws {
-        let options = [VideoFixture.option(.appleLogHEVC)]
+        let options = [VideoFixture.option(.appleLogProRes422)]
         let plan = try #require(Self.plan(Self.settings { $0.format = .standard }, options: options))
-        #expect(plan.format == .appleLogHEVC)
+        #expect(plan.format == .appleLogProRes422)
         #expect(plan.replacesChosenFormat)
     }
 
@@ -99,7 +113,7 @@ struct VideoPlanTests {
         let plan = try #require(
             Self.plan(
                 Self.settings {
-                    $0.format = .appleLogHEVC
+                    $0.format = .appleLogProRes422
                     $0.resolution = .hd1080
                     $0.frameRate = 120
                     $0.stabilizes = true
@@ -111,7 +125,7 @@ struct VideoPlanTests {
             try #require(
                 Self.plan(
                     Self.settings {
-                        $0.format = .appleLogHEVC
+                        $0.format = .appleLogProRes422
                         $0.resolution = .openGate
                         $0.stabilizes = true
                     })
@@ -134,7 +148,7 @@ struct VideoPlanTests {
 
     /// Slow motion is a frame rate: the file plays at the rate recorded (V16).
     @Test(arguments: [120, 240] as [VideoFrameRate]) func slowMotionPlaysAtTheRateRecorded(_ rate: VideoFrameRate) throws {
-        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120, 240])]
+        let options = [VideoFixture.option(.appleLogProRes422, rates: [24, 30, 60, 120, 240])]
         let plan = try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options))
         #expect(plan.frameRate == rate && plan.fileFrameRate == rate && plan.timeLapse == nil)
         #expect(plan.recordsSound && plan.isHighFrameRate)
@@ -142,7 +156,7 @@ struct VideoPlanTests {
 
     /// Only a file that plays faster than the usual rates says how it is meant to be played.
     @Test func theUsualRatesAndTimeLapsesAreNotHigh() throws {
-        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, .fps59_94, 60, 120])]
+        let options = [VideoFixture.option(.appleLogProRes422, rates: [24, 30, .fps59_94, 60, 120])]
         for rate: VideoFrameRate in [24, 30, .fps59_94, 60] {
             #expect(!(try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options)).isHighFrameRate))
         }

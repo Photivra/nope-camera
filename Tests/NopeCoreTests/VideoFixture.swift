@@ -21,7 +21,7 @@ enum VideoFixture {
 
     /// An app that offers everything and prefers Apple Log.
     static let app = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogProRes422, .standard],
         hevcDataRate: .system, clipNames: clipNames)
 
     /// Names like `A001_Kitchen_T3`, with `_G` for a good take.
@@ -29,7 +29,7 @@ enum VideoFixture {
 
     /// Two lenses: the wide records Log and standard video, the telephoto only standard.
     static let capabilities = VideoCapabilities(options: [
-        "wide": [option(.appleLogHEVC), option(.standard)], "tele": [option(.standard)],
+        "wide": [option(.appleLogProRes422), option(.standard)], "tele": [option(.standard)],
     ])
 }
 
@@ -40,7 +40,8 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
 
-    let recordable: VideoCapabilities
+    /// What the camera says it can record, which a test changes as a camera that refuses a format does.
+    private(set) var recordable: VideoCapabilities
     private var microphone: MicrophoneAccess
     private let answer: MicrophoneAccess
     private var recordingError: RecordingError?
@@ -102,6 +103,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     func setOnStartRecording(_ hook: @escaping @Sendable () async -> Void) { onStartRecording = hook }
 
     func setOnNextVideoStart(_ hook: @escaping @Sendable () async -> CaptureError?) { onNextVideoStart = hook }
+    func setRecordable(_ capabilities: VideoCapabilities) { recordable = capabilities }
 
     func currentPermission() async -> CameraPermission { .authorized }
     func requestPermission() async -> CameraPermission { .authorized }

@@ -422,8 +422,10 @@ extension CameraModel {
     /// TN3104: the movie output's codecs depend on the camera's format). So a format is offered where
     /// the lens has the pixels for it, and when the camera refuses it, what the lens can record is
     /// read again and the next format the plan chooses is started instead
-    /// (``VideoFormat/substitutes``). No format is tried twice. The format line then names the one in
-    /// use, as for any format the lens doesn't have (``VideoPlan/replacesChosenFormat``).
+    /// (``VideoFormat/substitutes``). No format is tried twice, and nothing is tried again when the
+    /// settings changed meanwhile: the start that waits for this one follows them. The format line
+    /// then names the one in use, as for any format the lens doesn't have
+    /// (``VideoPlan/replacesChosenFormat``).
     ///
     /// - Parameters:
     ///   - lens: The lens.
@@ -436,6 +438,7 @@ extension CameraModel {
     ) async throws(CaptureError) -> VideoRequest {
         var refused: Set<VideoFormat> = []
         while true {
+            let settings = video.settings
             guard let request = videoRequest(for: lens) else { throw .configurationFailed }
             do throws(CaptureError) {
                 try await backend.startVideoSession(request)
@@ -444,9 +447,26 @@ extension CameraModel {
             } catch {
                 refused.insert(request.plan.format)
                 await readVideoCapabilities(from: backend)
-                guard let next = video.plan(for: lens), !refused.contains(next.format) else { throw error }
+                guard video.settings == settings, let next = video.plan(for: lens), !refused.contains(next.format) else {
+                    throw error
+                }
+                follow(next, insteadOf: request.plan, on: lens)
             }
         }
+    }
+
+    /// Makes the plan and the manual controls those of the format the camera is started with next,
+    /// after it refused another: what the start set for the refused plan is set again for this one.
+    ///
+    /// - Parameters:
+    ///   - plan: The plan the camera is started with next.
+    ///   - refused: The plan the camera refused.
+    ///   - lens: The lens.
+    private func follow(_ plan: VideoPlan, insteadOf refused: VideoPlan, on lens: Lens) {
+        video.plan = plan
+        if video.settings.keepsShutterAngle { manual.keepShutterAngle(from: refused, to: plan) }
+        manual.matchingShutter = plan.matchingShutter
+        manual.lensWillStart(plan.lens(lens))
     }
 
     /// Adds a saved recording to ``sessionPhotos``, so Last Photo shows it (issue #22). Its preview
