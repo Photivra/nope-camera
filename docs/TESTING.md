@@ -5512,6 +5512,34 @@ scroll, the contrast check. Every other check runs there, and every check runs a
 the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
 decision).
 
+#### Two notes about video
+
+The audit reported "Dynamic Type font sizes are partially unsupported" on two notes at the default text
+size (iOS 27.2 Simulators, Xcode 27.3, 2026-12-28): on iPhone and iPad on the note under Record Run in
+Settings › Video ("It holds no time of day…"), and on iPad on the note under Sound in What's in This
+Video ("Only the kind of microphone is shown here…", at (20, 828.5), 780 × 30 points). Both grow at every
+text size, so the finding is false. By the maintainer's decision of 2026-12-28 this one finding, on these
+two texts only, is set aside in one test each (`isMeasuredVideoNoteFinding`, tested by
+`VideoNoteAuditRuleTests`): the first in `testRecordRunGoesOnFromTheLastVideo`, the second, on iPad only,
+in `testVideoInLastPhotoAndItsDetails` at the sheet's top. The finding is matched by the text of the
+element it names. Every other finding still fails, on these texts too, on these conditions:
+
+- `testRecordRunNoteGrowsAtEveryTextSize` measures the note under Record Run at each of the nine text
+  sizes: its area is larger than at the size before, and no line is cut. At the largest size it audits the page in
+  full, as after every scroll without the contrast check, with the note in view.
+- `testVideoDetailsTextsGrowAtEveryTextSize` measures the note under Sound at each of the nine text sizes,
+  and `testVideoDetailsAtTheLargestTextSize` audits the whole sheet at the largest.
+
+Their width and height in points, from the default size (Large) to AccessibilityXXXL:
+
+| Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| under Record Run | iPhone 18 Pro | 370 × 81.7 | 370 × 108 | 370 × 116.3 | 370 × 125 | 370 × 173.7 | 370 × 227.3 | 370 × 309.7 | 370 × 397.7 | 370 × 550.7 |
+| under Record Run | iPad Air 11-inch (M4) | 440 × 82 | 440 × 88 | 440 × 94.5 | 440 × 125 | 652 × 115.5 | 652 × 128.5 | 652 × 189.5 | 652 × 213.5 | 652 × 291 |
+| under Sound (its row) | iPad Air 11-inch (M4) | 780 × 30 | 780 × 32 | 780 × 34.5 | 780 × 37 | 780 × 68.5 | 780 × 77.5 | 780 × 91.5 | 780 × 103.5 | 780 × 167 |
+
+If a measuring test fails, the exception is withdrawn.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest

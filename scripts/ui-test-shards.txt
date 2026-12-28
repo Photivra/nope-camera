@@ -898,6 +898,9 @@
 7 1 NopeAppUITests/testVideoAtTheLargestTextSize 120e 120e
 4 2 NopeAppUITests/testVideoWithNoSoundPassesTheAudit 120e 120e
 7 7 NopeAppUITests/testRecordRunGoesOnFromTheLastVideo 120e 120e
+1 2 VideoNoteAuditRuleTests/testATextSizeFindingOnTheNoteIsSetAside 1e 1e
+4 3 VideoNoteAuditRuleTests/testATextSizeFindingElsewhereStillFails 1e 1e
+8 6 VideoNoteAuditRuleTests/testOtherChecksOnTheNoteStillFail 1e 1e
 6 4 NopeAppUITests/testARecordingPausesAndGoesOn 120e 120e
 1 5 NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit 120e 120e
 5 5 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e

@@ -340,7 +340,13 @@ extension NopeAppUITests {
 
         app.buttons["Video Details"].tap()
         XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
-        try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) })
+        // On iPad the Dynamic Type finding on the note under Sound is set aside too:
+        // `testVideoDetailsTextsGrowAtEveryTextSize` measures that text instead.
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        try audit(app, alsoIgnoring: {
+            self.isSetAsideInVideoDetails($0)
+                || (isPad && Self.isMeasuredVideoNoteFinding($0, on: Self.measuredVideoMicrophoneText))
+        })
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)

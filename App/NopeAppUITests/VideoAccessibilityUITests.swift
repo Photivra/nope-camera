@@ -254,6 +254,34 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
     }
 
+    /// The start of the note under Record Run in the video settings.
+    static let measuredRecordRunText = "It holds no time of day"
+
+    /// Whether an issue is the audit's Dynamic Type finding on one measured note, an exception the
+    /// maintainer approved on 2026-12-28 for two texts (docs/TESTING.md, "Two notes about video"):
+    /// ``measuredRecordRunText`` in `testRecordRunGoesOnFromTheLastVideo`, and on iPad
+    /// ``measuredVideoMicrophoneText`` in `testVideoInLastPhotoAndItsDetails`. Other tests measure both
+    /// at each of the nine text sizes. Every other finding on them, and every finding on another text or
+    /// with no element, still fails.
+    ///
+    /// - Parameters:
+    ///   - issue: The audit's finding.
+    ///   - note: The start of the measured note.
+    @MainActor
+    static func isMeasuredVideoNoteFinding(_ issue: XCUIAccessibilityAuditIssue, on note: String) -> Bool {
+        isMeasuredVideoNote(issue.auditType, label: issue.currentElement?.label, note: note)
+    }
+
+    /// The rule of ``isMeasuredVideoNoteFinding(_:on:)``, apart from the audit so that it can be tested.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The label of the element it names, or `nil` if it names none.
+    ///   - note: The start of the measured note.
+    static func isMeasuredVideoNote(_ type: XCUIAccessibilityAuditType, label: String?, note: String) -> Bool {
+        type == .dynamicType && label?.hasPrefix(note) == true
+    }
+
     /// Record Run, wired end to end (issue #22): chosen on the Video page, it shows where the next video
     /// starts; a saved video moves that on; and Reset Record Run returns it to zero. The counting is unit
     /// tested (`RecordRunTests`); that the camera's count reaches Settings and back needs the running app.
@@ -287,7 +315,9 @@ extension NopeAppUITests {
         XCTAssertNotEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
         _ = settingsElement(app, "settings.video.resetRecordRun")
         XCTAssertTrue(reset.isEnabled)
-        try audit(app, afterScrolling: true)
+        // The Dynamic Type finding on the note under Record Run, and nothing else, is set aside:
+        // `testRecordRunNoteGrowsAtEveryTextSize` measures that text instead.
+        try audit(app, afterScrolling: true, alsoIgnoring: { Self.isMeasuredVideoNoteFinding($0, on: Self.measuredRecordRunText) })
         reset.tap()
         waitUntil(timeout: .seconds(5)) { !reset.isEnabled }
         XCTAssertEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
