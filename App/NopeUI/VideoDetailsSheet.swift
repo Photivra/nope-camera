@@ -82,7 +82,7 @@ enum VideoDetailsText {
     ///
     /// - Parameter level: The level the camera reported while it recorded.
     static func stabilized(_ level: VideoStabilization) -> Text {
-        Text("Stabilized (\(VideoText.name(of: level))): the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Awaiting the maintainer's approval.")
+        Text("Stabilized (\(VideoText.name(of: level))): the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Approved by the maintainer, 2026-12-28.")
     }
 
     /// What the LUT did to the file.

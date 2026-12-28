@@ -418,7 +418,7 @@
       "extractionState" : "manual"
     },
     "Crops and steadies each frame. This is processing. The Cinematic levels crop more than Standard." : {
-      "comment" : "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Custom" : {
@@ -1245,7 +1245,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera doesn't ask the camera to steady a video unless you choose a level in Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized and names the level. The Cinematic levels crop more than Standard. Every level also uses optical stabilization on a lens that has it." : {
-      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own setting, Standard and Cinematic are names of its levels, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last two sentences rest on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own setting, Standard and Cinematic are names of its levels, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last two sentences rest on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
@@ -1927,23 +1927,23 @@
       "extractionState" : "manual"
     },
     "Stabilized: Standard" : {
-      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Standard is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Standard is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Stabilized: Cinematic" : {
-      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Stabilized: Cinematic Extended" : {
-      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Stabilized: Cinematic Extended Enhanced" : {
-      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended Enhanced is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended Enhanced is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Stabilized (%@): the camera cropped and warped each frame." : {
-      "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Awaiting the maintainer's approval.",
+      "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Standard File Tags" : {

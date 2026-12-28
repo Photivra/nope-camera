@@ -44,7 +44,7 @@ enum VideoSettingsText {
     /// (`AVCaptureVideoStabilizationMode.cinematic`).
     private static let cinematicStabilizationExplanation = LocalizedStringResource(
         "Crops and steadies each frame. This is processing. The Cinematic levels crop more than Standard.", table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+        comment: "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-28.")
 
     /// The line where Standard is the only level.
     private static let standardStabilizationExplanation = LocalizedStringResource(

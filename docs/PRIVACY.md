@@ -619,7 +619,7 @@ Descriptions (written into the file in English; owner-approved wording pending):
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
   noise and developed each frame." With stabilization on, it ends with the level, for
   example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
-  reported it when the recording started; that wording awaits the maintainer's approval. The format is named because it says how much was processed;
+  reported it when the recording started. The format is named because it says how much was processed;
   the size, frame rate, length and sound are not.
 
 The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
