@@ -130,7 +130,7 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
-        // The copies' compression and bit depth are always the app's (`FilesConfig`).
+        // The copies' compression, bit depth and size are always the app's (`FilesConfig`).
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = FilesConfig.withCopyQuality(save)
         }

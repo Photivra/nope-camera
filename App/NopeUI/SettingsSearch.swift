@@ -55,8 +55,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case copiesLensCorrection = "settings.copies.lensCorrection"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
-    /// Copy Size, on HEIF and JPEG Copies.
-    case copySize = "settings.copies.copySize"
     /// Restore Defaults, on HEIF and JPEG Copies.
     case copiesRestoreDefaults = "settings.copies.restoreDefaults"
     /// The Photo Size row and page.
@@ -382,7 +380,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         // Under the formats, on their page (the maintainer's decision of 2026-12-28): the page the
         // camera's format status and format line open, so the frame rate is one tap from the camera.
         case .videoFrameRate: .videoFormat
-        case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
             .pictureStyleInRAW, .showStyleName, .showSwipeHint:
@@ -415,7 +413,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera:
@@ -825,8 +823,6 @@ enum SettingsText {
     static let copiesLensCorrection = LocalizedStringResource("Lens Correction", table: "Honesty", bundle: bundle, comment: "Switch on the HEIF and JPEG Copies page, and its Settings search result: when on, the HEIF and JPEG copies are developed with the camera's lens correction data. It is processing, and off by default. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
-    /// "Copy Size".
-    static let copySize = LocalizedStringResource("Copy Size", bundle: bundle, comment: "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.")
     /// "Restore Defaults".
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
     /// "LUTs" (issue #362).
@@ -1066,7 +1062,6 @@ enum SettingsText {
         case .copiesDevelopment: development
         case .copiesLensCorrection: copiesLensCorrection
         case .colorSpace: colorSpace
-        case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
         case .pictureStyles: pictureStyles
         case .pictureStyleInUse: pictureStyleInUse
@@ -1202,15 +1197,13 @@ enum SettingsText {
         case .savePhotosTo:
             LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save To of photos, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
-            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
+            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .copiesDevelopment:
             LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
         case .copiesLensCorrection:
             LocalizedStringResource("Search keywords: Lens Correction", defaultValue: "vignetting, vignette, dark corners, corner shading, lens profile", bundle: bundle, comment: "Settings search keywords for the Lens Correction switch on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find where the copies get the camera's lens correction, such as the darker corners of a picture.")
         case .pictureStyles:
             LocalizedStringResource("Search keywords: LUTs", defaultValue: "cube, look, filter, color grading, preset, style, picture style, color table", bundle: bundle, comment: "Settings search keywords for LUTs, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
-        case .copySize:
-            LocalizedStringResource("Search keywords: Copy Size", defaultValue: "resize, resolution, smaller", bundle: bundle, comment: "Settings search keywords for Copy Size, separated by commas. Not shown on screen.")
         case .photoSize:
             LocalizedStringResource("Search keywords: Photo Size", defaultValue: "resolution, megapixels, MP", bundle: bundle, comment: "Settings search keywords for Photo Size: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .mirrorFrontCamera:
