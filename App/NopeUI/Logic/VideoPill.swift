@@ -10,6 +10,9 @@ import NopeCore
 /// already shows has none either: Sound off is the meter's "No sound", and False Color has its
 /// legend. Normal Contrast LUT has no sign on the camera (the maintainer's decision of 2026-12-28).
 ///
+/// The camera shows the format line with the pills, so it leaves out the settings the line names
+/// (``besideFormatLine(_:)``); an interface without that line shows them all.
+///
 /// To add a setting: add its case here, say in ``canChangeWhileRecording`` whether a recording fixes
 /// it, and draw it in `VideoStatePills`.
 enum VideoPill: Equatable {
@@ -46,6 +49,25 @@ enum VideoPill: Equatable {
         case .frameGuide, .safeArea, .inputGain, .monitoring: true
         case .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
         }
+    }
+
+    /// Whether the format line names the setting's value whenever it shows: the size, the frame rate
+    /// and "Stabilized" with its level are fixed in the file, and the line says what is recorded.
+    /// A frame guide is drawn on the picture and can change during a recording, so it keeps its pill.
+    var isNamedOnFormatLine: Bool {
+        switch self {
+        case .resolution, .frameRate, .stabilization: true
+        case .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .frameGuide, .safeArea, .soundChannels, .microphone, .inputGain, .monitoring: false
+        }
+    }
+
+    /// The pills of a camera that shows the format line: each value shows once, so a setting the
+    /// line names has no pill (issue #425). A tap on the line opens its settings.
+    ///
+    /// - Parameter pills: The settings that aren't at their defaults (``current(plan:referencePlan:settings:defaults:canSmoothFocus:)``).
+    /// - Returns: Those the line doesn't name, in the same order.
+    static func besideFormatLine(_ pills: [VideoPill]) -> [VideoPill] {
+        pills.filter { !$0.isNamedOnFormatLine }
     }
 
     /// The settings a pill is compared with: the app's defaults, in the person's format, so another

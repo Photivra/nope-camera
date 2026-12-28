@@ -1053,13 +1053,20 @@ struct CameraReadyView: View {
     }
 
     /// The drive strip, or in Video the format line in its place. While the iPhone is on its side
-    /// the format line is on the picture, turned with the status (``pillsAndDriveMode``), and its
-    /// place stays empty.
+    /// the line's values stack in a column there, turned upright, between the lens buttons and the
+    /// record button (``SidewaysVideoColumn``; issue #425): nothing of them is on the picture. The
+    /// column lies over the row and the gap above it and takes no room of its own, so the row keeps
+    /// its height and nothing moves when the iPhone is turned.
     @ViewBuilder private var driveStripOrFormatLine: some View {
         if !model.video.isOn {
             driveStrip(rotation.isSideways ? .symbols : .words)
-        } else if rotation.isSideways {
+        } else if SidewaysVideoColumn.isShown(isVideoOn: true, isSideways: rotation.isSideways, isStacked: layout == .stacked) {
             Color.clear.frame(height: 1)
+                .overlay {
+                    VideoFormatLine(model: model, columnWidth: SidewaysVideoColumn.width(rowGap: stackedRowGap))
+                        .uprightUnit()
+                        .offset(y: -SidewaysVideoColumn.lift(rowGap: stackedRowGap))
+                }
         } else {
             VideoFormatLine(model: model)
         }
@@ -1535,9 +1542,10 @@ struct CameraReadyView: View {
     /// fit on one line, the pills go under the format status, at the trailing edge.
     ///
     /// In Video sideways, where the picture leaves a bar above it, the recording's clock, the format
-    /// line and the pills are one line in that bar (``SidewaysVideoBars``): only there the line names the
-    /// format and the LUT, so ``VideoFormatStatus`` isn't shown too. It takes at most two lines, with fewer values where they
-    /// don't fit, and the pills that don't fit fold into +n (``SidewaysVideoStatusRow``).
+    /// with the LUT's name and the pills are one line in that bar (``SidewaysVideoBars``). It takes at
+    /// most two lines, without the LUT's name where both don't fit, and the pills that don't fit fold
+    /// into +n (``SidewaysVideoStatusRow``). The size, the frame rate, the time left and the line's
+    /// other values are beside the picture, never on it (``SidewaysVideoColumn``; issue #425).
     @ViewBuilder private var pictureStatus: some View {
         if usesSidewaysBars {
             SidewaysVideoStatusRow(showsLine: showsControls, pills: showsStatePillsBesideQ ? shownPills : []) {
@@ -1584,13 +1592,12 @@ struct CameraReadyView: View {
         showsControls ? StatePills.current(context) : StatePills.cleanView(context)
     }
 
-    /// The pills and, while the iPhone is on its side, the drive mode's name.
+    /// The pills and, while the iPhone is on its side in Photo, the drive mode's name. Video's line
+    /// is beside the picture then (``SidewaysVideoColumn``).
     private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
             statePills
-            if showsControls, rotation.isSideways, model.video.isOn {
-                VideoFormatLine(model: model, isOnPicture: true)
-            } else if showsControls, rotation.isSideways {
+            if showsControls, rotation.isSideways, !model.video.isOn {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
                     isAstroOn: model.astro.isOn)

@@ -18,8 +18,11 @@ enum VideoStatePills {
         let reference = context.model.selectedLens.flatMap {
             video.choices(for: $0, settings: VideoPill.reference(for: settings, defaults: defaults))?.plan
         }
-        return VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults,
-            canSmoothFocus: StatePills.canSmoothFocus(context))
+        // The format line is always on the camera with the pills, and names the size, the frame rate
+        // and the stabilization: each value shows once (issue #425).
+        return VideoPill.besideFormatLine(
+            VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults,
+                canSmoothFocus: StatePills.canSmoothFocus(context)))
             .map { pill($0, context) }
     }
 

@@ -142,10 +142,13 @@ extension NopeAppUITests {
             let up = orientation == .landscapeLeft ? "right" : "left"
             let down = orientation == .landscapeLeft ? "left" : "right"
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
-            XCTAssertEqual(bar("videoFormatLine"), up, "the format line, \(orientation.rawValue)")
+            XCTAssertEqual(bar("videoFormatStatus"), up, "the format, \(orientation.rawValue)")
             XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
+            // The size, the frame rate and the time left are in the column beside the picture (issue
+            // #425); where it lies is unit tested (`SidewaysVideoColumnTests`).
+            XCTAssertTrue(app.descendants(matching: .any)["videoFormatLine"].firstMatch.exists, "the column, \(orientation.rawValue)")
             settle()
-            for (identifier, side) in [("recordingClock", up), ("videoFormatLine", up), ("soundMeter", down)] {
+            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down)] {
                 XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
             }
         }

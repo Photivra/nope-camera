@@ -8577,6 +8577,29 @@ transform (`FrameTurn`). Only a device shows that each file opens the right way 
 7. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
 8. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
 
+### Video's values beside the picture, held sideways (issue #425, to be run)
+
+The column was written without a compiler for Apple's platforms; its width and where it lies are unit
+tested (`SidewaysVideoColumnTests`), and what it looks like is not. On an iPhone, in Video, held
+sideways both ways round, at the default text size and at the largest:
+
+1. The size, the frame rate and the time left are under each other between the lens buttons and the
+   record button, upright as the iPhone is held, and touch neither. None of them is on the picture.
+   On an iPhone whose lens row already lies over the picture's lower edge (4.7-inch), the column does too.
+2. The format, with "Processed", and the LUT's name are at the picture's top, once. With a 16:9
+   video, they are in the bar above the picture.
+3. No word is broken inside: a long one, such as "Stabilized:", is drawn smaller instead. This
+   rests on how the system shrinks text (`minimumScaleFactor`), which is an assumption until seen.
+4. The longest case: record to a drive in ProRes RAW with Lens Correction Instructions on, a frame
+   guide, Stabilization at its highest level in another format, and take a photo while recording.
+   The column stays between the row's ends, and Pause, beside Last Photo, is not covered.
+5. A tap on the column before a recording opens Format; while recording it does nothing. VoiceOver
+   reads the whole line, and holding the column shows it in the Large Content Viewer at the
+   accessibility text sizes.
+6. Turning the iPhone moves neither the picture nor the shutter.
+7. With another size, frame rate or Stabilization than the defaults, no pill names them; the other
+   pills are as before.
+
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the

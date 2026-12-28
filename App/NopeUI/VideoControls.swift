@@ -537,7 +537,12 @@ struct TwoLineStatusText: View {
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
 /// file, the frame guide on the picture, and about how much time the free space holds. It wraps rather than truncating.
 /// The format itself is named once on the camera, by ``VideoFormatStatus`` (the maintainer's decision of
-/// 2026-12-28); the line names it only where it is the status too (``isFormatStatus``).
+/// 2026-12-28); the line names it only where it is the status too (``isFormatStatus``), and then
+/// nothing else.
+///
+/// On an iPhone held sideways the values stack in a column beside the picture, between the lens
+/// buttons and the record button (``columnWidth``, ``SidewaysVideoColumn``; issue #425), so the line
+/// is in the same place however the iPhone is held and never on the picture.
 ///
 /// A tap opens Settings at the Format page. While a recording is under way, when the format can't
 /// change, it is only text.
@@ -545,8 +550,8 @@ struct VideoFormatLine: View {
     /// The camera.
     let model: CameraModel
 
-    /// Whether the line is the format status too, so it names the format and the LUT: in the bar
-    /// beside the picture of an iPhone held sideways, which has no ``VideoFormatStatus``.
+    /// Whether the line is the format status, so it names the format and the LUT and nothing else: in
+    /// the bar above the picture of an iPhone held sideways, which has no ``VideoFormatStatus``.
     let isFormatStatus: Bool
 
     /// The LUT's name to show where the line is the format status, or `nil` for none.
@@ -554,6 +559,10 @@ struct VideoFormatLine: View {
 
     /// Whether it lies on the picture, on a backing of its own.
     let isOnPicture: Bool
+
+    /// The width of the column the values stack in, in points, beside the picture of an iPhone held
+    /// sideways (``SidewaysVideoColumn``), or `nil` for a line.
+    let columnWidth: CGFloat?
 
     /// Opens Settings, or `nil` where it can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
@@ -565,11 +574,16 @@ struct VideoFormatLine: View {
     ///   - isFormatStatus: Whether it names the format and the LUT too.
     ///   - styleName: The LUT's name to show where it is the format status, or `nil` for none.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(model: CameraModel, isFormatStatus: Bool = false, styleName: String? = nil, isOnPicture: Bool = false) {
+    ///   - columnWidth: The width of the column the values stack in, in points, or `nil` for a line.
+    init(
+        model: CameraModel, isFormatStatus: Bool = false, styleName: String? = nil, isOnPicture: Bool = false,
+        columnWidth: CGFloat? = nil
+    ) {
         self.model = model
         self.isFormatStatus = isFormatStatus
         self.styleName = styleName
         self.isOnPicture = isOnPicture
+        self.columnWidth = columnWidth
     }
 
     /// The seconds between two readings of the time left while recording: it is shown in minutes.
@@ -599,7 +613,7 @@ struct VideoFormatLine: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(VideoText.formatLineHint)
-                .accessibilityIdentifier(Self.identifier)
+                .accessibilityIdentifier(shownIdentifier)
             } else {
                 line(plan)
             }
@@ -609,6 +623,12 @@ struct VideoFormatLine: View {
     /// The line's accessibility identifier.
     static let identifier = "videoFormatLine"
 
+    /// The identifier of what is shown: the format status's where the line is the status, so the
+    /// column beside the picture is the only format line on the screen.
+    private var shownIdentifier: String {
+        isFormatStatus ? VideoFormatStatus.identifier : Self.identifier
+    }
+
     /// The line's text after the drive's symbol, where the recording goes to a drive, on its
     /// backing where it lies on the picture, in a 44-point target.
     ///
@@ -616,6 +636,8 @@ struct VideoFormatLine: View {
     @ViewBuilder private func line(_ plan: VideoPlan) -> some View {
         if isFormatStatus {
             statusLine(plan)
+        } else if let columnWidth {
+            column(plan, width: columnWidth)
         } else {
             valuesLine(plan)
         }
@@ -626,20 +648,55 @@ struct VideoFormatLine: View {
         RecordingPhase(model.video.state) != .none
     }
 
-    /// The line where it is the format status too: at most two lines, with fewer values where they
-    /// don't fit (``VideoText/statusLines(_:place:isRecording:keepsLensData:photo:style:guide:secondsLeft:)``).
+    /// The line where it is the format status too: the format and the LUT's name, on at most two lines,
+    /// without the LUT's name where both don't fit (``VideoText/statusLines(_:style:)``). The other
+    /// values are in the column beside the picture (issue #425).
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func statusLine(_ plan: VideoPlan) -> some View {
-        TwoLineStatusText(
-            forms: VideoText.statusLines(
-                plan, place: model.video.place, isRecording: isRecording, keepsLensData: model.keepsLensCorrectionDataInVideo,
-                photo: isRecording ? model.video.photoFormat : nil, style: styleName.map(StatusLUTName.shortened),
-                guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)),
-            symbol: ExternalDriveText.symbol(for: model.video.place, isRecording: isRecording))
+        TwoLineStatusText(forms: VideoText.statusLines(plan, style: styleName.map(StatusLUTName.shortened)))
             .foregroundStyle(NopeColor.label)
             .nopeHitTarget()
-            .accessibilityIdentifier(Self.identifier)
+            .accessibilityIdentifier(VideoFormatStatus.identifier)
+    }
+
+    /// The values under each other, each on lines of its own, for the column beside the picture of an
+    /// iPhone held sideways (``SidewaysVideoColumn``; issue #425). The caller turns it upright.
+    ///
+    /// The text is the pills' size and doesn't grow past the default size: the column is as wide as
+    /// the row it lies in is tall, and the Large Content Viewer shows the whole line instead
+    /// (AGENTS.md, "Larger Text"). VoiceOver reads the line as it does upright.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - width: The column's width, in points.
+    private func column(_ plan: VideoPlan, width: CGFloat) -> some View {
+        let line = VideoText.formatLine(
+            plan, namesFormat: false, place: model.video.place, isRecording: isRecording,
+            keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
+            guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now))
+        let values = VideoText.columnValues(
+            plan, place: model.video.place, isRecording: isRecording, keepsLensData: model.keepsLensCorrectionDataInVideo,
+            photo: isRecording ? model.video.photoFormat : nil, guide: model.video.settings.frameGuide,
+            secondsLeft: model.recordingSecondsLeft(at: .now))
+        return VStack(spacing: NopeSpace.xxs) {
+            ForEach(Array(values.enumerated()), id: \.offset) { _, value in
+                Text(verbatim: value)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(SidewaysVideoColumn.mostLinesPerValue)
+                    .minimumScaleFactor(SidewaysVideoColumn.leastScale)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(NopeFont.pill)
+        .foregroundStyle(NopeColor.label)
+        .dynamicTypeSize(...DynamicTypeSize.large)
+        .frame(width: width)
+        .nopeHitTarget()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: line))
+        .accessibilityShowsLargeContentViewer { Text(verbatim: line) }
+        .accessibilityIdentifier(Self.identifier)
     }
 
     /// The line under the format status, which names the format: every other value, on as many lines

@@ -276,25 +276,32 @@ struct VideoControlsTests {
         #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes · 4K · 30 fps · Less")))
     }
 
-    /// Beside the picture of a small iPhone held sideways the line has two lines: values give way one by
-    /// one, never the format, and never that the room is running out.
-    @Test func theStatusLineHasShorterForms() throws {
+    /// In the bar above the picture of an iPhone held sideways the status has two lines: the LUT's name
+    /// gives way, never the format. The other values are in the column beside the picture (issue #425).
+    @Test func theStatusLineNamesTheFormatAndTheLUT() throws {
+        let plan = try #require(Self.plan(.standard))
+        let format = VideoText.name(of: .standard)
+        #expect(VideoText.statusLines(plan, style: "Warm") == [FactLine.joined([format, "Warm"]), format])
+        // Nothing to leave out: one form.
+        #expect(VideoText.statusLines(plan) == [format])
+    }
+
+    /// Beside the picture of an iPhone held sideways the line's values stack, each on lines of its own:
+    /// every value of the line under the format status, in its order, with spaces that may break, and
+    /// without the format, which the status names (issue #425).
+    @Test func theColumnHasEveryValueOfTheLine() throws {
         let plan = try #require(Self.plan(.standard))
         let heif = CaptureFormat.processedFallback(.heif)
-        let forms = VideoText.statusLines(plan, isRecording: true, photo: heif, style: "Warm", guide: .scope, secondsLeft: 1560)
-        let guide = try #require(FrameGuideText.lineValue(.scope))
-        let left = VideoText.timeLeft(1560)
-        let format = "HEVC · Processed · 4K · 30 fps"
-        #expect(forms.first == VideoText.formatLine(plan, isRecording: true, photo: heif, style: "Warm", guide: .scope, secondsLeft: 1560))
-        #expect(forms.dropFirst() == [
-            factLine("\(format) · Photos\u{A0}HEIF · \(guide) · \(left)"), factLine("\(format) · Photos\u{A0}HEIF · \(left)"),
-            factLine("\(format) · \(left)"), factLine(format), VideoText.name(of: .standard),
-        ])
-        // Nothing to leave out: no form comes twice.
-        #expect(VideoText.statusLines(plan) == [factLine(format), VideoText.name(of: .standard)])
-        let lastMinute = VideoText.statusLines(plan, photo: heif, secondsLeft: 30)
-        #expect(lastMinute.count == 3)
-        for form in lastMinute { #expect(form.hasSuffix(VideoText.timeLeft(30)), "\(form)") }
+        let values = VideoText.columnValues(plan, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
+        let line = VideoText.formatLine(
+            plan, namesFormat: false, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
+        #expect(values == line.components(separatedBy: FactLine.separator).map { $0.replacing("\u{A0}", with: " ") })
+        #expect(values.first == VideoText.name(of: plan.option.resolution))
+        #expect(values.last == VideoText.timeLeft(1560).replacing("\u{A0}", with: " "))
+        #expect(values.contains("Photos HEIF"))
+        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: .standard)) })
+        // Before a recording, with nothing else to say: the size and the frame rate.
+        #expect(VideoText.columnValues(plan).count == 2)
     }
 
     /// VoiceOver hears that the room is running out when the line says "Less than 1 min left", and
