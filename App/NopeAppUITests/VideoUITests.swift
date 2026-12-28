@@ -838,6 +838,44 @@ extension NopeAppUITests {
         }
     }
 
+    /// The privacy note under Record Run is larger at every one of the nine text sizes than at the size
+    /// before, stays inside the window, and is as high as all its lines, so that none is cut.
+    @MainActor
+    func testRecordRunNoteGrowsAtEveryTextSize() throws {
+        // Every size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var areas: [CGFloat] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            let note = app.staticTexts["settings.video.recordRunPrivacyNote"]
+            let timecode = settingsElement(app, "settings.video.timecode")
+            if !note.exists {
+                timecode.tap()
+                let choice = app.buttons["Record Run"]
+                XCTAssertTrue(choice.appears(timeout: 5), category)
+                choice.tap()
+            }
+            // The list makes a row only as it scrolls near.
+            for _ in 0..<12 where !note.exists { app.swipeUp() }
+            XCTAssertTrue(note.exists, "the note under Record Run at \(category)")
+            guard note.exists else { return }
+            let frame = note.frame
+            NSLog("Video text %@: %@ %.1f x %.1f", category, "Record Run note", frame.width, frame.height)
+            XCTAssertGreaterThanOrEqual(frame.minX, 0, category)
+            XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, category)
+            let (whole, textLine) = Self.wholeHeight(
+                of: note.label, style: .footnote, size: "UICTContentSizeCategory" + category, width: frame.width)
+            XCTAssertGreaterThan(frame.height, whole - textLine / 2, "the note is cut off at \(category)")
+            TextSizeRun.record("Record Run note", at: category, frame.size)
+            areas.append(frame.width * frame.height)
+        }
+        XCTAssertEqual(areas.count, Self.textSizeCategories.count)
+        if let index = Self.firstSizeNotLarger(areas) {
+            XCTFail("the note isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(areas))")
+        }
+    }
+
     /// The Video page at the largest text size, audited in full where it opens and again
     /// with each row of ``measuredVideoTexts`` in view. The page's text size is checked
     /// here and not at the default size (the maintainer's decision of 2026-12-23; docs/TESTING.md,
