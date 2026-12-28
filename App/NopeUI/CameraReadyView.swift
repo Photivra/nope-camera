@@ -681,9 +681,11 @@ struct CameraReadyView: View {
     /// Status line, picture with the rows, shutter row (iPhone).
     ///
     /// When the picture and the rows fit one above the other, the spare height is shared between
-    /// the gap under the lens row (``CameraLayout/rowGap(spareHeight:)``) and the shutter row,
-    /// which takes the rest with the shutter centered in it (issue #116;
-    /// docs/design/finish-1.0.md, 1.2: 94 points on a 402 × 874 point screen); otherwise the
+    /// the space above the lens row (``CameraLayout/lensRowTopGap(spareHeight:)``), the gap under
+    /// it (``CameraLayout/rowGap(spareHeight:)``) and the shutter row, which takes the rest with
+    /// the shutter centered in it (issue #116; docs/design/finish-1.0.md, 1.2 and 1.7: 92 points
+    /// on a 402 × 874 point screen). Photo and Video share it the same way, so nothing moves when
+    /// the camera changes between them. Otherwise the
     /// shutter row keeps its smallest height and the rows overlay the picture. The picture keeps
     /// its size either way.
     private var stacked: some View {
@@ -716,10 +718,11 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The height of the lens row and the drive strip without the gap between them, in points:
-    /// zero in clean view, where they are hidden. Worked out from the measured controls and
-    /// strip rather than from the stack that holds the gap, so the gap doesn't feed back into
-    /// the spare height it comes from (docs/design/finish-1.0.md, 1.5).
+    /// The height of the lens row and the drive strip without the gap between them and the space
+    /// the spare height adds above them, in points: zero in clean view, where they are hidden.
+    /// Worked out from the measured controls and strip rather than from the stack that holds
+    /// both, so neither feeds back into the spare height it comes from
+    /// (docs/design/finish-1.0.md, 1.5).
     private var stackedRowsHeight: CGFloat {
         guard showsControls else { return 0 }
         let lensRow = max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow)
@@ -737,10 +740,16 @@ struct CameraReadyView: View {
         showsControls ? CameraLayout.rowGap(spareHeight: stackedSpareHeight) : 0
     }
 
+    /// The space the spare height adds between the picture and the lens row
+    /// (``CameraLayout/lensRowTopGap(spareHeight:)``): zero in clean view.
+    private var stackedLensRowTopGap: CGFloat {
+        showsControls ? CameraLayout.lensRowTopGap(spareHeight: stackedSpareHeight) : 0
+    }
+
     /// The shutter row's height in the stacked layout, in points: its smallest height and the
-    /// spare height the row gap leaves.
+    /// spare height the row gap and the space above the lens row leave.
     private var stackedShutterRowHeight: CGFloat {
-        CameraLayout.shutterRowHeight + max(stackedSpareHeight - stackedRowGap, 0)
+        CameraLayout.shutterRowHeight + max(stackedSpareHeight - stackedRowGap - stackedLensRowTopGap, 0)
     }
 
     /// The space between the status line and the shutter row at its smallest height, in the
@@ -1022,8 +1031,9 @@ struct CameraReadyView: View {
                 ? model.video.details?.timecode : nil)
     }
 
-    /// The lens row and the drive strip of the stacked layout, with the gap the spare height
-    /// gives between them (``CameraLayout/rowGap(spareHeight:)``); nothing in clean view.
+    /// The lens row and the drive strip of the stacked layout, with the space the spare height
+    /// gives above the lens row (``CameraLayout/lensRowTopGap(spareHeight:)``) and the gap it
+    /// gives between the two (``CameraLayout/rowGap(spareHeight:)``); nothing in clean view.
     ///
     /// The lens controls are always at least 8 points from the drive strip's targets
     /// (``NopeSize/targetGap``): where the spare height gives less than 2 points, as where the
@@ -1032,15 +1042,17 @@ struct CameraReadyView: View {
     @ViewBuilder private var rows: some View {
         if showsControls {
             let lift = CameraLayout.lensRowLift(rowGap: stackedRowGap)
+            // Only a screen with spare height has this space, and such a screen has no lift.
+            let topGap = stackedLensRowTopGap
             VStack(spacing: 0) {
                 lensRow
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                     // The lens row's controls keep the design's gap from the picture above and the
                     // drive strip below (CameraLayout.lensRowInset) even when they grow taller
                     // than the row, rather than reaching its edges.
-                    .padding(.top, CameraLayout.lensRowInset - lift)
+                    .padding(.top, CameraLayout.lensRowInset - lift + topGap)
                     .padding(.bottom, CameraLayout.lensRowInset)
-                    .frame(minHeight: NopeSize.lensRow - lift)
+                    .frame(minHeight: NopeSize.lensRow - lift + topGap)
                     .padding(.horizontal, NopeSpace.m)
                     // The gap from the spare height, and the 2 points the lift took from above.
                     .padding(.bottom, stackedRowGap + lift)

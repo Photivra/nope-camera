@@ -114,6 +114,42 @@ Not redrawn, and still different from the build:
 - **The drive strip's words.** Many figures still show five words; the build has Bracket as the sixth ([drive.html](drive.html) says so).
 - **The App Store mockups** (`store-*`) that show a camera figure have the redrawn figure inside; their captions were not re-rendered.
 
+### 1.7 Space above the lens row (1.3.0)
+
+The maintainer's request of 2026-12-28, on a 440 × 956 pt iPhone: the lens row needs more room above it, with the other rows adjusted to match. It replaces the fourth point of 1.2 ("The 6 pt between the picture and the lens row stays") and changes the gap's share. The picture still keeps its size and place.
+
+After the first 2 pt of the spare height, which still go to the gap between the lens row and the drive strip:
+
+- **The space above the lens row** takes a quarter of the rest, rounded down to a whole point, at most 24 pt, on top of the row's own 6 pt.
+- **The gap between the lens row and the drive strip** takes a quarter of the rest (a third before), rounded down with its first 2 pt, at most 24 pt.
+- **The shutter row** takes what is left, half or a little more, with the shutter centered.
+
+```
+rowGap(spare)        = 0                                              when spare <= 0
+                     = min(floor(min(spare, 2) + max(spare - 2, 0) / 4), 24)
+lensRowTopGap(spare) = min(floor(max(spare - 2, 0) / 4), 24)
+```
+
+The four spaces are picture to lens controls · lens group to drive words · drive words to shutter · shutter to the bottom of the safe area, in points, worked out from the rule and the insets of 1.3 (not measured on a Simulator or a device yet):
+
+| Screen (pt) | Spare | Above the lens row | Row gap | Shutter row | Spaces before | Spaces now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 375 × 667, 375 × 812 | none | 0 | 0 | 88 | rows overlay the picture | unchanged |
+| 393 × 852 | 3 | 0 | 2 | 89 | 6 · 14 · 14 · 5 | unchanged |
+| 402 × 874 | 10 | 2 | 4 | 92 | 6 · 16 · 15 · 9 | 8 · 16 · 14 · 8 |
+| 390 × 844 | 11 | 2 | 4 | 93 | 6 · 17 · 15 · 9 | 8 · 16 · 15 · 9 |
+| 414 × 896 | 30 | 7 | 9 | 102 | 6 · 23 · 22 · 16 | 13 · 21 · 19 · 13 |
+| 430 × 932 | 34 | 7 | 9 | 106 | 6 · 24 · 23 · 17 | 13 · 21 · 21 · 15 |
+| 440 × 956 | 41 | 9 | 11 | 109 | 6 · 27 · 25 · 19 | 15 · 23 · 23 · 17 |
+| 428 × 926 | 42 | 10 | 12 | 108 | 6 · 27 · 26 · 20 | 16 · 24 · 22 · 16 |
+
+- **The large iPhones get the room.** The lens controls are 13 to 16 pt below the picture instead of 6, and the four spaces come out close to each other.
+- **The 6.1 to 6.3-inch iPhones gain 2 pt** above the lens row; a 393 × 852 pt iPhone and the smallest iPhones have nothing to give and do not change.
+- **Photo and Video** use the same rows, so nothing moves when the camera changes between them. Held sideways in Video, the column of the line's values (`SidewaysVideoColumn`, issue 425) is the format line's row and the gap above it: 63 pt wide on a 440 × 956 pt iPhone (67 before), 56 on a 402 × 874 pt one (unchanged).
+- The space under the shutter is at most 4 pt smaller than before; with the home indicator's 34 pt the shutter is still at least 39 pt from the screen's edge.
+- The other layouts of 1.4 (largest text, the column, Q, clean view) are unchanged: clean view still gives the shutter row all the spare height.
+- `CameraLayout.lensRowTopGap(spareHeight:)` and `rowShareOfSpareHeight` hold the rule, with unit tests for each row of the table and the cap; `CameraSpacingUITests` checks the space above the lens row beside the gap. The design figures `camera-*` and `spacing-*` still show 6 pt above the lens row.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.
