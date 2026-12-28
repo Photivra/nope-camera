@@ -250,6 +250,100 @@ struct VideoPillTests {
         }
     }
 
+    /// Each state a clock can be in, on the smallest iPhone's line, with a long LUT name and more pills than
+    /// fit: no part of the line covers another or leaves the line, in the frames the row draws.
+    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes], [343.0, 370, 408])
+    func noPartOfTheStatusRowCoversAnother(format: VideoFormat, width: Double) async {
+        let context = await context("VideoPillTests.frames.\(format).\(width)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        #expect(pills.count >= 3)
+        let clocks: [(String, RecordingStatusView, Bool)] = [
+            ("recording", RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30)), true),
+            ("saving", RecordingStatusView(state: .saving), false),
+            ("signing", RecordingStatusView(state: .saving, saveStep: .signing(0.4)), false),
+        ]
+        for (name, clock, isRecording) in clocks {
+            for textSize in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
+                let parts = Self.frames(
+                    of: VideoStatusRow(
+                        format: format, styleName: "Presetpro - Golden Hour Portrait Film Warm.jpg", isRecording: isRecording, pills: pills
+                    ) { clock }
+                    .environment(\.openSettingsAt, OpenSettingsAction { _ in })
+                    .environment(\.dynamicTypeSize, textSize), width: width)
+                let case_ = "\(name), \(textSize): \(parts)"
+                #expect(parts.count == VideoStatusRowPart.allCases.count, "\(case_)")
+                for (part, frame) in parts {
+                    #expect(frame.minX >= -0.5 && frame.maxX <= width + 0.5, "\(part) leaves the line. \(case_)")
+                    for (other, otherFrame) in parts where other != part {
+                        #expect(!frame.insetBy(dx: 0.5, dy: 0.5).intersects(otherFrame), "\(part) covers \(other). \(case_)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Keeps the frames a drawing found.
+    private final class Frames {
+        /// The frames, by part.
+        var parts: [VideoStatusRowPart: CGRect] = [:]
+    }
+
+    /// The frames the parts of a row are drawn in, at a width.
+    private static func frames(of row: some View, width: CGFloat) -> [VideoStatusRowPart: CGRect] {
+        let frames = Frames()
+        let view = row.frame(width: width).overlayPreferenceValue(VideoStatusRowParts.self) { parts in
+            GeometryReader { proxy in
+                let _ = frames.parts = parts.mapValues { proxy[$0] }
+                Color.clear
+            }
+        }
+        _ = ImageRenderer(content: view).uiImage
+        return frames.parts
+    }
+
+    /// Asked how narrow it can be, the format answers with its whole name's width, as a button and while
+    /// recording: the row then knows when the parts don't fit.
+    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes], [false, true])
+    func theFormatNeverSaysItCanBeNarrowerThanItsName(format: VideoFormat, isRecording: Bool) {
+        func least(_ view: some View) -> CGFloat {
+            UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 0, height: 2000)).width
+        }
+        let name = least(Text(verbatim: VideoText.name(of: format)).font(NopeFont.status).fixedSize())
+        #expect(name > NopeSize.minTarget)
+        for styleName in [nil, "Presetpro - Golden Hour Portrait Film Warm.jpg"] {
+            let status = VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording)
+                .environment(\.openSettingsAt, OpenSettingsAction { _ in })
+            #expect(least(status) >= name - 0.5)
+        }
+    }
+
+    /// A target is at least 44 points in each direction, and as large as its content beyond that.
+    @Test func aTargetIsAtLeastTheMinimum() {
+        func size(_ width: CGFloat, _ height: CGFloat) -> CGSize {
+            UIHostingController(rootView: MinimumTargetLayout { Color.clear.frame(width: width, height: height) })
+                .sizeThatFits(in: CGSize(width: 0, height: 0))
+        }
+        #expect(size(20, 28) == CGSize(width: 44, height: 44))
+        #expect(size(120, 60) == CGSize(width: 120, height: 60))
+    }
+
+    /// The LUT's name on the line both Photo and Video use: a name that fits whole always shows, a long one is
+    /// cut, and with room for less than about four characters it is left out with its dot.
+    @Test func aNameWithAlmostNoRoomIsLeftOut() {
+        func width(_ name: String, room: CGFloat?) -> CGFloat {
+            let text = NameOrNothingLayout(least: 48) { Text(verbatim: "· " + name).font(NopeFont.status).lineLimit(1) }
+            return UIHostingController(rootView: text).sizeThatFits(in: CGSize(width: room ?? 2000, height: 100)).width
+        }
+        let short = width("BW", room: nil)
+        #expect(short > 0 && short < 48)
+        #expect(abs(width("BW", room: short) - short) <= 0.5, "a short name that fits always shows")
+        #expect(width("BW", room: short - 6) == 0)
+        #expect(width("Portrait at Dusk", room: 40) == 0)
+        #expect(width("Portrait at Dusk", room: 60) > 48)
+        #expect(UIHostingController(rootView: NameOrNothingLayout(least: 48) {}).sizeThatFits(in: CGSize(width: 90, height: 90)) == .zero)
+    }
+
     /// In clean view the line has no format, and at accessibility sizes the format is under the clock.
     @Test func theStatusRowHasEveryForm() {
         func height(_ format: VideoFormat?, _ textSize: DynamicTypeSize) -> CGFloat {

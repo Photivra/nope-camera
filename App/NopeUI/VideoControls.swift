@@ -223,6 +223,36 @@ struct VideoStatusRowLayout: Layout {
     }
 }
 
+/// A part of the status line in Video.
+enum VideoStatusRowPart: CaseIterable {
+    /// The clock, or what a save is doing.
+    case clock
+    /// The format, with the LUT's name.
+    case format
+    /// The state pills.
+    case pills
+}
+
+/// Where the parts of ``VideoStatusRow`` are, so a test can check that none covers another.
+struct VideoStatusRowParts: PreferenceKey {
+    /// No part.
+    static let defaultValue: [VideoStatusRowPart: Anchor<CGRect>] = [:]
+
+    /// The parts of both.
+    static func reduce(value: inout [VideoStatusRowPart: Anchor<CGRect>], nextValue: () -> [VideoStatusRowPart: Anchor<CGRect>]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+extension View {
+    /// Says where a part of the status line in Video is (``VideoStatusRowParts``).
+    ///
+    /// - Parameter part: The part this view is.
+    fileprivate func statusRowPart(_ part: VideoStatusRowPart) -> some View {
+        anchorPreference(key: VideoStatusRowParts.self, value: .bounds) { [part: $0] }
+    }
+}
+
 /// The whole status line in Video: the clock or the save's progress, the format with the LUT's name, and
 /// the state pills. The clock and the format are never cut or covered. What gives way, in order: the
 /// LUT's name is cut and the pills fold into "+n"; the format takes two lines, without the LUT's name,
@@ -270,17 +300,17 @@ struct VideoStatusRow<Clock: View>: View {
             ViewThatFits(in: .horizontal) {
                 VideoStatusRowLayout(spacing: NopeSpace.xs) {
                     HStack(spacing: NopeSpace.xs) {
-                        clock.fixedSize()
+                        clock.fixedSize().statusRowPart(.clock)
                         status()
                     }
                     // In a stack of its own, so the layout always has the two parts, empty or not.
-                    HStack(spacing: 0) { StatePillRow(pills: pills) }
+                    HStack(spacing: 0) { StatePillRow(pills: pills).statusRowPart(.pills) }
                 }
                 HStack(spacing: NopeSpace.xs) {
-                    clock.fixedSize()
+                    clock.fixedSize().statusRowPart(.clock)
                     status(takesTwoLines: true)
                     Spacer(minLength: 0)
-                    StatePillRow(pills: pills, isFolded: true)
+                    StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
                 }
                 underEachOther
             }
@@ -291,11 +321,11 @@ struct VideoStatusRow<Clock: View>: View {
     private var underEachOther: some View {
         HStack(spacing: NopeSpace.xs) {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                clock
+                clock.statusRowPart(.clock)
                 status()
             }
             Spacer(minLength: 0)
-            StatePillRow(pills: pills, isFolded: true)
+            StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
         }
     }
 
@@ -305,6 +335,7 @@ struct VideoStatusRow<Clock: View>: View {
     @ViewBuilder private func status(takesTwoLines: Bool = false) -> some View {
         if let format {
             VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording, takesTwoLines: takesTwoLines)
+                .statusRowPart(.format)
         }
     }
 }
@@ -508,8 +539,9 @@ struct VideoFormatStatus: View {
                 .font(NopeFont.status)
                 .foregroundStyle(NopeColor.label)
                 .modifier(VideoFormatLineBacking(isShown: isOnPicture))
-                // As tall as the button it was, so the line keeps its height when a recording starts.
-                .nopeHitTarget()
+                // As tall as the button it was, so the line keeps its height when a recording starts. No least
+                // width: with one, the line is told that the format can be narrower than its words.
+                .frame(minHeight: NopeSize.minTarget)
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isStaticText)
                 .accessibilityLabel(VideoText.formatStatusName)
@@ -555,6 +587,9 @@ struct RecordingStatusView: View {
 
     /// Whether the person chose the theme's color for recording.
     @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
     /// and drawing them costs battery (AGENTS.md, "Battery").
@@ -629,8 +664,9 @@ struct RecordingStatusView: View {
             Text(verbatim: text)
                 .font(NopeFont.status)
         }
-        // The bar is as wide as the words.
-        .fixedSize()
+        // The bar is as wide as the words. At accessibility sizes the words wrap instead: on one line they
+        // ran past the edges of the screen.
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         .padding(.vertical, NopeSpace.xs)
         .modifier(RecordingStatusBacking())
         .accessibilityElement(children: .ignore)
