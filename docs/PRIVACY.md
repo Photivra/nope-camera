@@ -36,8 +36,8 @@ for any user-facing claim comes from
   recorded without sound (issue #22). The microphone is used while the camera runs in Video with
   Sound on, also before a recording starts, so the level meter can show the sound; that sound is
   measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
-  microphones are shown in Settings only. The chosen microphone's identifier is stored with the
-  app's settings, and in a preset; no name or identifier is written into a video or a log.
+  microphones are shown in Settings only. The chosen microphone's identifier and
+  direction are stored with the app's settings, and in a preset; no name, identifier or direction is written into a video or a log.
 - **External drives (1.3.0, in development; issue #251):** with Settings › Video › Record To set to a
   drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
   iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
@@ -148,7 +148,7 @@ for any user-facing claim comes from
   frame of the file it saves (the one with the LUT, when there are two) with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
   moved. The thumbnail and the viewer's preview are made from that frame, in memory, under the
   rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
-  sound's channels and sample rate, the optional details written or left out and why, and the
+  sound's format, channels and sample rate, the optional details written or left out and why, and the
   metadata, tracks and boxes by name. It also shows what the file doesn't hold: the kind and gain
   of the microphone, never its name, and when the recording started and stopped. All of it is kept
   in memory until the app quits, and never stored or logged. The location reads "Hidden" until the

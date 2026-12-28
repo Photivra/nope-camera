@@ -66,14 +66,15 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - render: Draws a frame through the look, or `nil` to write the frames as they are.
     ///   - settings: The picture's encoder settings
     ///     (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
-    ///   - soundSettings: The sound's encoder settings, or `nil` for a video without sound.
+    ///   - soundSettings: The sound's settings to try, in order: the first AVFoundation takes is used.
+    ///     None for a video without sound.
     ///   - frameRate: The frames the camera gives each second.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
-        _ url: URL, render: MovieFrameRenderer?, settings: [String: Any], soundSettings: [String: Any]?,
+        _ url: URL, render: MovieFrameRenderer?, settings: [String: Any], soundSettings: [[String: Any]],
         frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
@@ -87,8 +88,9 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
             frameRate.isBroadcast ? frameRate.unitsPerSecond : frameRate.countedFrames * Self.timescalePerFrame)
         writer.add(picture)
         var sound: AVAssetWriterInput?
-        if let soundSettings {
-            guard let input = Self.input(.audio, settings: soundSettings, for: writer) else { return nil }
+        if !soundSettings.isEmpty {
+            guard let input = soundSettings.lazy.compactMap({ Self.input(.audio, settings: $0, for: writer) }).first
+            else { return nil }
             writer.add(input)
             sound = input
         }

@@ -18,15 +18,28 @@ public struct VideoDetails: Equatable, Sendable {
         public let channelCount: Int
         /// The samples in a second, in hertz, such as 48,000.
         public let sampleRate: Double
+        /// How the samples are coded: the type of the file's sample entry, such as `lpcm` for Linear PCM
+        /// or `mp4a` for AAC.
+        public let codec: String
+
+        /// Whether the samples are Linear PCM, which isn't compressed: `lpcm`, or one of QuickTime's
+        /// older names for it that a recording may hold (``MovieAllowlist/playable(_:)``).
+        public var isUncompressed: Bool { Self.linearPCM.contains(codec) }
+
+        /// The sample entry types of Linear PCM (Apple's QuickTime File Format, "Sound sample
+        /// descriptions").
+        static let linearPCM: Set<String> = ["lpcm", "in24", "sowt"]
 
         /// Describes a sound track.
         ///
         /// - Parameters:
         ///   - channelCount: See ``channelCount``.
         ///   - sampleRate: See ``sampleRate``.
-        public init(channelCount: Int, sampleRate: Double) {
+        ///   - codec: See ``codec``.
+        public init(channelCount: Int, sampleRate: Double, codec: String) {
             self.channelCount = channelCount
             self.sampleRate = sampleRate
+            self.codec = codec
         }
     }
 

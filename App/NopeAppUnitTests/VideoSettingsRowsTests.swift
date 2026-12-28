@@ -35,7 +35,7 @@ struct VideoSettingsRowsTests {
                     .videoTimecode,
                 ],
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
+                [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor], [.videoWatchHaptics],
             ])
@@ -151,6 +151,27 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoShowShutterAngle.scrollTarget == .videoShowShutterAngle)
         #expect(String(localized: SettingsText.title(of: .videoShowShutterAngle)) == "Show Shutter Angle")
         #expect(!NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsShutterAngle, "off by default")
+    }
+
+    /// Uncompressed Sound is after Microphone, only while a video would have sound, and on until the
+    /// person turns it off.
+    @Test func uncompressedSoundIsShownWithSound() {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        #expect(SettingsSearch.settings(matching: "PCM", availability: video).contains(.videoUncompressedSound))
+        for microphoneIsAllowed in [false, true] {
+            var settings = VideoSettings.neutral
+            settings.recordsSound = !microphoneIsAllowed
+            let option = VideoFormatOption(
+                format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+            let choices = VideoChoices(
+                settings: settings, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: microphoneIsAllowed)
+            let silent = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true)
+            #expect(VideoSettingsRows.rows(in: .sound, availability: silent) == [.videoSound, .videoMicrophone, .videoMonitoring])
+            #expect(!SettingsSearch.settings(matching: "PCM", availability: silent).contains(.videoUncompressedSound))
+        }
+        #expect(SettingsID.videoUncompressedSound.navigationPath == [.video])
+        #expect(SettingsID.videoUncompressedSound.scrollTarget == .videoUncompressedSound)
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.recordsUncompressedSound, "on by default")
     }
 
     /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
@@ -361,7 +382,7 @@ struct VideoSettingsRowsTests {
             (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
             (.videoNormalContrast, \.showsNormalContrast),
-            (.videoSafeArea, \.showsSafeArea),
+            (.videoSafeArea, \.showsSafeArea), (.videoUncompressedSound, \.recordsUncompressedSound),
             (.videoShowTimecode, \.showsTimecode),
             (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),

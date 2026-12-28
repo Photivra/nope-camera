@@ -18,7 +18,9 @@ struct VideoSettingsTests {
         video.locksExposureAndWhiteBalance = true
         video.recordsSound = false
         video.soundChannels = .mono
+        video.recordsUncompressedSound = true
         video.microphoneID = "usb"
+        video.microphoneDirection = .back
         video.inputGain = 0.5
         video.monitorsSound = true
         video.monitorVolume = 0.25
@@ -63,7 +65,8 @@ struct VideoSettingsTests {
         let short = [
             "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
             "showsCleanMonitorPicture": "cleanMonitor", "showsTooBrightHint": "tooBright",
-            "stabilization": "stabilizes", "showsSafeArea": "safeArea",
+            "recordsUncompressedSound": "pcmSound",
+            "microphoneDirection": "micSide", "stabilization": "stabilizes", "showsSafeArea": "safeArea",
         ]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))

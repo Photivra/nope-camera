@@ -844,6 +844,10 @@
       "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each File are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23 (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "iOS records only mono in this direction." : {
+      "comment" : "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "iOS Version" : {
       "comment" : "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1302,6 +1306,10 @@
     },
     "Recording Stopped" : {
       "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Records sound without compression, as Linear PCM, where iOS allows it. Off, iOS chooses the format." : {
+      "comment" : "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says where iOS allows it. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Records sound with no effects added by the app and, where iOS allows it, without wind noise removal." : {

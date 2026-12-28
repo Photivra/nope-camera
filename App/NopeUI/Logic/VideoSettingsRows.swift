@@ -33,7 +33,7 @@ enum VideoSettingsRows {
         /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
         /// White Balance.
         case focusAndExposure
-        /// Sound: Sound, Microphone, Headphone Monitoring.
+        /// Sound: Sound, Microphone, Uncompressed Sound, Headphone Monitoring.
         case sound
         /// Where it is saved: Record To, Clip Names, Finish Saving While Locked.
         case whereItIsSaved
@@ -54,7 +54,7 @@ enum VideoSettingsRows {
         switch group {
         case .whatIsRecorded: [.videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
-        case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
+        case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
@@ -73,6 +73,7 @@ enum VideoSettingsRows {
         case .videoKeepShutterAngle: \.keepsShutterAngle
         case .videoSmoothFocus: \.smoothsFocus
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
+        case .videoUncompressedSound: \.recordsUncompressedSound
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
         case .videoNormalContrast: \.showsNormalContrast
@@ -149,6 +150,7 @@ extension SettingsSearch.Availability {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
+        result.recordsVideoSound = choices?.plan?.recordsSound ?? false
         result.offersVideoStabilization = choices.map { !$0.stabilizationLevels.isEmpty } ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false

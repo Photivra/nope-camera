@@ -123,7 +123,8 @@ struct SimulatedRecordingSaver: RecordingSaving {
             thumbnail: PhotoThumbnail(width: width, height: height, rgba: pixels),
             details: VideoDetails(
                 startedAt: details.startedAt,
-                sound: plan.recordsSound ? VideoDetails.Sound(channelCount: 2, sampleRate: 48_000) : nil,
+                sound: plan.recordsSound
+                    ? VideoDetails.Sound(channelCount: 2, sampleRate: 48_000, codec: plan.recordsUncompressedSound ? "lpcm" : "mp4a") : nil,
                 timecode: details.timecode, camera: nil, lensModel: nil,
                 items: [MetadataItem.location, .dateAndTime].map { PhotoDetails.ItemReceipt(item: $0, state: .removed) },
                 entries: entries, microphone: nil))

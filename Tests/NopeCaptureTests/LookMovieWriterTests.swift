@@ -21,12 +21,12 @@ struct LookMovieWriterTests {
 
     /// A writer into a new file, whose look makes every frame the brightest gray.
     static func writer(
-        _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [String: Any] = soundSettings,
+        _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [[String: Any]] = [soundSettings],
         rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
         freeBytes: @escaping () -> Int64? = { nil }
     ) -> LookMovieWriter? {
         LookMovieWriter(
-            url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : nil, frameRate: rate, rotation: rotation,
+            url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
             metadata: metadata, freeBytes: freeBytes)
     }
 
@@ -150,6 +150,23 @@ struct LookMovieWriterTests {
         writer.resume()
         #expect(try await Self.append(2, to: writer) == .written)
         #expect(abs(try await Self.finish(writer).get().duration - 1.0 / 30) < 0.001)
+    /// Linear PCM is stored as it was asked for, and settings the writer refuses give way to the next.
+    @Test func uncompressedSoundIsStoredUncompressed() async throws {
+        let microphone = try Movies.sound(at: 0, sampleCount: 960).formatDescription?.audioStreamBasicDescription
+        for (settings, isUncompressed) in [
+            (SoundEncoding.writerAttempts(uncompressed: true, recommended: Self.soundSettings, source: microphone), true),
+            ([Self.videoSettings, Self.soundSettings], false),
+        ] {
+            let url = Movies.newFile()
+            defer { try? FileManager.default.removeItem(at: url) }
+            let writer = try #require(Self.writer(url, hasSound: true, soundSettings: settings))
+            try await Self.record(30, from: 100, hasSound: true, to: writer)
+            _ = try await Self.finish(writer).get()
+            let inventory = MovieInventory(reading: try MovieFile(url: url))
+            let sound = try #require(inventory.tracks.lazy.flatMap(\.entries).compactMap(\.sound).first)
+            #expect(sound.isUncompressed == isUncompressed && sound.channelCount == 1 && sound.sampleRate == 48_000)
+            Movies.expectListedNames(in: inventory)
+        }
     }
 
     /// One frame that can't be drawn is left out, and the others keep their times.
@@ -263,7 +280,7 @@ struct LookMovieWriterTests {
     @Test func whatAVFoundationRefusesIsNoWriter() {
         #expect(Self.writer(URL(filePath: "/nowhere/a.mov")) == nil)
         #expect(Self.writer(Movies.newFile(), settings: Self.soundSettings) == nil)
-        #expect(Self.writer(Movies.newFile(), hasSound: true, soundSettings: Self.videoSettings) == nil)
+        #expect(Self.writer(Movies.newFile(), hasSound: true, soundSettings: [Self.videoSettings]) == nil)
     }
 
     /// While the encoder isn't ready a frame is left out, and a later one is taken again.
@@ -309,7 +326,7 @@ struct LookMovieWriterTests {
             LookMovieWriter(
                 url, render: nil,
                 settings: VideoEncoding.withoutReordering(MovieFrameDrawer.videoSettings(own, bitsPerSecond: 1_000_000)),
-                soundSettings: nil, frameRate: 30, rotation: 0, metadata: [], freeBytes: { nil }))
+                soundSettings: [], frameRate: 30, rotation: 0, metadata: [], freeBytes: { nil }))
         for index in 0..<10 {
             let frame = try Self.logFrame(at: 100 + Double(index) / 30)
             var step = FrameStep.skipped

@@ -5,7 +5,8 @@ import os
 // Hardware adapter: every call here needs a microphone and an audio route, so this file is listed
 // in scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: SoundSessionRules (options, headphones, the list),
-// SoundPeaks and SoundAccumulator (levels) and SoundMonitorQueue (what is played).
+// SoundPeaks and SoundAccumulator (levels), SoundMonitorQueue (what is played) and SoundEncoding (how a
+// file the app writes holds the sound).
 
 /// The sound side of ``SystemVideo``: the app's audio session, the level meter's copy of the sound
 /// and the headphones (docs/plans/1.3.0.md, groups VA and VI).
@@ -55,6 +56,12 @@ final class SystemSound: @unchecked Sendable {
     /// The chosen microphone, or `nil` for iOS's choice. Queue-confined.
     private var microphoneID: String?
 
+    /// The built-in microphones' chosen direction, or `nil` for iOS's choice. Queue-confined.
+    private var direction: MicrophoneDirection?
+
+    /// Whether the app chose a data source, so that iOS's choice is given back later. Queue-confined.
+    private var choseSource = false
+
     /// The options last set. Queue-confined.
     private var options: AVAudioSession.CategoryOptions?
 
@@ -100,9 +107,12 @@ final class SystemSound: @unchecked Sendable {
     /// undo the chosen microphone (`automaticallyConfiguresApplicationAudioSession`). A failure is
     /// logged and the recording goes on with what iOS gives.
     ///
-    /// - Parameter microphoneID: The chosen microphone, or `nil` for iOS's choice.
-    func prepare(microphoneID: String?) {
+    /// - Parameters:
+    ///   - microphoneID: The chosen microphone, or `nil` for iOS's choice.
+    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+    func prepare(microphoneID: String?, direction: MicrophoneDirection?) {
         self.microphoneID = microphoneID
+        self.direction = direction
         session.automaticallyConfiguresApplicationAudioSession = false
         chooseMicrophone()
         attempt("the audio session was not activated") { try audio.setActive(true) }
@@ -118,6 +128,8 @@ final class SystemSound: @unchecked Sendable {
     func attach(stereoIsSupported: Bool) {
         isAttached = true
         self.stereoIsSupported = stereoIsSupported
+        // The capture input's stereo choice, made since `prepare`, may have changed it.
+        chooseDirection()
         if !session.outputs.contains(output) {
             if session.canAddOutput(output) {
                 session.addOutput(output)
@@ -169,11 +181,16 @@ final class SystemSound: @unchecked Sendable {
 
     // MARK: - A file the app writes
 
-    /// The encoder settings for the sound of a movie the app writes itself, or `nil` when no sound
-    /// arrives here. Read only on `queue`.
-    var writerSettings: [String: Any]? {
-        guard session.outputs.contains(output) else { return nil }
-        return output.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
+    /// The settings to try, in order, for the sound of a movie the app writes itself. Call only on `queue`.
+    ///
+    /// - Parameter uncompressed: Whether to ask for Linear PCM first.
+    /// - Returns: None when no sound arrives here.
+    func writerSettings(uncompressed: Bool) -> [[String: Any]] {
+        guard session.outputs.contains(output),
+            let recommended = output.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
+        else { return [] }
+        return SoundEncoding.writerAttempts(
+            uncompressed: uncompressed, recommended: recommended, source: tap.format.withLock { $0 })
     }
 
     /// Hands every buffer of sound to a movie the app writes itself, as the microphone gave it.
@@ -198,6 +215,47 @@ final class SystemSound: @unchecked Sendable {
         let kind = port.map { SoundPort(id: $0.uid, name: $0.portName, type: $0.portType).microphone.kind }
         setOptions(bluetoothMicrophone: kind == .bluetooth)
         attempt("the microphone was not chosen") { try audio.setPreferredInput(port) }
+        chooseDirection()
+    }
+
+    /// The built-in input, when its direction is the person's to choose.
+    private var directedInput: AVAudioSessionPortDescription? {
+        let builtIn = audio.availableInputs?.first { $0.portType == .builtInMic }
+        return SoundSessionRules.usesDirection(chosenID: microphoneID, builtInID: builtIn?.uid) ? builtIn : nil
+    }
+
+    /// An input's data sources, as plain values, in iOS's order.
+    ///
+    /// - Parameter input: The input, or `nil`.
+    /// - Returns: None where iOS lists none.
+    private static func sources(of input: AVAudioSessionPortDescription?) -> [SoundSource] {
+        (input?.dataSources ?? []).map {
+            SoundSource(orientation: $0.orientation, supportsStereo: $0.supportedPolarPatterns?.contains(.stereo) ?? false)
+        }
+    }
+
+    /// Asks the built-in microphones to record from the chosen direction, or gives the choice back to
+    /// iOS. Nothing is set while the choice was always iOS's. Call only on `queue`.
+    ///
+    /// Assumption, to be checked on a device (docs/TESTING.md, "Microphone direction on a device"): that
+    /// the capture session keeps the data source, with stereo and with mono.
+    private func chooseDirection() {
+        let input = directedInput
+        let source = SoundSessionRules.source(for: direction, in: Self.sources(of: input)).flatMap { input?.dataSources?[$0] }
+        guard let input, source != nil || choseSource else { return }
+        choseSource = source != nil
+        guard input.preferredDataSource?.dataSourceID != source?.dataSourceID else { return }
+        attempt("the microphone's direction was not chosen") { try input.setPreferredDataSource(source) }
+    }
+
+    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+    ///
+    /// - Parameter channels: The person's choice.
+    /// - Returns: `false` where the chosen direction has none.
+    func asksForStereo(_ channels: VideoSettings.SoundChannels) -> Bool {
+        let sources = Self.sources(of: directedInput)
+        return SoundSessionRules.asksForStereo(
+            channels, source: SoundSessionRules.source(for: direction, in: sources).map { sources[$0] })
     }
 
     /// An available input.
@@ -279,7 +337,9 @@ final class SystemSound: @unchecked Sendable {
                     currentMicrophoneID: input?.uid,
                     inputGain: audio.isInputGainSettable ? Double(audio.inputGain) : nil, headphones: headphones,
                     supportsStereo: SoundSessionRules.supportsStereo(
-                        input: input?.portType, modeIsSupported: stereoIsSupported))))
+                        input: input?.portType, modeIsSupported: stereoIsSupported),
+                    directions: input?.portType == .builtInMic
+                        ? SoundSessionRules.directions(Self.sources(of: directedInput)) : [])))
     }
 
     // MARK: - Changes
@@ -363,6 +423,9 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     /// Takes the sound for a movie the app writes itself, or `nil`. Set only on `queue`.
     var receive: (@Sendable (CMSampleBuffer) -> Void)?
 
+    /// The format of the newest sound, or `nil` before the first. Read from any queue.
+    let format = OSAllocatedUnfairLock<AudioStreamBasicDescription?>(initialState: nil)
+
     /// Collects the levels between two updates.
     private var accumulator = SoundAccumulator()
 
@@ -395,6 +458,7 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     /// Forgets the levels and stops the playing. Call only on `queue`.
     func stop() {
         accumulator = SoundAccumulator()
+        format.withLock { $0 = nil }
         receive = nil
         volume = nil
         stopPlaying()
@@ -410,6 +474,9 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     func captureOutput(
         _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection
     ) {
+        if let description = sampleBuffer.formatDescription?.audioStreamBasicDescription {
+            format.withLock { $0 = description }
+        }
         receive?(sampleBuffer)
         measure(sampleBuffer)
         guard let volume else { return }

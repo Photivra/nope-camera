@@ -24,6 +24,8 @@ struct VideoFact: Equatable, Identifiable {
         case curve
         /// The LUT in the picture.
         case style
+        /// How the sound is stored.
+        case soundFormat
         /// The sound's channels.
         case channels
         /// The sound's samples in a second.
@@ -137,7 +139,10 @@ enum VideoFacts {
                     width: .abbreviated, usage: .asProvided,
                     numberFormatStyle: .number.precision(.fractionLength(0...1))
                 ).locale(locale))
-        var facts = [VideoFact(.channels, channels(sound.channelCount)), VideoFact(.sampleRate, kilohertz)]
+        var facts = [
+            VideoFact(.soundFormat, soundFormat(sound)), VideoFact(.channels, channels(sound.channelCount)),
+            VideoFact(.sampleRate, kilohertz),
+        ]
         if let microphone = details.microphone {
             facts.append(VideoFact(.microphone, name(of: microphone.kind)))
             if let gain = microphone.inputGain {
@@ -145,6 +150,18 @@ enum VideoFacts {
             }
         }
         return facts
+    }
+
+    /// The name of the format the file's sound is stored in.
+    ///
+    /// - Parameter sound: The sound.
+    /// - Returns: The name, or the file's own code for a format the app doesn't know.
+    static func soundFormat(_ sound: VideoDetails.Sound) -> String {
+        if sound.isUncompressed {
+            return String(localized: "Linear PCM", bundle: .module, comment: "Value of Sound Format in What's in This Video: sound stored without compression (issue #22). A name; don't translate it.")
+        }
+        guard sound.codec == "mp4a" else { return sound.codec }
+        return String(localized: "AAC", bundle: .module, comment: "Value of Sound Format in What's in This Video: compressed sound (issue #22). A name; don't translate it.")
     }
 
     /// Mono, Stereo, or a number of channels.

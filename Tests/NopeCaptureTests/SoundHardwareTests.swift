@@ -39,6 +39,36 @@ struct SoundHardwareTests {
         #expect(SoundSessionRules.microphones(available: [builtIn], found: [builtIn, headset]).map(\.id) == ["a", "b"])
     }
 
+    /// The directions a device reports, each once, and where stereo is asked for.
+    @Test func theBuiltInSourcesGiveTheDirections() {
+        let sources = [
+            SoundSource(orientation: .bottom, supportsStereo: false), SoundSource(orientation: nil, supportsStereo: true),
+            SoundSource(orientation: .front, supportsStereo: true), SoundSource(orientation: .top, supportsStereo: true),
+            SoundSource(orientation: .front, supportsStereo: false),
+        ]
+        #expect(
+            SoundSessionRules.directions(sources) == [
+                MicrophoneDirectionOption(direction: .front, supportsStereo: true),
+                MicrophoneDirectionOption(direction: .bottom, supportsStereo: false),
+            ])
+        #expect(SoundSource(orientation: .back, supportsStereo: true).direction == .back)
+        #expect(SoundSessionRules.directions([]).isEmpty)
+        #expect(SoundSessionRules.source(for: .front, in: sources) == 2)
+        #expect(SoundSessionRules.source(for: .back, in: sources) == nil, "iOS chooses")
+        #expect(SoundSessionRules.source(for: nil, in: sources) == nil)
+        #expect(SoundSessionRules.asksForStereo(.stereo, source: nil))
+        #expect(SoundSessionRules.asksForStereo(.stereo, source: sources[2]))
+        #expect(!SoundSessionRules.asksForStereo(.stereo, source: sources[0]))
+        #expect(!SoundSessionRules.asksForStereo(.mono, source: sources[2]))
+    }
+
+    @Test func aDirectionIsOnlyForTheBuiltInMicrophones() {
+        #expect(SoundSessionRules.usesDirection(chosenID: nil, builtInID: "a"))
+        #expect(SoundSessionRules.usesDirection(chosenID: "a", builtInID: "a"))
+        #expect(!SoundSessionRules.usesDirection(chosenID: "usb", builtInID: "a"))
+        #expect(!SoundSessionRules.usesDirection(chosenID: nil, builtInID: nil))
+    }
+
     @Test func theBackendPassesSoundOnlyInVideo() async throws {
         let hardware = FakeVideoHardware()
         let backend = VideoBackendTests.backend(hardware)

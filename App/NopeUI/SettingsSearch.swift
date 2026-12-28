@@ -130,6 +130,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoSound = "settings.video.sound"
     /// The Microphone row, on Video, and its page: the microphone, its channels and its gain.
     case videoMicrophone = "settings.video.microphone"
+    /// Uncompressed Sound, on Video, while videos have sound.
+    case videoUncompressedSound = "settings.video.uncompressedSound"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
     /// The Record To row, on Video where the device can record to a drive, and its page (issue #251).
@@ -393,7 +395,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
+            .videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
@@ -437,7 +439,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         case .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
-            .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
+            .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
@@ -924,6 +926,8 @@ enum SettingsText {
     static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name, and the tile in the camera's quick menu: records sound with videos (issue #22).")
     /// "Microphone".
     static let videoMicrophone = LocalizedStringResource("Microphone", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).")
+    /// "Uncompressed Sound".
+    static let videoUncompressedSound = LocalizedStringResource("Uncompressed Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the sound of videos is recorded without compression (issue #22). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Record To".
@@ -1115,6 +1119,7 @@ enum SettingsText {
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
+        case .videoUncompressedSound: videoUncompressedSound
         case .videoMonitoring: videoMonitoring
         case .videoRecordTo: videoRecordTo
         case .videoClipNames: VideoTimecodeText.clipNames
@@ -1275,8 +1280,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync, record run, rec run", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoUncompressedSound:
+            LocalizedStringResource("Search keywords: Uncompressed Sound", defaultValue: "video, audio, PCM, Linear PCM, lossless, AAC, WAV, quality, codec", bundle: bundle, comment: "Settings search keywords for Uncompressed Sound, separated by commas. Not shown on screen: list the words people in your language would type to find how the sound of videos is stored (issue #22). PCM, AAC and WAV are names.")
         case .videoMicrophone:
-            LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
+            LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, direction, front, back, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
         case .videoRecordTo:
@@ -1609,6 +1616,9 @@ enum SettingsSearch {
         /// Whether the lens Settings shows has a video format it can record now: without one there
         /// is no size or frame rate to choose.
         var hasVideoFormat = false
+        /// Whether a video recorded now would have sound: Sound is on, the microphone is allowed and it
+        /// isn't a time-lapse.
+        var recordsVideoSound = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
         /// Whether the video format and size in use have a frame rate that players may slow down.
@@ -1666,6 +1676,7 @@ enum SettingsSearch {
         ///   - hasPictureStyles: Whether the person has imported a picture style.
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
+        ///   - recordsVideoSound: Whether a video recorded now would have sound.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
@@ -1689,7 +1700,7 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
+            hasVideoFormat: Bool = false, recordsVideoSound: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
             offersVideoPictureStyles: Bool = false,
             offersNormalContrast: Bool = false,
             offersFlickerHint: Bool = false,
@@ -1723,6 +1734,7 @@ enum SettingsSearch {
             self.hasPictureStyles = hasPictureStyles
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
+            self.recordsVideoSound = recordsVideoSound
             self.offersVideoStabilization = offersVideoStabilization
             self.offersSlowMotion = offersSlowMotion
             self.offersVideoPictureStyles = offersVideoPictureStyles
@@ -1800,6 +1812,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoUncompressedSound: recordsVideoSound
             case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             // Record To is a row of the Settings list, so it needs video itself too.

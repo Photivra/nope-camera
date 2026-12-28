@@ -122,6 +122,7 @@ struct ManualFactsTests {
         "lockControls.default": .compare { FactWords.onOff(FactorySettingsConfig.values.offersControlsLock) },
         "lockControls.hold": .compare { "\(FactWords.plain(ControlsLockText.holdSeconds)) second" },
         "opticalStabilization.default": .compare { FactWords.onOff(FactorySettingsConfig.values.stabilizesLens) },
+        "uncompressedSound.default": .compare { FactWords.onOff(VideoConfig.settings.recordsUncompressedSound) },
         "smoothFocus.videoDefault": .compare { FactWords.onOff(VideoConfig.settings.smoothsFocus) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },
         "light.defaultBrightness": .compare { FactWords.percent(LightModel.defaultTorchLevel) },

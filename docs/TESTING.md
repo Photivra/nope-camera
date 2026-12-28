@@ -8350,12 +8350,53 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 9. **Haptics** at a recording's start and stop are felt with Sound on; note whether the microphone
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
-11. **How the sound is stored.** Checked first, with the first videos (VS1). For HEVC, HEVC with a LUT,
-    Apple Log in HEVC and in ProRes, and ProRes RAW: the sound track's codec (AAC, uncompressed PCM or
-    another), its data rate, sample rate, bit depth and channels, read with `ffprobe` or `afinfo`. The app
-    sets no codec: the system chooses it (`recommendedAudioSettingsForAssetWriter` where the app writes
-    the file itself), and no text of the app says how sound is stored. The maintainer decides what to do
-    from the result.
+11. **How the sound is stored:** "Uncompressed sound on a device", below.
+
+### Microphone direction on a device (issue #22, to be run)
+
+**Untested until this is run.** The app sets the built-in input's preferred data source, and leaves stereo
+to the capture input's `multichannelAudioMode`. That the capture session keeps the data source, also when
+it records stereo, and that stereo then follows the chosen side, are assumptions. Use each test iPhone and
+iPad, in Video with Sound on.
+
+1. **What is reported.** The directions each device lists under Settings › Video › Microphone, and which of
+   them show Mono with the line under it. Note a data source that points another way: it isn't listed.
+2. **The choice holds.** Play a steady sound in front of the device, then behind it. With Front, Back and
+   Bottom the recorded level follows the side, in Stereo and in Mono, and the level meter shows the same
+   before a recording starts. The setting still holds after a recording, a change of lens and format, a
+   call, and Photo and back.
+3. **Stereo.** For each direction with stereo, held upright and on each side: the file has two channels, and
+   a voice at the left of the picture is heard at the left. If one channel is recorded, or left and right
+   are swapped, the app has to set the source's stereo polar pattern and the input orientation itself
+   (Apple, "Capturing stereo audio from built-in microphones").
+4. **Automatic** records as before Direction was added, also right after another direction was used.
+5. **Another microphone.** With a USB or Bluetooth microphone chosen, or in use under Automatic, the row is
+   gone and the recording is that microphone's. Unplugged, the chosen direction is used again.
+6. **While recording** Direction and Channels are dimmed. A preset brings a direction back; one the device
+   doesn't have leaves the choice to iOS. The Lock Screen camera uses the direction.
+
+### Uncompressed sound on a device (issue #22, to be run)
+
+**Untested until this is run, and to be run before a release with Uncompressed Sound.** That the movie
+output takes the request in every format, what it then reports, and the name iOS gives the sound in the
+file are assumptions. A video whose sound has a name that isn't on `MovieAllowlist` (`lpcm`, `in24`,
+`sowt` and `mp4a` are) is **not saved**. Use an iPhone and `ffprobe -show_streams` (`codec_tag_string`,
+`sample_rate`, `bits_per_raw_sample`, `channels`).
+
+1. **On, in every format.** Ten seconds each in HEVC, HEVC with a LUT, with the unmodified video beside
+   it, Apple Log in HEVC and in ProRes, Apple Log 2 and ProRes RAW: each is saved, the sound is Linear
+   PCM, and What's in This Video says "Linear PCM", or "AAC" where `ffprobe` says so. Note each name, and
+   any format in which the log says "uncompressed sound was refused".
+2. **Off,** the same formats: note what iOS chooses, and that What's in This Video says the same.
+3. **On, off and on again** without leaving Video, and with a change of format, lens and Stereo or Mono in
+   between: each recording follows the switch.
+4. **The microphone's own samples.** With the built-in microphones, a USB-C one, a wired headset and a
+   Bluetooth one: the file's rate, depth and channels, beside the ones the microphone gives. Record the
+   first video right after the camera opens, too, when a LUT is in use.
+5. **The sound is whole.** Ten minutes with a clap at each end: no gaps or clicks, and in step with the
+   picture. The file opens and plays with sound in Photos, QuickTime Player and DaVinci Resolve.
+6. **The rest works with it:** a signed video, a video of a drive, a timecode, a photo while recording,
+   the Lock Screen camera, and that no more frames are dropped than with the switch off.
 
 ## Saving a video while the device locks (issue #22)
 

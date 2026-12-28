@@ -132,6 +132,14 @@ struct VideoChoicesTests {
         let high = VideoOptions(offeredFormats: [format], preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         #expect(try #require(VideoPlanTests.plan(options: options, app: high)).estimatedBytesPerSecond == 12_500_000)
         #expect(try #require(VideoPlanTests.plan(options: options)).estimatedBytesPerSecond == nil)
+        // Uncompressed sound adds its samples: 3 bytes for each channel, 48,000 times a second.
+        for (channels, bytes) in [(VideoSettings.SoundChannels.stereo, 288_000.0), (.mono, 144_000)] {
+            let settings = VideoPlanTests.settings {
+                $0.recordsUncompressedSound = true
+                $0.soundChannels = channels
+            }
+            #expect(try #require(VideoPlanTests.plan(settings, options: options, app: high)).estimatedBytesPerSecond == 12_500_000 + bytes)
+        }
         let (model, _, _) = await Self.model(bytes: 1_000_000_000, format: format)
         #expect(model.recordingSecondsLeft(at: .now) == nil)
     }

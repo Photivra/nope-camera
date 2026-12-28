@@ -97,6 +97,33 @@ enum SoundText {
         Text(LocalizedStringResource("Microphone: Automatic", defaultValue: "Automatic", bundle: SettingsText.bundle, comment: "First choice of Microphone in Settings › Video: iOS chooses the microphone."))
     }
 
+    /// "Direction".
+    static var direction: Text {
+        Text(LocalizedStringResource("Microphone direction", defaultValue: "Direction", bundle: SettingsText.bundle, comment: "Name of the choice in Settings › Video › Microphone of the side of the device its built-in microphones record from (issue #22). Its choices are Automatic, Front, Back and Bottom."))
+    }
+
+    /// A choice of direction.
+    ///
+    /// - Parameter direction: The choice, or `nil` for iOS's.
+    /// - Returns: "Automatic", "Front", "Back" or "Bottom".
+    static func name(of direction: MicrophoneDirection?) -> Text {
+        switch direction {
+        case nil:
+            Text(LocalizedStringResource("Microphone direction: Automatic", defaultValue: "Automatic", bundle: SettingsText.bundle, comment: "First choice of Direction in Settings › Video › Microphone: iOS chooses the side the built-in microphones record from (issue #22)."))
+        case .front:
+            Text(LocalizedStringResource("Microphone direction: Front", defaultValue: "Front", bundle: SettingsText.bundle, comment: "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the side of the screen and front camera (issue #22)."))
+        case .back:
+            Text(LocalizedStringResource("Microphone direction: Back", defaultValue: "Back", bundle: SettingsText.bundle, comment: "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the side of the rear cameras (issue #22)."))
+        case .bottom:
+            Text(LocalizedStringResource("Microphone direction: Bottom", defaultValue: "Bottom", bundle: SettingsText.bundle, comment: "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the bottom edge of the device (issue #22)."))
+        }
+    }
+
+    /// Why Channels shows Mono and is dimmed.
+    static var directionIsMono: Text {
+        Text("iOS records only mono in this direction.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Approved by the maintainer, 2026-12-28.")
+    }
+
     /// A Bluetooth microphone's note.
     static var bluetoothQuality: Text {
         Text("Bluetooth: lower sound quality", tableName: "Honesty", bundle: .module, comment: "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones. Approved by the maintainer, 2026-12-23.")

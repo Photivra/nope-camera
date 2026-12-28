@@ -147,6 +147,39 @@ struct SoundModelTests {
         #expect(!sound.chosenMicrophoneIsMissing(Self.settings { $0.microphoneID = nil }))
     }
 
+    /// A direction is offered for the built-in microphones only, and says when it has no stereo.
+    @Test func directionsBelongToTheBuiltInMicrophones() {
+        let options = [
+            MicrophoneDirectionOption(direction: .front, supportsStereo: true),
+            MicrophoneDirectionOption(direction: .bottom, supportsStereo: false),
+        ]
+        let status = SoundStatus(
+            microphones: [Self.builtIn], currentMicrophoneID: "builtIn", inputGain: nil, headphones: .none,
+            supportsStereo: true, directions: options)
+        #expect(Self.status.directions.isEmpty, "none unless the camera reports them")
+        for (id, offered) in [(nil, options), ("builtIn", options), ("usb", [])] {
+            #expect(status.offeredDirections(Self.settings { $0.microphoneID = id }) == offered)
+        }
+        for (direction, isMono) in [(nil, false), (.front, false), (.back, false), (.bottom, true)] as [(MicrophoneDirection?, Bool)] {
+            #expect(status.directionRecordsOnlyMono(Self.settings { $0.microphoneDirection = direction }) == isMono)
+        }
+        let external = Self.settings {
+            $0.microphoneID = "usb"
+            $0.microphoneDirection = .bottom
+        }
+        #expect(!status.directionRecordsOnlyMono(external))
+    }
+
+    /// A new direction starts the camera again, as another microphone does.
+    @Test func aDirectionReachesTheCamera() async throws {
+        let model = await Self.model(ScriptedSoundBackend())
+        #expect(model.runningVideoRequest?.microphoneDirection == nil)
+        var settings = model.video.settings
+        settings.microphoneDirection = .back
+        await model.send(.video(.setSettings(settings)))
+        #expect(model.runningVideoRequest?.microphoneDirection == .back)
+    }
+
     @Test func theReasonForNoSoundIsNamed() {
         let video = VideoModelTests.model(ScriptedVideoBackend()).video
         video.microphoneAccess = .notDetermined

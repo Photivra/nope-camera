@@ -41,7 +41,7 @@ struct VideoFactsTests {
     }
 
     static func details(
-        sound: VideoDetails.Sound? = VideoDetails.Sound(channelCount: 2, sampleRate: 48_000), timecode: MovieTimecode? = nil,
+        sound: VideoDetails.Sound? = VideoDetails.Sound(channelCount: 2, sampleRate: 48_000, codec: "lpcm"), timecode: MovieTimecode? = nil,
         camera: String? = nil, lens: String? = nil, entries: [VideoDetails.Entry] = [], microphone: VideoDetails.MicrophoneUse? = nil
     ) -> VideoDetails {
         VideoDetails(
@@ -114,15 +114,17 @@ struct VideoFactsTests {
     @Test func theSoundHasTheKindOfMicrophoneAndNeverMoreThanIsKnown() {
         #expect(VideoFacts.sound(Self.details(sound: nil)).isEmpty)
         let unknown = VideoFacts.sound(Self.details(), locale: Self.locale)
-        #expect(unknown == [VideoFact(.channels, "Stereo"), VideoFact(.sampleRate, "48 kHz")])
+        #expect(unknown == [VideoFact(.soundFormat, "Linear PCM"), VideoFact(.channels, "Stereo"), VideoFact(.sampleRate, "48 kHz")])
         let fixed = VideoFacts.sound(
-            Self.details(sound: .init(channelCount: 1, sampleRate: 44_100), microphone: .init(kind: .bluetooth, inputGain: nil)),
+            Self.details(sound: .init(channelCount: 1, sampleRate: 44_100, codec: "mp4a"), microphone: .init(kind: .bluetooth, inputGain: nil)),
             locale: Self.locale)
-        #expect(fixed.map(\.value) == ["Mono", "44.1 kHz", "Bluetooth"])
+        #expect(fixed.map(\.value) == ["AAC", "Mono", "44.1 kHz", "Bluetooth"])
         let gain = VideoFacts.sound(Self.details(microphone: .init(kind: .wired, inputGain: 0.5)), locale: Self.locale)
-        #expect(gain.map(\.value) == ["Stereo", "48 kHz", "Wired", "50%"])
+        #expect(gain.map(\.value) == ["Linear PCM", "Stereo", "48 kHz", "Wired", "50%"])
         #expect(VideoFacts.name(of: .builtIn) == "Built-in")
         #expect(VideoFacts.channels(4) == "4")
+        // A format the app has no name for keeps the file's.
+        #expect(VideoFacts.soundFormat(.init(channelCount: 1, sampleRate: 48_000, codec: "alac")) == "alac")
     }
 
     @Test func namesAreShownOnlyWhileTheFileHoldsThem() {

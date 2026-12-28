@@ -119,6 +119,10 @@ public struct VideoPlan: Equatable, Sendable {
     /// The channels sound is recorded in.
     public let soundChannels: VideoSettings.SoundChannels
 
+    /// Whether the sound is asked for without compression
+    /// (``VideoSettings/recordsUncompressedSound``); `false` for a recording without sound.
+    public let recordsUncompressedSound: Bool
+
     /// Whether the person chose another format, which this lens or storage doesn't have. The
     /// format line then says which one is recorded instead.
     public let replacesChosenFormat: Bool
@@ -190,6 +194,7 @@ public struct VideoPlan: Equatable, Sendable {
         stabilization = settings.stabilization.nearest(in: option.stabilizationLevels(at: rate))
         recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
+        recordsUncompressedSound = recordsSound && settings.recordsUncompressedSound
         replacesChosenFormat = settings.format != nil && settings.format != format
         bitsPerSecond =
             option.format.codec == .hevc
@@ -377,6 +382,9 @@ extension VideoPlan {
     /// Rates"). The same table's other sizes and rates give the same number within 1%.
     static let proRes422HQBitsPerPixel = 884_000_000 / (29.97 * 3840 * 2160)
 
+    /// The bytes a second of one channel of Linear PCM takes: 48,000 samples of 24 bits.
+    static let uncompressedSoundBytesPerSecond = 48_000.0 * 3
+
     /// The bits ProRes 4444 aims to use for each pixel of a frame: 1,326 megabits a second at
     /// 3840 × 2160 and 29.97 frames a second (the same table).
     static let proRes4444BitsPerPixel = 1_326_000_000 / (29.97 * 3840 * 2160)
@@ -394,7 +402,9 @@ extension VideoPlan {
     /// - **HEVC:** the rate the encoder is asked for (``bitsPerSecond``). A plan that leaves the rate
     ///   to iOS has no estimate.
     ///
-    /// The sound, under 1% of a ProRes file, isn't counted. A time-lapse uses one frame's bytes each
+    /// Uncompressed sound is counted, as 24-bit samples 48,000 times a second, the deeper of the usual
+    /// depths, because the microphone's own isn't known here. Compressed sound, a small part of any of
+    /// these files, isn't. A time-lapse uses one frame's bytes each
     /// interval; an automatic one has no fixed rate, so nothing is said about it.
     public var estimatedBytesPerSecond: Double? {
         let pixels = Double(option.dimensions.pixelCount)
@@ -405,7 +415,11 @@ extension VideoPlan {
             case .hevc: bitsPerSecond.map { Double($0) / fileFrameRate.framesPerSecond }
             }
         guard let bytesPerFrame = bitsPerFrame.map({ $0 / 8 }) else { return nil }
-        guard let timeLapse else { return bytesPerFrame * frameRate.framesPerSecond }
+        guard let timeLapse else {
+            let channels: Double = soundChannels == .stereo ? 2 : 1
+            let sound = recordsUncompressedSound ? Self.uncompressedSoundBytesPerSecond * channels : 0
+            return bytesPerFrame * frameRate.framesPerSecond + sound
+        }
         return timeLapse.interval.map { bytesPerFrame / $0 }
     }
 }

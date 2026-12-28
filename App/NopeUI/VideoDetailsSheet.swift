@@ -143,6 +143,7 @@ enum VideoDetailsText {
         case .droppedFrames: Text("Missing Frames", tableName: "Honesty", bundle: .module, comment: "Row in What's in This Video, shown only when the times in the video's file show that frames are missing (issue #22, string VT102). Its value is how many. Approved by the maintainer, 2026-12-27.")
         case .curve: Text("Color Curve", bundle: .module, comment: "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).")
         case .style: FilesSection.styleTitle
+        case .soundFormat: Text("Sound Format", bundle: .module, comment: "Row in What's in This Video: how the sound in the file is stored, such as Linear PCM or AAC (issue #22).")
         case .channels: SoundText.channels
         case .sampleRate: Text("Sample Rate", bundle: .module, comment: "Row in What's in This Video: the samples in a second of the sound, such as 48 kHz (issue #22).")
         case .microphone: Text(SettingsText.videoMicrophone)

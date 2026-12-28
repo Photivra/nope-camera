@@ -374,7 +374,9 @@ struct MovieReader {
                     codec: entry.type, compressorName: handler == "vide" ? compressorName(of: entry) : "",
                     extensions: children.map(\.type),
                     timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) },
-                    sound: handler == "soun" ? bytes(at: entry.payload.lowerBound, count: fixed, in: entry).flatMap(Self.sound) : nil))
+                    sound: handler == "soun"
+                        ? bytes(at: entry.payload.lowerBound, count: fixed, in: entry)
+                            .flatMap { Self.sound(fixedPart: $0, codec: entry.type) } : nil))
         }
     }
 
@@ -445,9 +447,11 @@ struct MovieReader {
     /// They are only shown, never checked, so numbers that can't be right are left out instead of
     /// being a problem with the file.
     ///
-    /// - Parameter bytes: The entry's fixed part.
+    /// - Parameters:
+    ///   - bytes: The entry's fixed part.
+    ///   - codec: The entry's type.
     /// - Returns: The sound, or `nil`, also when there are too few bytes for the version.
-    static func sound(fixedPart bytes: [UInt8]) -> VideoDetails.Sound? {
+    static func sound(fixedPart bytes: [UInt8], codec: String) -> VideoDetails.Sound? {
         guard bytes.count >= 28 else { return nil }
         let channelCount: Int, sampleRate: Double
         if bytes[8..<10] == [0, 2] {
@@ -461,7 +465,7 @@ struct MovieReader {
         // A damaged number must not reach the screen: not a number, endless or absurd.
         guard (1...Self.maximumSoundChannels).contains(channelCount), sampleRate >= 1, sampleRate <= Self.maximumSampleRate
         else { return nil }
-        return VideoDetails.Sound(channelCount: channelCount, sampleRate: sampleRate)
+        return VideoDetails.Sound(channelCount: channelCount, sampleRate: sampleRate, codec: codec)
     }
 
     /// The name an encoder wrote into a video entry: a counted string in 32 bytes.

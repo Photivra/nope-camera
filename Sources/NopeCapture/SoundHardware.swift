@@ -71,6 +71,24 @@ struct SoundPort: Equatable, Sendable {
     }
 }
 
+/// A data source of the built-in input, a microphone or several used together, as plain values.
+struct SoundSource: Equatable, Sendable {
+    /// The way it points, or `nil` when iOS doesn't say.
+    let orientation: AVAudioSession.Orientation?
+    /// Whether it can record stereo: `stereo` is among its polar patterns.
+    let supportsStereo: Bool
+
+    /// The direction a person can choose it by, or `nil` for one the app has no name for.
+    var direction: MicrophoneDirection? {
+        switch orientation {
+        case .front: .front
+        case .back: .back
+        case .bottom: .bottom
+        default: nil
+        }
+    }
+}
+
 /// The decisions about the audio session, made from plain values.
 enum SoundSessionRules {
     /// The audio session's options.
@@ -123,5 +141,51 @@ enum SoundSessionRules {
     static func microphones(available: [SoundPort], found: [SoundPort]) -> [Microphone] {
         let known = Set(available.map(\.id))
         return (available + found.filter { !known.contains($0.id) }).map(\.microphone)
+    }
+
+    /// Whether a microphone's direction can be chosen: only the device's own have one, and only while
+    /// the person hasn't chosen another.
+    ///
+    /// - Parameters:
+    ///   - chosenID: The chosen microphone, or `nil` for iOS's choice.
+    ///   - builtInID: The built-in input's identifier, or `nil` when there is none.
+    /// - Returns: Whether to use the direction.
+    static func usesDirection(chosenID: String?, builtInID: String?) -> Bool {
+        builtInID != nil && (chosenID == nil || chosenID == builtInID)
+    }
+
+    /// The directions to offer, in the order of `MicrophoneDirection`. Where several sources point the
+    /// same way, the first counts, which ``source(for:in:)`` also takes.
+    ///
+    /// - Parameter sources: The built-in input's data sources.
+    /// - Returns: The directions, each once.
+    static func directions(_ sources: [SoundSource]) -> [MicrophoneDirectionOption] {
+        MicrophoneDirection.allCases.compactMap { direction in
+            source(for: direction, in: sources).map {
+                MicrophoneDirectionOption(direction: direction, supportsStereo: sources[$0].supportsStereo)
+            }
+        }
+    }
+
+    /// The data source that records from a direction.
+    ///
+    /// - Parameters:
+    ///   - direction: The direction, or `nil` for iOS's choice.
+    ///   - sources: The built-in input's data sources.
+    /// - Returns: Its place in the list, or `nil` to leave the choice to iOS.
+    static func source(for direction: MicrophoneDirection?, in sources: [SoundSource]) -> Int? {
+        guard let direction else { return nil }
+        return sources.firstIndex { $0.direction == direction }
+    }
+
+    /// Whether to ask for stereo.
+    ///
+    /// - Parameters:
+    ///   - channels: The person's choice.
+    ///   - source: The data source of the chosen direction, or `nil` for iOS's choice, which the
+    ///     capture input answers for.
+    /// - Returns: `false` for a direction without stereo: one channel is recorded, and the app says so.
+    static func asksForStereo(_ channels: VideoSettings.SoundChannels, source: SoundSource?) -> Bool {
+        channels == .stereo && source?.supportsStereo ?? true
     }
 }

@@ -5,9 +5,9 @@ import os
 // Hardware adapter: every call here needs a camera, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: VideoCatalog (which formats, and which one records a plan),
-// VideoSessionConfiguration (what to configure), MovieOutputEnd (how a recording ended),
-// TimeLapseWriter and LookMovieWriter (the files the app writes itself) and LookRecording (a
-// recording made of two files).
+// VideoSessionConfiguration (what to configure), SoundEncoding (how the sound is
+// coded), MovieOutputEnd (how a recording ended), TimeLapseWriter and LookMovieWriter (the files the
+// app writes itself) and LookRecording (a recording made of two files).
 
 /// The video side of ``SystemCaptureHardware``: the movie output, the microphone and the
 /// camera's video format (issue #22).
@@ -156,7 +156,7 @@ final class SystemVideo: @unchecked Sendable {
         // recording asked for sooner waits for that (AVCaptureOutput.isDeferredStartEnabled; Apple's
         // engineers, Apple Developer Forums, thread 839021). Video opens to record, so nothing is put off.
         for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
-        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
+        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused("the video format is gone")
         }
@@ -234,6 +234,7 @@ final class SystemVideo: @unchecked Sendable {
                 movieOutput.setOutputSettings(
                     [AVVideoCodecKey: codec, AVVideoCompressionPropertiesKey: compression], for: connection)
             }
+            prepareSound(uncompressed: configuration.recordsUncompressedSound)
             movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.fragmentTimescale)
             // The app adds no metadata of its own; what iOS writes is read back before the file is
             // saved (MovieAllowlist).
@@ -253,6 +254,30 @@ final class SystemVideo: @unchecked Sendable {
                 connection.isVideoMirrored = false
             }
         }
+    }
+
+    /// Asks the movie output for uncompressed sound, or gives the choice back to iOS. A recording with
+    /// iOS's choice is still a recording, so a refusal is only logged. Call only on `queue`.
+    ///
+    /// Assumption, to be checked on a device (docs/TESTING.md, "Uncompressed sound on a device"): that
+    /// iOS takes the settings with every video format, and says afterwards what it will write.
+    ///
+    /// - Parameter uncompressed: Whether to ask for Linear PCM.
+    private func prepareSound(uncompressed: Bool) {
+        guard let connection = movieOutput.connection(with: .audio) else { return }
+        // Undoes an earlier choice: the connection stays when only the video's format changes.
+        movieOutput.setOutputSettings(nil, for: connection)
+        guard uncompressed else { return }
+        let attempts = SoundEncoding.movieOutputAttempts(
+            system: movieOutput.outputSettings(for: connection),
+            supportedKeys: movieOutput.supportedOutputSettingsKeys(for: connection))
+        for settings in attempts {
+            movieOutput.setOutputSettings(settings, for: connection)
+            if SoundEncoding.isUncompressed(movieOutput.outputSettings(for: connection)) { return }
+        }
+        guard !attempts.isEmpty else { return }
+        movieOutput.setOutputSettings(nil, for: connection)
+        logger.error("Video: uncompressed sound was refused")
     }
 
     /// The codec the movie output writes a format in.
@@ -304,15 +329,18 @@ final class SystemVideo: @unchecked Sendable {
     /// - Parameters:
     ///   - channels: The channels to record, or `nil` for no sound.
     ///   - id: The chosen microphone, or `nil` for iOS's choice.
+    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
     /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
-    private func setMicrophone(_ channels: VideoSettings.SoundChannels?, id: String?) throws(CaptureError) {
+    private func setMicrophone(
+        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?
+    ) throws(CaptureError) {
         guard let channels else {
             if let microphone { session.removeInput(microphone) }
             microphone = nil
             sound.detach()
             return
         }
-        sound.prepare(microphoneID: id)
+        sound.prepare(microphoneID: id, direction: direction)
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
@@ -321,9 +349,9 @@ final class SystemVideo: @unchecked Sendable {
             microphone = input
         }
         guard let microphone else { return }
-        // Stereo where this microphone has it, else one channel; never spatial audio, which is
+        // Stereo where this microphone and its direction have it, else one channel; never spatial audio, which is
         // processed (docs/plans/1.3.0.md, 5.2).
-        let mode: AVCaptureMultichannelAudioMode = channels == .stereo ? .stereo : .none
+        let mode: AVCaptureMultichannelAudioMode = sound.asksForStereo(channels) ? .stereo : .none
         microphone.multichannelAudioMode = microphone.isMultichannelAudioModeSupported(mode) ? mode : .none
         if microphone.isWindNoiseRemovalSupported { microphone.isWindNoiseRemovalEnabled = false }
         sound.attach(stereoIsSupported: microphone.isMultichannelAudioModeSupported(.stereo))
@@ -477,11 +505,11 @@ final class SystemVideo: @unchecked Sendable {
                     render: render)
             }
         }
-        var settings: [String: Any]?
+        var settings: [[String: Any]] = []
         if configuration.soundChannels != nil {
-            settings = sound.writerSettings
+            settings = sound.writerSettings(uncompressed: configuration.recordsUncompressedSound)
             // Never a silent video that says it has sound.
-            guard settings != nil else { return nil }
+            guard !settings.isEmpty else { return nil }
             sound.forward { [frames] in frames.append(sound: $0) }
         }
         return frames.videoWriter(

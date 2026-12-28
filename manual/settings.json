@@ -383,6 +383,10 @@
     "title": "Microphone",
     "place": "Video › All Video Settings"
   },
+  "settings.video.uncompressedSound": {
+    "title": "Uncompressed Sound",
+    "place": "Video › All Video Settings"
+  },
   "settings.video.monitoring": {
     "title": "Headphone Monitoring",
     "place": "Video › All Video Settings"

@@ -338,7 +338,7 @@ struct VideoBackendTests {
     ) -> VideoRequest {
         VideoRequest(
             lens: lens, plan: plan, correctsDistortion: correctsDistortion, keepsLensCorrectionData: true, microphoneID: "mic",
-            lookUse: lookUse)
+            microphoneDirection: .front, lookUse: lookUse)
     }
 
     @Test func capabilitiesAreOfTheLensesTheAppOffers() async {
@@ -393,6 +393,7 @@ struct VideoBackendTests {
         let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
         var settings = VideoSettings.neutral
         settings.stabilization = .standard
+        settings.recordsUncompressedSound = true
         settings.frameRate = 24
         try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
         let configuration = try #require(await hardware.configurations.last)
@@ -404,7 +405,8 @@ struct VideoBackendTests {
         #expect(configuration.stabilization == .standard)
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
-        #expect(configuration.microphoneID == "mic")
+        #expect(configuration.recordsUncompressedSound)
+        #expect(configuration.microphoneID == "mic" && configuration.microphoneDirection == .front)
     }
 
     /// A time-lapse runs the camera near the playback rate and attaches no microphone (V17, V36).
@@ -420,7 +422,7 @@ struct VideoBackendTests {
         let configuration = try #require(await hardware.configurations.last)
         #expect(configuration.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
         #expect(configuration.frameRate == 25)
-        #expect(configuration.soundChannels == nil)
+        #expect(configuration.soundChannels == nil && !configuration.recordsUncompressedSound)
     }
 
     /// Which outputs make the files, and that a camera ready for other files records none of them.

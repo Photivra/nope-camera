@@ -24,8 +24,12 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let correctsDistortion: Bool
     /// The channels to record sound in, or `nil` for no sound: then no microphone is attached.
     let soundChannels: VideoSettings.SoundChannels?
+    /// Whether to ask for the sound without compression; `false` without sound.
+    let recordsUncompressedSound: Bool
     /// The microphone to record with, or `nil` for iOS's choice. Never written into a file.
     let microphoneID: String?
+    /// The direction the built-in microphones record from, or `nil` for iOS's choice.
+    let microphoneDirection: MicrophoneDirection?
     /// Which files a recording makes. Always `off` for a time-lapse, whose frames the app writes itself
     /// with a look or without.
     let lookUse: RecordingLookUse
@@ -75,7 +79,9 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         stabilization = request.plan.stabilization
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
+        recordsUncompressedSound = request.plan.recordsUncompressedSound
         microphoneID = request.microphoneID
+        microphoneDirection = request.microphoneDirection
         lookUse = request.lookUse
         photos = request.photos
     }

@@ -93,6 +93,7 @@
         "flicker-hint",
         "too-bright-hint",
         "video-sound",
+        "uncompressed-sound",
         "headphone-monitoring",
         "record-to-a-drive",
         "clip-names",

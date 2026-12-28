@@ -3,10 +3,15 @@ import Foundation
 /// Sound without a microphone, for tests, previews and UI tests.
 extension SimulatedCaptureBackend: SoundCaptureBackend {
     /// The status sent each time the camera starts with sound: the built-in microphone, whose gain
-    /// can't be set, and no headphones.
+    /// can't be set and whose bottom has no stereo, and no headphones.
     public static let placeholderSoundStatus = SoundStatus(
         microphones: [Microphone(id: "builtIn", name: "iPhone Microphone", kind: .builtIn)],
-        currentMicrophoneID: "builtIn", inputGain: nil, headphones: .none, supportsStereo: true)
+        currentMicrophoneID: "builtIn", inputGain: nil, headphones: .none, supportsStereo: true,
+        directions: [
+            MicrophoneDirectionOption(direction: .front, supportsStereo: true),
+            MicrophoneDirectionOption(direction: .back, supportsStereo: true),
+            MicrophoneDirectionOption(direction: .bottom, supportsStereo: false),
+        ])
 
     /// The stereo levels sent each time the camera starts with sound.
     public static let placeholderSoundLevels = SoundLevels(peaks: [-24, -30], isClipping: false)

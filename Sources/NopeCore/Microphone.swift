@@ -40,6 +40,39 @@ public struct Microphone: Identifiable, Equatable, Sendable {
     }
 }
 
+/// The side of the device its built-in microphones record from.
+///
+/// Stability: stable since 1.3.
+public enum MicrophoneDirection: String, Codable, CaseIterable, Sendable {
+    /// The side of the front camera and the screen.
+    case front
+    /// The side of the rear cameras.
+    case back
+    /// The bottom edge.
+    case bottom
+}
+
+/// A direction the built-in microphones can record from on this device.
+///
+/// Stability: stable since 1.3.
+public struct MicrophoneDirectionOption: Equatable, Sendable {
+    /// The direction.
+    public let direction: MicrophoneDirection
+
+    /// Whether the system can record stereo in it; mono is always possible.
+    public let supportsStereo: Bool
+
+    /// Describes a direction.
+    ///
+    /// - Parameters:
+    ///   - direction: The direction.
+    ///   - supportsStereo: Whether the system can record stereo in it.
+    public init(direction: MicrophoneDirection, supportsStereo: Bool) {
+        self.direction = direction
+        self.supportsStereo = supportsStereo
+    }
+}
+
 /// The headphones the sound can be played to.
 ///
 /// Stability: stable since 1.3.
@@ -73,6 +106,10 @@ public struct SoundStatus: Equatable, Sendable {
     /// ``VideoSettings/soundChannels`` asks. Another one records the channels it has.
     public let supportsStereo: Bool
 
+    /// The directions the built-in microphones can record from, each once. Empty while another
+    /// microphone is in use, and where the device reports none.
+    public let directions: [MicrophoneDirectionOption]
+
     /// Describes the sound.
     ///
     /// - Parameters:
@@ -81,15 +118,35 @@ public struct SoundStatus: Equatable, Sendable {
     ///   - inputGain: The input gain, or `nil` when it can't be set.
     ///   - headphones: The headphones connected.
     ///   - supportsStereo: Whether the microphone in use offers stereo and mono.
+    ///   - directions: The directions the built-in microphones can record from. Defaults to none.
     public init(
         microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones,
-        supportsStereo: Bool
+        supportsStereo: Bool, directions: [MicrophoneDirectionOption] = []
     ) {
         self.microphones = microphones
         self.currentMicrophoneID = currentMicrophoneID
         self.inputGain = inputGain
         self.headphones = headphones
         self.supportsStereo = supportsStereo
+        self.directions = directions
+    }
+
+    /// The directions to choose from: none while the person chose another microphone than the
+    /// built-in one, whose direction then changes nothing.
+    ///
+    /// - Parameter settings: The person's settings.
+    /// - Returns: ``directions``, or none.
+    public func offeredDirections(_ settings: VideoSettings) -> [MicrophoneDirectionOption] {
+        settings.microphoneID == nil || settings.microphoneID == currentMicrophoneID ? directions : []
+    }
+
+    /// Whether the chosen direction has no stereo, so one channel is recorded although
+    /// ``VideoSettings/soundChannels`` may ask for two. An interface says so.
+    ///
+    /// - Parameter settings: The person's settings.
+    /// - Returns: `false` while the direction is the system's choice or isn't offered.
+    public func directionRecordsOnlyMono(_ settings: VideoSettings) -> Bool {
+        offeredDirections(settings).contains { $0.direction == settings.microphoneDirection && !$0.supportsStereo }
     }
 
     /// The microphone in use, or `nil` when the system reports none.
