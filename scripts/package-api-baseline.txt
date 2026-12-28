@@ -6304,6 +6304,7 @@ NopeCore	SoundModel	: Observable
 NopeCore	SoundModel	: Sendable
 NopeCore	SoundModel	@MainActor final class SoundModel
 NopeCore	SoundModel/chosenMicrophoneIsMissing(_:)	@MainActor func chosenMicrophoneIsMissing(_ settings: VideoSettings) -> Bool
+NopeCore	SoundModel/formatsWithoutUncompressedSound	@MainActor var formatsWithoutUncompressedSound: Set<VideoFormat> { get set }
 NopeCore	SoundModel/meter	@MainActor var meter: SoundMeter { get set }
 NopeCore	SoundModel/status	@MainActor var status: SoundStatus? { get set }
 NopeCore	SoundStatus	: Equatable
@@ -6315,11 +6316,12 @@ NopeCore	SoundStatus/currentMicrophoneID	let currentMicrophoneID: String?
 NopeCore	SoundStatus/directionRecordsOnlyMono(_:)	func directionRecordsOnlyMono(_ settings: VideoSettings) -> Bool
 NopeCore	SoundStatus/directions	let directions: [MicrophoneDirectionOption]
 NopeCore	SoundStatus/headphones	let headphones: Headphones
-NopeCore	SoundStatus/init(microphones:currentMicrophoneID:inputGain:headphones:supportsStereo:directions:)	init(microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones, supportsStereo: Bool, directions: [MicrophoneDirectionOption] = [])
+NopeCore	SoundStatus/init(microphones:currentMicrophoneID:inputGain:headphones:supportsStereo:directions:uncompressedSound:)	init(microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones, supportsStereo: Bool, directions: [MicrophoneDirectionOption] = [], uncompressedSound: [VideoFormat : Bool] = [:])
 NopeCore	SoundStatus/inputGain	let inputGain: Double?
 NopeCore	SoundStatus/microphones	let microphones: [Microphone]
 NopeCore	SoundStatus/offeredDirections(_:)	func offeredDirections(_ settings: VideoSettings) -> [MicrophoneDirectionOption]
 NopeCore	SoundStatus/supportsStereo	let supportsStereo: Bool
+NopeCore	SoundStatus/uncompressedSound	let uncompressedSound: [VideoFormat : Bool]
 NopeCore	StorageWarning	: Equatable
 NopeCore	StorageWarning	: Sendable
 NopeCore	StorageWarning	: SendableMetatype
@@ -6563,11 +6565,21 @@ NopeCore	VideoChoices/FormatChoice	: SendableMetatype
 NopeCore	VideoChoices/FormatChoice	struct FormatChoice
 NopeCore	VideoChoices/FormatChoice/format	let format: VideoFormat
 NopeCore	VideoChoices/FormatChoice/needsDrive	let needsDrive: Bool
+NopeCore	VideoChoices/SlowMotion	: Equatable
+NopeCore	VideoChoices/SlowMotion	: Sendable
+NopeCore	VideoChoices/SlowMotion	: SendableMetatype
+NopeCore	VideoChoices/SlowMotion	enum SlowMotion
+NopeCore	VideoChoices/SlowMotion/inFormat(_:)	case inFormat(VideoFormat)
+NopeCore	VideoChoices/SlowMotion/inResolution(_:)	case inResolution(VideoResolution)
+NopeCore	VideoChoices/SlowMotion/notOnThisLens	case notOnThisLens
+NopeCore	VideoChoices/SlowMotion/offered(inSmallerSize:)	case offered(inSmallerSize: Bool)
 NopeCore	VideoChoices/formats	let formats: [FormatChoice]
 NopeCore	VideoChoices/frameRates	let frameRates: [VideoFrameRate]
 NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
 NopeCore	VideoChoices/plan	let plan: VideoPlan?
+NopeCore	VideoChoices/resolution(at:)	func resolution(at frameRate: VideoFrameRate) -> VideoResolution?
 NopeCore	VideoChoices/resolutions	let resolutions: [VideoResolution]
+NopeCore	VideoChoices/slowMotion	let slowMotion: SlowMotion?
 NopeCore	VideoChoices/stabilizationLevels	let stabilizationLevels: [VideoStabilization]
 NopeCore	VideoDetails	: Equatable
 NopeCore	VideoDetails	: Sendable
@@ -6609,6 +6621,7 @@ NopeCore	VideoDetails/Sound	struct Sound
 NopeCore	VideoDetails/Sound/channelCount	let channelCount: Int
 NopeCore	VideoDetails/Sound/codec	let codec: String
 NopeCore	VideoDetails/Sound/init(channelCount:sampleRate:codec:)	init(channelCount: Int, sampleRate: Double, codec: String)
+NopeCore	VideoDetails/Sound/isLossless	var isLossless: Bool { get }
 NopeCore	VideoDetails/Sound/isUncompressed	var isUncompressed: Bool { get }
 NopeCore	VideoDetails/Sound/sampleRate	let sampleRate: Double
 NopeCore	VideoDetails/camera	let camera: String?
@@ -6770,10 +6783,11 @@ NopeCore	VideoOptions	: SendableMetatype
 NopeCore	VideoOptions	struct VideoOptions
 NopeCore	VideoOptions/clipNames	let clipNames: ClipNamePattern
 NopeCore	VideoOptions/hevcDataRate	let hevcDataRate: HEVCDataRate
-NopeCore	VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true)
+NopeCore	VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false)
 NopeCore	VideoOptions/keepsExposurePerMode	let keepsExposurePerMode: Bool
 NopeCore	VideoOptions/offeredFormats	let offeredFormats: Set<VideoFormat>
 NopeCore	VideoOptions/preferredFormats	let preferredFormats: [VideoFormat]
+NopeCore	VideoOptions/recordsLargestSize	let recordsLargestSize: Bool
 NopeCore	VideoPlan	: Equatable
 NopeCore	VideoPlan	: Sendable
 NopeCore	VideoPlan	: SendableMetatype

@@ -8798,6 +8798,55 @@ enum SoundEncoding
 How the sound of a recording is coded, apart from the hardware so it can be tested
 (`VideoSettings.recordsUncompressedSound`).
 
+## `SoundEncoding/compressedAttempts(system:source:supportedKeys:highestBitRate:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func compressedAttempts(system: [String : Any], source: AudioStreamBasicDescription?, supportedKeys: [String]? = nil, highestBitRate: (_ sampleRate: Double, _ channels: Int) -> Int?) -> [[String : Any]]
+```
+
+The settings for the best compressed sound, in order: Apple Lossless, whose samples are the
+microphone's again when it is played, then AAC at the highest bit rate the device's encoder has.
+
+Apple Lossless needs its bit depth, so it isn't tried where that key isn't taken
+(<https://developer.apple.com/documentation/avfoundation/avassetwriterinput/init(mediatype:outputsettings:)>).
+
+- Parameters:
+  - system: The settings iOS chose. The channels and their places are taken from them.
+  - source: The microphone's format, or `nil` while it isn't known.
+  - supportedKeys: The keys that may be used, or `nil` for all of them.
+  - highestBitRate: Gives the encoder's highest bit rate (``highestAACBitRate(sampleRate:channels:)``).
+- Returns: The settings. AAC is left out where iOS's own choice is as good, and everything where its
+  settings don't say the channels.
+
+## `SoundEncoding/highestAACBitRate(sampleRate:channels:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func highestAACBitRate(sampleRate: Double, channels: Int) -> Int?
+```
+
+The highest bit rate the device's AAC encoder has for a sample rate and channels
+(<https://developer.apple.com/documentation/avfaudio/avaudioconverter/applicableencodebitrates>).
+
+- Parameters:
+  - sampleRate: The samples in a second, in hertz.
+  - channels: The number of channels.
+- Returns: Bits a second for all channels, or `nil` where the encoder doesn't take them.
+
+## `SoundEncoding/highestAACSampleRate`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static let highestAACSampleRate: Double
+```
+
+The highest sample rate AAC is asked for, in hertz: the usual one of video. Whether iOS's encoder
+takes a microphone's higher rate isn't documented, so such sound is converted.
+
 ## `SoundEncoding/isUncompressed(_:)`
 
 internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
@@ -8812,6 +8861,17 @@ microphone's samples as they are (`AVCaptureFileOutput.h`, `outputSettingsForCon
 - Parameter settings: Output settings (`AVAudioSettings.h`).
 - Returns: `false` also when they have something in them but no format.
 
+## `SoundEncoding/losslessBitDepths`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static let losslessBitDepths: Set<Int>
+```
+
+The depths Apple Lossless stores, in bits (`CoreAudioBaseTypes.h`,
+`kAppleLosslessFormatFlag_16BitSourceData` and the ones after it).
+
 ## `SoundEncoding/movieOutputAttempts(system:supportedKeys:)`
 
 internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
@@ -8822,7 +8882,7 @@ static func movieOutputAttempts(system: [String : Any], supportedKeys: [String])
 
 The settings to try, in order, until the movie output says that it writes Linear PCM.
 
-None is needed where iOS chose it already. An empty dictionary asks for the microphone's samples
+None is needed where iOS chose it already; settings with nothing in them don't say so. An empty dictionary asks for the microphone's samples
 as they are, and has no key that iOS could refuse with an exception. The format is named only
 where iOS lists that key
 (<https://developer.apple.com/documentation/avfoundation/avcapturemoviefileoutput/setoutputsettings(_:for:)>).
@@ -8831,6 +8891,36 @@ where iOS lists that key
   - system: The output settings iOS chose.
   - supportedKeys: The keys the output takes for the sound's connection.
 - Returns: The settings, none when there is nothing to change.
+
+## `SoundEncoding/takes(_:written:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func takes(_ asked: [String : Any], written: [String : Any]) -> Bool
+```
+
+Whether the movie output took what it was asked for.
+
+- Parameters:
+  - asked: The settings it was given.
+  - written: The settings read back from it.
+- Returns: `true` for the format asked for, at no lower a bit rate.
+
+## `SoundEncoding/uncompressedSettings(recommended:source:)`
+
+internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
+
+```swift
+static func uncompressedSettings(recommended: [String : Any], source: AudioStreamBasicDescription?) -> [String : Any]?
+```
+
+The settings of Linear PCM with the samples the microphone gives, for a movie the app writes itself.
+
+- Parameters:
+  - recommended: The settings iOS recommends. The channels and their places are taken from them.
+  - source: The microphone's format, or `nil` before any sound has arrived.
+- Returns: `nil` where iOS's settings leave out what Linear PCM needs.
 
 ## `SoundEncoding/unknownBitDepth`
 
@@ -8843,21 +8933,23 @@ static let unknownBitDepth: Int
 The depth asked for while the microphone's own isn't known, in bits: it holds every 16-bit and
 24-bit sample unchanged.
 
-## `SoundEncoding/writerAttempts(uncompressed:recommended:source:)`
+## `SoundEncoding/writerAttempts(uncompressed:recommended:source:highestBitRate:)`
 
 internal, declared in `Sources/NopeCapture/SoundEncoding.swift`
 
 ```swift
-static func writerAttempts(uncompressed: Bool, recommended: [String : Any], source: AudioStreamBasicDescription?) -> [[String : Any]]
+static func writerAttempts(uncompressed: Bool, recommended: [String : Any], source: AudioStreamBasicDescription?, highestBitRate: (_ sampleRate: Double, _ channels: Int) -> Int? = SoundEncoding.highestAACBitRate) -> [[String : Any]]
 ```
 
 The settings to try, in order, for the sound of a movie the app writes itself: Linear PCM with the
-samples the microphone gives, then iOS's own choice, for a writer that refuses the first.
+samples the microphone gives, then the best compressed sound, then iOS's own choice, for a writer
+that refuses the ones before it.
 
 - Parameters:
   - uncompressed: Whether to ask for Linear PCM.
   - recommended: The settings iOS recommends. The channels and their places are taken from them.
   - source: The microphone's format, or `nil` before any sound has arrived.
+  - highestBitRate: Gives the AAC encoder's highest bit rate. Defaults to the device's.
 - Returns: The settings, at least iOS's.
 
 ## `SoundHardware`
@@ -11087,6 +11179,21 @@ Records whether a movie is being written. Call only on `queue`.
 
 - Parameter isRecording: `false` lets a microphone connected meanwhile be used.
 
+## `SystemSound/report(offersUncompressed:in:)`
+
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
+
+```swift
+func report(offersUncompressed: Bool, in format: VideoFormat)
+```
+
+Reports whether uncompressed sound can be recorded in the video format just set up. Call only on
+`queue`.
+
+- Parameters:
+  - offersUncompressed: Whether it can.
+  - format: The video format.
+
 ## `SystemSound/sessionWasTornDown()`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
@@ -11109,6 +11216,19 @@ The settings to try, in order, for the sound of a movie the app writes itself. C
 
 - Parameter uncompressed: Whether to ask for Linear PCM first.
 - Returns: None when no sound arrives here.
+
+## `SystemSound/writesUncompressed()`
+
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
+
+```swift
+func writesUncompressed() -> Bool
+```
+
+Whether a movie the app writes itself can hold the sound as Linear PCM. Call only on `queue`, once the
+session is set up for the video format, which the answer depends on.
+
+- Returns: `false` when no sound arrives here.
 
 ## `SystemVideo`
 
