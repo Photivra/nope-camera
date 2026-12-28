@@ -23,11 +23,12 @@
 #   processes it, and the tool stops if it matched another size.
 # Captions, store/screenshots/captions/<locale>.json (#286; store/screenshots/README.md), the text
 #   store/screenshots/tools/compose.py puts on the pictures: an "images" list, each with a unique
-#   lowercase id, a caption, an optional second line, "sets" (iphone, ipad) and the wordmark on the
+#   lowercase id, a caption, an optional second line, "sets" (iphone, ipad, duo) and the wordmark on the
 #   first image only. The wording follows AGENTS.md, "Honesty": "Unprocessed RAW" only with "one
 #   frame" in the same picture, and never "truly", "zero", "no processing" or "ProRAW" (store
 #   captions never name ProRAW, PR #278); "No AI" keeps its scope as above. Each iPhone and iPad
-#   group of the default page holds exactly NN-<id>.png for its set's captions, in caption order.
+#   group of the default page holds exactly NN-<id>.png for its set's captions, in caption order;
+#   the iPhone Duo group holds them twice, the outer display's pictures and then the inner's.
 #
 # Pixel sizes: Apple, "Screenshot specifications", read on 2026-11-28:
 # https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/
@@ -37,6 +38,9 @@
 # IPAD_13_PROFILE and WATCH_SERIES_10_PROFILE were read from the placements of the 1.1.0 version's
 # en-US localization in App Store Connect on 2026-12-15; their sizes are from "Screenshot
 # specifications" above (iPad 13-inch display; Apple Watch Series 10, 46 mm).
+# IPHONE_DUO_PROFILE is the name another project read from App Store Connect's reference data
+# (https://github.com/tylervick/waddle/pull/403, read 2026-12-26); confirm it with `store-page reference`
+# before the first publish. One group holds both displays (sizes: "Screenshot specifications").
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -55,6 +59,8 @@ def both(*sizes):
 GROUPS = {
     # "iPhone with Dynamic Island (large display)": 1260 x 2736, 1290 x 2796, 1320 x 2868.
     "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": both((1260, 2736), (1290, 2796), (1320, 2868)),
+    # "iPhone Duo": 1398 x 2034 (outer display), 2007 x 2853 (inner display).
+    "IPHONE_DUO_PROFILE": both((1398, 2034), (2007, 2853)),
     # "iPad 13-inch display": 2064 x 2752, 2048 x 2732.
     "IPAD_13_PROFILE": both((2064, 2752), (2048, 2732)),
     # "Apple Watch Series 10" (46 mm): 416 x 496.
@@ -209,7 +215,14 @@ for prefix, screenshots in picture_roots:
 
 import json
 
-CAPTION_SETS = {"IPHONE": "iphone", "IPAD": "ipad"}
+# Placement group -> its set in the captions file, and the pixel sizes its pictures come in, in
+# order: the set's pictures once for each entry (None: any size the group accepts).
+CAPTION_SETS = {
+    "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": ("iphone", [None]),
+    "IPHONE_DUO_PROFILE": ("duo", [(1398, 2034), (2007, 2853)]),
+    "IPAD_13_PROFILE": ("ipad", [None]),
+}
+SET_NAMES = {family for family, _ in CAPTION_SETS.values()}
 CAPTION_WORDS = re.compile(r"\b(truly|zero|no processing|ProRAW)\b", re.I)
 
 def check_captions(locale, path):
@@ -241,8 +254,8 @@ def check_captions(locale, path):
             failures.append(f"{label}: the second line is empty; leave it out instead")
             second = None
         sets = image.get("sets")
-        if not isinstance(sets, list) or not sets or not set(sets) <= set(CAPTION_SETS.values()):
-            failures.append(f"{label}: \"sets\" must list iphone, ipad or both")
+        if not isinstance(sets, list) or not sets or not set(sets) <= SET_NAMES:
+            failures.append(f"{label}: \"sets\" must list one or more of iphone, ipad and duo")
         if image.get("wordmark") and index != 0:
             failures.append(f"{label}: only the first image carries the wordmark")
         text = f"{caption} {second or ''}"
@@ -263,16 +276,23 @@ for name in sorted(os.listdir(captions_folder)) if os.path.isdir(captions_folder
     if images is None or not os.path.isdir(locale_folder):
         continue
     for group in sorted(os.listdir(locale_folder)):
-        family = CAPTION_SETS.get(group.split("_", 1)[0])
+        family, sizes = CAPTION_SETS.get(group, (None, []))
         folder = os.path.join(locale_folder, group)
         if family is None or not os.path.isdir(folder):
             continue
         ids = [image.get("id") for image in images if family in (image.get("sets") or [])]
-        expected = [f"{number:02d}-{image_id}.png" for number, image_id in enumerate(ids, start=1)]
+        expected = [f"{number:02d}-{image_id}.png" for number, image_id in enumerate(ids * len(sizes), start=1)]
         present = sorted(n for n in os.listdir(folder) if n.lower().endswith(IMAGES))
         if present != expected:
             failures.append(f"store/screenshots/{locale}/{group}: holds {', '.join(present) or 'nothing'}; "
                             f"store/screenshots/captions/{name} gives {', '.join(expected) or 'nothing'}")
+            continue
+        for index, picture in enumerate(expected):
+            wanted = sizes[index // len(ids)]
+            size = image_size(os.path.join(folder, picture))
+            if wanted and size and size[:2] != wanted:
+                failures.append(f"store/screenshots/{locale}/{group}/{picture}: {size[0]}x{size[1]}; "
+                                f"this place holds the {wanted[0]}x{wanted[1]} display")
 
 for failure in failures:
     print(f"store: {failure}")

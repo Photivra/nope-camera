@@ -172,6 +172,17 @@ expect fail "pictures out of the captions' order" "$d"
 d=$(new_tree captions-missing); captions "$d" "{\"images\": [$(image camera), $(image honesty)]}"
 picture "$d/store/screenshots/en-US/$group/01-camera.png" png 1320 2868
 expect fail "a caption without its picture" "$d"
+duo() { # duo <name> <size of 01> <size of 02>: one "duo" caption and its two pictures
+  local d; d=$(new_tree "$1"); captions "$d" "{\"images\": [$(image camera ', "sets": ["duo"]')]}"
+  mkdir -p "$d/store/screenshots/en-US/IPHONE_DUO_PROFILE"
+  picture "$d/store/screenshots/en-US/IPHONE_DUO_PROFILE/01-camera.png" png $2
+  picture "$d/store/screenshots/en-US/IPHONE_DUO_PROFILE/02-camera.png" png $3
+  echo "$d"
+}
+expect pass "the iPhone Duo's outer display, then its inner display" "$(duo duo-ok "1398 2034" "2007 2853")"
+expect fail "the iPhone Duo's displays in the other order" "$(duo duo-order "2007 2853" "1398 2034")"
+d=$(duo duo-missing "1398 2034" "2007 2853"); rm "$d/store/screenshots/en-US/IPHONE_DUO_PROFILE/02-camera.png"
+expect fail "the iPhone Duo's inner display without its pictures" "$d"
 n=0
 for bad in 'not json' '{"pictures": []}' '{"images": {}}' '["x"]' '{"images": ["x"]}' \
   "{\"images\": [$(image Camera)]}" "{\"images\": [$(image camera), $(image camera)]}" \

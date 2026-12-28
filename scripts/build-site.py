@@ -876,19 +876,9 @@ def page_home(home, common, config, version, available, badge, out):
     for heading, _ in groups:
         if heading not in sections_map:
             fail(f"description.txt: the group {heading!r} has no section in site/content/home.json")
-    asides = {}
-    for heading, items in groups:
-        entry = sections_map[heading]
-        if "aside" in entry and any(sections_map[h].get("id") == entry["aside"] for h, _ in groups):
-            link = f'<p class="mt-2 text-small">{t[entry["link"]]}</p>' if entry.get("link") else ""
-            asides.setdefault(entry["aside"], []).append(
-                f'<div id="{entry["id"]}"><h3 class="mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-{entry["id"]}">{t[entry["headline"]]}</h3>'
-                f'{statements(items)}{link}</div>')
     section_html = []
     for heading, items in groups:
         entry = sections_map[heading]
-        if "aside" in entry and entry["aside"] in asides:
-            continue
         sid = entry["id"]
         lede = f'<p class="mb-6 max-w-[42rem] text-muted text-lead">{t[entry["lede"]]}</p>' if entry.get("lede") else ""
         body = statements(items, entry.get("setApart"))
@@ -896,10 +886,10 @@ def page_home(home, common, config, version, available, badge, out):
             body += (f'<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">{t["noAiHeading"]}</h3>'
                      f'<p class="max-w-[42rem]">{t["noAiText"]}</p>'
                      f'<p class="mt-6 text-small text-muted">{t["sameWords"]}</p>')
-        if sid in asides:
-            body = f'<div class="grid gap-x-12 gap-y-8 md:grid-cols-2"><div>{body}</div>{"".join(asides[sid])}</div>'
-            if figures:
-                body += f'<p class="mt-6 text-small text-muted">{md(home["text"]["captured"], "home", version=version)}</p>'
+        if entry.get("link"):
+            body += f'<p class="mt-2 text-small">{t[entry["link"]]}</p>'
+        if entry.get("captured") and figures:
+            body += f'<p class="mt-6 text-small text-muted">{md(home["text"]["captured"], "home", version=version)}</p>'
         section_html.append(
             f'<section class="py-12 md:py-16 border-t border-rule" id="{sid}" aria-labelledby="h-{sid}"><div class="{WRAP}">'
             f'<h2 class="mb-4 font-bold text-h2 tracking-[-0.02em]" id="h-{sid}">{t[entry["headline"]]}</h2>'
