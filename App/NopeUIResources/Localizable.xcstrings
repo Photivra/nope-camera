@@ -1189,7 +1189,7 @@
       "extractionState" : "manual"
     },
     "On the screen only" : {
-      "comment" : "Heading on the Video page in Settings, over settings that change what the screen shows and never what is recorded (issue #22, string VT85).",
+      "comment" : "Heading on the Video page in Settings, over settings that change what the screen shows to help see the picture, and never what is recorded (issue #22, string VT85).",
       "extractionState" : "manual"
     },
     "Open Gate" : {
@@ -1230,6 +1230,10 @@
     },
     "Opens the video formats in Settings." : {
       "comment" : "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Other devices" : {
+      "comment" : "Heading on the Video page in Settings, over what a connected monitor shows and what an Apple Watch plays while the camera records video (issue #22). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Other ways to record" : {
@@ -3082,18 +3086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photos"
-          }
-        }
-      }
-    },
-    "Video section: Apple Watch" : {
-      "comment" : "Heading on the Video page in Settings, over what the Apple Watch app plays when a recording changes (issue #22, string VT85). Apple's name; don't translate it.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Watch"
           }
         }
       }
@@ -6127,6 +6119,10 @@
     },
     "Shutter Priority" : {
       "comment" : "Exposure mode S: the person sets the shutter speed, the camera sets ISO.",
+      "extractionState" : "manual"
+    },
+    "Signs and hints" : {
+      "comment" : "Heading on the Video page in Settings, over the red frame and its color, which are signs that the camera records, and the hints the camera shows about flicker and a picture that is too bright (issue #22). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Signing" : {

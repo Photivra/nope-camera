@@ -21,16 +21,18 @@ enum VideoSettingsText {
         case .otherWays:
             LocalizedStringResource("Other ways to record", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).")
         case .onTheScreenOnly:
-            LocalizedStringResource("On the screen only", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over settings that change what the screen shows and never what is recorded (issue #22, string VT85).")
-        case .appleWatch:
-            LocalizedStringResource("Video section: Apple Watch", defaultValue: "Apple Watch", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over what the Apple Watch app plays when a recording changes (issue #22, string VT85). Apple's name; don't translate it.")
+            LocalizedStringResource("On the screen only", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over settings that change what the screen shows to help see the picture, and never what is recorded (issue #22, string VT85).")
+        case .signsAndHints:
+            LocalizedStringResource("Signs and hints", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the red frame and its color, which are signs that the camera records, and the hints the camera shows about flicker and a picture that is too bright (issue #22). Approved by the maintainer, 2026-12-28.")
+        case .otherDevices:
+            LocalizedStringResource("Other devices", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over what a connected monitor shows and what an Apple Watch plays while the camera records video (issue #22). Approved by the maintainer, 2026-12-28.")
         }
     }
 
-    /// The note under On the Screen Only (string VT70).
+    /// The note under On the Screen Only and under Signs and Hints (string VT70).
     static let screenOnlyNote = Text(
         "These change what you see. They are never recorded.", tableName: "Honesty", bundle: .module,
-        comment: "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+        comment: "Note under the groups \"On the screen only\" and \"Signs and hints\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The line under Stabilization.
     ///
@@ -331,7 +333,7 @@ struct VideoSettingsView: View {
                     }
                     // A row rather than a section footer, so it follows Dynamic Type at the largest
                     // sizes, as on Viewfinder Overlays.
-                    if group == .onTheScreenOnly {
+                    if group.hasScreenOnlyNote {
                         VideoSettingsText.screenOnlyNote
                             .font(.footnote)
                             .foregroundStyle(CameraStyle.secondaryText)

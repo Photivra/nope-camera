@@ -34,7 +34,8 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
-                [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
+                [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
             ])
     }
 
@@ -246,13 +247,13 @@ struct VideoSettingsRowsTests {
         #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.recordsUncompressedSound, "on by default")
     }
 
-    /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
+    /// Flicker Hint is for a device whose camera says when it finds flicker, with the signs and hints.
     @Test func flickerHintNeedsACameraThatReportsFlicker() {
         for (choices, reports, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: reports)
-            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            let rows = VideoSettingsRows.rows(in: .signsAndHints, availability: video)
             #expect(rows.contains(.videoFlickerHint) == isShown)
-            if isShown { #expect(rows.suffix(4) == [.videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor]) }
+            if isShown { #expect(rows == [.videoRedFrame, .videoThemeColor, .videoFlickerHint, .videoTooBrightHint]) }
             for word in ["banding", "LED", "flicker"] {
                 #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoFlickerHint) == isShown)
             }
@@ -267,7 +268,7 @@ struct VideoSettingsRowsTests {
         for choices in [Self.choices(), nil] {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: false)
             let isShown = choices != nil
-            #expect(VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video).contains(.videoTooBrightHint) == isShown)
+            #expect(VideoSettingsRows.rows(in: .signsAndHints, availability: video).contains(.videoTooBrightHint) == isShown)
             for word in ["ND filter", "overexposed", "too bright"] {
                 #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoTooBrightHint) == isShown, "\(word)")
             }
@@ -305,8 +306,13 @@ struct VideoSettingsRowsTests {
 
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
         let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
-        #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))
+        #expect(!VideoSettingsRows.groups(availability: iPad).contains(.otherDevices))
         #expect(iPad.offers(.videoRedFrame))
+        // A monitor's picture keeps the group, without the watch's row.
+        let withMonitor = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false, showsMonitorPicture: true)
+        #expect(VideoSettingsRows.rows(in: .otherDevices, availability: withMonitor) == [.videoCleanMonitor])
+        let both = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, showsMonitorPicture: true)
+        #expect(VideoSettingsRows.rows(in: .otherDevices, availability: both) == [.videoCleanMonitor, .videoWatchHaptics])
     }
 
     /// Smooth Autofocus is for a device with a lens that can, in its own group after what is recorded
@@ -396,8 +402,16 @@ struct VideoSettingsRowsTests {
         let headings = VideoSettingsRows.Group.allCases.map { String(localized: VideoSettingsText.heading(of: $0)) }
         #expect(
             headings == [
-                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
+                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only",
+                "Signs and hints", "Other devices",
             ])
+    }
+
+    /// The two groups of what the screen shows end with the note that nothing in them is recorded; no
+    /// group is longer than six rows (the maintainer's decision of 2026-12-28).
+    @Test func theScreenGroupsSayThatNothingIsRecorded() {
+        #expect(VideoSettingsRows.Group.allCases.filter(\.hasScreenOnlyNote) == [.onTheScreenOnly, .signsAndHints])
+        #expect(VideoSettingsRows.Group.allCases.allSatisfy { VideoSettingsRows.all(in: $0).count <= 6 })
     }
 
     @Test func aSearchResultOpensThePageAtItsRow() {

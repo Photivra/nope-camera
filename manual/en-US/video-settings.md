@@ -55,6 +55,8 @@ line's values are stacked beside the record button.
 
 [Frame Guides and False Color](topic:frame-guides-false-color).
 
+Under **{ui:Signs and hints}**:
+
 **{ui:Red Frame While Recording}**: {ui:Shows a red frame around the picture while recording, so you can see it from a distance.}
 
 [Theme Color for Recording](settings:settings.video.themeColor) replaces the red with your [theme](topic:appearance)'s color.

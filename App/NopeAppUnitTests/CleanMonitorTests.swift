@@ -28,9 +28,9 @@ struct CleanMonitorTests {
             let video = SettingsSearch.Availability().withVideo(
                 choices, canPairAppleWatch: true, runsOverLockScreen: overLockScreen, showsMonitorPicture: shows)
             #expect(video.offersCleanMonitor == isShown)
-            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            let rows = VideoSettingsRows.rows(in: .otherDevices, availability: video)
             #expect(rows.contains(.videoCleanMonitor) == isShown)
-            if isShown { #expect(rows.last == .videoCleanMonitor) }
+            if isShown { #expect(rows.first == .videoCleanMonitor) }
             for word in ["HDMI", "external display", "clean feed", "monitor"] {
                 #expect(
                     SettingsSearch.settings(matching: word, availability: video).contains(.videoCleanMonitor) == isShown,
