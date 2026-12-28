@@ -274,7 +274,9 @@ extension NopeAppUITests {
         // After the scroll the text size is checked at the largest size and measured instead
         // (`testVideoDetailsAtTheLargestTextSize`, `testVideoDetailsTextsGrowAtEveryTextSize`;
         // docs/TESTING.md, "The text size in What's in This Video").
-        try audit(app, checksDynamicType: false)
+        // The rows scrolled under the navigation bar are blurred by the system, and where the scroll
+        // stops differs between runs: the audit is told that it follows a scroll.
+        try audit(app, afterScrolling: true, checksDynamicType: false)
         everyTag.tap()
         XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
         try audit(app)
