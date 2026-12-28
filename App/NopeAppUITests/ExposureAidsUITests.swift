@@ -103,10 +103,6 @@ final class ExposureAidsUITests: XCTestCase {
         }
     }
 
-    /// The strip at the foot of an iPhone's screen, in points, that holds the Home indicator: the
-    /// bottom safe area of an iPhone without a Home button, in portrait.
-    private static let homeIndicatorStrip: CGFloat = 34
-
     /// Whether the tests run on an iPad.
     @MainActor private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -409,24 +405,26 @@ final class ExposureAidsUITests: XCTestCase {
         XCTAssertEqual(level.value as? String, "90%")
         // Audited before the notes under the switches scroll into view: with either note near the
         // bottom of the form, the audit reported it as clipped text although the screenshot
-        // (attached below) shows it whole (iPhone 18 Pro Simulator, iOS 27.2). It reported Zebra
-        // Level the same way once the rows above it had put it at the Home indicator, whole in the
-        // test's recording, so the row is lifted first and is measured clear of that strip. The
-        // rows under it, which were below the screen's end before, aren't measured in the strip.
-        var clearOfTheHomeIndicator: CGFloat?
+        // (attached below) shows it whole (iPhone 18 Pro Simulator, iOS 27.2). The audit enlarges
+        // a text where it is and reports one that then runs past the list's lower edge, so a row
+        // in the bottom fifth can't be measured there (docs/TESTING.md, the audit's rules). The
+        // rows above Zebra Level now put it there on iPhone, so it is lifted out of it first; the
+        // rows that come into the bottom fifth under it aren't measured there.
+        var foot: CGFloat?
         if !Self.isPad {
-            let foot = app.windows.firstMatch.frame.maxY - Self.homeIndicatorStrip
-            if level.frame.maxY > foot {
-                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let window = app.windows.firstMatch.frame
+            let bottomFifth = window.maxY - window.height / 5
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            for _ in 0..<3 where level.frame.maxY > bottomFifth {
                 start.press(
-                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -100)), withVelocity: .slow,
-                    thenHoldForDuration: 0.3)
+                    forDuration: 0.05,
+                    thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottomFifth - level.frame.maxY - 40)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
             }
-            XCTAssertLessThanOrEqual(level.frame.maxY, foot, "Zebra Level is clear of the Home indicator")
-            clearOfTheHomeIndicator = foot
+            XCTAssertLessThanOrEqual(level.frame.maxY, bottomFifth, "Zebra Level is above the bottom fifth")
+            foot = bottomFifth
         }
-        try audit(
-            app, checksDynamicType: false, checksContrast: !Self.isPad, visibleBottom: clearOfTheHomeIndicator)
+        try audit(app, checksDynamicType: false, checksContrast: !Self.isPad, visibleBottom: foot)
 
         let falseColor = app.switches["settings.overlays.falseColor"]
         scrollTo(falseColor, in: app)
