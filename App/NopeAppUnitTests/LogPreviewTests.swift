@@ -29,7 +29,7 @@ struct LogPreviewTests {
         let preview = LogPreview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.appleLogProRes))
         #expect(preview?.curve == .appleLog)
         settings.changeVideo { $0.showsNormalContrast = true }
-        #expect(settings.video.normalContrast == .normalContrast && settings.video.viewfinderTable == nil)
+        #expect(settings.video.viewfinderLook == .normalContrast && settings.video.viewfinderTable == nil)
     }
 
     @Test func theImportedTablesAreDeletedAndNothingElse() throws {
