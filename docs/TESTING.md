@@ -8462,8 +8462,10 @@ video the app writes itself gets the same angle, less what its connection alread
 transform (`FrameTurn`). Only a device shows that each file opens the right way up.
 
 1. **Every way of holding it.** Record a few seconds upright, on each side and upside down, with the
-   rear and the front camera, and open each video in Photos and on a Mac: the scene is the right way up,
-   upright recordings are higher than wide, and the others are wide. A front video isn't mirrored.
+   rear and the front camera, and open each video in Photos and in one video editor on a Mac: the scene
+   is the right way up, upright recordings are higher than wide, and the others are wide. A front video
+   isn't mirrored. The front camera of an iPhone 17 or later reports other angles than the rear one
+   (<https://developer.apple.com/forums/thread/813548>), so it is the case most likely to fail.
 2. **Every kind of file.** The same four ways in HEVC · Processed, Apple Log in ProRes, Apple Log in
    HEVC (written by the app), ProRes RAW on a drive, a time-lapse, slow motion, and a video with a LUT
    with Also Save Unmodified on. For ProRes RAW note whether the file is turned at all: Apple's page
@@ -8471,13 +8473,19 @@ transform (`FrameTurn`). Only a device shows that each file opens the right way 
    matrix isn't known.
 3. **Turning while recording.** Start on its side, turn upright and stop: the whole video is wide, and
    the second part plays on its side. That is the file's one orientation, not a fault.
-4. **Lying flat.** Point the camera straight down at a table, after holding the device upright and
-   after holding it on its side: note which way each video lies, and whether the frame guide showed the
-   same shape before the recording.
-5. **The whole frame.** In each case the camera shows the whole recorded picture: compare the edges of
+4. **Lying flat.** Point the camera straight down at a table, and straight up, after holding the device
+   upright and after holding it on its side: note which way each video lies, and whether it is the way
+   the device was last held. That the rotation coordinator keeps its last angle while the device lies
+   flat is an assumption; Apple's documentation doesn't say.
+5. **The screen against the file.** The camera's icons and texts turn with `UIDevice`'s orientation
+   (`DeviceOrientation`), the file with the rotation coordinator's angle: two sources. Note every case
+   where the icons stand one way and the video lies another: with the device flat, right after opening
+   the app while it lies flat, and upside down (there the icons stay upright and the video is expected
+   turned half a turn, the right way up).
+6. **The whole frame.** In each case the camera shows the whole recorded picture: compare the edges of
    the viewfinder with the edges of the video, with Stabilization off and on.
-6. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
-7. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
+7. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
+8. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
 
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 
