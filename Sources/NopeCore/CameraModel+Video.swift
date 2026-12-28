@@ -373,6 +373,7 @@ extension CameraModel {
         video.sound.cameraChanges(recordsSound: video.recordsSound)
         // Sent to the camera with the other controls, once it runs (``ManualControlsModel/sessionDidStart()``).
         manual.smoothsFocus = smoothsFocusInMode
+        manual.setLimitsAutoShutter(!video.isOn)
         guard video.isOn else {
             try await backend.startSession(captureRequest(for: lens))
             return

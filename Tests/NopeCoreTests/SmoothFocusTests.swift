@@ -97,6 +97,24 @@ struct SmoothFocusTests {
         #expect(!model.manual.smoothsFocus)
     }
 
+    /// Fast Shutter and the steady hint are for photos: in Video the camera is never held to a longest
+    /// shutter, whatever is chosen or read there, and Photo's rule is back on returning to it.
+    @Test func videoIsNotHeldToTheFastShutter() async {
+        let backend = SmoothFocusBackend()
+        let model = await makeModel(backend)
+        await model.send(.auto(.setFastShutter(.freezeMotion)))
+        #expect(await backend.applied.last?.longestAutoExposure == 1.0 / 500)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.isOn)
+        await model.manual.record(AutoFixtures.reading(iso: 6400, duration: 1.0 / 30))
+        await model.manual.record(AutoFixtures.reading(iso: 100, duration: 1.0 / 30))
+        #expect(!model.showsSteadyHint)
+        await model.send(.auto(.setFastShutter(.freezeFastMotion)))
+        #expect(await backend.sinceStart.allSatisfy { $0.longestAutoExposure == nil })
+        await model.send(.video(.setMode(.photo)))
+        #expect(await backend.sinceStart.last?.longestAutoExposure == 1.0 / 1000)
+    }
+
     /// A change in Settings reaches the running camera without restarting it.
     @Test func aChangeAppliesAtOnceAndOnlyOnce() async {
         let backend = SmoothFocusBackend()

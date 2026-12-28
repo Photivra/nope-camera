@@ -216,12 +216,12 @@ enum QuickControls {
     }
 
     /// Fast Shutter: how fast a shutter full auto prefers (issue #56), the same choice as in
-    /// Settings. Shown while manual controls are off, where it applies. Its value is short:
+    /// Settings. Shown in Photo while manual controls are off, where it applies. Its value is short:
     /// Standard, 1/500 or 1/1000.
     ///
     /// - Parameter context: The model and settings.
     static func fastShutter(_ context: CameraControlContext) -> QuickControlItem? {
-        guard !context.model.manual.isEnabled else { return nil }
+        guard !context.model.manual.isEnabled, !context.model.video.isOn else { return nil }
         let settings = context.settings
         return QuickControlItem(
             id: "fastShutter", title: FastShutterText.title, systemImage: "hare",

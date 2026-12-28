@@ -159,7 +159,7 @@ struct VideoPillTests {
         func thumbnail(of file: PhotoFile) -> PhotoThumbnail? { nil }
     }
 
-    /// What does nothing in Video isn't there: Flash and Compare have no tile, and a shooting mode
+    /// What does nothing in Video isn't there: Flash, Fast Shutter and Compare have no tile, and a shooting mode
     /// chosen in Photo has no card. Photo's choices are back on returning to it.
     @Test func photosTilesAndCardsAreNotInVideo() async {
         let context = await context("VideoPillTests.tiles")
@@ -168,11 +168,15 @@ struct VideoPillTests {
         await model.send(.comparison(.setOn(true)))
         await model.send(.drive(.setMode(.timer(.threeSeconds))))
         let ids = { QuickControls.current(context).map(\.id) }
-        #expect(ids().contains("compare") && ids().contains("flash"))
+        context.settings.setFastShutter(.freezeMotion)
+        let pills = { StatePills.current(context).map(\.id) }
+        #expect(ids().contains("compare") && ids().contains("flash") && ids().contains("fastShutter"))
+        #expect(pills().contains("fastShutter"))
         #expect(!ids().contains("sound") && !ids().contains("videoTimer"))
         #expect(ModeCardState.isShown(model, showsControls: true))
         await model.send(.video(.setMode(.video)))
-        #expect(!ids().contains("compare") && !ids().contains("flash"))
+        #expect(!ids().contains("compare") && !ids().contains("flash") && !ids().contains("fastShutter"))
+        #expect(!pills().contains("fastShutter"))
         #expect(ids().contains("sound") && ids().contains("videoTimer"))
         #expect(!ModeCardState.isShown(model, showsControls: true))
         await model.send(.video(.setMode(.photo)))

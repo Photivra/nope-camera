@@ -191,6 +191,7 @@ extension ManualControlsModel {
         guard choice != fastShutter else { return }
         fastShutter = choice
         guard let lens else { return }
+        guard limitsAutoShutter else { return }
         let limit = lastReading.map {
             AutoShutter.longestShutter(for: $0, lens: lens, fastShutter: choice, current: nil)
         } ?? AutoShutter.limits(for: lens, fastShutter: choice).first
@@ -285,7 +286,7 @@ extension ManualControlsModel {
         } else {
             suggestsCloseUpLens = closeUpDetector.record(reading, at: now())
         }
-        if !isEnabled {
+        if !isEnabled, limitsAutoShutter {
             await setLongestAutoShutter(
                 AutoShutter.longestShutter(
                     for: reading, lens: lens, fastShutter: fastShutter, current: longestAutoShutter))
@@ -324,7 +325,18 @@ extension ManualControlsModel {
         endSteadyHintClosingIfDue()
         lastReading = nil
         updateFlicker(nil)
-        longestAutoShutter = lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first }
+        longestAutoShutter = limitsAutoShutter ? lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first } : nil
+    }
+
+    /// Turns the fast shutter rule and the steady hint on for Photo and off for Video, before the
+    /// camera starts in the mode: they are rules for a sharp photo, and in a video the camera's auto
+    /// exposure chooses the shutter for the frame rate.
+    ///
+    /// - Parameter isOn: Whether they apply.
+    func setLimitsAutoShutter(_ isOn: Bool) {
+        guard isOn != limitsAutoShutter else { return }
+        limitsAutoShutter = isOn
+        resetReadingAids()
     }
 
     /// Clears the tapped point and the near and far focus limits, for All Auto.
@@ -351,6 +363,7 @@ extension ManualControlsModel {
     /// Decides whether to show "Hold it steady or use a tripod."
     /// (docs/design/device-feedback-1.0.md, section 4):
     ///
+    /// - Video: never. The handheld rule is for a sharp photo (``limitsAutoShutter``).
     /// - Manual controls: never. The Shutter readout shows the speed in use, and the person has
     ///   chosen to decide.
     /// - Full auto: while the fast shutter limit is lifted and the camera's shutter is slower
@@ -364,7 +377,7 @@ extension ManualControlsModel {
         // no longer wanted.
         endSteadyHintClosingIfDue()
         defer { endSteadyHintClosingIfDue() }
-        guard !isEnabled, let lens, let reading = lastReading, longestAutoShutter == nil,
+        guard !isEnabled, limitsAutoShutter, let lens, let reading = lastReading, longestAutoShutter == nil,
             let limit = AutoShutter.steadyLimit(for: lens, stabilizes: stabilizesLens)
         else {
             showsSteadyHint = false

@@ -172,15 +172,14 @@ enum StatePills {
         compare,
     ]
 
-    /// The builders of pills that apply in Video too: not Flash and Compare, which are for
-    /// photos.
+    /// The builders of pills that apply in Video too: not Flash, Fast Shutter and
+    /// Compare, which are for photos.
     /// ``VideoStatePills`` adds the pills of Video's own settings.
     static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
         light,
         videoTimer,
         locks,
         exposure,
-        fastShutter,
         closeUp,
         farFocus,
         magnifier,

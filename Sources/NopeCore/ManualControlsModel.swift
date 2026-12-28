@@ -190,12 +190,13 @@ public final class ManualControlsModel {
     /// stabilization (``AutoShutter/steadyLimit(for:stabilizes:)``). All Auto doesn't change it.
     public internal(set) var stabilizesLens = false
 
-    /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
+    /// How fast a shutter full auto prefers for photos. ``FastShutter/handheld`` by default. It changes
+    /// nothing in Video, where the camera chooses the shutter for the frame rate.
     public internal(set) var fastShutter = FastShutter.handheld
 
     /// Whether the camera should say "Hold it steady or use a tripod": in full auto only, when
     /// the light is too low for the fast shutter limit and the camera's shutter is slower than
-    /// the lens's steady limit (``updateSteadyHint()``). Never with manual controls on. It
+    /// the lens's steady limit (``updateSteadyHint()``). Never with manual controls on or in Video. It
     /// follows only readings taken in the current mode and lens. Interfaces show the hint from ``CameraModel/showsSteadyHint``, which leaves it
     /// to the astro helper's own guidance while that is on.
     public internal(set) var showsSteadyHint = false
@@ -203,6 +204,10 @@ public final class ManualControlsModel {
     /// Whether the subject seems closer than the lens can focus, so an interface may suggest
     /// the ultra wide lens (``CameraModel/closeUpLens``).
     public internal(set) var suggestsCloseUpLens = false
+
+    /// Whether the fast shutter rule limits full auto, and the steady hint can show: in Photo, not in
+    /// Video (``setLimitsAutoShutter(_:)``).
+    var limitsAutoShutter = true
 
     /// The longest shutter full auto allows now, in seconds, or `nil` when the limit is lifted
     /// or the lens has none (``AutoShutter``).

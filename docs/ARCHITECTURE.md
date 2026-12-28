@@ -297,13 +297,15 @@ when the camera opens and when the option changes.
   Only while Metering is Center does auto exposure meter at the point
   (`DeviceControls.exposurePoint`): setting one returns the region of Spot or Whole Frame to its
   default size (issue #307).
-- **Fast shutter (full auto only)** sets `activeMaxExposureDuration` so the camera's own auto
+- **Fast shutter (full auto in Photo only)** sets `activeMaxExposureDuration` so the camera's own auto
   exposure raises ISO instead of slowing the shutter: no slower than the `FastShutter` choice or
   1/(2 × the 35 mm-equivalent focal length, computed from the field of view). When even the
   handheld limit can't expose the scene at the lens's highest ISO (`ISO × time × 2^(−offset)`
   from the readings), the limit is lifted and the screen says "Hold it steady or use a tripod."
   With manual controls on nothing is limited; the hint shows when the shutter is slower than the
-  handheld rule.
+  handheld rule. In Video neither applies: `activeMaxExposureDuration` goes back to the device's
+  default, so auto exposure chooses the shutter for the frame rate (the maintainer's decision of
+  2026-12-28).
 - **Close-Up** sets `autoFocusRangeRestriction = .near`; **Far Focus** (manual controls on, issue
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off

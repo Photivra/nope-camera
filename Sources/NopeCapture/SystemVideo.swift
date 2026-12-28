@@ -186,6 +186,9 @@ final class SystemVideo: @unchecked Sendable {
         if device.isGeometricDistortionCorrectionSupported {
             device.isGeometricDistortionCorrectionEnabled = configuration.correctsDistortion
         }
+        // Photo's Fast Shutter limit, which this camera may still hold: a video's auto exposure uses the
+        // default for the frame rate (AVCaptureDevice.h, `activeMaxExposureDuration`).
+        device.activeMaxExposureDuration = .invalid
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
         // Off until the controls are applied, whatever this camera was last used with.
         device.setSmoothAutoFocus(false)
