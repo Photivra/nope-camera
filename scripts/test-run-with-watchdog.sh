@@ -45,13 +45,16 @@ out=$(WATCHDOG_GRACE=2 "$watchdog" 2 bash -c 'trap "" TERM; echo started; while 
 check "a command that ignores the stop is ended all the same" "$status" 124
 check "it is ended soon after its time to end" "$(( SECONDS - start < 12 ))" 1
 
-out=$("$watchdog" 2 bash -c 'for i in 1 2 3 4; do echo "tick $i"; sleep 1; done'); status=$?
+# The command prints every second for longer than the limit. The watchdog looks once a second and
+# counts whole seconds, so with a limit of 2 one late look on a busy runner was read as two quiet
+# seconds (run 52201991884); 4 leaves room for that, and the 6 seconds still pass the limit.
+out=$("$watchdog" 4 bash -c 'for i in 1 2 3 4 5 6; do echo "tick $i"; sleep 1; done'); status=$?
 check "a command that keeps printing is not stopped" "$status" 0
-contains "its whole output passes through" "$out" "tick 4"
+contains "its whole output passes through" "$out" "tick 6"
 
-out=$("$watchdog" 2 bash -c 'printf part; sleep 1; printf " of a line"; sleep 1; printf " ends\n"; sleep 1; echo done'); status=$?
+out=$("$watchdog" 4 bash -c 'printf part; for w in " of" " a" " line" " that" " ends"; do sleep 1; printf "%s" "$w"; done; echo; sleep 1; echo done'); status=$?
 check "a line written in parts counts as output" "$status" 0
-contains "the parts of a line are kept together" "$out" "part of a line ends"
+contains "the parts of a line are kept together" "$out" "part of a line that ends"
 
 out=$("$watchdog" 2>&1); status=$?
 check "no arguments are refused" "$status" 2
