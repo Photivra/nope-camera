@@ -227,7 +227,7 @@ struct AppConfigurationTests {
     /// decision of 2026-12-23), Lens Correction Instructions is set apart from the master, off (the
     /// decision of 2026-12-25), Noise Data is on (2026-12-24), a video can finish saving while the
     /// device is locked (2026-12-23), a shutter speed set by hand keeps its angle, and the autofocus
-    /// moves smoothly in Video (2026-12-27); nothing is written to the store.
+    /// moves smoothly in Video (2026-12-27), and a video records uncompressed sound (2026-12-28); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -242,6 +242,7 @@ struct AppConfigurationTests {
         expected.video.finishesSavingWhileLocked = true
         expected.video.keepsShutterAngle = true
         expected.video.smoothsFocus = true
+        expected.video.recordsUncompressedSound = true
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
