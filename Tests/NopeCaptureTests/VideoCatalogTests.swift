@@ -262,6 +262,7 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     private(set) var photoSwitches: ProcessingSwitches?
     private(set) var photoPlans: [PhotoSettingsPlan] = []
     private(set) var reservedCalls: [String] = []
+    private(set) var pauseCalls: [String] = []
 
     init(
         formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
@@ -295,6 +296,8 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { stops += 1 }
+    func pauseRecording() async { pauseCalls.append("pause") }
+    func resumeRecording() async { pauseCalls.append("resume") }
     func reservedVideoStorage() async -> ReservedVideoStorage? {
         ReservedVideoStorage(capacityBytes: 20, remainingBytes: 10)
     }
@@ -365,6 +368,8 @@ struct VideoBackendTests {
             try await backend.startVideoSession(Self.request(lens, plan: plan))
         }
         await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil) }
+        await backend.pauseRecording()
+        await backend.resumeRecording()
         await backend.stopRecording()
         #expect(await backend.reservedVideoStorage() == nil)
         await backend.fillReservedVideoStorage()
@@ -527,6 +532,10 @@ struct VideoBackendTests {
         #expect(await hardware.recordingFile == file)
         #expect(await hardware.isReadableWhileLocked == true)
         #expect(await hardware.recordingLook == look)
+        #expect(backend.pausesRecordings)
+        await backend.pauseRecording()
+        await backend.resumeRecording()
+        #expect(await hardware.pauseCalls == ["pause", "resume"])
         await backend.stopRecording()
         #expect(await hardware.starts == 1)
         #expect(await hardware.stops == 1)

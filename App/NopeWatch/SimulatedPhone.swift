@@ -99,6 +99,8 @@ final class SimulatedPhone: PhoneLink {
         case videoDrive
         /// As ``video``, with the phone in Night Mode.
         case videoNight
+        /// As ``video``; the recording is paused.
+        case videoPaused
         /// As ``video``; Stop leaves the phone saving the video.
         case videoSaving
         /// The phone is in Video with Time-lapse on.
@@ -171,7 +173,7 @@ final class SimulatedPhone: PhoneLink {
 
     /// The scenarios in which the phone is in Video.
     private static let videoScenarios: Set<Scenario> = [
-        .video, .videoNoSound, .videoNotSigned, .videoFramesMissing, .videoDrive, .videoNight, .videoSaving, .timeLapse,
+        .video, .videoNoSound, .videoNotSigned, .videoFramesMissing, .videoDrive, .videoNight, .videoPaused, .videoSaving, .timeLapse,
     ]
 
     /// The length of the simulated recording, in seconds: 12 minutes and 4 seconds.
@@ -209,7 +211,8 @@ final class SimulatedPhone: PhoneLink {
     /// - Parameter haptic: The haptic to play, or `nil`.
     /// - Returns: The update.
     private func recordingUpdate(haptic: WatchRecordingHaptics.Pattern?) -> PhoneUpdate {
-        let recording = WatchRecording(isOnDrive: scenario == .videoDrive, isNightMode: scenario == .videoNight)
+        let recording = WatchRecording(
+            isOnDrive: scenario == .videoDrive, isNightMode: scenario == .videoNight, isPaused: scenario == .videoPaused)
         return PhoneUpdate(status: .recording(recording), recordingSeconds: Self.recordedSeconds, haptic: haptic)
     }
 

@@ -136,6 +136,13 @@ struct MovableOverlayContent: View {
         }
     }
 
+    /// The timecode while the recording is paused, when it stands still, or `nil` at any other time and
+    /// with Show Timecode off.
+    private var heldTimecode: MovieTimecode? {
+        guard case .paused(let elapsed) = model.video.state, model.video.settings.showsTimecode else { return nil }
+        return model.video.details?.timecode?.advanced(by: elapsed)
+    }
+
     /// The readout in Video. Its timecode counts on by itself, only while the camera records with
     /// Show Timecode on; the other values change as the camera reports them.
     ///
@@ -159,7 +166,7 @@ struct MovableOverlayContent: View {
             LiveReadoutView(rows: LiveReadoutText.rows(
                 for: stats, lens: model.selectedLens,
                 recording: .init(
-                    plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil,
+                    plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: heldTimecode,
                     holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance,
                     showsShutterAngle: video.settings.showsShutterAngle)))
         }

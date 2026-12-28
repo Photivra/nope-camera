@@ -53,6 +53,14 @@ struct LookRecordingTests {
         #expect(try LookRecording.joined([.look: lapse(.look, nil), .unmodified: lapse(.unmodified, nil)]).get().missedFrames == nil)
     }
 
+    /// The movie output notes its pauses, the look's writer has none to note.
+    @Test func thePausesOfEitherFileAreKept() throws {
+        let look = RecordedMovie(url: Self.url(.look), duration: 1, byteCount: 1)
+        let unmodified = RecordedMovie(url: Self.url(.unmodified), duration: 1, byteCount: 1, pauses: [0.5])
+        #expect(try LookRecording.joined([.look: .success(look), .unmodified: .success(unmodified)]).get().pauses == [0.5])
+        #expect(try LookRecording.joined([.look: .success(look)]).get().pauses.isEmpty)
+    }
+
     @Test func oneFileIsReportedAsItIs() {
         let (recording, log) = Self.recording([.look])
         recording.started(.look, nil)

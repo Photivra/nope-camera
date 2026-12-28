@@ -123,7 +123,8 @@ final class LookRecording: Sendable {
             RecordedMovie(
                 url: movie.url, duration: movie.duration, byteCount: movie.byteCount,
                 systemEnd: movie.systemEnd ?? unmodified?.systemEnd, selection: movie.selection, hasLook: look != nil,
-                unmodified: beside, missedFrames: [look, unmodified].compactMap { $0?.missedFrames }.max()))
+                unmodified: beside, missedFrames: [look, unmodified].compactMap { $0?.missedFrames }.max(),
+                pauses: [look, unmodified].compactMap { $0?.pauses }.flatMap(\.self)))
     }
 }
 

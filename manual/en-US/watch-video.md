@@ -27,7 +27,8 @@ With a **{ui:watch:Delay}** set on the watch, the iPhone counts down first.
 
 The watch turns red and shows "{ui:watch:REC}" and the time. For a recording to an external drive it
 also says **{ui:watch:Drive}**. In [Night Mode](topic:night-mode) the screen is black with red words.
-With your wrist down it shows the time in minutes.
+With your wrist down it shows the time in minutes. While the recording is
+[paused](topic:pause-recording) on the iPhone the screen is black and says "{ui:watch:PAUSED}".
 
 Tap **{ui:watch:Stop}** to end the recording. The shutter on the iPhone ends it too.
 
@@ -42,4 +43,4 @@ Tap **{ui:watch:Stop}** to end the recording. The shutter on the iPhone ends it 
 
 - The watch can tap your wrist when a recording starts, is saved or fails. See
   [Watch Haptics](topic:watch-haptics).
-- The watch has no picture, no switch between Photo and Video, no settings and no sound.
+- The watch has no picture, no switch between Photo and Video, no pause button, no settings and no sound.

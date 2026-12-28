@@ -441,6 +441,7 @@ struct AppConfigurationTests {
         #expect(timing.steadyHintQuietTime == .seconds(3600))
         #expect(timing.flickerHintQuietTime == .seconds(3600))
         #expect(timing.recordingLockSettleTime == .milliseconds(500))
+        #expect(timing.recordingPauseLimit == .seconds(300))
     }
 
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs

@@ -22,6 +22,7 @@ A notice on the picture says what happened, and why under it.
 - {ui:The device is too hot. What was recorded is saved. Let it cool before you record again.}
 - {ui:Storage is full. What was recorded is saved. Free up space to record again.}
 - {ui:The camera stopped by itself. What was recorded is saved.}
+- You [paused](topic:pause-recording) it for {fact:recording.pauseLimit}.
 
 If a drive was removed, the notice says what may be on it. See
 [Record to a drive](topic:record-to-a-drive).
@@ -34,7 +35,7 @@ At {fact:warnings.recordingBattery} without charging, the camera says while it r
 ## Nothing was recorded {#nothing}
 
 **{ui:Nothing Recorded}**: storage or the drive is full, the drive isn't connected or allowed,
-the lens can't record video, or the camera wasn't ready. Try again after you fix what it names.
+the lens can't record video, or the camera wasn't ready.
 
 ## Saved without the LUT {#lut}
 

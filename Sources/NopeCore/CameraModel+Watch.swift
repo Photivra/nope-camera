@@ -37,6 +37,8 @@ extension CameraModel {
         case .starting: return .startingRecording
         case .recording:
             return .recording(WatchRecording(isOnDrive: video.place.drive != nil, isNightMode: false))
+        case .paused:
+            return .recording(WatchRecording(isOnDrive: video.place.drive != nil, isNightMode: false, isPaused: true))
         case .stopping, .saving: return .savingVideo
         case .idle, .saved, .failed: break
         }

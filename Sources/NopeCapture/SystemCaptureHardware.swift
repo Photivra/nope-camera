@@ -1537,6 +1537,16 @@ extension SystemCaptureHardware: VideoHardware {
         await perform { self.video.stop() }
     }
 
+    /// Pauses the recording, on `queue`.
+    func pauseRecording() async {
+        await perform { self.video.pause() }
+    }
+
+    /// Goes on with the paused recording, on `queue`.
+    func resumeRecording() async {
+        await perform { self.video.resume() }
+    }
+
     /// Reads Pro Video Storage.
     func reservedVideoStorage() async -> ReservedVideoStorage? {
         SystemVideo.reservedStorage()

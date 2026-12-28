@@ -904,6 +904,7 @@ struct CameraReadyView: View {
             .frame(maxHeight: .infinity, alignment: .top)
             shutter
             VStack(spacing: NopeSpace.xs) {
+                pauseButton
                 thumbnailOrShowControls
                 Spacer(minLength: 0)
                 if showsControls, model.video.offersModeButton {
@@ -1161,7 +1162,12 @@ struct CameraReadyView: View {
             HStack(spacing: 0) {
                 ZStack {
                     Color.clear.frame(width: 1, height: 1)
-                    thumbnailOrShowControls
+                    HStack(spacing: NopeSize.targetGap) {
+                        thumbnailOrShowControls
+                        // Here and not beside Q: Last Photo's place changes when a recording starts
+                        // anyway, so nothing else on the screen moves.
+                        pauseButton
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 // The shutter's place: it is drawn by the layer below, centered as in this row.
@@ -1249,6 +1255,16 @@ struct CameraReadyView: View {
                     Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
                 }
             }
+        }
+    }
+
+    /// Pause or Resume beside the shutter, while a recording can be paused; in clean view too, as the
+    /// shutter that stops it.
+    @ViewBuilder private var pauseButton: some View {
+        if model.offersRecordingPause {
+            RecordingPauseButton(model: model)
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
         }
     }
 

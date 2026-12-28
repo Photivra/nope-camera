@@ -70,8 +70,9 @@ enum WatchText {
             StatusLine(
                 text: String(localized: "Starting…", comment: "Watch status between Start Recording and the start of the recording on the phone, a moment."),
                 symbol: "hourglass", tone: .plain)
-        case .recording:
-            StatusLine(text: rec, symbol: "record.circle", tone: .plain)
+        case .recording(let recording):
+            StatusLine(
+                text: recording.isPaused ? paused : rec, symbol: recording.isPaused ? "pause.circle" : "record.circle", tone: .plain)
         case .savingVideo:
             StatusLine(
                 text: String(localized: "Saving video…", comment: "Watch status after a recording stopped, while the phone checks and saves the video (string VT71)."),
@@ -114,6 +115,11 @@ enum WatchText {
         String(localized: "REC", comment: "Watch, large on the red screen while the phone records a video: the usual short mark for recording on cameras (string VT34). Keep it very short.")
     }
 
+    /// "PAUSED", in place of "REC" while the recording is paused.
+    static var paused: String {
+        String(localized: "PAUSED", comment: "Watch, large in place of REC while a video recording on the phone is paused. In capitals like REC. Keep it very short. Awaiting the maintainer's approval.")
+    }
+
     /// "Drive", under the time of a recording that is written to an external drive.
     static var drive: String {
         String(localized: "Drive", comment: "Watch, under the time while the phone records a video to an external drive.")
@@ -124,9 +130,15 @@ enum WatchText {
     /// - Parameters:
     ///   - elapsed: How long the phone has recorded.
     ///   - isOnDrive: Whether it records to an external drive.
+    ///   - isPaused: Whether the recording is paused.
     /// - Returns: The words.
-    static func spokenRecording(_ elapsed: Duration, isOnDrive: Bool) -> String {
+    static func spokenRecording(_ elapsed: Duration, isOnDrive: Bool, isPaused: Bool) -> String {
         let time = elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        if isPaused {
+            return isOnDrive
+                ? String(localized: "Recording to a drive paused, \(time)", comment: "VoiceOver on the watch while a video recording to an external drive is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval.")
+                : String(localized: "Recording paused, \(time)", comment: "VoiceOver on the watch while a video recording is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval.")
+        }
         return isOnDrive
             ? String(localized: "Recording to a drive, \(time)", comment: "VoiceOver on the watch while the phone records a video to an external drive. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\".")
             : String(localized: "Recording, \(time)", comment: "VoiceOver on the watch while the phone records a video. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\".")
@@ -600,6 +612,16 @@ enum WatchText {
     /// "Recording started.": announced when a recording begins on the phone.
     static var recordingStarted: String {
         String(localized: "Recording started.", comment: "VoiceOver announcement on the watch when a video recording begins on the phone.")
+    }
+
+    /// "Recording paused": announced when the recording on the phone pauses.
+    static var recordingPaused: String {
+        String(localized: "Recording paused", comment: "VoiceOver announcement on the watch when a video recording on the phone is paused. Awaiting the maintainer's approval.")
+    }
+
+    /// "Recording resumed": announced when a paused recording on the phone goes on.
+    static var recordingResumed: String {
+        String(localized: "Recording resumed", comment: "VoiceOver announcement on the watch when a paused video recording on the phone goes on. Awaiting the maintainer's approval.")
     }
 
     /// What VoiceOver announces when a result arrives: the result's words, or for a burst "Burst

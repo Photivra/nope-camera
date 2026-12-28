@@ -114,10 +114,9 @@ struct PhotoWhileRecordingButton: View {
     /// - Parameters:
     ///   - state: The recording.
     ///   - photoFormat: The format of a photo beside it, or `nil` when the camera takes none.
-    /// - Returns: `true` while it records.
+    /// - Returns: `true` while it records, also while the recording is paused.
     static func isShown(state: RecordingState, photoFormat: CaptureFormat?) -> Bool {
-        guard case .recording = state else { return false }
-        return photoFormat != nil
+        RecordingPhase(state) != .none && photoFormat != nil
     }
 
     /// The button. It dims while the camera takes a photo and while too many wait to be saved.
@@ -138,6 +137,83 @@ struct PhotoWhileRecordingButton: View {
             Label { name } icon: { Image(systemName: "camera.shutter.button") }
         }
         .accessibilityValue(Text(verbatim: model.video.photoFormat.map(VideoText.photoFormatName) ?? ""))
+        .accessibilityIdentifier(Self.identifier)
+    }
+}
+
+/// How far a recording is, as the camera screen shows and announces it.
+enum RecordingPhase: Equatable {
+    /// Nothing is recorded: before a recording, while it starts, and once it is being finished.
+    case none
+    /// The camera records.
+    case recording
+    /// The recording is paused.
+    case paused
+
+    /// Creates the phase of a recording.
+    ///
+    /// - Parameter state: The recording.
+    init(_ state: RecordingState) {
+        switch state {
+        case .recording: self = .recording
+        case .paused: self = .paused
+        case .idle, .starting, .stopping, .saving, .saved, .failed: self = .none
+        }
+    }
+}
+
+/// The round button beside the record button that pauses a recording and lets it go on in the same
+/// file. Shown only while the camera offers it (`CameraModel.offersRecordingPause`): never before a
+/// recording, and not for a time-lapse.
+struct RecordingPauseButton: View {
+    /// The camera.
+    let model: CameraModel
+
+    /// The button's accessibility identifier.
+    static let identifier = "pauseRecording"
+
+    /// Creates the button.
+    ///
+    /// - Parameter model: The camera.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// What a press does.
+    ///
+    /// - Parameter isPaused: Whether the recording is paused.
+    /// - Returns: Resume while it is paused, otherwise Pause.
+    static func intent(isPaused: Bool) -> VideoIntent {
+        isPaused ? .resumeRecording : .pauseRecording
+    }
+
+    /// The button's symbol.
+    ///
+    /// - Parameter isPaused: Whether the recording is paused.
+    /// - Returns: The SF Symbol's name. Resume has the record button's round shape rather than a
+    ///   triangle, which would look as if it plays the video.
+    static func symbol(isPaused: Bool) -> String {
+        isPaused ? "record.circle" : "pause.fill"
+    }
+
+    /// The button.
+    var body: some View {
+        let isPaused = RecordingPhase(model.video.state) == .paused
+        let name = VideoText.pauseButtonName(isPaused: isPaused)
+        let symbol = Self.symbol(isPaused: isPaused)
+        let model = model
+        Button {
+            Task { await model.send(.video(Self.intent(isPaused: isPaused))) }
+        } label: {
+            Label { Text(verbatim: name) } icon: { Image(systemName: symbol) }
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .iconButtonSymbolSize()
+        }
+        .buttonStyle(NopeIconButtonStyle())
+        .accessibilityShowsLargeContentViewer {
+            Label { Text(verbatim: name) } icon: { Image(systemName: symbol) }
+        }
         .accessibilityIdentifier(Self.identifier)
     }
 }
@@ -545,9 +621,9 @@ struct VideoFormatLine: View {
         }
     }
 
-    /// Whether a recording is under way, not started or ended only.
+    /// Whether a recording is under way, paused or not, rather than started or ended only.
     private var isRecording: Bool {
-        if case .recording = model.video.state { true } else { false }
+        RecordingPhase(model.video.state) != .none
     }
 
     /// The line where it is the format status too: at most two lines, with fewer values where they
@@ -721,7 +797,8 @@ private struct VideoFormatLineBacking: ViewModifier {
 }
 
 /// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
-/// elapsed time while recording, then "Saving video…" and "Signing video…" with their progress,
+/// elapsed time while recording, a pause symbol, "PAUSED" and the time standing still while it is
+/// paused, then "Saving video…" and "Signing video…" with their progress,
 /// otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7). With
 /// Show Timecode on, the timecode takes the elapsed time's place.
 struct RecordingStatusView: View {
@@ -773,6 +850,17 @@ struct RecordingStatusView: View {
                 let elapsed = RecordingClockTime.elapsed(since: start, now: .now)
                 clock(
                     shown: RecordingClockTime.shown(elapsed), spoken: RecordingClockTime.spoken(elapsed), name: VideoText.recording)
+            }
+        case .paused(let elapsed):
+            if let timecode {
+                let current = timecode.advanced(by: elapsed)
+                clock(
+                    shown: current.text, spoken: VideoTimecodeText.spoken(current), name: Text(verbatim: VideoText.recordingPaused),
+                    isPaused: true)
+            } else {
+                clock(
+                    shown: RecordingClockTime.shown(elapsed), spoken: RecordingClockTime.spoken(elapsed),
+                    name: Text(verbatim: VideoText.recordingPaused), isPaused: true)
             }
         case .stopping:
             saving
@@ -835,18 +923,23 @@ struct RecordingStatusView: View {
     }
 
     /// The dot, "REC" and the time, one element for VoiceOver, which reads the time when asked and
-    /// not every second.
+    /// not every second. While paused a pause symbol and "PAUSED" take the dot's and "REC"'s place.
     ///
     /// - Parameters:
     ///   - shown: The time as shown.
     ///   - spoken: The time in words.
     ///   - name: The element's name.
-    private func clock(shown: String, spoken: String, name: Text) -> some View {
+    ///   - isPaused: Whether the recording is paused.
+    private func clock(shown: String, spoken: String, name: Text, isPaused: Bool = false) -> some View {
         HStack(spacing: NopeSpace.xs) {
-            Circle()
-                .fill(NopeColor.recording(inThemeColor: NopeColor.recordsInThemeColor(choosesThemeColor)))
-                .frame(width: NopeSpace.s, height: NopeSpace.s)
-            Text(verbatim: VideoText.rec)
+            if isPaused {
+                Image(systemName: "pause.fill")
+            } else {
+                Circle()
+                    .fill(NopeColor.recording(inThemeColor: NopeColor.recordsInThemeColor(choosesThemeColor)))
+                    .frame(width: NopeSpace.s, height: NopeSpace.s)
+            }
+            Text(verbatim: isPaused ? VideoText.paused : VideoText.rec)
             Text(verbatim: shown)
                 .monospacedDigit()
         }
@@ -855,7 +948,7 @@ struct RecordingStatusView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(Text(verbatim: spoken))
-        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityAddTraits(isPaused ? [] : .updatesFrequently)
         .accessibilityIdentifier("recordingClock")
     }
 }
@@ -944,7 +1037,7 @@ struct RecordingBanner: View {
     }
 }
 
-/// The haptics and announcements of a recording: its start, its stop and its save.
+/// The haptics and announcements of a recording: its start, each pause, its stop and its save.
 struct RecordingFeedback: ViewModifier {
     /// The recording.
     let state: RecordingState
@@ -962,25 +1055,23 @@ struct RecordingFeedback: ViewModifier {
         self.place = place
     }
 
-    /// Whether the camera is recording now.
-    private var isRecording: Bool {
-        if case .recording = state { true } else { false }
-    }
+    /// How far the recording is.
+    private var phase: RecordingPhase { RecordingPhase(state) }
 
     /// The content with the feedback attached.
     ///
     /// - Parameter content: The camera.
     func body(content: Content) -> some View {
         content
-            .sensoryFeedback(NopeHaptic.recordingChanged, trigger: isRecording)
-            .onChange(of: isRecording) { _, isOn in
-                AccessibilityNotification.Announcement(isOn ? ExternalDriveText.started(place) : VideoText.stopped).post()
+            .sensoryFeedback(NopeHaptic.recordingChanged, trigger: phase)
+            .onChange(of: phase) { old, new in
+                AccessibilityNotification.Announcement(VideoText.announcement(from: old, to: new, place: place)).post()
             }
             .sensoryFeedback(trigger: state) { _, new in
                 switch new {
                 case .saved: NopeHaptic.saved
                 case .failed: NopeHaptic.notSaved
-                case .idle, .starting, .recording, .stopping, .saving: nil
+                case .idle, .starting, .recording, .paused, .stopping, .saving: nil
                 }
             }
             .onChange(of: state) { _, new in

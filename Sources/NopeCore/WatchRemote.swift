@@ -207,9 +207,12 @@ public final class WatchRemote {
     /// haptics only for an active app.
     public private(set) var hapticCue: HapticCue?
 
-    /// When the recording started, on the clock's monotonic time, or `nil` while the phone doesn't
-    /// record.
+    /// When the recording started, on the clock's monotonic time and later by the time it was paused,
+    /// or `nil` while the phone doesn't record or the recording is paused.
     public private(set) var recordingStart: ContinuousClock.Instant?
+
+    /// How long a paused recording is, or `nil` while none is paused.
+    private var pausedElapsed: Duration?
 
     /// Whether the last recording stopped on an error and the person hasn't seen it yet. The
     /// interface says "Recording stopped. Check your iPhone." in place of the ready line until
@@ -348,9 +351,10 @@ public final class WatchRemote {
     ///
     /// - Parameter date: The time to show, on the wall clock: a `TimelineView`'s date, which with
     ///   the wrist down can lie ahead of now.
-    /// - Returns: The time to the nearest second, never below zero.
+    /// - Returns: The time to the nearest second, never below zero. A paused recording's stands still.
     public func recordingElapsed(at date: Date) -> Duration? {
-        recordingStart.map { .seconds(max(date.timeIntervalSince(clock.date(of: $0)).rounded(), 0)) }
+        if let pausedElapsed { return .seconds((pausedElapsed / .seconds(1)).rounded()) }
+        return recordingStart.map { .seconds(max(date.timeIntervalSince(clock.date(of: $0)).rounded(), 0)) }
     }
 
     /// Records that the person saw the last result: its sheet opened. The warning after a
@@ -574,7 +578,10 @@ public final class WatchRemote {
     /// - Parameter update: The phone's update.
     private func followRecording(_ update: PhoneUpdate) {
         // The number comes from the other device: it is limited before it becomes a time.
-        recordingStart = update.recordingSeconds.map { clock.now() - .seconds(RecordingLength.limited($0)) }
+        let elapsed = update.recordingSeconds.map { Duration.seconds(RecordingLength.limited($0)) }
+        let isPaused = if case .recording(let recording) = update.status { recording.isPaused } else { false }
+        pausedElapsed = isPaused ? elapsed : nil
+        recordingStart = isPaused ? nil : elapsed.map { clock.now() - $0 }
         if let pattern = update.haptic, isActive { hapticCue = HapticCue(id: (hapticCue?.id ?? 0) + 1, pattern: pattern) }
         switch update.status {
         case .videoReady(let video):

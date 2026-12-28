@@ -235,6 +235,10 @@
     "text": "3%",
     "compare": "TimingConfig.options.lowBatteryLevel, 0.03, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"
   },
+  "recording.pauseLimit": {
+    "text": "5 minutes",
+    "compare": "TimingConfig.options.recordingPauseLimit in whole minutes (App/NopeUI/Configs/TimingConfig.swift)"
+  },
   "warnings.recordingBattery": {
     "text": "10%",
     "compare": "TimingConfig.options.seriesStopBatteryLevel, 0.1, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"

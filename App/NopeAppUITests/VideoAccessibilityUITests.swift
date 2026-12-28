@@ -70,6 +70,35 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
+    /// Pause stops the clock and becomes Resume, Resume goes on, and a paused recording can be stopped; the
+    /// paused camera passes the audit at the default and the largest text size. The rules are unit tested
+    /// (`RecordingPauseTests`, `VideoControlsTests`); only the running app shows that the button is wired.
+    @MainActor
+    func testARecordingPausesAndGoesOn() throws {
+        for (name, arguments) in [("default size", []), ("largest size", Self.largestTextSize)] {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+            let record = changeToVideo(app)
+            XCTAssertFalse(app.buttons["pauseRecording"].exists, "nothing to pause before a recording, \(name)")
+            record.tap()
+            let pause = app.buttons["pauseRecording"]
+            XCTAssertTrue(pause.appears(timeout: 5), name)
+            XCTAssertEqual(pause.label, "Pause Recording", name)
+            pause.tap()
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { pause.label == "Resume Recording" }, name)
+            let clock = app.descendants(matching: .any)["recordingClock"].firstMatch
+            XCTAssertEqual(clock.label, "Recording paused", name)
+            if arguments.isEmpty { try audit(app) } else { try auditScrollingVideoCamera(app) }
+            pause.tap()
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clock.label == "Recording" }, name)
+            pause.tap()
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clock.label == "Recording paused" }, name)
+            app.buttons["Stop Recording"].tap()
+            XCTAssertTrue(record.appears(timeout: 10), name)
+            XCTAssertTrue(pause.waitForNonExistence(timeout: 5), name)
+            app.terminate()
+        }
+    }
+
     /// Video in Night Mode, where the record button is red on black with "REC" on it, and right to
     /// left: ready to record and recording both pass the audit.
     @MainActor

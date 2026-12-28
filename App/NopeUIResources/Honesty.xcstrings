@@ -3419,6 +3419,10 @@
     "Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows." : {
       "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
+    },
+    "It was paused for %@. What was recorded is saved." : {
+      "comment" : "Sentence under \"Recording Stopped\": the person paused the recording and didn't go on, so the app ended it (issue #22). The placeholder is a length of time written by the system, such as \"5 minutes\". Draft wording, awaiting the maintainer's approval.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

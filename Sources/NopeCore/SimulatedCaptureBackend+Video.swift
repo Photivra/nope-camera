@@ -53,6 +53,9 @@ extension SimulatedCaptureBackend {
         recordingInProgress.withLock { $0 = (file, look) }
     }
 
+    /// `true`: a simulated recording has no frames, so pausing one changes nothing in its file.
+    public var pausesRecordings: Bool { true }
+
     /// Writes ``placeholderMovieData`` to the recording's files and sends them as the finished
     /// recording. The receiver deletes them.
     public func stopRecording() async {

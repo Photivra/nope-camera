@@ -9,8 +9,8 @@ import Foundation
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 /// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
-/// ``steadyHintQuietTime``, ``flickerHintQuietTime`` and ``recordingLockSettleTime``, added in 1.3,
-/// have a default, so that calls written for 1.2 compile.
+/// ``steadyHintQuietTime``, ``flickerHintQuietTime``, ``recordingLockSettleTime`` and
+/// ``recordingPauseLimit``, added in 1.3, have a default, so that calls written for 1.2 compile.
 ///
 /// What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 /// the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -73,6 +73,10 @@ public struct TimingOptions: Equatable, Sendable {
     /// The bounds of the time the camera gets to finish adjusting before a recording locks its values:
     /// 0 to 5 seconds.
     public static let recordingLockSettleTimeRange: ClosedRange<Duration> = .zero ... .seconds(5)
+
+    /// The bounds of the time a recording may stay paused: 0 to 1 hour. The upper bound keeps the camera
+    /// from running for a recording that was forgotten (AGENTS.md, "Battery").
+    public static let recordingPauseLimitRange: ClosedRange<Duration> = .zero ... .seconds(3600)
 
     /// The time without activity before the camera pauses (``IdlePause``).
     public let idlePause: Duration
@@ -140,7 +144,12 @@ public struct TimingOptions: Equatable, Sendable {
     /// after the camera opened. A camera that isn't adjusting is locked at once. Zero: always at once.
     public let recordingLockSettleTime: Duration
 
-    /// Creates options. Every argument but the last three is required: the package chooses none.
+    /// How long a recording may stay paused (``VideoIntent/pauseRecording``) before it is stopped and
+    /// saved, because the camera goes on running meanwhile (``RecordingEnd/pausedTooLong``). Zero: the
+    /// app offers no pause (``CameraModel/offersRecordingPause``).
+    public let recordingPauseLimit: Duration
+
+    /// Creates options. Every argument but the last four is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within
@@ -172,13 +181,16 @@ public struct TimingOptions: Equatable, Sendable {
     ///     ``flickerHintQuietTimeRange``. Zero by default.
     ///   - recordingLockSettleTime: The longest wait before a recording locks exposure and white
     ///     balance, within ``recordingLockSettleTimeRange``. Zero by default: no wait.
+    ///   - recordingPauseLimit: The longest time a recording stays paused, within
+    ///     ``recordingPauseLimitRange``. Zero by default: no pause.
     public init(
         idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration,
         lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double,
         liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double,
         liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double,
         liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero,
-        flickerHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero
+        flickerHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero,
+        recordingPauseLimit: Duration = .zero
     ) {
         self.idlePause = Self.clamped(idlePause, to: Self.idlePauseRange)
         self.previewIdleDelay = Self.clamped(previewIdleDelay, to: Self.previewIdleDelayRange)
@@ -200,6 +212,7 @@ public struct TimingOptions: Equatable, Sendable {
         self.steadyHintQuietTime = Self.clamped(steadyHintQuietTime, to: Self.steadyHintQuietTimeRange)
         self.flickerHintQuietTime = Self.clamped(flickerHintQuietTime, to: Self.flickerHintQuietTimeRange)
         self.recordingLockSettleTime = Self.clamped(recordingLockSettleTime, to: Self.recordingLockSettleTimeRange)
+        self.recordingPauseLimit = Self.clamped(recordingPauseLimit, to: Self.recordingPauseLimitRange)
     }
 
     /// A duration kept in a range.

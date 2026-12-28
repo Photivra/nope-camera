@@ -110,6 +110,48 @@ struct LookMovieWriterTests {
         Movies.expectListedNames(in: MovieInventory(reading: try MovieFile(url: url)))
     }
 
+    /// A pause leaves no gap: the picture goes on right after its last frame, the sound with it, and what
+    /// came during the pause isn't in the file. Nothing counts as missing.
+    @Test func aPauseLeavesNoGap() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, hasSound: true))
+        // Nothing is paused: nothing changes.
+        writer.resume()
+        try await Self.record(15, from: 100, hasSound: true, to: writer)
+        writer.pause()
+        #expect(writer.append(try TimeLapseWriterTests.frame(at: 103)) == .skipped)
+        try Self.appendSound(from: 103, to: 104, to: writer)
+        writer.resume()
+        // The sound comes before its picture, some of it from the time paused.
+        try await Self.record(15, from: 110, hasSound: true, to: writer)
+        writer.pause()
+        writer.resume()
+        try await Self.record(15, from: 120.013, hasSound: true, to: writer)
+        let movie = try await Self.finish(writer).get()
+        #expect(abs(movie.duration - 1.5) < 0.01 && movie.pauses.isEmpty)
+        let times = try await Movies.frames(url).map(\.time)
+        #expect(times.count == 45 && times.enumerated().allSatisfy { abs($1 - Double($0) / 30) < 0.005 }, "\(times)")
+        #expect(MovieReader.frameTimes(in: try MovieFile(url: url))?.droppedFrames(frameRate: 30) == 0)
+        let asset = AVURLAsset(url: url)
+        let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+        let range = try await track.load(.timeRange)
+        #expect(abs(range.start.seconds) < 0.05 && abs(range.duration.seconds - 1.5) < 0.05, "\(range)")
+        Movies.expectListedNames(in: MovieInventory(reading: try MovieFile(url: url)))
+    }
+
+    /// Paused before its first frame, a file starts with the first after it.
+    @Test func aPauseBeforeTheFirstFrameMovesNothing() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url))
+        writer.pause()
+        #expect(writer.append(try TimeLapseWriterTests.frame(at: 1)) == .skipped)
+        writer.resume()
+        #expect(try await Self.append(2, to: writer) == .written)
+        #expect(abs(try await Self.finish(writer).get().duration - 1.0 / 30) < 0.001)
+    }
+
     /// One frame that can't be drawn is left out, and the others keep their times.
     @Test func aFrameThatCannotBeDrawnIsLeftOut() async throws {
         let url = Movies.newFile(), drawn = Mutex(0)

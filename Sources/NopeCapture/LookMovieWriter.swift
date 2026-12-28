@@ -10,6 +10,11 @@ import AVFoundation
 /// A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
 /// before it stays longer: the video keeps its length and its sound in step.
 ///
+/// While the recording is paused nothing is written. The first frame after it takes the place right
+/// after the last one before it, and every later frame and sound moves by as much, so the file has no
+/// gap and the two stay in step. Sound is kept or left out in the parts the microphone gives, so up to
+/// one part on each side of a pause may be silent.
+///
 /// As a time-lapse, the file is complete only after ``finish(end:_:)``, and no movie fragments are
 /// asked for (``TimeLapseWriter``).
 ///
@@ -33,12 +38,22 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private let frameRate: VideoFrameRate
     /// Reads the free space, in bytes; `nil` when unknown.
     private let freeBytes: () -> Int64?
-    /// The camera's time of the first frame written.
+    /// The camera's time of the first frame written, and the file's: the two are the same until a pause.
     private var start: CMTime?
     /// Where the last frame written ends.
     private var end = CMTime.zero
     /// The sound that ends after the last frame written: it is heard before the camera has its picture.
     private var waiting: [CMSampleBuffer] = []
+    /// Whether the recording is paused.
+    private var isPaused = false
+    /// Whether the next frame is the first after a pause.
+    private var joins = false
+    /// How much earlier the file's time is than the camera's: the time left out by pauses.
+    private var shift = CMTime.zero
+    /// Where the last pause is in the file: sound that began before it was heard during the pause.
+    private var joint: CMTime?
+    /// The sound heard after a pause before its first frame came, at the camera's time.
+    private var early: [CMSampleBuffer] = []
     /// The frames taken so far, by which the free space is read about once a second.
     private var taken = 0
     /// How many frames in a row couldn't be drawn.
@@ -114,6 +129,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// - Returns: What became of it.
     func append(_ frame: CMSampleBuffer) -> FrameStep {
         guard writer.status == .writing else { return .full(nil) }
+        guard !isPaused else { return .skipped }
         defer { taken += 1 }
         if taken.isMultiple(of: frameRate.countedFrames), let free = freeBytes(), free < TimeLapseWriter.reservedBytes {
             return .full(.storageFull)
@@ -121,8 +137,10 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         guard picture.isReadyForMoreMediaData else { return .skipped }
         // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
         let length = CMTime(frameAt: frameRate)
+        let earlier = joins ? frame.presentationTimeStamp - end : shift
         // One pool per frame: a 4K frame is about 25 MB.
-        guard let drawn = autoreleasepool(invoking: { try? (drawer?.drawn(frame) ?? frame).lasting(length) }) else {
+        let result = autoreleasepool { try? (drawer?.drawn(frame) ?? frame).lasting(length, earlierBy: earlier) }
+        guard let drawn = result else {
             failures += 1
             return failures < frameRate.countedFrames ? .skipped : .full(.cameraStopped)
         }
@@ -135,8 +153,30 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         // A refusal is the writer's failure, which the next frame and the end find.
         picture.append(drawn)
         end = time + length
+        if joins {
+            joins = false
+            shift = earlier
+            joint = time
+            for sound in early { take(sound) }
+            early = []
+        }
         appendWaitingSound()
         return .written
+    }
+
+    /// Leaves out what comes from now on. Sound that was heard before the pause and arrives after it is
+    /// still taken.
+    func pause() {
+        isPaused = true
+        early = []
+        waiting.removeAll { $0.presentationTimeStamp + $0.duration > end }
+    }
+
+    /// Goes on with the next frame. Does nothing when nothing is paused.
+    func resume() {
+        guard isPaused else { return }
+        isPaused = false
+        joins = start != nil
     }
 
     /// Writes sound, once the picture has come as far: the two have the same clock, and what was heard
@@ -145,8 +185,22 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// - Parameter sound: The sound.
     func append(sound: CMSampleBuffer) {
         guard self.sound != nil, writer.status == .writing else { return }
-        waiting.append(sound)
+        // Its place in the file isn't known before the first frame after the pause.
+        guard !joins else { return early.append(sound) }
+        take(sound)
         appendWaitingSound()
+    }
+
+    /// Moves sound to its place in the file, where it waits for the picture. What was heard during a pause
+    /// is left out.
+    ///
+    /// - Parameter sound: The sound, at the camera's time.
+    private func take(_ sound: CMSampleBuffer) {
+        let moved = try? (shift == .zero ? sound : sound.earlier(by: shift))
+        waiting += [moved].compactMap(\.self).filter { sound in
+            let isAfterPause = joint.map { sound.presentationTimeStamp >= $0 } ?? true
+            return isAfterPause && (!isPaused || sound.presentationTimeStamp + sound.duration <= end)
+        }
     }
 
     /// Writes the sound that waited for the picture and ends with it or before, as much as the encoder

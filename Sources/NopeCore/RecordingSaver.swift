@@ -159,7 +159,7 @@ public struct RecordingSaver: RecordingSaving {
             files = RecordingFiles(drive: (drive.id, storage))
         }
         let job = Job(
-            duration: movie.duration, missedFrames: movie.missedFrames, plan: plan, end: end, settings: settings,
+            duration: movie.duration, missedFrames: movie.missedFrames, pauses: movie.pauses, plan: plan, end: end, settings: settings,
             details: details, destination: destination, files: files, progress: progress)
         // The files a drive keeps; discarding never touches them.
         var kept: Set<URL> = []
@@ -244,6 +244,8 @@ public struct RecordingSaver: RecordingSaving {
         let duration: Double
         /// The frames missing from a time-lapse, as the camera says.
         let missedFrames: Int?
+        /// Where it was paused, in seconds.
+        let pauses: [Double]
         /// What was recorded.
         let plan: VideoPlan
         /// Why it ended.
@@ -342,7 +344,9 @@ public struct RecordingSaver: RecordingSaving {
     /// - Returns: The count, or `nil` when it can't be told.
     private static func droppedFrames(in url: URL, of job: Job) -> Int? {
         guard job.plan.timeLapse == nil else { return job.missedFrames }
-        return (try? MovieFile(url: url)).flatMap { MovieReader.frameTimes(in: $0)?.droppedFrames(frameRate: job.plan.frameRate) }
+        return (try? MovieFile(url: url)).flatMap {
+            MovieReader.frameTimes(in: $0)?.droppedFrames(frameRate: job.plan.frameRate, pauses: job.pauses)
+        }
     }
 
     /// Chooses where the signed copy goes.

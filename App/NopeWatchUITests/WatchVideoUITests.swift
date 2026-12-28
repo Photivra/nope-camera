@@ -143,6 +143,16 @@ extension NopeWatchUITests {
         XCTAssertTrue(stopRecordingButton(in: app).isHittable)
     }
 
+    /// A recording paused on the phone says so, and Stop stays.
+    @MainActor
+    func testAPausedRecordingSaysSo() throws {
+        let app = startRecording(in: "videoPaused")
+        XCTAssertTrue(waitForLabel(recordingClock(in: app), "Recording paused, 12 minutes*", format: "label LIKE %@"), recordingClock(in: app).label)
+        XCTAssertTrue(stopRecordingButton(in: app).exists)
+        attachScreenshot(of: app, named: "watch-recording-paused")
+        try audit(app)
+    }
+
     /// With the wrist down: "REC" and the time, no Stop.
     @MainActor
     func testAlwaysOnWhileRecordingHasNoStop() throws {

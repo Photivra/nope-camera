@@ -100,6 +100,7 @@
         "clean-monitor-picture",
         "timecode-clip-names",
         "lock-exposure-white-balance",
+        "pause-recording",
         "photo-while-recording",
         "time-lapse-slow-motion",
         "live-activity",

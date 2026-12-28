@@ -355,6 +355,21 @@
     },
     "now" : {
       "comment" : "Watch, the chip: the age under a minute where \"Just now\" doesn't fit, alone or after a burst's count, as in \"12 · now\"."
+    },
+    "PAUSED" : {
+      "comment" : "Watch, large in place of REC while a video recording on the phone is paused. In capitals like REC. Keep it very short. Awaiting the maintainer's approval."
+    },
+    "Recording paused" : {
+      "comment" : "VoiceOver announcement on the watch when a video recording on the phone is paused. Awaiting the maintainer's approval."
+    },
+    "Recording paused, %@" : {
+      "comment" : "VoiceOver on the watch while a video recording is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval."
+    },
+    "Recording resumed" : {
+      "comment" : "VoiceOver announcement on the watch when a paused video recording on the phone goes on. Awaiting the maintainer's approval."
+    },
+    "Recording to a drive paused, %@" : {
+      "comment" : "VoiceOver on the watch while a video recording to an external drive is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval."
     }
   },
   "version" : "1.0"

@@ -31,8 +31,16 @@ public enum VideoIntent: Equatable, Sendable {
     /// Start recording. Ignored unless ``CameraModel/canStartRecording``.
     case startRecording
 
-    /// Stop recording. Ignored while nothing records.
+    /// Stop recording, also a paused one. Ignored while nothing records.
     case stopRecording
+
+    /// Pause the recording: nothing is written until ``resumeRecording``, which goes on in the same
+    /// file. Ignored unless ``CameraModel/offersRecordingPause``, and while it is paused. A recording
+    /// paused for longer than ``TimingOptions/recordingPauseLimit`` ends by itself and is saved.
+    case pauseRecording
+
+    /// Go on with a paused recording. Ignored unless one is paused.
+    case resumeRecording
 
     /// Take one photo during the recording, which goes on. Ignored unless
     /// ``CameraModel/canTakePhotoWhileRecording``.
@@ -107,7 +115,13 @@ public final class VideoModel {
     public internal(set) var microphoneAccess: MicrophoneAccess = .notDetermined
 
     /// The recording.
-    public internal(set) var state: RecordingState = .idle
+    public internal(set) var state: RecordingState = .idle {
+        didSet {
+            if case .paused = state { return }
+            pauseLimit?.cancel()
+            pauseLimit = nil
+        }
+    }
 
     /// What is being done with the recording while ``state`` is ``RecordingState/saving``.
     public internal(set) var saveStep: RecordingSaveStep = .saving
@@ -183,6 +197,13 @@ public final class VideoModel {
 
     /// The counter the recording in progress started from. One that was reset since isn't moved on.
     @ObservationIgnored var recordRunAtStart = RecordRun.zero
+
+    /// Ends a recording that stays paused for too long, while one is paused.
+    @ObservationIgnored private(set) var pauseLimit: Task<Void, Never>?
+
+    /// Whether the camera is being told to pause or go on. Another press waits for the next one, so the
+    /// camera never gets the two in the wrong order.
+    @ObservationIgnored private var isChangingPause = false
 
     /// The save in progress, which the camera's next event doesn't wait for.
     @ObservationIgnored var save: Task<Void, Never>?
@@ -314,13 +335,44 @@ public final class VideoModel {
         switch state {
         case .starting:
             requestedEnd = requestedEnd ?? end
-        case .recording:
+        case .recording, .paused:
             requestedEnd = requestedEnd ?? end
             state = .stopping
             await backend?.stopRecording()
         case .idle, .stopping, .saving, .saved, .failed:
             break
         }
+    }
+
+    /// Pauses the recording in progress. Does nothing in any other state.
+    ///
+    /// - Parameters:
+    ///   - instant: Now, on the monotonic clock.
+    ///   - limit: How long it may stay paused before it is stopped and saved.
+    ///   - clock: The clock that time is waited on.
+    func pause(at instant: ContinuousClock.Instant, limit: Duration, clock: NopeClock) async {
+        guard case .recording(let start) = state, !isChangingPause else { return }
+        isChangingPause = true
+        defer { isChangingPause = false }
+        state = .paused(elapsed: max(start.duration(to: instant), .zero))
+        pauseLimit = Task { [weak self] in
+            guard (try? await clock.sleep(seconds: limit / .seconds(1))) != nil, !Task.isCancelled else { return }
+            // Forgotten first: the change of state would cancel the task that stops the camera.
+            self?.pauseLimit = nil
+            await self?.requestStop(.pausedTooLong)
+        }
+        await backend?.pauseRecording()
+    }
+
+    /// Goes on with a paused recording. Does nothing in any other state.
+    ///
+    /// - Parameter instant: Now, on the monotonic clock.
+    func resume(at instant: ContinuousClock.Instant) async {
+        guard case .paused(let elapsed) = state, !isChangingPause else { return }
+        isChangingPause = true
+        defer { isChangingPause = false }
+        state = .recording(since: instant - elapsed)
+        await backend?.resumeRecording()
     }
 
     /// Takes the finished file and starts saving it.
