@@ -159,7 +159,7 @@ struct FormatsSettingsView: View {
         return Button {
             settings.setFormat(format, isSelected: !isSelected)
         } label: {
-            HStack {
+            CheckmarkRow(isSelected: isSelected) {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                     // Disabled (not on this device, or the last format, which can't be turned
                     // off), the name takes the disabled color; the caption is the reason and
@@ -172,14 +172,7 @@ struct FormatsSettingsView: View {
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .nopeRowLabel(enabledStyle: AnyShapeStyle(.tint))
-                        .accessibilityHidden(true)
-                }
             }
-            .contentShape(.rect)
         }
         // Not `.plain`, which fades a disabled row: the disabled color replaces that.
         .buttonStyle(NopeRowButtonStyle())

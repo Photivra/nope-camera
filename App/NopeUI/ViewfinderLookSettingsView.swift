@@ -259,17 +259,10 @@ struct ViewfinderLookSettingsView: View {
         Button {
             settings.changeVideo { choice.apply(to: &$0) }
         } label: {
-            HStack {
+            CheckmarkRow(isSelected: isSelected) {
                 name
                     .nopeRowLabel()
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .nopeRowLabel(enabledStyle: AnyShapeStyle(.tint))
-                        .accessibilityHidden(true)
-                }
             }
-            .contentShape(.rect)
         }
         .buttonStyle(NopeRowButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

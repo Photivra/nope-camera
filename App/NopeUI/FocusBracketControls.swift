@@ -607,11 +607,9 @@ struct FocusBracketSections: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Use the Whole Range", bundle: .module, comment: "Button in Bracket Settings: sets the focus bracket's range back to 0 to 1.")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if settings.isWholeRange {
-                        Image(systemName: "checkmark")
-                            .fontWeight(.semibold)
-                            .accessibilityHidden(true)
-                    }
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .checkmark(isShown: settings.isWholeRange)
                 }
             }
             .accessibilityAddTraits(settings.isWholeRange ? .isSelected : [])

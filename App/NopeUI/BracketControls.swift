@@ -676,10 +676,8 @@ struct BracketTypeList: View {
                     HStack {
                         Text(verbatim: FocusBracketText.name(type))
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        if selection.wrappedValue == type {
-                            Image(systemName: "checkmark")
-                                .accessibilityHidden(true)
-                        }
+                        Image(systemName: "checkmark")
+                            .checkmark(isShown: selection.wrappedValue == type)
                     }
                 }
                 .foregroundStyle(.primary)

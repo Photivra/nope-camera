@@ -460,7 +460,7 @@ struct VideoFormatSettingsView: View {
         Button {
             settings.changeVideo { $0.format = choice.format }
         } label: {
-            HStack {
+            CheckmarkRow(isSelected: isSelected) {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                     Text(verbatim: VideoText.name(of: choice.format))
                         .nopeRowLabel()
@@ -470,14 +470,7 @@ struct VideoFormatSettingsView: View {
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .nopeRowLabel(enabledStyle: AnyShapeStyle(.tint))
-                        .accessibilityHidden(true)
-                }
             }
-            .contentShape(.rect)
         }
         // Not `.plain`, which fades a disabled row: the disabled color replaces that.
         .buttonStyle(NopeRowButtonStyle())
