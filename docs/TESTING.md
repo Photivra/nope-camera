@@ -764,9 +764,25 @@ that DNG and still shows the copy of a pair. Not checked: a device, and a DNG fr
 
 ### JPEGs are added from a file
 
-`PhotoKitMapping.Resource.addsFromFile` is also true for a JPEG: `ResourceStaging` writes it and
-Photos moves it into the library. If it can't be written, nothing is saved and the app says "Not
-saved". `PhotoKitRequestShapeTests` checks that every JPEG is staged in every format combination
+**How it was found.** Photos taken on an iPhone (iOS 27.3.1, 2026-12-24) before 1.2.0 was final:
+the app reported 4 photos as saved and signed; their DNG and HEIF files held valid signatures,
+their JPEGs none. All 9 JPEGs, unsigned ones too, also held a thumbnail, `YCbCrPositioning`,
+`ColorSpace` and `SceneCaptureType`, which the app doesn't write. The files copied over the cable
+and the files exported from Photos were byte for byte the same.
+
+**Cause (measured in the iOS 27.2 Simulator, 2026-12-24).** Photos rewrites a JPEG added with
+`addResource(with:data:options:)`: 7 of 7 test JPEGs, signed and unsigned, with and without a
+thumbnail, at quality 1.0 and 0.8, 12 MP and small, with any options. The same 7 files added with
+`addResource(with:fileURL:options:)`, with or without `shouldMoveFile`, are byte for byte the same
+in the library. HEIF files (3) are kept either way. Apple's documentation doesn't state this.
+
+**Fix, in 1.2.0.** `PhotoKitMapping.Resource.addsFromFile` is also true for a JPEG:
+`ResourceStaging` writes it and Photos moves it into the library. If it can't be written, nothing
+is saved and the app says "Not saved": from memory, a photo reported as signed would lose its
+signature. Checked on the iPhone with the fix (2026-12-26): a signed JPEG's signature is valid and
+a one-bit change is detected.
+
+**Tests.** `PhotoKitRequestShapeTests` checks that every JPEG is staged in every format combination
 and pairing, and that one that can't be staged stops the change.
 
 ### Developed looks
