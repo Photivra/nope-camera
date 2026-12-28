@@ -22,6 +22,10 @@ import SwiftUI
 /// value changes, and a compact form, once reached, is kept for every value (decision 111): in
 /// the scaled form every value is drawn at the widest value's scale.
 ///
+/// **The mode line keeps its width.** The badge around "M" doesn't shrink with the text, so the
+/// scaled form is never narrower than the mode letter with what stands beside it (the shutter's
+/// angle in Video), marked ``ReadoutFormRole/modeLine``, as far as the tile has room.
+///
 /// The value in use is the subview marked ``ReadoutFormRole/full`` (the default), whose value
 /// text scales down when offered less than its width (`minimumScaleFactor(minimumScale)`), and
 /// optionally ``ReadoutFormRole/unitBesideMode``. Offered no width (0), the layout answers its
@@ -154,10 +158,12 @@ struct ReadoutValueLayout: Layout {
     ///   - currentWidth: The value in use's full width, in points.
     ///   - measuredWidth: The full width that chose the form (the widest value's), in points.
     ///   - room: The tile's width less ``minimumInset`` on each side, in points.
+    ///   - modeLineWidth: The width of the mode letter with what stands beside it, in points: the
+    ///     value is offered at least this, because the badge doesn't scale. Defaults to 0.
     /// - Returns: The width to offer, in points; never more than `room`.
-    static func scaledWidth(currentWidth: CGFloat, measuredWidth: CGFloat, room: CGFloat) -> CGFloat {
+    static func scaledWidth(currentWidth: CGFloat, measuredWidth: CGFloat, room: CGFloat, modeLineWidth: CGFloat = 0) -> CGFloat {
         guard measuredWidth > 0 else { return max(room, 0) }
-        return max(min(currentWidth * room / measuredWidth, room), 0)
+        return max(min(max(currentWidth * room / measuredWidth, modeLineWidth), room), 0)
     }
 
     /// The size for the width offered: the ideal width when none is offered, the narrowest
@@ -192,7 +198,9 @@ struct ReadoutValueLayout: Layout {
         let room = bounds.width - 2 * Self.minimumInset
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         let scaled = CGSize(
-            width: Self.scaledWidth(currentWidth: current.full.width, measuredWidth: full.width, room: room),
+            width: Self.scaledWidth(
+                currentWidth: current.full.width, measuredWidth: full.width, room: room,
+                modeLineWidth: ideal(of: .modeLine, in: subviews)?.width ?? 0),
             height: current.full.height)
         for subview in subviews {
             let size: CGSize? =
@@ -216,6 +224,9 @@ enum ReadoutFormRole: LayoutValueKey, Equatable {
 
     /// The value in use, its unit word beside the mode letter.
     case unitBesideMode
+
+    /// The mode letter of the value in use with what stands beside it: measured, never drawn.
+    case modeLine
 
     /// The widest value's full form: measured, never drawn.
     case widestFull
@@ -305,6 +316,11 @@ struct ReadoutValue: View {
                 unitForm(unitAndNumber, isManual: isManual)
                     .layoutValue(key: ReadoutFormRole.self, value: .unitBesideMode)
             }
+            if besideMode != nil {
+                form { modeLine(besideMode, isManual: isManual, isHeld: isHeld) }
+                    .layoutValue(key: ReadoutFormRole.self, value: .modeLine)
+                    .accessibilityHidden(true)
+            }
             if let widest {
                 // Measured with "M" in its badge, the wider letter, so a tile is as wide on A
                 // as on M.
@@ -329,19 +345,29 @@ struct ReadoutValue: View {
     ///   - isHeld: Whether the letter is "H". Defaults to `false`.
     private func fullForm(_ text: String, besideMode: String?, isManual: Bool, isHeld: Bool = false) -> some View {
         form {
-            HStack(spacing: NopeSpace.xxs) {
-                ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
-                if let besideMode {
-                    Text(verbatim: besideMode)
-                        .font(NopeFont.readoutMode.monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(ReadoutValueLayout.minimumScale)
-                }
-            }
+            modeLine(besideMode, isManual: isManual, isHeld: isHeld)
             Text(verbatim: text)
                 .font(NopeFont.readoutValue)
                 .lineLimit(1)
                 .minimumScaleFactor(ReadoutValueLayout.minimumScale)
+        }
+    }
+
+    /// The mode letter with what stands beside it.
+    ///
+    /// - Parameters:
+    ///   - besideMode: What stands beside the mode letter, or `nil`.
+    ///   - isManual: Whether the letter is "M".
+    ///   - isHeld: Whether the letter is "H".
+    private func modeLine(_ besideMode: String?, isManual: Bool, isHeld: Bool) -> some View {
+        HStack(spacing: NopeSpace.xxs) {
+            ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
+            if let besideMode {
+                Text(verbatim: besideMode)
+                    .font(NopeFont.readoutMode.monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(ReadoutValueLayout.minimumScale)
+            }
         }
     }
 

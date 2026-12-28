@@ -254,4 +254,29 @@ struct VideoReadoutTests {
             #expect(try width(ControlText.shortAngle(angle), widest: widestAngle) == plain)
         }
     }
+
+    /// The angle beside the mode letter is whole at every width the row can give the tile, on Auto,
+    /// held and by hand: a cut angle ("3…" or "34…") is the same drawing whatever its last digit
+    /// or its sign is.
+    @Test(arguments: [2, 3] as [CGFloat])
+    func theAngleIsWholeAtEveryWidth(scale: CGFloat) throws {
+        for lens in [ReadoutWidthTests.wide, ReadoutWidthTests.front] {
+            let widest = ReadoutText(
+                value: SlotValue.widestText(for: .shutter, in: [lens]), besideMode: ControlText.shortAngle(SlotValue.widestAngle))
+            for (angle, others) in [("34°", ["35°", "34'"]), ("180°", ["188°", "180'"]), ("360°", ["366°", "360'"])] {
+                for (isManual, isHeld) in [(true, false), (false, false), (false, true)] {
+                    let value = { (angle: String) in
+                        ReadoutValue(isManual: isManual, isHeld: isHeld, value: "1/320", widest: widest, besideMode: angle)
+                    }
+                    for width in ReadoutValueDrawingTests.sweep(value(angle), scale: scale) {
+                        let drawn = try #require(ReadoutValueDrawingTests.draw(value(angle), width: width, scale: scale))
+                        for other in others {
+                            let changed = try #require(ReadoutValueDrawingTests.draw(value(other), width: width, scale: scale))
+                            #expect(drawn != changed, "\(angle) is cut at \(width) points, manual \(isManual)")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

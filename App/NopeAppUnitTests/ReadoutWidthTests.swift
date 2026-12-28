@@ -269,6 +269,11 @@ struct ReadoutWidthTests {
         #expect(ReadoutValueLayout.scaledWidth(currentWidth: 60, measuredWidth: 50, room: 44) == 44)
         #expect(ReadoutValueLayout.scaledWidth(currentWidth: 25, measuredWidth: 0, room: 44) == 44)
         #expect(ReadoutValueLayout.scaledWidth(currentWidth: 25, measuredWidth: 0, room: -2) == 0)
+        // The mode line (the "M" badge and the shutter's angle) doesn't scale: at least its width,
+        // and never more than the room.
+        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 40, measuredWidth: 50, room: 44, modeLineWidth: 40) == 40)
+        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 50, measuredWidth: 50, room: 44, modeLineWidth: 40) == 44)
+        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 46, measuredWidth: 50, room: 44, modeLineWidth: 46) == 44)
     }
 
     @Test func aShortValueBesideALongWidestDrawsInEveryTile() {
