@@ -1467,6 +1467,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
   (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  The app shows the angle only while the person's Show Shutter Angle is on
+  (`VideoSettings.showsShutterAngle`, off in the app's factory settings; `SlotValue.angle` and
+  `LiveReadoutText.Recording.showsShutterAngle`); the model works it out either way.
   While `VideoSettings.keepsShutterAngle` is on, `CameraModel.startSession()` changes a shutter speed
   set by hand with the frame rate (`ManualControlsModel.keepShutterAngle(from:to:)`), for whichever
   reason the rate changes: the setting, the format or the lens. A time-lapse's rate doesn't count.

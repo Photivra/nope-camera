@@ -37,7 +37,7 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
-                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
 
@@ -124,6 +124,23 @@ struct VideoSettingsRowsTests {
         #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoNormalContrast))
         let standard = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoNormalContrast))
+    }
+
+    /// Show Shutter Angle is on the Video page after Show Timecode, found by the words people use, and
+    /// off until the person turns it on.
+    @Test func showShutterAngleIsOnTheVideoPage() {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+        #expect(rows.firstIndex(of: .videoShowShutterAngle) == rows.firstIndex(of: .videoShowTimecode).map { $0 + 1 })
+        for word in ["degrees", "shutter angle"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoShowShutterAngle), "\(word)")
+        }
+        let photoOnly = SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true)
+        #expect(!SettingsSearch.settings(matching: "degrees", availability: photoOnly).contains(.videoShowShutterAngle))
+        #expect(SettingsID.videoShowShutterAngle.navigationPath == [.video])
+        #expect(SettingsID.videoShowShutterAngle.scrollTarget == .videoShowShutterAngle)
+        #expect(String(localized: SettingsText.title(of: .videoShowShutterAngle)) == "Show Shutter Angle")
+        #expect(!NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsShutterAngle, "off by default")
     }
 
     /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
@@ -306,6 +323,7 @@ struct VideoSettingsRowsTests {
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
             (.videoNormalContrast, \.showsNormalContrast),
             (.videoShowTimecode, \.showsTimecode),
+            (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),
             (.videoFlickerHint, \.showsFlickerHint),
             (.videoThemeColor, \.recordsInThemeColor),

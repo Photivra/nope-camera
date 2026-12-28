@@ -317,6 +317,8 @@ enum VideoOption: String, AppEnum {
     case lockExposureAndWhiteBalance
     /// Show Timecode.
     case showTimecode
+    /// Show Shutter Angle.
+    case showShutterAngle
     /// Red Frame While Recording.
     case redFrame
     /// Flicker Hint.
@@ -340,6 +342,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
+        .showShutterAngle: DisplayRepresentation(
+            title: LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .flickerHint: DisplayRepresentation(
@@ -361,6 +365,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")
         case .showTimecode:
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
+        case .showShutterAngle:
+            LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .flickerHint:
@@ -378,6 +384,7 @@ enum VideoOption: String, AppEnum {
         case .keepShutterAngle: .keepShutterAngle
         case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance
         case .showTimecode: .showTimecode
+        case .showShutterAngle: .showShutterAngle
         case .redFrame: .redFrame
         case .flickerHint: .flickerHint
         case .watchHaptics: .watchHaptics

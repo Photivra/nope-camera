@@ -152,14 +152,16 @@ struct MovableOverlayContent: View {
                     for: stats, lens: model.selectedLens,
                     recording: .init(
                         plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)),
-                        holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
+                        holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance,
+                        showsShutterAngle: video.settings.showsShutterAngle)))
             }
         } else {
             LiveReadoutView(rows: LiveReadoutText.rows(
                 for: stats, lens: model.selectedLens,
                 recording: .init(
                     plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil,
-                    holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance)))
+                    holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance,
+                    showsShutterAngle: video.settings.showsShutterAngle)))
         }
     }
 }

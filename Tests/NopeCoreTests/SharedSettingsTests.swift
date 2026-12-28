@@ -605,6 +605,7 @@ struct NopeSettingsSnapshotTests {
         video.monitorVolume = 0.987654321098
         video.timecode = .fromZero
         video.showsTimecode.toggle()
+        video.showsShutterAngle.toggle()
         video.slowMotionPlayback = .markedAsSlowMotion
         video.isTimeLapse.toggle()
         video.timeLapseInterval = 12.345678901234

@@ -469,6 +469,9 @@ enum LiveReadoutText {
         /// (`CameraModel.holdsAutomaticWhiteBalance`).
         let holdsWhiteBalance: Bool
 
+        /// Whether the shutter's angle follows its speed (`VideoSettings.showsShutterAngle`).
+        let showsShutterAngle: Bool
+
         /// Creates the values.
         ///
         /// - Parameters:
@@ -478,9 +481,10 @@ enum LiveReadoutText {
         ///   - timecode: The timecode now, or `nil`.
         ///   - holdsExposure: Whether the exposure is held. Defaults to `false`.
         ///   - holdsWhiteBalance: Whether the white balance is held. Defaults to `false`.
+        ///   - showsShutterAngle: Whether the shutter's angle follows its speed. Defaults to `false`.
         init(
             plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?, holdsExposure: Bool = false,
-            holdsWhiteBalance: Bool = false
+            holdsWhiteBalance: Bool = false, showsShutterAngle: Bool = false
         ) {
             self.plan = plan
             self.isRecording = isRecording
@@ -488,6 +492,7 @@ enum LiveReadoutText {
             self.timecode = timecode
             self.holdsExposure = holdsExposure
             self.holdsWhiteBalance = holdsWhiteBalance
+            self.showsShutterAngle = showsShutterAngle
         }
     }
 
@@ -496,7 +501,7 @@ enum LiveReadoutText {
     static let timecodeInterval: TimeInterval = 0.25
 
     /// The readout's lines in Video (docs/design/release-1.3.md, section 4b): the shutter has its
-    /// angle too, and the recording's format has a line of its own.
+    /// angle too while the person asks for it, and the recording's format has a line of its own.
     ///
     /// Processing Off is left out: it lists the photo output's features, and there is no photo
     /// output in Video, so "All" would claim more than is true of a format the camera processes.
@@ -511,7 +516,7 @@ enum LiveReadoutText {
             rows.append(Row(id: "timecode", name: String(localized: VideoTimecodeText.timecode), value: timecode.text))
         }
         rows += cameraRows(
-            reading, frameRate: recording.plan.frameRate, holdsExposure: recording.holdsExposure,
+            reading, frameRate: recording.showsShutterAngle ? recording.plan.frameRate : nil, holdsExposure: recording.holdsExposure,
             holdsWhiteBalance: recording.holdsWhiteBalance || recording.plan.holdsWhiteBalance)
         rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
@@ -525,7 +530,7 @@ enum LiveReadoutText {
     ///
     /// - Parameters:
     ///   - reading: The hardware's values.
-    ///   - frameRate: The recording's frame rate, or `nil` in Photo.
+    ///   - frameRate: The recording's frame rate while its angle is shown, or `nil`.
     ///   - holdsExposure: Whether the recording holds the exposure. Defaults to `false`.
     ///   - holdsWhiteBalance: Whether the recording holds the white balance. Defaults to `false`.
     private static func cameraRows(
@@ -584,7 +589,7 @@ enum LiveReadoutText {
     ///
     /// - Parameters:
     ///   - reading: The hardware's values.
-    ///   - frameRate: The recording's frame rate, or `nil` in Photo. Defaults to `nil`.
+    ///   - frameRate: The recording's frame rate while its angle is shown, or `nil`. Defaults to `nil`.
     ///   - isHeld: Whether the recording holds what the camera set. Defaults to `false`.
     static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil, isHeld: Bool = false) -> Row {
         let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }

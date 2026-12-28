@@ -27,6 +27,7 @@ struct VideoSettingsTests {
         video.finishesSavingWhileLocked = true
         video.timecode = .fromZero
         video.showsTimecode = true
+        video.showsShutterAngle = true
         video.slowMotionPlayback = .markedAsSlowMotion
         video.isTimeLapse = true
         video.timeLapseInterval = nil
@@ -53,8 +54,9 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // One name is stored short, for the Lock Screen camera's copy.
-        let stored = names.map { $0 == "locksExposureAndWhiteBalance" ? "locksAEWB" : $0 }
+        // Two names are stored short, for the Lock Screen camera's copy.
+        let short = ["locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle"]
+        let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
         let neutral = Mirror(reflecting: VideoSettings.neutral).children
         for (child, changed) in zip(neutral, Mirror(reflecting: Self.changed).children) {

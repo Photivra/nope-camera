@@ -1668,6 +1668,18 @@
         }
       }
     },
+    "Search keywords: Show Shutter Angle" : {
+      "comment" : "Settings search keywords for Show Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to see the shutter as an angle in Video (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, shutter speed, degrees, 180 degrees, 180°, motion blur, readout"
+          }
+        }
+      }
+    },
     "Search keywords: Last Photo Opens" : {
       "comment" : "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).",
       "extractionState" : "manual",
@@ -5669,6 +5681,14 @@
     },
     "Show Timecode" : {
       "comment" : "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Show Shutter Angle" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video (issue #22). Shutter angle is the film camera term.",
+      "extractionState" : "manual"
+    },
+    "Shows the shutter's angle, such as 180°, beside the shutter speed. Keep Shutter Angle works with it on or off." : {
+      "comment" : "Explains the Show Shutter Angle switch on the Video page in Settings (issue #22). The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term. Keep Shutter Angle is the name of another switch on the page: use its translation.",
       "extractionState" : "manual"
     },
     "Show Value" : {

@@ -609,14 +609,15 @@ enum SlotValue {
     static let widestAngle = 360.0
 
     /// The shutter's angle to show with a control's value: only for the shutter, in Video
-    /// (`CameraModel.shutterAngle`).
+    /// (`CameraModel.shutterAngle`), and only while the person's Show Shutter Angle is on
+    /// (`VideoSettings.showsShutterAngle`).
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - model: The camera model.
     /// - Returns: The angle in degrees, or `nil` for none.
     static func angle(for control: ManualControl, in model: CameraModel) -> Double? {
-        control == .shutter ? model.shutterAngle : nil
+        control == .shutter && model.video.settings.showsShutterAngle ? model.shutterAngle : nil
     }
 
     /// Whether the camera holds a control the person left on automatic: the white balance of ProRes

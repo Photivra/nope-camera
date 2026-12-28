@@ -419,6 +419,10 @@
     "title": "Show Timecode",
     "place": "Video › All Video Settings"
   },
+  "settings.video.showShutterAngle": {
+    "title": "Show Shutter Angle",
+    "place": "Video › All Video Settings"
+  },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
     "place": "Video › All Video Settings"

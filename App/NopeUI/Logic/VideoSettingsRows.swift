@@ -58,7 +58,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
+            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }
@@ -78,6 +78,7 @@ enum VideoSettingsRows {
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
         case .videoNormalContrast: \.showsNormalContrast
         case .videoShowTimecode: \.showsTimecode
+        case .videoShowShutterAngle: \.showsShutterAngle
         case .videoRedFrame: \.showsRedFrame
         case .videoFlickerHint: \.showsFlickerHint
         case .videoThemeColor: \.recordsInThemeColor

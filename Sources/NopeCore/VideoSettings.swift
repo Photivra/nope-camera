@@ -144,6 +144,10 @@ public struct VideoSettings: Equatable, Sendable {
     public var timecode = TimecodeSource.timeOfDay
     /// Whether the camera shows the timecode in place of the elapsed time.
     public var showsTimecode = false
+    /// Whether an interface shows the shutter's angle beside its speed in Video, as in "1/60 · 180°"
+    /// (``CameraModel/shutterAngle``). Only what the screen shows: ``keepsShutterAngle`` works with it
+    /// on or off.
+    public var showsShutterAngle = false
     /// How a high frame rate recording plays.
     public var slowMotionPlayback = SlowMotionPlayback.atRateRecorded
     /// Whether a recording is a time-lapse.
@@ -318,6 +322,8 @@ extension VideoSettings: Codable {
         case timecode
         /// ``VideoSettings/showsTimecode``.
         case showsTimecode
+        /// ``VideoSettings/showsShutterAngle``, stored short for the Lock Screen camera's copy.
+        case showsShutterAngle = "showsAngle"
         /// ``VideoSettings/slowMotionPlayback``.
         case slowMotionPlayback
         /// ``VideoSettings/isTimeLapse``.
@@ -446,6 +452,7 @@ extension VideoSettings: Codable {
         finishesSavingWhileLocked = value(.finishesSavingWhileLocked, base.finishesSavingWhileLocked)
         timecode = value(.timecode, base.timecode)
         showsTimecode = value(.showsTimecode, base.showsTimecode)
+        showsShutterAngle = value(.showsShutterAngle, base.showsShutterAngle)
         slowMotionPlayback = value(.slowMotionPlayback, base.slowMotionPlayback)
         isTimeLapse = value(.isTimeLapse, base.isTimeLapse)
         timeLapseInterval = value(.timeLapseInterval, base.timeLapseInterval)
@@ -489,6 +496,7 @@ extension VideoSettings: Codable {
         try values.encode(finishesSavingWhileLocked, forKey: .finishesSavingWhileLocked)
         try values.encode(timecode, forKey: .timecode)
         try values.encode(showsTimecode, forKey: .showsTimecode)
+        try values.encode(showsShutterAngle, forKey: .showsShutterAngle)
         try values.encode(slowMotionPlayback, forKey: .slowMotionPlayback)
         try values.encode(isTimeLapse, forKey: .isTimeLapse)
         try values.encode(timeLapseInterval, forKey: .timeLapseInterval)

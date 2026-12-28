@@ -15,6 +15,8 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case lockExposureAndWhiteBalance
     /// Show Timecode (``VideoSettings/showsTimecode``).
     case showTimecode
+    /// Show Shutter Angle (``VideoSettings/showsShutterAngle``).
+    case showShutterAngle
     /// Red Frame While Recording (``VideoSettings/showsRedFrame``).
     case redFrame
     /// Flicker Hint (``VideoSettings/showsFlickerHint``).
@@ -30,6 +32,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
         case .keepShutterAngle: \.keepsShutterAngle
         case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .showTimecode: \.showsTimecode
+        case .showShutterAngle: \.showsShutterAngle
         case .redFrame: \.showsRedFrame
         case .flickerHint: \.showsFlickerHint
         case .watchHaptics: \.watchHaptics.isOn

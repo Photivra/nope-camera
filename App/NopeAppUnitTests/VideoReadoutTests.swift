@@ -11,12 +11,13 @@ struct VideoReadoutTests {
     /// The readout's lines by identifier.
     static func rows(
         _ format: VideoFormat = .appleLogProRes, isRecording: Bool = false, canStart: Bool = true, timecode: MovieTimecode? = nil,
-        stats: CameraStatsReading = SimulatedCaptureBackend.placeholderStats
+        stats: CameraStatsReading = SimulatedCaptureBackend.placeholderStats, showsShutterAngle: Bool = true
     ) throws -> [LiveReadoutText.Row] {
         LiveReadoutText.rows(
             for: stats, lens: LiveReadoutTextTests.lens,
             recording: .init(
-                plan: try #require(VideoControlsTests.plan(format)), isRecording: isRecording, canStart: canStart, timecode: timecode))
+                plan: try #require(VideoControlsTests.plan(format)), isRecording: isRecording, canStart: canStart, timecode: timecode,
+                showsShutterAngle: showsShutterAngle))
     }
 
     @Test func theReadoutNamesWhatIsRecorded() throws {
@@ -25,6 +26,10 @@ struct VideoReadoutTests {
         #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "format", "status"])
         // 1/120 s at 30 frames a second.
         #expect(values["exposure"] == "1/120 · 90° · ISO 100 · f/1.8 · Auto")
+        // Without Show Shutter Angle, the speed alone, as in Photo.
+        #expect(try Self.rows(showsShutterAngle: false).first?.value == "1/120 · ISO 100 · f/1.8 · Auto")
+        let plan = try #require(VideoControlsTests.plan(.appleLogProRes))
+        #expect(!LiveReadoutText.Recording(plan: plan, isRecording: false, canStart: true, timecode: nil).showsShutterAngle, "off unless asked for")
         #expect(values["lens"] == "Wide · 1.0×")
         #expect(values["format"] == factLine("Apple Log · ProRes · 4K · 30 fps"))
         #expect(values["status"] == "Ready · Nominal")
@@ -101,7 +106,7 @@ struct VideoReadoutTests {
 
     /// A simulated camera in Video at 30 frames a second, with Manual Controls on and the shutter at
     /// about 1/60 s.
-    private func manualModel() async -> CameraModel {
+    private func manualModel(showsShutterAngle: Bool = true) async -> CameraModel {
         let option = VideoFormatOption(
             format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
         let model = CameraModel(
@@ -115,6 +120,10 @@ struct VideoReadoutTests {
         await model.send(.manual(.setEnabled(true)))
         await model.send(.video(.setMode(.video)))
         await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        // Show Shutter Angle is off until the person turns it on.
+        var settings = model.video.settings
+        settings.showsShutterAngle = showsShutterAngle
+        await model.send(.video(.setSettings(settings)))
         return model
     }
 
@@ -198,6 +207,23 @@ struct VideoReadoutTests {
         #expect(SlotValue.withAngle("1/60", angle: nil) == "1/60")
         #expect(SlotValue.withAngle("1/60", angle: 180) == "1/60, 180°")
         #expect(SlotValue.spoken(for: .shutter, in: model.manual, angle: angle).hasSuffix(ControlText.angle(angle)))
+    }
+
+    /// Show Shutter Angle is off in the app's factory settings: the shutter reads as a speed alone, on
+    /// the readout, its dial and the list, and the model still knows the angle for Keep Shutter Angle.
+    @Test func theAngleShowsOnlyWhileItsSwitchIsOn() async throws {
+        #expect(!VideoConfig.settings.showsShutterAngle)
+        let model = await manualModel(showsShutterAngle: false)
+        #expect(model.shutterAngle != nil)
+        #expect(SlotValue.angle(for: .shutter, in: model) == nil)
+        #expect(SlotValue.spoken(for: .shutter, in: model.manual, angle: SlotValue.angle(for: .shutter, in: model)) == SlotValue.spoken(for: .shutter, in: model.manual))
+        let readout = ControlReadout(model: model, control: .shutter, isOpen: true) {}
+        #expect(ImageRenderer(content: readout).uiImage != nil)
+        #expect(ImageRenderer(content: ControlDial(model: model, control: .shutter).frame(width: 360)).uiImage != nil)
+        var settings = model.video.settings
+        settings.showsShutterAngle = true
+        await model.send(.video(.setSettings(settings)))
+        #expect(SlotValue.angle(for: .shutter, in: model) != nil)
     }
 
     /// The readout, its dial and the list at the largest text sizes draw with the angle and without.

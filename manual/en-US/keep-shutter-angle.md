@@ -19,7 +19,8 @@ For example, 1/60 at 30 fps becomes 1/120 at 60 fps. Both are 180°.
 - It changes only a shutter speed set in [Manual Controls](topic:manual-exposure), not one on Auto.
 - A shorter shutter speed lets in less light. With the ISO set too, the video gets darker.
 - Another format or lens can change the frame rate too.
-- If the camera can't give that speed, it uses the nearest. The **{ui:Shutter}** readout shows the speed and the angle in use.
+- If the camera can't give that speed, it uses the nearest. The **{ui:Shutter}** readout shows the speed in use, and
+  its angle while [Show Shutter Angle](topic:video-histogram-readout#readout) is on.
 - It doesn't apply to a [time-lapse](topic:time-lapse-slow-motion).
 - Off, the shutter speed stays as you set it, up to the length of a frame, and the camera shows
   **{ui:Keeps Shutter Speed}**.

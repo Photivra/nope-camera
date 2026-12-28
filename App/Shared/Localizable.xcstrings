@@ -1733,6 +1733,10 @@
     "Show Timecode" : {
       "comment" : "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"
+    },
+    "Show Shutter Angle" : {
+      "comment" : "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

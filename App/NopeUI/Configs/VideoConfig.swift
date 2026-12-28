@@ -63,6 +63,9 @@ enum VideoConfig {
         settings.finishesSavingWhileLocked = true
         settings.timecode = .timeOfDay
         settings.showsTimecode = false
+        // The shutter reads as a speed alone until the person asks for the angle (the maintainer's
+        // decision of 2026-12-28).
+        settings.showsShutterAngle = false
         settings.slowMotionPlayback = .atRateRecorded
         settings.isTimeLapse = false
         settings.timeLapseInterval = 2

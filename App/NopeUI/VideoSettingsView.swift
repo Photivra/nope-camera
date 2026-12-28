@@ -47,6 +47,11 @@ enum VideoSettingsText {
         "When the frame rate changes, the shutter speed changes to keep the angle you set, such as 180°. Applies to a shutter you set yourself.", bundle: .module,
         comment: "Explains the Keep Shutter Angle switch on the Video page in Settings (issue #22, string VT106). It applies only to a shutter speed set in Manual Controls, not to one on Auto. The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term.")
 
+    /// The line under the Show Shutter Angle switch.
+    static let showShutterAngleExplanation = Text(
+        "Shows the shutter's angle, such as 180°, beside the shutter speed. Keep Shutter Angle works with it on or off.", bundle: .module,
+        comment: "Explains the Show Shutter Angle switch on the Video page in Settings (issue #22). The angle is the part of a frame's time the picture is exposed for, in degrees: the film camera term. Keep Shutter Angle is the name of another switch on the page: use its translation.")
+
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
         "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
@@ -400,6 +405,8 @@ struct VideoSettingsView: View {
             .settingsRow(id)
         case .videoShowTimecode:
             toggle(id, explanation: VideoTimecodeText.showTimecodeExplanation)
+        case .videoShowShutterAngle:
+            toggle(id, explanation: VideoSettingsText.showShutterAngleExplanation)
         case .videoRedFrame:
             toggle(id, explanation: VideoSettingsText.redFrameExplanation)
         case .videoFlickerHint:

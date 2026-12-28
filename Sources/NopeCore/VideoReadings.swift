@@ -57,7 +57,8 @@ extension CameraModel {
 
     /// The shutter angle of the exposure in use, in degrees, for an interface to show beside the
     /// shutter's value: the person's shutter speed, or the camera's while it is on Auto, at the
-    /// recording's frame rate (``ShutterAngle``).
+    /// recording's frame rate (``ShutterAngle``). It is worked out whatever
+    /// ``VideoSettings/showsShutterAngle`` says: an interface shows it only while that is on.
     ///
     /// `nil` in Photo, with nothing to record, on a lens whose shutter can't be set, and before the
     /// camera's first reading.

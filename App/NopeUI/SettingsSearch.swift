@@ -154,6 +154,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoFalseColor = "settings.video.falseColor"
     /// Show Timecode, on Video.
     case videoShowTimecode = "settings.video.showTimecode"
+    /// Show Shutter Angle, on Video.
+    case videoShowShutterAngle = "settings.video.showShutterAngle"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
     /// Flicker Hint, on the Video page, where a camera reports flicker.
@@ -380,7 +382,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
             .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -425,7 +427,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
-            .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoLockExposureAndWhiteBalance,
+            .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics:
             .video
         }
@@ -894,6 +896,8 @@ enum SettingsText {
     static let videoFrameRate = LocalizedStringResource("Frame Rate", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).")
     /// "Keep Shutter Angle".
     static let videoKeepShutterAngle = LocalizedStringResource("Keep Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.")
+    /// "Show Shutter Angle".
+    static let videoShowShutterAngle = LocalizedStringResource("Show Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video (issue #22). Shutter angle is the film camera term.")
     /// "Smooth Autofocus".
     static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Stabilization".
@@ -1102,6 +1106,7 @@ enum SettingsText {
         case .videoNormalContrast: videoNormalContrast
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
+        case .videoShowShutterAngle: videoShowShutterAngle
         case .videoRedFrame: videoRedFrame
         case .videoFlickerHint: videoFlickerHint
         case .videoThemeColor: videoThemeColor
@@ -1234,6 +1239,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Lock Exposure and White Balance", defaultValue: "video, AE lock, AWB, AEL, hold, constant, flicker, color shift, colour", bundle: bundle, comment: "Settings search keywords for Lock Exposure and White Balance on the Video page, separated by commas. Not shown on screen: include other spellings and the short names photographers use for these locks (issue #22).")
         case .videoAlsoSaveUnmodified:
             LocalizedStringResource("Search keywords: Video Also Save Unmodified", defaultValue: "video, LUT, look, original, copy", bundle: bundle, comment: "Settings search keywords for Also Save Unmodified on the Video page, separated by commas. Not shown on screen (issue #362). LUT is a name.")
+        case .videoShowShutterAngle:
+            LocalizedStringResource("Search keywords: Show Shutter Angle", defaultValue: "video, shutter speed, degrees, 180 degrees, 180°, motion blur, readout", bundle: bundle, comment: "Settings search keywords for Show Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to see the shutter as an angle in Video (issue #22).")
         case .videoTimecode, .videoShowTimecode:
             LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
@@ -1745,7 +1752,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
+                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
