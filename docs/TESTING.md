@@ -8882,6 +8882,8 @@ choices, not measured values. On an iPhone, with Settings › Camera › Lock Co
    Siri start and stop a recording, and the shutter takes a photo.
 3. **Unlocking.** A tap on the pill shows Hold to Unlock; holding it for a second unlocks with a haptic.
    Note whether the haptic is felt during a recording with sound, where iOS may silence it.
+   Do the same at the largest text size, where the controls scroll: the pill has no Large Content Viewer
+   there, because iOS shows it for the same held touch.
 4. **The pill's place.** With REC, a long format name and several changed settings, upright and
    sideways, on the smallest and the largest iPhone: the pill is whole and covers nothing.
 5. **Assistive technologies.** With VoiceOver, Voice Control, Switch Control and Full Keyboard Access in
