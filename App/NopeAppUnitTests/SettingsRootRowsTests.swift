@@ -198,7 +198,7 @@ struct SettingsRootRowsTests {
             (\.offersPictureStyles, [.pictureStyles]),
             (\.offersLightMeter, [.matchYourMeter]),
             (\.offersPhotoDrives, [.savePhotosTo]),
-            (\.offersVideo, [.videoFormat, .videoRecordTo, .video]),
+            (\.offersVideo, [.cameraModes, .videoFormat, .videoRecordTo, .video]),
             (\.offersProcessedMarker, []),
             (\.offersAstro, [.keepNightModeAfterAstro]),
             (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
