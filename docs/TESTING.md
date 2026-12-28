@@ -9194,6 +9194,21 @@ compare the missing frames.
 11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
 
+### Center Stage on a device (to be run)
+
+Not run yet: the Simulator has no camera. The app takes control of Center Stage and turns it off
+(`AVCaptureDevice.turnCenterStageOff()`; the unit test reads the class's two properties). On a device
+whose front camera has Center Stage:
+
+1. **Control Center.** Open the front camera in Photo, then in Video, and open Control Center each time:
+   Center Stage isn't offered, or can't be turned on.
+2. **The picture.** Move from side to side in front of the camera, before and during a recording: the
+   picture's edges stay where they are, and the saved video shows the same.
+3. **From another app.** Turn Center Stage on in another camera or video call app, then open Photivra Nope
+   Camera: 1 and 2 still hold.
+4. **The other effects.** Note which effects Control Center offers while the app is open, such as Portrait
+   or reactions, and whether one of them changes the picture. The app sets nothing for them.
+
 ### The viewfinder's smoothness with a LUT on a device (to be run)
 
 Not run yet: the Simulator has no camera. The goal is that the picture with a LUT is as smooth as

@@ -680,6 +680,10 @@ distortion correction off where the photo output offers them; the camera's geome
 correction off where the camera allows it, unless the person turns Distortion Correction on (below);
 and zoom 1.0.
 
+- **Center Stage** is off for photos and videos. It crops the picture and moves the crop with the
+  people in it. iOS lets the person turn it on in Control Center unless the app takes control, so the
+  app does, and turns it off, before the camera starts (`AVCaptureDevice.turnCenterStageOff()`). Not yet
+  checked on a device (docs/TESTING.md, "Center Stage on a device").
 - **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
   turns these two on where the photo output reports them supported
   (`ProcessingSwitches.bayerRAWSession(_:)`, `CapturePolicy.zeroShutterLag`). With zero shutter lag

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Center Stage is off for photos and videos, in development for 1.3.0 (the maintainer's decision of 2026-12-28, #22): the package takes control of it, so that Control Center doesn't offer the choice, before the camera starts. Not checked on a device yet.
 - Too Bright Hint, on by default, in development for 1.3.0 (#22): in Video, a hint says when the video is too bright for the shutter set by hand and neither ISO nor the aperture can make it darker, and names an ND filter or a faster shutter. Closed, it stays away for an hour or until the app is restarted; Settings › Video › Too Bright Hint turns it off, and Siri's Set Video Option can set it. It comes at 1 EV over for two seconds, a choice that is not checked on a device yet.
 - Photo and Video each keep their own ISO, shutter and aperture, in development for 1.3.0 (#22): a fast shutter chosen for photos no longer goes into a video. Video starts on Auto, and presets hold both. Focus, white balance and exposure compensation stay the same in both. Not checked on a device yet.
 - Taking over ISO, the shutter, focus or white balance by hand keeps the camera's exact value, in development for 1.3.0 (#22); it moved to the nearest step before, a jump that a recording would show. Not checked on a device yet.
