@@ -350,6 +350,9 @@ struct VideoSettingsView: View {
         case .videoTimecode:
             TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
                 .settingsContainerRow(id)
+            if let start = VideoSettingsRows.recordRunStart(settings, options: camera.video.metadataOptions, plan: camera.videoChoices(settings.video)?.plan) {
+                RecordRunRows(start: start) { settings.setRecordRun(.zero) }
+            }
         case .videoSound:
             SoundSettingRow(settings: settings, camera: camera)
         case .videoMicrophone:

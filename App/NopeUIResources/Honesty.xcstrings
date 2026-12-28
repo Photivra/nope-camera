@@ -2264,6 +2264,10 @@
       "comment" : "In What's in This Video, under Timecode, when it is the time of day (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "The timecode goes on from the video before. It shows how much was recorded since Record Run was last reset, not when." : {
+      "comment" : "In What's in This Video, under Timecode, when it is Record Run (issue #22). Record Run is a choice of the Timecode row in the video settings; use its translation. Privacy wording: must not claim more than the English. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "The timecode starts at zero, so it doesn't show when you recorded." : {
       "comment" : "In What's in This Video, under Timecode, when it counts from zero (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"

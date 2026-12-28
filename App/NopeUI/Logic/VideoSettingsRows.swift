@@ -88,6 +88,20 @@ enum VideoSettingsRows {
         }
     }
 
+    /// The first timecode of the next video while videos count on with Record Run: the page then shows it
+    /// under Timecode, with the button that resets it.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's settings.
+    ///   - options: What the app's recordings may say about themselves.
+    ///   - plan: What the camera would record, or `nil` while it can record nothing.
+    /// - Returns: The timecode; `nil` with another timecode, while a detail that is off sets Record Run
+    ///   aside, and without a plan, whose frame rate it is counted at.
+    static func recordRunStart(_ settings: NopeSettings, options: MovieMetadataOptions, plan: VideoPlan?) -> MovieTimecode? {
+        guard let plan, options.countsRecordRun(settings.video.timecode, settings: settings.metadata) else { return nil }
+        return settings.recordRun.start(at: plan.fileFrameRate)
+    }
+
     /// The rows of a group this device shows, in order.
     ///
     /// - Parameters:

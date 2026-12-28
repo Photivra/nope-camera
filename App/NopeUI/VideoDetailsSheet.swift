@@ -98,13 +98,18 @@ enum VideoDetailsText {
         Text("Only the kind of microphone is shown here. Its name isn't written into the video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under the sound and the kind of microphone (issue #22). Approved by the maintainer, 2026-12-23.")
     }
 
-    /// What the timecode counts from: the time of day (text 83), or zero (text 84).
+    /// What the timecode counts from: the time of day (text 83), zero (text 84), or the video before.
     ///
-    /// - Parameter timecode: The first frame's timecode. It is zero for one that counts from zero,
-    ///   and for a recording that started in the first frame of the day.
+    /// - Parameters:
+    ///   - timecode: The first frame's timecode. It is zero for one that counts from zero, for a recording
+    ///     that started in the first frame of the day, and for the first with Record Run.
+    ///   - countsRecordRun: Whether it goes on from the video before (`VideoDetails.countsRecordRun`).
     /// - Returns: The sentence.
-    static func explanation(of timecode: MovieTimecode) -> Text {
-        timecode.frameNumber == 0
+    static func explanation(of timecode: MovieTimecode, countsRecordRun: Bool) -> Text {
+        if countsRecordRun, timecode.frameNumber != 0 {
+            return Text("The timecode goes on from the video before. It shows how much was recorded since Record Run was last reset, not when.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it is Record Run (issue #22). Record Run is a choice of the Timecode row in the video settings; use its translation. Privacy wording: must not claim more than the English. Awaiting the maintainer's approval.")
+        }
+        return timecode.frameNumber == 0
             ? Text("The timecode starts at zero, so it doesn't show when you recorded.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it counts from zero (issue #22). Approved by the maintainer, 2026-12-23.")
             : Text("The timecode is the time of day when the recording started.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it is the time of day (issue #22). Approved by the maintainer, 2026-12-23.")
     }
@@ -454,7 +459,7 @@ struct VideoDetailsSections: View {
             Text("Video details: Timing", bundle: .module, comment: "Heading in What's in This Video: when the recording started and stopped, and its timecode (issue #22).")
         } footer: {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                details.timecode.map(VideoDetailsText.explanation(of:))
+                details.timecode.map { VideoDetailsText.explanation(of: $0, countsRecordRun: details.countsRecordRun) }
                 VideoDetailsText.sessionOnly
             }
         }

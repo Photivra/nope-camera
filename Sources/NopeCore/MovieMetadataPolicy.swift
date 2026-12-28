@@ -150,6 +150,10 @@ public struct MovieMetadataOptions: Equatable, Sendable {
     public let systemVersion: String
     /// See ``TimecodeWithoutDate``.
     public let timecodeWithoutDate: TimecodeWithoutDate
+    /// Whether ``VideoSettings/TimecodeSource/recordRun`` goes on counting while the person's Date and
+    /// Time detail is off. It then says how much was recorded since the counter was last reset, never when. With
+    /// `false`, such a recording follows ``timecodeWithoutDate-swift.property`` like one with the time of day.
+    public let keepsRecordRunWithoutDate: Bool
 
     /// Creates options.
     ///
@@ -159,15 +163,31 @@ public struct MovieMetadataOptions: Equatable, Sendable {
     ///   - appVersion: See ``appVersion``.
     ///   - systemVersion: See ``systemVersion``. Defaults to the version of the running system.
     ///   - timecodeWithoutDate: See ``timecodeWithoutDate-swift.property``.
+    ///   - keepsRecordRunWithoutDate: See ``keepsRecordRunWithoutDate``. Defaults to `false`, the more
+    ///     private choice.
     public init(
         policy: MovieMetadataPolicy, softwareName: String, appVersion: String,
-        systemVersion: String = Self.runningSystemVersion, timecodeWithoutDate: TimecodeWithoutDate
+        systemVersion: String = Self.runningSystemVersion, timecodeWithoutDate: TimecodeWithoutDate,
+        keepsRecordRunWithoutDate: Bool = false
     ) {
         self.policy = policy
         self.softwareName = softwareName
         self.appVersion = appVersion
         self.systemVersion = systemVersion
         self.timecodeWithoutDate = timecodeWithoutDate
+        self.keepsRecordRunWithoutDate = keepsRecordRunWithoutDate
+    }
+
+    /// Whether a recording with a timecode source counts on from ``VideoModel/recordRun``. An interface
+    /// shows the next start only then.
+    ///
+    /// - Parameters:
+    ///   - source: The person's choice (``VideoSettings/timecode``).
+    ///   - settings: The details the person keeps in each file.
+    /// - Returns: `true` for Record Run, unless the Date and Time detail is off and sets it aside.
+    public func countsRecordRun(_ source: VideoSettings.TimecodeSource, settings: MetadataSettings) -> Bool {
+        source == .recordRun
+            && (settings.isOn(.dateAndTime) || keepsRecordRunWithoutDate || timecodeWithoutDate == .timeOfDay)
     }
 
     /// Nothing but what a file needs to play: what a camera uses until the app sets its own.

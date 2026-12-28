@@ -98,6 +98,12 @@ public final class NopeSettings {
     /// setting, so presets and the Lock Screen camera's snapshot don't carry it.
     public private(set) var isNightModeFromAstro: Bool
 
+    /// Where the next recording's timecode starts while Timecode is Record Run (``RecordRun``).
+    ///
+    /// Kept under a key outside ``SharedSettingsStore/keyPrefix``: it is a count, not a setting, so presets,
+    /// Factory Defaults and the Lock Screen camera's copy don't carry it.
+    public private(set) var recordRun: RecordRun
+
     /// Whether night mode also tints the live viewfinder red. Off by default: the viewfinder
     /// keeps its natural colors. Only the preview on screen is tinted; photos never change.
     public private(set) var tintsViewfinderInNightMode: Bool
@@ -405,6 +411,9 @@ public final class NopeSettings {
         // A missing value is the default, off: leaving Astro restores night mode.
         keepsNightModeAfterAstro = reader.bool(forKey: Key.keepsNightModeAfterAstro)
         isNightModeFromAstro = reader.bool(forKey: Key.isNightModeFromAstro)
+        // A missing or unreadable count starts at zero.
+        recordRun = reader.data(forKey: Key.recordRun)
+            .flatMap { try? JSONDecoder().decode(RecordRun.self, from: $0) } ?? .zero
         showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
@@ -926,6 +935,7 @@ public final class NopeSettings {
             update(\.dimAfter, from: stored),
             update(\.keepsNightModeAfterAstro, from: stored),
             update(\.isNightModeFromAstro, from: stored),
+            update(\.recordRun, from: stored),
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
             update(\.smoothsPhotoFocus, from: stored),
@@ -980,6 +990,16 @@ public final class NopeSettings {
         self.video = video.clamped
         // Encoding a struct of numbers, strings and string-backed cases can't fail.
         store.set(try? JSONEncoder().encode(self.video), forKey: Key.video)
+    }
+
+    /// Keeps where the next recording's timecode starts with Record Run, for the next launch.
+    ///
+    /// - Parameter recordRun: ``VideoModel/recordRun`` after a recording was saved, or ``RecordRun/zero``
+    ///   when the person resets it.
+    public func setRecordRun(_ recordRun: RecordRun) {
+        self.recordRun = recordRun
+        // Encoding two numbers, or a number and a string, can't fail.
+        store.set(try? JSONEncoder().encode(recordRun), forKey: Key.recordRun)
     }
 
     /// Remembers whether the camera is in Photo or Video, for the next launch.
@@ -1440,6 +1460,9 @@ public final class NopeSettings {
         /// Whether the astro helper turned night mode on, a Boolean. Not a setting, so outside
         /// ``SharedSettingsStore/keyPrefix``: presets and snapshots don't carry it.
         static let isNightModeFromAstro = "NopeAstro.isNightModeFromAstro"
+        /// Where Record Run's next timecode starts, as JSON (``RecordRun``). Not a setting, so outside
+        /// ``SharedSettingsStore/keyPrefix``.
+        static let recordRun = "NopeRecordRun.end"
         /// Whether the Live Activity is on, a Boolean.
         static let showsLiveActivity = "NopeSettings.showsLiveActivity"
         /// Whether detected faces steer autofocus and auto exposure, a Boolean.

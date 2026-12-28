@@ -1,6 +1,6 @@
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Keep Shutter Angle: a shutter speed set by hand follows the frame rate (issue #22).
 @MainActor

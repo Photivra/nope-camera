@@ -64,7 +64,7 @@ struct SettingsPresetsTests {
     /// `NopeSettings` properties that aren't settings: where they are stored and the app's
     /// configuration (issue #206, part 4), Observation's
     /// bookkeeping, and whether the astro helper turned night mode on (the app's state, which a
-    /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
+    /// preset never carries; `AstroNightModeTests`), Record Run's count (`RecordRunTests`), Assistant Access, which no preset stores
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
@@ -73,7 +73,8 @@ struct SettingsPresetsTests {
     /// stores either (issue #391; `MeterMatchTests`), and the app's own video choices, which nothing
     /// changes (issue #22; `VideoSettingsTests`).
     static let notSettings: Set<String> = [
-        "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
+        "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "assistantAccess",
+        "assistantAsk",
         "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
         "factoryVideo",
     ]
