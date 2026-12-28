@@ -151,7 +151,7 @@ extension SettingsSearch.Availability {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
-        result.recordsVideoSound = choices?.plan?.recordsSound ?? false
+        result.offersUncompressedSound = choices?.plan?.recordsSound ?? false
         result.offersVideoStabilization = choices.map { !$0.stabilizationLevels.isEmpty } ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false

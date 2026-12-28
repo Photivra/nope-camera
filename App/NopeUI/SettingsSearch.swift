@@ -1618,7 +1618,7 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether a video recorded now would have sound: Sound is on, the microphone is allowed and it
         /// isn't a time-lapse.
-        var recordsVideoSound = false
+        var offersUncompressedSound = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
         /// Whether the video format and size in use have a frame rate that players may slow down.
@@ -1676,7 +1676,7 @@ enum SettingsSearch {
         ///   - hasPictureStyles: Whether the person has imported a picture style.
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
-        ///   - recordsVideoSound: Whether a video recorded now would have sound.
+        ///   - offersUncompressedSound: Whether a video recorded now would have sound.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
@@ -1700,7 +1700,7 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, recordsVideoSound: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
+            hasVideoFormat: Bool = false, offersUncompressedSound: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
             offersVideoPictureStyles: Bool = false,
             offersNormalContrast: Bool = false,
             offersFlickerHint: Bool = false,
@@ -1734,7 +1734,7 @@ enum SettingsSearch {
             self.hasPictureStyles = hasPictureStyles
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
-            self.recordsVideoSound = recordsVideoSound
+            self.offersUncompressedSound = offersUncompressedSound
             self.offersVideoStabilization = offersVideoStabilization
             self.offersSlowMotion = offersSlowMotion
             self.offersVideoPictureStyles = offersVideoPictureStyles
@@ -1812,7 +1812,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
-            case .videoUncompressedSound: recordsVideoSound
+            case .videoUncompressedSound: offersUncompressedSound
             case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             // Record To is a row of the Settings list, so it needs video itself too.

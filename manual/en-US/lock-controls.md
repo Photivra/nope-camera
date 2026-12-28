@@ -4,8 +4,9 @@ title: Lock Controls
 summary: Stop accidental touches from changing anything while you record or take photos.
 kind: task
 keywords: touch lock, lock the screen, locked, unlock, hold to unlock, accidental touch, gimbal, tripod, controls locked
-index: Lock Controls = settings.lockControls; Controls Locked, pill; Touch lock (see); Unlock the controls (see)
+index: Lock Controls = settings.lockControls; Lock Controls, in Q > #lock = q.lockControls; Controls Locked, pill; Touch lock (see); Unlock the controls (see)
 settings: settings.lockControls
+controls: q.lockControls
 since: 1.3.0
 related: quick-menu, buttons, photo-and-video
 tests: ControlsLockTests, ControlsLockViewTests, ControlsLockUITests/testLockedControlsDoNothingUntilThePillIsHeld
