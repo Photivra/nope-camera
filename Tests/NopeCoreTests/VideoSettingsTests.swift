@@ -38,6 +38,7 @@ struct VideoSettingsTests {
         video.viewfinderTable = ViewfinderTableID(rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000393")!)
         video.showsRedFrame = false
         video.showsFlickerHint = false
+        video.showsTooBrightHint = false
         video.recordsInThemeColor = true
         video.namesClips = true
         video.clipScene = "12A"
@@ -54,8 +55,8 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Two names are stored short, for the Lock Screen camera's copy.
-        let short = ["locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle"]
+        // Three names are stored short, for the Lock Screen camera's copy.
+        let short = ["locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle", "showsTooBrightHint": "tooBright"]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
         let neutral = Mirror(reflecting: VideoSettings.neutral).children

@@ -61,6 +61,10 @@ public final class ManualControlsModel {
     /// (``lightMeterMetering``).
     public internal(set) var settings = ManualSettings.automatic
 
+    /// The ISO, shutter speed and aperture of the camera mode that isn't in use, Photo's in Video and
+    /// Video's in Photo (``swapExposureOfModes()``). Kept in memory only, as ``settings`` is.
+    var exposureOfOtherMode = ManualExposure.automatic
+
     /// The Metering chosen on the Light Meter page with manual controls off (issue #245; design
     /// 22, owner decision of 2026-12-09). The camera uses it only while the page is open: opening
     /// the page sets ``settings``' Metering to it, where the lens offers it, and closing the page
@@ -260,6 +264,24 @@ public final class ManualControlsModel {
     /// The shortest time that closing holds: the app's ``TimingOptions/flickerHintQuietTime``, which
     /// ``CameraModel`` sets. Zero in a model made without one.
     var flickerHintQuietTime = Duration.zero
+
+    /// Whether a video has been too bright for the shutter set by hand for a moment
+    /// (``updateTooBright(_:)``); ``CameraModel/showsTooBrightHint`` reads it.
+    var findsTooBright = false
+
+    /// Since when each reading was too bright, on the monotonic clock, or `nil`.
+    var tooBrightSince: ContinuousClock.Instant?
+
+    /// The one wait that ends in ``findsTooBright``, while the picture has just become too bright.
+    var tooBrightWait: Task<Void, Never>?
+
+    /// When the person closed the too bright hint (``AutoControlIntent/dismissTooBrightHint``), on the
+    /// monotonic clock, or `nil` while no closing holds. Kept in memory only.
+    var tooBrightHintClosedAt: ContinuousClock.Instant?
+
+    /// The shortest time that closing holds: the app's ``TimingOptions/tooBrightHintQuietTime``, which
+    /// ``CameraModel`` sets. Zero in a model made without one.
+    var tooBrightHintQuietTime = Duration.zero
 
     /// Whether the readings were turned on.
     var readingsStarted = false
@@ -660,6 +682,7 @@ public final class ManualControlsModel {
             if !locked || canLockFocus { next.focusLocked = locked }
         case .allAuto:
             next = .automatic
+            exposureOfOtherMode = .automatic
             whiteBalanceMeasurement = .none
             if isEnabled, resetAids(), next == settings {
                 await applyCurrentControls()
@@ -748,6 +771,7 @@ public final class ManualControlsModel {
         if !enabled { reading = nil }
         let previous = settings
         settings = .automatic
+        exposureOfOtherMode = .automatic
         let droppedSpot = dropMeteringSpot()
         // Full auto's limit doesn't apply to manual controls (P is the camera's own exposure), and
         // comes back without them.

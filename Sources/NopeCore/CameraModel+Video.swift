@@ -251,7 +251,7 @@ extension CameraModel {
         else { return }
         // The astro helper sets the camera for its own long exposures; it is photo only.
         if mode == .video, astro.isOn { await handle(AstroIntent.setOn(false)) }
-        video.mode = mode
+        enterCameraMode(mode)
         if mode == .photo { video.plan = nil }
         // The time left is worked out from the free space.
         if mode == .video { deviceStatus.refresh() }
@@ -336,7 +336,7 @@ extension CameraModel {
         Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
-        video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
+        enterCameraMode(video.isAvailable ? video.offer.mode(for: video.mode) : .photo)
         await askForMicrophoneIfNeeded()
     }
 

@@ -6,8 +6,9 @@ extension ShutterAngle {
     /// The exposure time that has, at another frame rate, the angle an exposure time has now: 1/60 s
     /// at 30 frames a second becomes 1/120 s at 60, both 180°.
     ///
-    /// A time longer than its frame, as one set in Photo can be, is exposed for the whole frame. It
-    /// then lasts at least the whole new frame, and is never made shorter, so Photo gets it back.
+    /// A time longer than its frame, as one set at another frame rate, or in Photo where
+    /// both modes share it, can be, is exposed for the whole frame. It
+    /// then lasts at least the whole new frame, and is never made shorter, so the next rate gets it back.
     ///
     /// - Parameters:
     ///   - duration: The exposure time, in seconds.

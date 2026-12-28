@@ -260,7 +260,7 @@ struct RecordingLockTests {
 
     /// The camera can stop while the recording waits for it to be steady.
     @Test func aCameraThatStopsMeanwhileStartsNoRecording() async {
-        let backend = StoppingVideoBackend()
+        let backend = ManualVideoBackend()
         let model = await videoModel(backend)
         await backend.onWait { model.video.didFailToStart(.startFailed) }
         await model.send(.video(.startRecording))
@@ -282,28 +282,32 @@ struct RecordingLockTests {
 }
 
 /// A camera with manual controls that records, and lets a test act while a recording waits for it.
-private actor StoppingVideoBackend: ManualCaptureBackend, VideoCaptureBackend {
+actor ManualVideoBackend: ManualCaptureBackend, VideoCaptureBackend {
     nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
     nonisolated let events = AsyncStream<CaptureEvent> { _ in }
     nonisolated let exposureReadings = AsyncStream<ExposureReading> { _ in }
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private var action: @MainActor () -> Void = {}
     private(set) var recordingCount = 0
+    private(set) var applied: [DeviceControls] = []
+    private let lens: Lens
+
+    init(lens: Lens = ManualFixtures.wide) { self.lens = lens }
 
     func onWait(_ action: @escaping @MainActor () -> Void) { self.action = action }
 
     func currentPermission() async -> CameraPermission { .authorized }
     func requestPermission() async -> CameraPermission { .authorized }
-    func deviceCapabilities() async -> DeviceCapabilities { DeviceCapabilities(lenses: [ManualFixtures.wide]) }
+    func deviceCapabilities() async -> DeviceCapabilities { DeviceCapabilities(lenses: [lens]) }
     func startSession(_ request: CaptureRequest) async throws(CaptureError) {}
     func stopSession() async {}
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .captureFailed }
-    func applyControls(_ controls: DeviceControls) async throws(CaptureError) {}
+    func applyControls(_ controls: DeviceControls) async throws(CaptureError) { applied.append(controls) }
     func waitUntilSteady(atMost longest: Duration) async { await action() }
     func setExposureReadingsEnabled(_ enabled: Bool) async {}
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError) -> [CapturedPhoto] { [] }
     func videoCapabilities() async -> VideoCapabilities {
-        VideoCapabilities(options: [ManualFixtures.wide.id: [VideoFixture.option(.standard)]])
+        VideoCapabilities(options: [lens.id: [VideoFixture.option(.standard)]])
     }
     func microphoneAccess() async -> MicrophoneAccess { .allowed }
     func requestMicrophoneAccess() async -> MicrophoneAccess { .allowed }
