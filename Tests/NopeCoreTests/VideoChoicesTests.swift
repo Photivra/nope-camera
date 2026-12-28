@@ -38,6 +38,28 @@ struct VideoChoicesTests {
         #expect(Self.choices(hasDrive: true).formats.allSatisfy { !$0.needsDrive })
     }
 
+    /// Where slow motion is, from the choice in use outward: its own rates, another size, another format.
+    @Test func whereSlowMotionIsFound() {
+        func found(_ options: [VideoFormatOption], hasDrive: Bool = false) -> VideoChoices.SlowMotion? {
+            VideoChoices(
+                settings: VideoPlanTests.settings {
+                    $0.format = .appleLogHEVC
+                    $0.resolution = .uhd4K
+                }, options: options, app: VideoFixture.app, hasDrive: hasDrive, microphoneIsAllowed: true).slowMotion
+        }
+        let slow = VideoFixture.option(.appleLogHEVC), fast: [VideoFrameRate] = [30, 120]
+        let small = VideoFixture.option(.appleLogHEVC, .hd1080, rates: fast)
+        let standard = VideoFixture.option(.standard, rates: fast)
+        #expect(found([VideoFixture.option(.appleLogHEVC, rates: fast), small]) == .offered(inSmallerSize: false))
+        #expect(found([slow, small, standard]) == .inResolution(.hd1080))
+        #expect(found([slow, standard, VideoFixture.option(.appleLogProRes, rates: fast)]) == .inFormat(.appleLogProRes))
+        #expect(found([slow]) == .notOnThisLens, "60 fps isn't slow motion")
+        #expect(found([]) == nil)
+        let onADrive = VideoFixture.option(.appleLogProRes, rates: fast, storage: .externalDrive)
+        #expect(found([slow, onADrive]) == nil, "only with a drive")
+        #expect(found([slow, onADrive], hasDrive: true) == .inFormat(.appleLogProRes))
+    }
+
     @Test func theSizesAndRatesAreThoseOfTheFormatInUse() {
         let log = Self.choices { $0.format = .appleLogHEVC }
         #expect(log.resolutions == [.uhd4K, .hd1080], "largest first")

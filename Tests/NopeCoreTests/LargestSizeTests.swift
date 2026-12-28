@@ -43,6 +43,20 @@ struct LargestSizeTests {
         #expect(sizes == [.openGate, .openGate, .uhd4K, .uhd4K, .hd1080])
     }
 
+    /// Slow motion never needs another size chosen; it is said when a fast rate has a smaller one.
+    @Test func slowMotionSaysWhenItsSizeIsSmaller() {
+        #expect(Self.choices { $0.format = .appleLogHEVC }.slowMotion == .offered(inSmallerSize: true))
+        #expect(Self.choices { $0.format = .appleLogProRes }.slowMotion == .inFormat(.appleLogHEVC))
+        func only(_ rates: [VideoFrameRate]) -> VideoChoices.SlowMotion? {
+            VideoChoices(
+                settings: .neutral, options: [VideoFixture.option(.standard, rates: rates)], app: Self.app, hasDrive: false,
+                microphoneIsAllowed: true).slowMotion
+        }
+        #expect(only([30, 120]) == .offered(inSmallerSize: false))
+        #expect(only([120]) == .offered(inSmallerSize: false))
+        #expect(only([30, 60]) == .notOnThisLens)
+    }
+
     @Test func aStoredSizeIsNotRead() throws {
         let plan = try #require(
             Self.choices {
@@ -127,7 +141,7 @@ struct LargestSizeTests {
         #expect(choices.resolution(at: 30) == nil)
     }
 
-    @Test func anAppThatLeavesTheSizeToThePersonSaysNoSizeForARate() {
+    @MainActor @Test func anAppThatLeavesTheSizeToThePersonSaysNoSizeForARate() {
         #expect(!VideoFixture.app.recordsLargestSize)
         #expect(VideoChoicesTests.choices { $0.format = .appleLogHEVC }.resolution(at: 30) == nil)
     }
