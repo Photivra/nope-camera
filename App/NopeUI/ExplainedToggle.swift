@@ -125,12 +125,14 @@ struct NopeSwitchRowStyle: ToggleStyle {
     }
 }
 
-extension EnvironmentValues {
-    /// Whether a switch the app draws (``NightModeSwitch``), 3 points taller than the system's,
-    /// reaches into its row's inset by as much, so the row is as tall as with the system's
-    /// switch. `false` by default. For rows with swipe buttons: on a taller row the system puts
-    /// their words below the buttons (measured on the iPhone 18 Pro Simulator, iOS 27.2).
-    @Entry var switchReachesIntoRowInset = false
+/// The system switch's size as the app's rows last measured it, kept while the app runs. A row
+/// that shows the switch the app draws (``NightModeSwitch``) keeps the room of the system's
+/// switch, so a row opened in Night Mode or in a theme needs the size without having shown the
+/// system's switch itself. `nil` until a row has measured one.
+@MainActor
+enum MeasuredSystemSwitch {
+    /// The size, in points, or `nil`.
+    static var last: CGSize?
 }
 
 extension VerticalAlignment {
@@ -164,37 +166,50 @@ struct NopeSwitchRow: View {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// Whether the drawn switch reaches into the row's inset.
-    @Environment(\.switchReachesIntoRowInset) private var switchReachesIntoRowInset
-
     /// The height of one line of the label's text in the label's font, measured.
     @State private var lineHeight: CGFloat?
 
-    /// The switch's size, measured, or `nil` before it is.
+    /// The system switch's size, measured by this row, or `nil` before it is. Only the system's
+    /// switch is measured: the drawn one keeps the same room.
     @State private var measuredSwitchSize: CGSize?
 
     /// The system switch's frame on iOS 27, measured (iPhone 18 Pro Max Simulator, iOS 27.2):
     /// the switch's size until it is measured.
     static let systemSwitchSize = CGSize(width: 63, height: 28)
 
-    /// The switch's size: measured, or until then the system switch's or the drawn switch's
-    /// frame (``switchControl``).
-    private var switchSize: CGSize {
-        measuredSwitchSize
-            ?? (isDrawnSwitch
-                ? CGSize(width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height)
-                : Self.systemSwitchSize)
-    }
-
-    /// The least height of the row's content.
+    /// The room a row keeps for its switch, the same for the system's switch and for the one
+    /// the app draws, so a label beside it is as wide, breaks its lines at the same words and
+    /// makes its row as tall in the normal look, in Night Mode and in every theme. Switching
+    /// between them changes the switch and the colors, and moves nothing.
+    ///
+    /// Until 1.3.0 build 27 the room was each switch's own: 63 points wide beside the drawn
+    /// switch and 71 beside the system's, and at least 31 or 28 points high, so texts broke
+    /// differently and rows changed height when Night Mode was switched ("Keep Night Mode After
+    /// Astro" took three lines in the normal look and two in Night Mode on an iPhone, build 26).
+    /// The drawn switch, 3 points taller than the system's, reaches that much into its row's
+    /// inset, as it did in the rows with swipe buttons.
     ///
     /// - Parameters:
-    ///   - switchHeight: The switch's height, in points.
-    ///   - reachesIntoInset: Whether the switch reaches into the row's inset.
-    /// - Returns: The switch's height, or no more than the system switch's where the switch
-    ///   reaches into the row's inset, in points.
-    static func minHeight(switchHeight: CGFloat, reachesIntoInset: Bool) -> CGFloat {
-        reachesIntoInset ? min(switchHeight, systemSwitchSize.height) : switchHeight
+    ///   - measured: The system switch's size this row measured, or `nil`.
+    ///   - remembered: The size another row measured (``MeasuredSystemSwitch``), or `nil`.
+    /// - Returns: The system switch's size: this row's, else the remembered one, else
+    ///   ``systemSwitchSize``.
+    static func switchRoom(measured: CGSize?, remembered: CGSize?) -> CGSize {
+        measured ?? remembered ?? systemSwitchSize
+    }
+
+    /// The width a row's label leaves free at its trailing end, in points: the switch's room
+    /// and the system's 8 points before it, whichever switch is drawn.
+    ///
+    /// - Parameter switchWidth: The width of the switch's room, in points.
+    /// - Returns: The width kept free.
+    static func trailingRoom(switchWidth: CGFloat) -> CGFloat {
+        switchWidth + NopeSpace.xs
+    }
+
+    /// The room this row keeps for its switch (``switchRoom(measured:remembered:)``).
+    private var switchSize: CGSize {
+        Self.switchRoom(measured: measuredSwitchSize, remembered: MeasuredSystemSwitch.last)
     }
 
     /// Creates the row.
@@ -214,26 +229,21 @@ struct NopeSwitchRow: View {
                 NopeSwitchRowStyle.placesSwitchOnFirstLine(
                     labelsHidden: false, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                 ? self.lineHeight : nil
-            // The label keeps the system's width: the switch's width and the system's 8 points
-            // before it (the drawn switch of night mode and a theme keeps its own space before
-            // its track, NightModeSwitch). It is at least as tall as the switch, centered there
-            // as in the system's row, and the switch lies over its trailing end, so the switch
-            // never makes the row taller than the system's: centered on a first line shorter
-            // than itself it reaches a few points above the label, into the row's inset (a view
-            // stacked right above a switch row would be overlapped by as much; none is).
+            // The label keeps the system's width in every look: the system switch's width and
+            // the system's 8 points before it (``switchRoom(measured:remembered:)``). It is at
+            // least as tall as the system's switch, centered there as in the system's row, and
+            // the switch lies over its trailing end, so the switch never makes the row taller
+            // than the system's: centered on a first line shorter than itself, and the drawn
+            // switch always, it reaches a few points above the label, into the row's inset (a
+            // view stacked right above a switch row would be overlapped by as much; none is).
             label
                 .alignmentGuide(.nopeSwitchLine) { dimensions in
                     NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
                 }
-                .padding(.trailing, switchSize.width + (isDrawnSwitch ? 0 : NopeSpace.xs))
-                .frame(
-                    minHeight: Self.minHeight(switchHeight: switchSize.height, reachesIntoInset: switchReachesIntoRowInset),
-                    alignment: .leading)
+                .padding(.trailing, Self.trailingRoom(switchWidth: switchSize.width))
+                .frame(minHeight: switchSize.height, alignment: .leading)
                 .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
                     switchControl
-                        .onGeometryChange(for: CGSize.self, of: \.size) { size in
-                            measuredSwitchSize = size
-                        }
                         .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
                 }
                 .background { rowTarget }
@@ -246,16 +256,22 @@ struct NopeSwitchRow: View {
     /// The switch alone: the system's, drawn by the style under this one with its label hidden,
     /// or night mode's and a theme's (``NightModeSwitchStyle``) with no label. The drawn switch
     /// draws its label even when hidden, and at the switch's width that label runs far below the
-    /// row, so it gets none; it is given its track's frame and the space before it.
+    /// row, so it gets none. It is given the room of the system's switch, with its track at the
+    /// trailing end, so its row is laid out as with the system's switch. Only the system's
+    /// switch is measured, and remembered for the rows that open with the drawn one.
     @ViewBuilder private var switchControl: some View {
         if isDrawnSwitch {
             Toggle(isOn: configuration.$isOn) { EmptyView() }
                 .toggleStyle(NightModeSwitchStyle())
                 .frame(
-                    width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height,
+                    width: Self.trailingRoom(switchWidth: switchSize.width), height: switchSize.height,
                     alignment: .trailing)
         } else {
             Toggle(configuration).labelsHidden().fixedSize()
+                .onGeometryChange(for: CGSize.self, of: \.size) { size in
+                    measuredSwitchSize = size
+                    MeasuredSystemSwitch.last = size
+                }
         }
     }
 

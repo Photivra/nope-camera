@@ -110,6 +110,23 @@ public struct SettingsScreen: View {
     /// Whether to offer the Live Activity switch.
     @Environment(\.offersLiveActivity) private var offersLiveActivity
 
+    /// Whether Settings shows in iPad's popover, which Night Mode replaces with a sheet.
+    @Environment(\.isPresentedInPopover) private var isPresentedInPopover
+
+    /// Whether a change of Night Mode scrolls the Settings list back to the Night Mode row: only
+    /// when the change moves Settings from iPad's popover to a sheet, whose list is a new one at
+    /// its top. Everywhere else the list is the same one before and after and keeps its scroll
+    /// position, so nothing is scrolled.
+    ///
+    /// - Parameters:
+    ///   - isInPopover: Whether Settings shows in a popover.
+    ///   - isOnList: Whether the Settings list shows, not one of its pages.
+    ///   - isSearching: Whether a search is in progress.
+    /// - Returns: `true` in the popover, on the list, without a search.
+    nonisolated static func scrollsBackToNightMode(isInPopover: Bool, isOnList: Bool, isSearching: Bool) -> Bool {
+        isInPopover && isOnList && !isSearching
+    }
+
     /// Plays haptics on the Apple Watch, or `nil` where none can be paired, which has no Watch
     /// Haptics.
     @Environment(\.watchHapticTrial) private var watchHapticTrial
@@ -258,12 +275,20 @@ public struct SettingsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(SettingsSearchField(text: $navigation.searchText))
             .onChange(of: settings.isNightModeOn) { _, _ in
-                // The field changes between the system's and the red one. A search in progress
-                // is kept, with its results (decision 7); the keyboard closes with the field that
-                // had focus. Without a search, on the Settings list, the Night Mode row, whose
-                // switch was just used, is scrolled back into view.
-                guard navigation.stack.isEmpty, SettingsSearch.words(of: navigation.searchText).isEmpty else { return }
-                // After this update, so the list built with the other field takes the target.
+                // The field changes between the system's and the red one, in the same place, and
+                // the list stays as it is, at its scroll position (``NightSearchable``). A search
+                // in progress is kept, with its results (decision 7); the keyboard closes with
+                // the field that had focus.
+                //
+                // Only on iPad, where Night Mode turned on in the popover moves Settings to a
+                // sheet (``AdaptivePresentation``), the sheet's list is a new one, at its top: the
+                // Night Mode row, whose switch was just used, is scrolled back into view there.
+                guard
+                    Self.scrollsBackToNightMode(
+                        isInPopover: isPresentedInPopover, isOnList: navigation.stack.isEmpty,
+                        isSearching: !SettingsSearch.words(of: navigation.searchText).isEmpty)
+                else { return }
+                // After this update, so the sheet's list takes the target.
                 Task { @MainActor in navigation.scrollTarget = .nightMode }
             }
             .toolbar {

@@ -53,15 +53,14 @@ struct NopeSwipeButtonTests {
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill, multiply: NopeColor.night) >= 4.5)
     }
 
-    /// A row whose drawn switch reaches into its inset is as tall as one with the system's switch,
-    /// where the swipe buttons are round; other rows are as tall as their switch.
+    /// A row with swipe buttons is as tall with the drawn switch as with the system's, where the
+    /// swipe buttons are round: every switch row keeps the system switch's room, and the drawn
+    /// switch, taller, reaches into the row's inset (`NightModeLayoutTests`).
     @Test func aRowWithSwipeButtonsIsNoTallerThanWithTheSystemsSwitch() {
-        let system = NopeSwitchRow.systemSwitchSize.height
-        let drawn = NightModeSwitch.trackSize.height
-        #expect(drawn > system)
-        #expect(NopeSwitchRow.minHeight(switchHeight: drawn, reachesIntoInset: true) == system)
-        #expect(NopeSwitchRow.minHeight(switchHeight: drawn, reachesIntoInset: false) == drawn)
-        #expect(NopeSwitchRow.minHeight(switchHeight: system, reachesIntoInset: true) == system)
+        let system = NopeSwitchRow.systemSwitchSize
+        #expect(NightModeSwitch.trackSize.height > system.height)
+        #expect(NopeSwitchRow.switchRoom(measured: nil, remembered: nil).height == system.height)
+        #expect(NopeSwitchRow.switchRoom(measured: system, remembered: NightModeSwitch.trackSize).height == system.height)
     }
 
     @Test func theButtonDrawsWithAndWithoutARole() {

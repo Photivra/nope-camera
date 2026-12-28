@@ -483,7 +483,8 @@ struct NightModeSwitch: View {
 
     /// The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
     /// on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
-    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
+    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it. It
+    /// is drawn at the trailing end of the system switch's room, so nothing beside it moves.
     static let trackSize = CGSize(width: 51, height: 31)
 
     /// The space between the knob and the track's edge.
@@ -582,11 +583,18 @@ struct NightModeSwitch: View {
             Button {
                 configuration.isOn.toggle()
             } label: {
-                HStack(spacing: NopeSpace.s) {
+                // The room of the system's switch, with the track at its trailing end and the
+                // system's 8 points before it: the label is as wide and the row as tall as with
+                // the system's switch, so switching Night Mode or the theme moves nothing
+                // (``NopeSwitchRow/switchRoom(measured:remembered:)``). The track, taller than
+                // that room, reaches 1.5 points past it above and below.
+                let room = NopeSwitchRow.switchRoom(measured: nil, remembered: MeasuredSystemSwitch.last)
+                HStack(spacing: NopeSpace.xs) {
                     configuration.label
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .nopeRowLabel()
                     track(colors, disabled: disabled)
+                        .frame(width: room.width, height: room.height, alignment: .trailing)
                 }
                 .contentShape(.rect)
             }

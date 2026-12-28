@@ -2227,7 +2227,11 @@ and keyword, clears and cancels; that a search is kept when Night Mode changes f
 Settings (`-NopeSimulatedNightModeSwitch <seconds>[,<seconds>…]`, debug builds, switches Night
 Mode as Siri or Control Center do); and the audits at the largest text size and right to left.
 `testSettingsRedesignInNightMode` checks that the system field returns, with the Night Mode row
-still in view, when Night Mode is turned off.
+still in view, when Night Mode is turned off. `NightModeLayoutUITests.swift` compares the frame of
+every Settings row in view, the navigation bar, its buttons and the search field before and after
+Night Mode is switched: from its own row in the middle of the list, at the standard and the largest
+text size, and from outside Settings with the list at its top. Nothing may move by more than half
+a point. They run on iPhone only: on iPad the switch moves Settings from a popover to a sheet.
 
 Keep Screen On (issue #97) is tested with shorter times and a known brightness:
 `-NopeKeepScreenOnSeconds <dim>,<lowPowerDim>,<limit>` and `-NopeSimulatedBrightness <0…1>`
