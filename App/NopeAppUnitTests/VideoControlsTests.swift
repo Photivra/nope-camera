@@ -276,7 +276,7 @@ struct VideoControlsTests {
         }
         #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
         let plan = try #require(Self.plan(.appleLogProRes))
-        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes · 4K · 30 fps · Less")))
+        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes 422 HQ · 4K · 30 fps · Less")))
     }
 
     /// In the bar above the picture of an iPhone held sideways the status has two lines: the LUT's name
