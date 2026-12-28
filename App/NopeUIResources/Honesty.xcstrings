@@ -214,7 +214,7 @@
       "extractionState" : "manual"
     },
     "About %@ a minute" : {
-      "comment" : "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Awaiting the maintainer's approval.",
+      "comment" : "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "About %lld photos fit in the free storage now." : {
@@ -266,7 +266,7 @@
       }
     },
     "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the formats marked Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
-      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. Awaiting the maintainer's approval of \"the formats marked Processed\", which replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too (2026-12-28).",
+      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. The maintainer approved \"the formats marked Processed\" on 2026-12-28; it replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too.",
       "extractionState" : "manual"
     },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
@@ -314,19 +314,19 @@
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes 422" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes 422 HQ" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes 422 LT" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes 422 Proxy" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off." : {
@@ -334,19 +334,19 @@
       "extractionState" : "manual"
     },
     "Apple Log · ProRes 422" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log · ProRes 422 HQ" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log · ProRes 422 LT" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log · ProRes 422 Proxy" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Watch Sends Only Commands" : {
@@ -701,7 +701,7 @@
       "extractionState" : "manual"
     },
     "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less." : {
-      "comment" : "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Guide picture: Processed" : {
@@ -725,7 +725,7 @@
       "extractionState" : "manual"
     },
     "HEVC" : {
-      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). HEVC is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "HEVC · Processed" : {
@@ -773,47 +773,47 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the formats marked Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. A video is recorded through the LUT, which is processing. Log and ProRes RAW video never get a LUT." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. Awaiting the maintainer's approval of \"the formats marked Processed\", which replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too (2026-12-28).",
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. The maintainer approved \"the formats marked Processed\" on 2026-12-28; it replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too.",
       "extractionState" : "manual"
     },
     "ProRes 422" : {
-      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 HQ" : {
-      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 HQ is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 HQ · Processed" : {
-      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 HQ file (issue #22). Never leave out \"Processed\". ProRes 422 HQ is Apple's name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 HQ file (issue #22). Never leave out \"Processed\". ProRes 422 HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 LT" : {
-      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 LT is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 LT is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 LT · Processed" : {
-      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 LT file (issue #22). Never leave out \"Processed\". ProRes 422 LT is Apple's name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 LT file (issue #22). Never leave out \"Processed\". ProRes 422 LT is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 Proxy" : {
-      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 Proxy is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 Proxy is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 Proxy · Processed" : {
-      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 Proxy file (issue #22). Never leave out \"Processed\". ProRes 422 Proxy is Apple's name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 Proxy file (issue #22). Never leave out \"Processed\". ProRes 422 Proxy is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes 422 · Processed" : {
-      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 file (issue #22). Never leave out \"Processed\". ProRes 422 is Apple's name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 file (issue #22). Never leave out \"Processed\". ProRes 422 is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes RAW HQ" : {
-      "comment" : "Video format on the camera's format line and in the list of formats (issue #22). ProRes RAW HQ is Apple's name; don't translate it. Awaiting the maintainer's approval.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW HQ is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line and in the list of formats (issue #22). ProRes RAW HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Standard Video · Processed" : {
-      "comment" : "Heading over the codecs of standard video in the list of video formats in Settings: video the camera processes with noise reduction, sharpening and tone (issue #22). Never leave out \"Processed\". Awaiting the maintainer's approval.",
+      "comment" : "Heading over the codecs of standard video in the list of video formats in Settings: video the camera processes with noise reduction, sharpening and tone (issue #22). Never leave out \"Processed\". Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Too bright for this shutter. Use an ND filter or a faster shutter." : {
@@ -1369,7 +1369,7 @@
       "extractionState" : "manual"
     },
     "ProRes RAW" : {
-      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW is a name; don't translate it. Awaiting the maintainer's approval.",
+      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
@@ -1497,7 +1497,7 @@
       "extractionState" : "manual"
     },
     "Video marked Processed" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Awaiting the maintainer's approval; it replaces \"HEVC · Processed video\" (2026-12-28).",
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".",
       "extractionState" : "manual"
     },
     "Video Saved With Dropped Frames" : {
