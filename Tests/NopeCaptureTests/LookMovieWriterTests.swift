@@ -150,6 +150,8 @@ struct LookMovieWriterTests {
         writer.resume()
         #expect(try await Self.append(2, to: writer) == .written)
         #expect(abs(try await Self.finish(writer).get().duration - 1.0 / 30) < 0.001)
+    }
+
     /// Linear PCM is stored as it was asked for, and settings the writer refuses give way to the next.
     @Test func uncompressedSoundIsStoredUncompressed() async throws {
         let microphone = try Movies.sound(at: 0, sampleCount: 960).formatDescription?.audioStreamBasicDescription

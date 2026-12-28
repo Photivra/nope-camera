@@ -432,8 +432,8 @@ expect fail "a captured file that differs from the manifest" "is not the manifes
 expect fail "an app picture not in the manifest" "is not in manual/shots/manifest.json" "printf 'x' >App/NopeUIResources/Manual/images/extra.heic"
 expect fail "an app picture over 60 KB" "a picture is at most" "head -c 70000 /dev/zero >App/NopeUIResources/Manual/images/pic.heic && python3 -I -c 'import hashlib, json; p=\"manual/shots/manifest.json\"; d=json.load(open(p)); d[\"shots\"][\"pic\"][\"heic\"]=hashlib.sha256(open(\"App/NopeUIResources/Manual/images/pic.heic\",\"rb\").read()).hexdigest(); json.dump(d, open(p,\"w\"))'"
 long_keywords='import re, sys; p=sys.argv[1]; s=open(p).read(); w="word"*int(sys.argv[2]); open(p,"w").write(re.sub("(?m)^keywords: ", "keywords: "+w+", ", s, count=1)) if re.search("(?m)^keywords: ", s) else sys.exit("no keywords line")'
-expect pass "a text file over 340 KB and under 360 KB" "" "python3 -I -c \"\$long_keywords\" $alpha 89500 && rebuild"
-expect fail "a text file over 360 KB" "the text is at most 368640" "python3 -I -c \"\$long_keywords\" $alpha 92800 && rebuild"
+expect pass "a text file over 360 KB and under 380 KB" "" "python3 -I -c \"\$long_keywords\" $alpha 94600 && rebuild"
+expect fail "a text file over 380 KB" "the text is at most 389120" "python3 -I -c \"\$long_keywords\" $alpha 97900 && rebuild"
 expect fail "the release check with pictures of another version" "captured for 1.0.0" "json_set manual/shots/manifest.json 'd[\"appVersion\"] = \"1.0.0\"'" --release
 expect fail "the release check with a picture not captured" "is not captured" "rm manual/shots/manifest.json manual/shots/pic.png App/NopeUIResources/Manual/images/pic.heic && rebuild" --release
 
