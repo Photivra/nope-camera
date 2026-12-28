@@ -40,7 +40,7 @@ enum SimulatedVideo {
         ProcessInfo.processInfo.arguments.contains(driveArgument)
         ? ReservedVideoStorage(capacityBytes: 100_000_000_000, remainingBytes: 64_000_000_000) : nil
 
-    /// What the lenses can record: Apple Log in HEVC and standard video at 4K on the rear lenses,
+    /// What the lenses can record: Apple Log in ProRes 422 HQ and standard video at 4K on the rear lenses,
     /// standard video alone on a front one.
     ///
     /// - Parameter lenses: The scenario's lenses.
@@ -51,7 +51,7 @@ enum SimulatedVideo {
         let standard = VideoFormatOption(
             format: .standard, resolution: .uhd4K, dimensions: size, frameRates: [24, 30, 60],
             stabilization: [.standard: [24, 30, 60], .cinematic: [24, 30, 60], .cinematicExtended: [24, 30]])
-        let log = VideoFormatOption(format: .appleLogHEVC, resolution: .uhd4K, dimensions: size, frameRates: [24, 30])
+        let log = VideoFormatOption(format: .appleLogProRes, resolution: .uhd4K, dimensions: size, frameRates: [24, 30])
         let options = lenses.map { ($0.id, $0.kind == .front ? [standard] : [log, standard]) }
         return VideoCapabilities(options: Dictionary(uniqueKeysWithValues: options))
     }

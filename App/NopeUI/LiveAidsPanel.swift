@@ -520,7 +520,7 @@ enum LiveReadoutText {
             holdsWhiteBalance: recording.holdsWhiteBalance || recording.plan.holdsWhiteBalance)
         rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
-            id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22)."),
+            id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes 422 HQ · 4K · 30 fps (issue #22)."),
             value: FactLine.joined(VideoText.formatValues(recording.plan))))
         let recordingNow = String(localized: "Live readout: Recording", defaultValue: "Recording", bundle: .module, comment: "Live readout value: the camera is recording a video now (issue #22).")
         return rows + systemRows(reading, readiness: recording.isRecording ? recordingNow : readiness(recording.canStart))

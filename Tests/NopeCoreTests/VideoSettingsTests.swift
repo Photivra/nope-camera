@@ -9,7 +9,7 @@ struct VideoSettingsTests {
     /// Every choice other than ``VideoSettings/neutral``'s.
     nonisolated static var changed: VideoSettings {
         var video = VideoSettings()
-        video.format = .appleLog2HEVC
+        video.format = .appleLog2ProRes422
         video.resolution = .hd1080
         video.frameRate = 24
         video.keepsShutterAngle = true

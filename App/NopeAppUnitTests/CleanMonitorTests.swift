@@ -76,7 +76,7 @@ struct CleanMonitorTests {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.changeVideo { $0.showsNormalContrast = true }
         let preview = try #require(
-            LogPreview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.appleLog2HEVC)))
+            LogPreview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.appleLog2ProRes422)))
         #expect(
             CleanMonitorRule.look(isOn: true, isInVideo: true, recordsLog: true, style: nil, preview: preview)
                 == .normalContrast(.appleLog2))

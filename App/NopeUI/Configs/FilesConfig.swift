@@ -1,7 +1,8 @@
 import NopeCore
 
 // The files Photivra Nope Camera makes beside the photo itself, and what it keeps of them in
-// memory (decisions 211, items A15 and A16, and 212): the copies' compression and bit depth, the
+// memory (decisions 211, items A15 and A16, and 212): the copies' compression, bit depth and
+// size, the
 // DNG's preview for file browsers, and the Last Photo viewer's records, previews, thumbnails and
 // the files held for sharing. Privacy rule (AGENTS.md, "Photos never linger"): whatever the
 // limits, previews and held files stay in memory only and are released on a memory warning and
@@ -41,20 +42,28 @@ enum FilesConfig {
     /// `HEIFBitDepth`, or the person's choice, as for ``copyQuality``.
     static let heifBitDepth = HEIFBitDepth.ten
 
+    /// The size of both copies: the RAW's own width and height (the maintainer's decision of
+    /// 2026-12-28, "Only save full size. Remove option"), 1.2.0's default. The app offers no
+    /// choice, and a smaller one saved in the settings or a preset before that decision is ignored
+    /// (``withCopyQuality(_:)``). For another app: any `OutputSize`, or the person's choice, as for
+    /// ``copyQuality``.
+    static let copySize = OutputSize.full
+
     /// The save settings the camera uses: the person's, with both copies' compression set to
-    /// ``copyQuality`` and the HEIF's bit depth to ``heifBitDepth``. Nothing
+    /// ``copyQuality``, their size to ``copySize`` and the HEIF's bit depth to ``heifBitDepth``. Nothing
     /// else changes; whatever the store holds still decodes and is kept, so an older setting or
     /// preset opens as before.
     ///
     /// - Parameter save: The save settings the person's settings hold.
-    /// - Returns: The same settings with the HEIF and JPEG compression at ``copyQuality`` and the
-    ///   HEIF at ``heifBitDepth``.
+    /// - Returns: The same settings with the HEIF and JPEG compression at ``copyQuality``, both
+    ///   copies at ``copySize`` and the HEIF at ``heifBitDepth``.
     static func withCopyQuality(_ save: SaveSettings) -> SaveSettings {
         var adjusted = save
         var options = adjusted.fileOptions
         options.heifQuality = copyQuality
         options.jpegQuality = copyQuality
         options.heifBitDepth = heifBitDepth
+        options.size = copySize
         adjusted.fileOptions = options
         return adjusted
     }

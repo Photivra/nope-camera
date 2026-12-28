@@ -93,7 +93,7 @@ struct RecordingSaverTests {
 
     /// Saves a file with these bytes; returns the result and whether any file is left.
     static func save(
-        _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
+        _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .standard,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
         timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil,
         hasLook: Bool = false, beside: Beside = .none, change: (inout SaveSettings) -> Void = { _ in }
@@ -176,7 +176,7 @@ struct RecordingSaverTests {
         let saved = try result.get()
         #expect(saved.duration == 2 && saved.byteCount == Int64(B.clean.count) && saved.end == .person)
         #expect(saved.signature == .off && !saved.isMissingTimecode)
-        #expect(saved.plan.format == .appleLogHEVC)
+        #expect(saved.plan.format == .standard)
         #expect(await library.added == [Data(B.clean)])
         #expect(await library.names.first?.count == 12, "a random name and .mov")
         #expect(await rewriter.rewrites.isEmpty)
@@ -209,7 +209,7 @@ struct RecordingSaverTests {
     /// copy that still holds it.
     @Test func anythingElseIsNotSaved() async throws {
         let cases: [([UInt8]?, VideoFormat)] = [
-            (Self.located, .appleLogHEVC), (B.clean, .appleLogProRes), ([1, 2, 3], .appleLogHEVC), (nil, .appleLogHEVC),
+            (Self.located, .standard), (B.clean, .appleLogProRes), ([1, 2, 3], .standard), (nil, .standard),
         ]
         for (bytes, format) in cases {
             for rewriter in [nil, FakeRewriter(nil), FakeRewriter(Self.located)] {
@@ -377,7 +377,7 @@ struct RecordingSaverTests {
         try Data(bytes).write(to: url)
         let plan = try #require(
             VideoPlan(
-                settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: true,
+                settings: .neutral, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: true,
                 microphoneIsAllowed: true))
         var settings = SaveSettings()
         settings.metadata.signsPhotos = signs
@@ -438,7 +438,7 @@ struct RecordingSaverTests {
         try Data(B.clean).write(to: url)
         let plan = try #require(
             VideoPlan(
-                settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: true,
+                settings: .neutral, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: true,
                 microphoneIsAllowed: true))
         var settings = SaveSettings()
         settings.metadata.signsPhotos = true

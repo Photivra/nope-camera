@@ -213,6 +213,10 @@
       "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Date and Time Taken is a switch in Settings: use its translation. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26; its last sentence, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "About %@ a minute" : {
+      "comment" : "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "About %lld photos fit in the free storage now." : {
       "comment" : "Warning under the estimate in Interval Shooting when not every photo of the series fits in the free storage, with Check Storage Before Each Photo off (issue #213). The number is a count of photos, an estimate. Must not claim more than the English.",
       "extractionState" : "manual",
@@ -261,8 +265,8 @@
         }
       }
     },
-    "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
-      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
+    "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the formats marked Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
+      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. The maintainer approved \"the formats marked Processed\" on 2026-12-28; it replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too.",
       "extractionState" : "manual"
     },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
@@ -309,24 +313,40 @@
       "comment" : "Issue #22. Honesty statement under Apple Log 2, shown only on a device that records it. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Apple Log 2 · HEVC" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.",
+    "Apple Log 2 · ProRes 422" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "Apple Log 2 · ProRes" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.",
+    "Apple Log 2 · ProRes 422 HQ" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Apple Log 2 · ProRes 422 LT" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Apple Log 2 · ProRes 422 Proxy" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off." : {
       "comment" : "Issue #22. Honesty statement under Apple Log, shown only on a device that records it. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Apple Log · HEVC" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.",
+    "Apple Log · ProRes 422" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "Apple Log · ProRes" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.",
+    "Apple Log · ProRes 422 HQ" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Apple Log · ProRes 422 LT" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Apple Log · ProRes 422 Proxy" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Apple Watch Sends Only Commands" : {
@@ -680,6 +700,10 @@
       "comment" : "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less." : {
+      "comment" : "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "Guide picture: Processed" : {
       "comment" : "The camera's format status, shown in the Quick Start guide's picture on a device whose lenses can't save RAW. Use the same translation as the camera's \"Processed\" marker. Must not claim more than the English.",
       "extractionState" : "manual",
@@ -698,6 +722,10 @@
     },
     "HEIF with some device processing" : {
       "comment" : "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own HEIF instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. HEIF is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "HEVC" : {
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "HEVC · Processed" : {
@@ -742,6 +770,50 @@
     },
     "Lights may flicker in the video at this shutter speed." : {
       "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and no other shutter speed fits the frame rate (string VT114). \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the formats marked Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. A video is recorded through the LUT, which is processing. Log and ProRes RAW video never get a LUT." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. The maintainer approved \"the formats marked Processed\" on 2026-12-28; it replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422" : {
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 HQ" : {
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 HQ · Processed" : {
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 HQ file (issue #22). Never leave out \"Processed\". ProRes 422 HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 LT" : {
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 LT is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 LT · Processed" : {
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 LT file (issue #22). Never leave out \"Processed\". ProRes 422 LT is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 Proxy" : {
+      "comment" : "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 Proxy is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 Proxy · Processed" : {
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 Proxy file (issue #22). Never leave out \"Processed\". ProRes 422 Proxy is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes 422 · Processed" : {
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 file (issue #22). Never leave out \"Processed\". ProRes 422 is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "ProRes RAW HQ" : {
+      "comment" : "Video format on the camera's format line and in the list of formats (issue #22). ProRes RAW HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Standard Video · Processed" : {
+      "comment" : "Heading over the codecs of standard video in the list of video formats in Settings: video the camera processes with noise reduction, sharpening and tone (issue #22). Never leave out \"Processed\". Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Too bright for this shutter. Use an ND filter or a faster shutter." : {
@@ -1220,10 +1292,6 @@
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. A video is recorded through the LUT, which is processing. Log and ProRes RAW video never get a LUT." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
-      "extractionState" : "manual"
-    },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
       "comment" : "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1301,7 +1369,7 @@
       "extractionState" : "manual"
     },
     "ProRes RAW" : {
-      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.\nA video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW is a name; don't translate it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
@@ -1426,6 +1494,10 @@
     },
     "Off: the file doesn't name the lens." : {
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+      "extractionState" : "manual"
+    },
+    "Video marked Processed" : {
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".",
       "extractionState" : "manual"
     },
     "Video Saved With Dropped Frames" : {
@@ -2171,7 +2243,7 @@
       "extractionState" : "manual"
     },
     "The least processed standard video this device records." : {
-      "comment" : "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Under the formats of standard video, such as HEVC · Processed, in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera has your settings." : {
@@ -3369,15 +3441,7 @@
       "extractionState" : "manual"
     },
     "The sensor's data, for an editor to develop. Very large files." : {
-      "comment" : "Under \"ProRes RAW\" in the list of video formats in Settings (issue #22). An editor is a video editing app, which develops the raw data. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "For color grading. Keeps more detail than HEVC, in very large files." : {
-      "comment" : "Under \"Apple Log · ProRes\" and \"Apple Log 2 · ProRes\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; HEVC is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "For color grading. Much smaller files than ProRes, with less detail." : {
-      "comment" : "Under \"Apple Log · HEVC\" and \"Apple Log 2 · HEVC\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "comment" : "Under the ProRes RAW formats in the list of video formats in Settings (issue #22). An editor is a video editing app, which develops the raw data. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Swipe left or right on the camera to change the LUT." : {
@@ -3412,12 +3476,8 @@
       "comment" : "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "HEVC · Processed video" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
     "Recorded with the LUT. It can't be removed." : {
-      "comment" : "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "comment" : "On the LUTs page in Settings, under \"Video marked Processed\": what a LUT does to it. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Log and ProRes RAW video" : {

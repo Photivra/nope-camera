@@ -13,7 +13,7 @@ struct VideoFactsTests {
     static let start = Date(timeIntervalSince1970: 1_800_000_000)
     static let drive = ExternalDrive(id: "ssd", name: "T7 Shield", freeBytes: 1)
 
-    static func plan(_ format: VideoFormat = .appleLogHEVC, rate: VideoFrameRate = 30, _ change: (inout VideoSettings) -> Void = { _ in }) throws -> VideoPlan {
+    static func plan(_ format: VideoFormat = .appleLogProRes422, rate: VideoFrameRate = 30, _ change: (inout VideoSettings) -> Void = { _ in }) throws -> VideoPlan {
         var settings = VideoSettings()
         settings.format = format
         settings.frameRate = rate
@@ -210,13 +210,13 @@ struct VideoFactsTests {
         let plan = try Self.plan()
         let video = Self.session(1, Self.recording(plan, signature: .signed))
         let time = PhotoViewerFacts.time(Self.start)
-        #expect(PhotoViewerFacts.formatNames(of: video.photo) == factLine("Apple Log · HEVC"))
+        #expect(PhotoViewerFacts.formatNames(of: video.photo) == factLine("Apple Log · ProRes 422"))
         #expect(PhotoViewerFacts.label(of: 1, in: [video], isVideo: true) == "Video")
         #expect(PhotoViewerFacts.columnFactLines(of: video, in: [video]) == [factLine("Video · \(VideoFacts.length(12.6))"), "1×", time])
         let photos = [PhotoViewerTests.photo(0), video]
         #expect(PhotoViewerFacts.spokenLabel(of: video, in: photos) == "Video 2 of 2")
         #expect(PhotoViewerFacts.caption(of: video, in: photos) == factLine("2 of 2 · Video · \(VideoFacts.length(12.6)) · 1× · \(time)"))
-        #expect(PhotoViewerFacts.factsValue(of: video).contains(factLine("Apple Log · HEVC, ")))
+        #expect(PhotoViewerFacts.factsValue(of: video).contains(factLine("Apple Log · ProRes 422, ")))
         #expect(PhotoViewerFacts.factsValue(of: video).contains("Signed"))
         #expect(PhotoViewerFacts.factsValue(of: Self.session(1, Self.recording(plan))).contains("Not signed"))
     }

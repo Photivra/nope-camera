@@ -36,20 +36,11 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// What a photo taken during a recording is to be, or `off` for no photo output.
     let photos: VideoSettings.PhotoWhileRecording
 
-    /// Whether the app encodes the camera's unmodified frames itself, in HEVC: Log only.
-    ///
-    /// The codecs of the movie output depend on the camera's format
-    /// (<https://developer.apple.com/documentation/technotes/tn3104-recording-video-in-apple-prores>).
-    /// On an iPhone 18 Pro it recorded Apple Log in ProRes and refused it in HEVC every time
-    /// (2026-12-28), so Log never asks it for HEVC, on any device.
-    var writesUnmodifiedFrames: Bool { timeLapse == nil && format.codec == .hevc && format.logCurve != nil }
-
-    /// Whether the movie output records: every video but a time-lapse, one with a look alone and Log in
-    /// HEVC.
-    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone && !writesUnmodifiedFrames }
+    /// Whether the movie output records: every video but a time-lapse and one with a look alone.
+    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone }
 
     /// Whether the app gets the camera's frames and writes them itself.
-    var usesFrames: Bool { timeLapse != nil || lookUse != .off || writesUnmodifiedFrames }
+    var usesFrames: Bool { timeLapse != nil || lookUse != .off }
 
     /// Whether a camera configured so can record with a look.
     ///
@@ -120,6 +111,21 @@ protocol VideoHardware: Sendable {
     /// - Returns: The formats.
     func videoFormats() async -> [String: [CameraVideoFormat]]
 
+    /// The formats each camera was found not to write, by the camera's `uniqueID`: those whose codec
+    /// its output didn't list when ``configureVideo(_:photoSwitches:)`` last configured it for their
+    /// picture (``VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)``). Empty before a camera
+    /// was configured for video.
+    ///
+    /// - Returns: The formats.
+    func unwrittenVideoFormats() async -> [String: Set<VideoFormat>]
+
+    /// The size of the device's own storage, in bytes, which decides what ProRes it records inside
+    /// (``VideoCatalog/smallStorageBytes``). Privacy: read to check that a recording can be written
+    /// there, and kept nowhere.
+    ///
+    /// - Returns: The bytes, or `nil` when the system can't say.
+    func deviceStorageBytes() async -> Int64?
+
     /// Reads the microphone access without asking.
     ///
     /// - Returns: The access.
@@ -184,14 +190,21 @@ protocol VideoHardware: Sendable {
 }
 
 extension AVFoundationCaptureBackend: VideoCaptureBackend {
-    /// What each camera found by the last ``deviceCapabilities()`` can record.
+    /// What each camera found by the last ``deviceCapabilities()`` can record, without the formats a
+    /// camera was since found not to write (``VideoHardware/unwrittenVideoFormats()``).
     ///
     /// - Returns: `VideoCapabilities.none` for hardware without video.
     public func videoCapabilities() async -> VideoCapabilities {
         guard let videoHardware else { return .none }
         let formats = await videoHardware.videoFormats()
-        return VideoCapabilities(
-            options: formats.filter { knownLensIDs.contains($0.key) }.mapValues(VideoCatalog.options(from:)))
+        let unwritten = await videoHardware.unwrittenVideoFormats()
+        let storageBytes = await videoHardware.deviceStorageBytes()
+        let options = formats.filter { knownLensIDs.contains($0.key) }.map { camera, formats in
+            // A format the camera was found not to write is offered no longer.
+            let found = unwritten[camera] ?? []
+            return (camera, VideoCatalog.options(from: formats, storageBytes: storageBytes).filter { !found.contains($0.format) })
+        }
+        return VideoCapabilities(options: Dictionary(uniqueKeysWithValues: options))
     }
 
     /// Reads the microphone access without asking.

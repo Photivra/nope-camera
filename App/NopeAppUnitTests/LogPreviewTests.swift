@@ -55,7 +55,7 @@ struct LogPreviewTests {
         #expect(curve(true, log) == nil)
         settings.changeVideo { $0.showsNormalContrast = true }
         #expect(curve(true, log) == .appleLog)
-        #expect(curve(true, VideoControlsTests.plan(.appleLog2HEVC)) == .appleLog2)
+        #expect(curve(true, VideoControlsTests.plan(.appleLog2ProResLT)) == .appleLog2)
         #expect(curve(false, log) == nil)
         #expect(curve(true, nil) == nil)
         for format in [VideoFormat.standard, .proResRAW] {

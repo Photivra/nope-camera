@@ -79,11 +79,11 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. Two values there aren't passed to the
-package as configuration: the copies' compression (`FilesConfig.copyQuality`) and the HEIF's bit
-depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
+configuration, and `AppConfigurationTests` pins each one. Three values there aren't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`), their size
+(`FilesConfig.copySize`) and the HEIF's bit depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
 settings the app hands to `CameraModel`
-(`FilesConfig.withCopyQuality(_:)`), so the package keeps both choices for other apps. A developer building another app on the
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps these choices for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,
@@ -1361,17 +1361,34 @@ otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sen
 `PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
 again. Apple Log 2 and Video Only have none.
 
-**Apple Log in HEVC.** The movie output refuses HEVC while the camera gives Log (seen on an iPhone 18 Pro,
-2026-12-28), so the app writes those videos itself (`VideoSessionConfiguration.writesUnmodifiedFrames`):
-`SystemFrameRecorder` hands each frame, as the camera made it, to `LookMovieWriter` without a renderer,
-which encodes it in 10-bit HEVC with the sound of `SystemSound`. Where the system has no encoder settings
-for it, `VideoEncoding.hevcSettings` has the app's. Every other video without a LUT goes through the movie
-output. Not yet checked on a device: that such a recording works, and that its file is marked as Log.
+**Every ProRes codec the device has** (the maintainer's decisions of 2026-12-28). `VideoFormat` is one
+list: ProRes RAW HQ and ProRes RAW; Apple Log 2, Apple Log and standard video, each in ProRes 422 HQ, 422,
+422 LT and 422 Proxy; and standard video in HEVC, which every lens that records has. `VideoFormat.picture`
+and `VideoFormat.codec` say what a format is made of. Apple Log is recorded in ProRes only: on an iPhone
+18 Pro the movie output refused it in HEVC every time (2026-12-28). ProRes 4444 and 4444 XQ are left out,
+because they need a 4:4:4 source or more than 10 bits a channel and no capture format has either (Apple,
+TN3104).
+
+Which ProRes codecs a camera writes can't be read ahead: the movie output lists them only once the camera
+runs in a format for them (TN3104, "Configuring the output"). So `VideoCatalog` offers all four ProRes 422
+codecs where a lens has a 10-bit 4:2:2 format, and both ProRes RAW codecs where it has the RAW one. When
+the camera is configured, `SystemVideo` keeps the formats whose codec the output doesn't list
+(`VideoCatalog.unwrittenFormats`), `videoCapabilities()` leaves them out from then on, and `CameraModel`
+reads the capabilities again after every start in Video. A format the camera refuses is replaced by the
+nearest one (`VideoFormat.substitutes`: the same picture in another codec first) and the camera is started
+again, each format once. A 128 GB device records ProRes inside in 1080p up to 30 frames a second only
+(TN3104), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Before the person
+chooses a format, an app that always records the largest size (`VideoOptions.recordsLargestSize`) starts
+in the first of its preferred formats that gives up neither the frame rate nor the size another format has
+(`VideoPlan.formatsOfTheLargestSize`; the maintainer's decision of 2026-12-28): Photivra Nope Camera
+starts such a device in HEVC in 4K, not in ProRes 422 HQ in 1080p. A chosen format is kept. Not yet checked on a
+device: which codecs each iPhone lists, and that the start with the next format works
+(docs/TESTING.md, "Every ProRes codec on a device").
 
 **Which way a video lies.** The bottom of a video is the bottom of the device as it is held when the
 recording starts, and no pixel is turned or cropped for it. The movie output gets the rotation
 coordinator's capture angle on its connection, which it writes as the track's matrix. A video the app
-writes itself (a time-lapse, one with a LUT, Apple Log in HEVC) gets the angle as its writer input's
+writes itself (a time-lapse, one with a LUT) gets the angle as its writer input's
 transform, less the angle its frames' connection already applied (`FrameTurn`). The file keeps that
 orientation when the device is turned during the recording (`RecordedOrientation`). Not yet checked on a
 device (docs/TESTING.md, "Which way a video lies on a device").

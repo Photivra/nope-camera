@@ -86,14 +86,17 @@ final class MovieFrameDrawer {
     /// <https://developer.apple.com/documentation/videotoolbox/kvtprofilelevel_hevc_main10_autolevel>
     static let hevcMain10 = "HEVC_Main10_AutoLevel"
 
-    /// The settings of drawn frames' encoder: those of the camera's own frames, with 10 bits and the
-    /// data rate asked for.
+    /// The settings of drawn frames' encoder: those of the camera's own frames, and in HEVC with 10
+    /// bits and the data rate asked for. A ProRes codec has one profile and its own data rate, so the
+    /// system's settings are used as they are.
     ///
     /// - Parameters:
-    ///   - recommended: The settings for the camera's own frames in HEVC.
+    ///   - recommended: The settings for the camera's own frames in the codec.
+    ///   - codec: The codec.
     ///   - bitsPerSecond: The data rate to ask for, or `nil` to leave it to the system.
     /// - Returns: The writer's settings.
-    static func videoSettings(_ recommended: [String: Any], bitsPerSecond: Int?) -> [String: Any] {
+    static func videoSettings(_ recommended: [String: Any], codec: VideoFormat.Codec, bitsPerSecond: Int?) -> [String: Any] {
+        guard codec == .hevc else { return recommended }
         var settings = recommended
         var compression = settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]
         compression.merge(VideoEncoding.compression(bitsPerSecond: bitsPerSecond, system: recommended) ?? [:]) { $1 }

@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.frameRate, setti
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: video-size, video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: video-formats, video-size, video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -26,13 +26,12 @@ line's values are stacked beside the record button.
 ## Format and frame rate {#format}
 
 1. Open [Format](settings:settings.video.format).
-2. Tap one. The checkmark marks it.
-3. Under the formats, choose **{ui:Frame Rate}**.
+2. At the top, choose **{ui:Frame Rate}**.
+3. Tap a format. The checkmark marks it.
 
+- [Video Formats](topic:video-formats): the groups, and how large their files are.
+- **{ui:HEVC · Processed}** is ordinary video, on every lens: {ui:The least processed standard video this device records.}
 - [Video Size](topic:video-size): always the largest.
-- The line under each format says what it is for.
-- **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
-- HEVC takes about 750 MB a minute in 4K at 30 fps.
 - 23.98, 29.97 and 59.94 fps are television's rates.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera says which.

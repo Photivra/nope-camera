@@ -37,11 +37,11 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
     ///
     /// - Parameter format: The format.
     init(_ format: VideoFormat) {
-        switch (format.logCurve, format) {
-        case (.appleLog, _): self = .appleLog
-        case (.appleLog2, _): self = .appleLog2
-        case (nil, .proResRAW): self = .proResRAW
-        case (nil, _): self = .standard
+        switch format.picture {
+        case .appleLog: self = .appleLog
+        case .appleLog2: self = .appleLog2
+        case .raw: self = .proResRAW
+        case .standard: self = .standard
         }
     }
 

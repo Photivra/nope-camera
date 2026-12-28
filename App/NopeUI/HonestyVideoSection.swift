@@ -15,7 +15,7 @@ enum HonestyVideoText {
     /// - Returns: The heading.
     static func title(of row: HonestyVideoRow) -> Text {
         switch row {
-        case .proResRAW: Text(verbatim: VideoText.name(of: .proResRAW))
+        case .proResRAW: Text(verbatim: VideoText.name(of: VideoFormat.proResRAW))
         case .appleLog: Text(verbatim: VideoText.shortName(of: .appleLogProRes))
         case .appleLog2: Text(verbatim: VideoText.shortName(of: .appleLog2ProRes))
         case .standard: Text(verbatim: VideoText.name(of: VideoFormat.standard))

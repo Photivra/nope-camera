@@ -9,19 +9,26 @@ import NopeCore
 
 /// Photivra Nope Camera's video options and factory settings.
 enum VideoConfig {
-    /// Every format the lens has is offered (decisions V12 and V13). It starts with Apple Log, in
-    /// ProRes where the storage can take it and in HEVC elsewhere (the maintainer's decision of
-    /// 2026-12-21), and on a lens without Log with standard video, labeled as processed (V39).
+    /// Every format the lens has is offered (decisions V12 and V13): ProRes RAW HQ and ProRes RAW,
+    /// Apple Log 2, Apple Log and standard video in each ProRes 422 codec, and standard video in HEVC,
+    /// which every lens has (the maintainer's decisions of 2026-12-28). It starts with the highest
+    /// quality the lens records to the storage in use (the maintainer's decision of 2026-12-28): ProRes
+    /// RAW HQ, then ProRes RAW, where a drive takes them; else ProRes 422 HQ in Apple Log 2, then in
+    /// Apple Log, then as standard video; and HEVC on a lens without ProRes. Standard video is labeled
+    /// as processed (V39).
     /// HEVC is recorded at a high data rate, with no setting (the maintainer's decision of
     /// 2026-12-24, V43).
     /// Photo and Video each keep their own ISO, shutter speed and aperture, so a shutter for a video
     /// doesn't reach a photo (the maintainer's decision of 2026-12-28).
     /// Every video has the largest size the lens has in its format and at its frame rate, open gate
     /// included, so there is no Resolution setting (the maintainer's decisions of 2026-12-28).
+    /// The largest size wins over the format to start with: a preferred format that would record a
+    /// smaller size than another is passed over until the person chooses it (the maintainer's
+    /// decision of 2026-12-28).
     /// For another app: any formats, any to start with, one set of values for both modes, and the
     /// size left to the person (`recordsLargestSize: false`).
     static let options = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard],
         hevcDataRate: .high,
         // `A001_Kitchen_T3`, and `A001_Kitchen_T3_G` once it is marked as a good take. A mark can't
         // be taken back in the app. For another app: any prefix and suffix, or no suffix for no mark.

@@ -148,9 +148,10 @@ struct VideoControlsTests {
     // MARK: - The format line
 
     @Test(arguments: [
-        (VideoFormat.proResRAW, "ProRes RAW · 4K · 30 fps"), (.appleLog2ProRes, "Apple Log 2 · ProRes · 4K · 30 fps"),
-        (.appleLog2HEVC, "Apple Log 2 · HEVC · 4K · 30 fps"), (.appleLogProRes, "Apple Log · ProRes · 4K · 30 fps"),
-        (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
+        (VideoFormat.proResRAWHQ, "ProRes RAW HQ · 4K · 30 fps"), (.proResRAW, "ProRes RAW · 4K · 30 fps"),
+        (.appleLog2ProRes, "Apple Log 2 · ProRes 422 HQ · 4K · 30 fps"), (.appleLog2ProResLT, "Apple Log 2 · ProRes 422 LT · 4K · 30 fps"),
+        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResProxy, "Apple Log · ProRes 422 Proxy · 4K · 30 fps"),
+        (.standardProRes, "ProRes 422 HQ · Processed · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
         let plan = try #require(Self.plan(format))
@@ -282,7 +283,7 @@ struct VideoControlsTests {
     /// gives way, never the format. The other values are in the column beside the picture (issue #425).
     @Test func theStatusLineNamesTheFormatAndTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
-        let format = VideoText.name(of: .standard)
+        let format = VideoText.name(of: VideoFormat.standard)
         #expect(VideoText.statusLines(plan, style: "Warm") == [FactLine.joined([format, "Warm"]), format])
         // Nothing to leave out: one form.
         #expect(VideoText.statusLines(plan) == [format])
@@ -301,7 +302,7 @@ struct VideoControlsTests {
         #expect(values.first == VideoText.name(of: plan.option.resolution))
         #expect(values.last == VideoText.timeLeft(1560).replacing("\u{A0}", with: " "))
         #expect(values.contains("Photos HEIF"))
-        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: .standard)) })
+        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: VideoFormat.standard)) })
         // Before a recording, with nothing else to say: the size and the frame rate.
         #expect(VideoText.columnValues(plan).count == 2)
     }
@@ -322,8 +323,8 @@ struct VideoControlsTests {
         let english = Locale(identifier: "en_US")
         #expect(VideoText.name(of: TimeLapse(interval: 2, playbackRate: 25), locale: english) == "Time-lapse, 1 frame every 2 sec")
         #expect(VideoText.name(of: TimeLapse(interval: nil, playbackRate: 25)) == "Time-lapse, automatic interval")
-        let plan = try #require(Self.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
-        #expect(VideoText.formatLine(plan) == factLine("Time-lapse, automatic interval · Apple Log · HEVC · 4K · 25 fps"))
+        let plan = try #require(Self.plan(.appleLogProResLT, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
+        #expect(VideoText.formatLine(plan) == factLine("Time-lapse, automatic interval · Apple Log · ProRes 422 LT · 4K · 25 fps"))
     }
 
     @Test func theTimeLapseRowSaysItsInterval() {

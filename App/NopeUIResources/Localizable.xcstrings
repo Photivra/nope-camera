@@ -1432,6 +1432,10 @@
       "comment" : "Footer of the Camera Control page in Settings: how the button works once a switch is on. Camera Control is Apple's name for the button; use Apple's translation. A light press is a gentle press that doesn't click.",
       "extractionState" : "manual"
     },
+    "Press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones." : {
+      "comment" : "Quick Start's first page, \"Record a video\", where Camera Modes is set to Video Only (issue #22). The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "Press the shutter to start." : {
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
@@ -2588,8 +2592,8 @@
       "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
       "extractionState" : "manual"
     },
-    "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format." : {
-      "comment" : "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video.",
+    "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones." : {
+      "comment" : "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Text and Buttons" : {
@@ -2980,10 +2984,6 @@
     },
     "Turn On Keep Shutter Angle" : {
       "comment" : "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.",
-      "extractionState" : "manual"
-    },
-    "Turn Off Stabilization" : {
-      "comment" : "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).",
       "extractionState" : "manual"
     },
     "Use the Microphone's Own Gain" : {
@@ -4557,10 +4557,6 @@
       "comment" : "Live readout value: continuous autofocus.",
       "extractionState" : "manual"
     },
-    "Copy Size" : {
-      "comment" : "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.",
-      "extractionState" : "manual"
-    },
     "Couldn't undo: the camera is busy, or the earlier settings can't be read. Nothing changed." : {
       "comment" : "Shown and spoken when Undo in the presets list changed nothing."
     },
@@ -4773,7 +4769,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space and size of the copies.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -4911,10 +4907,6 @@
       "comment" : "Name of the front (selfie) camera.",
       "extractionState" : "manual"
     },
-    "Full Size" : {
-      "comment" : "Copy size choice: the same width and height as the RAW.",
-      "extractionState" : "manual"
-    },
     "Gains" : {
       "comment" : "Live readout line: the white balance gains for the red, green and blue channels.",
       "extractionState" : "manual"
@@ -4941,10 +4933,6 @@
     },
     "Guides" : {
       "comment" : "Settings section header above the grid and level switches.",
-      "extractionState" : "manual"
-    },
-    "Half Size" : {
-      "comment" : "Copy size choice: half the width and height of the RAW (a quarter of the pixels).",
       "extractionState" : "manual"
     },
     "HEIF and JPEG Copies" : {
@@ -5558,10 +5546,6 @@
       "comment" : "Live readout: the camera feature that favors quality over speed, which can merge several frames.",
       "extractionState" : "manual"
     },
-    "Quarter Size" : {
-      "comment" : "Copy size choice: a quarter of the width and height of the RAW.",
-      "extractionState" : "manual"
-    },
     "Quick Menu" : {
       "comment" : "VoiceOver and Voice Control name of the Q button beside the shutter, which opens a panel of camera tiles; also the title of that panel when it is a list at the largest text sizes. Replaces Quick Controls.",
       "extractionState" : "manual"
@@ -5678,17 +5662,6 @@
         }
       }
     },
-    "Search keywords: Copy Size" : {
-      "comment" : "Settings search keywords for Copy Size, separated by commas. Not shown on screen.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "resize, resolution, smaller"
-          }
-        }
-      }
-    },
     "Search keywords: Lens Correction" : {
       "comment" : "Settings search keywords for the Lens Correction switch on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find where the copies get the camera's lens correction, such as the darker corners of a picture.",
       "extractionState" : "manual",
@@ -5790,7 +5763,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resize, look, JPG"
+            "value" : "look, JPG"
           }
         }
       }
@@ -6166,10 +6139,6 @@
     },
     "Single" : {
       "comment" : "Live readout value: autofocus once, then hold.",
-      "extractionState" : "manual"
-    },
-    "Smaller copies are quicker to share and take less space. The RAW keeps every pixel." : {
-      "comment" : "Explains the copy size picker. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Smooth AF" : {

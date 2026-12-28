@@ -317,17 +317,16 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///   - app: The app's name.
     /// - Returns: One to four plain sentences.
     static func description(of plan: VideoPlan, by app: String) -> String {
+        let codec = codecName(plan.format.codec)
         let recorded =
-            switch plan.format {
-            case .proResRAW:
-                "Recorded by \(app) in ProRes RAW: the sensor's data, one frame at a time, with as little "
+            switch plan.format.picture {
+            case .raw:
+                "Recorded by \(app) in \(codec): the sensor's data, one frame at a time, with as little "
                     + "processing as the device allows."
-            case .appleLog2ProRes: logDescription("Apple Log 2", codec: "ProRes", by: app)
-            case .appleLog2HEVC: logDescription("Apple Log 2", codec: "HEVC", by: app)
-            case .appleLogProRes: logDescription("Apple Log", codec: "ProRes", by: app)
-            case .appleLogHEVC: logDescription("Apple Log", codec: "HEVC", by: app)
+            case .appleLog2: logDescription("Apple Log 2", codec: codec, by: app)
+            case .appleLog: logDescription("Apple Log", codec: codec, by: app)
             case .standard:
-                "Recorded by \(app) in HEVC and processed by the device's camera: noise reduction, sharpening "
+                "Recorded by \(app) in \(codec) and processed by the device's camera: noise reduction, sharpening "
                     + "and tone."
             }
         return recorded + stabilizationDescription(plan.stabilization) + (plan.timeLapse.map(timeLapseDescription) ?? "")
@@ -362,6 +361,24 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     private static func timeLapseDescription(_ timeLapse: TimeLapse) -> String {
         let spacing = timeLapse.interval.map { "one frame every \($0.formatted(.number.locale(Locale(identifier: "en_US_POSIX")))) s" }
         return " A time-lapse: \(spacing ?? "single frames, spaced by the app"), played at \(timeLapse.playbackRate) frames per second."
+    }
+
+    /// A codec under Apple's name for it, or HEVC. The maintainer approved the ProRes
+    /// names in the sentences (2026-12-28): before, every ProRes 422 recording was ProRes 422 HQ and the
+    /// sentence said "ProRes".
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: The name, not localized.
+    static func codecName(_ codec: VideoFormat.Codec) -> String {
+        switch codec {
+        case .proResRAWHQ: "ProRes RAW HQ"
+        case .proResRAW: "ProRes RAW"
+        case .proRes422HQ: "ProRes 422 HQ"
+        case .proRes422: "ProRes 422"
+        case .proRes422LT: "ProRes 422 LT"
+        case .proRes422Proxy: "ProRes 422 Proxy"
+        case .hevc: "HEVC"
+        }
     }
 
     /// The description of a Log recording.

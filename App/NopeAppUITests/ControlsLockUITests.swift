@@ -33,7 +33,7 @@ extension NopeAppUITests {
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 20))
         mode.tap()
-        let record = app.buttons["Start Recording"]
+        let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
         lockControls(app)
         let pill = controlsLockPill(app)
@@ -70,7 +70,8 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { quick.isEnabled })
     }
 
-    /// In Photo at the largest text size, where the controls scroll: the pill is reached and unlocks.
+    /// In Photo at the largest text size, where the controls scroll: the list still scrolls, a touch on
+    /// a row in it does nothing, and the pill is reached and unlocks.
     @MainActor
     func testTheControlsLockAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.offersControlsLock + Self.largestTextSize)
@@ -79,7 +80,19 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].isEnabled)
         try audit(app)
         let pill = controlsLockPill(app)
-        if !pill.isHittable { scrollUntilHittable(app, pill) }
+        let top = pill.frame.minY
+        app.swipeUp()
+        XCTAssertLessThan(pill.frame.minY, top, "the list scrolls")
+        // A coordinate, because XCTest taps no disabled element.
+        let timer = app.buttons["Timer"]
+        let shutterTop = app.buttons["Take Photo"].frame.minY
+        for _ in 0..<8 where timer.frame.midY > shutterTop - 40 { app.swipeUp() }
+        XCTAssertLessThan(timer.frame.midY, shutterTop - 40, "Timer is on screen")
+        XCTAssertFalse(timer.isEnabled)
+        timer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(waitUntil(timeout: .seconds(1)) { timer.isSelected }, "a touch changed the drive mode")
+        XCTAssertTrue(pill.exists, "a touch on a row unlocked")
+        for _ in 0..<8 where !pill.isHittable { app.swipeDown() }
         pill.press(forDuration: 1.5)
         XCTAssertTrue(pill.waitForNonExistence(timeout: 5), "the hold didn't unlock")
     }

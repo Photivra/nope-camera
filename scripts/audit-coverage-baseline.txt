@@ -957,7 +957,6 @@ Settings › HEIF and JPEG Copies | HEIF selected | largest | left to right | da
 Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | largest | left to right | dark | both | all but contrast (after a scroll)
-Settings › HEIF and JPEG Copies | Half Size chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
@@ -966,7 +965,7 @@ Settings › HEIF and JPEG Copies | default | default | left to right | light | 
 Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
 Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | contrast only
-Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll)
+Settings › HEIF and JPEG Copies | scrolled to Color Space | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › Honesty | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
 Settings › Honesty | default | default | left to right | dark | both | all but Dynamic Type (default size)

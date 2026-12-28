@@ -548,7 +548,7 @@ public struct VideoRequest: Equatable, Sendable {
     ) {
         self.lens = lens
         self.plan = plan
-        self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
+        self.correctsDistortion = plan.format.isRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
         self.microphoneDirection = plan.recordsSound ? microphoneDirection : nil
         self.lookUse = plan.timeLapse == nil ? lookUse : .off
@@ -568,6 +568,11 @@ public struct VideoRequest: Equatable, Sendable {
 /// ends one by itself (a full disk, a call).
 public protocol VideoCaptureBackend: CaptureBackend {
     /// Reads what each lens can record. Call it only after camera access is allowed.
+    ///
+    /// A camera may only find out that it can't write a format when it is started for it
+    /// (``startVideoSession(_:)``). A backend then leaves that format out from the next call on, and
+    /// ``CameraModel`` calls this again after every start in Video, so the format is no longer
+    /// offered and the nearest one is recorded instead.
     ///
     /// - Returns: The options, or ``VideoCapabilities/none``.
     func videoCapabilities() async -> VideoCapabilities

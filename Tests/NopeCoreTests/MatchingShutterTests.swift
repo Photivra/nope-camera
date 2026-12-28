@@ -66,7 +66,7 @@ struct MatchingShutterTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...3200, exposureDurationRange: 0.0005...longest,
             manualControls: controls)
         let option = VideoFormatOption(
-            format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [.fps23_98, 24, 30, 60, 120])
+            format: .appleLogProRes422, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [.fps23_98, 24, 30, 60, 120])
         let backend = SimulatedCaptureBackend(
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
             recordable: VideoCapabilities(options: ["wide": [option]]), capturePreference: .bayerRAWWhereAvailable)

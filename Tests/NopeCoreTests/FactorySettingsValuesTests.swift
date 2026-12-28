@@ -87,7 +87,7 @@ struct FactorySettingsValuesTests {
         values.assistantAsk = .never
         values.correctsDistortion = true
         values.meterMatch = MeterMatch(thirds: -4)
-        values.video.format = .appleLogHEVC
+        values.video.format = .appleLogProRes422
         values.video.frameRate = 24
         values.cameraMode = .video
         values.cameraModeOffer = .videoOnly

@@ -39,7 +39,7 @@ enum DigitalSourceType: Equatable, Sendable, CaseIterable {
 
     /// The source type of a recording (docs/plans/1.3.0.md, 3.5).
     ///
-    /// ProRes RAW holds each frame as the sensor read it. In every other format the device's camera
+    /// ProRes RAW and ProRes RAW HQ hold each frame as the sensor read it. In every other format the device's camera
     /// reduces noise and develops each frame.
     ///
     /// **Assumption:** that noise reduction uses neighbouring frames, which makes a frame a merge of
@@ -47,7 +47,7 @@ enum DigitalSourceType: Equatable, Sendable, CaseIterable {
     ///
     /// - Parameter format: What was recorded.
     init(_ format: VideoFormat) {
-        self = format == .proResRAW ? .digitalCapture : .computationalCapture
+        self = format.isRAW ? .digitalCapture : .computationalCapture
     }
 
     /// The term's identifier, as the IPTC vocabulary states it.

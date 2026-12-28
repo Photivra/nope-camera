@@ -105,7 +105,7 @@ struct ViewfinderTablesTests {
         }
         #expect(tables.preview(for: settings, recording: nil) == nil, "not in Video")
         settings.viewfinderTable = nil
-        #expect(tables.selected(in: settings) == nil && tables.preview(for: settings, recording: .appleLogHEVC) == nil)
+        #expect(tables.selected(in: settings) == nil && tables.preview(for: settings, recording: .appleLogProRes422) == nil)
         settings.viewfinderTable = second.id
         tables.delete(second.id)
         #expect(tables.selected(in: settings) == nil)
@@ -120,7 +120,7 @@ struct ViewfinderTablesTests {
         settings.viewfinderLook = .ownTable
         settings.viewfinderTable = tables.tables.first?.id
         #expect(tables.selected(in: settings)?.table == nil && tables.tables.count == 1)
-        #expect(tables.preview(for: settings, recording: .appleLogHEVC) == nil)
+        #expect(tables.preview(for: settings, recording: .appleLogProRes422) == nil)
     }
 
     @Test func tablesThatCouldntBeReadAtLaunchAreReadLater() throws {

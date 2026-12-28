@@ -94,7 +94,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         options.policy.fields.filter { field in
             switch field.group {
             case .optional(let items): !items.isDisjoint(with: settings.enabledItems)
-            case .needed(let codec): codec == self.codec
+            case .needed(let codecs): codecs.contains(codec)
             case .highFrameRate: playback != nil
             }
         }

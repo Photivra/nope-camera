@@ -11,13 +11,17 @@ struct PictureStyleVideoNoteTests {
     }
 
     @Test func aDeviceWhoseVideoNeverGetsALUTHasNoNote() {
-        #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.appleLogHEVC, .proResRAW])) == nil)
+        #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.appleLogProRes422, .proResRAW, .proResRAWHQ])) == nil)
     }
 
     @Test func logVideoIsNamedOnlyWhereTheDeviceRecordsLog() {
         #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.standard])) == .processedVideo)
         #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.proResRAW, .standard])) == .processedVideo)
-        for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
+        // ProRes without Log gets the LUT as HEVC does (the maintainer's decision of 2026-12-28).
+        for format in VideoFormat.formats(with: .standard) {
+            #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([format])) == .processedVideo, "\(format)")
+        }
+        for format in VideoFormat.formats(with: .appleLog) + VideoFormat.formats(with: .appleLog2) {
             #expect(
                 PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.standard, format])) == .processedAndLogVideo,
                 "\(format)")

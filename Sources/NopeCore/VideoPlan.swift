@@ -11,7 +11,7 @@ import Foundation
 ///
 /// ```swift
 /// let options = VideoOptions(
-///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLog2ProRes, .appleLogProRes, .standardProRes, .standard],
 ///     hevcDataRate: .high, clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
 /// ```
 public struct VideoOptions: Equatable, Sendable {
@@ -152,7 +152,7 @@ public struct VideoPlan: Equatable, Sendable {
 
     /// Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
     /// leaves the white balance to the editor.
-    public var holdsWhiteBalance: Bool { format == .proResRAW }
+    public var holdsWhiteBalance: Bool { format.isRAW }
 
     /// The rate the file plays at, in frames per second: the rate recorded, also for slow motion
     /// (decision V16), and a time-lapse's playback rate. The timecode counts at it.
@@ -180,7 +180,8 @@ public struct VideoPlan: Equatable, Sendable {
     /// Works out the next recording.
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
-    /// is the next more processed one that can be recorded, and failing that the least processed.
+    /// is the nearest that can be recorded (``VideoFormat/substitutes``): the same picture in another
+    /// codec, then the next more processed one, and failing that the least processed.
     /// Without a choice it is the first of the app's
     /// ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
     /// is the person's, else the format's largest; the frame rate the person's, else the format's
@@ -205,10 +206,13 @@ public struct VideoPlan: Equatable, Sendable {
             app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty && (hasDrive || $0.storageNeed == .any)
         }
         let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
-        let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
-        let sizes = usable.filter { $0.format == format }
         let timeLapse = TimeLapse(settings), playbackRate = timeLapse.map { VideoFrameRate($0.playbackRate) }
         let wanted = playbackRate ?? settings.frameRate
+        let largest = Self.formatsOfTheLargestSize(in: usable, at: wanted, stabilized: settings.stabilization)
+        let format = Self.format(
+            chosen: settings.format, from: app.recordsLargestSize ? formats.filter(largest.contains) : formats,
+            orChosenFrom: formats, preferred: app.preferredFormats)
+        let sizes = usable.filter { $0.format == format }
         guard
             let option = app.recordsLargestSize
                 ? Self.largest(
@@ -251,13 +255,47 @@ public struct VideoPlan: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - chosen: The person's choice, or `nil`.
+    ///   - starting: The formats the app may start in without a choice, least processed first.
     ///   - formats: The formats that can be recorded, least processed first.
     ///   - preferred: The app's own choices, best first.
     /// - Returns: The format, or `nil` when there is none.
-    static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat? {
-        guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
-        // The cases are in order from the least processed.
-        return VideoFormat.allCases.drop { $0 != chosen }.first(where: formats.contains) ?? formats.first
+    static func format(
+        chosen: VideoFormat?, from starting: [VideoFormat], orChosenFrom formats: [VideoFormat], preferred: [VideoFormat]
+    ) -> VideoFormat? {
+        guard let chosen else { return preferred.first(where: starting.contains) ?? starting.first }
+        return ([chosen] + chosen.substitutes).first(where: formats.contains) ?? formats.first
+    }
+
+    /// The formats that give up nothing in size: those whose frame rate is as near to the one asked
+    /// for as any format's, that steady the picture as nearly as asked as any of those, and whose
+    /// largest size at that rate has as many pixels as any of them. A stabilization level comes
+    /// before the size here as it does within one format (``largest(of:at:stabilized:)``).
+    ///
+    /// An app that always records the largest size starts only in one of these, so that its
+    /// preferred format never costs the person a size another format would have given.
+    ///
+    /// - Parameters:
+    ///   - sizes: Every size that can be recorded, of every format.
+    ///   - rate: The frame rate asked for.
+    ///   - level: The stabilization asked for.
+    /// - Returns: The formats; empty when nothing can be recorded.
+    static func formatsOfTheLargestSize(
+        in sizes: [VideoFormatOption], at rate: VideoFrameRate, stabilized level: VideoStabilization
+    ) -> Set<VideoFormat> {
+        typealias Pick = (format: VideoFormat, distance: Double, steadied: VideoStabilization, pixels: Int)
+        let picks = Dictionary(grouping: sizes, by: \.format).compactMap { format, sizes -> Pick? in
+            guard
+                let nearestRate = Self.nearest(to: rate, in: Self.frameRates(of: sizes)),
+                let size = Self.largest(of: sizes, at: nearestRate, stabilized: level)
+            else { return nil }
+            return (
+                format, abs(nearestRate.framesPerSecond - rate.framesPerSecond),
+                level.nearest(in: size.stabilizationLevels(at: nearestRate)), size.dimensions.pixelCount
+            )
+        }
+        let atTheRate = picks.filter { pick in picks.allSatisfy { pick.distance <= $0.distance } }
+        let steadiest = atTheRate.filter { pick in atTheRate.allSatisfy { pick.steadied >= $0.steadied } }
+        return Set(steadiest.filter { pick in steadiest.allSatisfy { pick.pixels >= $0.pixels } }.map(\.format))
     }
 
     /// Every frame rate some size has.
@@ -383,14 +421,21 @@ public struct VideoChoices: Equatable, Sendable {
         /// interface shows it dimmed, with the reason (decision V35).
         public let needsDrive: Bool
 
+        /// About how many bytes a second a recording in this format uses, with the person's other
+        /// choices (``VideoPlan/estimatedBytesPerSecond``), so an interface can say how the formats'
+        /// files differ in size. `nil` where it can't be recorded now and where nothing says.
+        public let estimatedBytesPerSecond: Double?
+
         /// Creates a choice.
         ///
         /// - Parameters:
         ///   - format: The format.
         ///   - needsDrive: Whether it needs an external drive and none is connected.
-        init(format: VideoFormat, needsDrive: Bool) {
+        ///   - estimatedBytesPerSecond: About how many bytes a second it uses. Defaults to unknown.
+        init(format: VideoFormat, needsDrive: Bool, estimatedBytesPerSecond: Double? = nil) {
             self.format = format
             self.needsDrive = needsDrive
+            self.estimatedBytesPerSecond = estimatedBytesPerSecond
         }
     }
 
@@ -468,7 +513,14 @@ public struct VideoChoices: Equatable, Sendable {
             settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed)
         self.plan = plan
         formats = VideoFormat.allCases.filter { format in offered.contains { $0.format == format } }.map { format in
-            FormatChoice(format: format, needsDrive: !usable.contains { $0.format == format })
+            // What this format would record with the person's other choices.
+            var chosen = settings
+            chosen.format = format
+            let own = VideoPlan(
+                settings: chosen, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed)
+            return FormatChoice(
+                format: format, needsDrive: !usable.contains { $0.format == format },
+                estimatedBytesPerSecond: own?.format == format ? own?.estimatedBytesPerSecond : nil)
         }
         let sizes = usable.filter { $0.format == plan?.format }
             .sorted { $0.dimensions.pixelCount > $1.dimensions.pixelCount }
@@ -527,28 +579,51 @@ public struct VideoChoices: Equatable, Sendable {
 }
 
 extension VideoPlan {
-    /// The bits ProRes 422 HQ aims to use for each pixel of a frame: 884 megabits a second at
-    /// 3840 × 2160 and 29.97 frames a second (Apple ProRes White Paper, April 2022, "Target Data
-    /// Rates"). The same table's other sizes and rates give the same number within 1%.
-    static let proRes422HQBitsPerPixel = 884_000_000 / (29.97 * 3840 * 2160)
+    /// The pixels a second of the size and rate Apple's table of data rates is read at: 3840 × 2160 at
+    /// 29.97 frames a second.
+    private static let tablePixelsPerSecond = 29.97 * 3840 * 2160
+
+    /// The megabits a second each ProRes codec aims to use at 3840 × 2160 and 29.97 frames a second
+    /// (Apple ProRes White Paper, April 2022, "Target Data Rates"): 884 for ProRes 422 HQ, 589 for
+    /// ProRes 422, 410 for ProRes 422 LT, 182 for ProRes 422 Proxy and 1,326 for ProRes 4444. The same
+    /// table's other sizes and rates give the same number for each pixel within 1%.
+    ///
+    /// Apple publishes no figure for ProRes RAW: its data rates "generally" lie between those of
+    /// ProRes 422 and ProRes 422 HQ, and ProRes RAW HQ's between ProRes 422 HQ's and ProRes 4444's,
+    /// and they follow the picture more than ProRes does (Apple ProRes RAW White Paper, "Data Rate").
+    /// The upper end is taken for both, so that the time left is rather too short than too long.
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: The megabits a second, or `nil` for HEVC, whose rate the app asks for.
+    static func tableMegabitsPerSecond(of codec: VideoFormat.Codec) -> Double? {
+        switch codec {
+        case .proResRAWHQ: 1_326
+        case .proResRAW, .proRes422HQ: 884
+        case .proRes422: 589
+        case .proRes422LT: 410
+        case .proRes422Proxy: 182
+        case .hevc: nil
+        }
+    }
+
+    /// The bits a ProRes codec aims to use for each pixel of a frame.
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: The bits, or `nil` for HEVC.
+    static func bitsPerPixel(of codec: VideoFormat.Codec) -> Double? {
+        tableMegabitsPerSecond(of: codec).map { $0 * 1_000_000 / tablePixelsPerSecond }
+    }
 
     /// The bytes a second of one channel of Linear PCM takes: 48,000 samples of 24 bits.
     static let uncompressedSoundBytesPerSecond = 48_000.0 * 3
-
-    /// The bits ProRes 4444 aims to use for each pixel of a frame: 1,326 megabits a second at
-    /// 3840 × 2160 and 29.97 frames a second (the same table).
-    static let proRes4444BitsPerPixel = 1_326_000_000 / (29.97 * 3840 * 2160)
 
     /// About how many bytes a second one file of the recording uses, or `nil` where nothing says.
     ///
     /// An estimate, which device check VS1 compares with real recordings:
     ///
-    /// - **ProRes 422 HQ:** the rate the encoder aims for. A frame can use up to about 10% more (the
-    ///   same paper).
-    /// - **ProRes RAW:** ProRes 4444's rate. Apple publishes no figure: ProRes RAW HQ "generally" lies
-    ///   between ProRes 422 HQ and ProRes 4444, and it follows the picture more than ProRes does
-    ///   (Apple ProRes RAW White Paper, "Data Rate"). The upper end is taken, so that the time left
-    ///   is rather too short than too long.
+    /// - **ProRes 422 HQ, 422, 422 LT and 422 Proxy:** the rate the encoder aims for
+    ///   (``tableMegabitsPerSecond(of:)``). A frame can use up to about 10% more (the same paper).
+    /// - **ProRes RAW HQ and ProRes RAW:** the upper end of the range Apple gives for each.
     /// - **HEVC:** the rate the encoder is asked for (``bitsPerSecond``). A plan that leaves the rate
     ///   to iOS has no estimate.
     ///
@@ -559,11 +634,8 @@ extension VideoPlan {
     public var estimatedBytesPerSecond: Double? {
         let pixels = Double(option.dimensions.pixelCount)
         let bitsPerFrame: Double? =
-            switch format.codec {
-            case .proRes422HQ: Self.proRes422HQBitsPerPixel * pixels
-            case .proResRAW: Self.proRes4444BitsPerPixel * pixels
-            case .hevc: bitsPerSecond.map { Double($0) / fileFrameRate.framesPerSecond }
-            }
+            Self.bitsPerPixel(of: format.codec).map { $0 * pixels }
+            ?? bitsPerSecond.map { Double($0) / fileFrameRate.framesPerSecond }
         guard let bytesPerFrame = bitsPerFrame.map({ $0 / 8 }) else { return nil }
         guard let timeLapse else {
             let channels: Double = soundChannels == .stereo ? 2 : 1

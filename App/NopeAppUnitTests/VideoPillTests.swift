@@ -229,9 +229,17 @@ struct VideoPillTests {
     // MARK: - The format
 
     @Test(arguments: [
-        (VideoFormat.proResRAW, "ProRes RAW", "ProRes RAW"), (.appleLog2ProRes, "Apple Log 2 · ProRes", "Apple Log 2"),
-        (.appleLog2HEVC, "Apple Log 2 · HEVC", "Apple Log 2"), (.appleLogProRes, "Apple Log · ProRes", "Apple Log"),
-        (.appleLogHEVC, "Apple Log · HEVC", "Apple Log"), (.standard, "HEVC · Processed", "HEVC · Processed"),
+        (VideoFormat.proResRAWHQ, "ProRes RAW HQ", "ProRes RAW HQ"), (.proResRAW, "ProRes RAW", "ProRes RAW"),
+        (.appleLog2ProRes, "Apple Log 2 · ProRes 422 HQ", "Apple Log 2"), (.appleLog2ProRes422, "Apple Log 2 · ProRes 422", "Apple Log 2"),
+        (.appleLog2ProResLT, "Apple Log 2 · ProRes 422 LT", "Apple Log 2"),
+        (.appleLog2ProResProxy, "Apple Log 2 · ProRes 422 Proxy", "Apple Log 2"), (.appleLogProRes, "Apple Log · ProRes 422 HQ", "Apple Log"),
+        (.appleLogProRes422, "Apple Log · ProRes 422", "Apple Log"), (.appleLogProResLT, "Apple Log · ProRes 422 LT", "Apple Log"),
+        (.appleLogProResProxy, "Apple Log · ProRes 422 Proxy", "Apple Log"),
+        (.standardProRes, "ProRes 422 HQ · Processed", "ProRes 422 HQ · Processed"),
+        (.standardProRes422, "ProRes 422 · Processed", "ProRes 422 · Processed"),
+        (.standardProResLT, "ProRes 422 LT · Processed", "ProRes 422 LT · Processed"),
+        (.standardProResProxy, "ProRes 422 Proxy · Processed", "ProRes 422 Proxy · Processed"),
+        (.standard, "HEVC · Processed", "HEVC · Processed"),
     ])
     func theStatusNamesTheWholeFormat(format: VideoFormat, name: String, shortName: String) {
         #expect(VideoFormatStatus.spokenValue(for: format, styleName: nil) == factLine(name))
@@ -244,6 +252,16 @@ struct VideoPillTests {
                 #expect(ImageRenderer(content: view).uiImage != nil)
             }
         }
+    }
+
+    /// In the list of formats a row names its codec, under the heading that names its picture.
+    @Test func theListNamesCodecsUnderTheirPicture() {
+        #expect(
+            VideoFormat.Codec.allCases.map(VideoText.name(of:))
+                == ["ProRes RAW HQ", "ProRes RAW", "ProRes 422 HQ", "ProRes 422", "ProRes 422 LT", "ProRes 422 Proxy", "HEVC"])
+        #expect(
+            VideoFormat.Picture.allCases.map(VideoText.heading(of:))
+                == ["ProRes RAW", "Apple Log 2", "Apple Log", "Standard Video · Processed"])
     }
 
     /// The LUT stands after the format, as in Photo (the maintainer's decision of 2026-12-28).
@@ -427,7 +445,7 @@ struct VideoPillTests {
         #expect(height(.standard, .large) >= height(nil, .large))
         #expect(height(.standard, .accessibility3) > height(nil, .accessibility3))
         #expect(VideoFormatStatus.twoLineName(of: .appleLogProRes) == "Apple Log\u{A0}·\nProRes")
-        #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: .proResRAW))
+        #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: VideoFormat.proResRAW))
     }
 
     @Test func aLongNameIsCutOnALineOfValues() {
