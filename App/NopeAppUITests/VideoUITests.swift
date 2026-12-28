@@ -839,7 +839,8 @@ extension NopeAppUITests {
     }
 
     /// The privacy note under Record Run is larger at every one of the nine text sizes than at the size
-    /// before, stays inside the window, and is as high as all its lines, so that none is cut.
+    /// before, stays inside the window, and is as high as all its lines, so that none is cut. At the
+    /// largest size the page is audited in full with the note in view.
     @MainActor
     func testRecordRunNoteGrowsAtEveryTextSize() throws {
         // Every size is measured, and each failure reported, not only the first.
@@ -868,6 +869,7 @@ extension NopeAppUITests {
                 of: note.label, style: .footnote, size: "UICTContentSizeCategory" + category, width: frame.width)
             XCTAssertGreaterThan(frame.height, whole - textLine / 2, "the note is cut off at \(category)")
             TextSizeRun.record("Record Run note", at: category, frame.size)
+            if category == Self.textSizeCategories.last { try audit(app, afterScrolling: true) }
             areas.append(frame.width * frame.height)
         }
         XCTAssertEqual(areas.count, Self.textSizeCategories.count)
