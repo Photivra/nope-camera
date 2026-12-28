@@ -13,15 +13,16 @@ struct TimeLapseWriterTests {
         [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64]
     }
 
-    /// A camera frame at a time, in seconds.
+    /// A camera frame at a time, in seconds, rounded to the clock's time units: 600 a second holds every
+    /// frame of a whole rate, and a broadcast rate needs its own (30,000 a second at 29.97).
     static func frame(
-        at seconds: Double, width: Int = 64, height: Int = 64, format: OSType = kCVPixelFormatType_32BGRA
+        at seconds: Double, clock: CMTimeScale = 600, width: Int = 64, height: Int = 64, format: OSType = kCVPixelFormatType_32BGRA
     ) throws -> CMSampleBuffer {
         var pixels: CVPixelBuffer?
         CVPixelBufferCreate(nil, width, height, format, nil, &pixels)
         let buffer = try #require(pixels)
         // Rounded, because `CMTime(seconds:preferredTimescale:)` cuts off: 100 + 11/30 would be 100.365.
-        let time = CMTime(value: CMTimeValue((seconds * 600).rounded()), timescale: 600)
+        let time = CMTime(value: CMTimeValue((seconds * Double(clock)).rounded()), timescale: clock)
         let timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: time, decodeTimeStamp: .invalid)
         return try CMSampleBuffer(
