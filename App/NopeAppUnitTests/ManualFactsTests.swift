@@ -106,6 +106,14 @@ struct ManualFactsTests {
             ]
             return FactWords.onOff(switches.contains(true))
         },
+        "peakingColor.default": .compare { FocusPeakingText.name(of: FactorySettingsConfig.values.overlays.focusPeakingColor) },
+        "peakingColor.choices": .compare { FactWords.list(FocusPeakingColor.allCases.map { FocusPeakingText.name(of: $0) }, "or") },
+        "peakingStrength.default": .compare {
+            FocusPeakingText.name(of: FactorySettingsConfig.values.overlays.focusPeakingStrength)
+        },
+        "peakingStrength.choices": .compare {
+            FactWords.list(FocusPeakingStrength.allCases.map { FocusPeakingText.name(of: $0) }, "or")
+        },
         "zebraLevel.default": .compare { FalseColorText.name(of: OverlayOptions().zebraLevel) },
         "zebraLevel.choices": .compare { FactWords.list(ZebraLevel.allCases.map { FalseColorText.name(of: $0) }, "or") },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },

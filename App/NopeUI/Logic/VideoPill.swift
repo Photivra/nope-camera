@@ -29,6 +29,8 @@ enum VideoPill: Equatable {
     case keepsShutterSpeed
     /// A frame guide is drawn on the picture.
     case frameGuide(VideoSettings.FrameGuide)
+    /// The safe area is drawn on the picture.
+    case safeArea
     /// The sound is recorded in other channels.
     case soundChannels(VideoSettings.SoundChannels)
     /// A microphone was chosen, by its identifier.
@@ -41,7 +43,7 @@ enum VideoPill: Equatable {
     /// Whether the setting can change while the camera records. The others are fixed in the file.
     var canChangeWhileRecording: Bool {
         switch self {
-        case .frameGuide, .inputGain, .monitoring: true
+        case .frameGuide, .safeArea, .inputGain, .monitoring: true
         case .resolution, .frameRate, .stabilization, .smoothFocus, .lock, .timecode, .keepsShutterSpeed, .soundChannels, .microphone: false
         }
     }
@@ -86,6 +88,7 @@ enum VideoPill: Equatable {
         if settings.timecode != defaults.timecode { pills.append(.timecode(settings.timecode)) }
         if defaults.keepsShutterAngle, !settings.keepsShutterAngle { pills.append(.keepsShutterSpeed) }
         if settings.frameGuide != defaults.frameGuide { pills.append(.frameGuide(settings.frameGuide)) }
+        if settings.showsSafeArea, !defaults.showsSafeArea { pills.append(.safeArea) }
         // The sound's choices change nothing while no sound is recorded.
         guard plan.recordsSound else { return pills }
         if plan.soundChannels != defaults.soundChannels { pills.append(.soundChannels(plan.soundChannels)) }

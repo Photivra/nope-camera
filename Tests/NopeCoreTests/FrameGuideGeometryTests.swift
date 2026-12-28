@@ -74,6 +74,23 @@ struct FrameGuideGeometryTests {
         #expect(Self.isClose(sideways, .whole))
     }
 
+    // MARK: The safe area
+
+    @Test func theSafeAreaIsTheMiddleOfThePictureOrOfTheGuide() throws {
+        #expect(Self.isClose(
+            FrameGuideGeometry.safeArea(share: 0.9), GuideRectangle(x: 0.05, y: 0.05, width: 0.9, height: 0.9)))
+        // In a guide, of the guide's size and in its middle.
+        let guide = try #require(FrameGuideGeometry.guide(.square, on: Self.wide, areaAspectRatio: 0.75, isTurned: false))
+        let box = FrameGuideGeometry.safeArea(share: 0.8, of: guide)
+        #expect(abs(box.width - 0.8 * guide.width) < 1e-9 && abs(box.height - 0.8 * guide.height) < 1e-9)
+        #expect(abs(2 * box.x + box.width - 1) < 1e-9 && abs(2 * box.y + box.height - 1) < 1e-9)
+    }
+
+    @Test(arguments: [0, -1, 1, 2, Double.nan, .infinity])
+    func aShareThatIsNoPartGivesTheWholeFrame(share: Double) {
+        #expect(FrameGuideGeometry.safeArea(share: share) == .whole)
+    }
+
     // MARK: Which way the recording lies
 
     @Test(arguments: [(false, false, false), (false, true, true), (true, false, true), (true, true, false)])

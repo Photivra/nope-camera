@@ -108,6 +108,7 @@ struct AppConfigurationTests {
         #expect(values.overlays == OverlayOptions())
         #expect(!values.overlays.isAnyOn)
         #expect(values.overlays.gridStyle == .thirds && values.overlays.zebraLevel == .clipping)
+        #expect(values.overlays.focusPeakingColor == .magenta && values.overlays.focusPeakingStrength == .medium)
         #expect(values.fastShutter == .handheld)
         #expect(values.interval == nil)
         #expect(values.flashMode == .off)
@@ -202,6 +203,7 @@ struct AppConfigurationTests {
         #expect(video.timeLapsePlaybackRate == 30)
         #expect(video.photoWhileRecording == .leastProcessed)
         #expect(video.frameGuide == .off)
+        #expect(!video.showsSafeArea)
         #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
         #expect(video.showsFlickerHint)
@@ -483,6 +485,7 @@ struct AppConfigurationTests {
         #expect(ViewfinderConfig.levelUpdateInterval == 1.0 / 20.0)
         // The gray card box covers half of the picture's area (issue #418).
         #expect(ViewfinderConfig.whiteBalanceBoxSide == 0.71)
+        #expect(ViewfinderConfig.safeAreaShare == 0.9)
     }
 
     // MARK: - Lists and limits (decision 211, item A17)

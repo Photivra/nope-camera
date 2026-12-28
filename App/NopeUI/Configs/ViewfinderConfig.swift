@@ -30,4 +30,8 @@ enum ViewfinderConfig {
     /// fills the larger box covers both readings. An assumption until measured on a device
     /// (docs/TESTING.md, "Gray card white balance on a device"). New in 1.3.0 (issue #418).
     static let whiteBalanceBoxSide = 0.71
+
+    /// The part of the picture's width and height inside the Safe Area box: 90%, this app's choice. The
+    /// line under the switch names it (`FrameGuideText.safeAreaExplanation`). New in 1.3.0.
+    static let safeAreaShare = 0.9
 }

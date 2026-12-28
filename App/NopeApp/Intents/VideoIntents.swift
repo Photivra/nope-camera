@@ -321,6 +321,8 @@ enum VideoOption: String, AppEnum {
     case showShutterAngle
     /// Clean Picture on Monitor.
     case cleanMonitorPicture
+    /// Safe Area.
+    case safeArea
     /// Red Frame While Recording.
     case redFrame
     /// Flicker Hint.
@@ -350,6 +352,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")),
         .cleanMonitorPicture: DisplayRepresentation(
             title: LocalizedStringResource("Clean Picture on Monitor", comment: "A choice of nope.'s Set Video Option action: in Video, a monitor connected to the iPhone shows only the camera's picture, without the controls. The name of the switch in nope.'s Settings.")),
+        .safeArea: DisplayRepresentation(
+            title: LocalizedStringResource("Safe Area", comment: "A choice of nope.'s Set Video Option action: a box on the camera's picture in Video that shows how far titles and faces should stay from the edges; never recorded. The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .flickerHint: DisplayRepresentation(
@@ -377,6 +381,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")
         case .cleanMonitorPicture:
             LocalizedStringResource("Clean Picture on Monitor", comment: "A choice of nope.'s Set Video Option action: in Video, a monitor connected to the iPhone shows only the camera's picture, without the controls. The name of the switch in nope.'s Settings.")
+        case .safeArea:
+            LocalizedStringResource("Safe Area", comment: "A choice of nope.'s Set Video Option action: a box on the camera's picture in Video that shows how far titles and faces should stay from the edges; never recorded. The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .flickerHint:
@@ -398,6 +404,7 @@ enum VideoOption: String, AppEnum {
         case .showTimecode: .showTimecode
         case .showShutterAngle: .showShutterAngle
         case .cleanMonitorPicture: .cleanMonitorPicture
+        case .safeArea: .safeArea
         case .redFrame: .redFrame
         case .flickerHint: .flickerHint
         case .tooBrightHint: .tooBrightHint

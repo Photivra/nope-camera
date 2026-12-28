@@ -980,6 +980,13 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   when they appear and disappear (`LiveViewModel.interfaceDidAppear()`/`interfaceDidDisappear()`);
   the analysis and readout stop only when no copy of them is left, because a layout change can
   replace the overlays with a new copy that has already asked for the same aids.
+  `FocusPeakingMap` holds the marked cells of every `FocusPeakingStrength`: a strength is the weakest
+  edge ever marked (80, 40 or 20 of 255) and the share of the picture that may be marked (5, 10 or
+  20%), chosen on fixed pictures (`FocusPeakingStrengthTests`). So the marks follow a new strength or
+  color at once (`LiveViewModel.setFocusPeaking(color:strength:)`, called by `ViewfinderOverlays`).
+  The package names the colors (`FocusPeakingColor`); the interface decides how they look
+  (`NopeColor.peaking(_:)`) and draws them in magenta in Night Mode, whose red multiply would leave
+  green and blue almost black (`FocusPeakingText.drawn(_:isNightMode:)`).
 - **Zebras and false color** (issue #207; `docs/design/release-1.1-final.md`, section 12): two
   more needs of the same analysis, `LiveAnalysisNeeds.zebras` and `.falseColor`, measured from
   the same sampled grid at the same rate, so they add no frames and no second output. Like focus
@@ -1485,7 +1492,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   the grid, zebras, false color, focus peaking and the frame guide on it.
 - **Frame guides.** `FrameGuideGeometry.guide` works out the rectangle and `FrameGuideLayer` draws it.
   A guide lies as the file does: `RecordedOrientation` follows the way the device is held until a
-  recording starts, and then keeps it.
+  recording starts, and then keeps it. The safe area (`VideoSettings.showsSafeArea`) is a box in the
+  middle of the guide, or of the picture without one (`FrameGuideGeometry.safeArea`), drawn by the same
+  layer as lines alone. The app sets its size, 90%, in `ViewfinderConfig.safeAreaShare`.
 - **False color in Log.** The frames hold the Log signal (`VideoFormat.liveSignal`), so
   `ExposureBand.lumaRange(in: .log)` has the preview's bands moved through the sRGB curve and
   `AppleLogCurve` to where the same light is. Each cell is still compared with the bounds, with no

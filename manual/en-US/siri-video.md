@@ -22,7 +22,7 @@ These actions work only after you turn on
 - **{ui:Assistant action: Set Camera Mode}**: Photo or Video.
 - **{ui:Assistant action: Set Sound}**: whether videos have sound.
 - **{ui:Assistant action: Set Video Option}**: stabilization, smooth autofocus, Keep Shutter Angle,
-  the timecode, shutter angle, red frame, flicker hint or too bright hint on the screen, or the taps on
+  the timecode, shutter angle, safe area, red frame, flicker hint or too bright hint on the screen, or the taps on
   your Apple Watch.
 
 ## Ask Siri {#ask}

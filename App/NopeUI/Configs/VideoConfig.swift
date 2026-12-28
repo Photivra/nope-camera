@@ -79,6 +79,7 @@ enum VideoConfig {
         settings.timeLapsePlaybackRate = 30
         settings.photoWhileRecording = .leastProcessed
         settings.frameGuide = .off
+        settings.showsSafeArea = false
         settings.viewfinderLook = .asRecorded
         settings.viewfinderTable = nil
         settings.showsRedFrame = true

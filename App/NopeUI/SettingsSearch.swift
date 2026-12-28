@@ -150,6 +150,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoNormalContrast = "settings.video.normalContrast"
     /// The Frame Guides row, on Video.
     case videoFrameGuides = "settings.video.frameGuides"
+    /// Safe Area, on Video.
+    case videoSafeArea = "settings.video.safeArea"
     /// False Color, on Video: the same setting as ``overlaysFalseColor``.
     case videoFalseColor = "settings.video.falseColor"
     /// Show Timecode, on Video.
@@ -256,6 +258,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysLevel = "settings.overlays.level"
     /// Focus Peaking, on Viewfinder Overlays.
     case overlaysFocusPeaking = "settings.overlays.focusPeaking"
+    /// Peaking Color, on Viewfinder Overlays while Focus Peaking is on.
+    case overlaysPeakingColor = "settings.overlays.peakingColor"
+    /// Peaking Strength, on Viewfinder Overlays while Focus Peaking is on.
+    case overlaysPeakingStrength = "settings.overlays.peakingStrength"
     /// Histogram, on Viewfinder Overlays.
     case overlaysHistogram = "settings.overlays.histogram"
     /// Waveform, on Viewfinder Overlays (issue #417).
@@ -381,12 +387,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
-        case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
+        case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -417,7 +423,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
+            .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
@@ -431,7 +437,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
-            .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
+            .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
             .video
         }
@@ -934,6 +940,8 @@ enum SettingsText {
     static let videoNormalContrast = LocalizedStringResource("Normal Contrast LUT", bundle: bundle, comment: "Switch on the Video page in Settings and in Manual Tools, and its Voice Control name: the camera shows Log video with the contrast of ordinary video, through a color table (a LUT) of the app's own (issues #22 and #393, string VT86). Name chosen by the maintainer, 2026-12-28.")
     /// "Frame Guides".
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
+    /// "Safe Area".
+    static let videoSafeArea = LocalizedStringResource("Safe Area", bundle: bundle, comment: "Switch on the Video page in Settings and in Manual Tools, the name of its pill on the camera, and their Voice Control name: a box on the picture, smaller than the frame, that shows how far titles and faces should stay from the edges. The usual term in film making and television.")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Too Bright Hint".
@@ -1113,6 +1121,7 @@ enum SettingsText {
         case .videoSlowMotionPlayback: videoSlowMotionPlayback
         case .videoNormalContrast: videoNormalContrast
         case .videoFrameGuides: videoFrameGuides
+        case .videoSafeArea: videoSafeArea
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoShowShutterAngle: videoShowShutterAngle
         case .videoCleanMonitor: videoCleanMonitor
@@ -1132,6 +1141,8 @@ enum SettingsText {
         case .overlaysGridStyle: gridStyle
         case .overlaysLevel: level
         case .overlaysFocusPeaking: focusPeaking
+        case .overlaysPeakingColor: FocusPeakingText.colorTitle
+        case .overlaysPeakingStrength: FocusPeakingText.strengthTitle
         case .overlaysHistogram: histogram
         case .overlaysWaveform: ScopeText.waveform
         case .overlaysWaveformStyle: ScopeText.waveformStyle
@@ -1278,7 +1289,9 @@ enum SettingsText {
         case .videoNormalContrast:
             LocalizedStringResource("Search keywords: Normal Contrast LUT", defaultValue: "video, Log, Rec. 709, flat, preview, viewfinder look", bundle: bundle, comment: "Settings search keywords for Normal Contrast LUT, separated by commas. Not shown on screen (issue #393). Log and Rec. 709 are names.")
         case .videoFrameGuides:
-            LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
+            LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 2.35, 2:1, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
+        case .videoSafeArea:
+            LocalizedStringResource("Search keywords: Safe Area", defaultValue: "video, title safe, action safe, safe zone, margin, 90%, box, frame, broadcast", bundle: bundle, comment: "Settings search keywords for Safe Area on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find the box that shows how far titles and faces should stay from the picture's edges.")
         case .videoWatchHaptics:
             LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
         case .videoThemeColor:
@@ -1320,6 +1333,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
         case .showSteadyHint:
             LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
+        case .overlaysPeakingColor:
+            LocalizedStringResource("Search keywords: Peaking Color", defaultValue: "focus peaking, colour, magenta, red, green, blue, white, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.")
+        case .overlaysPeakingStrength:
+            LocalizedStringResource("Search keywords: Peaking Strength", defaultValue: "focus peaking, sensitivity, threshold, level, low, medium, high, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Strength on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how readily focus peaking marks an edge.")
         case .overlaysWaveform:
             LocalizedStringResource("Search keywords: Waveform", defaultValue: "scope, video scope, exposure, brightness, luma, levels, clipping, graph", bundle: bundle, comment: "Settings search keywords for Waveform on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the graph of brightness levels across the picture (issue #417).")
         case .overlaysWaveformStyle:
@@ -1771,7 +1788,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
+                .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat

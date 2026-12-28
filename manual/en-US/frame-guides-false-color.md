@@ -3,28 +3,33 @@ id: frame-guides-false-color
 title: Frame Guides and False Color
 summary: Show the shape of another frame while you record, and read the brightness of a video as colors.
 kind: reference
-keywords: frame guides, aspect ratio, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, letterbox, crop, cinema, vertical video, false color, false colour, log, gray card, exposure
-index: Frame Guides > #guides = settings.video.frameGuides; Aspect ratio, video > #guides; False Color, in Video > #false-color = settings.video.falseColor; Letterbox (see)
-settings: settings.video.frameGuides, settings.video.falseColor
+keywords: frame guides, aspect ratio, 2.39, 2.35, 2:1, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16, letterbox, safe area, title safe, action safe, crop, cinema, vertical video, false color, false colour, log, gray card, exposure
+index: Frame Guides > #guides = settings.video.frameGuides; Aspect ratio, video > #guides; Safe Area > #safe-area = settings.video.safeArea; False Color, in Video > #false-color = settings.video.falseColor; Letterbox (see)
+settings: settings.video.frameGuides, settings.video.safeArea, settings.video.falseColor
 needs: offersVideo
 since: 1.3.0
 related: zebras-and-false-color, video-histogram-readout, video-settings, manual-tools
 tests: FrameGuideGeometryTests, FrameGuideTests, ExposureBandsTests, VideoReadingsTests
 ---
 
-Both change only what you see, also while you record. They are never recorded.
+These change only what you see, also while you record, and are never recorded.
 
 ## Frame Guides {#guides}
 
 {ui:Lines on the picture that show the shape of another frame.} The picture outside them is darker.
-Use them to frame a video that you will crop later: the file keeps the whole picture.
+The file keeps the whole picture.
 
 Choose the shape in [Frame Guides](settings:settings.video.frameGuides), or in Video in
-**{ui:Manual Tools}**, under **{ui:Live Aids}**: 2.39:1, 1.85:1, 16:9, 9:16, 4:5 or 1:1. The line on
-the camera names it, such as Guide 2.39:1.
+**{ui:Manual Tools}**, under **{ui:Live Aids}**: 2.39:1, 2.35:1, 2:1,
+1.85:1, 16:9, 4:3, 1:1, 4:5 or 9:16. The line on the camera names it, such as Guide 2.39:1.
 
-The guide lies as the video is recorded. Turning the device while recording doesn't change
-it, or the file.
+Turning the device while recording changes neither the guide nor the file.
+
+## Safe Area {#safe-area}
+
+[Safe Area](settings:settings.video.safeArea), also in **{ui:Manual Tools}**, is off at first.
+{ui:Draws a box at 90% of the picture's width and height, or of the frame guide's while one is on.}
+Keep titles and faces inside it.
 
 ## False Color {#false-color}
 

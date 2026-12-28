@@ -93,6 +93,22 @@ public enum FrameGuideGeometry {
         }
     }
 
+    /// The safe area of a frame: the box in its middle with a share of its width and height, where
+    /// titles and faces stay clear of the edges. The app chooses the share.
+    ///
+    /// - Parameters:
+    ///   - share: The part of the width and of the height, above 0 and up to 1. Any other value gives
+    ///     the whole frame.
+    ///   - frame: The frame guide's place in the picture, or ``GuideRectangle/whole`` for the picture.
+    /// - Returns: The box, on the same area as the frame.
+    public static func safeArea(share: Double, of frame: GuideRectangle = .whole) -> GuideRectangle {
+        guard share > 0, share < 1 else { return frame }
+        let margin = (1 - share) / 2
+        return GuideRectangle(
+            x: frame.x + margin * frame.width, y: frame.y + margin * frame.height, width: share * frame.width,
+            height: share * frame.height)
+    }
+
     /// A video's width divided by its height as it is shown.
     ///
     /// - Parameters:

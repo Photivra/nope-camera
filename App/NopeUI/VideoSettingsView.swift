@@ -435,6 +435,8 @@ struct VideoSettingsView: View {
                 choices: [VideoSettings.FrameGuide.allCases], details: [VideoSettingsText.frameGuidesExplanation],
                 menuName: { FrameGuideText.name(of: $0) })
             .settingsContainerRow(id)
+        case .videoSafeArea:
+            toggle(id, explanation: Text(verbatim: FrameGuideText.safeAreaExplanation))
         case .videoFalseColor:
             // The switch of Viewfinder Overlays, which photos use too.
             ExplainedToggle(

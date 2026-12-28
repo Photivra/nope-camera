@@ -15,11 +15,14 @@ enum FrameGuideText {
         switch guide {
         case .off: nil
         case .scope: (2.39, 1)
+        case .scope235: (2.35, 1)
+        case .twoToOne: (2, 1)
         case .flat: (1.85, 1)
         case .widescreen: (16, 9)
-        case .vertical: (9, 16)
-        case .portrait: (4, 5)
+        case .fourByThree: (4, 3)
         case .square: (1, 1)
+        case .portrait: (4, 5)
+        case .vertical: (9, 16)
         }
     }
 
@@ -47,6 +50,12 @@ enum FrameGuideText {
     static func lineValue(_ guide: VideoSettings.FrameGuide, locale: Locale = .current) -> String? {
         guard guide != .off else { return nil }
         return String(localized: "Guide \(name(of: guide, locale: locale))", bundle: .module, comment: "On the camera's video format line, and on its pill, while a frame guide is drawn on the picture (issue #22, string VT57). The value is the guide's shape, such as 2.39:1. A guide is thin lines on the screen that show another picture shape; it is never recorded. Keep it short.")
+    }
+
+    /// What Safe Area shows. Its 90% is the app's `ViewfinderConfig.safeAreaShare`; a test holds the two
+    /// together.
+    static var safeAreaExplanation: String {
+        String(localized: "Draws a box at 90% of the picture's width and height, or of the frame guide's while one is on.", bundle: .module, comment: "Explains the Safe Area switch on the Video page in Settings: a thin line on the camera's picture, for keeping titles and faces clear of the edges. It is never recorded. A frame guide is the choice in Frame Guides, the row above.")
     }
 }
 

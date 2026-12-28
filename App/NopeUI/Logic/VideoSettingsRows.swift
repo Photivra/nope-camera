@@ -39,7 +39,7 @@ enum VideoSettingsRows {
         case whereItIsSaved
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
-        /// On the screen only: Normal Contrast LUT, Frame Guides, False Color, Show Timecode, Red Frame
+        /// On the screen only: Normal Contrast LUT, Frame Guides, Safe Area, False Color, Show Timecode, Red Frame
         /// While Recording, Flicker Hint, Too Bright Hint. Nothing here is recorded, as the group's note says.
         case onTheScreenOnly
         /// Apple Watch: Watch Haptics.
@@ -58,7 +58,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor]
+            [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }
@@ -76,6 +76,7 @@ enum VideoSettingsRows {
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
         case .videoNormalContrast: \.showsNormalContrast
+        case .videoSafeArea: \.showsSafeArea
         case .videoShowTimecode: \.showsTimecode
         case .videoShowShutterAngle: \.showsShutterAngle
         case .videoCleanMonitor: \.showsCleanMonitorPicture

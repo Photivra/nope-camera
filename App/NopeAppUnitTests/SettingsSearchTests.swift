@@ -378,6 +378,23 @@ struct SettingsSearchTests {
         }
     }
 
+    /// Peaking Color and Peaking Strength are found on Viewfinder Overlays, by their names, by "focus
+    /// peaking" and by words that aren't on screen.
+    @Test func theFocusPeakingChoicesAreFoundOnViewfinderOverlays() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        for id in [SettingsID.overlaysPeakingColor, .overlaysPeakingStrength] {
+            #expect(found(String(localized: SettingsText.title(of: id))).contains(id), "\(id)")
+            #expect(found("focus peaking").contains(id), "\(id)")
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
+        #expect(found("magenta").contains(.overlaysPeakingColor))
+        #expect(found("sensitivity").contains(.overlaysPeakingStrength))
+    }
+
     /// The exposure aids' search keywords (docs/design/release-1.1-final.md, 32): words
     /// people type that aren't on screen. No "IRE": the levels are shares of preview brightness.
     @Test func theExposureAidsAreFoundByTheirKeywords() {

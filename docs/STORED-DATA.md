@@ -308,6 +308,8 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.overlays.gridStyle` | `thirds`, `fourByFour`, `square` | Grid style | Yes |
 | `NopeSettings.overlays.showsLevel` | Boolean | Level | Yes |
 | `NopeSettings.overlays.showsFocusPeaking` | Boolean | Focus peaking | Yes |
+| `NopeSettings.overlays.peakingColor` | `magenta`, `red`, `green`, `blue`, `white` | Focus peaking's color | Yes |
+| `NopeSettings.overlays.peakingStrength` | `low`, `medium`, `high` | Focus peaking's strength | Yes |
 | `NopeSettings.overlays.showsHistogram` | Boolean | Histogram | Yes |
 | `NopeSettings.overlays.showsWaveform` | Boolean | Waveform | Yes |
 | `NopeSettings.overlays.waveformStyle` | `luma`, `rgb` | Waveform style: brightness, or red, green and blue | Yes |

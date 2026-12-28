@@ -8463,13 +8463,28 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    does, and mark the things they cover.
 10. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
    in the finished video, and turning the device while recording doesn't change which part of the
-   video it marks. The shade is dark enough to see and light enough to see through.
+   video it marks. The shade is dark enough to see and light enough to see through. Safe Area's box shows over a
+   dark and a bright scene and in Night Mode, is in the middle of the guide, or of the picture without
+   one, and is in no recorded video.
 10. **False color in Log.** A gray card exposed as the camera meters is "Middle gray" in Apple Log and
     Apple Log 2, and a covered lens is "Shadows clipped". Note whether "Near clipping" and "Highlights
     clipped" ever show on a clipped light; if the signal stops below 233 or 252 of 255, their bounds
     must change.
 11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
+
+### Focus peaking's color and strength on a device (to be run)
+
+Not run yet. The strengths were chosen on fixed pictures in unit tests.
+
+1. **The strengths.** With focus set by hand on a detailed subject, in good light and in dim light:
+   Low marks fewer edges than Medium, High more, and at High an even wall in dim light shows no marks
+   from the preview's grain.
+2. **The colors.** Each of the five can be told from the others and seen on a dark and on a bright
+   scene, except white on bright parts, which Help says. In Night Mode the marks are red and visible
+   with every color.
+3. **Both modes.** A color and a strength chosen in Photo are used in Video, on the Lock Screen camera
+   and while setting the ends of a focus bracket.
 
 ### Which way a video lies on a device (issue #22, to be run)
 

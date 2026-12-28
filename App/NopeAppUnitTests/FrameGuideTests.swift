@@ -16,8 +16,8 @@ struct FrameGuideTests {
     // MARK: - The words
 
     @Test(arguments: [
-        (VideoSettings.FrameGuide.off, "Off"), (.scope, "2.39:1"), (.flat, "1.85:1"), (.widescreen, "16:9"), (.vertical, "9:16"),
-        (.portrait, "4:5"), (.square, "1:1"),
+        (VideoSettings.FrameGuide.off, "Off"), (.scope, "2.39:1"), (.scope235, "2.35:1"), (.twoToOne, "2:1"),
+        (.flat, "1.85:1"), (.widescreen, "16:9"), (.fourByThree, "4:3"), (.square, "1:1"), (.portrait, "4:5"), (.vertical, "9:16"),
     ])
     func eachGuideIsNamedByItsRatio(guide: VideoSettings.FrameGuide, name: String) {
         #expect(FrameGuideText.name(of: guide, locale: Self.english) == name)
@@ -128,9 +128,44 @@ struct FrameGuideTests {
         #expect(onPhoto.allSatisfy { $0 < 0.02 }, "a photo fills the area")
     }
 
+    // MARK: - The safe area
+
+    /// A dark line at the box's edge, and the picture as it was inside and outside it. A 3:4 picture in
+    /// a 3:4 area fills it, so the box of 80% has its left edge at 30 of 300 points.
+    @Test func theSafeAreaIsALineWithoutAShade() throws {
+        let dimensions = PhotoDimensions(width: 4000, height: 3000)
+        let layer = FrameGuideLayer(guide: .off, dimensions: dimensions, orientation: RecordedOrientation(), safeAreaShare: 0.8)
+        let values = try brightness(
+            of: layer, at: [CGPoint(x: 10, y: 200), CGPoint(x: 150, y: 200), CGPoint(x: 30, y: 200), CGPoint(x: 32, y: 200)])
+        #expect(abs(values[0] - values[1]) < 0.02, "no shade outside the box")
+        #expect(min(values[2], values[3]) < values[1] - 0.1, "the line's dark edge")
+    }
+
+    /// With a guide, the box is in the guide, not in the picture: a square of 300 points in the middle of
+    /// 400, whose 80% begins 80 points from the top.
+    @Test func theSafeAreaIsOfTheGuideWhileOneIsOn() throws {
+        let dimensions = PhotoDimensions(width: 4000, height: 3000)
+        let values = { (share: Double?) in
+            try brightness(
+                of: FrameGuideLayer(
+                    guide: .square, dimensions: dimensions, orientation: RecordedOrientation(), safeAreaShare: share),
+                at: [CGPoint(x: 150, y: 80), CGPoint(x: 150, y: 82), CGPoint(x: 150, y: 41)])
+        }
+        let (plain, boxed) = (try values(nil), try values(0.8))
+        #expect(min(boxed[0], boxed[1]) < min(plain[0], plain[1]) - 0.1, "the box's line")
+        #expect(abs(boxed[2] - plain[2]) < 0.02, "nothing at 80% of the whole picture")
+    }
+
+    /// The line under the switch names the share the app draws.
+    @Test func theSwitchNamesTheAppsShare() {
+        #expect(FrameGuideText.safeAreaExplanation.contains("\(Int((ViewfinderConfig.safeAreaShare * 100).rounded()))%"))
+        #expect(String(localized: SettingsText.title(of: .videoSafeArea)) == "Safe Area")
+        #expect(SettingsSearch.place(of: .videoSafeArea) == "Video › All Video Settings")
+    }
+
     // MARK: - Manual Tools
 
-    @Test func theMenuIsOnlyInVideo() async {
+    @Test func theRowsAreOnlyInVideo() async {
         let store = InMemorySettingsStore()
         let settings = NopeSettings(store: store, configuration: .app)
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
@@ -143,7 +178,7 @@ struct FrameGuideTests {
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
                 recordable: VideoCapabilities(options: [lens.id: [option]]), capturePreference: .bayerRAWWhereAvailable))
         model.video.options = VideoConfig.options
-        /// The height the menu takes.
+        /// The height the rows take.
         func height() -> CGFloat {
             UIHostingController(rootView: VStack(spacing: 0) { FrameGuidePicker(model: model, settings: settings) })
                 .sizeThatFits(in: CGSize(width: 300, height: 400)).height

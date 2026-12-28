@@ -117,6 +117,14 @@ enum VideoStatePills {
                         $0.frameGuide = defaults.frameGuide
                     }
                 ])
+        case .safeArea:
+            return make(
+                "videoSafeArea", "rectangle.inset.filled", text: Text(SettingsText.videoSafeArea), label: Text(SettingsText.videoSafeArea),
+                actions: [
+                    action("off", Text("Turn Off Safe Area", bundle: .module, comment: "Action of the Safe Area pill on the camera in Video: its box is no longer drawn on the picture.")) {
+                        $0.showsSafeArea = false
+                    }
+                ])
         case .soundChannels(let channels):
             return make(
                 "videoChannels", "speaker.wave.1", text: SoundText.name(of: channels), label: SoundText.channels,
