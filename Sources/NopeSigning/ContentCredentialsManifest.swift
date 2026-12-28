@@ -363,7 +363,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         return " A time-lapse: \(spacing ?? "single frames, spaced by the app"), played at \(timeLapse.playbackRate) frames per second."
     }
 
-    /// A codec under Apple's name for it, or HEVC. Awaiting the maintainer's approval of the ProRes
+    /// A codec under Apple's name for it, or HEVC. The maintainer approved the ProRes
     /// names in the sentences (2026-12-28): before, every ProRes 422 recording was ProRes 422 HQ and the
     /// sentence said "ProRes".
     ///

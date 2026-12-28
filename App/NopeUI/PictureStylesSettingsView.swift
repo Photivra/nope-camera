@@ -263,7 +263,7 @@ struct PictureStylesSettingsView: View {
         case .rawPhotos:
             Text("RAW photos", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.")
         case .processedVideo:
-            Text("Video marked Processed", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Awaiting the maintainer's approval; it replaces \"HEVC · Processed video\" (2026-12-28).")
+            Text("Video marked Processed", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".")
         case .logAndRAWVideo:
             Text("Log and ProRes RAW video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Approved by the maintainer, 2026-12-28.")
         }

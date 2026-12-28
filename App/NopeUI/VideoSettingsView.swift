@@ -234,7 +234,7 @@ enum VideoSettingsText {
         case .appleLog2, .appleLog:
             LocalizedStringResource(
                 "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Awaiting the maintainer's approval.")
+                comment: "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .standard:
             LocalizedStringResource(
                 "The least processed standard video this device records.", table: "Honesty", bundle: SettingsText.bundle,
@@ -253,7 +253,7 @@ enum VideoSettingsText {
     /// - Returns: The line, such as "About 6.6 GB a minute".
     static func size(bytesPerMinute: Int64, locale: Locale = .current) -> String {
         let size = bytesPerMinute.formatted(.byteCount(style: .file).locale(locale))
-        return String(localized: "About \(size) a minute", table: "Honesty", bundle: .module, locale: locale, comment: "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Awaiting the maintainer's approval.")
+        return String(localized: "About \(size) a minute", table: "Honesty", bundle: .module, locale: locale, comment: "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Approved by the maintainer, 2026-12-28.")
     }
 
     /// Why a format can't be chosen now (string VT95).
