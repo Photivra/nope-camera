@@ -46,12 +46,12 @@ struct VideoReadingsTests {
     }
 
     @Test(arguments: VideoFormat.allCases)
-    func falseColorIsApproximateForEveryVideoButStandard(format: VideoFormat) async {
+    func falseColorIsApproximateForLogAndRAW(format: VideoFormat) async {
         let model = await model(format)
         #expect(!model.falseColorIsApproximate, "a photo")
         #expect(model.videoDimensions == nil)
         await model.send(.video(.setMode(.video)))
-        #expect(model.falseColorIsApproximate == (format != .standard))
+        #expect(model.falseColorIsApproximate == (format.picture != .standard))
         #expect(model.videoDimensions == model.video.plan?.option.dimensions)
         model.video.plan = nil
         #expect(!model.falseColorIsApproximate, "the camera isn't ready")
@@ -75,7 +75,7 @@ struct VideoReadingsTests {
                 supportsManualWhiteBalance: false, meteringModes: [.center]))
         let backend = SimulatedCaptureBackend(
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
-            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogHEVC)]]),
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogProRes422)]]),
             capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
         model.video.options = VideoFixture.app
@@ -114,7 +114,7 @@ struct VideoReadingsTests {
     /// A camera whose lens opens from f/1.5 to f/4 for photos, and to `aperture` in Video.
     private func apertureModel(_ aperture: ApertureRange, priority: Bool = true, options: VideoOptions = VideoFixture.app) async -> CameraModel {
         let option = VideoFormatOption(
-            format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30],
+            format: .appleLogProRes422, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30],
             exposureSupport: FormatExposureSupport(
                 aperture: aperture, supportsShutterPriority: true, supportsISOPriority: true,
                 supportsAperturePriority: priority))

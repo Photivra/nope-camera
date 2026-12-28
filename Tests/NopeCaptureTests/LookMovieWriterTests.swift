@@ -11,7 +11,7 @@ import Testing
 struct LookMovieWriterTests {
     typealias Movies = SystemMovieRewriterTests
 
-    static var videoSettings: [String: Any] { MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, bitsPerSecond: nil) }
+    static var videoSettings: [String: Any] { MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, codec: .hevc, bitsPerSecond: nil) }
     static var soundSettings: [String: Any] {
         [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1]
     }
@@ -300,7 +300,7 @@ struct LookMovieWriterTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
         let writer = try #require(
-            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil), render: Self.drawNothing))
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, codec: .hevc, bitsPerSecond: nil), render: Self.drawNothing))
         var written = 0, last = FrameStep.written
         while last == .written, written < 300 {
             last = writer.append(try TimeLapseWriterTests.frame(at: Double(written) / 30, width: 3840, height: 2160))
@@ -309,51 +309,5 @@ struct LookMovieWriterTests {
         #expect(last == .skipped)
         _ = try await Self.finish(writer).get()
         #expect(try await TimeLapseWriterTests.times(url, rate: 30).count == written)
-    }
-
-    /// A frame as the camera gives it in Apple Log: 10-bit 4:2:2, marked as Log.
-    static func logFrame(at seconds: Double) throws -> CMSampleBuffer {
-        var pixels: CVPixelBuffer?
-        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange, nil, &pixels)
-        let buffer = try #require(pixels)
-        for (key, value) in [
-            (kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_2020),
-            (kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_2020),
-            (kCVImageBufferLogTransferFunctionKey, kCVImageBufferLogTransferFunction_AppleLog),
-        ] { CVBufferSetAttachment(buffer, key, value, .shouldPropagate) }
-        let timing = CMSampleTimingInfo(
-            duration: .invalid, presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 600), decodeTimeStamp: .invalid)
-        return try CMSampleBuffer(
-            imageBuffer: buffer, formatDescription: CMVideoFormatDescription(imageBuffer: buffer), sampleTiming: timing)
-    }
-
-    /// Log in HEVC: the camera's own frames are written undrawn, in order, in 10 bits, and the file says
-    /// that they are Log. The system has no settings of its own, as on a camera that refuses HEVC for Log.
-    @Test func framesWithoutALookAreWrittenAsTheyAre() async throws {
-        let url = Movies.newFile()
-        defer { try? FileManager.default.removeItem(at: url) }
-        let own = VideoEncoding.hevcSettings(nil, dimensions: PhotoDimensions(width: 64, height: 64), frameRate: 30)
-        let writer = try #require(
-            LookMovieWriter(
-                url, render: nil,
-                settings: VideoEncoding.withoutReordering(MovieFrameDrawer.videoSettings(own, bitsPerSecond: 1_000_000)),
-                soundSettings: [], frameRate: 30, rotation: 0, metadata: [], freeBytes: { nil }))
-        for index in 0..<10 {
-            let frame = try Self.logFrame(at: 100 + Double(index) / 30)
-            var step = FrameStep.skipped
-            for _ in 0..<1000 where step == .skipped {
-                step = writer.append(frame)
-                if step == .skipped { try await Task.sleep(for: .milliseconds(1)) }
-            }
-            #expect(step == .written)
-        }
-        _ = try await Self.finish(writer).get()
-        #expect(try await TimeLapseWriterTests.times(url, rate: 30) == (0..<10).map(Double.init))
-        #expect(try await Movies.hevcProfile(url) == 2)
-        let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first)
-        let format = try #require(try await track.load(.formatDescriptions).first)
-        let log = CMFormatDescriptionGetExtension(format, extensionKey: kCMFormatDescriptionExtension_LogTransferFunction)
-        #expect(log as? String == kCMFormatDescriptionLogTransferFunction_AppleLog as String)
-        Movies.expectListedNames(in: MovieInventory(reading: try MovieFile(url: url)))
     }
 }

@@ -72,10 +72,14 @@ struct SettingsSearchTests {
         #expect(SettingsID.nightMode.scrollTarget == .nightMode)
     }
 
-    @Test func everyItemButPresetsHasAGroup() {
-        // Only Presets has a place of its own on the list, under no header.
+    @Test func everyItemButPresetsAndLUTsHasAGroup() {
+        // Only Presets and LUTs, with the rows of their pages, are on the list under no header.
+        let ungrouped: Set<SettingsID> = [
+            .presets, .factoryDefaults, .saveCurrentSettings, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
+            .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint,
+        ]
         for id in SettingsID.allCases {
-            #expect((id.group == nil) == [.presets, .factoryDefaults, .saveCurrentSettings].contains(id), "\(id)")
+            #expect((id.group == nil) == ungrouped.contains(id), "\(id)")
         }
         #expect(SettingsID.videoFormat.group == .video)
         #expect(SettingsID.videoMicrophone.group == .video)

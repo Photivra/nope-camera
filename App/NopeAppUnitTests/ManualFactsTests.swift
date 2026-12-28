@@ -95,7 +95,6 @@ struct ManualFactsTests {
         "copies.colorSpaceDefault": .compare { CopiesSettingsView.name(of: DevelopedFileOptions().colorSpace) },
         "pairedWithRAW.default": .compare { try FactWords.english(FormatsSettingsView.name(of: FactWords.newSettings().rawPairing)) },
         "photoSize.default": .compare { FactWords.defaultPhotoSizeWords() },
-        "copies.copySizeDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().size)) },
         "pinch.default": .compare { try FactWords.english(PinchText.name(FactWords.newSettings().pinch)) },
         "magnify.scale": .compare { "\(FactWords.spelledOut(FocusMagnifier.scale)) times" },
         "overlays.default": .compare {

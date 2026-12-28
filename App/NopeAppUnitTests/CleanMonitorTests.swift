@@ -28,9 +28,9 @@ struct CleanMonitorTests {
             let video = SettingsSearch.Availability().withVideo(
                 choices, canPairAppleWatch: true, runsOverLockScreen: overLockScreen, showsMonitorPicture: shows)
             #expect(video.offersCleanMonitor == isShown)
-            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            let rows = VideoSettingsRows.rows(in: .otherDevices, availability: video)
             #expect(rows.contains(.videoCleanMonitor) == isShown)
-            if isShown { #expect(rows.last == .videoCleanMonitor) }
+            if isShown { #expect(rows.first == .videoCleanMonitor) }
             for word in ["HDMI", "external display", "clean feed", "monitor"] {
                 #expect(
                     SettingsSearch.settings(matching: word, availability: video).contains(.videoCleanMonitor) == isShown,
@@ -76,7 +76,7 @@ struct CleanMonitorTests {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.changeVideo { $0.showsNormalContrast = true }
         let preview = try #require(
-            LogPreview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.appleLog2HEVC)))
+            LogPreview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.appleLog2ProRes422)))
         #expect(
             CleanMonitorRule.look(isOn: true, isInVideo: true, recordsLog: true, style: nil, preview: preview)
                 == .normalContrast(.appleLog2))

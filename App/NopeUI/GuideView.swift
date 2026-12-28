@@ -7,10 +7,39 @@ extension EnvironmentValues {
     /// guide itself opens from Settings and Help either way.
     @Entry public var guideInvitation: GuideInvitation?
 
-    /// Whether Quick Start has its page about video (issue #22): where the camera shows the button
-    /// that changes between Photo and Video (`VideoModel/offersModeButton`). The app sets it for
-    /// every screen that opens the guide; `false` in the Lock Screen camera, previews and tests.
-    @Entry public var guideOffersVideo = false
+    /// Which page about video Quick Start has (issue #22). The app sets it for every screen that
+    /// opens the guide; ``GuideVideo/none`` in the Lock Screen camera, previews and tests.
+    @Entry public var guideVideo = GuideVideo.none
+}
+
+/// Which page about video Quick Start has (issue #22), from what the camera offers.
+public enum GuideVideo: Equatable, Sendable {
+    /// No page: the device records no video, or Camera Modes is Photo Only.
+    case none
+    /// The camera shows the button that changes between Photo and Video
+    /// (`VideoModel/offersModeButton`): Record a Video follows the drive modes and names the button.
+    case besidePhoto
+    /// Camera Modes is Video Only: the camera has no such button and takes no photo by itself, so
+    /// Record a Video is the first page, in Take a Photo's place (the maintainer's decision of
+    /// 2026-12-28).
+    case only
+
+    /// What the guide shows for a camera.
+    ///
+    /// - Parameters:
+    ///   - isAvailable: Whether this device and app have Video at all (`VideoModel/isAvailable`).
+    ///   - offer: Which of Photo and Video the person chose in Camera Modes (`VideoModel/offer`).
+    public init(isAvailable: Bool, offer: CameraModeOffer) {
+        guard isAvailable else {
+            self = .none
+            return
+        }
+        self = switch offer {
+        case .photoAndVideo: .besidePhoto
+        case .photoOnly: .none
+        case .videoOnly: .only
+        }
+    }
 }
 
 /// One page of Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section
@@ -30,14 +59,18 @@ extension EnvironmentValues {
 /// Quick Menu (its tiles are fixed; nothing here changes them).
 ///
 /// Release 1.2.0 adds LUTs after the drive modes, shown only where styles are offered
-/// (``pages(offersPictureStyles:offersVideo:)``), and takes out release 1.1.0's last page, More in Help
+/// (``pages(offersPictureStyles:video:)``), and takes out release 1.1.0's last page, More in Help
 /// (issue #237): the last page, Q and Settings, ends with a link to Help's home instead, where
 /// Help is offered (the maintainer's decision of 2026-12-22).
 ///
 /// Release 1.3.0 adds Record a Video after the drive modes, on a device that records video
-/// (issue #22; docs/design/release-1.3-ux.md, section 11).
+/// (issue #22; docs/design/release-1.3-ux.md, section 11). With Camera Modes set to Video Only the
+/// camera takes no photo by itself, so that page comes first, without the button it otherwise
+/// names, and Take a Photo is left out (the maintainer's decision of 2026-12-28).
 enum GuidePage: CaseIterable, Identifiable {
-    /// How to take a photo.
+    /// Recording a video where the camera is in Video only: the first page, in Take a Photo's place.
+    case recordVideoOnly
+    /// How to take a photo. Left out where the camera is in Video only.
     case takePhoto
     /// The first key idea: as little processing as the camera allows.
     case unprocessed
@@ -51,7 +84,7 @@ enum GuidePage: CaseIterable, Identifiable {
     case autoAndManual
     /// The drive modes.
     case driveModes
-    /// Recording a video (issue #22), shown only where the camera offers Video.
+    /// Recording a video (issue #22), shown only where the camera offers Video beside Photo.
     case recordVideo
     /// LUTs: the person's own color looks (issue #362), shown only where they are
     /// offered.
@@ -63,18 +96,20 @@ enum GuidePage: CaseIterable, Identifiable {
     var id: Self { self }
 
     /// The pages the guide shows: LUTs only where styles are offered (the Lock Screen
-    /// camera applies none), and Record a Video only where the camera offers Video.
+    /// camera applies none), and one page about video where the camera offers Video: after the
+    /// drive modes beside Photo, or first, in Take a Photo's place, in Video only.
     ///
     /// - Parameters:
     ///   - offersPictureStyles: Whether picture styles are offered.
-    ///   - offersVideo: Whether the camera offers the button that changes to Video. Defaults to
-    ///     `false`.
-    /// - Returns: The pages, in order.
-    static func pages(offersPictureStyles: Bool, offersVideo: Bool = false) -> [GuidePage] {
+    ///   - video: Which page about video the guide has. Defaults to ``GuideVideo/none``.
+    /// - Returns: The pages, in order; never empty.
+    static func pages(offersPictureStyles: Bool, video: GuideVideo = .none) -> [GuidePage] {
         allCases.filter { page in
             switch page {
             case .pictureStyles: offersPictureStyles
-            case .recordVideo: offersVideo
+            case .recordVideo: video == .besidePhoto
+            case .recordVideoOnly: video == .only
+            case .takePhoto: video != .only
             default: true
             }
         }
@@ -98,7 +133,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .hideControls: GuideText.hideControlsTitle
         case .autoAndManual: GuideText.autoAndManualTitle
         case .driveModes: GuideText.driveModesTitle
-        case .recordVideo: GuideText.recordVideoTitle
+        case .recordVideo, .recordVideoOnly: GuideText.recordVideoTitle
         case .pictureStyles: SettingsText.pictureStyles
         case .quickMenu: GuideText.quickMenuTitle
         }
@@ -118,6 +153,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .autoAndManual: GuideText.autoAndManualText
         case .driveModes: GuideText.driveModesText
         case .recordVideo: GuideText.recordVideoText
+        case .recordVideoOnly: GuideText.recordVideoOnlyText
         case .pictureStyles: GuideText.pictureStylesText
         case .quickMenu: GuideText.quickMenuText
         }
@@ -135,7 +171,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .privacy: GuideLink(title: SettingsText.details, destination: .details)
         case .hideControls: GuideLink(title: SettingsText.startInCleanView, destination: .startInCleanView)
         case .driveModes: GuideLink(title: SettingsText.shootingModes, destination: .shootingModes)
-        case .recordVideo: GuideLink(title: SettingsText.title(of: .video), destination: .video)
+        case .recordVideo, .recordVideoOnly: GuideLink(title: SettingsText.title(of: .video), destination: .video)
         case .pictureStyles: GuideLink(title: SettingsText.pictureStyles, destination: .pictureStyles)
         case .quickMenu: offersHelp ? GuideLink(title: GuideText.openHelp, hint: GuideText.openHelpHint, destination: .help) : nil
         case .takePhoto, .lenses, .autoAndManual: nil
@@ -224,7 +260,7 @@ struct GuideLenses: Equatable {
 }
 
 /// Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section 2.2; renamed by
-/// issue #237): short pages in a sheet (``GuidePage/pages(offersPictureStyles:offersVideo:)``), one idea
+/// issue #237): short pages in a sheet (``GuidePage/pages(offersPictureStyles:video:)``), one idea
 /// each, opened from the camera's invitation card, from the Quick Start row in Settings › More and
 /// from the row at the foot of Help's home.
 ///
@@ -251,8 +287,8 @@ struct GuideView: View {
     /// opens Settings there (``SettingsID/help`` for Open Help, decision 122).
     let openLink: (SettingsID) -> Void
 
-    /// The page shown.
-    @State private var page = GuidePage.takePhoto
+    /// The page moved to, or `nil` while the guide is on its first page and nothing has moved.
+    @State private var shownPage: GuidePage?
 
     /// Whether the last move went forward, for the slide's direction.
     @State private var movedForward = true
@@ -266,8 +302,8 @@ struct GuideView: View {
     /// The person's picture styles, or `nil` where they aren't offered and their page is left out.
     @Environment(\.pictureStyles) private var pictureStyles
 
-    /// Whether the camera shows the button that changes to Video; its page is left out otherwise.
-    @Environment(\.guideOffersVideo) private var offersVideo
+    /// Which page about video the guide has.
+    @Environment(\.guideVideo) private var video
 
     /// Whether Reduce Motion is on: pages cross-fade.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -348,7 +384,14 @@ struct GuideView: View {
 
     /// The pages shown: LUTs and Record a Video only where they are offered.
     private var pages: [GuidePage] {
-        GuidePage.pages(offersPictureStyles: pictureStyles != nil, offersVideo: offersVideo)
+        GuidePage.pages(offersPictureStyles: pictureStyles != nil, video: video)
+    }
+
+    /// The page shown: the first of the pages until the person moves, which is Record a Video
+    /// where the camera is in Video only and Take a Photo otherwise.
+    private var page: GuidePage {
+        // The list always has pages: only three of them can be left out.
+        shownPage ?? pages[0]
     }
 
     /// The page after the one shown, or `nil` on the last.
@@ -528,7 +571,7 @@ struct GuideView: View {
     ///   - forward: Whether the move goes forward.
     private func move(to target: GuidePage, forward: Bool) {
         movedForward = forward
-        withAnimation(reduceMotion ? NopeMotion.fade : .snappy) { page = target }
+        withAnimation(reduceMotion ? NopeMotion.fade : .snappy) { shownPage = target }
         AccessibilityNotification.Announcement(GuideText.announcement(for: target, in: pages)).post()
     }
 }
@@ -633,6 +676,10 @@ struct GuideFigure: View {
                 ShutterButton(isEnabled: true, face: .record(isTimeLapse: false)) {}
                     .frame(width: NopeSize.shutter, height: NopeSize.shutter)
             }
+        case .recordVideoOnly:
+            // No button to change to Video: the camera is always in it.
+            ShutterButton(isEnabled: true, face: .record(isTimeLapse: false)) {}
+                .frame(width: NopeSize.shutter, height: NopeSize.shutter)
         case .pictureStyles:
             pictureStylesFigure
         case .quickMenu:
@@ -1062,18 +1109,25 @@ enum GuideText {
 
     /// The page's text.
     static let recordVideoText = LocalizedStringResource(
-        "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.",
+        "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.",
         bundle: bundle,
-        comment: "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video.")
+        comment: "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.")
+
+    /// The page's text where the camera is in Video only: the same without the button, which
+    /// that camera doesn't have.
+    static let recordVideoOnlyText = LocalizedStringResource(
+        "Press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.",
+        bundle: bundle,
+        comment: "Quick Start's first page, \"Record a video\", where Camera Modes is set to Video Only (issue #22). The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.")
 
     // Page 8 (issue #362): its title is ``SettingsText/pictureStyles``.
 
     /// Page 8's text: how to add and change a style, and what a style never touches. A processing
     /// claim, so it is in the `Honesty` table; its last sentence is the LUTs page's.
     static let pictureStylesText = LocalizedStringResource(
-        "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.",
+        "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the formats marked Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.")
+        comment: "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Processed is the word at the end of the names of standard video's formats, such as HEVC · Processed; use its translation. The maintainer approved \"the formats marked Processed\" on 2026-12-28; it replaces \"the format HEVC · Processed\" since standard video in ProRes takes a LUT too.")
 
     // Page 9, the last.
 

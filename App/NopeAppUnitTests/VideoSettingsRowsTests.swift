@@ -34,7 +34,8 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
-                [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
+                [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
             ])
     }
 
@@ -79,7 +80,8 @@ struct VideoSettingsRowsTests {
     /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
     @Test func alsoSaveUnmodifiedIsOfferedWithLUTs() {
         for (format, offersLUTs, isShown) in [
-            (VideoFormat.standard, true, true), (.standard, false, false), (.appleLogHEVC, true, false), (.proResRAW, true, false),
+            (VideoFormat.standard, true, true), (.standard, false, false), (.standardProResLT, true, true), (.appleLogProRes422, true, false),
+            (.proResRAW, true, false),
         ] {
             var base = SettingsSearch.Availability()
             base.offersPictureStyles = offersLUTs
@@ -90,12 +92,63 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
     }
 
-    /// Each kind of format says what it is for; both Log curves say the same.
-    @Test func everyFormatSaysWhatItIsFor() {
-        let lines = VideoFormat.allCases.map { String(localized: VideoSettingsText.explanation(of: $0)) }
-        #expect(lines.allSatisfy { !$0.isEmpty } && Set(lines).count == 4)
-        #expect(VideoSettingsText.explanation(of: .appleLogHEVC) == VideoSettingsText.explanation(of: .appleLog2HEVC))
-        #expect(VideoSettingsText.explanation(of: .appleLogProRes) == VideoSettingsText.explanation(of: .appleLog2ProRes))
+    /// Each picture says what its formats are for; both Log curves say the same.
+    @Test func everyPictureSaysWhatItIsFor() {
+        let lines = VideoFormat.Picture.allCases.map { String(localized: VideoSettingsText.explanation(of: $0)) }
+        #expect(
+            lines == [
+                "The sensor's data, for an editor to develop. Very large files.",
+                "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less.",
+                "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less.",
+                "The least processed standard video this device records.",
+            ])
+    }
+
+    /// A format's row says about how large its files are, in the units of the person's region.
+    @Test func aFormatSaysAboutHowLargeItsFilesAre() {
+        let english = Locale(identifier: "en_US")
+        #expect(VideoSettingsText.size(bytesPerMinute: 6_630_000_000, locale: english) == "About 6.63 GB a minute")
+        #expect(VideoSettingsText.size(bytesPerMinute: 750_000_000, locale: english) == "About 750 MB a minute")
+    }
+
+    // MARK: - The Format page's groups
+
+    /// The formats of a lens, as Settings lists them.
+    private static func formatChoices(_ formats: [VideoFormat], hasDrive: Bool = true) -> [VideoChoices.FormatChoice] {
+        var settings = VideoSettings.neutral
+        settings.frameRate = 30
+        let options = formats.map {
+            VideoFormatOption(
+                format: $0, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+                storageNeed: $0.isRAW ? .externalDrive : .any)
+        }
+        return VideoChoices(
+            settings: settings, options: options, app: VideoConfig.options, hasDrive: hasDrive, microphoneIsAllowed: true
+        ).formats
+    }
+
+    /// One group for each picture the lens records, the least processed first, with its codecs in order.
+    @Test func theFormatsAreGroupedByPicture() {
+        let sections = VideoFormatSections.sections(of: Self.formatChoices(VideoFormat.allCases))
+        #expect(sections.map(\.picture) == [.raw, .appleLog2, .appleLog, .standard])
+        #expect(sections.map(\.id) == sections.map(\.picture))
+        #expect(sections.map { $0.choices.map(\.format) } == VideoFormat.Picture.allCases.map(VideoFormat.formats(with:)))
+        let some = VideoFormatSections.sections(of: Self.formatChoices([.standard, .appleLogProResLT, .appleLogProRes]))
+        #expect(some.map(\.picture) == [.appleLog, .standard])
+        #expect(some.first?.choices.map(\.format) == [.appleLogProRes, .appleLogProResLT])
+        #expect(VideoFormatSections.sections(of: []).isEmpty)
+    }
+
+    /// A minute of each ProRes codec in 4K at 30 fps, from Apple's table; a format that can't be
+    /// recorded now has no size.
+    @Test func eachFormatHasItsBytesAMinute() throws {
+        let choices = Self.formatChoices([.appleLogProRes, .appleLogProRes422, .appleLogProResLT, .appleLogProResProxy, .standard])
+        let megabytes = choices.map { VideoFormatSections.bytesPerMinute(of: $0).map { ($0 + 500_000) / 1_000_000 } }
+        // 884, 589, 410 and 182 Mbit/s at 29.97 fps, at 30 fps, for 60 seconds; HEVC at the app's 100 Mbit/s.
+        #expect(megabytes == [6_637, 4_422, 3_078, 1_366, 750])
+        let raw = try #require(Self.formatChoices([.proResRAW, .standard], hasDrive: false).first)
+        #expect(raw.needsDrive && VideoFormatSections.bytesPerMinute(of: raw) == nil)
+        #expect(VideoFormatSections.secondsPerMinute == 60)
     }
 
     /// Slow Motion Playback is offered with a rate above 60 fps, whichever rate is chosen.
@@ -134,7 +187,7 @@ struct VideoSettingsRowsTests {
 
     /// Normal Contrast LUT is for Log video only (issue #393, decision V33), first in its group.
     @Test func normalContrastIsOfferedForLog() {
-        for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
+        for format in VideoFormat.formats(with: .appleLog) + VideoFormat.formats(with: .appleLog2) {
             #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoNormalContrast, "\(format)")
         }
         #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last?.first == .videoFrameGuides)
@@ -194,13 +247,13 @@ struct VideoSettingsRowsTests {
         #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.recordsUncompressedSound, "on by default")
     }
 
-    /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
+    /// Flicker Hint is for a device whose camera says when it finds flicker, with the signs and hints.
     @Test func flickerHintNeedsACameraThatReportsFlicker() {
         for (choices, reports, isShown) in [(Self.choices(), true, true), (Self.choices(), false, false), (nil, true, false)] {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: reports)
-            let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
+            let rows = VideoSettingsRows.rows(in: .signsAndHints, availability: video)
             #expect(rows.contains(.videoFlickerHint) == isShown)
-            if isShown { #expect(rows.suffix(4) == [.videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor]) }
+            if isShown { #expect(rows == [.videoRedFrame, .videoThemeColor, .videoFlickerHint, .videoTooBrightHint]) }
             for word in ["banding", "LED", "flicker"] {
                 #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoFlickerHint) == isShown)
             }
@@ -215,7 +268,7 @@ struct VideoSettingsRowsTests {
         for choices in [Self.choices(), nil] {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: false)
             let isShown = choices != nil
-            #expect(VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video).contains(.videoTooBrightHint) == isShown)
+            #expect(VideoSettingsRows.rows(in: .signsAndHints, availability: video).contains(.videoTooBrightHint) == isShown)
             for word in ["ND filter", "overexposed", "too bright"] {
                 #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoTooBrightHint) == isShown, "\(word)")
             }
@@ -253,8 +306,13 @@ struct VideoSettingsRowsTests {
 
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
         let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
-        #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))
+        #expect(!VideoSettingsRows.groups(availability: iPad).contains(.otherDevices))
         #expect(iPad.offers(.videoRedFrame))
+        // A monitor's picture keeps the group, without the watch's row.
+        let withMonitor = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false, showsMonitorPicture: true)
+        #expect(VideoSettingsRows.rows(in: .otherDevices, availability: withMonitor) == [.videoCleanMonitor])
+        let both = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, showsMonitorPicture: true)
+        #expect(VideoSettingsRows.rows(in: .otherDevices, availability: both) == [.videoCleanMonitor, .videoWatchHaptics])
     }
 
     /// Smooth Autofocus is for a device with a lens that can, in its own group after what is recorded
@@ -344,8 +402,16 @@ struct VideoSettingsRowsTests {
         let headings = VideoSettingsRows.Group.allCases.map { String(localized: VideoSettingsText.heading(of: $0)) }
         #expect(
             headings == [
-                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
+                "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only",
+                "Signs and hints", "Other devices",
             ])
+    }
+
+    /// The two groups of what the screen shows end with the note that nothing in them is recorded; no
+    /// group is longer than six rows (the maintainer's decision of 2026-12-28).
+    @Test func theScreenGroupsSayThatNothingIsRecorded() {
+        #expect(VideoSettingsRows.Group.allCases.filter(\.hasScreenOnlyNote) == [.onTheScreenOnly, .signsAndHints])
+        #expect(VideoSettingsRows.Group.allCases.allSatisfy { VideoSettingsRows.all(in: $0).count <= 6 })
     }
 
     @Test func aSearchResultOpensThePageAtItsRow() {
@@ -382,7 +448,7 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .shutterSound,
+        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .colorSpace, .fastShutter, .opticalStabilization, .shutterSound,
             .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity,
         ] {
             #expect(offer([photo], .videoOnly) == .videoOnly)

@@ -110,7 +110,7 @@ struct TimeLapseWriterTests {
             try SystemMovieRewriterTests.whiten(frame, target)
         }
         let writer = try #require(
-            Self.writer(url, settings: MovieFrameDrawer.videoSettings(Self.settings, bitsPerSecond: nil), render: render))
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(Self.settings, codec: .hevc, bitsPerSecond: nil), render: render))
         writer.append(sound: try SystemMovieRewriterTests.sound())
         for second in 0..<6 {
             let isDue = second.isMultiple(of: 2)

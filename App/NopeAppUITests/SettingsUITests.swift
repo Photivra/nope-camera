@@ -324,13 +324,13 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         // Editable with RAW only: a file option changes, and Restore Defaults appears.
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
-        let copySize = settingsElement(app, "settings.copies.copySize")
+        let colorSpace = settingsElement(app, "settings.copies.colorSpace")
         // The menu opens from its value, a button inside the row.
-        let menu = copySize.buttons.firstMatch
-        if menu.exists { menu.tap() } else { copySize.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85)).tap() }
-        let half = app.buttons["Half Size"]
-        XCTAssertTrue(half.appears(timeout: 5), copySize.debugDescription)
-        half.tap()
+        let menu = colorSpace.buttons.firstMatch
+        if menu.exists { menu.tap() } else { colorSpace.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85)).tap() }
+        let sRGB = app.buttons["sRGB"]
+        XCTAssertTrue(sRGB.appears(timeout: 5), colorSpace.debugDescription)
+        sRGB.tap()
         let restore = settingsElement(app, "settings.copies.restoreDefaults")
         XCTAssertTrue(restore.exists)
         restore.tap()
@@ -343,7 +343,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         settingsListElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        settingsElement(app, "settings.copies.copySize")
+        settingsElement(app, "settings.copies.colorSpace")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 

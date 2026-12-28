@@ -69,7 +69,7 @@ extension CameraModel {
     /// aren't the RAW values.
     public var falseColorIsApproximate: Bool {
         guard video.isOn, let format = video.plan?.format else { return false }
-        return format != .standard
+        return format.picture != .standard
     }
 
     /// The shutter angle of the exposure in use, in degrees, for an interface to show beside the

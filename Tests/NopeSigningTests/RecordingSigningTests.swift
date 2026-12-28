@@ -29,7 +29,7 @@ struct RecordingSigningTests {
     }
 
     static func sign(
-        _ bytes: [UInt8] = FixtureMovie.movie(), _ format: VideoFormat = .appleLogHEVC, stabilization: VideoStabilization = .off,
+        _ bytes: [UInt8] = FixtureMovie.movie(), _ format: VideoFormat = .appleLogProRes, stabilization: VideoStabilization = .off,
         pictureStyle: AppliedPictureStyle? = nil, with signer: ContentCredentialsSigner = signer()
     ) async throws -> Data {
         try await withRecording(bytes) { movie, copy in
@@ -142,19 +142,30 @@ struct RecordingSigningTests {
 
     @Test func theManifestSaysWhatWasRecordedAndWhatTheCameraDid() throws {
         let log = "The device's camera reduced noise and developed each frame."
+        let raw = "the sensor's data, one frame at a time, with as little processing as the device allows."
+        let processed = "and processed by the device's camera: noise reduction, sharpening and tone."
         let expected: [VideoFormat: String] = [
-            .proResRAW: "Recorded by App in ProRes RAW: the sensor's data, one frame at a time, with as little processing as the device allows.",
-            .appleLog2ProRes: "Recorded by App in Apple Log 2, ProRes. \(log)", .appleLog2HEVC: "Recorded by App in Apple Log 2, HEVC. \(log)",
-            .appleLogProRes: "Recorded by App in Apple Log, ProRes. \(log)", .appleLogHEVC: "Recorded by App in Apple Log, HEVC. \(log)",
-            .standard: "Recorded by App in HEVC and processed by the device's camera: noise reduction, sharpening and tone.",
+            .proResRAWHQ: "Recorded by App in ProRes RAW HQ: \(raw)", .proResRAW: "Recorded by App in ProRes RAW: \(raw)",
+            .appleLog2ProRes: "Recorded by App in Apple Log 2, ProRes 422 HQ. \(log)",
+            .appleLog2ProRes422: "Recorded by App in Apple Log 2, ProRes 422. \(log)",
+            .appleLog2ProResLT: "Recorded by App in Apple Log 2, ProRes 422 LT. \(log)",
+            .appleLog2ProResProxy: "Recorded by App in Apple Log 2, ProRes 422 Proxy. \(log)",
+            .appleLogProRes: "Recorded by App in Apple Log, ProRes 422 HQ. \(log)",
+            .appleLogProRes422: "Recorded by App in Apple Log, ProRes 422. \(log)",
+            .appleLogProResLT: "Recorded by App in Apple Log, ProRes 422 LT. \(log)",
+            .appleLogProResProxy: "Recorded by App in Apple Log, ProRes 422 Proxy. \(log)",
+            .standardProRes: "Recorded by App in ProRes 422 HQ \(processed)", .standardProRes422: "Recorded by App in ProRes 422 \(processed)",
+            .standardProResLT: "Recorded by App in ProRes 422 LT \(processed)",
+            .standardProResProxy: "Recorded by App in ProRes 422 Proxy \(processed)", .standard: "Recorded by App in HEVC \(processed)",
         ]
+        #expect(expected.count == VideoFormat.allCases.count)
         for format in VideoFormat.allCases {
             let manifest = ContentCredentialsManifest(
                 recording: FixtureMovie.plan(format), generator: ClaimGenerator(name: "App", version: "1"), instanceID: UUID())
             let action = try #require(manifest.assertions.first?.data.actions.first)
             #expect(manifest.assertions.count == 1 && manifest.assertions[0].data.actions.count == 1)
             #expect(action.action == "c2pa.created" && action.parameters == nil && action.description == expected[format])
-            #expect(action.digitalSourceType?.hasSuffix(format == .proResRAW ? "/digitalCapture" : "/computationalCapture") == true)
+            #expect(action.digitalSourceType?.hasSuffix(format.isRAW ? "/digitalCapture" : "/computationalCapture") == true)
             #expect(manifest.format == "video/quicktime" && manifest.instanceID.hasPrefix("xmp:iid:"))
             #expect(manifest.claimGeneratorInfo == [.init(name: "App", version: "1")])
         }
@@ -210,7 +221,7 @@ struct RecordingSigningTests {
         ]
         for (interval, spacing) in cases {
             let text = ContentCredentialsManifest.description(
-                of: FixtureMovie.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: interval, playbackRate: 25)), by: "App")
+                of: FixtureMovie.plan(.appleLogProRes, timeLapse: TimeLapse(interval: interval, playbackRate: 25)), by: "App")
             #expect(text.hasSuffix(" A time-lapse: \(spacing), played at 25 frames per second."))
         }
         #expect(!ContentCredentialsManifest.description(of: FixtureMovie.plan(.standard), by: "App").contains("time-lapse"))

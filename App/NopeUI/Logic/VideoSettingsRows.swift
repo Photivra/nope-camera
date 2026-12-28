@@ -24,7 +24,7 @@ import NopeCore
 ///
 /// Format and Save To aren't here: they are rows of the Settings list, above All Video Settings,
 /// the row that opens this page (``SettingsRootRows``; the maintainer's decision of 2026-12-28).
-/// Frame Rate isn't either: it is on the Format page, under the formats (``formatPageRows``).
+/// Frame Rate isn't either: it is on the Format page, over the formats (``formatPageRows``).
 enum VideoSettingsRows {
     /// A group of the page, named for what its rows decide (string VT85).
     enum Group: CaseIterable {
@@ -39,11 +39,27 @@ enum VideoSettingsRows {
         case whereItIsSaved
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
-        /// On the screen only: Normal Contrast LUT, Frame Guides, Safe Area, False Color, Show Timecode, Red Frame
-        /// While Recording, Flicker Hint, Too Bright Hint. Nothing here is recorded, as the group's note says.
+        /// On the screen only: Normal Contrast LUT, Frame Guides, Safe Area, False Color, Show Timecode, Show
+        /// Shutter Angle: what the camera draws to help see the picture. Nothing here is recorded, as the
+        /// group's note says.
         case onTheScreenOnly
-        /// Apple Watch: Watch Haptics.
-        case appleWatch
+        /// Signs and hints: Red Frame While Recording, Theme Color for Recording, Flicker Hint, Too Bright
+        /// Hint: what says that the camera records, or that something may be wrong. Nothing here is recorded
+        /// either, and the group has the same note (the maintainer's decision of 2026-12-28, which split it
+        /// from On the screen only, a group of eleven rows).
+        case signsAndHints
+        /// Other devices: Clean Picture on Monitor, Watch Haptics. What a connected monitor shows and what
+        /// an Apple Watch plays (the maintainer's decision of 2026-12-28; it was a group named Apple Watch).
+        case otherDevices
+
+        /// Whether the group ends with the note that nothing in it is recorded (string VT70): the two
+        /// groups of what the screen shows.
+        var hasScreenOnlyNote: Bool {
+            switch self {
+            case .onTheScreenOnly, .signsAndHints: true
+            case .whatIsRecorded, .focusAndExposure, .sound, .whereItIsSaved, .otherWays, .otherDevices: false
+            }
+        }
     }
 
     /// Every row a group can hold, in order.
@@ -57,18 +73,19 @@ enum VideoSettingsRows {
         case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
-        case .onTheScreenOnly: 
-            [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor]
-        case .appleWatch: [.videoWatchHaptics]
+        case .onTheScreenOnly:
+            [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle]
+        case .signsAndHints: [.videoRedFrame, .videoThemeColor, .videoFlickerHint, .videoTooBrightHint]
+        case .otherDevices: [.videoCleanMonitor, .videoWatchHaptics]
         }
     }
 
-    /// The rows of Settings › Video › Format under the list of formats, in order: Frame Rate (the
+    /// The rows of Settings › Video › Format over the list of formats, in order: Frame Rate (the
     /// maintainer's decision of 2026-12-28). The camera's format status and format line open that
     /// page, so the frame rate is one tap from the camera.
     static let formatPageRows: [SettingsID] = [.videoFrameRate]
 
-    /// The rows under the formats this device shows, in order.
+    /// The rows over the formats this device shows, in order.
     ///
     /// - Parameter availability: What this device and screen offer.
     /// - Returns: The rows; none where the camera can't record video.

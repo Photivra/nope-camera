@@ -2400,10 +2400,12 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
         // No bit depth row: a HEIF copy is always 10-bit (2026-12-22).
         XCTAssertFalse(element(app, containing: "HEIF Bit Depth").exists)
+        // No size row: a copy always has the RAW's size (2026-12-28).
+        XCTAssertFalse(element(app, containing: "Copy Size").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")
         let restore = app.buttons["Restore Defaults"]
-        // Restore Defaults is the last row, below the fold since Copy Size (issue #57).
+        // Restore Defaults is the last row, which can be below the fold.
         scrollToTheEndOfTheSettingsPage(app)
         XCTAssertTrue(restore.appears(timeout: 5))
         XCTAssertTrue(restore.isHittable)

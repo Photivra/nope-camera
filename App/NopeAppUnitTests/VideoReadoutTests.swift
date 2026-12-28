@@ -31,7 +31,7 @@ struct VideoReadoutTests {
         let plan = try #require(VideoControlsTests.plan(.appleLogProRes))
         #expect(!LiveReadoutText.Recording(plan: plan, isRecording: false, canStart: true, timecode: nil).showsShutterAngle, "off unless asked for")
         #expect(values["lens"] == "Wide · 1.0×")
-        #expect(values["format"] == factLine("Apple Log · ProRes · 4K · 30 fps"))
+        #expect(values["format"] == factLine("Apple Log · ProRes 422 HQ · 4K · 30 fps"))
         #expect(values["status"] == "Ready · Nominal")
         #expect(try Self.rows(.standard).first { $0.id == "format" }?.value == factLine("HEVC · Processed · 4K · 30 fps"))
     }
@@ -73,7 +73,7 @@ struct VideoReadoutTests {
         store.removePersistentDomain(forName: name)
         let settings = NopeSettings(defaults: store)
         let option = VideoFormatOption(
-            format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+            format: .appleLogProRes422, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", flashModes: [.off, .on])
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
@@ -108,7 +108,7 @@ struct VideoReadoutTests {
     /// about 1/60 s.
     private func manualModel(showsShutterAngle: Bool = true) async -> CameraModel {
         let option = VideoFormatOption(
-            format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+            format: .appleLogProRes422, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(

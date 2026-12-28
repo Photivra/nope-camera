@@ -160,7 +160,7 @@ struct MovieFrameTimesTests {
             try Data(Self.movie([(5, 20), (1, 60), (2, 20)])).write(to: url)
             let plan = try #require(
                 VideoPlan(
-                    settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: false,
+                    settings: .neutral, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: false,
                     microphoneIsAllowed: true))
             let saver = RecordingSaver(library: RecordingSaverTests.FakeMovieLibrary(), rewriter: nil, signer: nil)
             let saved = try await saver.save(
@@ -199,7 +199,7 @@ struct MovieFrameTimesTests {
         settings.isTimeLapse = true
         let plan = try #require(
             VideoPlan(
-                settings: settings, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: false,
+                settings: settings, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: false,
                 microphoneIsAllowed: true))
         for missed in [nil, 0, 4] {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")

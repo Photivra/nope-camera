@@ -148,9 +148,10 @@ struct VideoControlsTests {
     // MARK: - The format line
 
     @Test(arguments: [
-        (VideoFormat.proResRAW, "ProRes RAW · 4K · 30 fps"), (.appleLog2ProRes, "Apple Log 2 · ProRes · 4K · 30 fps"),
-        (.appleLog2HEVC, "Apple Log 2 · HEVC · 4K · 30 fps"), (.appleLogProRes, "Apple Log · ProRes · 4K · 30 fps"),
-        (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
+        (VideoFormat.proResRAWHQ, "ProRes RAW HQ · 4K · 30 fps"), (.proResRAW, "ProRes RAW · 4K · 30 fps"),
+        (.appleLog2ProRes, "Apple Log 2 · ProRes 422 HQ · 4K · 30 fps"), (.appleLog2ProResLT, "Apple Log 2 · ProRes 422 LT · 4K · 30 fps"),
+        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResProxy, "Apple Log · ProRes 422 Proxy · 4K · 30 fps"),
+        (.standardProRes, "ProRes 422 HQ · Processed · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
         let plan = try #require(Self.plan(format))
@@ -322,8 +323,8 @@ struct VideoControlsTests {
         let english = Locale(identifier: "en_US")
         #expect(VideoText.name(of: TimeLapse(interval: 2, playbackRate: 25), locale: english) == "Time-lapse, 1 frame every 2 sec")
         #expect(VideoText.name(of: TimeLapse(interval: nil, playbackRate: 25)) == "Time-lapse, automatic interval")
-        let plan = try #require(Self.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
-        #expect(VideoText.formatLine(plan) == factLine("Time-lapse, automatic interval · Apple Log · HEVC · 4K · 25 fps"))
+        let plan = try #require(Self.plan(.appleLogProResLT, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
+        #expect(VideoText.formatLine(plan) == factLine("Time-lapse, automatic interval · Apple Log · ProRes 422 LT · 4K · 25 fps"))
     }
 
     @Test func theTimeLapseRowSaysItsInterval() {

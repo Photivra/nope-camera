@@ -571,10 +571,10 @@ extension NopeAppUITests {
 
     // Issue #220, section 5: the HEIF and JPEG Copies, Format and Photo Size pages.
 
-    /// The two Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
-    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22).
+    /// The Files row of HEIF and JPEG Copies, a menu (the compression rows were
+    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22, the size row on 2026-12-28).
     static let copiesFilesRows = [
-        "settings.copies.colorSpace", "settings.copies.copySize",
+        "settings.copies.colorSpace",
     ]
 
     /// The leading edge of each line of ink in a row's leading part, in pixels: where each line of

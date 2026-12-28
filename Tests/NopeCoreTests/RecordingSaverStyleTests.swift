@@ -124,9 +124,11 @@ struct RecordingSaverStyleTests {
 
     /// Log and RAW video never take a style (decision V9), whatever the settings hold.
     @Test func whatTakesNoStyleIsSavedAsItIs() async throws {
-        let outcome = try await Self.save(B.clean, hasLook: false, format: .appleLogHEVC)
+        let log = B.movie(
+            B.header("mvhd"), B.track("vide", entry: B.videoEntry("apcn", compressor: "Apple ProRes 422", B.box("colr", [2]))), B.sound)
+        let outcome = try await Self.save(log, hasLook: false, format: .appleLogProRes422)
         let saved = try outcome.result.get()
-        #expect(saved.style == .off && saved.unmodified == .off && outcome.added == [Data(B.clean)])
+        #expect(saved.style == .off && saved.unmodified == .off && outcome.added == [Data(log)])
     }
 
     /// A table that can't be read changes nothing, so the video isn't said to have the style.

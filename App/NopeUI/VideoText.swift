@@ -178,26 +178,83 @@ enum VideoText {
 
     // MARK: - The format line
 
-    /// A format's name on the format line. Standard video always says that it is processed (V39).
+    /// A format's name on the format line: what the picture is, then the codec. Standard video always
+    /// says that it is processed (V39), in ProRes as in HEVC.
     ///
     /// - Parameter format: The format.
     /// - Returns: The name with its codec.
     static func name(of format: VideoFormat) -> String {
         let name = switch format {
+        case .proResRAWHQ:
+            String(localized: "ProRes RAW HQ", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line and in the list of formats (issue #22). ProRes RAW HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.")
         case .proResRAW:
             String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case .appleLog2ProRes:
-            String(localized: "Apple Log 2 · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.")
-        case .appleLog2HEVC:
-            String(localized: "Apple Log 2 · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.")
+            String(localized: "Apple Log 2 · ProRes 422 HQ", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLog2ProRes422:
+            String(localized: "Apple Log 2 · ProRes 422", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLog2ProResLT:
+            String(localized: "Apple Log 2 · ProRes 422 LT", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLog2ProResProxy:
+            String(localized: "Apple Log 2 · ProRes 422 Proxy", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
         case .appleLogProRes:
-            String(localized: "Apple Log · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.")
-        case .appleLogHEVC:
-            String(localized: "Apple Log · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.")
+            String(localized: "Apple Log · ProRes 422 HQ", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes 422 HQ file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLogProRes422:
+            String(localized: "Apple Log · ProRes 422", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes 422 file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLogProResLT:
+            String(localized: "Apple Log · ProRes 422 LT", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes 422 LT file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .appleLogProResProxy:
+            String(localized: "Apple Log · ProRes 422 Proxy", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes 422 Proxy file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-28.")
+        case .standardProRes:
+            String(localized: "ProRes 422 HQ · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 HQ file (issue #22). Never leave out \"Processed\". ProRes 422 HQ is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .standardProRes422:
+            String(localized: "ProRes 422 · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 file (issue #22). Never leave out \"Processed\". ProRes 422 is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .standardProResLT:
+            String(localized: "ProRes 422 LT · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 LT file (issue #22). Never leave out \"Processed\". ProRes 422 LT is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .standardProResProxy:
+            String(localized: "ProRes 422 Proxy · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone), in a ProRes 422 Proxy file (issue #22). Never leave out \"Processed\". ProRes 422 Proxy is Apple's name; don't translate it. Approved by the maintainer, 2026-12-28.")
         case .standard:
             String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-23.")
         }
         return FactLine.keepingDots(name)
+    }
+
+    /// A codec's name, for a row under its picture's heading in the list of formats.
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: Apple's name for it, or HEVC.
+    static func name(of codec: VideoFormat.Codec) -> String {
+        switch codec {
+        case .proResRAWHQ:
+            String(localized: "ProRes RAW HQ", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .proResRAW:
+            String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes RAW is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .proRes422HQ:
+            String(localized: "ProRes 422 HQ", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 HQ is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .proRes422:
+            String(localized: "ProRes 422", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .proRes422LT:
+            String(localized: "ProRes 422 LT", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 LT is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .proRes422Proxy:
+            String(localized: "ProRes 422 Proxy", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). ProRes 422 Proxy is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        case .hevc:
+            String(localized: "HEVC", table: "Honesty", bundle: .module, comment: "A video codec in the list of video formats in Settings, under the heading that says what the picture is (issue #22). HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-28.")
+        }
+    }
+
+    /// The heading over a picture's codecs in the list of formats. Standard video says that it is
+    /// processed (V39).
+    ///
+    /// - Parameter picture: What the picture is.
+    /// - Returns: The heading.
+    static func heading(of picture: VideoFormat.Picture) -> String {
+        switch picture {
+        case .raw: name(of: VideoFormat.proResRAW)
+        case .appleLog2: shortName(of: .appleLog2ProRes)
+        case .appleLog: shortName(of: .appleLogProRes)
+        case .standard:
+            String(localized: "Standard Video · Processed", table: "Honesty", bundle: .module, comment: "Heading over the codecs of standard video in the list of video formats in Settings: video the camera processes with noise reduction, sharpening and tone (issue #22). Never leave out \"Processed\". Approved by the maintainer, 2026-12-28.")
+        }
     }
 
     /// A format's short name (string VT62), without the codec: on the Honesty page and for the curve in
@@ -323,7 +380,7 @@ enum VideoText {
         return values + [stabilized(plan.stabilization)].compactMap { $0 }
     }
 
-    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · Guide 2.39:1 · 40 min left": a row
+    /// The format line, such as "Apple Log · ProRes 422 HQ · 4K · 30 fps · Guide 2.39:1 · 40 min left": a row
     /// of separate values, not a sentence. Where a recording goes is first, while that is an external
     /// drive.
     ///

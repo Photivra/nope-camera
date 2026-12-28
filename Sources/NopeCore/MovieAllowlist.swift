@@ -40,7 +40,10 @@ import Foundation
     ///
     /// **Assumption:** these are the codecs' names as Core Media writes them, not yet read from a
     /// file an iPhone recorded; device check VS1 confirms or corrects them.
-    public var compressorNames: Set<String> = ["HEVC", "Apple ProRes 422 HQ", "Apple ProRes RAW", "Apple ProRes RAW HQ"]
+    public var compressorNames: Set<String> = [
+        "HEVC", "Apple ProRes 422 HQ", "Apple ProRes 422", "Apple ProRes 422 LT", "Apple ProRes 422 Proxy", "Apple ProRes RAW",
+        "Apple ProRes RAW HQ",
+    ]
 
     /// Creates an allowlist.
     ///
@@ -90,14 +93,21 @@ import Foundation
     /// The sample entry codes of a codec.
     ///
     /// - Parameter codec: The codec.
-    /// - Returns: The codes: `hvc1` and `hev1` for HEVC (ISO/IEC 14496-15, 8.4.1), `apch` for ProRes
-    ///   422 HQ and `aprn`/`aprh` for ProRes RAW and ProRes RAW HQ (Apple's ProRes sample types,
-    ///   `kCMVideoCodecType_AppleProResRAW` and `...RAWHQ`).
+    /// - Returns: The codes: `hvc1` and `hev1` for HEVC (ISO/IEC 14496-15, 8.4.1); `apch`, `apcn`,
+    ///   `apcs` and `apco` for ProRes 422 HQ, 422, 422 LT and 422 Proxy
+    ///   (`kCMVideoCodecType_AppleProRes422HQ`, `...422`, `...422LT` and `...422Proxy`); `aprh` and
+    ///   `aprn` for ProRes RAW HQ and ProRes RAW (`kCMVideoCodecType_AppleProResRAWHQ` and
+    ///   `...RAW`). A file holds the one codec it was recorded in, so one of another ProRes type
+    ///   fails the check.
     static func codecs(of codec: VideoFormat.Codec) -> Set<String> {
         switch codec {
         case .hevc: ["hvc1", "hev1"]
         case .proRes422HQ: ["apch"]
-        case .proResRAW: ["aprn", "aprh"]
+        case .proRes422: ["apcn"]
+        case .proRes422LT: ["apcs"]
+        case .proRes422Proxy: ["apco"]
+        case .proResRAWHQ: ["aprh"]
+        case .proResRAW: ["aprn"]
         }
     }
 

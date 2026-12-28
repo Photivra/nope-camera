@@ -9,13 +9,15 @@ import SwiftUI
 /// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0), with the Lens Correction
 /// switch under it (off by default, the maintainer's decision of 2026-12-27;
 /// ``CopiesLensCorrection``); Files
-/// (Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation, its choices
-/// widest or largest first: ``colorSpaceChoices`` and ``sizeChoices``; issue #241); Restore
+/// (Color Space, a ``SettingsChoiceRow`` menu with its explanation, its choices
+/// widest first: ``colorSpaceChoices``; issue #241); Restore
 /// Defaults, while a file option shown here is changed
 /// (``CopiesRestore``), with the footer that the RAW is never changed. There is no compression
 /// choice: the copies are always saved at maximum quality (the maintainer's decision of
 /// 2026-12-19; the app's `FilesConfig.copyQuality`). There is no bit depth choice either: a HEIF
-/// copy is always 10-bit (the maintainer's decision of 2026-12-22; `FilesConfig.heifBitDepth`).
+/// copy is always 10-bit (the maintainer's decision of 2026-12-22; `FilesConfig.heifBitDepth`). Nor
+/// is there a size choice: a copy always has the RAW's size (the maintainer's decision of
+/// 2026-12-28; `FilesConfig.copySize`).
 /// Every control stays enabled with RAW only, so the copies can be set up before one is turned on
 /// in Format. The Settings row is always shown. The rules and values are in `NopeSettings` and
 /// `DevelopedFileOptions`; this view only shows them.
@@ -92,7 +94,7 @@ struct CopiesSettingsView: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Lens Correction switch on the HEIF and JPEG Copies page: when on, the app develops the HEIF and JPEG copies with the lens correction data the camera supplies with the RAW, on cameras that supply it. Must not claim more than the English: it must not say what is corrected or how much. Approved by the maintainer, 2026-12-27.")
 
-    /// The two file options.
+    /// The one file option, the color space.
     private var filesSection: some View {
         Section {
             SettingsChoiceRow(
@@ -109,22 +111,8 @@ struct CopiesSettingsView: View {
                 menuName: Self.name(of:)
             )
             .settingsContainerRow(.colorSpace)
-            SettingsChoiceRow(
-                title: SettingsText.copySize,
-                selection: Binding(
-                    get: { settings.fileOptions.size },
-                    set: { size in update { $0.size = size } }),
-                choices: Self.sizeChoices,
-                details: [
-                    LocalizedStringResource(
-                        "Smaller copies are quicker to share and take less space. The RAW keeps every pixel.", bundle: SettingsText.bundle,
-                        comment: "Explains the copy size picker. RAW is a file format name.")
-                ],
-                menuName: Self.string(of:)
-            )
-            .settingsContainerRow(.copySize)
         } header: {
-            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the color space and size of the copies.")
+            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the color space of the copies.")
         }
     }
 
@@ -165,10 +153,6 @@ struct CopiesSettingsView: View {
     /// (issue #241's inventory: a choice of kind, already widest first).
     static let colorSpaceChoices: [[OutputColorSpace]] = [[.displayP3, .sRGB]]
 
-    /// The copy sizes in the order the menu shows them: Full, Half, then Quarter Size, unchanged
-    /// (issue #241's inventory: already largest first).
-    static let sizeChoices: [[OutputSize]] = [[.full, .half, .quarter]]
-
     /// The Settings row: nothing while a copy is saved (there is no look to name since issue
     /// #353), "Not Saved" otherwise.
     ///
@@ -177,26 +161,6 @@ struct CopiesSettingsView: View {
     static func summary(of settings: NopeSettings) -> Text? {
         guard !settings.savesDevelopedFormat else { return nil }
         return Text("Not Saved", bundle: .module, comment: "Value of the HEIF and JPEG Copies row in Settings: only RAW is saved, so no copy is made.")
-    }
-
-    /// A size's name.
-    ///
-    /// - Parameter size: The size.
-    /// - Returns: Its localized name.
-    static func title(of size: OutputSize) -> Text {
-        Text(verbatim: string(of: size))
-    }
-
-    /// A size's name as plain text, as the system menu takes it.
-    ///
-    /// - Parameter size: The size.
-    /// - Returns: Its localized name.
-    static func string(of size: OutputSize) -> String {
-        switch size {
-        case .full: String(localized: "Full Size", bundle: .module, comment: "Copy size choice: the same width and height as the RAW.")
-        case .half: String(localized: "Half Size", bundle: .module, comment: "Copy size choice: half the width and height of the RAW (a quarter of the pixels).")
-        case .quarter: String(localized: "Quarter Size", bundle: .module, comment: "Copy size choice: a quarter of the width and height of the RAW.")
-        }
     }
 
     /// A color space's name. Color space names are the same in every language, so they aren't
