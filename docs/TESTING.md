@@ -8800,12 +8800,13 @@ Not run yet: every line is an open question or an assumption until it is.
 
 ### Keep Shutter Angle on a device (issue #22, to be run)
 
-Not run yet. In Video at 30 fps, with Manual Controls on and the shutter at 1/60 (180°):
+Not run yet. In Video at 30 fps, with Show Shutter Angle and Manual Controls on and the shutter at 1/60 (180°):
 
 1. Change the frame rate to 60, 24 and 120 fps: the shutter reads 1/120, 1/48 and 1/240, the angle
    stays 180°, and a recording at each has that exposure time in the live readout.
 2. Turn Keep Shutter Angle off and go from 30 to 60 fps: the shutter stays 1/60, now 360°.
 3. With the shutter on Auto, the camera sets it at every rate.
+4. Turn Show Shutter Angle off: the Shutter readout, its dial and the live readout show the speed alone.
 
 ### Dropped frames on a device (issue #22, to be run)
 
