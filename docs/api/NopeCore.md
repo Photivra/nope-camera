@@ -2518,6 +2518,27 @@ internal, declared in `Sources/NopeCore/AstroHelper.swift`
 Whether turning the helper on turned manual controls on, so turning it off turns them
 off again.
 
+## `AsyncStream/whenRead(_:_:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/StreamWhenRead.swift`
+
+```swift
+static func whenRead<Source>(_ makeSource: @escaping @Sendable () -> AsyncStream<Source>, _ transform: @escaping @Sendable (Source) -> Element?) -> AsyncStream<Element> where Source : Sendable
+```
+
+A stream that makes the one it reads from only when it is read itself.
+
+A stream made with a task that forwards another one starts that other one at once, before anyone
+reads. For the location, that would turn it on with nobody to use it (AGENTS.md, "Battery").
+
+The source ends when the reading task is cancelled, or when this stream is let go. Like every
+`AsyncStream`, it has one reader.
+
+- Parameters:
+  - makeSource: Makes the stream to read from. Called once, at the first read.
+  - transform: What this stream gives for an element of the source, or `nil` to leave it out.
+- Returns: The stream.
+
 ## `AutoControlIntent`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
