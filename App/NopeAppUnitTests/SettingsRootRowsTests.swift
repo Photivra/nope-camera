@@ -143,9 +143,9 @@ struct SettingsRootRowsTests {
         #expect(SettingsID.allPhotoSettings.scrollTarget == nil)
         #expect(SettingsSearch.place(of: .allPhotoSettings) == "Photos")
         #expect(SettingsSearch.place(of: .photoSize) == "Photos › All Photo Settings")
-        #expect(SettingsID.photoSize.navigationPath == [.allPhotoSettings])
-        #expect(SettingsID.photoSize.scrollTarget == .photoSize)
-        // A page opened from the page: Back goes to All Photo Settings, then to the list.
+        // Pages opened from the page: Back goes to All Photo Settings, then to the list.
+        #expect(SettingsID.photoSize.navigationPath == [.allPhotoSettings, .photoSize])
+        #expect(SettingsID.photoSize.scrollTarget == nil)
         #expect(SettingsID.copies.navigationPath == [.allPhotoSettings, .copies])
         #expect(SettingsID.colorSpace.navigationPath == [.allPhotoSettings, .copies])
         #expect(SettingsSearch.place(of: .colorSpace) == "Photos › HEIF and JPEG Copies")
