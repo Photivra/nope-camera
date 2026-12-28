@@ -1473,6 +1473,10 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   While `VideoSettings.keepsShutterAngle` is on, `CameraModel.startSession()` changes a shutter speed
   set by hand with the frame rate (`ManualControlsModel.keepShutterAngle(from:to:)`), for whichever
   reason the rate changes: the setting, the format or the lens. A time-lapse's rate doesn't count.
+  `ManualControlsModel.matchingShutter` is the 180° speed at the camera's rate, set at each start. It is a
+  step of the shutter's `scale(for:)`, in place of a marked speed within 1% of it, and
+  `ManualControlIntent.matchShutterToFrameRate` sets it (`MatchingShutterButton` in the app). VoiceOver
+  says the angle at that speed while Show Shutter Angle is off too (`SlotValue.spokenAngle`).
   The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.

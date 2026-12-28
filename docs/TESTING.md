@@ -3081,6 +3081,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, ready to record | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
 | Camera | Video, Sound off, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoWithNoSoundPassesTheAudit` |
 | Camera | Video, Sound off, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoWithNoSoundPassesTheAudit` |
+| Camera | Video, manual controls, Shutter dial open at 180° | default | left to right | dark | both | all | `NopeAppUITests/testTheMatchingShutterInVideoPassesTheAudit` |
 | Camera | Video, Time-lapse on, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
 | Camera | Video, Time-lapse on, recording | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
 | Camera | Video, Time-lapse on, recording, the screen dimmed | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
@@ -8807,6 +8808,19 @@ Not run yet. In Video at 30 fps, with Show Shutter Angle and Manual Controls on 
 2. Turn Keep Shutter Angle off and go from 30 to 60 fps: the shutter stays 1/60, now 360°.
 3. With the shutter on Auto, the camera sets it at every rate.
 4. Turn Show Shutter Angle off: the Shutter readout, its dial and the live readout show the speed alone.
+
+### 180° shutter on a device (issue #22, to be run)
+
+Not run yet. In Video with Manual Controls on, open Shutter:
+
+1. At 24, 25, 30, 48, 50, 60, 100, 120 and 240 fps, where the camera has them, tap 180°: the readout shows
+   1/48, 1/50, 1/60, 1/96, 1/100, 1/120, 1/200, 1/240 and 1/480, the live readout shows the same time in use,
+   and 180° is filled.
+2. Step once each way and back: the same speed returns, and 180° is filled again. VoiceOver says the speed and
+   "180 degrees" there, with Show Shutter Angle off too.
+3. Change the frame rate, the lens and the format with Keep Shutter Angle on: 180° stays filled.
+4. In Photo and in a time-lapse there is no 180°.
+5. At the largest text sizes and in Night Mode, 180° is whole and readable, in the dial and in the list.
 
 ### Dropped frames on a device (issue #22, to be run)
 

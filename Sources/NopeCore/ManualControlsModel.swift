@@ -179,6 +179,14 @@ public final class ManualControlsModel {
     /// (``AutoControlIntent/setFollowsFaces(_:)``). All Auto doesn't change it.
     public internal(set) var followsFaces = true
 
+    /// The shutter speed that is open for half of each frame of the video, 180°, in seconds: 1/48 s at
+    /// 24 frames a second. ``ManualControlIntent/matchShutterToFrameRate`` sets it, and it is a step of
+    /// the shutter's ``scale(for:)``.
+    ///
+    /// ``CameraModel`` sets it at each start of the camera. `nil` in Photo, with nothing to record, and
+    /// in a time-lapse, whose frames follow the interval; an interface then offers no such choice.
+    public internal(set) var matchingShutter: Double?
+
     /// Whether autofocus moves the lens more slowly now: the person's choice for the mode the camera
     /// is in, which ``CameraModel`` sets (``NopeSettings/smoothsPhotoFocus`` in Photo,
     /// ``VideoSettings/smoothsFocus`` in Video). It has no effect on a lens that can't
@@ -350,11 +358,21 @@ public final class ManualControlsModel {
         }
     }
 
-    /// The steps of a control on the selected lens (``ControlScale/scale(for:on:)``), or `nil`.
+    /// The steps of a control on the selected lens (``ControlScale/scale(for:on:)``), or `nil`. In Video
+    /// the shutter's steps include the 180° speed (``matchingShutter``).
     ///
     /// - Parameter control: A control.
     public func scale(for control: ManualControl) -> ControlScale? {
-        lens.flatMap { ControlScale.scale(for: control, on: $0) }
+        let scale = lens.flatMap { ControlScale.scale(for: control, on: $0) }
+        return control == .shutter ? scale?.including(speed: matchingShutter) : scale
+    }
+
+    /// Whether the person's shutter speed is the 180° speed for the video's frame rate
+    /// (``matchingShutter``), however it was set. `false` while the shutter is on Auto, and where the
+    /// camera can't give that speed and uses the nearest.
+    public var isShutterMatched: Bool {
+        guard let matchingShutter, settings.shutter != nil, let shutter = value(of: .shutter) else { return false }
+        return ControlScale.isSameSpeed(shutter, as: matchingShutter)
     }
 
     /// The value a control has now: the person's value when it is Manual, otherwise the
@@ -607,6 +625,8 @@ public final class ManualControlsModel {
             if let scale = scale(for: control), let current = startingValue(of: control) {
                 set(control, to: scale.value(from: current, steppedBy: steps), in: &next)
             }
+        case .matchShutterToFrameRate:
+            if let matchingShutter { set(.shutter, to: matchingShutter, in: &next) }
         case .setTint(let tint):
             if availability(of: .whiteBalance).isAdjustable {
                 let temperature = value(of: .whiteBalance) ?? WhiteBalancePreset.daylight.whiteBalance.temperature

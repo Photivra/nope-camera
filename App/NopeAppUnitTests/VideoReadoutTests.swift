@@ -226,6 +226,28 @@ struct VideoReadoutTests {
         #expect(SlotValue.angle(for: .shutter, in: model) != nil)
     }
 
+    /// The 180° button is the shutter's, in Video only, and VoiceOver says the angle at that speed with
+    /// Show Shutter Angle off too, but not at another speed.
+    @Test func theMatchingShutterIsOfferedAndSpoken() async throws {
+        let model = await manualModel(showsShutterAngle: false)
+        #expect(ManualControl.allCases.filter { MatchingShutterButton.isOffered(for: $0, in: model.manual) } == [.shutter])
+        await model.send(.manual(.matchShutterToFrameRate))
+        #expect(model.manual.isShutterMatched)
+        #expect(SlotValue.angle(for: .shutter, in: model) == nil)
+        #expect(abs(try #require(SlotValue.spokenAngle(for: .shutter, in: model)) - 180) < 0.001)
+        #expect(SlotValue.spokenAngle(for: .iso, in: model) == nil)
+        #expect(ImageRenderer(content: MatchingShutterButton(model: model)).uiImage != nil)
+        await model.send(.manual(.step(.shutter, by: 1)))
+        #expect(SlotValue.spokenAngle(for: .shutter, in: model) == nil)
+        #expect(ImageRenderer(content: MatchingShutterButton(model: model)).uiImage != nil)
+        var settings = model.video.settings
+        settings.showsShutterAngle = true
+        await model.send(.video(.setSettings(settings)))
+        #expect(SlotValue.spokenAngle(for: .shutter, in: model) == SlotValue.angle(for: .shutter, in: model))
+        await model.send(.video(.setMode(.photo)))
+        #expect(!MatchingShutterButton.isOffered(for: .shutter, in: model.manual))
+    }
+
     /// The readout, its dial and the list at the largest text sizes draw with the angle and without.
     @Test func theManualControlsDrawWithTheAngle() async {
         let model = await manualModel()

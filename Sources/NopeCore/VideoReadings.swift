@@ -29,6 +29,23 @@ public enum ShutterAngle {
         guard exposureDuration > 0, frameRate > 0, angle.isFinite else { return nil }
         return angle
     }
+
+    /// Half a turn, in degrees: the angle of a film camera's usual shutter, open for half of each
+    /// frame (<https://www.videomaker.com/how-to/shooting/camera-settings/what-is-shutter-angle-and-why-is-it-important/>).
+    public static let halfTurn = 180.0
+
+    /// The exposure time that has an angle at a frame rate: 180° at 24 frames a second is 1/48 s. The
+    /// reverse of ``degrees(exposureDuration:frameRate:)``.
+    ///
+    /// - Parameters:
+    ///   - degrees: The angle, in degrees.
+    ///   - frameRate: The frame rate, in frames per second.
+    /// - Returns: The exposure time in seconds, or `nil` when either isn't a number above 0. The
+    ///   camera's own limits aren't applied.
+    public static func exposureDuration(degrees: Double, frameRate: Int) -> Double? {
+        guard degrees > 0, degrees.isFinite, frameRate > 0 else { return nil }
+        return degrees / (Double(frameRate) * 360)
+    }
 }
 
 extension CameraModel {
@@ -66,6 +83,14 @@ extension CameraModel {
         guard video.isOn, let plan = video.plan, manual.availability(of: .shutter).isAdjustable, let duration = manual.value(of: .shutter)
         else { return nil }
         return ShutterAngle.degrees(exposureDuration: duration, frameRate: plan.frameRate)
+    }
+}
+
+extension VideoPlan {
+    /// The exposure time that is 180° at the camera's frame rate, in seconds, or `nil` in a time-lapse,
+    /// whose frames follow the interval.
+    var matchingShutter: Double? {
+        timeLapse == nil ? ShutterAngle.exposureDuration(degrees: ShutterAngle.halfTurn, frameRate: frameRate) : nil
     }
 }
 

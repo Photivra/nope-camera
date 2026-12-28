@@ -80,7 +80,10 @@ struct ControlRow: View {
                 }
                 .nopeStepperColors()
                 .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model), isHeld: SlotValue.isHeld(control, in: model))))
+                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.spokenAngle(for: control, in: model), isHeld: SlotValue.isHeld(control, in: model))))
+                if MatchingShutterButton.isOffered(for: control, in: manual) {
+                    MatchingShutterButton(model: model)
+                }
             } else {
                 Text(verbatim: SlotValue.spoken(for: control, in: manual))
                     .foregroundStyle(CameraStyle.secondaryText)
