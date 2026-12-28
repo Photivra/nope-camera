@@ -1520,7 +1520,7 @@
       "comment" : "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
-    "Each video starts where the last one ended. Videos recorded over the Lock Screen start at zero." : {
+    "Each video starts where the last one ended. The Lock Screen camera counts on its own, from zero each time it opens." : {
       "comment" : "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },

@@ -25,7 +25,7 @@ enum VideoConfig {
     /// While the person's Date and Time detail is off, a timecode of the time of day would still
     /// say when the video was recorded, so it counts from zero then (the maintainer's decision of
     /// 2026-12-23, which narrows V15). `VideoTimecodeText.timecodeExplanation` describes the value; change both together.
-    /// Record Run is set aside with it too, until the maintainer decides otherwise.
+    /// Record Run holds no time of day, so it goes on then (the maintainer's decision of 2026-12-28).
     /// For another app: any `MovieMetadataPolicy`, which is then that app's allowlist to document.
     ///
     /// - Parameter appVersion: The app's version, written only while its detail is on.
@@ -33,7 +33,7 @@ enum VideoConfig {
     static func metadata(appVersion: String) -> MovieMetadataOptions {
         MovieMetadataOptions(
             policy: .documented, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero,
-            keepsRecordRunWithoutDate: false)
+            keepsRecordRunWithoutDate: true)
     }
 
     /// Every video setting before the person changes it, each written out

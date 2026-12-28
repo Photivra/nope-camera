@@ -163,14 +163,15 @@ struct VideoSettingsRowsTests {
     @Test func recordRunShowsWhereTheNextVideoStarts() throws {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         let options = VideoConfig.metadata(appVersion: "1.3.0"), plan = Self.choices().plan
-        settings.setMetadataItem(.dateAndTime, isIncluded: true)
         #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan) == nil, "Time of Day")
         settings.changeVideo { $0.timecode = .recordRun }
         let start = try #require(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan))
         #expect(start.text == "00:00:00:00" && start.frameRate == 30)
         #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: nil) == nil)
-        settings.setMetadataItem(.dateAndTime, isIncluded: false)
-        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan) == nil, "every video starts at zero")
+        // Another app's choice: set aside while the date detail is off, as it is at first.
+        let strict = MovieMetadataOptions(policy: .documented, softwareName: "", appVersion: "", timecodeWithoutDate: .fromZero)
+        #expect(!settings.metadata.isOn(.dateAndTime))
+        #expect(VideoSettingsRows.recordRunStart(settings, options: strict, plan: plan) == nil, "every video starts at zero")
     }
 
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {

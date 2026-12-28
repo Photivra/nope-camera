@@ -8845,8 +8845,8 @@ and an editor that reads timecode, such as DaVinci Resolve.
 ### Record Run timecode on a device (issue #22, to be run)
 
 **Untested until this is run.** That the length the finished file reports, times its frame rate, is the
-number of frames in it is an assumption on a real camera. Use an iPhone, Date and Time Taken on, `ffprobe` and an
-editor that reads timecode.
+number of frames in it is an assumption on a real camera. Use an iPhone, `ffprobe` and an editor that reads
+timecode.
 
 1. **It goes on.** With Record Run at 30 fps, record three videos of different lengths. In the editor each starts
    at the number after the last one's end, none overlaps the one before, and the page shows the start of the
@@ -8860,7 +8860,8 @@ editor that reads timecode.
    moved on, also after the app was closed.
 7. **Lock Screen camera.** Its first video starts at zero, its second goes on, and the app's next start is
    unchanged.
-8. **Date and Time Taken off.** Every video starts at zero, and the page shows no next start.
+8. **Date and Time Taken**, on and off: Record Run goes on either way, and What's in This Video never calls
+   it the time of day.
 
 ### Dropped frames on a device (issue #22, to be run)
 

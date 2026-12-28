@@ -21,10 +21,10 @@ enum VideoTimecodeText {
 
     /// What the timecode says, and what happens while the date detail is off. It describes
     /// `VideoConfig.metadata(appVersion:)`'s `timecodeWithoutDate`; change both together.
-    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, it starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Awaiting the maintainer's approval.")
 
     /// What Record Run does, also over the Lock Screen.
-    static let recordRunExplanation = Text("Each video starts where the last one ended. Videos recorded over the Lock Screen start at zero.", bundle: .module, comment: "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Awaiting the maintainer's approval.")
+    static let recordRunExplanation = Text("Each video starts where the last one ended. The Lock Screen camera counts on its own, from zero each time it opens.", bundle: .module, comment: "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Awaiting the maintainer's approval.")
 
     /// "Next video starts at", before a timecode.
     static let recordRunStart = Text("Next video starts at", bundle: .module, comment: "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Awaiting the maintainer's approval.")

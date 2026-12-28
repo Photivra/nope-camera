@@ -1275,8 +1275,8 @@ second with no number used. `NopeSettings.recordRun` keeps it on the device, und
 settings' prefix, so presets, Factory Defaults and the Lock Screen camera's copy hold the choice but not the
 count: the Lock Screen camera starts at zero each time it opens, and the app never sees its count.
 `FollowsVideoSettings` passes it both ways. While Date and Time Taken is off,
-`MovieMetadataOptions.keepsRecordRunWithoutDate` says whether it goes on; Photivra Nope Camera sets it
-aside.
+`MovieMetadataOptions.keepsRecordRunWithoutDate` says whether it goes on; in Photivra Nope Camera it
+does.
 
 **Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
 times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a

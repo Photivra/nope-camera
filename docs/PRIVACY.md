@@ -1027,10 +1027,12 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
 - **Timecode.** Each video has a timecode track with one value, its first frame's hours, minutes,
   seconds and frames. With Settings › Video › Timecode on Time of Day, that is the time the
   recording started, so it is written only while Date and Time Taken is on; otherwise the timecode
-  starts at zero. Record Run starts each video where the last one ended. It holds no date or time of
-  day, but it shows how much was recorded since it was last reset, and lets someone put a person's
-  videos in order; it too starts at zero while Date and Time Taken is off. The read-back checks the value. A video whose timecode can't be added, for
-  example because there is no room for the copy, is saved without one, and the camera says so.
+  starts at zero. Record Run, which the person chooses, starts each video where the last one ended.
+  It holds no date or time of day, but it shows how much was recorded since it was last reset, and
+  lets someone put a person's videos in order. It goes on whether Date and Time Taken is on or off
+  (the maintainer's decision of 2026-12-28). The read-back checks the value. A video whose timecode
+  can't be added, for example because there is no room for the copy, is saved without one, and the
+  camera says so.
 - **File names.** A video saved to Photos is named like a photo: by its date only when the file
   holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
   external drive, puts the scene and take the person typed in the file's name, never inside the

@@ -19,16 +19,18 @@ clips.
 2. Choose **{ui:Time of Day}** to start at the time you recorded, **{ui:From Zero}** to start
    each video at 00:00:00:00, or **{ui:Record Run}** to start each video where the last one ended.
 
-While **{ui:Date and Time Taken}** is off, every video starts at zero, whichever you chose. The
-timecode then says nothing about when you recorded.
+While **{ui:Date and Time Taken}** is off, **{ui:Time of Day}** starts at zero, so the timecode says nothing
+about when you recorded.
 
 If the timecode can't be added, the video is saved without it, and the camera says so.
 
 ## Record Run {#record-run}
 
 The page shows where the next video starts. **{ui:Reset Record Run}** goes back to zero. After a change of
-frame rate, the next video starts at the next whole second. A video that isn't saved doesn't count. Videos
-recorded over the Lock Screen start at zero.
+frame rate, the next video starts at the next whole second. A video that isn't saved doesn't count. The Lock
+Screen camera counts on its own, from zero each time it opens.
+
+It never holds the time, but it shows how much you recorded since the last reset.
 
 ## At 23.98, 29.97 and 59.94 fps {#drop-frame}
 

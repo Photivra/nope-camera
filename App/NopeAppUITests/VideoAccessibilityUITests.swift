@@ -230,10 +230,7 @@ extension NopeAppUITests {
     /// tested (`RecordRunTests`); that the camera's count reaches Settings and back needs the running app.
     @MainActor
     func testRecordRunGoesOnFromTheLastVideo() throws {
-        // Record Run counts only while Date and Time Taken is on.
-        let app = launch(
-            "manual",
-            extraArguments: ["-NopeSimulatedVideo"] + Self.detailsSettings(formats: ["raw"], items: ["dateAndTime"], signs: false))
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
         let record = changeToVideo(app)
         openVideoSettings(app)
         settingsElement(app, "settings.video.timecode").tap()
