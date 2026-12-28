@@ -823,6 +823,11 @@ enum NopeColor {
     /// tokens.md.
     static var pictureGuide: Color { .white }
 
+    /// A medium gray (`#808080`, 5.3:1 on black, 3.9:1 on white): the frame guide's line (the maintainer's
+    /// decision of 2026-12-28). On a picture as gray as the line, its dark edge (``pictureGuideEdge``)
+    /// shows it. Not in tokens.md.
+    static var frameGuide: Color { Color(.sRGB, red: 128 / 255, green: 128 / 255, blue: 128 / 255) }
+
     /// Black: the dark edge of the guides drawn on the picture (``pictureGuide``), so they show
     /// on a bright scene. Not in tokens.md.
     static var pictureGuideEdge: Color { .black }
@@ -886,6 +891,7 @@ enum NopeColor {
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
+            ("frameGuide", frameGuide),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
             ("privacyCover", privacyCover), ("hitArea", hitArea),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),

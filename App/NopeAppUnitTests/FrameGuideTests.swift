@@ -85,6 +85,39 @@ struct FrameGuideTests {
         #expect(plain[0] == plain[1])
     }
 
+    /// The line is a medium gray, except with Increase Contrast and in night mode, which reddens white.
+    @Test func theLineIsMediumGray() {
+        let color = FrameGuideOverlay.lineColor
+        #expect(color(false, false) == NopeColor.frameGuide)
+        for (isNightMode, increasesContrast) in [(true, false), (false, true), (true, true)] {
+            #expect(color(isNightMode, increasesContrast) == NopeColor.pictureGuide.opacity(0.9))
+        }
+    }
+
+    /// Over a dark, a middle and a bright picture, the line or its dark edge is at least 3:1 against the
+    /// picture beside it, in the pixels drawn.
+    @Test(arguments: [0.0, 0.5, 1.0])
+    func theLineShowsOverAnyPicture(gray: Double) throws {
+        let guide = FrameGuideOverlay(place: GuideRectangle(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+            .frame(width: 80, height: 80).background(Color(.sRGB, red: gray, green: gray, blue: gray))
+        let renderer = ImageRenderer(content: guide)
+        renderer.scale = 4
+        let image = try #require(renderer.cgImage)
+        let context = try #require(
+            CGContext(
+                data: nil, width: 320, height: 320, bitsPerComponent: 8, bytesPerRow: 320,
+                space: try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 320, height: 320))
+        let pixels = try #require(context.makeImage()?.dataProvider?.data as Data?)
+        // Across the guide's left side, from its edge at 20 points, through the 2.5-point outline and
+        // the 1-point line in its middle, into the picture.
+        let row = (80..<100).map { pow(Double(pixels[160 * 320 + $0]) / 255, 2.2) }
+        let line = row[5], picture = row[19]
+        #expect(abs(pow(line, 1 / 2.2) - 0.5) < 0.03, "medium gray: \(line)")
+        let contrast = row[1...8].map { (max($0, picture) + 0.05) / (min($0, picture) + 0.05) }.max() ?? 0
+        #expect(contrast >= 3, "\(contrast)")
+    }
+
     @Test func whatIsDrawnOnAPictureStaysOnIt() throws {
         let points = [CGPoint(x: 10, y: 200), CGPoint(x: 150, y: 200)]
         let video = VideoPictureArea(dimensions: PhotoDimensions(width: 3840, height: 2160))

@@ -220,6 +220,7 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.unmultiplied) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.pictureGuide) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.pictureGuideEdge) == "#000000FF")
+        #expect(Self.hex(NopeColor.frameGuide) == "#808080FF")
         #expect(Self.hex(NopeColor.pictureEmpty) == Self.hex(Color(white: 0.15)))
         #expect(Self.hex(NopeColor.viewfinderPlaceholder) == "#000000FF")
         #expect(Self.hex(NopeColor.privacyCover) == "#000000FF")

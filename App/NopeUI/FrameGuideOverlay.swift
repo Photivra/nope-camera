@@ -75,7 +75,8 @@ struct FrameGuideLayer: View {
     }
 }
 
-/// One guide over a picture: the shade outside it, and its line in the grid's style.
+/// One guide over a picture: the shade outside it, and its line with the grid's widths, in medium gray
+/// (the maintainer's decision of 2026-12-28).
 struct FrameGuideOverlay: View {
     /// The guide's place in the picture.
     let place: GuideRectangle
@@ -84,6 +85,12 @@ struct FrameGuideOverlay: View {
     /// enough to see what is about to enter it. This app's choice, to be judged on a device.
     static let shadeOpacity = 0.5
 
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// Creates the guide.
     ///
     /// - Parameter place: Its place in the picture.
@@ -91,13 +98,26 @@ struct FrameGuideOverlay: View {
         self.place = place
     }
 
-    /// The shade under the line's dark outline and the white line.
+    /// The line's color: medium gray, and the grid's white with Increase Contrast, and in night mode, whose
+    /// multiply makes white its red and would make gray a dim one.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increasesContrast: Whether Increase Contrast is on.
+    /// - Returns: The color.
+    static func lineColor(isNightMode: Bool, increasesContrast: Bool) -> Color {
+        isNightMode || increasesContrast ? NopeColor.pictureGuide.opacity(0.9) : NopeColor.frameGuide
+    }
+
+    /// The shade under the line's dark outline and the line.
     var body: some View {
         let line = FrameGuideShape(place: place, inset: GridOverlay.outlineWidth / 2)
         FrameGuideShade(place: place)
             .fill(NopeColor.pictureGuideEdge.opacity(Self.shadeOpacity), style: FillStyle(eoFill: true))
             .overlay(line.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: GridOverlay.outlineWidth))
-            .overlay(line.stroke(NopeColor.pictureGuide.opacity(0.9), lineWidth: GridOverlay.lineWidth))
+            .overlay(
+                line.stroke(
+                    Self.lineColor(isNightMode: isNightMode, increasesContrast: contrast == .increased), lineWidth: GridOverlay.lineWidth))
     }
 }
 
