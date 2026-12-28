@@ -249,6 +249,7 @@ public struct SettingsScreen: View {
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
             smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
+            withoutUncompressedSound: camera?.video.sound.formatsWithoutUncompressedSound ?? [],
             showsMonitorPicture: CleanMonitorRule.isOffered())
     }
 

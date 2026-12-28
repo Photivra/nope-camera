@@ -77,6 +77,7 @@ extension SettingsSearch.Availability {
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
             smoothsFocus: Self.offersSmoothFocus(on: lenses),
+            withoutUncompressedSound: camera?.video.sound.formatsWithoutUncompressedSound ?? [],
             showsMonitorPicture: CleanMonitorRule.isOffered())
     }
 }

@@ -8378,16 +8378,20 @@ iPad, in Video with Sound on.
 ### Uncompressed sound on a device (issue #22, to be run)
 
 **Untested until this is run, and to be run before a release with Uncompressed Sound.** That the movie
-output takes the request in every format, what it then reports, and the name iOS gives the sound in the
-file are assumptions. A video whose sound has a name that isn't on `MovieAllowlist` (`lpcm`, `in24`,
-`sowt` and `mp4a` are) is **not saved**. Use an iPhone and `ffprobe -show_streams` (`codec_tag_string`,
+output takes the requests for Linear PCM, Apple Lossless and a bit rate of AAC in every format without
+raising an exception, what it then reports, and the name iOS gives the sound in the file are
+assumptions. A video whose sound has a name or a box that isn't on `MovieAllowlist` (`lpcm`, `twos`,
+`sowt`, `in24`, `in32`, `fl32`, `fl64`, `alac` and `mp4a` are) is **not saved**. Use an iPhone and `ffprobe -show_streams` (`codec_tag_string`,
 `sample_rate`, `bits_per_raw_sample`, `channels`).
 
 1. **On, in every format.** Ten seconds each in HEVC, HEVC with a LUT, with the unmodified video beside
-   it, Apple Log in HEVC and in ProRes, Apple Log 2 and ProRes RAW: each is saved, the sound is Linear
-   PCM, and What's in This Video says "Linear PCM", or "AAC" where `ffprobe` says so. Note each name, and
-   any format in which the log says "uncompressed sound was refused".
-2. **Off,** the same formats: note what iOS chooses, and that What's in This Video says the same.
+   it, Apple Log in HEVC and in ProRes, Apple Log 2 and ProRes RAW: the camera opens, each is saved, the
+   sound is Linear PCM, and What's in This Video says so. Note each name, and any format in which the log
+   says "no uncompressed sound in this format": there, Settings › Video and its search don't show the
+   switch, also after changing to Photo, and the sound is what 2 records.
+2. **Off,** the same formats: each is saved in Photos and plays with sound there. The sound is Apple
+   Lossless (`alac`), or AAC; note which, and the bit rate of AAC (`bit_rate`). What's in This Video says
+   the same.
 3. **On, off and on again** without leaving Video, and with a change of format, lens and Stereo or Mono in
    between: each recording follows the switch.
 4. **The microphone's own samples.** With the built-in microphones, a USB-C one, a wired headset and a

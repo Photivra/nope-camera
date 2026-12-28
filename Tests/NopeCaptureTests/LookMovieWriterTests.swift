@@ -152,12 +152,17 @@ struct LookMovieWriterTests {
         #expect(abs(try await Self.finish(writer).get().duration - 1.0 / 30) < 0.001)
     }
 
-    /// Linear PCM is stored as it was asked for, and settings the writer refuses give way to the next.
-    @Test func uncompressedSoundIsStoredUncompressed() async throws {
+    /// Linear PCM and Apple Lossless are stored as they were asked for, settings the writer refuses give way
+    /// to the next, and every name the sound gets in the file is on the allowlist, so the video is saved.
+    @Test func soundIsStoredAsAskedUnderAListedName() async throws {
         let microphone = try Movies.sound(at: 0, sampleCount: 960).formatDescription?.audioStreamBasicDescription
-        for (settings, isUncompressed) in [
-            (SoundEncoding.writerAttempts(uncompressed: true, recommended: Self.soundSettings, source: microphone), true),
-            ([Self.videoSettings, Self.soundSettings], false),
+        let compressed = SoundEncoding.compressedAttempts(
+            system: Self.soundSettings, source: microphone, highestBitRate: SoundEncoding.highestAACBitRate)
+        for (settings, isUncompressed, isLossless) in [
+            (SoundEncoding.writerAttempts(uncompressed: true, recommended: Self.soundSettings, source: microphone), true, false),
+            (SoundEncoding.writerAttempts(uncompressed: false, recommended: Self.soundSettings, source: microphone), false, true),
+            (Array(compressed.dropFirst()) + [Self.soundSettings], false, false),
+            ([Self.videoSettings, Self.soundSettings], false, false),
         ] {
             let url = Movies.newFile()
             defer { try? FileManager.default.removeItem(at: url) }
@@ -166,8 +171,12 @@ struct LookMovieWriterTests {
             _ = try await Self.finish(writer).get()
             let inventory = MovieInventory(reading: try MovieFile(url: url))
             let sound = try #require(inventory.tracks.lazy.flatMap(\.entries).compactMap(\.sound).first)
-            #expect(sound.isUncompressed == isUncompressed && sound.channelCount == 1 && sound.sampleRate == 48_000)
+            #expect(sound.isUncompressed == isUncompressed && sound.isLossless == isLossless)
+            #expect(sound.channelCount == 1 && sound.sampleRate == 48_000)
             Movies.expectListedNames(in: inventory)
+            #expect(MovieAllowlist.playable(.hevc).codecs.contains(sound.codec), "\(sound.codec)")
+            let extensions = Set(inventory.tracks.flatMap(\.entries).flatMap(\.extensions))
+            #expect(extensions.isSubset(of: MovieAllowlist.playable(.hevc).entryExtensions), "\(extensions)")
         }
     }
 

@@ -147,6 +147,28 @@ struct SoundModelTests {
         #expect(!sound.chosenMicrophoneIsMissing(Self.settings { $0.microphoneID = nil }))
     }
 
+    /// What the camera said of uncompressed sound is kept by format, also without sound, until it says
+    /// something else.
+    @Test func formatsWithoutUncompressedSoundAreRemembered() async {
+        let sound = await Self.model(ScriptedSoundBackend()).video.sound
+        func report(_ uncompressedSound: [VideoFormat: Bool]) {
+            sound.handle(
+                .status(
+                    SoundStatus(
+                        microphones: [], currentMicrophoneID: nil, inputGain: nil, headphones: .none, supportsStereo: true,
+                        uncompressedSound: uncompressedSound)), at: .now)
+        }
+        sound.handle(.status(Self.status), at: .now)
+        #expect(sound.formatsWithoutUncompressedSound.isEmpty, "not known yet")
+        report([.standard: false, .appleLogProRes: true])
+        #expect(sound.formatsWithoutUncompressedSound == [.standard])
+        sound.cameraChanges(recordsSound: false)
+        #expect(sound.status == nil && sound.formatsWithoutUncompressedSound == [.standard])
+        sound.cameraChanges(recordsSound: true)
+        report([.standard: true, .appleLogProRes: false])
+        #expect(sound.formatsWithoutUncompressedSound == [.appleLogProRes])
+    }
+
     /// A direction is offered for the built-in microphones only, and says when it has no stereo.
     @Test func directionsBelongToTheBuiltInMicrophones() {
         let options = [

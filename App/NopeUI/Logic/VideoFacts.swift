@@ -160,6 +160,9 @@ enum VideoFacts {
         if sound.isUncompressed {
             return String(localized: "Linear PCM", bundle: .module, comment: "Value of Sound Format in What's in This Video: sound stored without compression (issue #22). A name; don't translate it.")
         }
+        if sound.isLossless {
+            return String(localized: "Apple Lossless", bundle: .module, comment: "Value of Sound Format in What's in This Video: compressed sound that loses nothing (issue #22). A name of Apple's; use Apple's own translation, if it has one.")
+        }
         guard sound.codec == "mp4a" else { return sound.codec }
         return String(localized: "AAC", bundle: .module, comment: "Value of Sound Format in What's in This Video: compressed sound (issue #22). A name; don't translate it.")
     }

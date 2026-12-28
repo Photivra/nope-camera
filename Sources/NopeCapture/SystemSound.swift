@@ -68,6 +68,9 @@ final class SystemSound: @unchecked Sendable {
     /// The inputs found by the last search. Queue-confined.
     private var found: [SoundPort] = []
 
+    /// Whether uncompressed sound can be recorded, by the video formats set up so far. Queue-confined.
+    private var uncompressedSound: [VideoFormat: Bool] = [:]
+
     /// The person's choices, or `nil` before the first. Queue-confined.
     private var controls: SoundControls?
 
@@ -191,6 +194,32 @@ final class SystemSound: @unchecked Sendable {
         else { return [] }
         return SoundEncoding.writerAttempts(
             uncompressed: uncompressed, recommended: recommended, source: tap.format.withLock { $0 })
+    }
+
+    /// Whether a movie the app writes itself can hold the sound as Linear PCM. Call only on `queue`, once the
+    /// session is set up for the video format, which the answer depends on.
+    ///
+    /// - Returns: `false` when no sound arrives here.
+    func writesUncompressed() -> Bool {
+        // Nothing is written there: a writer makes its file only when it starts.
+        let nowhere = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        guard session.outputs.contains(output),
+            let recommended = output.recommendedAudioSettingsForAssetWriter(writingTo: .mov),
+            let settings = SoundEncoding.uncompressedSettings(recommended: recommended, source: tap.format.withLock { $0 }),
+            let writer = try? AVAssetWriter(outputURL: nowhere, fileType: .mov)
+        else { return false }
+        return writer.canApply(outputSettings: settings, forMediaType: .audio)
+    }
+
+    /// Reports whether uncompressed sound can be recorded in the video format just set up. Call only on
+    /// `queue`.
+    ///
+    /// - Parameters:
+    ///   - offersUncompressed: Whether it can.
+    ///   - format: The video format.
+    func report(offersUncompressed: Bool, in format: VideoFormat) {
+        uncompressedSound[format] = offersUncompressed
+        report()
     }
 
     /// Hands every buffer of sound to a movie the app writes itself, as the microphone gave it.
@@ -339,7 +368,8 @@ final class SystemSound: @unchecked Sendable {
                     supportsStereo: SoundSessionRules.supportsStereo(
                         input: input?.portType, modeIsSupported: stereoIsSupported),
                     directions: input?.portType == .builtInMic
-                        ? SoundSessionRules.directions(Self.sources(of: directedInput)) : [])))
+                        ? SoundSessionRules.directions(Self.sources(of: directedInput)) : [],
+                    uncompressedSound: uncompressedSound)))
     }
 
     // MARK: - Changes
