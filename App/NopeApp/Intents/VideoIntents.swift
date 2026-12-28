@@ -355,7 +355,7 @@ enum VideoOption: String, AppEnum {
         .flickerHint: DisplayRepresentation(
             title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")),
         .tooBrightHint: DisplayRepresentation(
-            title: LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")),
+            title: LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-28.")),
         .watchHaptics: DisplayRepresentation(
             title: LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")),
     ]
@@ -382,7 +382,7 @@ enum VideoOption: String, AppEnum {
         case .flickerHint:
             LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")
         case .tooBrightHint:
-            LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Awaiting the maintainer's approval.")
+            LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-28.")
         case .watchHaptics:
             LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")
         }

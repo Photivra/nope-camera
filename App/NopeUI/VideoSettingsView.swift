@@ -173,7 +173,7 @@ enum VideoSettingsText {
     static let tooBrightHintExplanation = Text(
         "Shows a hint when the video is too bright for the shutter you set and the camera can't make it darker. After you close it, it stays away for an hour.",
         bundle: .module,
-        comment: "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.")
+        comment: "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-28.")
 
     /// The line under the Theme Color for Recording switch.
     static let themeColorExplanation = Text(

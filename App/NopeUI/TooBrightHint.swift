@@ -48,7 +48,7 @@ struct TooBrightHint: View {
     static var text: String {
         String(
             localized: "Too bright for this shutter. Use an ND filter or a faster shutter.", table: "Honesty", bundle: .module,
-            comment: "Hint on the camera in Video when the video is too bright at the shutter speed the person set by hand, and ISO and the aperture can't make it darker. An ND filter is a gray filter in front of the lens that takes light away; keep the name photographers use in your language. Must not claim more than the English. Awaiting the maintainer's approval.")
+            comment: "Hint on the camera in Video when the video is too bright at the shutter speed the person set by hand, and ISO and the aperture can't make it darker. An ND filter is a gray filter in front of the lens that takes light away; keep the name photographers use in your language. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 
     /// The hint's announcement, queued behind others rather than interrupting them.

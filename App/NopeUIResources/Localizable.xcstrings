@@ -2109,7 +2109,7 @@
       "extractionState" : "manual"
     },
     "Shows a hint when the video is too bright for the shutter you set and the camera can't make it darker. After you close it, it stays away for an hour." : {
-      "comment" : "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.",
+      "comment" : "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Shows a red frame around the picture while recording, so you can see it from a distance." : {
@@ -4496,7 +4496,7 @@
       "extractionState" : "manual"
     },
     "Too Bright Hint" : {
-      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when a video is too bright for the shutter speed the person set. Awaiting the maintainer's approval.",
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when a video is too bright for the shutter speed the person set. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Fluorescent" : {
