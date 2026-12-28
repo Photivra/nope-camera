@@ -531,7 +531,9 @@ every counter update atomic (LLVM's `InstrProfiling` pass option, the same as Cl
 the unit tests and the gate passed 5 times in a row locally with 100% each time (2026-11-14).
 
 `check-coverage.sh` requires 100% of lines and regions in `NopeCore`, `NopeCapture`,
-`NopeDevelop` and `NopeSigning`. Swift's coverage data records each branch arm (each `switch`
+`NopeDevelop`, `NopeSigning` and `NopeWatchLink`, and in the app's `App/NopeUI/Logic/` and
+`App/NopeUI/Configs/`. The app's views and the viewfinder module, `NopeViewfinder`, are outside the
+gate. Swift's coverage data records each branch arm (each `switch`
 case, each side of a ternary or `guard`) as a region and has no separate branch records, so
 100% region coverage is how branch coverage is measured; branch records are checked too if a
 future toolchain emits them.
@@ -544,13 +546,18 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
 | `Sources/NopeCapture/SystemCaptureControls.swift` | The Camera Control's pickers need a device with the button | On-device check ("Camera Control on a device") |
+| `Sources/NopeCapture/SystemVideo.swift` | The movie output, the microphone and the video formats need camera hardware | On-device checks of the video sections below |
 | `Sources/NopeCapture/SystemFrameRecorder.swift` | The video output of a time-lapse and of a video with a LUT needs a running camera | On-device checks ("Slow motion and time-lapse on a device", "A LUT in a video on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
 | `Sources/NopeSigning/SecureEnclaveSigningKey.swift` | The Simulator has no Secure Enclave (the key, its signing and `SecureEnclaveKeyProvider`) | On-device check |
 | `Sources/NopeCapture/PhotoKitLibrary.swift` | Asking for add-only access shows a system prompt, and adding changes the person's library | On-device check |
+| `Sources/NopeCapture/PhotoKitMovieLibrary.swift` | As `PhotoKitLibrary.swift`, for videos | On-device check |
 | `Sources/NopeDevelop/CoreImageRAWRenderer.swift` | Core Image's RAW filter needs a real Bayer DNG; ImageIO and Core Image don't decode a hand-built one | On-device check |
+| `Sources/NopeCapture/SystemLocation.swift` | The location question needs a person, and location updates need a device's location services | On-device check ("File options, pairing, mirroring and location") |
+| `Sources/NopeCapture/SystemDeviceMotion.swift` | Core Motion needs motion sensors | On-device check |
+| `Sources/NopeWatchLink/SystemWatchSession.swift` | WatchConnectivity needs a paired iPhone and Apple Watch | On-device check ("Apple Watch on a device") |
 
 Each excluded file is a thin wrapper; its logic lives in a tested file. For capture, the
 decisions are in `LensCatalog` (which cameras and formats), `CapturePolicy` (every processing

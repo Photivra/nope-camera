@@ -16,6 +16,8 @@ These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. 
 
 **What was tested.** The real hardware for 1.0.0 is an iPhone 16 Pro Max (iOS 27.2.1), an iPad Air (5th generation) and an Apple Watch Series 10 (watchOS 27.2.1) paired with that iPhone. Other models, and iOS, iPadOS and watchOS 26, were tested only in Apple's Simulator, which has no real camera. Details and the known limits are in [`docs/TESTING.md`](docs/TESTING.md), "What was tested on real hardware".
 
+**Unit tests.** All logic code has 100% unit test coverage, checked on every change to the code. Hardware code and screens are tested separately. What that covers and leaves out is in [`docs/TESTING.md`](docs/TESTING.md#unit-tests-and-coverage), "Unit tests and coverage".
+
 ## Languages
 
 Version 1.2.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), so other languages can be added in later releases.
