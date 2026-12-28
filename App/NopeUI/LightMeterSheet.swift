@@ -203,6 +203,8 @@ struct LightMeterSheet: View {
         if !isRunning {
             Section {
                 SessionStatusView(status: model.sessionStatus)
+                    // The reading's place has nothing else to show, so the spinner shows at once.
+                    .environment(\.isCameraStartSlow, true)
                     .frame(maxWidth: .infinity)
             }
         } else if let shown {

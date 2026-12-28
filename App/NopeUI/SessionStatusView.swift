@@ -6,7 +6,9 @@ import SwiftUI
 /// uses the same place: another app or a call, split view, cooling down, could not start, no
 /// picture, paused after a while without use, and the spinner while the camera starts. Nothing
 /// while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
-/// stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
+/// stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3), and none on the camera screen during a
+/// later start until it has lasted a moment (``SlowStart``): the camera starts again for a LUT, a
+/// lens, a photo size or a camera mode, and a message then made a normal change look like a problem.
 ///
 /// It is the blocking state of the notices (issue #221, form 4; release-1.1-final.md, 3.3): its
 /// layout is unchanged, and where its symbol is a severity mark it is the shared one
@@ -17,6 +19,9 @@ struct SessionStatusView: View {
 
     /// Whether ``StartIndicator`` is shown, so the spinner isn't.
     @Environment(\.showsStartIndicator) private var showsStartIndicator
+
+    /// Whether a start of the camera has lasted long enough for the spinner to show.
+    @Environment(\.isCameraStartSlow) private var isCameraStartSlow
 
     /// Resumes a camera paused for being idle, and tries again to start one that couldn't start, or
     /// `nil` where the message has no action.
@@ -69,7 +74,7 @@ struct SessionStatusView: View {
             card(message)
                 .accessibilityElement(children: .combine)
                 .padding(NopeSpace.m)
-        } else if status == .starting, !showsStartIndicator {
+        } else if status == .starting, !showsStartIndicator, isCameraStartSlow {
             ProgressView {
                 Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
             }
@@ -138,4 +143,9 @@ extension EnvironmentValues {
     /// Whether the camera screen shows ``StartIndicator`` for the camera's first start, so
     /// ``SessionStatusView`` draws no spinner under it. Set by ``CameraScreen``.
     @Entry var showsStartIndicator = false
+
+    /// Whether a start of the camera has lasted long enough for ``SessionStatusView`` to show its
+    /// spinner (``SlowStart``). ``CameraScreen`` sets it; `true` elsewhere, where the spinner shows
+    /// at once.
+    @Entry var isCameraStartSlow = true
 }
