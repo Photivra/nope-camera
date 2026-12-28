@@ -8386,7 +8386,7 @@ assumptions. A video whose sound has a name or a box that isn't on `MovieAllowli
 `sample_rate`, `bits_per_raw_sample`, `channels`).
 
 1. **On, in every format.** Ten seconds each in HEVC, HEVC with a LUT, with the unmodified video beside
-   it, Apple Log in HEVC and in ProRes, Apple Log 2 and ProRes RAW: the camera opens, each is saved, the
+   it, Apple Log and Apple Log 2 in each ProRes 422 codec, ProRes RAW HQ and ProRes RAW: the camera opens, each is saved, the
    sound is Linear PCM, and What's in This Video says so. Note each name, and any format in which the log
    says "no uncompressed sound in this format": there, Settings › Video and its search don't show the
    switch, also after changing to Photo, and the sound is what 2 records.
@@ -8561,8 +8561,8 @@ transform (`FrameTurn`). Only a device shows that each file opens the right way 
    is the right way up, upright recordings are higher than wide, and the others are wide. A front video
    isn't mirrored. The front camera of an iPhone 17 or later reports other angles than the rear one
    (<https://developer.apple.com/forums/thread/813548>), so it is the case most likely to fail.
-2. **Every kind of file.** The same four ways in HEVC · Processed, Apple Log in ProRes, Apple Log in
-   HEVC (written by the app), ProRes RAW on a drive, a time-lapse, slow motion, and a video with a LUT
+2. **Every kind of file.** The same four ways in HEVC · Processed, Apple Log in ProRes 422 HQ,
+   ProRes RAW on a drive, a time-lapse, slow motion, and a video with a LUT
    with Also Save Unmodified on. For ProRes RAW note whether the file is turned at all: Apple's page
    says a connection doesn't rotate ProRes RAW buffers, and whether the movie output still writes the
    matrix isn't known.
@@ -8630,6 +8630,44 @@ sideways both ways round, at the default text size and at the largest:
 6. Turning the iPhone moves neither the picture nor the shutter.
 7. With another size, frame rate or Stabilization than the defaults, no pill names them; the other
    pills are as before.
+
+### Every ProRes codec on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. The app offers ProRes RAW HQ and
+ProRes RAW, and ProRes 422 HQ, 422, 422 LT and 422 Proxy in Apple Log 2, in Apple Log and as standard
+video, wherever a lens has the pixels for them, and finds out only when the camera is configured which
+of them iOS writes (Apple, TN3104: the movie output's codecs depend on the camera's format). Run it on
+each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 Pro or later), on a
+128 GB model if there is one, and with and without a drive.
+
+1. **What iOS lists.** For each lens, picture (RAW, Apple Log 2, Apple Log, standard), size and frame
+   rate: the movie output's `availableVideoCodecTypes` and the frames' `availableVideoCodecTypesForAssetWriter`.
+   Note whether the list changes with the size, the rate or the color space. The app keeps one finding
+   for each lens and picture (`VideoCatalog.unwrittenFormats`), which is right only if it doesn't.
+2. **A format iOS doesn't list.** Choose one in Settings › Video › Format. The camera must start in the
+   nearest format, the format line must name that one, and the format must be gone from the list. No
+   error may show.
+3. **Each format records.** Ten seconds in every format left in the list: the file is saved, its codec is
+   the one named (`ffprobe`: `apch`, `apcn`, `apcs`, `apco`, `aprh`, `aprn`, `hvc1`), and the encoder's name is
+   on the list (`MovieAllowlist.compressorNames`). An unlisted name means the video is **not saved**.
+4. **Sizes.** Each file's bytes a minute against the line under its format in Settings, which is Apple's
+   target rate: about 6.6 GB a minute for ProRes 422 HQ in 4K at 30 fps, 4.4 GB for 422, 3.1 GB for 422
+   LT and 1.4 GB for 422 Proxy. ProRes RAW HQ and ProRes RAW have no published rate; the app takes
+   ProRes 4444's and ProRes 422 HQ's.
+5. **Inside the device.** Which sizes and rates each codec records without a drive. The app assumes one
+   rule for the four ProRes 422 codecs (4K up to 30 fps, 1080p at every rate, open gate on a drive only)
+   and a drive for both ProRes RAW codecs. On a 128 GB model: 1080p up to 30 fps only (Apple, TN3104),
+   read from the volume's size; a 4K ProRes format must be dimmed there with "Connect an external
+   drive".
+6. **The first format.** Before any choice: ProRes 422 HQ in Apple Log 2 where the lens has it, else in
+   Apple Log, else as standard video, else HEVC; ProRes RAW HQ with a drive that takes it. Apple Log 2
+   takes no photo while recording.
+7. **A LUT in ProRes.** Standard video in each ProRes 422 codec with a 65-point LUT, as in "A LUT in a
+   video on a device": the app encodes the drawn frames in that codec itself. No frame may be missing in
+   4K at 30 fps; a size and rate that loses frames isn't offered with a LUT.
+8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 Proxy" and "ProRes 422 Proxy ·
+   Processed", in the format status at the top, upright and sideways, at the default and the largest
+   text size: nothing is cut off.
 
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 
@@ -9016,8 +9054,8 @@ second, and that the system's movie writer keeps drop-frame timecode, are assump
 and an editor that reads timecode, such as DaVinci Resolve.
 
 1. **What is offered.** For each lens and format, whether Frame Rate lists 23.98, 29.97 and 59.94 fps.
-2. **The rate.** Record two minutes at each in Apple Log ProRes, Apple Log HEVC, standard video, and standard
-   video with a LUT. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
+2. **The rate.** Record two minutes at each in Apple Log ProRes 422 HQ, standard video in HEVC, and standard
+   video with a LUT in HEVC and in ProRes 422 HQ. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
    frame times differ from that by less than one frame over the two minutes; the app reports no dropped frame.
 3. **Sound.** A clap at the start and at the end of ten minutes at 23.98 is in step with the picture.
 4. **Timecode.** With Time of Day at 29.97 and 59.94, the camera with Show Timecode, and the editor, show a

@@ -374,7 +374,12 @@ struct MovieReaderTests {
             list.violations(in: Self.read(B.movie(B.header("mvhd"), B.track("vide", entry: entry))))
         }
         #expect(entryViolations(B.videoEntry(compressor: "")).isEmpty)
-        #expect(entryViolations(B.videoEntry(compressor: "Apple ProRes 422 HQ")).isEmpty)
+        let names = [
+            "HEVC", "Apple ProRes 422 HQ", "Apple ProRes 422", "Apple ProRes 422 LT", "Apple ProRes 422 Proxy", "Apple ProRes RAW",
+            "Apple ProRes RAW HQ",
+        ]
+        #expect(list.compressorNames == Set(names))
+        for name in names { #expect(entryViolations(B.videoEntry(compressor: name)).isEmpty, "\(name)") }
         #expect(entryViolations(B.videoEntry(compressor: "Mine")) == [.unexpectedName("Mine")])
         // The field starts after the box's 8-byte header and the entry's 42 fixed bytes.
         var hidden = B.videoEntry()
@@ -441,7 +446,11 @@ struct MovieReaderTests {
     }
 
     @Test func eachCodecAllowsItsOwn() {
-        let codecs: [(VideoFormat.Codec, String)] = [(.hevc, "hvc1"), (.proRes422HQ, "apch"), (.proResRAW, "aprn")]
+        let codecs: [(VideoFormat.Codec, String)] = [
+            (.hevc, "hvc1"), (.proRes422HQ, "apch"), (.proRes422, "apcn"), (.proRes422LT, "apcs"), (.proRes422Proxy, "apco"),
+            (.proResRAWHQ, "aprh"), (.proResRAW, "aprn"),
+        ]
+        #expect(Set(codecs.map(\.0)) == Set(VideoFormat.Codec.allCases))
         for (codec, name) in codecs {
             let movie = Self.read(B.movie(B.header("mvhd"), B.track("vide", entry: B.videoEntry(name))))
             for (other, _) in codecs {

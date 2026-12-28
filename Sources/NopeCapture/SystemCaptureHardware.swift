@@ -1487,6 +1487,19 @@ extension SystemCaptureHardware: VideoHardware {
         }
     }
 
+    /// The formats each camera was found not to write, as the session last found them.
+    func unwrittenVideoFormats() async -> [String: Set<VideoFormat>] {
+        await perform { self.video.unwrittenFormats }
+    }
+
+    /// The size of the volume the app's own files are on. Privacy: read to check that a recording can
+    /// be written there (AGENTS.md, "Nothing in the app or its files can track the user"); it is
+    /// compared with one threshold and kept nowhere.
+    func deviceStorageBytes() async -> Int64? {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        return (try? home.resourceValues(forKeys: [.volumeTotalCapacityKey]))?.volumeTotalCapacity.map { Int64($0) }
+    }
+
     /// Reads the microphone access without asking.
     func microphoneAccess() async -> MicrophoneAccess {
         MicrophoneAccess(AVCaptureDevice.authorizationStatus(for: .audio))
@@ -1620,7 +1633,7 @@ extension SystemCaptureHardware: VideoHardware {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
-        whiteBalanceHold.cameraChanged(isNeeded: configuration.format.codec == .proResRAW)
+        whiteBalanceHold.cameraChanged(isNeeded: configuration.format.isRAW)
         appliedControls = nil
         if whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil {
             applyWhiteBalance(DeviceControls.automatic, to: device)

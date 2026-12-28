@@ -12,8 +12,8 @@ public struct MovieMetadataField: Hashable, Sendable {
     public enum Group: Hashable, Sendable {
         /// Kept while any of these optional details is on.
         case optional(Set<MetadataItem>)
-        /// Always kept in a recording of this codec, which can't be developed without it.
-        case needed(VideoFormat.Codec)
+        /// Always kept in a recording of one of these codecs, which can't be developed without it.
+        case needed(Set<VideoFormat.Codec>)
         /// Always written in a recording of a high frame rate (``VideoPlan/isHighFrameRate``), whose
         /// player has to be told whether to slow it down.
         case highFrameRate
@@ -86,9 +86,12 @@ extension MovieMetadataField {
         exposure("com.apple.quicktime.camera.framereadouttimeinmicroseconds"),
         exposure("org.smpte.rdd18.camera.isosensitivity"), exposure("org.smpte.rdd18.camera.shutterspeed_time"),
         exposure("org.smpte.rdd18.camera.shutterspeed_angle"), exposure("org.smpte.rdd18.camera.whitebalance"),
-        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.colormatrices", .needed(.proResRAW)),
-        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.whitebalancefactors", .needed(.proResRAW)),
+        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.colormatrices", .needed(rawCodecs)),
+        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.whitebalancefactors", .needed(rawCodecs)),
     ]
+
+    /// ProRes RAW HQ and ProRes RAW, whose files both need the white balance data to be developed.
+    private static let rawCodecs: Set<VideoFormat.Codec> = [.proResRAWHQ, .proResRAW]
 
     /// A camera value kept with the exposure settings.
     ///

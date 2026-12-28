@@ -97,25 +97,40 @@ enum VideoCatalog {
     /// The fastest 4K ProRes 422 this device's own storage is offered for, in frames per second.
     ///
     /// **Assumption** until device check VD2: Apple's own Camera records ProRes 422 in 4K inside
-    /// the device up to this rate, and faster only to a drive.
+    /// the device up to this rate, and faster only to a drive. iOS refuses a faster one with "Capturing
+    /// 4k60 with ProRes codec on this device is supported only on external storage device" (Apple
+    /// Developer Forums, thread 769888), which names ProRes and no one type, so the rule is the same
+    /// for ProRes 422 HQ, 422, 422 LT and 422 Proxy.
     static let fastestInternal4KProRes: VideoFrameRate = 30
+
+    /// The fastest ProRes 422 a device with little storage records inside, in frames per second, and
+    /// then in 1080p only: "the 128GB model ... supports Apple ProRes video recording up to 1080p at 30
+    /// fps" (Apple, TN3104; Apple Support, "About Apple ProRes on iPhone", 109041).
+    static let fastestInternalProResOnSmallStorage: VideoFrameRate = 30
+
+    /// The storage below which a device counts as a 128 GB model, in bytes: between 128 GB and the
+    /// next size iPhones are sold with, 256 GB.
+    static let smallStorageBytes: Int64 = 200_000_000_000
 
     /// The pixel formats a video format can be recorded from, best first.
     ///
-    /// **Assumption** until spike VS1: the movie output writes HEVC from a 4:2:2 format where the
-    /// camera has Log in no 4:2:0 one. The hardware asks the output itself before recording
-    /// (`availableVideoCodecTypes`) and refuses a format it can't write.
+    /// Which ProRes codecs the camera writes from a format can't be read here: the movie output
+    /// lists them only once the camera runs in that format (Apple, TN3104, "Configuring the output").
+    /// So every ProRes 422 codec is offered where the lens has a 4:2:2 format, and both ProRes RAW
+    /// codecs where it has the RAW one; the hardware asks the output before recording and reports
+    /// what it doesn't list (``unwrittenFormats(with:listed:)``).
     ///
-    /// Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, or whose
-    /// 10-bit formats don't have standard colors, still records it. Log needs 10 bits.
+    /// HEVC is standard video only, and also takes 8-bit pixels, last: a camera without 10-bit
+    /// formats, or whose 10-bit formats don't have standard colors, still records it.
     ///
     /// - Parameter format: The format.
     /// - Returns: The pixel formats.
     static func pixelFormats(for format: VideoFormat) -> [String] {
         switch format.codec {
-        case .proResRAW: [rawPixelFormat]
-        case .proRes422HQ: [tenBit422]
-        case .hevc: [tenBit420, tenBit422] + (format == .standard ? [eightBit420] : [])
+        case .proResRAWHQ, .proResRAW: [rawPixelFormat]
+        // Every ProRes 422 codec needs a 10-bit source, and the camera's is 4:2:2 (Apple, TN3104).
+        case .proRes422HQ, .proRes422, .proRes422LT, .proRes422Proxy: [tenBit422]
+        case .hevc: [tenBit420, tenBit422, eightBit420]
         }
     }
 
@@ -128,7 +143,7 @@ enum VideoCatalog {
     static func canRecord(_ camera: CameraVideoFormat, as format: VideoFormat) -> Bool {
         guard pixelFormats(for: format).contains(camera.pixelFormat) else { return false }
         if let curve = format.logCurve { return camera.logCurves.contains(curve) }
-        return format == .proResRAW || camera.supportsStandardRange
+        return format.isRAW || camera.supportsStandardRange
     }
 
     /// The rates of ``frameRates`` a camera format supports.
@@ -145,14 +160,49 @@ enum VideoCatalog {
     /// Fast 4K ProRes is a second option for the same size, on a drive only; it comes first, so
     /// that with a drive the whole range is offered (`VideoPlan` takes the first that fits).
     ///
-    /// - Parameter formats: The camera's formats.
+    /// - Parameters:
+    ///   - formats: The camera's formats.
+    ///   - storageBytes: The size of the device's own storage, in bytes, or `nil` when unknown, which
+    ///     counts as large.
     /// - Returns: The options, the least processed format first.
-    static func options(from formats: [CameraVideoFormat]) -> [VideoFormatOption] {
-        VideoFormat.allCases.flatMap { format in
+    static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil) -> [VideoFormatOption] {
+        let hasSmallStorage = storageBytes.map { $0 < smallStorageBytes } ?? false
+        return VideoFormat.allCases.flatMap { format in
             VideoResolution.allCases.flatMap { resolution in
-                options(for: format, at: resolution, from: formats.filter { canRecord($0, as: format) })
+                options(
+                    for: format, at: resolution, from: formats.filter { canRecord($0, as: format) },
+                    hasSmallStorage: hasSmallStorage)
             }
         }
+    }
+
+    /// The formats of one picture a camera was found not to write, from the codecs its output lists
+    /// while the camera runs in a format for that picture.
+    ///
+    /// HEVC is never among them: it is recorded from other pixels, whose list this isn't.
+    ///
+    /// - Parameters:
+    ///   - picture: The picture the camera is configured for.
+    ///   - listed: The codecs the output lists.
+    /// - Returns: The formats to offer no longer.
+    static func unwrittenFormats(with picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat> {
+        Set(VideoFormat.formats(with: picture).filter { $0.codec != .hevc && !listed.contains($0.codec) })
+    }
+
+    /// What a camera was found not to write, after it was configured once more.
+    ///
+    /// The newest finding replaces the earlier one for the same picture, because the output's list
+    /// depends on the camera's format: a codec missing at one size may be there at another.
+    ///
+    /// - Parameters:
+    ///   - known: The formats found so far.
+    ///   - picture: The picture the camera is configured for.
+    ///   - listed: The codecs the output lists now.
+    /// - Returns: The formats to offer no longer.
+    static func unwrittenFormats(
+        _ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>
+    ) -> Set<VideoFormat> {
+        known.filter { $0.picture != picture }.union(unwrittenFormats(with: picture, listed: listed))
     }
 
     /// The options of one format at one size.
@@ -161,9 +211,10 @@ enum VideoCatalog {
     ///   - format: The format.
     ///   - resolution: The size.
     ///   - formats: The camera's formats that can record it.
+    ///   - hasSmallStorage: Whether the device is a 128 GB model.
     /// - Returns: None, one, or two when some rates need a drive.
     private static func options(
-        for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat]
+        for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat], hasSmallStorage: Bool
     ) -> [VideoFormatOption] {
         guard let first = formats.first(where: { VideoResolution(dimensions: $0.dimensions) == resolution }) else { return [] }
         // Only the formats of the size the option names: open gate covers several sizes, and
@@ -189,7 +240,7 @@ enum VideoCatalog {
                 isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)),
                 exposureSupport: common(sized.map(\.exposureSupport)))
         }
-        let inside = rates.filter { canRecordInside(format, at: resolution, rate: $0) }
+        let inside = rates.filter { canRecordInside(format, at: resolution, rate: $0, hasSmallStorage: hasSmallStorage) }
         var options: [VideoFormatOption] = []
         if inside.count < rates.count { options.append(option(rates, .externalDrive)) }
         if !inside.isEmpty { options.append(option(inside, .any)) }
@@ -198,19 +249,25 @@ enum VideoCatalog {
 
     /// Whether the device's own storage is offered for a recording. **Assumption** until device
     /// check VD2: ProRes RAW and open gate ProRes need a drive, and 4K ProRes above
-    /// ``fastestInternal4KProRes``.
+    /// ``fastestInternal4KProRes``. From Apple's documentation: a 128 GB model records ProRes inside in
+    /// 1080p only, up to ``fastestInternalProResOnSmallStorage``. The four ProRes 422 codecs follow
+    /// one rule, and the two ProRes RAW codecs another.
     ///
     /// - Parameters:
     ///   - format: The format.
     ///   - resolution: The size.
     ///   - rate: The frame rate.
+    ///   - hasSmallStorage: Whether the device is a 128 GB model. Defaults to `false`.
     /// - Returns: `false` when only a drive is offered.
-    static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate) -> Bool {
-        switch (format.codec, resolution) {
-        case (.hevc, _): true
-        case (.proResRAW, _), (.proRes422HQ, .openGate): false
-        case (.proRes422HQ, .uhd4K): rate <= fastestInternal4KProRes
-        case (.proRes422HQ, .hd1080): true
+    static func canRecordInside(
+        _ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false
+    ) -> Bool {
+        if format.codec == .hevc { return true }
+        if format.isRAW { return false }
+        switch resolution {
+        case .openGate: return false
+        case .uhd4K: return !hasSmallStorage && rate <= fastestInternal4KProRes
+        case .hd1080: return !hasSmallStorage || rate <= fastestInternalProResOnSmallStorage
         }
     }
 

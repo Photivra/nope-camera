@@ -60,7 +60,7 @@ struct VideoModelTests {
         #expect(model.video.isOn && model.canStartRecording && !model.canCapture)
         #expect(await backend.microphoneRequests == 1)
         let request = try #require(await backend.videoStarts.last)
-        #expect(request.lens.id == "wide" && request.plan.format == .appleLogHEVC && request.plan.recordsSound)
+        #expect(request.lens.id == "wide" && request.plan.format == .appleLogProRes422 && request.plan.recordsSound)
         #expect(model.video.recordsSound)
         await model.send(.video(.setMode(.video)))
         #expect(await backend.videoStarts.count == 1, "already in Video")
@@ -315,7 +315,7 @@ struct VideoModelTests {
         let details = try #require(model.video.details)
         #expect(await backend.recordingMetadata == details.items)
         #expect(details.items.map(\.key) == ["com.apple.quicktime.creationdate"])
-        #expect(details.codec == .hevc && details.timecode?.frameRate == 30)
+        #expect(details.codec == .proRes422 && details.timecode?.frameRate == 30)
         model.saveSettings.metadata.set(.dateAndTime, isOn: false)
         backend.emit(.recordingFinished(Self.movie()))
         await waitUntil { if case .saved = model.video.state { true } else { false } }
@@ -351,7 +351,7 @@ struct VideoModelTests {
         let style = try PhotoSaverStyleTests.style()
         model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
         model.saveSettings.chosenPictureStyle = style.id
-        #expect(model.video.plan?.format == .appleLogHEVC && model.appliedPictureStyle == nil, "Log takes none")
+        #expect(model.video.plan?.format == .appleLogProRes422 && model.appliedPictureStyle == nil, "Log takes none")
         var settings = VideoSettings()
         settings.format = .standard
         settings.alsoSavesUnmodified = true

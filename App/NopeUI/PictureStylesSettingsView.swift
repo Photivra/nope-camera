@@ -263,7 +263,7 @@ struct PictureStylesSettingsView: View {
         case .rawPhotos:
             Text("RAW photos", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.")
         case .processedVideo:
-            Text("HEVC · Processed video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Approved by the maintainer, 2026-12-28.")
+            Text("Video marked Processed", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Awaiting the maintainer's approval; it replaces \"HEVC · Processed video\" (2026-12-28).")
         case .logAndRAWVideo:
             Text("Log and ProRes RAW video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Approved by the maintainer, 2026-12-28.")
         }
@@ -280,7 +280,7 @@ struct PictureStylesSettingsView: View {
         case .rawPhotos:
             Text("The RAW data is never changed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .processedVideo:
-            Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+            Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Video marked Processed\": what a LUT does to it. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .logAndRAWVideo:
             Text("Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         }

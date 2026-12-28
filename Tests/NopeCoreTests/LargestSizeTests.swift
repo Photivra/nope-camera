@@ -8,7 +8,7 @@ import Testing
 struct LargestSizeTests {
     /// An app like ``VideoFixture/app`` that leaves no size to choose.
     static let app = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogProRes422, .standard],
         hevcDataRate: .system, clipNames: VideoFixture.clipNames, recordsLargestSize: true)
 
     /// The sensor's whole readout, as iPhone 17 Pro reports it.
@@ -17,9 +17,9 @@ struct LargestSizeTests {
     /// A lens with open gate up to 30 fps, 4K up to 120 and Full HD up to 240 in HEVC; in ProRes,
     /// open gate and 4K need a drive.
     static let options = [
-        VideoFormatOption(format: .appleLogHEVC, resolution: .openGate, dimensions: openGate, frameRates: [24, 30]),
-        VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120], levels: [.standard: [24, 30, 60]]),
-        VideoFixture.option(.appleLogHEVC, .hd1080, rates: [30, 60, 120, 240]),
+        VideoFormatOption(format: .appleLogProRes422, resolution: .openGate, dimensions: openGate, frameRates: [24, 30]),
+        VideoFixture.option(.appleLogProRes422, rates: [24, 30, 60, 120], levels: [.standard: [24, 30, 60]]),
+        VideoFixture.option(.appleLogProRes422, .hd1080, rates: [30, 60, 120, 240]),
         VideoFormatOption(
             format: .appleLogProRes, resolution: .openGate, dimensions: openGate, frameRates: [24, 30], storageNeed: .externalDrive),
         VideoFixture.option(.appleLogProRes, rates: [24, 30, 60], storage: .externalDrive),
@@ -35,7 +35,7 @@ struct LargestSizeTests {
         let sizes = try [VideoFrameRate(24), 30, 60, 120, 240].map { rate in
             try #require(
                 Self.choices {
-                    $0.format = .appleLogHEVC
+                    $0.format = .appleLogProRes422
                     $0.frameRate = rate
                 }.plan
             ).option.resolution
@@ -45,8 +45,8 @@ struct LargestSizeTests {
 
     /// Slow motion never needs another size chosen; it is said when a fast rate has a smaller one.
     @Test func slowMotionSaysWhenItsSizeIsSmaller() {
-        #expect(Self.choices { $0.format = .appleLogHEVC }.slowMotion == .offered(inSmallerSize: true))
-        #expect(Self.choices { $0.format = .appleLogProRes }.slowMotion == .inFormat(.appleLogHEVC))
+        #expect(Self.choices { $0.format = .appleLogProRes422 }.slowMotion == .offered(inSmallerSize: true))
+        #expect(Self.choices { $0.format = .appleLogProRes }.slowMotion == .inFormat(.appleLogProRes422))
         func only(_ rates: [VideoFrameRate]) -> VideoChoices.SlowMotion? {
             VideoChoices(
                 settings: .neutral, options: [VideoFixture.option(.standard, rates: rates)], app: Self.app, hasDrive: false,
@@ -60,7 +60,7 @@ struct LargestSizeTests {
     @Test func aStoredSizeIsNotRead() throws {
         let plan = try #require(
             Self.choices {
-                $0.format = .appleLogHEVC
+                $0.format = .appleLogProRes422
                 $0.resolution = .hd1080
             }.plan)
         #expect(plan.option.resolution == .openGate)
@@ -74,14 +74,14 @@ struct LargestSizeTests {
     }
 
     @Test func everyRateOfTheFormatIsListedAndNoSize() {
-        let log = Self.choices { $0.format = .appleLogHEVC }
+        let log = Self.choices { $0.format = .appleLogProRes422 }
         #expect(log.frameRates == [24, 30, 60, 120, 240], "of every size, rising, each once")
         #expect(log.resolutions.isEmpty, "there is none to choose")
         #expect(Self.choices().frameRates == [24, 30, 60])
     }
 
     @Test func aRateSaysWhichSizeItIsRecordedIn() {
-        let log = Self.choices { $0.format = .appleLogHEVC }
+        let log = Self.choices { $0.format = .appleLogProRes422 }
         #expect(log.frameRates.map(log.resolution(at:)) == [.openGate, .openGate, .uhd4K, .uhd4K, .hd1080])
         #expect(log.resolution(at: 25) == nil, "not a rate of the lens")
         #expect(Self.choices().resolution(at: 60) == .hd1080)
@@ -92,7 +92,7 @@ struct LargestSizeTests {
     @Test func aRateTheFormatLacksBecomesTheNearestOfAnySize() throws {
         let plan = try #require(
             Self.choices {
-                $0.format = .appleLogHEVC
+                $0.format = .appleLogProRes422
                 $0.frameRate = 200
             }.plan)
         #expect(plan.frameRate == 240)
@@ -104,7 +104,7 @@ struct LargestSizeTests {
     @Test func aStabilizationLevelIsNotGivenUpForALargerSize() throws {
         let log = { (rate: VideoFrameRate, level: VideoStabilization) in
             Self.choices {
-                $0.format = .appleLogHEVC
+                $0.format = .appleLogProRes422
                 $0.frameRate = rate
                 $0.stabilization = level
             }
@@ -124,7 +124,7 @@ struct LargestSizeTests {
     @Test func aTimeLapseHasTheLargestSizeOfItsPlaybackRate() throws {
         let plan = try #require(
             Self.choices {
-                $0.format = .appleLogHEVC
+                $0.format = .appleLogProRes422
                 $0.frameRate = 240
                 $0.isTimeLapse = true
                 $0.timeLapsePlaybackRate = 30
@@ -143,6 +143,6 @@ struct LargestSizeTests {
 
     @MainActor @Test func anAppThatLeavesTheSizeToThePersonSaysNoSizeForARate() {
         #expect(!VideoFixture.app.recordsLargestSize)
-        #expect(VideoChoicesTests.choices { $0.format = .appleLogHEVC }.resolution(at: 30) == nil)
+        #expect(VideoChoicesTests.choices { $0.format = .appleLogProRes422 }.resolution(at: 30) == nil)
     }
 }

@@ -32,7 +32,7 @@ struct KeptShutterAngleTests {
                 manualControls: controls)
         }
         let option = { (rates: [VideoFrameRate]) in
-            VideoFormatOption(format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: rates)
+            VideoFormatOption(format: .appleLogProRes422, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: rates)
         }
         let backend = SimulatedCaptureBackend(
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens("wide", .wide), lens("tele", .telephoto)]),

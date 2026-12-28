@@ -1,6 +1,6 @@
 import Foundation
 
-/// Separate facts on one line, such as "Apple Log · HEVC · 4K · 30 fps" or "2 of 5 · 1× · 2:41 PM".
+/// Separate facts on one line, such as "Apple Log · ProRes 422 HQ · 4K · 30 fps" or "2 of 5 · 1× · 2:41 PM".
 /// Where the line wraps, the dot stays at the end of the line with the fact before it: the space
 /// before it doesn't break.
 enum FactLine {

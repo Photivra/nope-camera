@@ -3,7 +3,7 @@ import NopeCore
 // What Settings > LUTs says about video (issue #362). App logic under the coverage gate
 // (App/NopeUI/Logic/).
 
-/// The note on Settings > LUTs about video: standard video, "HEVC · Processed", is recorded through the
+/// The note on Settings > LUTs about video: standard video, whose formats are marked Processed, is recorded through the
 /// LUT in use (decision V10, docs/plans/1.3.0.md, group VP). Log and RAW video never
 /// do, and Log video has its own preview, Normal Contrast LUT.
 enum PictureStyleVideoNote: Equatable, Sendable {
@@ -36,7 +36,7 @@ enum PictureStyleUse: String, Sendable {
     case copies
     /// RAW photos, whose image data a LUT never changes.
     case rawPhotos
-    /// Standard video, "HEVC · Processed", recorded with the LUT.
+    /// Standard video, in HEVC or ProRes 422, recorded with the LUT.
     case processedVideo
     /// Log and ProRes RAW video, which never get a LUT; Normal Contrast LUT previews Log video.
     case logAndRAWVideo

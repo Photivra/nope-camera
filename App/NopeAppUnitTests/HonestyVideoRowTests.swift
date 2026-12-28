@@ -28,9 +28,10 @@ struct HonestyVideoRowTests {
     @Test func aFormatsEntryShowsOnlyWhereALensHasIt() {
         #expect(HonestyVideoRow.rows(capabilities: Self.capabilities([.standard]), offersDrives: false) == [.standard] + Self.always)
         #expect(
-            HonestyVideoRow.rows(capabilities: Self.capabilities([.appleLogProRes, .appleLogHEVC]), offersDrives: false)
+            HonestyVideoRow.rows(capabilities: Self.capabilities([.appleLogProRes, .appleLogProResProxy]), offersDrives: false)
                 == [.appleLog] + Self.always)
         #expect(HonestyVideoRow.rows(capabilities: Self.capabilities([.proResRAW]), offersDrives: false) == [.proResRAW] + Self.always)
+        #expect(HonestyVideoRow.rows(capabilities: Self.capabilities([.standardProRes]), offersDrives: false) == [.standard] + Self.always)
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities(VideoFormat.allCases), offersDrives: true)
                 == HonestyVideoRow.allCases)
@@ -43,12 +44,12 @@ struct HonestyVideoRowTests {
     }
 
     @Test func eachFormatHasItsEntry() {
-        #expect(HonestyVideoRow(.appleLogProRes) == .appleLog)
-        #expect(HonestyVideoRow(.appleLogHEVC) == .appleLog)
-        #expect(HonestyVideoRow(.appleLog2ProRes) == .appleLog2)
-        #expect(HonestyVideoRow(.appleLog2HEVC) == .appleLog2)
-        #expect(HonestyVideoRow(.standard) == .standard)
-        #expect(HonestyVideoRow(.proResRAW) == .proResRAW)
+        let entries: [VideoFormat.Picture: HonestyVideoRow] = [
+            .raw: .proResRAW, .appleLog2: .appleLog2, .appleLog: .appleLog, .standard: .standard,
+        ]
+        for format in VideoFormat.allCases {
+            #expect(HonestyVideoRow(format) == entries[format.picture], "\(format)")
+        }
     }
 
     /// The approved words, as the maintainer approved them on 2026-12-23: a change needs a new

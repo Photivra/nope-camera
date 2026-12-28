@@ -54,6 +54,10 @@ final class SystemVideo: @unchecked Sendable {
     /// What the session is configured to record, or `nil` outside Video. Queue-confined.
     private var configuration: VideoSessionConfiguration?
 
+    /// The formats each camera was found not to write, by the camera's `uniqueID`
+    /// (``VideoHardware/unwrittenVideoFormats()``). Queue-confined.
+    private(set) var unwrittenFormats: [String: Set<VideoFormat>] = [:]
+
     /// The audio session, the level meter and the headphones.
     let sound: SystemSound
 
@@ -216,8 +220,13 @@ final class SystemVideo: @unchecked Sendable {
     func prepareOutput(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
         let connections = outputs(of: configuration).compactMap { $0.connection(with: .video) }
         guard let connection = connections.first else { throw refused("the movie has no picture") }
+        if configuration.usesFrames { frames.prepare(isTimeLapse: configuration.timeLapse != nil) }
+        // Known only now that the session runs in this format (Apple, TN3104): which codecs it writes.
+        // Kept before anything is refused, so that the format isn't offered again.
+        unwrittenFormats[configuration.deviceID] = VideoCatalog.unwrittenFormats(
+            unwrittenFormats[configuration.deviceID] ?? [], afterConfiguring: configuration.format.picture,
+            listed: listedCodecs(for: configuration))
         if configuration.usesFrames {
-            frames.prepare(isTimeLapse: configuration.timeLapse != nil)
             guard frameCodec(for: configuration.format) != nil else { throw refused("the codec is not available") }
             // More than 1 and the session can't run (AVCaptureSession.hardwareCost).
             guard session.hardwareCost <= 1 else { throw refused("the outputs are too much for the camera") }
@@ -306,7 +315,21 @@ final class SystemVideo: @unchecked Sendable {
     /// - Parameter format: The format.
     /// - Returns: `nil` when it can't from the camera's format.
     private func movieCodec(for format: VideoFormat) -> AVVideoCodecType? {
-        Self.codecs(for: format.codec).first(where: movieOutput.availableVideoCodecTypes.contains)
+        let codec = Self.codec(for: format.codec)
+        return movieOutput.availableVideoCodecTypes.contains(codec) ? codec : nil
+    }
+
+    /// The codecs the output that records a configuration lists, now that the camera runs in its
+    /// format: the movie output's, or those of the frames the app writes itself where it records
+    /// alone. Call only on `queue`.
+    ///
+    /// - Parameter configuration: What the camera is configured to record.
+    /// - Returns: The codecs.
+    private func listedCodecs(for configuration: VideoSessionConfiguration) -> Set<VideoFormat.Codec> {
+        let listed =
+            configuration.usesMovieOutput
+            ? movieOutput.availableVideoCodecTypes : frames.output.availableVideoCodecTypesForAssetWriter(writingTo: .mov)
+        return Set(VideoFormat.Codec.allCases.filter { listed.contains(Self.codec(for: $0)) })
     }
 
     /// The codec the frames the app writes itself are encoded in.
@@ -315,9 +338,9 @@ final class SystemVideo: @unchecked Sendable {
     /// - Returns: `nil` when the system has no settings for it from the camera's format. HEVC is always
     ///   possible: the app has settings of its own for it (``VideoEncoding/hevcSettings(_:dimensions:frameRate:)``).
     private func frameCodec(for format: VideoFormat) -> AVVideoCodecType? {
-        Self.codecs(for: format.codec).first(
-            where: frames.output.availableVideoCodecTypesForAssetWriter(writingTo: .mov).contains)
-            ?? (format.codec == .hevc ? .hevc : nil)
+        let codec = Self.codec(for: format.codec)
+        let isListed = frames.output.availableVideoCodecTypesForAssetWriter(writingTo: .mov).contains(codec)
+        return isListed || format.codec == .hevc ? codec : nil
     }
 
     /// Removes both outputs and the microphone, before the camera is configured for photos. A recording
@@ -390,20 +413,25 @@ final class SystemVideo: @unchecked Sendable {
             case .appleLog: [.appleLog]
             case .appleLog2: [.appleLog2]
             // Rec. 709, the standard every player shows alike; ProRes RAW's color is the editor's.
-            case nil: format == .proResRAW ? camera.supportedColorSpaces : [.sRGB, .P3_D65]
+            case nil: format.isRAW ? camera.supportedColorSpaces : [.sRGB, .P3_D65]
             }
         return wanted.first(where: camera.supportedColorSpaces.contains)
     }
 
-    /// The codecs that write a format's codec, best first.
+    /// AVFoundation's codec for a format's codec. Each is recorded as itself and never as another: a
+    /// file in another codec would not be what the format line says.
     ///
     /// - Parameter codec: The codec.
-    /// - Returns: AVFoundation's codecs.
-    private static func codecs(for codec: VideoFormat.Codec) -> [AVVideoCodecType] {
+    /// - Returns: AVFoundation's codec.
+    private static func codec(for codec: VideoFormat.Codec) -> AVVideoCodecType {
         switch codec {
-        case .proResRAW: [.proResRAWHQ, .proResRAW]
-        case .proRes422HQ: [.proRes422HQ]
-        case .hevc: [.hevc]
+        case .proResRAWHQ: .proResRAWHQ
+        case .proResRAW: .proResRAW
+        case .proRes422HQ: .proRes422HQ
+        case .proRes422: .proRes422
+        case .proRes422LT: .proRes422LT
+        case .proRes422Proxy: .proRes422Proxy
+        case .hevc: .hevc
         }
     }
 
@@ -510,8 +538,9 @@ final class SystemVideo: @unchecked Sendable {
     ///   - url: Where it writes.
     ///   - configuration: What the camera is configured to record.
     ///   - metadata: The items to write into the file.
-    ///   - render: Draws a frame through a look, or `nil` for the unmodified frames.
-    /// - Returns: `nil` when it is refused, or when the video should have sound and can't.
+    ///   - render: Draws a frame through a look, or `nil` for the unmodified frames of a time-lapse.
+    /// - Returns: `nil` when it is refused, when the camera's format has no settings for the codec, or
+    ///   when the video should have sound and can't.
     private func frameWriter(
         _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
@@ -526,6 +555,8 @@ final class SystemVideo: @unchecked Sendable {
                     render: render)
             }
         }
+        // A video the app writes itself always has a look: the unmodified one is the movie output's.
+        guard let render, let codec = frameCodec(for: configuration.format) else { return nil }
         var settings: [[String: Any]] = []
         if configuration.soundChannels != nil {
             settings = sound.writerSettings(uncompressed: configuration.recordsUncompressedSound)
@@ -534,11 +565,12 @@ final class SystemVideo: @unchecked Sendable {
             sound.forward { [frames] in frames.append(sound: $0) }
         }
         return frames.videoWriter(
-            url, configuration: configuration, soundSettings: settings, rotation: rotation, metadata: metadata, render: render)
+            url, configuration: configuration, codec: codec, soundSettings: settings, rotation: rotation, metadata: metadata,
+            render: render)
     }
 
-    /// Records the unmodified picture: the frames of a time-lapse or of Log in HEVC, or everything
-    /// through the movie output.
+    /// Records the unmodified picture: the frames of a time-lapse, or everything through the movie
+    /// output.
     /// Call only on `queue`.
     ///
     /// - Parameters:

@@ -33,7 +33,7 @@ struct VideoChoicesTests {
 
     @Test func aFormatThatNeedsADriveIsListedAndMarked() {
         let choices = Self.choices()
-        #expect(choices.formats.map(\.format) == [.proResRAW, .appleLogProRes, .appleLogHEVC, .standard])
+        #expect(choices.formats.map(\.format) == [.proResRAW, .appleLogProRes, .appleLogProRes422, .standard])
         #expect(choices.formats.map(\.needsDrive) == [true, false, false, false])
         #expect(Self.choices(hasDrive: true).formats.allSatisfy { !$0.needsDrive })
     }
@@ -43,14 +43,14 @@ struct VideoChoicesTests {
         func found(_ options: [VideoFormatOption], hasDrive: Bool = false) -> VideoChoices.SlowMotion? {
             VideoChoices(
                 settings: VideoPlanTests.settings {
-                    $0.format = .appleLogHEVC
+                    $0.format = .appleLogProRes422
                     $0.resolution = .uhd4K
                 }, options: options, app: VideoFixture.app, hasDrive: hasDrive, microphoneIsAllowed: true).slowMotion
         }
-        let slow = VideoFixture.option(.appleLogHEVC), fast: [VideoFrameRate] = [30, 120]
-        let small = VideoFixture.option(.appleLogHEVC, .hd1080, rates: fast)
+        let slow = VideoFixture.option(.appleLogProRes422), fast: [VideoFrameRate] = [30, 120]
+        let small = VideoFixture.option(.appleLogProRes422, .hd1080, rates: fast)
         let standard = VideoFixture.option(.standard, rates: fast)
-        #expect(found([VideoFixture.option(.appleLogHEVC, rates: fast), small]) == .offered(inSmallerSize: false))
+        #expect(found([VideoFixture.option(.appleLogProRes422, rates: fast), small]) == .offered(inSmallerSize: false))
         #expect(found([slow, small, standard]) == .inResolution(.hd1080))
         #expect(found([slow, standard, VideoFixture.option(.appleLogProRes, rates: fast)]) == .inFormat(.appleLogProRes))
         #expect(found([slow]) == .notOnThisLens, "60 fps isn't slow motion")
@@ -61,17 +61,17 @@ struct VideoChoicesTests {
     }
 
     @Test func theSizesAndRatesAreThoseOfTheFormatInUse() {
-        let log = Self.choices { $0.format = .appleLogHEVC }
+        let log = Self.choices { $0.format = .appleLogProRes422 }
         #expect(log.resolutions == [.uhd4K, .hd1080], "largest first")
         #expect(log.frameRates == [24, 30, 60, 120])
         #expect(log.stabilizationLevels == [.standard, .cinematicExtended], "the weakest first")
         #expect(
             Self.choices {
-                $0.format = .appleLogHEVC
+                $0.format = .appleLogProRes422
                 $0.frameRate = 60
             }.stabilizationLevels == [.standard], "those of the frame rate")
         let smaller = Self.choices {
-            $0.format = .appleLogHEVC
+            $0.format = .appleLogProRes422
             $0.resolution = .hd1080
         }
         #expect(smaller.frameRates == [24, 30, 60])
@@ -138,18 +138,53 @@ struct VideoChoicesTests {
         #expect(abs(measured / megabits - 1) < 0.01)
     }
 
-    /// ProRes RAW is counted at ProRes 4444's rate, the upper end of what Apple says about it.
-    @Test func proResRAWHasTheRateOfProRes4444() throws {
+    /// Each ProRes codec is counted at the rate of Apple's table for 4K at 29.97 frames a second, and
+    /// each ProRes RAW codec at the upper end of what Apple says about it: ProRes RAW HQ at ProRes
+    /// 4444's rate, ProRes RAW at ProRes 422 HQ's.
+    @Test(arguments: [
+        (.proResRAWHQ, 1326), (.proResRAW, 884), (.appleLog2ProRes, 884), (.appleLogProRes, 884), (.standardProRes, 884),
+        (.appleLog2ProRes422, 589), (.appleLogProRes422, 589), (.standardProRes422, 589), (.appleLog2ProResLT, 410),
+        (.appleLogProResLT, 410), (.standardProResLT, 410), (.appleLog2ProResProxy, 182), (.appleLogProResProxy, 182),
+        (.standardProResProxy, 182),
+    ] as [(VideoFormat, Double)])
+    func eachProResCodecHasItsTableRate(format: VideoFormat, megabits: Double) throws {
         let plan = try #require(
             VideoPlanTests.plan(
-                VideoPlanTests.settings { $0.frameRate = 30 }, options: [VideoFixture.option(.proResRAW, rates: [30])]))
+                VideoPlanTests.settings { $0.frameRate = 30 }, options: [VideoFixture.option(format, rates: [30])]))
         let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000
-        #expect(abs(measured / 1326 - 1) < 0.01)
+        #expect(abs(measured / megabits - 1) < 0.01)
+        #expect(VideoPlan.tableMegabitsPerSecond(of: format.codec) == megabits)
+    }
+
+    /// HEVC has no rate in the table: the app asks for its own.
+    @Test func hevcHasNoTableRate() {
+        #expect(VideoPlan.tableMegabitsPerSecond(of: .hevc) == nil && VideoPlan.bitsPerPixel(of: .hevc) == nil)
+    }
+
+    /// Each format on the list says about how large its files are with the other choices as they are;
+    /// one that can't be recorded now says nothing.
+    @Test func eachFormatOnTheListHasItsOwnSize() throws {
+        let options = [
+            VideoFixture.option(.proResRAW, rates: [30], storage: .externalDrive), VideoFixture.option(.appleLogProRes, rates: [30]),
+            VideoFixture.option(.appleLogProResProxy, rates: [30]), VideoFixture.option(.standard, rates: [30]),
+        ]
+        let app = VideoOptions(
+            offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes], hevcDataRate: .high,
+            clipNames: VideoFixture.clipNames)
+        let choices = VideoChoices(
+            settings: VideoPlanTests.settings { $0.frameRate = 30 }, options: options, app: app, hasDrive: false,
+            microphoneIsAllowed: true)
+        let megabits = choices.formats.map { $0.estimatedBytesPerSecond.map { ($0 * 8 / 1_000_000).rounded() } }
+        #expect(choices.formats.map(\.format) == [.proResRAW, .appleLogProRes, .appleLogProResProxy, .standard])
+        #expect(megabits == [nil, 885, 182, 100], "ProRes RAW needs a drive that isn't there")
+        let plan = try #require(choices.plan)
+        #expect(plan.format == .appleLogProRes)
+        #expect(choices.formats.first { $0.format == plan.format }?.estimatedBytesPerSecond == plan.estimatedBytesPerSecond)
     }
 
     /// HEVC is counted at the rate the encoder is asked for; a rate left to iOS is unknown.
-    @Test(arguments: [VideoFormat.appleLogHEVC, .appleLog2HEVC, .standard])
-    func hevcHasTheRateItIsAskedFor(format: VideoFormat) async throws {
+    @Test func hevcHasTheRateItIsAskedFor() async throws {
+        let format = VideoFormat.standard
         let options = [VideoFixture.option(format, rates: [30])]
         let high = VideoOptions(offeredFormats: [format], preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         #expect(try #require(VideoPlanTests.plan(options: options, app: high)).estimatedBytesPerSecond == 12_500_000)

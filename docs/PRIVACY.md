@@ -76,7 +76,7 @@ for any user-facing claim comes from
   carry, is read back against the video
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
-  without it, and the copy is read back in the same way. With a LUT in use, an HEVC recording is
+  without it, and the copy is read back in the same way. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
   written through the LUT by the app itself, into the same folder and under the same check; with Also Save
   Unmodified on, a second file without it is recorded beside it, and both are checked. If neither passes, nothing is saved and
   the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
@@ -440,7 +440,8 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 ## LUTs (issue #362)
 
 LUTs, named picture styles in 1.2.0 and still in the code (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
-color tables the person imports. They change the HEIF and JPEG copies, and HEVC · Processed video. The RAW data is never
+color tables the person imports. They change the HEIF and JPEG copies, and standard video, whose formats are marked
+Processed (HEVC · Processed and the four ProRes 422 formats that end in Processed). The RAW data is never
 changed. Only with LUT in RAW Files on (off by default) does the RAW file of a photo
 taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" below).
 
@@ -617,8 +618,10 @@ Descriptions (written into the file in English; owner-approved wording pending):
   camera, because this lens can't save RAW."
 
 - A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
-  it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
-  noise and developed each frame." With stabilization on, it ends with the level, for
+  it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes 422 HQ. The device's camera reduced
+  noise and developed each frame." The codec is under Apple's name for it (ProRes RAW HQ, ProRes RAW,
+  ProRes 422 HQ, ProRes 422, ProRes 422 LT, ProRes 422 Proxy) or HEVC; the codec names in these
+  sentences await the maintainer's approval (2026-12-28). With stabilization on, it ends with the level, for
   example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
   reported it when the recording started. A recording that was paused and resumed ends with "The recording was
   paused and resumed, so it is not one unbroken take." (approved by the maintainer, 2026-12-28); how often and
@@ -640,7 +643,7 @@ two values of the IPTC Digital Source Type vocabulary:
   given photo was merged, so this follows the request. Whether a `.speed` processed photo can
   itself be merged from several frames isn't stated in the header, and isn't checked on a device.
 
-A recording in ProRes RAW carries `digitalCapture`, and one in any other format
+A recording in ProRes RAW HQ or ProRes RAW carries `digitalCapture`, and one in any other format
 `computationalCapture`. **Assumption:** the camera's video noise reduction uses neighbouring frames; the
 1.3.0 plan's device check VS1 settles it.
 
@@ -1020,6 +1023,13 @@ on an iPhone (device check VS1). The names are those of AVFoundation's constants
 
 Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
 
+- **The codec and its name.** A video's picture is in the one codec it was recorded in, and the
+  read-back refuses any other: HEVC (`hvc1`, `hev1`), ProRes 422 HQ (`apch`), ProRes 422 (`apcn`),
+  ProRes 422 LT (`apcs`), ProRes 422 Proxy (`apco`), ProRes RAW HQ (`aprh`) or ProRes RAW (`aprn`). The
+  encoder may write its name into the file; only "HEVC", "Apple ProRes 422 HQ", "Apple ProRes 422",
+  "Apple ProRes 422 LT", "Apple ProRes 422 Proxy", "Apple ProRes RAW" and "Apple ProRes RAW HQ" pass
+  (`MovieAllowlist.compressorNames`). **Assumption:** these are the names Core Media writes; none is
+  read from a recording of an iPhone yet (device check VS1). A file with another name isn't saved.
 - **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
   with the app's own text when the file is read back.
 - **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
