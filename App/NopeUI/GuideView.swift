@@ -1062,9 +1062,9 @@ enum GuideText {
 
     /// The page's text.
     static let recordVideoText = LocalizedStringResource(
-        "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.",
+        "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.",
         bundle: bundle,
-        comment: "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video.")
+        comment: "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video. The format at the top is the format's name at the start of the camera's status line. ProRes is a name; don't translate it. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-28.")
 
     // Page 8 (issue #362): its title is ``SettingsText/pictureStyles``.
 

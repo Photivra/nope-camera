@@ -93,7 +93,7 @@ struct GuideTests {
         #expect(GuideText.announcement(for: .recordVideo, in: pages) == "Page 8 of 10: Record a video")
         #expect(
             String(localized: GuidePage.recordVideo.text(lenses: GuideLenses([])))
-                == "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.")
+                == "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones.")
         let link = GuidePage.recordVideo.link(offersHelp: false)
         #expect(link?.destination == .video)
         #expect(link.map { String(localized: $0.title) } == "Video")
