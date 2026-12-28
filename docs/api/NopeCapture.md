@@ -3630,6 +3630,44 @@ case written
 
 It is in the file.
 
+## `FrameTurn`
+
+internal, declared in `Sources/NopeCapture/FrameTurn.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum FrameTurn
+```
+
+How far a movie the app writes itself is turned to play upright, apart from the camera so every
+case is tested.
+
+A rotation coordinator's capture angle is how far the camera's picture is turned from the way the
+device is held. A connection may already turn the frames it hands over, so only the rest is left
+for the file's own transform. An Apple engineer's answer gives the rule: subtract the connection's
+angle from the coordinator's (<https://developer.apple.com/forums/thread/813548>, where a front
+camera's angles differ from earlier devices'), and
+<https://developer.apple.com/documentation/avfoundation/avcaptureconnection/videorotationangle>
+says to "account for the property's current value" on every device.
+
+## `FrameTurn/angle(held:applied:)`
+
+internal, declared in `Sources/NopeCapture/FrameTurn.swift`
+
+```swift
+static func angle(held: Double, applied: Double) -> Double
+```
+
+The angle of the file's transform.
+
+- Parameters:
+  - held: The coordinator's capture angle (`videoRotationAngleForHorizonLevelCapture`), in
+    degrees clockwise.
+  - applied: The angle the frames' connection already turns them by (`videoRotationAngle`), in
+    degrees clockwise.
+- Returns: What is left, from 0 up to 360 degrees clockwise.
+
 ## `FrameWriting`
 
 internal, declared in `Sources/NopeCapture/FrameWriting.swift`
@@ -4446,7 +4484,8 @@ final class LookMovieWriter
 
 Writes a video with a look while the camera records it: draws each of the camera's frames through
 the look (``MovieFrameDrawer``), encodes it in HEVC, and writes the microphone's sound beside it
-(the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md).
+(the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md). Without a look it writes
+the camera's own frames, for Log in HEVC (``VideoSessionConfiguration/writesUnmodifiedFrames``).
 
 The picture is encoded once, from the camera's own frame, so the look costs no second compression.
 A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
@@ -4466,7 +4505,7 @@ internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 func append(_ frame: CMSampleBuffer) -> FrameStep
 ```
 
-Draws a frame of the camera and writes it.
+Draws a frame of the camera, where there is a look, and writes it.
 
 The recording ends when there is little room left, as a time-lapse does
 (``TimeLapseWriter/reservedBytes``), and when no frame could be drawn for a second: what was
@@ -4507,14 +4546,14 @@ Completes the file, where the last frame ends.
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [String : Any]?, frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [String : Any]?, frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
 
 - Parameters:
   - url: Where to write it; no file may be there.
-  - render: Draws a frame through the look.
+  - render: Draws a frame through the look, or `nil` to write the frames as they are.
   - settings: The picture's encoder settings
     (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
   - soundSettings: The sound's encoder settings, or `nil` for a video without sound.
@@ -9847,25 +9886,6 @@ Creates the camera side.
 
 - Parameter queueLabel: The label of the queue the frames arrive on.
 
-## `SystemFrameRecorder/lookWriter(_:configuration:soundSettings:rotation:metadata:render:)`
-
-internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
-
-```swift
-func lookWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String : Any]?, rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer) -> (any FrameWriting)?
-```
-
-Makes the writer of a video with a look. Call only on the session queue.
-
-- Parameters:
-  - url: Where to write it.
-  - configuration: What the camera is configured to record.
-  - soundSettings: The sound's encoder settings, or `nil` for none.
-  - rotation: How far the picture is turned to be upright, in degrees clockwise.
-  - metadata: The items to write into the file.
-  - render: Draws a frame through the look.
-- Returns: `nil` when AVFoundation refuses it.
-
 ## `SystemFrameRecorder/output`
 
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
@@ -9939,6 +9959,25 @@ Makes the writer of a time-lapse. Call only on the session queue.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - render: Draws a frame through a look, or `nil` for none.
+- Returns: `nil` when AVFoundation refuses it.
+
+## `SystemFrameRecorder/videoWriter(_:configuration:soundSettings:rotation:metadata:render:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String : Any]?, rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?) -> (any FrameWriting)?
+```
+
+Makes the writer of a video with a look, or of Log in HEVC. Call only on the session queue.
+
+- Parameters:
+  - url: Where to write it.
+  - configuration: What the camera is configured to record.
+  - soundSettings: The sound's encoder settings, or `nil` for none.
+  - rotation: How far the picture is turned to be upright, in degrees clockwise.
+  - metadata: The items to write into the file.
+  - render: Draws a frame through the look, or `nil` to write the camera's own.
 - Returns: `nil` when AVFoundation refuses it.
 
 ## `SystemLiveView`
@@ -11485,6 +11524,43 @@ They hold the rate alone: the movie output fills in every setting left out
 - Returns: The settings for `AVVideoCompressionPropertiesKey`, or `nil` when iOS's own rate is
   to be used: none is asked for, or iOS already uses as much.
 
+## `VideoEncoding/hevcSettings(_:dimensions:frameRate:)`
+
+internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
+
+```swift
+static func hevcSettings(_ recommended: [String : Any]?, dimensions: PhotoDimensions, frameRate: Int) -> [String : Any]
+```
+
+The settings of an HEVC encoder for frames the app writes itself.
+
+The system may have none for the camera's Log formats: the movie output refuses HEVC there. The
+app then names the codec, the size and the frame rate, and the encoder fills in the rest. The
+color isn't set, so that the encoder takes it from the frames.
+
+- Parameters:
+  - recommended: The system's settings for the camera's format, or `nil` when it has none.
+  - dimensions: The size of the camera's frames.
+  - frameRate: The frames the camera gives each second.
+- Returns: The system's settings where there are any.
+
+## `VideoEncoding/withoutReordering(_:)`
+
+internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
+
+```swift
+static func withoutReordering(_ settings: [String : Any]) -> [String : Any]
+```
+
+Settings with which the encoder keeps the frames in order.
+
+Reordering makes it hold frames back until later ones arrive. Frames the app didn't draw are the
+camera's own buffers, of which there are only a few: held back, the next ones are dropped
+(`AVCaptureVideoDataOutput.h`, `captureOutput:didDropSampleBuffer:fromConnection:`).
+
+- Parameter settings: The settings.
+- Returns: The same, without reordering.
+
 ## `VideoHardware`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -11734,6 +11810,16 @@ let deviceID: String
 
 The camera's `uniqueID`.
 
+## `VideoSessionConfiguration/dimensions`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let dimensions: PhotoDimensions
+```
+
+The size of the camera format's picture.
+
 ## `VideoSessionConfiguration/format`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -11859,7 +11945,23 @@ internal, declared in `Sources/NopeCapture/VideoHardware.swift`
 var usesMovieOutput: Bool { get }
 ```
 
-Whether the movie output records: every video but a time-lapse and one with a look alone.
+Whether the movie output records: every video but a time-lapse, one with a look alone and Log in
+HEVC.
+
+## `VideoSessionConfiguration/writesUnmodifiedFrames`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+var writesUnmodifiedFrames: Bool { get }
+```
+
+Whether the app encodes the camera's unmodified frames itself, in HEVC: Log only.
+
+The codecs of the movie output depend on the camera's format
+(<https://developer.apple.com/documentation/technotes/tn3104-recording-video-in-apple-prores>).
+On an iPhone 18 Pro it recorded Apple Log in ProRes and refused it in HEVC every time
+(2026-12-28), so Log never asks it for HEVC, on any device.
 
 ## `VirtualCameraDescription`
 

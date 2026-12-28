@@ -6106,6 +6106,16 @@ public (SPI, not promised), declared in `Sources/NopeCore/CameraSetup.swift`
 
 The camera's current setup, for saving in a preset.
 
+## `CameraModel/cameraStarts`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var cameraStarts: CameraStarts
+```
+
+The start of the camera in progress and the ones asked for meanwhile (`startSession()`).
+
 ## `CameraModel/canCapture`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -9611,6 +9621,12 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 Starts or reconfigures the camera for the selected lens, unless the device is too hot.
 
+One start runs at a time. Asked for while another runs (the lens, the mode and the format
+changed quickly after each other), the camera is started once more when that one ends, with
+what is chosen by then, and every caller returns after the last start. Left to overlap, the
+older start could configure the camera last, or its error could be shown over a camera that
+runs.
+
 ## `CameraModel/startTimer(seconds:shot:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -10947,6 +10963,59 @@ var whiteBalance: WhiteBalanceValue?
 ```
 
 The white balance, or `nil` for Auto.
+
+## `CameraStarts`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+struct CameraStarts
+```
+
+The start of the camera in progress, and what was asked for while it runs
+(``CameraModel/startSession()``).
+
+## `CameraStarts/init()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+init()
+```
+
+No start in progress.
+
+## `CameraStarts/isAskedAgain`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var isAskedAgain: Bool
+```
+
+Whether another was asked for since it began.
+
+## `CameraStarts/isRunning`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var isRunning: Bool
+```
+
+Whether a start is in progress.
+
+## `CameraStarts/waiting`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var waiting: [CheckedContinuation<Void, Never>]
+```
+
+The callers that asked for it, resumed once the last start has ended.
 
 ## `CameraState`
 
@@ -20661,8 +20730,9 @@ internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
 var isOwed: Bool
 ```
 
-Whether the camera is stopped by an error and has not been started since: a restart waits
-for its pause or for an interruption to end, or the camera was left stopped.
+Whether the camera is stopped by an error, or could not be started, and has not been started
+since: a restart waits for its pause or for an interruption to end, or the camera was left
+stopped.
 
 ## `ErrorRestarts/last`
 
