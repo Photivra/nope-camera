@@ -22,6 +22,8 @@ final class NopeAppUITests: XCTestCase {
     /// closed right after an astro run stopped, left the screen but its process didn't exit
     /// within XCTest's limit ("Failed to terminate"), twice.
     override func tearDown() {
+        // XCTest calls this on the main thread; Swift 6 can't see that the closure stays there.
+        nonisolated(unsafe) let test = self
         MainActor.assumeIsolated {
             let app = XCUIApplication()
             if app.state == .runningForeground {
@@ -30,7 +32,7 @@ final class NopeAppUITests: XCTestCase {
                     for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: saving)],
                     timeout: 30)
             }
-            measureTextFindings()
+            test.measureTextFindings()
             if app.state != .notRunning {
                 app.terminate()
                 _ = app.wait(for: .notRunning, timeout: 30)
