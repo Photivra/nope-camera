@@ -22,12 +22,12 @@ struct ShutterSoundTests {
         #expect(SettingsSearch.place(of: .shutterSound) == "Photos › All Photo Settings")
     }
 
-    @Test func theRowStartsTheRowsOnHowAPhotoIsTaken() throws {
+    @Test func theRowFollowsShootingModesInTheRowsOnHowAPhotoIsTaken() throws {
         let order = SettingsID.allCases
         let shutterSound = try #require(order.firstIndex(of: .shutterSound))
-        #expect(order[shutterSound - 1] == .mirrorFrontCamera)
+        #expect(order[shutterSound - 1] == .shootingModes)
         #expect(order[shutterSound + 1] == .opticalStabilization, "the burst count row, after it in 1.0.0, is removed (issue #180)")
-        #expect(SettingsRootRows.allPhotoSettingsSections[1].first == .shutterSound)
+        #expect(SettingsRootRows.allPhotoSettingsSections[1].prefix(2) == [.shootingModes, .shutterSound])
     }
 
     @Test(arguments: ["Shutter Sound", "sound", "shutter", "silent", "quiet", "mute", "click", "noise"])
