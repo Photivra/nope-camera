@@ -284,7 +284,7 @@ struct PrivacySettingsView: View {
                     explanation: Text(
                         "The tags that name the color space and the order of the color channels in HEIF and JPEG copies. Off: the app doesn't add them, though the photo file standard asks for them. The color profile is always saved.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Color Space Tags switch. Draft, 2026-12-28. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
+                        comment: "Explains the Color Space Tags switch. Approved by the maintainer, 2026-12-28. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             }
             .settingsRow(.detailsColorSpaceTags, learnMore: nil)
         }
@@ -331,7 +331,7 @@ struct PrivacySettingsView: View {
         } footer: {
             Text(
                 "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you.",
-                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft, 2026-12-28.")
+                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -415,7 +415,7 @@ struct PrivacySettingsView: View {
         case .dngVersion: LocalizedStringResource("DNG Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
         case .orientation: LocalizedStringResource("Orientation", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: which way up the photo is. Honesty wording: a fluent speaker must review every translation before release.")
         case .colorProfile: LocalizedStringResource("Color Profile (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.")
-        case .versionNumbers: LocalizedStringResource("Version Numbers (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Always saved: the version numbers of the photo file standard (Exif) in HEIF and JPEG files. HEIF and JPEG are file format names. Draft, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
+        case .versionNumbers: LocalizedStringResource("Version Numbers (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Always saved: the version numbers of the photo file standard (Exif) in HEIF and JPEG files. HEIF and JPEG are file format names. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -432,7 +432,7 @@ struct PrivacySettingsView: View {
         case .dngVersion: LocalizedStringResource("Required by the DNG standard. Editors refuse the file without it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
         case .orientation: LocalizedStringResource("Without it, the photo shows sideways or upside down.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the orientation is always saved. Honesty wording: a fluent speaker must review every translation before release.")
         case .colorProfile: LocalizedStringResource("Without it, colors look washed out or oversaturated.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color profile is always saved. Honesty wording: a fluent speaker must review every translation before release.")
-        case .versionNumbers: LocalizedStringResource("Two numbers the photo file standard asks for. A photo opens without them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the version numbers are always saved. Must not claim that a photo needs them to open. Draft, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
+        case .versionNumbers: LocalizedStringResource("Two numbers the photo file standard asks for. A photo opens without them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the version numbers are always saved. Must not claim that a photo needs them to open. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 }
