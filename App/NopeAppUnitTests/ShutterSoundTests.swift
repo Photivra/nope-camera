@@ -27,7 +27,7 @@ struct ShutterSoundTests {
         let shutterSound = try #require(order.firstIndex(of: .shutterSound))
         #expect(order[shutterSound - 1] == .mirrorFrontCamera)
         #expect(order[shutterSound + 1] == .opticalStabilization, "the burst count row, after it in 1.0.0, is removed (issue #180)")
-        #expect(SettingsRootRows.allPhotoSettingsSections.last?.first == .shutterSound)
+        #expect(SettingsRootRows.allPhotoSettingsSections[1].first == .shutterSound)
     }
 
     @Test(arguments: ["Shutter Sound", "sound", "shutter", "silent", "quiet", "mute", "click", "noise"])
