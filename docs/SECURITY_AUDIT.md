@@ -549,7 +549,7 @@ MASVS-PRIVACY-1, MASVS-PRIVACY-4.
 - **Run:** on a reset device, install the release build and check every prompt: camera on
   first use; add-only Photos access on first save; location only when the user turns its
   switch on; since 1.3.0 the microphone the first time the
-  person switches to Video; no prompt for anything else. Check Settings › Privacy & Security for the app's
+  person opens Video with Sound on; no prompt for anything else. Check Settings › Privacy & Security for the app's
   entries, and that a library fetch with add-only access returns nothing.
 - **Pass:** only those prompts, at those moments; with "Remove all optional details" on, the
   app never asks for location.
