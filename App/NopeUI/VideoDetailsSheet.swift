@@ -107,7 +107,7 @@ enum VideoDetailsText {
     /// - Returns: The sentence.
     static func explanation(of timecode: MovieTimecode, countsRecordRun: Bool) -> Text {
         if countsRecordRun, timecode.frameNumber != 0 {
-            return Text("The timecode goes on from the video before. It shows how much was recorded since Record Run was last reset, not when.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it is Record Run (issue #22). Record Run is a choice of the Timecode row in the video settings; use its translation. Privacy wording: must not claim more than the English. Awaiting the maintainer's approval.")
+            return Text("The timecode goes on from the video before. It shows how much was recorded since Record Run was last reset, not when.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it is Record Run (issue #22). Record Run is a choice of the Timecode row in the video settings; use its translation. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         }
         return timecode.frameNumber == 0
             ? Text("The timecode starts at zero, so it doesn't show when you recorded.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Timecode, when it counts from zero (issue #22). Approved by the maintainer, 2026-12-23.")

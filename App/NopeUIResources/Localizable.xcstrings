@@ -1509,19 +1509,19 @@
       "extractionState" : "manual"
     },
     "Record Run" : {
-      "comment" : "Choice of the Timecode row in the video settings, beside Time of Day and From Zero: each video's timecode starts where the last one ended (issue #22). The usual term in film making. Awaiting the maintainer's approval.",
+      "comment" : "Choice of the Timecode row in the video settings, beside Time of Day and From Zero: each video's timecode starts where the last one ended (issue #22). The usual term in film making. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Reset Record Run" : {
-      "comment" : "Button in the video settings, under Timecode while Record Run is chosen: the next video's timecode starts at 00:00:00:00 again (issue #22). Record Run is a choice of the Timecode row. Awaiting the maintainer's approval.",
+      "comment" : "Button in the video settings, under Timecode while Record Run is chosen: the next video's timecode starts at 00:00:00:00 again (issue #22). Record Run is a choice of the Timecode row. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Next video starts at" : {
-      "comment" : "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Awaiting the maintainer's approval.",
+      "comment" : "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Each video starts where the last one ended. The Lock Screen camera counts on its own, from zero each time it opens." : {
-      "comment" : "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Awaiting the maintainer's approval.",
+      "comment" : "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Reset Timecode" : {
