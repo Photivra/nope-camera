@@ -294,6 +294,54 @@ struct VideoPillTests {
         }
     }
 
+    /// On an iPhone held sideways, at the smallest one's bar and at a large one's: no part covers another or
+    /// leaves the line, and at the default text size the line keeps to the bar's 44 points, with every
+    /// value a recording can have.
+    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes], [399.0, 640])
+    func theSidewaysStatusRowStaysInItsBar(format: VideoFormat, width: Double) async throws {
+        let context = await context("VideoPillTests.sideways.\(format).\(width)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        #expect(pills.count >= 3)
+        let plan = try #require(VideoControlsTests.plan(format))
+        let forms = VideoText.statusLines(
+            plan, place: .device, isRecording: true, photo: .processedFallback(.heif), style: "Presetpr…ilm Warm", guide: .scope, secondsLeft: 1560)
+        for textSize in [DynamicTypeSize.large, .xxxLarge, .accessibility1] {
+            let row = SidewaysVideoStatusRow(showsLine: true, pills: pills) {
+                RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))
+            } line: {
+                TwoLineStatusText(forms: forms).nopeHitTarget()
+            }
+            .environment(\.dynamicTypeSize, textSize)
+            let parts = Self.frames(of: row, width: width)
+            #expect(parts.count == VideoStatusRowPart.allCases.count, "\(textSize): \(parts)")
+            for (part, frame) in parts {
+                #expect(frame.minX >= -0.5 && frame.maxX <= width + 0.5, "\(part) leaves the line, \(textSize): \(parts)")
+                for (other, otherFrame) in parts where other != part {
+                    #expect(!frame.insetBy(dx: 0.5, dy: 0.5).intersects(otherFrame), "\(part) covers \(other), \(textSize): \(parts)")
+                }
+            }
+            let size = UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 2000))
+            if textSize == .large { #expect(size.height <= NopeSize.minTarget + 0.5) }
+        }
+    }
+
+    /// The longest form that fits two lines is shown; the last one wraps rather than being cut. In clean view
+    /// the row has no format line.
+    @Test func theSidewaysLineTakesTheFormThatFits() {
+        func size(_ view: some View, _ width: CGFloat) -> CGSize {
+            UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 2000))
+        }
+        let short = TwoLineStatusText(forms: ["HEVC"], symbol: "externaldrive")
+        let both = TwoLineStatusText(forms: [String(repeating: "Processed ", count: 12), "HEVC"], symbol: "externaldrive")
+        #expect(size(both, 150) == size(short, 150))
+        #expect(size(both, 1500).width > size(short, 1500).width)
+        let row = { (showsLine: Bool) in
+            SidewaysVideoStatusRow(showsLine: showsLine, pills: []) { Text(verbatim: "REC") } line: { short.nopeHitTarget() }
+        }
+        #expect(size(row(false), 400).height < size(row(true), 400).height)
+    }
+
     /// Keeps the frames a drawing found.
     private final class Frames {
         /// The frames, by part.

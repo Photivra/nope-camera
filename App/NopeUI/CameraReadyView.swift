@@ -1502,18 +1502,14 @@ struct CameraReadyView: View {
     ///
     /// In Video sideways, where the picture leaves a bar above it, the recording's clock, the format
     /// line and the pills are one line in that bar (``SidewaysVideoBars``): only there the line names the
-    /// format and the LUT, so ``VideoFormatStatus`` isn't shown too, and the pills that don't fit fold into +n.
+    /// format and the LUT, so ``VideoFormatStatus`` isn't shown too. It takes at most two lines, with fewer values where they
+    /// don't fit, and the pills that don't fit fold into +n (``SidewaysVideoStatusRow``).
     @ViewBuilder private var pictureStatus: some View {
         if usesSidewaysBars {
-            HStack(spacing: NopeSpace.xs) {
+            SidewaysVideoStatusRow(showsLine: showsControls, pills: showsStatePillsBesideQ ? shownPills : []) {
                 recordingStatus
-                    .layoutPriority(2)
-                if showsControls {
-                    VideoFormatLine(model: model, isFormatStatus: true, styleName: shownStyleName, isOnPicture: true)
-                        .layoutPriority(1)
-                }
-                Spacer(minLength: 0)
-                statePills
+            } line: {
+                VideoFormatLine(model: model, isFormatStatus: true, styleName: shownStyleName, isOnPicture: true)
             }
         } else {
             LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
@@ -1545,8 +1541,13 @@ struct CameraReadyView: View {
     /// +n), so none runs past the picture or under Q's panel.
     @ViewBuilder private var statePills: some View {
         if showsStatePillsBesideQ {
-            StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+            StatePillRow(pills: shownPills)
         }
+    }
+
+    /// The state pills to show: in clean view only those that stay.
+    private var shownPills: [StatePill] {
+        showsControls ? StatePills.current(context) : StatePills.cleanView(context)
     }
 
     /// The pills and, while the iPhone is on its side, the drive mode's name.

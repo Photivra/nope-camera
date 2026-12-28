@@ -266,6 +266,44 @@ enum VideoText {
         return FactLine.joined(before + formatValues(plan, namesFormat: namesFormat) + after)
     }
 
+    /// The format line and its shorter forms, for a place with room for two lines only: the bar beside the
+    /// picture of a small iPhone held sideways. What gives way, in order: the LUT's name, the frame
+    /// guide, a photo's format, the time left, then everything but the format. The room running out,
+    /// "Less than 1 min left", is in every form. All of it stays in the first form, which VoiceOver reads, and on the camera held upright.
+    ///
+    /// Honesty: every form names the format, and with it that standard video is processed.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - place: Where the recording goes.
+    ///   - isRecording: Whether it is being recorded.
+    ///   - keepsLensData: Whether the file keeps the lens's correction data.
+    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
+    ///   - style: The name of the LUT the recording gets, or `nil` to show none.
+    ///   - guide: The frame guide drawn on the picture.
+    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
+    /// - Returns: The forms, the longest first, each one different.
+    static func statusLines(
+        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, keepsLensData: Bool = false,
+        photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+    ) -> [String] {
+        let line = { (photo: CaptureFormat?, style: String?, guide: VideoSettings.FrameGuide, secondsLeft: Double?) in
+            formatLine(
+                plan, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo, style: style,
+                guide: guide, secondsLeft: secondsLeft)
+        }
+        let forms = [
+            line(photo, style, guide, secondsLeft),
+            line(photo, nil, guide, secondsLeft),
+            line(photo, nil, .off, secondsLeft),
+            line(nil, nil, .off, secondsLeft),
+            // The room running out is never left out.
+            line(nil, nil, .off, isLastMinute(secondsLeft) ? secondsLeft : nil),
+            isLastMinute(secondsLeft) ? FactLine.joined([name(of: plan.format), timeLeft(0)]) : name(of: plan.format),
+        ]
+        return forms.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+    }
+
     /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".
     ///
     /// - Parameter format: The format.

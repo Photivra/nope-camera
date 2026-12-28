@@ -339,6 +339,120 @@ struct VideoStatusRow<Clock: View>: View {
     }
 }
 
+/// The status line in Video on an iPhone held sideways, in the bar above the picture: the clock or the
+/// save's progress, the format line and the state pills. The pills that don't fit beside the format line's
+/// least width fold into "+n"; where even that is too wide, as with large text on a small iPhone, the format
+/// line goes under the clock. No part covers another or leaves the line.
+struct SidewaysVideoStatusRow<Clock: View, Line: View>: View {
+    /// The recording's clock, or what a save is doing.
+    let clock: Clock
+
+    /// The format line, or nothing in clean view.
+    let line: Line
+
+    /// Whether there is a format line.
+    let showsLine: Bool
+
+    /// The state pills.
+    let pills: [StatePill]
+
+    /// The least width of the format line at the default text size, in points: the longest name of a
+    /// format on two lines ("Apple Log 2 ·", about 90 points), a drive's symbol, and the backing's sides.
+    @ScaledMetric(relativeTo: .subheadline) private var leastLineWidth: CGFloat = 150
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - showsLine: Whether there is a format line: `false` in clean view.
+    ///   - pills: The state pills.
+    ///   - clock: The recording's clock, or what a save is doing.
+    ///   - line: The format line.
+    init(showsLine: Bool, pills: [StatePill], @ViewBuilder clock: () -> Clock, @ViewBuilder line: () -> Line) {
+        self.showsLine = showsLine
+        self.pills = pills
+        self.clock = clock()
+        self.line = line()
+    }
+
+    /// The first form that fits.
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            VideoStatusRowLayout(spacing: NopeSpace.xs) {
+                HStack(spacing: NopeSpace.xs) {
+                    clock.fixedSize().statusRowPart(.clock)
+                    formatLine
+                }
+                // In a stack of its own, so the layout always has the two parts, empty or not.
+                HStack(spacing: 0) { StatePillRow(pills: pills).statusRowPart(.pills) }
+            }
+            HStack(spacing: NopeSpace.xs) {
+                VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                    clock.statusRowPart(.clock)
+                    formatLine
+                }
+                Spacer(minLength: 0)
+                StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
+            }
+        }
+    }
+
+    /// The format line, at least as wide as its least width.
+    @ViewBuilder private var formatLine: some View {
+        if showsLine {
+            line
+                .statusRowPart(.format)
+                .frame(minWidth: leastLineWidth, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// A line of values that takes the longest form of its text that fits two lines of the width it gets, each
+/// in the status font on the picture's backing. The last form is never cut: it wraps.
+struct TwoLineStatusText: View {
+    /// The forms, the longest first.
+    let forms: [String]
+
+    /// The symbol before the text, or `nil` for none. The text says the same, for VoiceOver too.
+    let symbol: String?
+
+    /// The height two lines fit and three don't, at the default text size, in points: two and a half
+    /// lines of Subheadline, which is 20 points high.
+    @ScaledMetric(relativeTo: .subheadline) private var twoLines: CGFloat = 50
+
+    /// Creates the text.
+    ///
+    /// - Parameters:
+    ///   - forms: The forms, the longest first.
+    ///   - symbol: The symbol before the text, or `nil` for none.
+    init(forms: [String], symbol: String? = nil) {
+        self.forms = forms
+        self.symbol = symbol
+    }
+
+    /// The longest form that fits.
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(forms, id: \.self) { form in
+                HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+                    if let symbol {
+                        Image(systemName: symbol)
+                            .accessibilityHidden(true)
+                    }
+                    Text(verbatim: form)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(NopeFont.status)
+                .modifier(VideoFormatLineBacking(isShown: true))
+            }
+        }
+        .frame(maxHeight: twoLines)
+        // What is shown can be shorter; VoiceOver always reads everything.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: forms.first ?? ""))
+    }
+}
+
 /// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
 /// file, the frame guide on the picture, and about how much time the free space holds. It wraps rather than truncating.
@@ -419,10 +533,41 @@ struct VideoFormatLine: View {
     /// backing where it lies on the picture, in a 44-point target.
     ///
     /// - Parameter plan: What the camera is configured to record.
-    private func line(_ plan: VideoPlan) -> some View {
-        var isRecording = false
-        if case .recording = model.video.state { isRecording = true }
-        return HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+    @ViewBuilder private func line(_ plan: VideoPlan) -> some View {
+        if isFormatStatus {
+            statusLine(plan)
+        } else {
+            valuesLine(plan)
+        }
+    }
+
+    /// Whether a recording is under way, not started or ended only.
+    private var isRecording: Bool {
+        if case .recording = model.video.state { true } else { false }
+    }
+
+    /// The line where it is the format status too: at most two lines, with fewer values where they
+    /// don't fit (``VideoText/statusLines(_:place:isRecording:keepsLensData:photo:style:guide:secondsLeft:)``).
+    ///
+    /// - Parameter plan: What the camera is configured to record.
+    private func statusLine(_ plan: VideoPlan) -> some View {
+        TwoLineStatusText(
+            forms: VideoText.statusLines(
+                plan, place: model.video.place, isRecording: isRecording, keepsLensData: model.keepsLensCorrectionDataInVideo,
+                photo: isRecording ? model.video.photoFormat : nil, style: styleName.map(StatusLUTName.shortened),
+                guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)),
+            symbol: ExternalDriveText.symbol(for: model.video.place, isRecording: isRecording))
+            .foregroundStyle(NopeColor.label)
+            .nopeHitTarget()
+            .accessibilityIdentifier(Self.identifier)
+    }
+
+    /// The line under the format status, which names the format: every other value, on as many lines
+    /// as it needs.
+    ///
+    /// - Parameter plan: What the camera is configured to record.
+    private func valuesLine(_ plan: VideoPlan) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
             if let symbol = ExternalDriveText.symbol(for: model.video.place, isRecording: isRecording) {
                 // The text says the same, for VoiceOver too.
                 Image(systemName: symbol)
@@ -430,9 +575,8 @@ struct VideoFormatLine: View {
             }
             Text(
                 verbatim: VideoText.formatLine(
-                    plan, namesFormat: isFormatStatus, place: model.video.place, isRecording: isRecording,
+                    plan, namesFormat: false, place: model.video.place, isRecording: isRecording,
                     keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
-                    style: isFormatStatus ? styleName.map(StatusLUTName.shortened) : nil,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
