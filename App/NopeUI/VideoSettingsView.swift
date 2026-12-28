@@ -152,7 +152,7 @@ enum VideoSettingsText {
     /// The lines under Frame Rate: what the fast rates are for, or where to find them.
     ///
     /// - Parameter slowMotion: Where the lens has them, or `nil` when there is nothing to say.
-    /// - Returns: The lines. None for ``VideoChoices/SlowMotion/inResolution(_:)``, which this app, with no
+    /// - Returns: The lines. None for `VideoChoices.SlowMotion.inResolution(_:)`, which this app, with no
     ///   size to choose, never gets.
     static func frameRateHints(_ slowMotion: VideoChoices.SlowMotion?) -> [LocalizedStringResource] {
         switch slowMotion {

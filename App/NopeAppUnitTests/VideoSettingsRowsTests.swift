@@ -231,7 +231,7 @@ struct VideoSettingsRowsTests {
         let purpose = "Rates above 60 fps are for slow motion. Slow the video down in an editor."
         #expect(lines(.offered(inSmallerSize: false)) == [purpose])
         #expect(lines(.offered(inSmallerSize: true)) == [purpose, "They may record in a smaller size."])
-        #expect(lines(.inFormat(.standard)) == ["For slow motion, choose HEVC · Processed, which has rates above 60 fps."])
+        #expect(lines(.inFormat(.standard)) == ["For slow motion, choose HEVC\u{A0}· Processed, which has rates above 60 fps."])
         #expect(lines(.notOnThisLens) == ["This lens has no rates above 60 fps for slow motion."])
         #expect(lines(.inResolution(.uhd4K)).isEmpty && lines(nil).isEmpty)
     }

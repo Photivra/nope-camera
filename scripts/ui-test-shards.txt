@@ -900,6 +900,7 @@
 6 4 NopeAppUITests/testARecordingPausesAndGoesOn 120e 120e
 1 5 NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit 120e 120e
 5 5 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e
+4 1 NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize 300e 300e
 4 2 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 2 6 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e
 5 6 NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard 30e 35e

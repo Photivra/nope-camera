@@ -810,10 +810,15 @@ struct CameraReadyView: View {
     private var scrollingContent: some View {
         ScrollView {
             scrollingStack
+                .disabled(model.areControlsLocked)
                 // Hidden here too, inside the scroll view: hidden only outside it, the rows were
                 // still found by UI tests during the first start (LAUNCH-SCREEN.md, 13.2).
                 .accessibilityHidden(showsStartIndicator)
         }
+        // While the controls are locked (``ControlsLockGate``) the rows inside are disabled, not the scroll
+        // view: a disabled one passes no touch on to the Controls Locked pill inside it, so holding the
+        // pill didn't unlock (measured on the iOS 27.2 Simulators, 2026-12-28; issue #22).
+        .transformEnvironment(\.isEnabled) { if model.areControlsLocked { $0 = true } }
         .hardScrollEdges()
         .endsBelowNightStatus()
         // The viewfinder is drawn outside the scroll view (CameraScreen); this keeps it inside.
