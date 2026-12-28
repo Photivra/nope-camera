@@ -77104,6 +77104,16 @@ case resolution
 
 ``VideoSettings/resolution``.
 
+## `VideoSettings/CodingKeys/showsCleanMonitorPicture`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case showsCleanMonitorPicture
+```
+
+``VideoSettings/showsCleanMonitorPicture``, stored short for the Lock Screen camera's copy.
+
 ## `VideoSettings/CodingKeys/showsFlickerHint`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -77896,6 +77906,19 @@ Changes the scene; a new scene starts again at take 1.
 
 - Parameter scene: The scene as typed.
 
+## `VideoSettings/showsCleanMonitorPicture`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var showsCleanMonitorPicture: Bool
+```
+
+Whether a monitor connected to the device shows only the camera's picture in Video, without
+the interface, in place of the device's mirrored screen. Only what a screen shows: nothing
+that is recorded changes. An interface shows the picture, for example with `NopeViewfinder`'s
+`View.cleanMonitorPicture(_:)`.
+
 ## `VideoSettings/showsFlickerHint`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -78078,6 +78101,16 @@ A video setting that is on or off and that Siri and Shortcuts can set (AGENTS.md
 Shortcuts").
 
 Stability: stable since 1.3.
+
+## `VideoSwitch/cleanMonitorPicture`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case cleanMonitorPicture
+```
+
+Clean Picture on Monitor (``VideoSettings/showsCleanMonitorPicture``).
 
 ## `VideoSwitch/flickerHint`
 

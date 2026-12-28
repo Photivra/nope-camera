@@ -2776,6 +2776,31 @@ let session: AVCaptureSession
 
 The session to show in an `AVCaptureVideoPreviewLayer`.
 
+## `CaptureSessionPreviewSource/setMonitorFrameHandler(_:for:)`
+
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+
+```swift
+func setMonitorFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
+```
+
+Starts or stops sending the live video frames to a picture shown beside the viewfinder, such
+as a connected monitor's (`NopeViewfinder`, `View.cleanMonitorPicture(_:)`). The viewfinder's
+own picture and frames go on as they are.
+
+The frames come from the session's one video data output, as for
+``setPreviewFrameHandler(_:for:)``. In Video that output is in the session all the time and
+only its connection is turned on and off, so starting or stopping this picture never ends a
+recording (``LiveVideoOutputRule``). In Photo the output is added or removed.
+
+Privacy rule: the frames are for drawing on a screen only (``PreviewFrame``).
+
+It returns after the session has followed.
+
+- Parameters:
+  - handler: Called on the video queue for each frame, or `nil` to stop.
+  - viewer: The identity of the picture the handler belongs to.
+
 ## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:for:)`
 
 public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
@@ -6822,6 +6847,19 @@ logged or saved; the video output's buffer goes back to the system when the rece
 
 `@unchecked Sendable`: the pixel buffer is only read, on the video queue that delivered it.
 
+## `PreviewFrame/captureAngle`
+
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+let captureAngle: Double
+```
+
+The clockwise angle, in degrees, that turns the frame the way a recording started now would
+lie (`AVCaptureDevice.RotationCoordinator.videoRotationAngleForHorizonLevelCapture`), for a
+picture shown away from the device, such as a connected monitor's
+(``turnedAsRecorded()``). The viewfinder's own angle before one is known.
+
 ## `PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:)`
 
 public, declared in `Sources/NopeCapture/PreviewFrames.swift`
@@ -6837,12 +6875,12 @@ Creates a frame whose time isn't known.
   - rotationAngle: The clockwise angle to turn it by, in degrees.
   - isMirrored: Whether to mirror it after turning.
 
-## `PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:time:)`
+## `PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:captureAngle:time:)`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
-init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, time: CMTime)
+init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool, captureAngle: Double? = nil, time: CMTime)
 ```
 
 Creates a frame of the camera's.
@@ -6851,6 +6889,8 @@ Creates a frame of the camera's.
   - pixelBuffer: The frame's pixels.
   - rotationAngle: The clockwise angle to turn it by, in degrees.
   - isMirrored: Whether to mirror it after turning.
+  - captureAngle: The clockwise angle that turns it the way a recording lies, in degrees, or
+    `nil` before one is known.
   - time: The frame's presentation time.
 
 ## `PreviewFrame/isMirrored`
@@ -6897,6 +6937,21 @@ let time: Double?
 The camera's time of the frame, in seconds, or `nil` when it isn't known. Unlike the moment the
 frame arrives, it doesn't depend on how busy the video queue is.
 
+## `PreviewFrame/turnedAsRecorded()`
+
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+func turnedAsRecorded() -> PreviewFrame
+```
+
+The frame as a recording holds it: turned by ``captureAngle`` and not mirrored, for a picture
+shown away from the device, such as a connected monitor's. A video is never mirrored, also
+from the front camera, and it lies the way the device is held, whichever way the app's own
+interface is turned.
+
+- Returns: The same pixels and time, with the recording's turn.
+
 ## `PreviewFrameFeed`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
@@ -6913,6 +6968,10 @@ session when frames are wanted.
 Several viewfinders of one session can want frames at once: the camera screen's stays on screen
 under the Light Meter page's. Each has a handler of its own; the newest gets the frames, and
 when it leaves, the one before gets them again, as the shared preview layer goes back to it.
+
+A picture shown beside the viewfinder, such as a connected monitor's, has a handler of another
+kind (``setMonitorHandler(_:for:)``): each of those gets every frame, whichever viewfinder is the
+newest, and the viewfinder's frames go on as before.
 
 Each ``CaptureSessionPreviewSource`` has one. The session's live view
 (``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
@@ -6939,7 +6998,8 @@ internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 @discardableResult func deliver(_ frame: PreviewFrame) -> Bool
 ```
 
-Gives a frame to the newest handler, if one is set. Called on the video queue.
+Gives a frame to the newest viewfinder's handler, if one is set, and to every monitor
+picture's. Called on the video queue.
 
 - Parameter frame: The frame.
 - Returns: Whether a handler took it.
@@ -6984,6 +7044,22 @@ another.
 - Parameters:
   - handler: The handler, which becomes the newest, or `nil` to stop this viewfinder's frames.
   - viewer: The viewfinder the handler belongs to.
+
+## `PreviewFrameFeed/setMonitorHandler(_:for:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+func setMonitorHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
+```
+
+Sets or removes the handler of one picture shown beside the viewfinder, and waits until the
+listener has followed. Every such handler gets every frame, and the viewfinders' handlers
+stay as they are. The listener is called only when frames become wanted or no longer wanted.
+
+- Parameters:
+  - handler: The handler, or `nil` to stop this picture's frames.
+  - viewer: The picture the handler belongs to.
 
 ## `PreviewFrameFeed/wantsFrames`
 

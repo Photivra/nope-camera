@@ -188,6 +188,16 @@ struct MonitorRegistration: UIViewControllerRepresentable {
     /// How the monitor shows them, or `nil` for nothing.
     let picture: MonitorPicture?
 
+    /// Creates the registration's view.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose frames the monitor shows.
+    ///   - picture: How the monitor shows them, or `nil` for nothing.
+    init(source: CaptureSessionPreviewSource, picture: MonitorPicture?) {
+        self.source = source
+        self.picture = picture
+    }
+
     /// Creates the controller.
     ///
     /// - Parameter context: The representable context.
@@ -229,6 +239,16 @@ struct MonitorPictureModifier: ViewModifier {
 
     /// How the monitor shows them, or `nil` for nothing.
     let picture: MonitorPicture?
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose frames the monitor shows.
+    ///   - picture: How the monitor shows them, or `nil` for nothing.
+    init(source: CaptureSessionPreviewSource, picture: MonitorPicture?) {
+        self.source = source
+        self.picture = picture
+    }
 
     /// The viewfinder, with the registration behind it from iOS 27 on.
     ///

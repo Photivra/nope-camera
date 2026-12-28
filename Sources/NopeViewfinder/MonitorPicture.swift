@@ -109,6 +109,16 @@ struct MonitorContent {
 
     /// How they are shown.
     let picture: MonitorPicture
+
+    /// Creates the description of what a monitor shows.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose frames are shown.
+    ///   - picture: How they are shown.
+    init(source: any MonitorFrameSource, picture: MonitorPicture) {
+        self.source = source
+        self.picture = picture
+    }
 }
 
 /// What the app's viewfinders ask a connected monitor to show, for the monitor's screen to follow.
