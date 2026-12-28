@@ -683,8 +683,8 @@ struct CameraReadyView: View {
     /// When the picture and the rows fit one above the other, the spare height is shared between
     /// the space above the lens row (``CameraLayout/lensRowTopGap(spareHeight:)``), the gap under
     /// it (``CameraLayout/rowGap(spareHeight:)``) and the shutter row, which takes the rest with
-    /// the shutter centered in it (issue #116; docs/design/finish-1.0.md, 1.2 and 1.7: 92 points
-    /// on a 402 × 874 point screen). Photo and Video share it the same way, so nothing moves when
+    /// the shutter centered in it (issue #116; docs/design/finish-1.0.md, 1.2 and 1.7: 109 points
+    /// on a 440 × 956 point screen). Photo and Video share it the same way, so nothing moves when
     /// the camera changes between them. Otherwise the
     /// shutter row keeps its smallest height and the rows overlay the picture. The picture keeps
     /// its size either way.
@@ -1042,7 +1042,7 @@ struct CameraReadyView: View {
     @ViewBuilder private var rows: some View {
         if showsControls {
             let lift = CameraLayout.lensRowLift(rowGap: stackedRowGap)
-            // Only a screen with spare height has this space, and such a screen has no lift.
+            // Only a screen with 24 spare points or more has this space, and such a screen has no lift.
             let topGap = stackedLensRowTopGap
             VStack(spacing: 0) {
                 lensRow
