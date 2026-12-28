@@ -285,8 +285,9 @@ extension NopeAppUITests {
         XCTAssertFalse(field.exists)
         row.switches.firstMatch.tap()
         XCTAssertTrue(field.appears(timeout: 5))
-        // The example to copy stands under the empty field, and leaves once there is a line.
-        let sample = app.descendants(matching: .any).matching(identifier: "settings.details.copyrightLine.sample").firstMatch
+        // The example to copy stands under the empty field, and leaves once there is a line. The list
+        // has no element for a line below its edge, so the search scrolls to it.
+        let sample = settingsElement(app, "settings.details.copyrightLine.sample")
         XCTAssertTrue(sample.appears(timeout: 5))
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         // The audit scrolled the list, which drops a field that is out of view.
