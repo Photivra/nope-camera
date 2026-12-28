@@ -151,6 +151,22 @@ Rules:
   100 fps, 1/120 at 120 fps, none at 240 fps.
 - Help: its own topic, "Lights That Flicker" (`flicker-hint.md`), and an A to Z entry "Flicker".
 
+## 8a. Show Shutter Angle (the maintainer, 2026-12-28)
+
+Added after the five: a switch for the angle that part 1 showed beside every shutter speed in Video.
+
+- **Setting:** Show Shutter Angle, an explained switch in Settings › Video › On the screen only,
+  after Show Timecode. Off by default. Siri's Set Video Option lists it.
+- **Off:** the Shutter readout, its dial, the list of controls, VoiceOver's values and the Live
+  Camera Readout show the shutter speed alone, as in Photo. **On:** they show the angle beside
+  the speed, as part 1 section 4b describes. The speed is never replaced.
+- **With Keep Shutter Angle:** that switch works with the angle shown or hidden, and its text and
+  its pill ("Keeps Shutter Speed") don't change. Show Shutter Angle's own line says so.
+- No pill when on: it changes only what the readouts show.
+- Draft strings: "Show Shutter Angle"; under it, "Shows the shutter's angle, such as 180°, beside
+  the shutter speed. Keep Shutter Angle works with it on or off." Help: the Live Camera Readout
+  section of `video-histogram-readout.md`.
+
 ## 9. What the app may say
 
 - Smooth autofocus changes how the lens moves. No text says it changes, or does not change, how
