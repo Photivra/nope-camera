@@ -12,8 +12,8 @@ related: shoot-raw, save-photos-to-a-drive, picture-styles, video-settings
 tests: SettingsRootRowsTests/photosEndsWithAllPhotoSettings, SettingsSearchTests
 ---
 
-Under Photos, the Settings list has the settings used most: [Format](settings:settings.formats),
-[Save To](settings:settings.savePhotosTo) and [LUTs](settings:settings.pictureStyles).
+Under Photos, the Settings list has the settings used most: [Format](settings:settings.formats)
+and [Save To](settings:settings.savePhotosTo).
 [All Photo Settings](settings:settings.allPhotoSettings), the last row, opens a page with the rest.
 
 ## On the page {#rows}

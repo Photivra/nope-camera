@@ -481,39 +481,39 @@
   },
   "settings.pictureStyles": {
     "title": "LUTs",
-    "place": "Photos"
+    "place": "Settings"
   },
   "settings.pictureStyles.inUse": {
     "title": "Active LUT",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.import": {
     "title": "Import .cube Files",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.export": {
     "title": "Export Backup",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.toneCurve": {
     "title": "Tone Curve with LUTs",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.storeInRAW": {
     "title": "LUT in RAW Files",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.showStyleName": {
     "title": "Show LUT Name",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.pictureStyles.showSwipeHint": {
     "title": "Show Swipe Hint",
-    "place": "Photos › LUTs"
+    "place": "LUTs"
   },
   "settings.details.pictureStyleName": {
     "title": "LUT Name",

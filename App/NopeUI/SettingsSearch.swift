@@ -82,7 +82,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case showSteadyHint = "settings.showSteadyHint"
     /// The Live Activity switch, last on All Photo Settings: the progress of a photo series.
     case liveActivity = "settings.liveActivity"
-    /// The LUTs row and page (issue #362).
+    /// The LUTs row and page (issue #362), under Presets at the top of the list: a LUT is for photos
+    /// and for video.
     case pictureStyles = "settings.pictureStyles"
     /// The style in use, on LUTs.
     case pictureStyleInUse = "settings.pictureStyles.inUse"
@@ -408,14 +409,13 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         SettingsPage(rawValue: rawValue)
     }
 
-    /// The group this item belongs to, for the place search shows, or `nil` for Presets, which has
-    /// none. The Video group's header is ``video``, the identifier of its last row too.
+    /// The group this item belongs to, for the place search shows, or `nil` for Presets and LUTs,
+    /// at the top of the list, which have none. The Video group's header is ``video``, the identifier of its last row too.
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
             .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
-            .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
-            .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
+            .copiesRestoreDefaults, .photoSize,
             .mirrorFrontCamera:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
@@ -436,7 +436,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
             .honestyShutterSound, .honestyVideo, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
-        case .presets, .factoryDefaults, .saveCurrentSettings: nil
+        case .presets, .factoryDefaults, .saveCurrentSettings, .pictureStyles, .pictureStyleInUse, .importPictureStyles,
+            .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:
+            nil
         case .video, .videoFormat, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
