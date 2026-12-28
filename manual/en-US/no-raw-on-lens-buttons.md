@@ -34,4 +34,5 @@ It is {fact:noRAWOnLensButtons.default} until you turn it off.
 - With it off, the format status at the top of the camera still says when a photo won't be
   RAW. See [When a lens says Processed](topic:processed-marker).
 - VoiceOver still reads why a lens can't save RAW.
+- In Video no lens says it: it is about photos.
 - The pinch label and the lens rows at the largest text sizes follow the switch too.

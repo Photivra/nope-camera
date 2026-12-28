@@ -24,7 +24,7 @@ example on a tripod. It is {fact:keepScreenOn.default} until you turn it on.
 
 ## Dim After {#dim-after}
 
-{ui:With Keep Screen On, the screen dims after this long without a touch or photo.}
+{ui:With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records.}
 Until then the camera stays live. When the screen dims, the
 [camera pauses](topic:camera-paused) too; a touch brightens the screen and resumes it.
 
