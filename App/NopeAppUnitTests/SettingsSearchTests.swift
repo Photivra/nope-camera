@@ -34,7 +34,7 @@ struct SettingsSearchTests {
     /// The rows of the Video page that open a page of their own. Format and Record To are rows of
     /// the Settings list.
     private static let videoPages: Set<SettingsID> = [
-        .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoViewfinderLook, .videoWatchHaptics,
+        .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoWatchHaptics,
     ]
 
     @Test func nothingIsDeeperThanTwoLevels() {
@@ -354,7 +354,7 @@ struct SettingsSearchTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
-            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersViewfinderLook: true, offersFlickerHint: true, offersDrives: true,
+            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersNormalContrast: true, offersFlickerHint: true, offersDrives: true,
             offersPhotoDrives: true, offersReservedStorage: true, offersFinishSaving: true, offersWatchHaptics: true, offersSmoothPhotoFocus: true,
             offersVideoSmoothFocus: true, offersOpticalStabilization: true, offersCameraControl: true)
         for id in SettingsSearch.searchable {

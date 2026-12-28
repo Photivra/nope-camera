@@ -506,28 +506,16 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the copy or video with the LUT
   only (decision PS25).
 
-## Viewfinder tables for Log video (issue #393)
+## Normal Contrast LUT for Log video (issue #393)
 
-A `.cube` table the person imports to preview Log video through (plan 1.3.0, decision V33). It
-changes the viewfinder only: no recording, photo or metadata carries it or its name.
+Normal Contrast LUT, a switch in All Video Settings, shows Log video with the contrast of ordinary
+video. It changes the viewfinder only: no recording, photo or metadata carries it.
 
-- **File import.** The app reads a `.cube` table only when the person picks it in Settings › Video ›
-  Viewfinder Look, through the system Files picker (`.fileImporter` in
-  `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
-  LUTs only). A `.cube` file opened from another app goes to LUTs.
-- **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
-  recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
-- **The app's own tables.** Normal Contrast uses two tables that come with the app, made from ACES 2.0
-  by the project's library luts-from-aces. Nothing is downloaded.
-- **Validated as LUTs are.** `ViewfinderTables` uses the LUTs' importer and
-  store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
-  file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
-  Resolve's two tables in one file and its input ranges, under the same rules: exact entry counts,
-  one order, each keyword once, and ranges that are finite and rising. The grammar is fuzzed
-  (`ShapedCubeFileTests`).
-- **Kept apart.** The list has its own folder, and the LUTs' reader refuses these files.
-- **In settings.** The chosen table is stored by its random identifier, never by name. A preset
-  holds the identifier too.
+- **The app's own tables.** It uses two tables that come with the app, made from ACES 2.0 by the
+  project's library luts-from-aces. Nothing is downloaded, and the person can't import a table here.
+- **Said on the screen.** While it is drawn, the picture says "Preview: normal contrast. Not
+  recorded."
+- **Test builds.** Builds of 1.3.0 up to 26 could import tables. The app deletes them when it opens.
 
 ## The Quick Start guide (issues #117, #237)
 

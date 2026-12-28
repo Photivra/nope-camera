@@ -125,8 +125,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoPhotoWhileRecording = "settings.video.photoWhileRecording"
     /// Slow Motion Playback, on Video where the format and size have a rate above 60 fps.
     case videoSlowMotionPlayback = "settings.video.slowMotionPlayback"
-    /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
-    case videoViewfinderLook = "settings.video.viewfinderLook"
+    /// Normal Contrast LUT, on Video while it records Log (issue #393).
+    case videoNormalContrast = "settings.video.normalContrast"
     /// The Frame Guides row, on Video.
     case videoFrameGuides = "settings.video.frameGuides"
     /// False Color, on Video: the same setting as ``overlaysFalseColor``.
@@ -376,7 +376,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
             .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -422,7 +422,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
-            .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoLockExposureAndWhiteBalance,
+            .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics:
             .video
         }
@@ -491,8 +491,6 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoRecordTo = "settings.video.recordTo"
     /// Time-lapse, above Video.
     case videoTimeLapse = "settings.video.timeLapse"
-    /// Viewfinder Look, above Video (issue #393).
-    case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Watch Haptics, above Video.
     case videoWatchHaptics = "settings.video.watchHaptics"
     /// Viewfinder Overlays.
@@ -919,8 +917,8 @@ enum SettingsText {
 
     /// The Slow Motion Playback row's title.
     static let videoSlowMotionPlayback = LocalizedStringResource("Slow Motion Playback", bundle: bundle, comment: "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.")
-    /// "Viewfinder Look".
-    static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
+    /// "Normal Contrast LUT".
+    static let videoNormalContrast = LocalizedStringResource("Normal Contrast LUT", bundle: bundle, comment: "Switch on the Video page in Settings and in Manual Tools, and its Voice Control name: the camera shows Log video with the contrast of ordinary video, through a color table (a LUT) of the app's own (issues #22 and #393, string VT86). Name chosen by the maintainer, 2026-12-28.")
     /// "Frame Guides".
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
     /// "Red Frame While Recording".
@@ -1098,7 +1096,7 @@ enum SettingsText {
         case .videoTimeLapse: videoTimeLapse
         case .videoPhotoWhileRecording: videoPhotoWhileRecording
         case .videoSlowMotionPlayback: videoSlowMotionPlayback
-        case .videoViewfinderLook: videoViewfinderLook
+        case .videoNormalContrast: videoNormalContrast
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
@@ -1255,8 +1253,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Photo While Recording", defaultValue: "video, still, snapshot, picture, frame, RAW, HEIF", bundle: bundle, comment: "Settings search keywords for Photo While Recording, separated by commas. Not shown on screen: include other spellings (issue #22). RAW and HEIF are names.")
         case .videoSlowMotionPlayback:
             LocalizedStringResource("Search keywords: Slow Motion Playback", defaultValue: "video, slo-mo, slow down, speed, 120, 240, fps", bundle: bundle, comment: "Settings search keywords for Slow Motion Playback, separated by commas. Not shown on screen: include other spellings (issue #22).")
-        case .videoViewfinderLook:
-            LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
+        case .videoNormalContrast:
+            LocalizedStringResource("Search keywords: Normal Contrast LUT", defaultValue: "video, Log, Rec. 709, flat, preview, viewfinder look", bundle: bundle, comment: "Settings search keywords for Normal Contrast LUT, separated by commas. Not shown on screen (issue #393). Log and Rec. 709 are names.")
         case .videoFrameGuides:
             LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
         case .videoWatchHaptics:
@@ -1569,8 +1567,8 @@ enum SettingsSearch {
         var offersSlowMotion = false
         /// Whether the video format in use takes a LUT (issue #362); Log and RAW video never do.
         var offersVideoPictureStyles = false
-        /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
-        var offersViewfinderLook = false
+        /// Whether the camera records Log video, which Normal Contrast LUT is for (issue #393).
+        var offersNormalContrast = false
         /// Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`, iOS 27).
         var offersFlickerHint = false
         /// Whether this device can record to an external drive (issue #251).
@@ -1624,7 +1622,7 @@ enum SettingsSearch {
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
-        ///   - offersViewfinderLook: Whether the camera records Log video.
+        ///   - offersNormalContrast: Whether the camera records Log video.
         ///   - offersFlickerHint: Whether a camera says when it finds light that flickers.
         ///   - offersDrives: Whether this device can record to an external drive.
         ///   - offersPhotoDrives: Whether photos can be saved to an external drive.
@@ -1646,7 +1644,7 @@ enum SettingsSearch {
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
             hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
             offersVideoPictureStyles: Bool = false,
-            offersViewfinderLook: Bool = false,
+            offersNormalContrast: Bool = false,
             offersFlickerHint: Bool = false,
             offersDrives: Bool = false,
             offersPhotoDrives: Bool = false,
@@ -1681,7 +1679,7 @@ enum SettingsSearch {
             self.offersVideoStabilization = offersVideoStabilization
             self.offersSlowMotion = offersSlowMotion
             self.offersVideoPictureStyles = offersVideoPictureStyles
-            self.offersViewfinderLook = offersViewfinderLook
+            self.offersNormalContrast = offersNormalContrast
             self.offersFlickerHint = offersFlickerHint
             self.offersDrives = offersDrives
             self.offersPhotoDrives = offersPhotoDrives
@@ -1759,7 +1757,7 @@ enum SettingsSearch {
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             // Record To is a row of the Settings list, so it needs video itself too.
             case .videoRecordTo, .videoClipNames: offersVideo && offersDrives
-            case .videoViewfinderLook: offersViewfinderLook
+            case .videoNormalContrast: offersNormalContrast
             case .videoFlickerHint: offersFlickerHint
             case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving

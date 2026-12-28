@@ -1,14 +1,14 @@
 ---
 id: luts-photos-video
 title: LUTs for photos and video
-summary: Which photos and videos get a LUT, how a video gets it, and which only preview one.
+summary: Which photos and videos get a LUT, how a video gets it, and what previews Log video.
 kind: reference
 keywords: LUT, video, photo, Log, HEVC, ProRes, preview, slow motion, time-lapse, Lock Screen, unmodified, picture style
-index: Video, LUTs for > #video; Photos, LUTs for > #photos; Also Save Unmodified, video > #video = settings.video.alsoSaveUnmodified; Two lists of LUTs > #lists
+index: Video, LUTs for > #video; Photos, LUTs for > #photos; Also Save Unmodified, video > #video = settings.video.alsoSaveUnmodified
 settings: settings.video.alsoSaveUnmodified
 since: 1.3.0
-related: picture-styles, picture-style-copies, viewfinder-look, video-settings
-tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
+related: picture-styles, picture-style-copies, normal-contrast-lut, video-settings
+tests: PictureStyleVideoNoteTests, LogPreviewTests, PhotoSaverStyleTests
 ---
 
 ## Photos {#photos}
@@ -24,8 +24,8 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 
 - **{ui:HEVC · Processed}**, slow motion and time-lapse included: gets the same LUT as photos,
   whatever photo formats you save.
-- **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
-  video through one on the camera, as a preview.
+- **Apple Log and ProRes RAW:** never get a LUT. [Normal Contrast LUT](topic:normal-contrast-lut) can show Log
+  video with normal contrast on the camera, as a preview.
 
 The LUT is recorded into the video and can't be removed from it afterward.
 
@@ -37,8 +37,3 @@ the same time, as two files, so they need twice the storage. If only the one wit
 other is saved and the camera says so. Photos have their own switch.
 
 {ui:Tone Curve with LUTs} is for photos only.
-
-## Two lists {#lists}
-
-The LUTs in Settings › LUTs are for photos and {ui:HEVC · Processed}. The tables in Viewfinder Look
-are for Log video. A look made for Log can be far too strong on other pictures.

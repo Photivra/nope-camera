@@ -403,8 +403,8 @@
     "title": "Slow Motion Playback",
     "place": "Video › All Video Settings"
   },
-  "settings.video.viewfinderLook": {
-    "title": "Viewfinder Look",
+  "settings.video.normalContrast": {
+    "title": "Normal Contrast LUT",
     "place": "Video › All Video Settings"
   },
   "settings.video.frameGuides": {

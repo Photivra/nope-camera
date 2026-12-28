@@ -52,7 +52,7 @@ The waveform reads the same reduced frames as the histogram, zebras and false co
 | --- | --- | --- |
 | Photo, RAW or not | The processed live preview, not the RAW. The RAW may hold detail the preview shows as clipped | Preview |
 | Standard video (HEVC) | The live preview | Preview |
-| Apple Log and Apple Log 2 | The Log signal as recorded, whatever Viewfinder Look shows (decision V19; an assumption until device check VS1) | Log signal |
+| Apple Log and Apple Log 2 | The Log signal as recorded, whatever Normal Contrast LUT shows (decision V19; an assumption until device check VS1) | Log signal |
 | ProRes RAW | Whatever the live frames hold; if they have no brightness plane, no waveform shows, as no histogram does (device check VS1) | Preview |
 
 In Apple Log a gray card at the right exposure sits near 49: Apple's Log curve puts 18% gray at 0.488 of the range (`AppleLogCurve`, from Apple's Log profile paper). The app draws no mark there: where a gray card should sit is the person's choice. Help gives the number.
@@ -137,7 +137,7 @@ Three stored settings are added: `NopeSettings.overlays.showsWaveform`, `NopeSet
 ## 9. Device checks (none run yet)
 
 1. **Levels.** A gray card and a step chart: the waveform's levels match the histogram's and false color's bands, in Photo, standard video and Apple Log.
-2. **Log.** In Apple Log the trace doesn't change with Viewfinder Look, and the caption says "Log signal".
+2. **Log.** In Apple Log the trace doesn't change with Normal Contrast LUT, and the caption says "Log signal".
 3. **Recording.** Turning the waveform on and off, and hiding the controls, doesn't end a recording.
 4. **Rate.** Four updates a second read as live while panning; two in Low Power Mode.
 5. **Legibility.** The trace reads in daylight, in Night Mode and at the smallest text size.

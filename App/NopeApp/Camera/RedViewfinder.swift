@@ -8,8 +8,9 @@ import SwiftUI
 /// (`EnvironmentValues.drawsViewfinderInRed`: Night Mode and Red Viewfinder on; decision 204 (a)),
 /// otherwise through the chosen picture style's table (issue #362, PS2), and as the camera sees
 /// it when neither applies. The red table wins over a style (PS18; `ViewfinderTableChoice`).
-/// While the camera records Log, the table chosen in Viewfinder Look (issue #393) takes the
-/// style's place, and reads the signal as recorded.
+/// While the camera records Log, Normal Contrast LUT (issue #393) takes the
+/// style's place: it reads the signal as recorded, and its output is made for an sRGB screen
+/// (`NormalContrastConfig`).
 ///
 /// The table changes only the screen, never a photo. The camera screen sets the value on the
 /// viewfinder alone, so photo thumbnails keep Night Mode's red multiply.
@@ -47,7 +48,7 @@ struct RedViewfinder: ViewModifier {
             showsPreview
                 ? previewTable
                 : ViewfinderTableChoice.table(drawsInRed: drawsInRed, redTable: RedViewfinderConfig.table, style: style),
-            input: showsPreview ? previewInput : .displayedColor)
+            input: showsPreview ? .recordedSignalToSRGB : .displayedColor)
             // Reading a table takes longer than a frame of the interface may (measured on a Mac on
             // 2026-12-25: 23 to 56 ms), so it is read in the background; the picture is as recorded
             // until then.
@@ -58,25 +59,13 @@ struct RedViewfinder: ViewModifier {
             }
     }
 
-    /// The table for Log video: the app's own for the log format, or the person's.
+    /// The app's own table for the log format, or `nil` until it is read.
     private var previewTable: ColorLookupTable? {
-        switch preview {
-        case .normalContrast(let curve): normalContrast?.curve == curve ? normalContrast?.table : nil
-        case .table(let table): table.table
-        case nil: nil
-        }
+        normalContrast?.curve == previewCurve ? normalContrast?.table : nil
     }
 
     /// The log format to show through the app's own table, or `nil` when it isn't in use.
-    private var previewCurve: VideoFormat.LogCurve? {
-        if case .normalContrast(let curve) = preview { curve } else { nil }
-    }
-
-    /// What that table reads, and what its output is made for: an sRGB screen for the app's own
-    /// (`NormalContrastConfig`), Rec. 709 for the person's.
-    private var previewInput: ViewfinderTableInput {
-        if case .normalContrast = preview { .recordedSignalToSRGB } else { .recordedSignal }
-    }
+    private var previewCurve: VideoFormat.LogCurve? { preview?.curve }
 }
 
 /// The app's own tables for Log video (`NormalContrastConfig`), each read from its file the first

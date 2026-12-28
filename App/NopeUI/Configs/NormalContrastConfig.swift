@@ -1,7 +1,7 @@
 import Foundation
 import NopeCore
 
-// Viewfinder Look's Normal Contrast (issues #22 and #393; decisions V6 and V25): the tables that
+// Normal Contrast LUT (issues #22 and #393; decisions V6 and V25): the tables that
 // show Apple Log and Apple Log 2 video as ordinary video. The app sets one on the viewfinder only
 // while the person has chosen it; it is never recorded.
 //

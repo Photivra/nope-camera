@@ -13,7 +13,6 @@ extension NopeAppUITests {
         ("settings.video.microphone", "Microphone", true),
         ("settings.video.monitoring", "Headphone Monitoring", true),
         ("settings.video.timeLapse", "Time-lapse", true),
-        ("settings.video.viewfinderLook", "Viewfinder Look", true),
         ("settings.video.watchHaptics", "Watch Haptics", false),
     ]
 

@@ -206,7 +206,7 @@ struct ManualCoverageTests {
             "offersDistortionCorrection", "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
             "offersRateOrReview", "offersHelp", "offersShutterSoundRow", "offersLastPhotoOpens",
             "offersPictureStyles", "hasPictureStyles", "offersLightMeter",
-            "offersVideo", "hasVideoFormat", "offersVideoStabilization", "offersSlowMotion", "offersVideoPictureStyles", "offersViewfinderLook", "offersFlickerHint", "offersDrives",
+            "offersVideo", "hasVideoFormat", "offersVideoStabilization", "offersSlowMotion", "offersVideoPictureStyles", "offersNormalContrast", "offersFlickerHint", "offersDrives",
             "offersReservedStorage", "offersFinishSaving",
             "offersWatchHaptics", "offersPhotoDrives", "offersSmoothPhotoFocus", "offersVideoSmoothFocus",
             "offersOpticalStabilization", "offersCameraControl",

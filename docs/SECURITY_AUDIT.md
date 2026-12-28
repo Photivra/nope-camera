@@ -561,8 +561,7 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 - **Run:** confirm in source and Info.plist: no web views, URL schemes, clipboard reads
   (`UIPasteboard`), drag-and-drop receivers or code loaded at run time, and no file import or
   document type but picture styles' (issue #362): the Files picker in
-  `App/NopeUI/PictureStylesSettingsView.swift`, the same picker for tables in
-  `App/NopeUI/ViewfinderLookSettingsView.swift` (issue #393), and one opened-URL handler in
+  `App/NopeUI/PictureStylesSettingsView.swift` and one opened-URL handler in
   `App/NopeApp/NopeApp.swift` for the one `.cube` type (`scripts/check-security.sh`).
   Any byte-level parser (the project's own tag reader) has fuzz tests, and every `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). Every file that
   loads from a URL is in `security/allowed-url-loads.txt`, and each reads only a bundled or a local

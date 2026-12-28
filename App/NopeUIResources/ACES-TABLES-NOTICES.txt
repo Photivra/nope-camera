@@ -1,6 +1,6 @@
 The color tables that preview Log video
 
-The two tables of Normal Contrast (Settings, Video, Viewfinder Look) are files of luts-from-aces
+The two tables of Normal Contrast LUT (Settings, All Video Settings) are files of luts-from-aces
 1.0.0 (https://github.com/Photivra/luts-from-aces), packed in another file format with the same
 values. BSD-3-Clause, text [1]; its notice is [2], and the licenses of the works its tables are made
 from are [3] and [4].

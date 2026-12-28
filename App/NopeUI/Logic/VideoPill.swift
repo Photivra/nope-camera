@@ -7,7 +7,7 @@ import NopeCore
 /// One Video setting that isn't at its default and changes the next recording or the picture on the screen.
 ///
 /// The format has the status line's first place, so it has no pill. A setting that the camera
-/// already shows has none either: Sound off is the meter's "No sound", and the Viewfinder Look has
+/// already shows has none either: Sound off is the meter's "No sound", and Normal Contrast LUT has
 /// its label on the picture, and False Color its legend.
 ///
 /// To add a setting: add its case here, say in ``canChangeWhileRecording`` whether a recording fixes

@@ -14,18 +14,18 @@ struct PictureStyleVideoNoteTests {
         #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.appleLogHEVC, .proResRAW])) == nil)
     }
 
-    @Test func viewfinderLookIsNamedOnlyWhereTheDeviceRecordsLog() {
+    @Test func logVideoIsNamedOnlyWhereTheDeviceRecordsLog() {
         #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.standard])) == .processedVideo)
         #expect(PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.proResRAW, .standard])) == .processedVideo)
         for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
             #expect(
-                PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.standard, format])) == .processedVideoAndViewfinderLook,
+                PictureStyleVideoNote(capabilities: HonestyVideoRowTests.capabilities([.standard, format])) == .processedAndLogVideo,
                 "\(format)")
         }
     }
 
     @Test func logVideoHasARowOnlyWhereTheDeviceRecordsIt() {
         #expect(PictureStyleVideoNote.processedVideo.uses == [.copies, .rawPhotos, .processedVideo])
-        #expect(PictureStyleVideoNote.processedVideoAndViewfinderLook.uses == [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo])
+        #expect(PictureStyleVideoNote.processedAndLogVideo.uses == [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo])
     }
 }

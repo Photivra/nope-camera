@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// The checkmark takes its room whether it shows or not, so the texts wrap the same way in both
 /// states: choosing a row never changes its height or moves its lines. Used by the video's Format,
-/// Photo Format and Viewfinder Look.
+/// Photo Format.
 struct CheckmarkRow<Content: View>: View {
     /// Whether the row is chosen.
     let isSelected: Bool

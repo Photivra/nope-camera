@@ -90,12 +90,12 @@ struct LockedCameraView: View {
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                // The Lock Screen camera applies no style (PS22), and has none of the person's tables:
+                // The Lock Screen camera applies no style (PS22):
                 // Log video shows as recorded or in Normal Contrast.
                 .modifier(
                     RedViewfinder(
                         style: nil,
-                        preview: LogPreview(settings: settings, tables: nil, isInVideo: model.video.isOn, plan: model.video.plan)))
+                        preview: LogPreview(settings: settings, isInVideo: model.video.isOn, plan: model.video.plan)))
         }
         // The Photo or Video mode and the video settings from the copy (issue #22). Nothing is stored
         // here, so the mode isn't either.

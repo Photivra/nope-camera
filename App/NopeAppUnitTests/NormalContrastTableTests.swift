@@ -4,7 +4,7 @@ import Testing
 
 @testable import NopeUI
 
-/// Viewfinder Look's Normal Contrast tables (`App/NopeUI/Configs/NormalContrastConfig.swift`; issue
+/// Normal Contrast LUT tables (`App/NopeUI/Configs/NormalContrastConfig.swift`; issue
 /// #393, decision V25) and the reader of their files.
 struct NormalContrastTableTests {
     typealias Config = NormalContrastConfig

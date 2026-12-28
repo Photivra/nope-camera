@@ -1,4 +1,4 @@
-"""Builds the two tables of Viewfinder Look's Normal Contrast from release files of luts-from-aces.
+"""Builds the two tables of Normal Contrast LUT from release files of luts-from-aces.
 
 Usage: build_log_preview_tables.py <folder with the two .cube files> <output folder>
 

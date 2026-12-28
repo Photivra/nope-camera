@@ -5,12 +5,12 @@ import NopeCore
 
 /// The note on Settings > LUTs about video: standard video, "HEVC · Processed", is recorded through the
 /// LUT in use (decision V10, docs/plans/1.3.0.md, group VP). Log and RAW video never
-/// do, and Log video has its own preview, Viewfinder Look.
+/// do, and Log video has its own preview, Normal Contrast LUT.
 enum PictureStyleVideoNote: Equatable, Sendable {
-    /// Standard video gets the LUT, and the device records no Log video, so it has no Viewfinder Look.
+    /// Standard video gets the LUT, and the device records no Log video, so it has no Normal Contrast LUT.
     case processedVideo
-    /// Standard video gets the LUT, and Viewfinder Look can show the device's Log video through one.
-    case processedVideoAndViewfinderLook
+    /// Standard video gets the LUT, and Normal Contrast LUT can preview the device's Log video.
+    case processedAndLogVideo
 
     /// The note for a device, or `nil` where no video it records can get a LUT.
     ///
@@ -18,14 +18,14 @@ enum PictureStyleVideoNote: Equatable, Sendable {
     init?(capabilities: VideoCapabilities) {
         let formats = Set(capabilities.options.values.joined().map(\.format))
         guard formats.contains(where: \.takesPictureStyles) else { return nil }
-        self = formats.contains { $0.logCurve != nil } ? .processedVideoAndViewfinderLook : .processedVideo
+        self = formats.contains { $0.logCurve != nil } ? .processedAndLogVideo : .processedVideo
     }
 
     /// The rows of Photos and Video on Settings > LUTs, in order.
     var uses: [PictureStyleUse] {
         switch self {
         case .processedVideo: [.copies, .rawPhotos, .processedVideo]
-        case .processedVideoAndViewfinderLook: [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo]
+        case .processedAndLogVideo: [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo]
         }
     }
 }
@@ -38,6 +38,6 @@ enum PictureStyleUse: String, Sendable {
     case rawPhotos
     /// Standard video, "HEVC · Processed", recorded with the LUT.
     case processedVideo
-    /// Log and ProRes RAW video, which never get a LUT; Viewfinder Look previews Log video.
+    /// Log and ProRes RAW video, which never get a LUT; Normal Contrast LUT previews Log video.
     case logAndRAWVideo
 }

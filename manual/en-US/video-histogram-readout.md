@@ -17,7 +17,7 @@ turn them on and off while you record.
 ## Histogram {#histogram}
 
 For Apple Log, the graph measures the picture as it is recorded, and says
-**{ui:Log signal}** under it. A Viewfinder Look doesn't change it. For other formats it says
+**{ui:Log signal}** under it. Normal Contrast LUT doesn't change it. For other formats it says
 **{ui:Preview}**.
 
 ## Live Camera Readout {#readout}

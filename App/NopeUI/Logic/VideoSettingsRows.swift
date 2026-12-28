@@ -39,7 +39,7 @@ enum VideoSettingsRows {
         case whereItIsSaved
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
-        /// On the screen only: Viewfinder Look, Frame Guides, False Color, Show Timecode, Red Frame
+        /// On the screen only: Normal Contrast LUT, Frame Guides, False Color, Show Timecode, Red Frame
         /// While Recording, Flicker Hint. Nothing here is recorded, as the group's note says.
         case onTheScreenOnly
         /// Apple Watch: Watch Haptics.
@@ -58,7 +58,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
-            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
+            [.videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }
@@ -76,6 +76,7 @@ enum VideoSettingsRows {
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
+        case .videoNormalContrast: \.showsNormalContrast
         case .videoShowTimecode: \.showsTimecode
         case .videoRedFrame: \.showsRedFrame
         case .videoFlickerHint: \.showsFlickerHint
@@ -116,7 +117,7 @@ extension SettingsSearch.Availability {
     ///   - hasReservedStorage: Whether it has Pro Video Storage (`VideoModel.reservedStorage`). The row
     ///     opens iOS Settings, which the Lock Screen camera doesn't do.
     ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
-    ///     where the person's tables for Log video can't be read and every save can finish.
+    ///     where every save can finish.
     ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
     ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
     ///     (``offersSmoothFocus(on:)``).
@@ -131,8 +132,8 @@ extension SettingsSearch.Availability {
         result.offersVideoStabilization = choices?.offersStabilization ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
-        // The tables are made for a Log signal, so there is nothing to choose for another format.
-        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil && !runsOverLockScreen
+        // The app's tables are made for a Log signal, so there is nothing to show for another format.
+        result.offersNormalContrast = choices?.plan?.format.logCurve != nil
         result.offersFlickerHint = choices != nil && reportsFlicker
         result.offersFinishSaving = choices != nil && !runsOverLockScreen
         result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen

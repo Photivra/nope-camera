@@ -234,9 +234,6 @@ struct VideoSettingsView: View {
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
-    /// The person's tables for previewing Log video, to name the one in use.
-    @Environment(\.viewfinderTables) private var viewfinderTables
-
     /// Whether the app is in front: the person may have been to iOS Settings meanwhile.
     @Environment(\.sceneActivity) private var sceneActivity
 
@@ -385,9 +382,8 @@ struct VideoSettingsView: View {
                 choices: [VideoSettings.SlowMotionPlayback.allCases], details: [VideoSettingsText.slowMotionExplanation],
                 menuName: { VideoSettingsText.name(of: $0) })
             .settingsContainerRow(id)
-        case .videoViewfinderLook:
-            SettingsPageRow(
-                page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))
+        case .videoNormalContrast:
+            toggle(id, explanation: NormalContrastText.explanation)
         case .videoFrameGuides:
             SettingsChoiceRow(
                 title: SettingsText.videoFrameGuides,

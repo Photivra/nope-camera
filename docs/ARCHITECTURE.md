@@ -1516,8 +1516,9 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 
 ### Viewfinder tables for Log video (issue #393)
 
-A table the person imports to preview Log video through, such as DaVinci Resolve's, is not a
-picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is never recorded.
+A table to preview Log video through is not a picture style (plan 1.3.0, decision V33): it changes
+the viewfinder only and is never recorded. The package lets an app offer tables the person imports.
+Photivra Nope Camera has only its own, Normal Contrast (the maintainer's decision of 2026-12-28).
 
 - **Reading.** `ShapedCubeFile` reads Resolve's `.cube` files: a 1D "shaper" table before a 3D
   table in one file, and input ranges other than 0 to 1. It shares `CubeReader` with `CubeFile`,
@@ -1537,18 +1538,19 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   in a folder and with an identifier type of its own.
 - **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
-  Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
-  change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
-- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` names
+  In Photivra Nope Camera, the Normal Contrast LUT switch, on the Video page and in Manual Tools,
+  sets it (`VideoSettings.showsNormalContrast`); `ViewfinderPreviewLabel` says on the picture that it
+  isn't recorded.
+- **Normal Contrast.** The app's own table: `NormalContrastConfig` names
   two bundled tables, one for each log curve, from luts-from-aces 1.0.0
   (<https://github.com/Photivra/luts-from-aces>): the ACES 2.0 view "SDR 100 nits (Rec.709)" for an
   sRGB screen, 65 points along each axis. `scripts/build_log_preview_tables.py` checks the release's
   files and packs the same values into `.previewtable` files (0.9 and 0.8 MB, where the `.cube` files
   have 7.4 MB each), which `PreviewTableFile` reads and `security/allowed-preview-tables.txt` pins.
-  `LogPreview` says which preview the camera shows.
+  `LogPreview` says whether the camera shows it.
 - **Drawing.** The app gives the table to the viewfinder with `viewfinderColorTable(_:input:)`: the
-  frame's values reach the table with no color conversion. The output of the person's table is read as
-  Rec. 709 (`.recordedSignal`), and that of the app's own as sRGB (`.recordedSignalToSRGB`), so no
+  frame's values reach the table with no color conversion. The output of a table a person imports is read as
+  Rec. 709 (`.recordedSignal`), and that of Normal Contrast as sRGB (`.recordedSignalToSRGB`), so no
   second curve is applied to it. Red Viewfinder's table wins, as over a style.
 - **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because `CIColorCube`
   interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2 Simulator). The kernel is part

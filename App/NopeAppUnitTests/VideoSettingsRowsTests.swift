@@ -112,18 +112,18 @@ struct VideoSettingsRowsTests {
         #expect(reason(.photoAndVideo, nil) == nil)
     }
 
-    /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.
-    @Test func viewfinderLookIsOfferedForLog() {
+    /// Normal Contrast LUT is for Log video only (issue #393, decision V33), first in its group.
+    @Test func normalContrastIsOfferedForLog() {
         for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
-            #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoViewfinderLook, "\(format)")
+            #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoNormalContrast, "\(format)")
         }
         #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last?.first == .videoFrameGuides)
-        #expect(SettingsID.videoViewfinderLook.navigationPath == [.video, .videoViewfinderLook])
-        #expect(SettingsID.videoViewfinderLook.scrollTarget == nil)
+        #expect(SettingsID.videoNormalContrast.navigationPath == [.video])
+        #expect(SettingsID.videoNormalContrast.scrollTarget == .videoNormalContrast)
         let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)
-        #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoViewfinderLook))
+        #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoNormalContrast))
         let standard = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
-        #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
+        #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoNormalContrast))
     }
 
     /// Flicker Hint is for a device whose camera says when it finds flicker, after the red frame.
@@ -176,13 +176,13 @@ struct VideoSettingsRowsTests {
         #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
     }
 
-    /// The Lock Screen camera has no page of the person's tables, and always finishes a save.
+    /// The Lock Screen camera always finishes a save. Normal Contrast LUT works there too.
     @Test func theLockScreenCameraHidesWhatChangesNothingThere() {
         for isLocked in [false, true] {
             let video = SettingsSearch.Availability()
                 .withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: false, runsOverLockScreen: isLocked)
             #expect(video.offers(.videoFinishSavingWhileLocked) == !isLocked)
-            #expect(video.offers(.videoViewfinderLook) == !isLocked)
+            #expect(video.offers(.videoNormalContrast))
             #expect(video.offers(.videoFormat))
         }
     }
@@ -304,6 +304,7 @@ struct VideoSettingsRowsTests {
             (.videoLockExposureAndWhiteBalance, \.locksExposureAndWhiteBalance),
             (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
+            (.videoNormalContrast, \.showsNormalContrast),
             (.videoShowTimecode, \.showsTimecode),
             (.videoRedFrame, \.showsRedFrame),
             (.videoFlickerHint, \.showsFlickerHint),

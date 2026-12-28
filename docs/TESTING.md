@@ -3938,10 +3938,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video › Time-lapse | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Time-lapse | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Settings › Video › Time-lapse | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
-| Settings › Video › Viewfinder Look | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
-| Settings › Video › Viewfinder Look | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
-| Settings › Video › Viewfinder Look | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
-| Settings › Video › Viewfinder Look | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Settings › Video › Watch Haptics | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Watch Haptics | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
@@ -6314,7 +6310,7 @@ time, as above.
 | VV-5 | Press a volume button to start, and again to stop | The same announcements as VV-3 | | |
 | VV-6 | Record with a loud sound close to the microphone, such as a clap | "The sound clipped." is spoken once. Sound level's value is "Clipping", it is read as a button, and a double-tap or its action Clear Clipped Mark removes the mark | | |
 | VV-7 | After a recording, open Last Photo's viewer, then Video Details. Close both with the two-finger Z | The page is read as "Video", with where to play it. What's in This Video is read row by row, each with its name and value | | |
-| VV-8 | In Settings, Video, go through the page, then open Microphone, Headphone Monitoring, Time-lapse, Viewfinder Look and, on iPhone, Watch Haptics | Every row is read with its name, value and explanation. Each heading is a heading. A choice in use is read as selected | | |
+| VV-8 | In Settings, Video, go through the page, then open Microphone, Headphone Monitoring, Time-lapse and, on iPhone, Watch Haptics | Every row is read with its name, value and explanation. Each heading is a heading. A choice in use is read as selected | | |
 | VV-9 | Voice Control on. "Tap Switch to Video", "Tap Record", "Tap Stop Recording", "Tap Switch to Photo" | Each works by the name shown with "Show names" | | |
 | VV-10 | Voice Control on. After a clip (VV-6), "Tap Clipped" | The mark is removed. New in the review of 2026-12-24: before it, only a touch or VoiceOver's action removed it | | |
 | VV-11 | Switch Control on. Reach Switch to Video, Record and Stop Recording | Each is reached and works. After a clip, Sound level is reached and removes the mark | | |
@@ -6735,7 +6731,7 @@ Siri answers as S1 says.
 In a Linux container (Swift 6.2, release build, 15 runs) that took 59 ms in the median, over three
 screen updates at 60 a second, and 9 ms with the present code, which also runs on the video queue.
 On the oldest iPhone at hand, swipe between two 65-point styles ten times with Instruments' Animation
-Hitches running, and choose Normal Contrast in Viewfinder Look once after a fresh start with Apple
+Hitches running, and choose Normal Contrast LUT once after a fresh start with Apple
 Log on: its table is read and its lookup compiled in the background, so the picture keeps moving. No
 hitch passes.
 
@@ -8419,7 +8415,7 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    the readout and Hide Controls on and off ten times. The recording goes on, and the file has no
    missing or repeated frames.
 3. **The pixel format.** Which format the frames have in Apple Log and Apple Log 2, and that they hold
-   the Log signal: the histogram doesn't change with Viewfinder Look, and a gray card matches the
+   the Log signal: the histogram doesn't change with Normal Contrast LUT, and a gray card matches the
    recorded file's value in an editor.
    The sentence under the Histogram switch, "For Apple Log video, it shows the Log signal as
    recorded.", rests on this check, and so does the last sentence of the note under the live aids. If it
@@ -8949,7 +8945,7 @@ attached, with Low Power Mode off and the iPhone cool:
    same rates with Normal Contrast and with an imported table. In each, the count with a LUT is no lower
    than without. Do it with a build from before the change too, for the difference.
 4. **The recording.** During the recordings of 3, no frame is missing from the file that isn't missing
-   without a LUT on the screen (Log and ProRes RAW: Viewfinder Look on As Recorded).
+   without a LUT on the screen (Log and ProRes RAW: Normal Contrast LUT off).
 5. **Low Power Mode, and a warm device.** At 24 and 30 fps the count is the same as without a LUT. At
    60 fps it is about 30: the table mode halves its rate then.
 6. **Heat and battery.** Ten minutes of 60 fps video on the screen with a LUT and without: the battery

@@ -11,7 +11,7 @@ tests: PictureStyleImportTests
 ---
 
 A LUT (lookup table) is a color look in a .cube file. The app comes with
-none, so you bring your own.
+none for your photo or video files, so you bring your own.
 
 ## Where .cube files come from {#get}
 
