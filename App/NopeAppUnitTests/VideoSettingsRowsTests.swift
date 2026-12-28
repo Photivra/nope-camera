@@ -153,6 +153,16 @@ struct VideoSettingsRowsTests {
         #expect(!NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsShutterAngle, "off by default")
     }
 
+    /// Uncompressed Sound isn't offered, nor found, with a format this device compresses the sound of.
+    @Test func uncompressedSoundNeedsAFormatThatRecordsIt() {
+        for (format, isShown) in [(VideoFormat.standard, false), (.appleLogProRes, true)] {
+            let video = SettingsSearch.Availability().withVideo(
+                Self.choices(format), canPairAppleWatch: true, withoutUncompressedSound: [.standard])
+            #expect(VideoSettingsRows.rows(in: .sound, availability: video).contains(.videoUncompressedSound) == isShown)
+            #expect(SettingsSearch.settings(matching: "PCM", availability: video).contains(.videoUncompressedSound) == isShown)
+        }
+    }
+
     /// Uncompressed Sound is after Microphone, only while a video would have sound, and on until the
     /// person turns it off.
     @Test func uncompressedSoundIsShownWithSound() {

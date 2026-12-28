@@ -149,15 +149,18 @@ struct VideoDetailsTests {
         #expect(Self.sound(version: version, channels: 1, rate: 44_100)?.channelCount == 1)
     }
 
-    /// Linear PCM isn't compressed, by any of its names a recording may hold; AAC is.
-    @Test(arguments: [("lpcm", true), ("in24", true), ("sowt", true), ("mp4a", false)])
+    /// Linear PCM isn't compressed, by any of its names a recording may hold; Apple Lossless and AAC are.
+    @Test(arguments: [
+        ("lpcm", true), ("twos", true), ("sowt", true), ("in24", true), ("in32", true), ("fl32", true), ("fl64", true),
+        ("alac", false), ("mp4a", false),
+    ])
     func theSoundsFormatIsTheFiles(codec: String, isUncompressed: Bool) {
         var fixed = [UInt8](repeating: 0, count: 28)
         fixed.replaceSubrange(16..<18, with: B.be(2, 2))
         fixed.replaceSubrange(24..<28, with: B.be(48_000 * 65_536, 4))
         let track = B.track("soun", entry: B.box(codec, fixed))
         let sound = MovieReaderTests.read(B.movie(B.header("mvhd"), B.picture, track)).tracks[1].entries[0].sound
-        #expect(sound?.codec == codec && sound?.isUncompressed == isUncompressed)
+        #expect(sound?.codec == codec && sound?.isUncompressed == isUncompressed && sound?.isLossless == (codec == "alac"))
         #expect(MovieAllowlist.playable(.hevc).codecs.contains(codec))
     }
 

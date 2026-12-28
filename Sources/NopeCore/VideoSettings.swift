@@ -136,8 +136,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// The channels sound is recorded in.
     public var soundChannels = SoundChannels.stereo
     /// Whether the camera is asked to record sound without compression, as Linear PCM, with the
-    /// microphone's own samples. Where the system refuses, and while `false`, the system chooses how the
-    /// sound is coded; ``VideoDetails/Sound/isUncompressed`` says what a file holds.
+    /// microphone's own samples. Where the system refuses
+    /// (``SoundModel/formatsWithoutUncompressedSound``), and while `false`, the best compressed sound it
+    /// takes is recorded: Apple Lossless, else AAC at its encoder's highest bit rate, else the system's own
+    /// choice. ``VideoDetails/Sound/codec`` says what a file holds.
     public var recordsUncompressedSound = false
     /// The chosen microphone's identifier (`AVAudioSessionPortDescription.uid`), or `nil` for the
     /// one the system picks. It stays on the device and is never written into a file.

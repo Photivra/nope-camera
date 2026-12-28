@@ -1764,6 +1764,10 @@
       "comment" : "Value of Sound Format in What's in This Video: compressed sound (issue #22). A name; don't translate it.",
       "extractionState" : "manual"
     },
+    "Apple Lossless" : {
+      "comment" : "Value of Sound Format in What's in This Video: compressed sound that loses nothing (issue #22). A name of Apple's; use Apple's own translation, if it has one. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Linear PCM" : {
       "comment" : "Value of Sound Format in What's in This Video: sound stored without compression (issue #22). A name; don't translate it.",
       "extractionState" : "manual"

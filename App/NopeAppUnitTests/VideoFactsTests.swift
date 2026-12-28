@@ -123,8 +123,9 @@ struct VideoFactsTests {
         #expect(gain.map(\.value) == ["Linear PCM", "Stereo", "48 kHz", "Wired", "50%"])
         #expect(VideoFacts.name(of: .builtIn) == "Built-in")
         #expect(VideoFacts.channels(4) == "4")
+        #expect(VideoFacts.soundFormat(.init(channelCount: 1, sampleRate: 48_000, codec: "alac")) == "Apple Lossless")
         // A format the app has no name for keeps the file's.
-        #expect(VideoFacts.soundFormat(.init(channelCount: 1, sampleRate: 48_000, codec: "alac")) == "alac")
+        #expect(VideoFacts.soundFormat(.init(channelCount: 1, sampleRate: 48_000, codec: "ac-3")) == "ac-3")
     }
 
     @Test func namesAreShownOnlyWhileTheFileHoldsThem() {

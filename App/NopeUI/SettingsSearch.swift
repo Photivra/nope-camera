@@ -1676,7 +1676,8 @@ enum SettingsSearch {
         ///   - hasPictureStyles: Whether the person has imported a picture style.
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
-        ///   - offersUncompressedSound: Whether a video recorded now would have sound.
+        ///   - offersUncompressedSound: Whether a video recorded now would have sound, and this device
+        ///     isn't known to compress it in the format in use.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.

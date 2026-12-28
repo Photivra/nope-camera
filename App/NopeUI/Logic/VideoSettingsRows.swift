@@ -139,18 +139,20 @@ extension SettingsSearch.Availability {
     ///   - reportsFlicker: Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`).
     ///   - smoothsFocus: Whether a lens of this device can move more slowly while it autofocuses
     ///     (``offersSmoothFocus(on:)``).
+    ///   - withoutUncompressedSound: The video formats this device records only compressed sound in
+    ///     (`SoundModel.formatsWithoutUncompressedSound`).
     ///   - showsMonitorPicture: Whether this system can show a picture of the app's own on a
     ///     connected monitor (``CleanMonitorRule/isOffered(systemMajorVersion:)``).
     /// - Returns: The availability.
     func withVideo(
         _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
         runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false,
-        showsMonitorPicture: Bool = false
+        withoutUncompressedSound: Set<VideoFormat> = [], showsMonitorPicture: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
-        result.offersUncompressedSound = choices?.plan?.recordsSound ?? false
+        result.offersUncompressedSound = choices?.plan.map { $0.recordsSound && !withoutUncompressedSound.contains($0.format) } ?? false
         result.offersVideoStabilization = choices.map { !$0.stabilizationLevels.isEmpty } ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false

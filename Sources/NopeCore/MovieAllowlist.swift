@@ -78,12 +78,12 @@ import Foundation
     public static func playable(_ codec: VideoFormat.Codec) -> MovieAllowlist {
         MovieAllowlist(
             boxes: playableBoxes, handlers: ["vide", "soun"],
-            codecs: codecs(of: codec).union(VideoDetails.Sound.linearPCM).union(["mp4a"]),
+            codecs: codecs(of: codec).union(VideoDetails.Sound.linearPCM).union([VideoDetails.Sound.lossless, "mp4a"]),
             entryExtensions: [
                 // Picture: the decoder's setup, color, clean aperture, pixel shape, fields and gamma.
                 "hvcC", "colr", "clap", "pasp", "fiel", "gama",
                 // Sound: the decoder's setup and the channels' places.
-                "wave", "esds", "chan",
+                "wave", "esds", "chan", VideoDetails.Sound.lossless,
             ], items: [], timedKeys: [], allowsHeaderDates: false)
     }
 
