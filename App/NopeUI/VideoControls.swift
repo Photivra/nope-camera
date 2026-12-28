@@ -189,7 +189,8 @@ struct VideoFormatLine: View {
     /// The camera.
     let model: CameraModel
 
-    /// The LUT's name to show, or `nil` for none.
+    /// The LUT's name to show, or `nil` for none: only where the line is the format status too, in
+    /// the bar beside the picture of an iPhone held sideways. Elsewhere ``VideoFormatStatus`` names it.
     let styleName: String?
 
     /// Whether it lies on the picture, on a backing of its own.
@@ -204,7 +205,7 @@ struct VideoFormatLine: View {
     ///   - model: The camera.
     ///   - styleName: The LUT's name to show, or `nil` for none.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(model: CameraModel, styleName: String?, isOnPicture: Bool = false) {
+    init(model: CameraModel, styleName: String? = nil, isOnPicture: Bool = false) {
         self.model = model
         self.styleName = styleName
         self.isOnPicture = isOnPicture
@@ -263,7 +264,8 @@ struct VideoFormatLine: View {
             Text(
                 verbatim: VideoText.formatLine(
                     plan, place: model.video.place, isRecording: isRecording,
-                    keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil, style: styleName,
+                    keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
+                    style: styleName.map(StatusLUTName.shown),
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -280,9 +282,15 @@ struct VideoFormatLine: View {
 /// The short format name, first on the status line in Video, in the photo format's place
 /// (docs/design/release-1.3.md, section 4b). A tap opens Settings at the Format page. While a
 /// recording is under way, when the format can't change, it is only text.
+///
+/// The LUT in use is named after the format, as in Photo (``FormatChip``; the maintainer's decision
+/// of 2026-12-28), and a long name is shown the same way (``StatusLineWithLUT``).
 struct VideoFormatStatus: View {
     /// The format.
     let format: VideoFormat
+
+    /// The name of the LUT the video gets, or `nil` to show none.
+    let styleName: String?
 
     /// Whether a recording is under way.
     let isRecording: Bool
@@ -297,34 +305,54 @@ struct VideoFormatStatus: View {
     ///
     /// - Parameters:
     ///   - format: The format.
+    ///   - styleName: The name of the LUT the video gets, or `nil` to show none.
     ///   - isRecording: Whether a recording is under way.
-    init(format: VideoFormat, isRecording: Bool) {
+    init(format: VideoFormat, styleName: String? = nil, isRecording: Bool) {
         self.format = format
+        self.styleName = styleName
         self.isRecording = isRecording
     }
 
     /// The status's accessibility identifier.
     static let identifier = "videoFormatStatus"
 
-    /// The name, as a button while the format can change.
+    /// The status's VoiceOver value: the format, then "LUT: Warm", as in Photo.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - styleName: The LUT's name, or `nil`.
+    /// - Returns: The value.
+    static func spokenValue(for format: VideoFormat, styleName: String?) -> String {
+        ([VideoText.shortName(of: format)] + [styleName.map { PictureStyleText.announcement(name: $0) }].compactMap { $0 })
+            .joined(separator: ", ")
+    }
+
+    /// The format's name and the LUT's.
+    private var line: some View {
+        StatusLineWithLUT(lutName: styleName) { Text(verbatim: VideoText.shortName(of: format)) }
+    }
+
+    /// The names, as a button while the format can change.
     var body: some View {
         let name = Text(verbatim: VideoText.shortName(of: format))
+        let value = Text(verbatim: Self.spokenValue(for: format, styleName: styleName))
         if let openSettingsAt, !isRecording {
-            Button { openSettingsAt(.videoFormat) } label: { name }
+            Button { openSettingsAt(.videoFormat) } label: { line }
                 .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture))
                 .accessibilityLabel(VideoText.formatStatusName)
-                .accessibilityValue(name)
+                .accessibilityValue(value)
                 .accessibilityHint(VideoText.formatLineHint)
                 .accessibilityInputLabels([VideoText.formatStatusName, name])
-                .accessibilityShowsLargeContentViewer { name }
+                .accessibilityShowsLargeContentViewer { line }
                 .accessibilityIdentifier(Self.identifier)
         } else {
-            name
+            line
                 .font(NopeFont.status)
                 .foregroundStyle(NopeColor.label)
                 .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(VideoText.formatStatusName)
-                .accessibilityValue(name)
+                .accessibilityValue(value)
                 .accessibilityIdentifier(Self.identifier)
         }
     }

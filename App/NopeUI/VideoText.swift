@@ -245,7 +245,8 @@ enum VideoText {
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
     ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
-    ///   - style: The name of the LUT the recording gets, or `nil` to show none.
+    ///   - style: The name of the LUT the recording gets, or `nil` to show none, as where
+    ///     ``VideoFormatStatus`` names it.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.

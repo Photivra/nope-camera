@@ -834,7 +834,7 @@ struct CameraReadyView: View {
                 }
                 if model.video.isOn {
                     // Its lines are centered, so it is too, in this leading stack.
-                    VideoFormatLine(model: model, styleName: shownStyleName)
+                    VideoFormatLine(model: model)
                         .frame(maxWidth: .infinity)
                 } else {
                     driveStrip(.rows)
@@ -957,7 +957,7 @@ struct CameraReadyView: View {
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
     /// In Video its place shows the recording, the clock or that the video is being saved or signed
-    /// (``RecordingStatusView``), then the short format name (``VideoFormatStatus``), which hides
+    /// (``RecordingStatusView``), then the short format name and the LUT's (``VideoFormatStatus``), which hide
     /// with the controls. At accessibility text sizes the two are under each other.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
@@ -967,7 +967,7 @@ struct CameraReadyView: View {
             layout {
                 recordingStatus
                 if showsControls, model.video.isOn, let plan = model.video.plan {
-                    VideoFormatStatus(format: plan.format, isRecording: model.video.state.isActive)
+                    VideoFormatStatus(format: plan.format, styleName: shownStyleName, isRecording: model.video.state.isActive)
                 }
             }
         } else if let format = model.captureFormat,
@@ -1033,7 +1033,7 @@ struct CameraReadyView: View {
         } else if rotation.isSideways {
             Color.clear.frame(height: 1)
         } else {
-            VideoFormatLine(model: model, styleName: shownStyleName)
+            VideoFormatLine(model: model)
         }
     }
 
@@ -1439,7 +1439,7 @@ struct CameraReadyView: View {
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
-                                    VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
+                                    VideoFormatLine(model: model, isOnPicture: true)
                                 } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)
@@ -1543,7 +1543,7 @@ struct CameraReadyView: View {
         HStack(spacing: NopeSpace.xs) {
             statePills
             if showsControls, rotation.isSideways, model.video.isOn {
-                VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
+                VideoFormatLine(model: model, isOnPicture: true)
             } else if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),

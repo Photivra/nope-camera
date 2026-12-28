@@ -426,8 +426,7 @@ struct PictureStylesSettingsView: View {
         return (sentences + refusals(in: summary)).joined(separator: " ")
     }
 
-    /// The import alert's sentences about files that couldn't be used, one per reason; Viewfinder
-    /// Look's alert shows them too.
+    /// The import alert's sentences about files that couldn't be used, one per reason.
     ///
     /// - Parameter summary: The import's outcome.
     /// - Returns: The sentences.

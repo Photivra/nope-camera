@@ -350,7 +350,7 @@ struct VideoControlsTests {
 
     // MARK: - LUTs
 
-    /// The line names the LUT after the format's values.
+    /// Where the line is the status too, sideways, it names the LUT after the format's values.
     @Test func theLineNamesTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
         #expect(VideoText.formatLine(plan, style: "Warm") == factLine("\(VideoText.formatLine(plan)) · Warm"))

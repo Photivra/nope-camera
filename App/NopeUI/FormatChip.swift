@@ -185,15 +185,10 @@ struct FormatChip: View {
     ///   - showsDriveWord: Whether "Drive" stands beside the drive's symbol.
     ///   - showsStyleName: Whether the style's name is shown, while a style is in use.
     private func line(showsDriveWord: Bool, showsStyleName: Bool) -> some View {
-        HStack(spacing: NopeSpace.xs) {
+        StatusLineWithLUT(lutName: showsStyleName ? shownStyleName : nil) {
             symbol
             title
             driveMark(showsWord: showsDriveWord)
-            if showsStyleName, let shownStyleName {
-                // The person's own name for the style, after the formats.
-                Text(verbatim: "· " + shownStyleName)
-                    .lineLimit(1)
-            }
         }
     }
 
@@ -369,6 +364,56 @@ struct FormatChip: View {
             return String(localized: "HEIF with some device processing", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own HEIF instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. HEIF is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.")
         case .processedFallback(.jpeg):
             return String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own JPEG instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. JPEG is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.")
+        }
+    }
+}
+
+/// The format status's words and then the LUT's name, in Photo (``FormatChip``) and in Video
+/// (``VideoFormatStatus``).
+///
+/// The name has one line. Where it is too long, its middle is cut, so the end that tells similar
+/// names apart stays, and the format is never cut for it. At accessibility text sizes, where one line
+/// would leave little of it, the name stands whole under the format and wraps. A file name ending is
+/// left off (``StatusLUTName``). VoiceOver hears the whole name, from the status's own value.
+struct StatusLineWithLUT<Format: View>: View {
+    /// The LUT's name, or `nil` to show none.
+    let lutName: String?
+
+    /// The format's symbol and words.
+    let format: Format
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - lutName: The LUT's name (`PictureStyle.name`), or `nil` to show none.
+    ///   - format: The format's symbol and words, in a row.
+    init(lutName: String?, @ViewBuilder format: () -> Format) {
+        self.lutName = lutName
+        self.format = format()
+    }
+
+    /// The format, and the name after or under it.
+    var body: some View {
+        if let lutName, dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: NopeSpace.xs) { format }
+                Text(verbatim: StatusLUTName.shown(lutName))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            HStack(spacing: NopeSpace.xs) {
+                HStack(spacing: NopeSpace.xs) { format }
+                    .layoutPriority(1)
+                if let lutName {
+                    Text(verbatim: "· " + StatusLUTName.shown(lutName))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
         }
     }
 }

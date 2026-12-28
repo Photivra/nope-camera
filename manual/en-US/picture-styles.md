@@ -27,7 +27,8 @@ The app says which files it left out and why. It holds up to {fact:pictureStyles
 ## Choose a LUT {#choose}
 
 - Pick it under **{ui:Active LUT}**, or **{ui:None}**.
-- The camera names it by the format; **{ui:Show LUT Name}** hides that.
+- The camera names it by the format, a long name shortened in the middle.
+  **{ui:Show LUT Name}** hides that.
 - The camera skips a LUT whose switch is off.
 - To rename or delete it, swipe left on it or touch and hold. To change the order, tap
   **Edit** and drag.

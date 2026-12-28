@@ -1,6 +1,7 @@
 import NopeCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import NopeUI
 
@@ -216,5 +217,49 @@ struct VideoPillTests {
                 #expect(ImageRenderer(content: view).uiImage != nil)
             }
         }
+    }
+
+    /// The LUT stands after the format, as in Photo (the maintainer's decision of 2026-12-28).
+    @Test func theStatusNamesTheLUTAfterTheFormat() {
+        let format = VideoText.shortName(of: .standard)
+        #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: nil) == format)
+        #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: "Warm") == "\(format), \(PictureStyleText.announcement(name: "Warm"))")
+    }
+
+    @Test(arguments: [
+        ("Presetpro - Sunset.jpg", "Presetpro - Sunset"), ("Warm.CUBE", "Warm"), ("Film v1.2", "Film v1.2"), ("Warm", "Warm"),
+        (".jpg", ".jpg"), ("Dusk.", "Dusk."),
+    ])
+    func theCameraLeavesOffAFileNameEnding(name: String, shown: String) {
+        #expect(StatusLUTName.shown(name) == shown)
+    }
+
+    /// Photo's status shows a long name the same way.
+    @Test func aLongLUTNameStaysInItsRoomInPhoto() {
+        func size(_ styleName: String?, _ textSize: DynamicTypeSize = .large) -> CGSize {
+            let chip = FormatChip(format: .bayerRAW(pixelFormat: "bggr"), savedFormats: [.raw, .heif], styleName: styleName) {}
+                .environment(\.dynamicTypeSize, textSize)
+            return UIHostingController(rootView: chip).sizeThatFits(in: CGSize(width: 300, height: 2000))
+        }
+        let long = "Portrait at Dusk Beside the Harbor in Winter"
+        #expect(size(long).width <= 300 && size(long).height == size(nil).height)
+        #expect(size(long, .accessibility3).width <= 300 && size(long, .accessibility3).height > size(nil, .accessibility3).height)
+    }
+
+    /// A long name is cut on the format's line, whose height stays; at accessibility sizes it wraps,
+    /// so it is whole. Neither is wider than its room.
+    @Test(arguments: [false, true])
+    func aLongLUTNameStaysInItsRoom(isRecording: Bool) {
+        func size(_ styleName: String?, _ textSize: DynamicTypeSize = .large, width: CGFloat = 260) -> CGSize {
+            let status = VideoFormatStatus(format: .standard, styleName: styleName, isRecording: isRecording)
+                .environment(\.openSettingsAt, OpenSettingsAction { _ in })
+                .environment(\.dynamicTypeSize, textSize)
+            return UIHostingController(rootView: status).sizeThatFits(in: CGSize(width: width, height: 2000))
+        }
+        let long = "Portrait at Dusk Beside the Harbor in Winter"
+        #expect(size("Warm").width > size(nil).width)
+        #expect(size(long).width <= 260 && size(long).height == size("Warm").height)
+        let wrapped = size(long, .accessibility3)
+        #expect(wrapped.width <= 260 && wrapped.height > size(nil, .accessibility3).height)
     }
 }
