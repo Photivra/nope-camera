@@ -16,9 +16,10 @@ import Foundation
 /// To add a row, add its identifier here, where it is drawn, and draw it in its group's builder
 /// in `SettingsScreen`.
 enum SettingsRootRows {
-    /// A group of the list: its header, or none for the Presets group, and its rows.
+    /// A group of the list: its header, or none for the group at the top (Presets and LUTs), and
+    /// its rows.
     struct Group: Equatable {
-        /// The group's header, or `nil` for the Presets group at the top, which has none. The Video
+        /// The group's header, or `nil` for the group at the top, Presets and LUTs, which has none. The Video
         /// group's header is ``SettingsID/video``, the identifier of its one row too.
         let header: SettingsID?
 
@@ -28,7 +29,7 @@ enum SettingsRootRows {
         /// Creates a group.
         ///
         /// - Parameters:
-        ///   - header: The group's header, or `nil` for the Presets group.
+        ///   - header: The group's header, or `nil` for the group at the top.
         ///   - rows: The group's rows, in order.
         init(header: SettingsID?, rows: [SettingsID]) {
             self.header = header
@@ -38,12 +39,14 @@ enum SettingsRootRows {
 
     /// Every group with every row it can hold, in order (`docs/design/BUILD-SPEC.md`, 3.10).
     static let all: [Group] = [
-        Group(header: nil, rows: [.presets]),
+        // Presets, then LUTs: what applies to photos and videos alike. LUTs was in Photos; the LUT
+        // chosen there is used for photos and for video (the maintainer's decision of 2026-12-28).
+        Group(header: nil, rows: [.presets, .pictureStyles]),
         Group(
             header: .photos,
             // The rows used most, then All Photo Settings, the page with the rest (the maintainer's
             // decision of 2026-12-28): ``allPhotoSettings``.
-            rows: [.formats, .savePhotosTo, .pictureStyles, .allPhotoSettings]),
+            rows: [.formats, .savePhotosTo, .allPhotoSettings]),
         // Video, in a group of its own directly under Photos (the maintainer's decision of
         // 2026-12-27): what a recording is saved as, as Photos is for a photo. It has the heading
         // "Video", as Photos has its own, and the same shape (the maintainer's decisions of
