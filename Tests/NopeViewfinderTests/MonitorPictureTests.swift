@@ -232,7 +232,7 @@ struct MonitorPictureTests {
         let owner = Owner()
         center.set(MonitorContent(source: source, picture: MonitorPicture()), for: ObjectIdentifier(owner))
 
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 180))
+        let window = (WindowWithoutScene.self as any WindowMaking.Type).makeWindow()
         window.addSubview(view)
         #expect(!picture.isHidden)
         center.set(nil, for: ObjectIdentifier(owner))
@@ -248,5 +248,22 @@ struct MonitorPictureTests {
         let controller = MonitorScreenController()
         #expect(controller.view is MonitorScreenView)
         #expect(controller.prefersStatusBarHidden)
+    }
+}
+
+/// Makes a window for a test.
+@MainActor
+private protocol WindowMaking {
+    /// The window.
+    static func makeWindow() -> UIWindow
+}
+
+/// A window without a scene: the package's tests run in no app, so there is no window scene to make one
+/// with, and the initializer that needs none is deprecated from iOS 26. Used through the protocol, whose
+/// requirement isn't deprecated, because the package's build treats that warning as an error.
+private enum WindowWithoutScene: WindowMaking {
+    @available(iOS, deprecated: 26.0)
+    static func makeWindow() -> UIWindow {
+        UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 180))
     }
 }

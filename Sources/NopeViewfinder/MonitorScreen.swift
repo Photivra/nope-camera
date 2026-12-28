@@ -19,7 +19,7 @@ final class MonitorScreenView: UIView {
     private let feed: MonitorFeed?
 
     /// Where the viewfinders say what to show.
-    private let center: MonitorPictureCenter
+    private let pictureCenter: MonitorPictureCenter
 
     /// What the viewfinders ask for now.
     private var content: MonitorContent?
@@ -28,7 +28,7 @@ final class MonitorScreenView: UIView {
     ///
     /// - Parameter center: Where the viewfinders say what to show.
     init(center: MonitorPictureCenter) {
-        self.center = center
+        pictureCenter = center
         let view = TableFrameView()
         if let renderer = TableFrameRenderer(layer: view.metalLayer, drawsWithoutTable: true) {
             // The picture is drawn no larger than the frames are (``MonitorPictureSize``).
@@ -66,9 +66,9 @@ final class MonitorScreenView: UIView {
         super.didMoveToWindow()
         let owner = ObjectIdentifier(self)
         if window != nil {
-            center.listen(for: owner) { [weak self] content in self?.show(content) }
+            pictureCenter.listen(for: owner) { [weak self] content in self?.show(content) }
         } else {
-            center.stopListening(for: owner)
+            pictureCenter.stopListening(for: owner)
             feed?.update(content: content, isOnScreen: false)
         }
     }
@@ -188,6 +188,16 @@ struct MonitorRegistration: UIViewControllerRepresentable {
     /// How the monitor shows them, or `nil` for nothing.
     let picture: MonitorPicture?
 
+    /// Creates the registration's view.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose frames the monitor shows.
+    ///   - picture: How the monitor shows them, or `nil` for nothing.
+    init(source: CaptureSessionPreviewSource, picture: MonitorPicture?) {
+        self.source = source
+        self.picture = picture
+    }
+
     /// Creates the controller.
     ///
     /// - Parameter context: The representable context.
@@ -229,6 +239,16 @@ struct MonitorPictureModifier: ViewModifier {
 
     /// How the monitor shows them, or `nil` for nothing.
     let picture: MonitorPicture?
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose frames the monitor shows.
+    ///   - picture: How the monitor shows them, or `nil` for nothing.
+    init(source: CaptureSessionPreviewSource, picture: MonitorPicture?) {
+        self.source = source
+        self.picture = picture
+    }
 
     /// The viewfinder, with the registration behind it from iOS 27 on.
     ///
