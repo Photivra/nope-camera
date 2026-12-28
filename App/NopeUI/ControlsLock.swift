@@ -20,16 +20,16 @@ enum ControlsLockText {
     static var tile: Text { Text(SettingsText.lockControls) }
 
     /// "Controls Locked": the pill, and what VoiceOver announces when the controls lock.
-    static let locked = LocalizedStringResource("Controls Locked", bundle: SettingsText.bundle, comment: "Short text of the pill on the camera while touches on the controls do nothing, and VoiceOver's announcement when that begins. Awaiting the maintainer's approval.")
+    static let locked = LocalizedStringResource("Controls Locked", bundle: SettingsText.bundle, comment: "Short text of the pill on the camera while touches on the controls do nothing, and VoiceOver's announcement when that begins. Approved by the maintainer, 2026-12-28.")
 
     /// "Hold to Unlock": what the pill says for a moment after a tap.
-    static let hold = LocalizedStringResource("Hold to Unlock", bundle: SettingsText.bundle, comment: "Shown for two seconds in the Controls Locked pill on the camera after a tap: press and hold the pill to unlock the controls. About as long as Controls Locked. Awaiting the maintainer's approval.")
+    static let hold = LocalizedStringResource("Hold to Unlock", bundle: SettingsText.bundle, comment: "Shown for two seconds in the Controls Locked pill on the camera after a tap: press and hold the pill to unlock the controls. About as long as Controls Locked. Approved by the maintainer, 2026-12-28.")
 
     /// "Unlock Controls": the pill's name for VoiceOver and Voice Control.
-    static let unlock = LocalizedStringResource("Unlock Controls", bundle: SettingsText.bundle, comment: "VoiceOver and Voice Control name of the Controls Locked pill on the camera. Activating it with VoiceOver, Voice Control or Switch Control unlocks at once, without holding. Awaiting the maintainer's approval.")
+    static let unlock = LocalizedStringResource("Unlock Controls", bundle: SettingsText.bundle, comment: "VoiceOver and Voice Control name of the Controls Locked pill on the camera. Activating it with VoiceOver, Voice Control or Switch Control unlocks at once, without holding. Approved by the maintainer, 2026-12-28.")
 
     /// "Controls Unlocked": VoiceOver's announcement when the controls unlock.
-    static let unlocked = LocalizedStringResource("Controls Unlocked", bundle: SettingsText.bundle, comment: "VoiceOver's announcement when touches on the camera's controls work again. Awaiting the maintainer's approval.")
+    static let unlocked = LocalizedStringResource("Controls Unlocked", bundle: SettingsText.bundle, comment: "VoiceOver's announcement when touches on the camera's controls work again. Approved by the maintainer, 2026-12-28.")
 
     /// What VoiceOver announces when the lock changes.
     ///

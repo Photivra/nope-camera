@@ -876,7 +876,7 @@ enum SettingsText {
     /// "Camera Control".
     static let cameraControl = LocalizedStringResource("Camera Control", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.")
     /// "Lock Controls": the switch, and the tile it adds to Q.
-    static let lockControls = LocalizedStringResource("Lock Controls", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Awaiting the maintainer's approval.")
+    static let lockControls = LocalizedStringResource("Lock Controls", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Approved by the maintainer, 2026-12-28.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the

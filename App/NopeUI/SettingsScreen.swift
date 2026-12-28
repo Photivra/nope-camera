@@ -751,7 +751,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Adds Lock Controls to Q. While locked, touches do nothing until you hold the Controls Locked pill. The shutter still works.",
                     bundle: .module,
-                    comment: "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Awaiting the maintainer's approval."))
+                    comment: "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.lockControls)
         case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)

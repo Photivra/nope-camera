@@ -3151,7 +3151,7 @@
       "extractionState" : "manual"
     },
     "Hold to Unlock" : {
-      "comment" : "Shown for two seconds in the Controls Locked pill on the camera after a tap: press and hold the pill to unlock the controls. About as long as Controls Locked. Awaiting the maintainer's approval.",
+      "comment" : "Shown for two seconds in the Controls Locked pill on the camera after a tap: press and hold the pill to unlock the controls. About as long as Controls Locked. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
@@ -4047,7 +4047,7 @@
       "extractionState" : "manual"
     },
     "Adds Lock Controls to Q. While locked, touches do nothing until you hold the Controls Locked pill. The shutter still works." : {
-      "comment" : "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "After %@ · %@ in all · at most %@" : {
@@ -4789,7 +4789,7 @@
       "extractionState" : "manual"
     },
     "Lock Controls" : {
-      "comment" : "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Awaiting the maintainer's approval.",
+      "comment" : "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Lock Focus and Exposure" : {
@@ -5788,11 +5788,11 @@
       "extractionState" : "manual"
     },
     "Controls Locked" : {
-      "comment" : "Short text of the pill on the camera while touches on the controls do nothing, and VoiceOver's announcement when that begins. Awaiting the maintainer's approval.",
+      "comment" : "Short text of the pill on the camera while touches on the controls do nothing, and VoiceOver's announcement when that begins. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Controls Unlocked" : {
-      "comment" : "VoiceOver's announcement when touches on the camera's controls work again. Awaiting the maintainer's approval.",
+      "comment" : "VoiceOver's announcement when touches on the camera's controls work again. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Show Controls" : {
@@ -6268,7 +6268,7 @@
       "extractionState" : "manual"
     },
     "Unlock Controls" : {
-      "comment" : "VoiceOver and Voice Control name of the Controls Locked pill on the camera. Activating it with VoiceOver, Voice Control or Switch Control unlocks at once, without holding. Awaiting the maintainer's approval.",
+      "comment" : "VoiceOver and Voice Control name of the Controls Locked pill on the camera. Activating it with VoiceOver, Voice Control or Switch Control unlocks at once, without holding. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Unlock Focus and Exposure" : {
