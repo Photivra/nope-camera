@@ -5468,6 +5468,10 @@ Second run (iPhone 52210838259, iPad 52210850418): on iPhone all fifteen were ju
 meant to be broken passed, because they weren't: with the iPad's width they had room for every word (the cut
 line was 537 points wide, exactly the whole text). The screen now gives its texts an iPhone's width on iPad too.
 
+Third run (iPad 52218385718, 2026-12-28): all fifteen judged right, so each device has judged all of them
+right once (the iPhone in the second run). That is proof on texts made for it, not on findings of a real run,
+and one run per device.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
