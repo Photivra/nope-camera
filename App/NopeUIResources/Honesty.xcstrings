@@ -864,6 +864,10 @@
       "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the Lock Screen camera has no copy of the settings it can use (it never received one, or the copy is damaged), so it uses the settings the app has on a new install (issues #134, #221). Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "It holds no time of day, but it shows how much you recorded since the last reset, and the order of your videos, also while Date and Time Taken is off." : {
+      "comment" : "Under the Timecode row in the video settings, while Record Run is chosen, after the sentence on what Record Run does: \"it\" is the video's timecode (issue #22). Date and Time Taken is a switch in Settings; use its translation. Privacy wording: must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "JPEG with some device processing" : {
       "comment" : "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own JPEG instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. JPEG is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"

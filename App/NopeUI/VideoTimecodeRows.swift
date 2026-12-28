@@ -32,6 +32,11 @@ enum VideoTimecodeText {
     /// What Record Run does, also over the Lock Screen.
     static let recordRunExplanation = Text("Each video starts where the last one ended. The Lock Screen camera counts on its own, from zero each time it opens.", bundle: .module, comment: "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Approved by the maintainer, 2026-12-28.")
 
+    /// What Record Run still shows of a person's videos, also while the date detail is off
+    /// (`VideoConfig.metadata(appVersion:)`'s `keepsRecordRunWithoutDate`; docs/PRIVACY.md, "Videos").
+    /// Privacy rule: a setting says what its files can tell about the person.
+    static let recordRunPrivacyNote = Text("It holds no time of day, but it shows how much you recorded since the last reset, and the order of your videos, also while Date and Time Taken is off.", tableName: "Honesty", bundle: .module, comment: "Under the Timecode row in the video settings, while Record Run is chosen, after the sentence on what Record Run does: \"it\" is the video's timecode (issue #22). Date and Time Taken is a switch in Settings; use its translation. Privacy wording: must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-28.")
+
     /// "Next video starts at", before a timecode.
     static let recordRunStart = Text("Next video starts at", bundle: .module, comment: "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Approved by the maintainer, 2026-12-28.")
 
@@ -137,6 +142,10 @@ struct RecordRunRows: View {
         VideoTimecodeText.recordRunExplanation
             .font(.footnote)
             .foregroundStyle(CameraStyle.secondaryText)
+        VideoTimecodeText.recordRunPrivacyNote
+            .font(.footnote)
+            .foregroundStyle(CameraStyle.secondaryText)
+            .accessibilityIdentifier("settings.video.recordRunPrivacyNote")
         LabeledContent {
             Text(verbatim: start.text)
                 .monospacedDigit()
