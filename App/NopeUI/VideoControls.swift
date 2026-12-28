@@ -227,7 +227,7 @@ struct VideoStatusRowLayout: Layout {
 enum VideoStatusRowPart: CaseIterable {
     /// The clock, or what a save is doing.
     case clock
-    /// The format, with the LUT's name.
+    /// The format's words, without the LUT's name.
     case format
     /// The state pills.
     case pills
@@ -335,7 +335,6 @@ struct VideoStatusRow<Clock: View>: View {
     @ViewBuilder private func status(takesTwoLines: Bool = false) -> some View {
         if let format {
             VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording, takesTwoLines: takesTwoLines)
-                .statusRowPart(.format)
         }
     }
 }
@@ -518,6 +517,8 @@ struct VideoFormatStatus: View {
             Text(verbatim: takesTwoLines ? Self.twoLineName(of: format) : VideoText.name(of: format))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                // The words themselves: they can be wider than the room their button was given.
+                .statusRowPart(.format)
         }
     }
 
