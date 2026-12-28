@@ -1539,8 +1539,7 @@ Photivra Nope Camera has only its own, Normal Contrast (the maintainer's decisio
 - **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
   In Photivra Nope Camera, the Normal Contrast LUT switch, on the Video page and in Manual Tools,
-  sets it (`VideoSettings.showsNormalContrast`); `ViewfinderPreviewLabel` says on the picture that it
-  isn't recorded.
+  sets it (`VideoSettings.showsNormalContrast`).
 - **Normal Contrast.** The app's own table: `NormalContrastConfig` names
   two bundled tables, one for each log curve, from luts-from-aces 1.0.0
   (<https://github.com/Photivra/luts-from-aces>): the ACES 2.0 view "SDR 100 nits (Rec.709)" for an

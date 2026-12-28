@@ -29,5 +29,5 @@ editor may show the video differently.
 
 ## While you record {#record}
 
-The picture says that it is a preview and is not recorded. **{ui:Red Viewfinder}** replaces it while
-it is on.
+The switch changes only what the camera shows, not the video. **{ui:Red Viewfinder}** replaces it
+while it is on.

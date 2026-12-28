@@ -513,8 +513,7 @@ video. It changes the viewfinder only: no recording, photo or metadata carries i
 
 - **The app's own tables.** It uses two tables that come with the app, made from ACES 2.0 by the
   project's library luts-from-aces. Nothing is downloaded, and the person can't import a table here.
-- **Said on the screen.** While it is drawn, the picture says "Preview: normal contrast. Not
-  recorded."
+- **Said in Settings.** The line under the switch says that the recording isn't changed.
 - **Test builds.** Builds of 1.3.0 up to 26 could import tables. The app deletes them when it opens.
 
 ## The Quick Start guide (issues #117, #237)

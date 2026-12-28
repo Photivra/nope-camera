@@ -72,8 +72,7 @@ struct LogPreviewTests {
         #expect(!ViewfinderTableChoice.showsPreview(drawsInRed: false, preview: nil))
     }
 
-    @Test func theTextsSayItIsNotRecorded() {
+    @Test func theSwitchHasTheApprovedName() {
         #expect(String(localized: SettingsText.videoNormalContrast) == "Normal Contrast LUT")
-        #expect(String(localized: NormalContrastText.label) == "Preview: normal contrast. Not recorded.")
     }
 }

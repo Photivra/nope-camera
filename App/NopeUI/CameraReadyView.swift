@@ -1570,7 +1570,6 @@ struct CameraReadyView: View {
                 }
             }
             if !model.video.isOn { modeCards }
-            ViewfinderPreviewLabel(model: model, settings: settings)
             pictureStyleHint
             guideCard
             videoLineTipCard
