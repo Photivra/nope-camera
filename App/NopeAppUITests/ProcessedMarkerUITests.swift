@@ -55,13 +55,14 @@ extension NopeAppUITests {
         app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
     }
 
-    /// Opens Settings and scrolls to the Show Processed Marker switch.
+    /// Opens Settings, then All Photo Settings, and scrolls to the Show Processed Marker switch.
     ///
     /// - Returns: 1 when the list moved, 0 when the switch was in view at once.
     @MainActor
     @discardableResult
     private func openMarkerSwitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Int {
         openSettings(app, file: file, line: line)
+        openAllPhotoSettings(app, file: file, line: line)
         // Short drags inside the list until the switch is in view below the navigation bar,
         // which the iPad popover's list runs under: a fling could leave it there.
         let before = settingsListPosition(settingsList(app))
@@ -115,6 +116,7 @@ extension NopeAppUITests {
         XCTAssertTrue(marker.exists, "Show Processed Marker is in view again after the audit")
         marker.switches.firstMatch.tap()
         XCTAssertEqual(marker.value as? String, "0")
+        leaveAllPhotoSettings(app)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         // Only the marker goes: the status names the file without the triangle (BUILD-SPEC.md,

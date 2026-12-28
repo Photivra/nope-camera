@@ -20,13 +20,15 @@ extension EnvironmentValues {
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
 /// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
-///   Pinch (with two or more rear lenses), Shutter Sound and Distortion Correction; then the rows
-///   only photos use, Optical Stabilization, Fast Shutter and Smooth Autofocus in Photos;
+///   Pinch (with two or more rear lenses), Camera Control and Distortion Correction; the rows only
+///   photos use (Shutter Sound, Optical Stabilization, Fast Shutter, Smooth Autofocus in Photos)
+///   are on All Photo Settings;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
-///   Viewfinder Overlays, Show Processed Marker, Show No RAW on Lens Buttons (issue #267), Show
-///   Steady Hint (issue #178), Night Mode, Keep
+///   Viewfinder Overlays, Show Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
-///   Dim After (not in the Lock Screen camera), Live Activity;
+///   Dim After (not in the Lock Screen camera); Show Processed Marker, Show No RAW on Lens
+///   Buttons (issue #267) and Live Activity, which are about photos only, are on All Photo
+///   Settings;
 /// - Light Meter: Calibration (issue #391), where the camera reports exposure readings;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
 ///   Honesty, About and Licenses.
@@ -496,19 +498,41 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// The All Photo Settings page: HEIF and JPEG Copies, Photo Size and Mirror Front Camera, the
-    /// photo settings that aren't on the list (``SettingsRootRows/allPhotoSettings(availability:)``;
-    /// the maintainer's decision of 2026-12-28).
+    /// The All Photo Settings page, the photo settings that aren't on the list, in two sections
+    /// without headings (``SettingsRootRows/allPhotoSettings(availability:)``; the maintainer's
+    /// decisions of 2026-12-28): HEIF and JPEG Copies, Photo Size and Mirror Front Camera, what a
+    /// photo is saved as; then Shutter Sound, Optical Stabilization, Fast Shutter and Smooth
+    /// Autofocus in Photos, how a photo is taken, which were in the Camera group; then Show
+    /// Processed Marker, Show No RAW on Lens Buttons and Live Activity, what the screen shows for
+    /// photos, which were in the Screen group.
     private var allPhotoSettingsPage: some View {
         NopeForm {
-            Section {
-                ForEach(SettingsRootRows.allPhotoSettings(availability: availability), id: \.self) { id in
-                    photosRow(id)
+            ForEach(SettingsRootRows.allPhotoSettings(availability: availability), id: \.self) { rows in
+                Section {
+                    ForEach(rows, id: \.self) { id in
+                        allPhotoSettingsRow(id)
+                    }
                 }
             }
         }
         .navigationTitle(Text(SettingsText.allPhotoSettings))
         .modifier(SettingsScrollTarget(navigation: navigation, page: .allPhotoSettings))
+    }
+
+    /// A row of the All Photo Settings page: one that was a row of the Photos group, or one that
+    /// was a row of the Camera or the Screen group and changes nothing in a video.
+    ///
+    /// - Parameter id: The row, one of ``SettingsRootRows/allPhotoSettings``.
+    @ViewBuilder
+    private func allPhotoSettingsRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus:
+            cameraRow(id)
+        case .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity:
+            screenRow(id)
+        default:
+            photosRow(id)
+        }
     }
 
     /// A row of the Photos group, or of the All Photo Settings page.
@@ -644,10 +668,10 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Focus on Faces, Shooting Modes, Pinch, Shutter Sound and Distortion Correction, which photos
-    /// and videos both use, then Optical Stabilization, Fast Shutter and Smooth Autofocus in Photos,
-    /// which only photos use: how the camera focuses and exposes, which modes its row shows, how it
-    /// answers a pinch, whether it asks for silence and what the lens does.
+    /// Focus on Faces, Shooting Modes, Pinch, Camera Control and Distortion Correction, which photos
+    /// and videos both use: how the camera focuses and exposes, which modes its row shows, how it
+    /// answers a pinch and a light press, and what the lens does. The rows only photos use are on
+    /// All Photo Settings (``allPhotoSettingsPage``).
     private var cameraSection: some View {
         Section {
             ForEach(rows(in: .camera), id: \.self) { id in
@@ -658,7 +682,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// A row of the Camera group.
+    /// A row of the Camera group, or one of the rows of All Photo Settings on how a photo is taken.
     ///
     /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
     @ViewBuilder
@@ -727,10 +751,11 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the Processed
-    /// marker, "No RAW" on the lens buttons, night mode, whether night mode stays on after Astro, Red Viewfinder, Keep Screen On
-    /// with Dim After, and the Live Activity. Red Viewfinder is always shown, so it can be set
-    /// before going out in the dark.
+    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the steady
+    /// hint, night mode, whether night mode stays on after Astro, Red Viewfinder, and Keep
+    /// Screen On with Dim After. Red Viewfinder is always shown, so it can be set before going
+    /// out in the dark. The Processed marker, "No RAW" on the lens buttons and the Live Activity
+    /// are drawn by ``screenRow(_:)`` on All Photo Settings.
     private var screenSection: some View {
         Section {
             ForEach(rows(in: .screen), id: \.self) { id in
@@ -741,7 +766,8 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// A row of the Screen group.
+    /// A row of the Screen group, or one of the three rows on what the screen shows for photos,
+    /// which are on All Photo Settings.
     ///
     /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
     @ViewBuilder

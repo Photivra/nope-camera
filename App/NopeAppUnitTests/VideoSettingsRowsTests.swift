@@ -273,7 +273,9 @@ struct VideoSettingsRowsTests {
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus] {
+        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus, .shutterSound,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity,
+        ] {
             #expect(offer([photo], .videoOnly) == .videoOnly)
             #expect(offer([photo], .photoOnly) == nil)
         }

@@ -54,20 +54,17 @@ enum SettingsRootRows {
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),
         Group(
             header: .camera,
-            // The rows photos and videos both use, then the rows only photos use (the maintainer's
-            // decision of 2026-12-27). Distortion Correction, which both use, is beside Optical
-            // Stabilization: the two are what the lens does.
-            rows: [
-                .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection,
-                .opticalStabilization, .fastShutter, .smoothPhotoFocus,
-            ]),
+            // Only the rows photos and videos both use. The rows only photos use are on All Photo
+            // Settings (the maintainer's decision of 2026-12-28): ``allPhotoSettingsSections``.
+            rows: [.focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection]),
         Group(
             header: .screen,
+            // What the screen shows for photos only (the Processed marker, "No RAW", the Live
+            // Activity of a photo series) is on All Photo Settings. Keep Night Mode After Astro
+            // stays under Night Mode, which it belongs to.
             rows: [
-                // Show No RAW on Lens Buttons is beside Show Processed Marker: both are what the
-                // screen says about a lens without RAW.
-                .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .nightMode,
-                .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
+                .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode,
+                .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports
         // exposure readings (issue #391).
@@ -77,14 +74,27 @@ enum SettingsRootRows {
 
     /// Every row the All Photo Settings page can hold, in order: the photo settings that aren't on
     /// the list.
-    static let allPhotoSettings: [SettingsID] = [.copies, .photoSize, .mirrorFrontCamera]
+    static let allPhotoSettings: [SettingsID] = allPhotoSettingsSections.flatMap { $0 }
 
-    /// The rows of the All Photo Settings page that this device shows, in order.
+    /// The rows of the All Photo Settings page in its sections, which have no headings: what a
+    /// photo is saved as, how a photo is taken, and what the screen shows for photos. The second
+    /// holds the rows that were in the Camera group and the third those that were in the Screen
+    /// group, each of which changes nothing in a video (the maintainer's decision of 2026-12-28).
+    /// Show No RAW on Lens Buttons is beside Show Processed Marker: both are what the screen says
+    /// about a lens without RAW.
+    static let allPhotoSettingsSections: [[SettingsID]] = [
+        [.copies, .photoSize, .mirrorFrontCamera],
+        [.shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus],
+        [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
+    ]
+
+    /// The sections of the All Photo Settings page that this device shows, in order.
     ///
     /// - Parameter availability: What this device and screen offer.
-    /// - Returns: The rows; HEIF and JPEG Copies is on every device.
-    static func allPhotoSettings(availability: SettingsSearch.Availability) -> [SettingsID] {
-        allPhotoSettings.filter(availability.offers)
+    /// - Returns: The sections with their rows; a section with no row is left out. HEIF and JPEG
+    ///   Copies and Fast Shutter are on every device.
+    static func allPhotoSettings(availability: SettingsSearch.Availability) -> [[SettingsID]] {
+        allPhotoSettingsSections.map { $0.filter(availability.offers) }.filter { !$0.isEmpty }
     }
 
     /// The rows the Assistant Access row stands for even where its page can't be opened: the

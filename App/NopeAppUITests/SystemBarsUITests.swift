@@ -398,6 +398,7 @@ extension NopeAppUITests {
         XCTAssertTrue(layout.hasPrefix("camera.layout.column."), "the iPad camera isn't in its column layout: \(layout)")
         openSettings(app)
         XCTAssertTrue(app.popovers.firstMatch.exists, "Settings isn't a popover")
+        openAllPhotoSettings(app)
         let row = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "1")
@@ -411,6 +412,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.isHittable, "the row can't be scrolled back into view after the audit")
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
+        leaveAllPhotoSettings(app)
         app.buttons["Done"].tap()
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertEqual(cameraLayout(app), layout, "the camera changed its layout behind Settings")

@@ -43,6 +43,24 @@ struct PhotoWhileRecordingTests {
         #expect(model.canTakePhotoWhileRecording)
     }
 
+    /// Shutter Sound is for photos taken in Photo (the maintainer's decision of 2026-12-28): the
+    /// click would be in the recording's sound.
+    @Test(arguments: [false, true])
+    func aPhotoTakenInVideoAsksForSilenceWhateverShutterSoundSays(isOn: Bool) async throws {
+        let backend = ScriptedVideoBackend(photoFormat: Self.heif)
+        let (model, events) = await Self.recording(backend)
+        defer { events.cancel() }
+        model.shutterSoundIsOn = isOn
+        await model.send(.video(.takePhoto))
+        #expect(await backend.videoPhotos.map(\.silent) == [true])
+        // Back in Photo the setting decides again.
+        await model.send(.video(.stopRecording))
+        await model.send(.video(.setMode(.photo)))
+        #expect(!model.video.isOn)
+        let lens = try #require(model.selectedLens)
+        #expect(model.captureRequest(for: lens).silent == !isOn)
+    }
+
     @Test func thereIsAPhotoOnlyDuringARecording() async {
         let backend = ScriptedVideoBackend(photoFormat: Self.heif)
         let (model, events) = await VideoModelTests.recordingModel(backend)

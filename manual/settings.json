@@ -1,7 +1,7 @@
 {
   "settings.fastShutter": {
     "title": "Fast Shutter",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.formats": {
     "title": "Formats",
@@ -17,11 +17,11 @@
   },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
-    "place": "Screen"
+    "place": "Photos › All Photo Settings"
   },
   "settings.showNoRAWOnLensButtons": {
     "title": "Show No RAW on Lens Buttons",
-    "place": "Screen"
+    "place": "Photos › All Photo Settings"
   },
   "settings.honesty": {
     "title": "Honesty",
@@ -177,11 +177,11 @@
   },
   "settings.opticalStabilization": {
     "title": "Optical Stabilization",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.smoothPhotoFocus": {
     "title": "Smooth Autofocus in Photos",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.keepNightModeAfterAstro": {
     "title": "Keep Night Mode After Astro",
@@ -189,7 +189,7 @@
   },
   "settings.liveActivity": {
     "title": "Live Activity",
-    "place": "Screen"
+    "place": "Photos › All Photo Settings"
   },
   "settings.details.dateAndTime": {
     "title": "Date and Time Taken",
@@ -305,7 +305,7 @@
   },
   "settings.shutterSound": {
     "title": "Shutter Sound",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.honesty.shutterSound": {
     "title": "The Shutter Sound",

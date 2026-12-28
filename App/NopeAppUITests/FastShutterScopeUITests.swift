@@ -27,10 +27,11 @@ extension NopeAppUITests {
             : launch("aids", extraArguments: arguments)
     }
 
-    /// Opens the Fast Shutter page from Settings and waits for it.
+    /// Opens the Fast Shutter page from All Photo Settings, opened first from the Settings list,
+    /// and waits for it.
     @MainActor
     func openFastShutterPage(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        settingsElement(app, "settings.fastShutter").tap()
+        settingsListElement(app, "settings.fastShutter").tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5), file: file, line: line)
     }
 
@@ -65,7 +66,7 @@ extension NopeAppUITests {
             for (choice, value) in choices {
                 let app = launchForFastShutter(manualControlsOn: manualControlsOn, ["-NopeSettings.fastShutter", choice])
                 openSettings(app)
-                let row = settingsElement(app, "settings.fastShutter")
+                let row = settingsListElement(app, "settings.fastShutter")
                 XCTAssertTrue(row.exists, "\(choice), manual \(manualControlsOn)")
                 // VoiceOver reads the title, the value, then the note; the note is the same in
                 // every case.
@@ -120,10 +121,12 @@ extension NopeAppUITests {
         freeze.tap()
         XCTAssertTrue(freeze.isSelected)
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        let row = settingsElement(app, "settings.fastShutter")
+        // Back goes to All Photo Settings, which has the row.
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
+        let row = settingsListElement(app, "settings.fastShutter")
         XCTAssertTrue(row.label.contains("Freeze Motion (1/500 s)"), row.label)
         XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
+        leaveAllPhotoSettings(app)
         XCTAssertEqual(settingsRootRowIdentifiers(app), rowsBefore, "the choice changes no row of the root")
     }
 
@@ -134,12 +137,12 @@ extension NopeAppUITests {
             // tapping. (The row's own identifier would open the Fast Shutter page instead.)
             let app = launchForFastShutter(manualControlsOn: true, arguments + Self.settingsPageArguments("settings"))
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
-            let row = settingsElement(app, "settings.fastShutter")
+            let row = settingsListElement(app, "settings.fastShutter")
             XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
             // The audit's clipped-text check covers truncation of the note and the value.
             try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: !isPad)
             // The audit's text size changes redraw the list: find the row again.
-            settingsElement(app, "settings.fastShutter").tap()
+            settingsListElement(app, "settings.fastShutter").tap()
             XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch.exists)
             try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad)
@@ -164,19 +167,19 @@ extension NopeAppUITests {
     func testFastShutterNoteNightModeIsAllRed() throws {
         let app = launchForFastShutter(manualControlsOn: true, Self.nightModeOn)
         openSettings(app)
-        let row = settingsElement(app, "settings.fastShutter")
+        let row = settingsListElement(app, "settings.fastShutter")
         XCTAssertTrue(row.label.hasSuffix(Self.fastShutterNote), row.label)
         settle()
         let groupPixels = nonRedPixels(app, outside: .zero)
         if groupPixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "Camera group, night mode"
+            shot.name = "All Photo Settings, night mode"
             shot.lifetime = .keepAlways
             add(shot)
         }
-        XCTAssertEqual(groupPixels, 0, "white, blue or other colors remain in the Camera group")
+        XCTAssertEqual(groupPixels, 0, "white, blue or other colors remain on All Photo Settings")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        settingsElement(app, "settings.fastShutter").tap()
+        settingsListElement(app, "settings.fastShutter").tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch.exists)
         settle()

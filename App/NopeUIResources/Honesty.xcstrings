@@ -3188,38 +3188,12 @@
       "comment" : "Honesty, the second paragraph of Share with App Developers (issue #168, string 176); claim 30 in docs/research/privacy-claims.md. The privacy policy has the same two sentences; scripts/site_checks.py compares them. App Store is Apple's name. Must not claim more than the English: totals from Apple's records, not from the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode." : {
-      "comment" : "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "On: iOS plays its shutter sound for each photo, except when your iPad is in Silent Mode."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode."
-                }
-              }
-            }
-          }
-        }
-      }
+    "On: iOS plays its shutter sound for each photo, except in Video and in Silent Mode." : {
+      "comment" : "Explains the Shutter Sound switch while it is on (issue #232). The sound is iOS's own; the app plays none. Video is the app's camera mode; use its translation: a photo taken in Video always asks iOS for silence. Silent Mode is the iOS name; use the name iOS shows in this language. Must not claim more than the English. Approved by the maintainer, 2026-12-28; replaces \"On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode.\"",
+      "extractionState" : "manual"
     },
-    "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it." : {
-      "comment" : "Honesty statement under The Shutter Sound (issue #233). Replaces the 1.1.0 statement, which was written for the off default. Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In Video it always asks for silence. In some countries and regions iOS always plays it." : {
+      "comment" : "Honesty statement under The Shutter Sound (issue #233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Video is the app's camera mode; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Approved by the maintainer, 2026-12-28: the sentence \"In Video it always asks for silence.\" is new.",
       "extractionState" : "manual"
     },
     "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here." : {

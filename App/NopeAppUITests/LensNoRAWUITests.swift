@@ -242,13 +242,14 @@ extension NopeAppUITests {
     }
 
     /// Show No RAW on Lens Buttons (issue #267; docs/design/release-1.2.md, section 2.3): on by
-    /// default in Settings › Camera; turned off, the lens without RAW is drawn on one line as the
+    /// default on All Photo Settings; turned off, the lens without RAW is drawn on one line as the
     /// others are, upright and sideways, its spoken value is unchanged, and the format status still
     /// says the photo is processed. The audit runs on the switch and on the camera.
     @MainActor
     func testNoRAWSwitchDrawsTheLensOnOneLine() throws {
         let app = launchWithTheNoRAWLensSelected()
         openSettings(app)
+        openAllPhotoSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show No RAW on Lens Buttons")).firstMatch
         scrollSettings(app, to: toggle)
         XCTAssertTrue(toggle.exists, "Show No RAW on Lens Buttons isn't in Settings")
@@ -261,6 +262,7 @@ extension NopeAppUITests {
         scrollSettings(app, to: toggle)
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "0")
+        leaveAllPhotoSettings(app)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()

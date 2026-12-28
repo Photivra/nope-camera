@@ -318,7 +318,7 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   in both orientations.
 - **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
   Shutter Sound is on unless the person turns it off. The app asks for silence only while it is
-  off, and never where the system requires the sound.
+  off or for a photo taken in Video, and never where the system requires the sound.
 - **Cognitive.** Plain language, a predictable layout, one primary action per screen, and no
   surprise modes. Manual controls stay hidden unless turned on.
 - **Testing is part of full coverage.**
