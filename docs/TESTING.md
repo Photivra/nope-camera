@@ -8451,6 +8451,34 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
 
+### Which way a video lies on a device (issue #22, to be run)
+
+Not run yet. The rule (the maintainer, 2026-12-27): the bottom of a video is the bottom of the device as
+it is held when the recording starts, and nothing is cropped. By reading of the code, the movie output
+gets the rotation coordinator's capture angle as the recording starts, which it writes as the track's
+matrix without turning a pixel
+(<https://developer.apple.com/documentation/avfoundation/avcaptureconnection/videorotationangle>), and a
+video the app writes itself gets the same angle, less what its connection already applied, as its
+transform (`FrameTurn`). Only a device shows that each file opens the right way up.
+
+1. **Every way of holding it.** Record a few seconds upright, on each side and upside down, with the
+   rear and the front camera, and open each video in Photos and on a Mac: the scene is the right way up,
+   upright recordings are higher than wide, and the others are wide. A front video isn't mirrored.
+2. **Every kind of file.** The same four ways in HEVC · Processed, Apple Log in ProRes, Apple Log in
+   HEVC (written by the app), ProRes RAW on a drive, a time-lapse, slow motion, and a video with a LUT
+   with Also Save Unmodified on. For ProRes RAW note whether the file is turned at all: Apple's page
+   says a connection doesn't rotate ProRes RAW buffers, and whether the movie output still writes the
+   matrix isn't known.
+3. **Turning while recording.** Start on its side, turn upright and stop: the whole video is wide, and
+   the second part plays on its side. That is the file's one orientation, not a fault.
+4. **Lying flat.** Point the camera straight down at a table, after holding the device upright and
+   after holding it on its side: note which way each video lies, and whether the frame guide showed the
+   same shape before the recording.
+5. **The whole frame.** In each case the camera shows the whole recorded picture: compare the edges of
+   the viewfinder with the edges of the video, with Stabilization off and on.
+6. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
+7. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
+
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the

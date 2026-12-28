@@ -18,8 +18,8 @@ Sources/NopeCapture/SystemLiveView.swift
 # are fully tested.
 Sources/NopeCapture/SystemCaptureControls.swift
 # The movie output, the microphone and the camera's video formats need camera hardware. Its
-# decisions are in VideoCatalog, VideoSessionConfiguration and MovieOutputEnd, which are fully
-# tested.
+# decisions are in VideoCatalog, VideoSessionConfiguration, MovieOutputEnd and FrameTurn, which are
+# fully tested.
 Sources/NopeCapture/SystemVideo.swift
 # The video output of a time-lapse and of a video with a look needs a running camera. Its decisions are
 # in TimeLapseSchedule, TimeLapseWriter, LookMovieWriter, MovieFrameDrawer and LookRecording, which are

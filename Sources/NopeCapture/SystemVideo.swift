@@ -458,7 +458,10 @@ final class SystemVideo: @unchecked Sendable {
     private func frameWriter(
         _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
-        let rotation = Double(self.rotation.captureAngle ?? 0)
+        // The frames' connection may already turn them, so the file is turned by the rest (FrameTurn).
+        let rotation = FrameTurn.angle(
+            held: Double(self.rotation.captureAngle ?? 0),
+            applied: Double(frames.output.connection(with: .video)?.videoRotationAngle ?? 0))
         if let lapse = configuration.timeLapse {
             return frameCodec(for: configuration.format).flatMap {
                 frames.timeLapseWriter(
