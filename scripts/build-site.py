@@ -840,6 +840,14 @@ def figure_html(entry, out, eager, alt):
             f'<figcaption class="mt-2 text-small text-muted">{html.escape(entry["caption"], quote=False)}</figcaption></figure>', fallback)
 
 
+def figure_row(figure, numbers):
+    """The pictures of a section of home.json: "figure" is one figure number, or a list shown side by
+    side where there is room. A figure without a picture is left out."""
+    numbers = numbers if isinstance(numbers, list) else [numbers]
+    markup = [m for m in (figure(number) for number in numbers) if m]
+    return f'<div class="flex flex-wrap gap-x-6">{"".join(markup)}</div>' if len(markup) > 1 else "".join(markup)
+
+
 def page_home(home, common, config, version, available, badge, out):
     t = texts(home, "site/content/home.json")
     check_readme_phrases(home["devices"], "site/content/home.json")
@@ -893,7 +901,7 @@ def page_home(home, common, config, version, available, badge, out):
         section_html.append(
             f'<section class="py-12 md:py-16 border-t border-rule" id="{sid}" aria-labelledby="h-{sid}"><div class="{WRAP}">'
             f'<h2 class="mb-4 font-bold text-h2 tracking-[-0.02em]" id="h-{sid}">{t[entry["headline"]]}</h2>'
-            f'{lede}{body}{figure(entry.get("figure"))}</div></section>')
+            f'{lede}{body}{figure_row(figure, entry.get("figure"))}</div></section>')
     ids = [sections_map[h].get("id") for h, _ in groups]
     tagline = "".join(
         f'<li>{md(part, "home")}</li>'

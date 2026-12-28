@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Site: the home page shows the seven iPhone pictures of the App Store listing, each with the store's caption.
+
 ## [1.2.0] - 2026-12-27
 
 ### Added

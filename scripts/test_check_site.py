@@ -38,13 +38,16 @@ COPY = [
     "site/package.json", "site/package-lock.json", "site/.nvmrc",
     "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
     "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
+    "store/screenshots/captions/en-US.json",
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
     "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
 ]
-# Folders and files the guides link and show (scripts/site_api.py): linked in, read-only.
-LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools"]
+# Folders and files the guides link and show (scripts/site_api.py), and the store pictures the home
+# page's are made from: linked in, read-only.
+LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools",
+          "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/*.png"]
 # The API reference's modules, each cut to about this many characters of its docs/api/ file: the
 # cases build and check the site a few hundred times, and the whole reference would double their time.
 API_BYTES = 6000
@@ -506,7 +509,7 @@ HOME_CASES = [
     ("home: image without alternative text", "index.html", "</main>", '<img src="/favicon.ico" width="1" height="1"></main>', "without alternative text"),
     ("home: picture without WebP", "index.html", "</main>", '<picture><img src="/favicon.ico" alt="x" width="1" height="1" fetchpriority="high"></picture></main>', "a WebP source"),
     ("home: two eager pictures", "index.html", "</main>",
-     ('<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1" fetchpriority="high"></picture>' * 2) + "</main>",
+     '<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1" fetchpriority="high"></picture></main>',
      "2 eager pictures"),
     ("home: eager picture priority", "index.html", "</main>",
      '<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1"></picture></main>', "fetchpriority"),
@@ -516,7 +519,7 @@ HOME_CASES = [
     ("home: figure caption", "index.html", "</main>", "<figure><figcaption>A caption of its own</figcaption></figure></main>", "isn't a caption of"),
     ("home: softwareVersion", "index.html", '"softwareVersion":"', '"softwareVersion":"9.', "softwareVersion isn't the app's version"),
     ("home: featureList", "index.html", '"isAccessibleForFree"', '"featureList":"x","isAccessibleForFree"', "featureList"),
-    ("home: screenshot not on the page", "index.html", '"isAccessibleForFree"', '"screenshot":[{"url":"https://nope.photivra.com/x.png","caption":"y"}],"isAccessibleForFree"',
+    ("home: screenshot not on the page", "index.html", '"screenshot":[', '"screenshot":[{"url":"https://nope.photivra.com/x.png","caption":"y"},',
      "isn't a picture on the page"),
     ("home: two badges", "support/index.html", "</main>", '<img src="/assets/app-store-badge.1.svg" alt="x" width="1" height="1">' * 2 + "</main>", "badges; at most one"),
     ("home: No AI without its scope", "support/index.html", "</main>", "<p>No AI. Ever.</p></main>", "without its scope"),
@@ -530,8 +533,8 @@ HOME_ACCESSIBILITY_LINK = '<p class="mt-2 text-small"><a href="/accessibility/">
 
 def home_cases(tree, good):
     home = (good / "index.html").read_text(encoding="utf-8")
-    if HOME_ACCESSIBILITY_LINK + "</div></section>" not in home or "Screens of Photivra Nope Camera" in home:
-        failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
+    if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in home:
+        failures.append("home: the line about the pictures isn't under More ways to shoot")
     for name, file, old, new, needle in HOME_CASES:
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "site"
@@ -759,7 +762,16 @@ def build_cases(base):
     edit(tree, "site/assets/help/manifest.json", '"camera-format-status": {"source": "', '"camera-format-status": {"source": "0')
     expect("help: site images from another capture", build(tree, out), False, "made from another capture")
 
-    # The home page's pictures: none until the store set is made; a figure needs a store capture and
+    # Without a manifest the page has no pictures and doesn't describe them.
+    tree, out = fresh("home-no-figures")
+    shutil.rmtree(tree / "site/assets/home")
+    expect("home: no figures builds", build(tree, out), True)
+    expect("home: no figures passes the checks", check(tree, out), True)
+    page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
+    if HOME_ACCESSIBILITY_LINK + "</div></section>" not in page or "Screens of Photivra Nope Camera" in page or "<figure" in page:
+        failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
+
+    # The home page's pictures: a figure needs a store capture and
     # a store caption, and its picture (the page's first, so eager) is WebP and PNG, in the structured data with its caption.
     tree, out = fresh("home-figure")
     add_home_figure(tree)
@@ -911,6 +923,27 @@ def build_cases(base):
     page = (out / "accessibility/index.html").read_text()
     if "Declared on the App Store for iPhone: VoiceOver, Larger Text." not in page or "Done on an iPhone 16 Pro Max, 2026-11-19" not in page:
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
+
+
+def figure_row_cases(tree):
+    """A section's pictures: none, one, or a row; a figure without a picture is left out."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    pictures = {2: "<figure>2</figure>", 7: "<figure>7</figure>"}
+    def figure(number):
+        return pictures.get(number, "")
+    row = '<div class="flex flex-wrap gap-x-6"><figure>2</figure><figure>7</figure></div>'
+    for name, numbers, want in [
+        ("no figure", None, ""), ("one figure", 2, "<figure>2</figure>"), ("two figures", [2, 7], row),
+        ("two figures, one without a picture", [2, 9], "<figure>2</figure>"), ("no pictures at all", [8, 9], ""),
+    ]:
+        got = build_site.figure_row(figure, numbers)
+        if got != want:
+            failures.append(f"figure row, {name}: {got!r}, expected {want!r}")
+        else:
+            passed += 1
 
 
 def copyright_cases(tree, good, year):
@@ -1385,6 +1418,7 @@ def main():
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
         copyright_cases(tree, good, BUILD_YEAR)
+        figure_row_cases(tree)
         guard_cases(base)
         build_cases(base)
         preview_cases(base)
