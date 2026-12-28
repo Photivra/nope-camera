@@ -80,7 +80,8 @@ BUDGETS = {
     "help_topic_first_view": 110 * KB,
     # The package's API reference and guides. A page is one declaration with all its members, so the
     # largest type sets the first; a guide has its lazy pictures of the example app.
-    "html_api": 24 * KB,
+    # CameraModel, the camera's one model, holds every state and action: video took it past 24 KB.
+    "html_api": 28 * KB,
     # A module's page lists every type, so it grows with every feature; video took NopeCore's past 24 KB.
     "html_api_module": 28 * KB,
     "guide_page": 130 * KB,
