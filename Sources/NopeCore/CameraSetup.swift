@@ -523,6 +523,8 @@ extension CameraModel {
             let photo = values.exposure
             if video.isOn { values.exposure = setup.videoExposure }
             manual.setExposureOfOtherMode(video.isOn ? photo : setup.videoExposure)
+            // The setup's shutter isn't the one that waited, so no earlier frame rate belongs to it.
+            video.planOfWaitingShutter = nil
         }
         if manual.isEnabled { await send(.manual(.setMetering(values.metering))) }
         if let shutter = values.shutter { await send(.manual(.setValue(.shutter, shutter))) }

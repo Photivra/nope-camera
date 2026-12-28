@@ -91,6 +91,7 @@
         "video-histogram-readout",
         "frame-guides-false-color",
         "flicker-hint",
+        "too-bright-hint",
         "video-sound",
         "headphone-monitoring",
         "record-to-a-drive",

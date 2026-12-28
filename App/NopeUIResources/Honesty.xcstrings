@@ -740,6 +740,10 @@
       "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and no other shutter speed fits the frame rate (string VT114). \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
+    "Too bright for this shutter. Use an ND filter or a faster shutter." : {
+      "comment" : "Hint on the camera in Video when the video is too bright at the shutter speed the person set by hand, and ISO and the aperture can't make it darker. An ND filter is a gray filter in front of the lens that takes light away; keep the name photographers use in your language. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Lights may flicker in the video. Try a shutter of %@ or %@." : {
       "comment" : "Hint on the camera in Video when the camera reports flickering artificial light and the shutter speed may show it (string VT112). The values are shutter speeds such as 1/50 and 1/60. \"May\" matters: the video isn't checked. Must not claim more than the English. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"

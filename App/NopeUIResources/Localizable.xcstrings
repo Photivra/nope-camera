@@ -1624,6 +1624,18 @@
         }
       }
     },
+    "Search keywords: Too Bright Hint" : {
+      "comment" : "Settings search keywords for Too Bright Hint, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, overexposed, ND filter, neutral density, shutter, highlights"
+          }
+        }
+      }
+    },
     "Search keywords: Frame Guides" : {
       "comment" : "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -2078,6 +2090,10 @@
     },
     "Shows a hint when the camera reports flickering lights and the shutter speed may show them as bands. After you close it, it stays away for an hour." : {
       "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when the video is too bright for the shutter you set and the camera can't make it darker. After you close it, it stays away for an hour." : {
+      "comment" : "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Shows a red frame around the picture while recording, so you can see it from a distance." : {
@@ -4461,6 +4477,10 @@
     },
     "Flicker Hint" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.",
+      "extractionState" : "manual"
+    },
+    "Too Bright Hint" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when a video is too bright for the shutter speed the person set. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Fluorescent" : {

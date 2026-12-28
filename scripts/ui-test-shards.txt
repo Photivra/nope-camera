@@ -915,6 +915,7 @@
 6 4 NopeAppUITests/testPhotosAreSavedToADrive 90e 100e
 7 1 NopeAppUITests/testTheCopyrightLineIsTypedAndKept 90e 90e
 2 4 NopeAppUITests/testClosingTheFlickerHint 60e 60e
+2 4 NopeAppUITests/testClosingTheTooBrightHint 60e 60e
 3 4 NopeAppUITests/testCameraControlAtTheLargestTextSizeAndRightToLeft 90e 90e
 8 6 NopeAppUITests/testCameraControlListsItsSettingsOffAndCountsThoseOn 90e 90e
 8 3 NopeAppUITests/testOneLaunchMeasuresAssistantAccess 1e 1e

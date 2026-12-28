@@ -197,6 +197,9 @@ struct CameraReadyView: View {
     /// Whether the hint that lights may flicker in the video shows now (``SteadyHintPresence``).
     @State private var showsFlickerHint = false
 
+    /// Whether the hint that the video is too bright for the shutter shows now (``SteadyHintPresence``).
+    @State private var showsTooBrightHint = false
+
     /// The ends the mode cards still show (``EndedRunsPresence``).
     @State private var endedRuns = EndedRuns()
 
@@ -444,6 +447,9 @@ struct CameraReadyView: View {
             SteadyHintPresence(
                 isWanted: wantsFlickerHint, isShown: $showsFlickerHint,
                 announcement: FlickerHint.announcement(naming: model.evenShutters)))
+        .modifier(
+            SteadyHintPresence(
+                isWanted: wantsTooBrightHint, isShown: $showsTooBrightHint, announcement: TooBrightHint.announcement))
         // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         .environment(\.noticeArrivals, noticeArrivals)
@@ -820,7 +826,9 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             if !model.video.isOn { modeCards }
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
+            CameraHints(
+                model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
+                showsTooBrightHint: $showsTooBrightHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -1573,7 +1581,9 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint)
+            CameraHints(
+                model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
+                showsTooBrightHint: $showsTooBrightHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1628,13 +1638,13 @@ struct CameraReadyView: View {
 
     /// Whether a card, dial or hint shows on the picture's lower edge, which takes the guide
     /// card's place while it shows (docs/design/finish-1.0.md, 2.1): a drive mode's card, an open
-    /// dial, or a hint (hold steady, close-up, flicker, comparison, an assistant's action). Photo's
+    /// dial, or a hint (hold steady, close-up, flicker, too bright, comparison, an assistant's action). Photo's
     /// shooting modes keep their choice in Video but have no card there (``ModeCardState/isShown(_:showsControls:)``).
     private var showsOtherBottomCard: Bool {
         ModeCardState.isShown(model, showsControls: showsControls)
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
             || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
-            || showsFlickerHint
+            || showsFlickerHint || showsTooBrightHint
     }
 
     /// Whether the hint that lights may flicker in the video has its place now.
@@ -1642,6 +1652,14 @@ struct CameraReadyView: View {
         FlickerHint.hasPlace(
             isWanted: model.showsFlickerHint, hasAssistantNotice: assistantSession?.notice != nil,
             suggestsCloseUp: model.closeUpLens != nil, isCleanView: model.isCleanView)
+    }
+
+    /// Whether the hint that the video is too bright for the shutter has its place now.
+    private var wantsTooBrightHint: Bool {
+        TooBrightHint.hasPlace(
+            isWanted: model.showsTooBrightHint, showsFlickerHint: wantsFlickerHint || showsFlickerHint,
+            hasAssistantNotice: assistantSession?.notice != nil, suggestsCloseUp: model.closeUpLens != nil,
+            isCleanView: model.isCleanView)
     }
 
     /// The hint a sideways swipe shows while no picture style is turned on (PS19).

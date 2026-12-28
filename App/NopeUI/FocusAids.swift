@@ -664,7 +664,8 @@ struct AutoExposureDial: View {
 
 /// Plain hints over the picture: "Hold it steady or use a tripod." when the shutter is slow
 /// (issue #56), the suggestion to switch to the ultra wide lens when the subject seems too
-/// close to focus (issue #51), and that lights may flicker in the video (``FlickerHint``). They
+/// close to focus (issue #51), that lights may flicker in the video (``FlickerHint``),
+/// and that a video is too bright for the shutter (``TooBrightHint``). They
 /// aren't warnings about the photo, so they aren't amber. Each
 /// is announced once when it appears, and stays while its cause lasts.
 struct CameraHints: View {
@@ -678,16 +679,23 @@ struct CameraHints: View {
     /// Whether the flicker hint shows, as ``showsSteadyHint``.
     @Binding var showsFlickerHint: Bool
 
+    /// Whether the too bright hint shows, as ``showsSteadyHint``.
+    @Binding var showsTooBrightHint: Bool
+
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
     ///   - showsFlickerHint: Whether the flicker hint shows.
-    init(model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>) {
+    ///   - showsTooBrightHint: Whether the too bright hint shows.
+    init(
+        model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>, showsTooBrightHint: Binding<Bool>
+    ) {
         self.model = model
         _showsSteadyHint = showsSteadyHint
         _showsFlickerHint = showsFlickerHint
+        _showsTooBrightHint = showsTooBrightHint
     }
 
     /// The hints that apply, or nothing.
@@ -704,6 +712,7 @@ struct CameraHints: View {
             CloseUpSuggestion(model: model, lens: lens)
         }
         FlickerHint(model: model, isShown: $showsFlickerHint)
+        TooBrightHint(model: model, isShown: $showsTooBrightHint)
         ComparisonHint(model: model)
         // What an assistant did (issue #82).
         AssistantHints(model: model)
@@ -815,7 +824,7 @@ struct SteadyHint: View {
     }
 }
 
-/// Decides when ``SteadyHint`` shows, and ``FlickerHint``, each with a modifier of its own: while the
+/// Decides when ``SteadyHint`` shows, ``FlickerHint`` and ``TooBrightHint``, each with a modifier of its own: while the
 /// camera wants it (`CameraModel.showsSteadyHint`), and at least ``SteadyHintTiming/minimumShown``
 /// once shown; VoiceOver hears it when it appears.
 ///

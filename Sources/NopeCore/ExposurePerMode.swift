@@ -64,6 +64,8 @@ extension CameraModel {
     func enterCameraMode(_ mode: CameraMode) {
         guard mode != video.mode else { return }
         video.mode = mode
-        if keepsExposurePerMode { manual.swapExposureOfModes() }
+        guard keepsExposurePerMode else { return }
+        if mode == .photo { video.planOfWaitingShutter = video.plan }
+        manual.swapExposureOfModes()
     }
 }

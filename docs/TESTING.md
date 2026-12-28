@@ -3073,6 +3073,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | Video, flicker hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheFlickerHint` |
+| Camera | Video, too bright hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheTooBrightHint` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
@@ -8537,8 +8538,8 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
    stop set.
 3. **Video.** Each stop in HEVC, each Apple Log format and ProRes RAW, before and during a recording:
    the change shows in the file, no frame is missing, and the recording goes on.
-4. **From photos to video and back.** The stop set in one mode is the one in use in the other, or the
-   nearest the format allows, and the dial says the value in use.
+4. **From photos to video and back.** Each mode keeps its own stop, on Auto until one is set there, and
+   the dial says the value in use.
 5. **The other lenses** say the aperture is fixed, in both modes, and Exposure Mode in Manual Tools has
    no Aperture Priority there.
 6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
@@ -8568,6 +8569,44 @@ fluorescent tube or an LED lamp without a smoothing driver.
    light no bands are seen.
 7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
 8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
+
+### The too bright hint on a device (issue #22, to be run)
+
+Not run yet: every line is an open question until it is. The rules are covered by `TooBrightTests`,
+`TooBrightHintTests` and `VideoSettingsRowsTests`. Its numbers (1 EV over, for 2 seconds) are choices,
+not measured values. Use daylight, Video at 30 fps, Manual Controls on and the shutter at 180°.
+
+1. **When it comes.** Point at a sunlit scene with ISO on Auto: ISO goes to the format's lowest, the meter
+   on the dial reads 1 EV or more over, and the hint shows about two seconds later. Then with ISO set by
+   hand to its lowest. Note each lens and format: whether the reading reaches the lowest ISO the format
+   reports.
+2. **When it doesn't.** With the shutter on Auto, in shade, in a pan past a window, and with the picture
+   made brighter with Exposure Compensation.
+3. **Both cures work.** With an ND filter, and then with a faster shutter, the hint leaves.
+4. **A lens with a variable aperture** (iPhone 18 Pro): with the aperture on Auto and ISO and the shutter
+   not both set, the hint waits until the aperture is closed as far as it goes; held or set by hand, it
+   doesn't wait.
+5. **In Log.** Whether a Log video exposed over on purpose, by 1 EV or more, brings the hint too often.
+6. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes. While recording it
+   isn't in the file.
+
+### Smoother manual controls on a device (issue #22, to be run)
+
+Not run yet. In Video, record each of these and look at the file frame by frame:
+
+1. **No jump.** With each of ISO, focus and white balance on Auto, open its dial and take it over with
+   Manual (the switch, at large text sizes) or by choosing a mode in Manual Tools: brightness, focus and color
+   don't change at that moment. Then the shutter with the ISO that a lens without shutter priority holds
+   with it.
+2. **The first step** after that goes to the next marked value, and back to Auto works.
+3. **Finer focus.** Move the slider and tap Decrease and Increase from 0 to 100: the number changes by one
+   each time ("Near 32", "Middle 33"), the readout keeps its width, and VoiceOver reads the word and the
+   number. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
+4. **A value for each mode.** In Photo set 1/1000 s and ISO 100. In Video the shutter and ISO start on Auto;
+   set 1/50 s. Back in Photo the shutter is 1/1000 s and ISO 100; in Video again it is 1/50 s and ISO is on Auto.
+   Focus, white balance and exposure compensation are the same in both. Set All Controls to Auto and
+   turning Manual Controls off clear both.
+5. **A preset** saved then holds both, and one saved in 1.2 sets Photo's values and leaves Video on Auto.
 
 ### Security checks on an iPhone (1.3.0, to be run)
 

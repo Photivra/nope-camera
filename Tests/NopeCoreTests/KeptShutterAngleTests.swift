@@ -118,6 +118,34 @@ struct KeptShutterAngleTests {
         #expect(reads(model, 1.0 / 60))
     }
 
+    /// The rate can change while the camera is in Photo, where Video's shutter waits.
+    @Test func aRateChangedInPhotoCountsToo() async {
+        let model = await model()
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        await model.send(.video(.setMode(.photo)))
+        await model.send(.manual(.setValue(.shutter, 1.0 / 1000)))
+        await model.send(.video(.setSettings(Self.settings(rate: 60))))
+        #expect(reads(model, 1.0 / 1000), "Photo's own stays")
+        await model.send(.video(.setMode(.video)))
+        #expect(reads(model, 1.0 / 120))
+        await model.send(.video(.setMode(.photo)))
+        #expect(reads(model, 1.0 / 1000))
+        #expect(model.video.planOfWaitingShutter?.frameRate == 60)
+    }
+
+    /// A preset's shutter for Video is taken as it is, whatever the rate was before.
+    @Test func aPresetsShutterIsNotConverted() async {
+        let model = await model()
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        await model.send(.video(.setMode(.photo)))
+        await model.send(.video(.setSettings(Self.settings(rate: 60))))
+        var setup = model.cameraSetup
+        setup.videoShutter = 1.0 / 240
+        #expect(await model.applyCameraSetup(setup, manualControlsOn: true) == [])
+        await model.send(.video(.setMode(.video)))
+        #expect(reads(model, 1.0 / 240))
+    }
+
     /// A change that isn't the rate's, and a visit to Photo, leave the shutter as it is.
     @Test func otherChangesLeaveTheShutter() async {
         let model = await model()

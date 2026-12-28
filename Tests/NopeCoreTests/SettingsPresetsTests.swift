@@ -620,6 +620,8 @@ struct CameraSetupTests {
         let model = CameraModel(
             driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
+        // An app with video, where Photo and Video each keep their own exposure values.
+        model.video.options = VideoFixture.app
         await model.send(.start)
         return model
     }
@@ -632,6 +634,9 @@ struct CameraSetupTests {
         "iso": { $0.iso = 400 },
         "shutter": { $0.shutter = 0.5 },
         "aperture": { $0.aperture = 2.8 },
+        "videoISO": { $0.videoISO = 100 },
+        "videoShutter": { $0.videoShutter = 0.02 },
+        "videoAperture": { $0.videoAperture = 4 },
         "focus": { $0.focus = 0.25 },
         "whiteBalance": { $0.whiteBalance = CameraSetup.WhiteBalanceValue(WhiteBalance(temperature: 3200, tint: 5)) },
         "exposureCompensation": { $0.exposureCompensation = 1 },

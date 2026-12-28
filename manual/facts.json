@@ -227,6 +227,10 @@
     "text": "1 hour",
     "compare": "TimingConfig.options.flickerHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
   },
+  "tooBrightHint.quietTime": {
+    "text": "1 hour",
+    "compare": "TimingConfig.options.tooBrightHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
+  },
   "warnings.lowStoragePhotos": {
     "text": "25",
     "compare": "TimingConfig.options.lowStoragePhotoCount (App/NopeUI/Configs/TimingConfig.swift)"
