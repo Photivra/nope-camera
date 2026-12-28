@@ -50,7 +50,7 @@ struct SettingsRootRowsTests {
     @Test("With everything offered, every row in its group, in order")
     func everyRowInOrder() {
         let groups = SettingsRootRows.groups(availability: Self.everything)
-        #expect(groups.map(\.header) == [nil, .photos, nil, .privacy, .camera, .screen, .lightMeter, .more])
+        #expect(groups.map(\.header) == [nil, .photos, .video, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
             .presets,
             .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera,
@@ -94,21 +94,33 @@ struct SettingsRootRowsTests {
         #expect(SettingsRootRows.rows(in: .privacy, availability: lockScreen).last == .assistantAccess)
     }
 
-    @Test("Video has a place of its own, under no header, directly below Photos")
-    func videoHasItsOwnPlace() throws {
+    @Test("Video has a group of its own directly below Photos, with the heading Video over one row")
+    func videoHasItsOwnGroup() throws {
         let groups = SettingsRootRows.groups(availability: Self.everything)
         let video = try #require(groups.firstIndex { $0.rows == [.video] })
-        #expect(groups[video].header == nil)
+        #expect(groups[video].header == .video)
         #expect(groups[video - 1].header == .photos)
         #expect(groups[video + 1].header == .privacy)
-        // The rows under no header: Presets and Video, each where the device and screen offer it.
-        #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets, .video])
-        var withoutPresets = Self.everything
-        withoutPresets.hasPresets = false
-        #expect(SettingsRootRows.rows(in: nil, availability: withoutPresets) == [.video])
+        #expect(SettingsRootRows.rows(in: .video, availability: Self.everything) == [.video])
+        // Only Presets is under no header.
+        #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets])
         var withoutVideo = Self.everything
         withoutVideo.offersVideo = false
-        #expect(SettingsRootRows.rows(in: nil, availability: withoutVideo) == [.presets])
+        #expect(SettingsRootRows.rows(in: .video, availability: withoutVideo) == [])
+        #expect(!SettingsRootRows.groups(availability: withoutVideo).contains { $0.header == .video })
+    }
+
+    @Test("The heading and the page say Video, and the row under the heading says All Video Settings")
+    func theVideoRowSaysWhatItOpens() {
+        #expect(String(localized: SettingsText.title(of: .video)) == "Video")
+        #expect(String(localized: SettingsText.rowTitle(of: .video)) == "All Video Settings")
+        // Every other row that opens a page has the page's name.
+        for page in SettingsPage.allCases where page != .video {
+            #expect(String(localized: SettingsText.rowTitle(of: page)) == String(localized: SettingsText.title(of: page.id)), "\(page)")
+        }
+        // Search keeps the one name: the Video page is "Video", on the Settings list.
+        #expect(SettingsSearch.place(of: .video) == SettingsText.settingsList)
+        #expect(SettingsSearch.place(of: .videoFormat) == "Video")
     }
 
     @Test("The Camera group has the rows photos and videos both use first, then the rows only photos use")
@@ -200,6 +212,6 @@ struct SettingsRootRowsTests {
         let headers: Set<SettingsID> = [.photos, .privacy, .camera, .screen, .lightMeter, .more]
         let onTheList = SettingsID.allCases.filter { $0.page == nil && !headers.contains($0) }
         #expect(Set(onTheList) == Set(Self.rows(Self.everything)))
-        #expect(SettingsRootRows.all.compactMap(\.header) == [.photos, .privacy, .camera, .screen, .lightMeter, .more])
+        #expect(SettingsRootRows.all.compactMap(\.header) == [.photos, .video, .privacy, .camera, .screen, .lightMeter, .more])
     }
 }

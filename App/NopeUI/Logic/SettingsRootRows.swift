@@ -18,8 +18,8 @@ import Foundation
 enum SettingsRootRows {
     /// A group of the list: its header, or none for the Presets group, and its rows.
     struct Group: Equatable {
-        /// The group's header, or `nil` for the Presets group at the top and the Video group under
-        /// Photos, which have none: each is one row that names itself.
+        /// The group's header, or `nil` for the Presets group at the top, which has none. The Video
+        /// group's header is ``SettingsID/video``, the identifier of its one row too.
         let header: SettingsID?
 
         /// The group's rows, in order.
@@ -28,7 +28,7 @@ enum SettingsRootRows {
         /// Creates a group.
         ///
         /// - Parameters:
-        ///   - header: The group's header, or `nil` for the Presets group and the Video group.
+        ///   - header: The group's header, or `nil` for the Presets group.
         ///   - rows: The group's rows, in order.
         init(header: SettingsID?, rows: [SettingsID]) {
             self.header = header
@@ -42,9 +42,11 @@ enum SettingsRootRows {
         Group(
             header: .photos,
             rows: [.formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera]),
-        // Video, in a place of its own directly under Photos (the maintainer's decision of
-        // 2026-12-27): what a recording is saved as, as Photos is for a photo. One row, so no header.
-        Group(header: nil, rows: [.video]),
+        // Video, in a group of its own directly under Photos (the maintainer's decision of
+        // 2026-12-27): what a recording is saved as, as Photos is for a photo. It has the heading
+        // "Video", as Photos has its own, over one row, All Video Settings (the maintainer's decision
+        // of 2026-12-28).
+        Group(header: .video, rows: [.video]),
         // The Assistant Access row is shown everywhere: a page where it can be opened, read only
         // in the Lock Screen camera (`SettingsScreen`).
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),
@@ -91,7 +93,7 @@ enum SettingsRootRows {
     /// The rows under one header that this device and screen show, in order.
     ///
     /// - Parameters:
-    ///   - header: The group's header, or `nil` for the rows under no header: Presets and Video.
+    ///   - header: The group's header, or `nil` for the Presets group.
     ///   - availability: What this device and screen offer.
     /// - Returns: The rows; none when no group with that header is shown.
     static func rows(in header: SettingsID?, availability: SettingsSearch.Availability) -> [SettingsID] {

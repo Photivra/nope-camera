@@ -8,13 +8,13 @@ extension EnvironmentValues {
     @Entry public var offersLiveActivity = false
 }
 
-/// The settings: a search field, then Presets, Video and six groups in an inset grouped list in a
+/// The settings: a search field, then Presets and seven groups in an inset grouped list in a
 /// navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
 /// - Photos: Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera;
-/// - Video (issue #22), a row of its own under Photos, where the camera records video;
+/// - Video (issue #22), under Photos, where the camera records video: All Video Settings;
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
 /// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
@@ -340,7 +340,7 @@ public struct SettingsScreen: View {
                 }
             }
             photosSection
-            if rows(in: nil).contains(.video) {
+            if !rows(in: .video).isEmpty {
                 videoSection
             }
             privacySection
@@ -356,8 +356,7 @@ public struct SettingsScreen: View {
 
     /// The rows of one group that this device and screen show, in order (``SettingsRootRows``).
     ///
-    /// - Parameter header: The group's header, or `nil` for the rows under no header, Presets and
-    ///   Video.
+    /// - Parameter header: The group's header, or `nil` for the Presets group.
     private func rows(in header: SettingsID?) -> [SettingsID] {
         SettingsRootRows.rows(in: header, availability: availability)
     }
@@ -528,14 +527,16 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Video (issue #22), in a place of its own under Photos, with the format in use as its value:
-    /// what a recording is saved as. It has no header: the group is one row, which names itself
-    /// (the maintainer's decision of 2026-12-27).
+    /// Video (issue #22), in a group of its own under Photos (the maintainer's decision of
+    /// 2026-12-27), with the heading "Video", as Photos has its own, over one row, All Video
+    /// Settings, with the format in use as its value (the maintainer's decision of 2026-12-28).
     private var videoSection: some View {
         Section {
             pageRow(
                 .video,
                 value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
+        } header: {
+            Text(SettingsText.video)
         }
     }
 

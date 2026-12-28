@@ -81,8 +81,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // Video.
 
-    /// The Video row and page (issue #22), in a place of its own under the Photos group, where the
-    /// camera records video.
+    /// The Video group, row and page (issue #22), under the Photos group, where the camera records
+    /// video: the group's heading, and its one row, All Video Settings, which opens the page.
     case video = "settings.video"
     /// The Format row, on Video, and its page.
     case videoFormat = "settings.video.format"
@@ -384,8 +384,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         SettingsPage(rawValue: rawValue)
     }
 
-    /// The group this item belongs to, or `nil` for Presets and Video, which have a place of their
-    /// own on the list, under no header.
+    /// The group this item belongs to, for the place search shows, or `nil` for Presets, which has
+    /// none, and for Video and its rows, whose group and page have one name, so the place says
+    /// "Video" once.
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
@@ -870,7 +871,10 @@ enum SettingsText {
     /// "Shooting Modes" (issue #172, string 169).
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Video".
-    static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Row of its own on the Settings list, under the Photos group, its page's title and its Voice Control name: every choice for recording video (issue #22).")
+    static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Heading of the Video group on the Settings list, under the Photos group, and the title of the Video page: every choice for recording video (issue #22).")
+    /// "All Video Settings": the Video group's one row, under the heading "Video" (the maintainer's
+    /// decision of 2026-12-28). The page it opens, and search, keep the name "Video".
+    static let allVideoSettings = LocalizedStringResource("All Video Settings", bundle: bundle, comment: "The Video group's row on the Settings list and its Voice Control name: opens the Video page, which holds every choice for recording video (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.")
     /// "Format".
     static let videoFormat = LocalizedStringResource("Video: Format", defaultValue: "Format", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).")
     /// "Resolution".
@@ -987,7 +991,16 @@ enum SettingsText {
     /// "Rate or Review".
     static let rateOrReview = LocalizedStringResource("Rate or Review", bundle: bundle, comment: "Link on the About screen that opens the App Store's page for writing a rating or review of the app. A label, not a request: it names what the page offers.")
 
-    /// An item's name, as its row shows it.
+    /// The name of the row that opens a page: the page's name, except for Video, whose row is
+    /// under the heading "Video" and says "All Video Settings".
+    ///
+    /// - Parameter page: The page the row opens.
+    /// - Returns: The localized name of the row.
+    static func rowTitle(of page: SettingsPage) -> LocalizedStringResource {
+        page == .video ? allVideoSettings : title(of: page.id)
+    }
+
+    /// An item's name, as its row shows it; for Video, the name of its heading and its page.
     ///
     /// - Parameter id: The item.
     /// - Returns: The localized name.
