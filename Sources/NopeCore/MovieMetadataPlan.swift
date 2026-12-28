@@ -50,6 +50,9 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     public let options: MovieMetadataOptions
     /// The codec recorded.
     public let codec: VideoFormat.Codec
+    /// The log curve recorded, or `nil` for RAW and standard video. The file names it
+    /// (``MovieInventory/SampleEntry/logCurveName``), and is refused when it names one the recording doesn't have.
+    public let logCurve: VideoFormat.LogCurve?
     /// When the recording started.
     public let startedAt: Date
     /// The time zone it started in.
@@ -76,9 +79,11 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///   - timeZone: See ``timeZone``.
     ///   - location: See ``location``. Written only while its switch is on.
     ///   - playback: See ``playback``.
+    ///   - logCurve: See ``logCurve``. A Log recording needs it to be saved.
     public init(
         settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date,
-        timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil
+        timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil,
+        logCurve: VideoFormat.LogCurve? = nil
     ) {
         self.settings = settings
         self.options = options
@@ -87,6 +92,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         self.timeZone = timeZone
         self.location = location
         self.playback = playback
+        self.logCurve = logCurve
     }
 
     /// The fields this recording may carry.
@@ -149,6 +155,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     /// - Returns: The allowlist.
     @_spi(NopeInternals) public func allowlist(withTimecode: Bool = true) -> MovieAllowlist {
         var list = MovieAllowlist.playable(codec)
+        if let logCurve { list.allowLogCurve(logCurve) }
         let kept = fields.filter { keptKeys.contains($0.key) }
         if !kept.isEmpty { list.allowMetadata(Set(kept.map(\.inventoryKey))) }
         for item in items { list.textRules["mdta:\(item.key)"] = .exactly(item.text) }

@@ -72,6 +72,16 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
         case appleLog
         /// Apple Log 2, in Apple Gamut.
         case appleLog2
+
+        /// The curve's name in a movie, which the system writes into the picture's `logs` box so that an
+        /// editor knows how to show it (`kCVImageBufferLogTransferFunction_AppleLog` and `..._AppleLog2`,
+        /// CVImageBuffer.h).
+        var movieName: String {
+            switch self {
+            case .appleLog: "com.apple.rec2020.apple-log"
+            case .appleLog2: "com.apple.apple-wide-gamut.apple-log"
+            }
+        }
     }
 
     /// The codecs a recording is written with, from the one that keeps the most to the one that

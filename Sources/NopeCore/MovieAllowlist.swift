@@ -45,6 +45,11 @@ import Foundation
         "Apple ProRes RAW HQ",
     ]
 
+    /// The name of the log curve the picture's `logs` box must hold (``MovieInventory/SampleEntry/logCurveName``),
+    /// or `nil` for a recording that isn't Log, which may have no such box. The text is compared, because
+    /// the box could hold any.
+    public private(set) var logCurveName: String?
+
     /// Creates an allowlist.
     ///
     /// - Parameters:
@@ -137,6 +142,15 @@ import Foundation
         }
     }
 
+    /// Allows the box that marks the picture as Log, holding this curve's name and nothing else. A file
+    /// without the box passes too: it is the same recording, only not marked.
+    ///
+    /// - Parameter curve: The curve recorded.
+    mutating func allowLogCurve(_ curve: VideoFormat.LogCurve) {
+        entryExtensions.insert("logs")
+        logCurveName = curve.movieName
+    }
+
     /// Asks for one timecode track that starts at a timecode: the track, the picture's reference to
     /// it, and its own media header (Apple's QuickTime File Format, "Timecode media").
     ///
@@ -168,6 +182,7 @@ import Foundation
                 if !entry.compressorName.isEmpty, !compressorNames.contains(entry.compressorName) {
                     violations.append(.unexpectedName(entry.compressorName))
                 }
+                if let name = entry.logCurveName, let logCurveName, name != logCurveName { violations.append(.unexpectedName(name)) }
                 violations += entry.extensions.filter { !entryExtensions.contains($0) }.map(MovieViolation.unexpectedBox)
                 violations += entry.timedKeys.filter { !timedKeys.contains($0) }.map(MovieViolation.unexpectedItem)
             }
@@ -198,7 +213,7 @@ import Foundation
     case unexpectedTrack(String)
     /// A codec that isn't the one recorded.
     case unexpectedCodec(String)
-    /// A handler or an encoder carries a name that isn't on the list, by that name.
+    /// A handler, an encoder or a log curve carries a name that isn't on the list, by that name.
     case unexpectedName(String)
     /// A metadata item that isn't on the list, by key.
     case unexpectedItem(String)

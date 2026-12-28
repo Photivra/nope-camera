@@ -1030,6 +1030,9 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   "Apple ProRes 422 LT", "Apple ProRes 422 Proxy", "Apple ProRes RAW" and "Apple ProRes RAW HQ" pass
   (`MovieAllowlist.compressorNames`). **Assumption:** these are the names Core Media writes; none is
   read from a recording of an iPhone yet (device check VS1). A file with another name isn't saved.
+- **The log curve.** The system marks a Log video's picture with the curve's name, in a box named `logs`:
+  `com.apple.rec2020.apple-log` for Apple Log and `com.apple.apple-wide-gamut.apple-log` for Apple Log 2
+  (`MovieAllowlist.logCurveName`). Only the name of the curve recorded passes, and only in a Log video.
 - **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
   with the app's own text when the file is read back.
 - **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that

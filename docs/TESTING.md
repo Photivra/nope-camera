@@ -8710,6 +8710,11 @@ of them iOS writes (Apple, TN3104: the movie output's codecs depend on the camer
 each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 Pro or later), on a
 128 GB model if there is one, and with and without a drive.
 
+0. **Every format saves.** Record five seconds in each format the iPhone offers, with sound: each video is
+   in Photos, and none ends with "Video Not Saved". An iPhone 16 Pro Max with an earlier test build refused
+   two videos in Apple Log · ProRes. The likely cause, reproduced on a Mac with movies `AVAssetWriter`
+   wrote (2026-12-28) but not confirmed on an iPhone: the read-back didn't know the `logs` box that names
+   the curve. Which boxes ProRes RAW has isn't known yet.
 1. **What iOS lists.** For each lens, picture (RAW, Apple Log 2, Apple Log, standard), size and frame
    rate: the movie output's `availableVideoCodecTypes` and the frames' `availableVideoCodecTypesForAssetWriter`.
    Note whether the list changes with the size, the rate or the color space. The app keeps one finding
