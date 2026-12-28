@@ -156,11 +156,24 @@ struct AppConfigurationTests {
     /// Every format is offered. The highest quality the device has comes first (the maintainer's
     /// decision of 2026-12-28): ProRes RAW HQ and ProRes RAW, which need a drive, then ProRes 422 HQ in
     /// the newest Log curve the lens has, then in standard colors, then HEVC on a lens without ProRes.
+    /// The largest size wins (the maintainer's decision of 2026-12-28): where ProRes inside the device
+    /// is Full HD and HEVC is 4K, as on a 128 GB iPhone, video starts in HEVC.
     @Test func videoStartsInTheHighestQualityTheDeviceHas() {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
         #expect(
             VideoConfig.options.preferredFormats
                 == [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard])
+        let small = [
+            VideoFormatOption(
+                format: .appleLog2ProRes, resolution: .hd1080, dimensions: PhotoDimensions(width: 1920, height: 1080),
+                frameRates: [24, 30]),
+            VideoFormatOption(
+                format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160),
+                frameRates: [24, 30, 60]),
+        ]
+        let plan = VideoPlan(
+            settings: .neutral, options: small, app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
+        #expect(plan?.option.format == .standard, "the largest size wins")
         #expect(VideoConfig.options.hevcDataRate == .high)
         #expect(VideoConfig.options.keepsExposurePerMode)
         #expect(VideoConfig.options.recordsLargestSize, "no Resolution setting: Help and the store text say so")

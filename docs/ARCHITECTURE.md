@@ -1377,7 +1377,11 @@ the camera is configured, `SystemVideo` keeps the formats whose codec the output
 reads the capabilities again after every start in Video. A format the camera refuses is replaced by the
 nearest one (`VideoFormat.substitutes`: the same picture in another codec first) and the camera is started
 again, each format once. A 128 GB device records ProRes inside in 1080p up to 30 frames a second only
-(TN3104), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Not yet checked on a
+(TN3104), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Before the person
+chooses a format, an app that always records the largest size (`VideoOptions.recordsLargestSize`) starts
+in the first of its preferred formats that gives up neither the frame rate nor the size another format has
+(`VideoPlan.formatsOfTheLargestSize`; the maintainer's decision of 2026-12-28): Photivra Nope Camera
+starts such a device in HEVC in 4K, not in ProRes 422 HQ in 1080p. A chosen format is kept. Not yet checked on a
 device: which codecs each iPhone lists, and that the start with the next format works
 (docs/TESTING.md, "Every ProRes codec on a device").
 

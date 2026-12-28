@@ -68,23 +68,69 @@ struct LargestSizeTests {
     }
 
     @Test func theSizeIsTheLargestTheStorageCanTake() throws {
-        #expect(try #require(Self.choices().plan).option.resolution == .hd1080, "ProRes without a drive")
+        let inside = try #require(Self.choices { $0.format = .appleLogProRes }.plan)
+        #expect(inside.option.resolution == .hd1080, "ProRes 422 HQ without a drive")
         #expect(try #require(Self.choices(hasDrive: true).plan).option.resolution == .openGate)
         #expect(try #require(Self.choices(hasDrive: true) { $0.frameRate = 60 }.plan).option.resolution == .uhd4K)
+    }
+
+    /// The maintainer's decision of 2026-12-28: the largest size wins. A preferred format that the
+    /// storage records only in a smaller size than another format is passed over without a choice.
+    @Test func withoutAChoiceTheFormatIsTheBestThatGivesUpNoSize() throws {
+        let inside = try #require(Self.choices().plan)
+        #expect(inside.option.format == .appleLogProRes422, "ProRes 422 HQ is Full HD without a drive")
+        #expect(inside.option.resolution == .openGate)
+        #expect(!inside.replacesChosenFormat)
+        #expect(try #require(Self.choices(hasDrive: true).plan).option.format == .appleLogProRes, "the same size: the best")
+        let fast = try #require(Self.choices(hasDrive: true) { $0.frameRate = 120 }.plan)
+        #expect(fast.option.format == .appleLogProRes422, "ProRes 422 HQ has no 120 fps: the rate comes first")
+        #expect(fast.frameRate == 120)
+    }
+
+    /// A format the person chose stays, whatever its size, and so does an app that leaves the size to them.
+    @Test func aChosenFormatIsKeptInItsSmallerSize() throws {
+        let chosen = try #require(Self.choices { $0.format = .appleLogProRes }.plan)
+        #expect(chosen.option.format == .appleLogProRes)
+        #expect(!chosen.replacesChosenFormat)
+        let plan = try #require(
+            VideoPlan(
+                settings: VideoPlanTests.settings { _ in }, options: Self.options, app: VideoFixture.app, hasDrive: false,
+                microphoneIsAllowed: true))
+        #expect(plan.option.format == .appleLogProRes, "an app with a Resolution setting starts in its preferred format")
+    }
+
+    /// The rate comes first, then the stabilization asked for, then the number of pixels.
+    @Test func theFormatsOfTheLargestSizeAreThoseThatGiveUpNothing() {
+        let largest = { (rate: VideoFrameRate, level: VideoStabilization, sizes: [VideoFormatOption]) -> Set<VideoFormat> in
+            VideoPlan.formatsOfTheLargestSize(in: sizes, at: rate, stabilized: level)
+        }
+        let inside = Self.options.filter { $0.storageNeed == .any }
+        #expect(largest(30, .off, inside) == [.appleLogProRes422])
+        #expect(largest(30, .off, Self.options) == [.appleLogProRes, .appleLogProRes422])
+        #expect(largest(60, .off, Self.options) == [.appleLogProRes, .appleLogProRes422])
+        #expect(largest(240, .off, Self.options) == [.appleLogProRes422])
+        let steadied = [
+            VideoFixture.option(.standard, .hd1080, rates: [30], levels: [.standard: [30]]),
+            VideoFixture.option(.standardProRes, rates: [30]),
+        ]
+        #expect(largest(30, .standard, steadied) == [.standard], "a level asked for is not given up for a larger size")
+        #expect(largest(30, .off, steadied) == [.standardProRes])
+        #expect(largest(30, .off, []).isEmpty)
+        #expect(largest(30, .off, [VideoFixture.option(.standard, rates: [])]).isEmpty, "a size with no frame rate")
     }
 
     @Test func everyRateOfTheFormatIsListedAndNoSize() {
         let log = Self.choices { $0.format = .appleLogProRes422 }
         #expect(log.frameRates == [24, 30, 60, 120, 240], "of every size, rising, each once")
         #expect(log.resolutions.isEmpty, "there is none to choose")
-        #expect(Self.choices().frameRates == [24, 30, 60])
+        #expect(Self.choices { $0.format = .appleLogProRes }.frameRates == [24, 30, 60])
     }
 
     @Test func aRateSaysWhichSizeItIsRecordedIn() {
         let log = Self.choices { $0.format = .appleLogProRes422 }
         #expect(log.frameRates.map(log.resolution(at:)) == [.openGate, .openGate, .uhd4K, .uhd4K, .hd1080])
         #expect(log.resolution(at: 25) == nil, "not a rate of the lens")
-        #expect(Self.choices().resolution(at: 60) == .hd1080)
+        #expect(Self.choices { $0.format = .appleLogProRes }.resolution(at: 60) == .hd1080)
         #expect(Self.choices(hasDrive: true).resolution(at: 60) == .uhd4K)
     }
 
