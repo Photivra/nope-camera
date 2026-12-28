@@ -537,7 +537,7 @@ struct FormatDetailsSheet: View {
         if openSettingsAt != nil {
             Section {
                 settingsLink(.photos) {
-                    Text("All Photo Settings", bundle: .module, comment: "Button on the Photo Format sheet: closes the sheet and opens Settings at the Photos group (formats, HEIF and JPEG copies, photo size).")
+                    Text("All Photo Settings", bundle: .module, comment: "Button on the Photo Format sheet, which closes the sheet and opens Settings at the Photos group; and the last row of the Photos group in Settings, its page's title and its Voice Control name: the page holds the photo settings that aren't on the list (HEIF and JPEG copies, photo size, mirror front camera).")
                 }
             }
         }

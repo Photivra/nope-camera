@@ -42,6 +42,49 @@ extension NopeAppUITests {
         scrollSettings(app, to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
     }
 
+    /// The title of the page the last row of the Photos group opens.
+    static let allPhotoSettingsTitle = "All Photo Settings"
+
+    /// The rows of the All Photo Settings page, which were rows of the Settings list before 1.3.0.
+    static let rowsOnAllPhotoSettings: Set<String> = ["settings.copies", "settings.photoSize", "settings.mirrorFrontCamera"]
+
+    /// A row that the Settings list shows or, for one of ``rowsOnAllPhotoSettings``, that the All
+    /// Photo Settings page shows, opened first from the list unless it is open already. Scrolled
+    /// into view as ``settingsElement(_:_:)`` does.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on the Settings list or on All Photo Settings.
+    ///   - identifier: The row's identifier.
+    /// - Returns: The row.
+    @MainActor @discardableResult
+    func settingsListElement(
+        _ app: XCUIApplication, _ identifier: String, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        let bar = app.navigationBars[Self.allPhotoSettingsTitle]
+        if Self.rowsOnAllPhotoSettings.contains(identifier), !bar.exists {
+            settingsElement(app, "settings.allPhotoSettings").tap()
+            XCTAssertTrue(bar.appears(timeout: 10), "All Photo Settings didn't open", file: file, line: line)
+        }
+        return settingsElement(app, identifier)
+    }
+
+    /// Goes back from All Photo Settings to the Settings list, after a row of
+    /// ``rowsOnAllPhotoSettings``; does nothing after any other row.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on All Photo Settings or on the Settings list.
+    ///   - identifier: The row that was shown or opened.
+    @MainActor
+    func leaveAllPhotoSettings(
+        _ app: XCUIApplication, after identifier: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        guard Self.rowsOnAllPhotoSettings.contains(identifier) else { return }
+        let bar = app.navigationBars[Self.allPhotoSettingsTitle]
+        XCTAssertTrue(bar.appears(timeout: 10), "Back didn't return to All Photo Settings", file: file, line: line)
+        bar.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "Back didn't return to Settings", file: file, line: line)
+    }
+
     /// Scrolls the open Settings page to an element as ``settingsElement(_:_:)`` does, for an
     /// element found another way (a switch inside a row): in view below the navigation bar
     /// (``isInSettingsView(_:in:list:)``).
@@ -245,7 +288,7 @@ extension NopeAppUITests {
     func testCopiesPageWithRAWOnly() throws {
         let app = launch("denied", extraArguments: Self.rawOnly)
         openSettingsScreen(app)
-        let row = settingsElement(app, "settings.copies")
+        let row = settingsListElement(app, "settings.copies")
         XCTAssertTrue(row.label.contains("Not Saved"), row.label)
         row.tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
@@ -270,7 +313,7 @@ extension NopeAppUITests {
     func testCopiesPageAtTheLargestTextSize() throws {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
-        settingsElement(app, "settings.copies").tap()
+        settingsListElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         settingsElement(app, "settings.copies.copySize")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
@@ -374,9 +417,10 @@ extension NopeAppUITests {
         let before = toggle.value as? String
         toggle.tap()
         XCTAssertNotEqual(toggle.value as? String, before)
-        XCTAssertTrue(settingsElement(app, "settings.photoSize").exists, "Photo Size is offered for a lens without RAW")
         // Scrolled: rows under the translucent bar are judged as the other Settings tests do.
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Photo Size is on All Photo Settings, the Photos group's last row.
+        XCTAssertTrue(settingsListElement(app, "settings.photoSize").exists, "Photo Size is offered for a lens without RAW")
     }
 
     @MainActor
@@ -448,10 +492,11 @@ extension NopeAppUITests {
     func testSettingsRedesignInNightMode() throws {
         let app = launch("denied", extraArguments: ["-NopeSettings.isNightModeOn", "YES"])
         openSettingsScreen(app)
-        settingsElement(app, "settings.copies").tap()
+        settingsListElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        leaveAllPhotoSettings(app, after: "settings.copies")
         // Night Mode has the app's own red search field (issue #88) instead of the system's,
         // which iOS draws as gray glass. Turning Night Mode off brings the system field back,
         // and the Night Mode row, whose switch was just used, stays in view.

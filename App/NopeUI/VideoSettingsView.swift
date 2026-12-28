@@ -281,10 +281,6 @@ struct VideoSettingsView: View {
     /// - Parameter id: The row, one of ``VideoSettingsRows/all(in:)``.
     @ViewBuilder private func row(_ id: SettingsID) -> some View {
         switch id {
-        case .videoFormat:
-            SettingsPageRow(
-                page: .videoFormat,
-                value: camera.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
         case .videoResolution:
             if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
                 SettingsChoiceRow(
@@ -326,8 +322,6 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoMicrophone, value: nil)
         case .videoMonitoring:
             SettingsPageRow(page: .videoMonitoring, value: nil)
-        case .videoRecordTo:
-            SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
         case .videoReservedStorage:

@@ -23,22 +23,26 @@ struct SettingsSearchTests {
         for page in SettingsPage.allCases {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
-            // Only Video's pages are opened by a page (issue #22), such as Settings › Video › Format.
-            #expect(page.id.page == (Self.videoPages.contains(page.id) ? .video : nil), "\(page)")
+            // Only these pages are opened by a page: Video's (issue #22), such as Settings › All
+            // Video Settings › Microphone, and HEIF and JPEG Copies, on All Photo Settings.
+            let parent: SettingsPage? = Self.videoPages.contains(page.id) ? .video : page == .copies ? .allPhotoSettings : nil
+            #expect(page.id.page == parent, "\(page)")
         }
     }
 
-    /// The rows of Settings › Video that open a page of their own.
+    /// The rows of the Video page that open a page of their own. Format and Record To are rows of
+    /// the Settings list.
     private static let videoPages: Set<SettingsID> = [
-        .videoFormat, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoTimeLapse, .videoViewfinderLook,
-        .videoWatchHaptics,
+        .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoViewfinderLook, .videoWatchHaptics,
     ]
 
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
-            #expect(id.navigationPath.count <= (Self.videoPages.contains(id) ? 2 : 1), "\(id)")
-            if let page = id.page {
-                #expect(page.id.page == nil)
+            // Two pages at most: a page of the list, or a page and a page its row opens.
+            #expect(id.navigationPath.count <= 2, "\(id)")
+            #expect(id.navigationPath.count == Set(id.navigationPath).count, "\(id)")
+            if let parent = id.page?.id.page {
+                #expect(parent.id.page == nil, "\(id)")
             }
         }
     }
@@ -58,7 +62,7 @@ struct SettingsSearchTests {
         #expect(SettingsID.camera.scrollTarget == .focusOnFaces)
         #expect(SettingsID.screen.scrollTarget == .startInCleanView)
         #expect(SettingsID.more.scrollTarget == .howToUse)
-        #expect(SettingsID.copies.navigationPath == [.copies])
+        #expect(SettingsID.copies.navigationPath == [.allPhotoSettings, .copies])
         #expect(SettingsID.copies.scrollTarget == nil)
         #expect(SettingsID.detailsLocation.navigationPath == [.details])
         #expect(SettingsID.detailsLocation.scrollTarget == .detailsLocation)
@@ -67,10 +71,12 @@ struct SettingsSearchTests {
     }
 
     @Test func everyItemButPresetsHasAGroup() {
-        // Presets and Video have a place of their own on the list, under no header.
-        for id in SettingsID.allCases where ![.presets, .factoryDefaults, .saveCurrentSettings].contains(id) {
-            #expect((id.group == nil) == (id == .video || id.page == .video || id.page?.id.page == .video), "\(id)")
+        // Only Presets has a place of its own on the list, under no header.
+        for id in SettingsID.allCases {
+            #expect((id.group == nil) == [.presets, .factoryDefaults, .saveCurrentSettings].contains(id), "\(id)")
         }
+        #expect(SettingsID.videoFormat.group == .video)
+        #expect(SettingsID.videoMicrophone.group == .video)
     }
 
     @Test func navigationOpensAndResets() {

@@ -725,6 +725,7 @@ final class NopeAppUITests: XCTestCase {
         scrollToTheEndOfTheSettingsPage(app)
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
+        leaveAllPhotoSettings(app, after: "settings.copies")
 
         open(app, row: "Details in Each File")
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
@@ -1297,6 +1298,13 @@ final class NopeAppUITests: XCTestCase {
     /// height landed below it and didn't scroll (File Options and Accessibility weren't found).
     @MainActor
     func open(_ app: XCUIApplication, row text: String) {
+        // HEIF and JPEG Copies and Photo Size are rows of All Photo Settings, the last row of the
+        // Photos group, opened first unless it is open already.
+        let allPhotoSettings = app.navigationBars[Self.allPhotoSettingsTitle]
+        if ["HEIF and JPEG Copies", "Photo Size"].contains(text), !allPhotoSettings.exists {
+            open(app, row: Self.allPhotoSettingsTitle)
+            XCTAssertTrue(allPhotoSettings.appears(timeout: 10), "All Photo Settings didn't open")
+        }
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         let frame = settingsListFrame(app)
         let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -1517,9 +1525,18 @@ final class NopeAppUITests: XCTestCase {
         // RAW and HEIF by default (from 1.2), and at least one format: with only RAW, RAW can't be
         // turned off. HEIF and JPEG Copies says no copy is saved while no developed format is
         // selected, and shows no value with one (there is no look to name, issue #353).
+        // The row is on All Photo Settings, opened for each look at it.
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
-        XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        func copiesRowLabel() -> String {
+            settingsListElement(app, "settings.copies")
+            XCTAssertTrue(copiesRow.appears(timeout: 5))
+            let label = copiesRow.label
+            app.navigationBars[Self.allPhotoSettingsTitle].buttons["BackButton"].tap()
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+            return label
+        }
+        var copiesLabel = copiesRowLabel()
+        XCTAssertFalse(copiesLabel.contains("Not Saved"), copiesLabel)
         open(app, row: "Formats")
         let raw = app.buttons["RAW (DNG)"]
         let heif = app.buttons["HEIF"]
@@ -1532,21 +1549,24 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertFalse(heif.isSelected)
         XCTAssertFalse(raw.isEnabled)
         goBack(app)
-        XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        copiesLabel = copiesRowLabel()
+        XCTAssertTrue(copiesLabel.contains("Not Saved"), copiesLabel)
         open(app, row: "Formats")
         XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         XCTAssertTrue(heif.isSelected)
         XCTAssertTrue(raw.isEnabled)
         goBack(app)
-        XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        copiesLabel = copiesRowLabel()
+        XCTAssertFalse(copiesLabel.contains("Not Saved"), copiesLabel)
 
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(element(app, containing: "Copies have no tone curve").appears(timeout: 5))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch.exists)
         goBack(app)
+        leaveAllPhotoSettings(app, after: "settings.copies")
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
         // makes it "Custom". The master switch is on the Details in Each File page.
@@ -2376,8 +2396,9 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(restore.appears(timeout: 5))
         XCTAssertTrue(restore.isHittable)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        // The choice is kept when the page opens again; the row in Settings shows the look.
+        // The choice is kept when the page opens again.
         goBack(app)
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
         open(app, row: "HEIF and JPEG Copies")
         let colorSpace = settingsElement(app, "settings.copies.colorSpace")
         XCTAssertTrue(row(colorSpace, shows: "sRGB"), colorSpace.debugDescription)
@@ -2391,6 +2412,9 @@ final class NopeAppUITests: XCTestCase {
     func testMirrorFrontCameraIsOffByDefault() throws {
         let app = launch("denied")
         openSettings(app)
+        // The switch is on All Photo Settings, the last row of the Photos group.
+        open(app, row: Self.allPhotoSettingsTitle)
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 10))
         let mirror = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mirror Front Camera")).firstMatch
         var swipes = 0
         while !(mirror.exists && mirror.isHittable) && swipes < 6 {

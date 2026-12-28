@@ -14,7 +14,7 @@ extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
     static let alignedSettingsRows = [
-        "settings.copies", "settings.details", "settings.whenSharing", "settings.fastShutter", "settings.shootingModes",
+        "settings.allPhotoSettings", "settings.details", "settings.whenSharing", "settings.fastShutter", "settings.shootingModes",
         "settings.overlays", "settings.dimAfter",
     ]
 
@@ -199,7 +199,7 @@ extension NopeAppUITests {
     /// the switch is centered on the title's first line. Live Activity is checked where it is
     /// offered.
     static let alignedRootSwitches: KeyValuePairs<String, String> = [
-        "settings.mirrorFrontCamera": "Mirror Front Camera", "settings.signEachPhoto": "Sign Each File",
+        "settings.signEachPhoto": "Sign Each File",
         "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
         "settings.liveActivity": "Live Activity",
     ]
@@ -471,7 +471,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(app)
         assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.startInCleanView")
     }
 
     /// A tap on a switch row's title, away from the switch, turns the switch, and a second tap
@@ -539,7 +539,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         assertSettingsRowsAligned(app, mirrored: true)
         assertSettingsSwitchesOnTheTitlesFirstLine(app, mirrored: true)
-        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.startInCleanView")
     }
 
     /// At the largest text size the value moves under the title and the mark stays on the
@@ -717,7 +717,7 @@ extension NopeAppUITests {
         let app = launch("noRAW")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
-        settingsElement(app, "settings.photoSize").tap()
+        settingsListElement(app, "settings.photoSize").tap()
         XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings.photoSize."))
             .allElementsBoundByIndex.map(\.identifier)

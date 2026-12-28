@@ -1,0 +1,31 @@
+---
+id: photo-settings
+title: All Photo Settings
+summary: The photo settings that aren't on the Settings list: copies, photo size and the front camera's mirror.
+kind: reference
+keywords: photo settings, more photo settings, copies, photo size, megapixels, mirror, selfie
+index: All Photo Settings = settings.allPhotoSettings
+settings: settings.allPhotoSettings
+screens: settings.allPhotoSettings
+since: 1.3.0
+related: shoot-raw, save-photos-to-a-drive, picture-styles, video-settings
+tests: SettingsRootRowsTests/photosEndsWithAllPhotoSettings, SettingsSearchTests
+---
+
+Under Photos, the Settings list has the settings used most: [Formats](settings:settings.formats),
+[Save Photos To](settings:settings.savePhotosTo) and [LUTs](settings:settings.pictureStyles).
+[All Photo Settings](settings:settings.allPhotoSettings), the last row, opens a page with the rest.
+
+## On the page {#rows}
+
+- [HEIF and JPEG Copies](settings:settings.copies): how the copies are
+  [developed](topic:neutral-copies), and their [file options](topic:copy-file-options).
+- [Photo Size](topic:photo-size), on a device with a lens that can't save RAW and has more than
+  one size.
+- [Mirror Front Camera](topic:mirror-front-camera), on a device with a front camera.
+
+## Good to know {#notes}
+
+- Search in Settings finds each of these rows by its name and opens the page at it.
+- Video has the same shape: Format and Record To on the list, then
+  [All Video Settings](topic:video-settings).

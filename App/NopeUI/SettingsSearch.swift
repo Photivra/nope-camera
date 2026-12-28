@@ -43,7 +43,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case pairedWithRAW = "settings.formats.pairedWithRAW"
     /// The Save Photos To row and page (issue #251): Photos or an external drive.
     case savePhotosTo = "settings.savePhotosTo"
-    /// The HEIF and JPEG Copies row and page.
+    /// The All Photo Settings row, last in the Photos group, and its page: the photo settings that
+    /// aren't on the list (the maintainer's decision of 2026-12-28).
+    case allPhotoSettings = "settings.allPhotoSettings"
+    /// The HEIF and JPEG Copies row, on All Photo Settings, and its page.
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
     case copiesDevelopment = "settings.copies.development"
@@ -345,8 +348,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The page this item is on, or `nil` for the Settings list itself.
     var page: SettingsPage? {
         switch self {
-        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .cameraControl, .showNoRAWOnLensButtons, .shutterSound,
+        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
+            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .cameraControl, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -355,6 +358,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .honestyCloseUpFocus, .honestyShutterSound, .honestyVideo: .honesty
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
+        case .copies, .photoSize, .mirrorFrontCamera: .allPhotoSettings
         case .pairedWithRAW: .formats
         case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
@@ -370,8 +374,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
+        case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
             .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
@@ -385,11 +389,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     }
 
     /// The group this item belongs to, for the place search shows, or `nil` for Presets, which has
-    /// none, and for Video and its rows, whose group and page have one name, so the place says
-    /// "Video" once.
+    /// none. The Video group's header is ``video``, the identifier of its last row too.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera:
@@ -414,20 +417,22 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
             .honestyShutterSound, .honestyVideo, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
-        case .presets, .factoryDefaults, .saveCurrentSettings, .video, .videoFormat, .videoResolution, .videoFrameRate,
+        case .presets, .factoryDefaults, .saveCurrentSettings: nil
+        case .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics:
-            nil
+            .video
         }
     }
 
-    /// The pages to push to show this item: the page it is on, then the page it opens; none for a
-    /// switch on the Settings list.
+    /// The pages to push to show this item: the page that holds the row of the page it is on (All
+    /// Photo Settings, for a row of HEIF and JPEG Copies), the page it is on, then the page it
+    /// opens; none for a switch on the Settings list. Back then goes up one page at a time.
     var navigationPath: [SettingsPage] {
-        [page, opensPage].compactMap { $0 }
+        [page?.id.page, page, opensPage].compactMap { $0 }
     }
 
     /// The row to scroll to once the item's page is shown: a group's first row, the item's own
@@ -456,6 +461,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case savePhotosTo = "settings.savePhotosTo"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
+    /// All Photo Settings: the photo settings that aren't on the list.
+    case allPhotoSettings = "settings.allPhotoSettings"
     /// LUTs (issue #362).
     case pictureStyles = "settings.pictureStyles"
     /// Photo Size.
@@ -872,11 +879,14 @@ enum SettingsText {
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Video".
     static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Heading of the Video group on the Settings list, under the Photos group, and the title of the Video page: every choice for recording video (issue #22).")
-    /// "All Video Settings": the Video group's one row, under the heading "Video" (the maintainer's
-    /// decision of 2026-12-28). The page it opens, and search, keep the name "Video".
-    static let allVideoSettings = LocalizedStringResource("All Video Settings", bundle: bundle, comment: "The Video group's row on the Settings list and its Voice Control name: opens the Video page, which holds every choice for recording video (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.")
+    /// "All Photo Settings": the Photos group's last row and its page (the maintainer's decision of
+    /// 2026-12-28), and the Photo Format sheet's button, which opens the Photos group.
+    static let allPhotoSettings = LocalizedStringResource("All Photo Settings", bundle: bundle, comment: "Button on the Photo Format sheet, which closes the sheet and opens Settings at the Photos group; and the last row of the Photos group in Settings, its page's title and its Voice Control name: the page holds the photo settings that aren't on the list (HEIF and JPEG copies, photo size, mirror front camera).")
+    /// "All Video Settings": the Video group's last row, under the heading "Video" (the maintainer's
+    /// decision of 2026-12-28). The page it opens keeps the title "Video".
+    static let allVideoSettings = LocalizedStringResource("All Video Settings", bundle: bundle, comment: "The Video group's row on the Settings list, last in the group, and its Voice Control name: opens the Video page, which holds the choices for recording video that aren't on the list (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.")
     /// "Format".
-    static let videoFormat = LocalizedStringResource("Video: Format", defaultValue: "Format", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).")
+    static let videoFormat = LocalizedStringResource("Video: Format", defaultValue: "Format", bundle: bundle, comment: "Row of the Video group on the Settings list, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).")
     /// "Resolution".
     static let videoResolution = LocalizedStringResource("Resolution", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the size videos are recorded in, such as 4K (issue #22).")
     /// "Frame Rate".
@@ -896,7 +906,7 @@ enum SettingsText {
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Record To".
-    static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
+    static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row of the Video group on the Settings list, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
     /// "Pro Video Storage".
     static let videoReservedStorage = LocalizedStringResource("Pro Video Storage", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.")
     /// "Finish Saving While Locked".
@@ -992,7 +1002,8 @@ enum SettingsText {
     static let rateOrReview = LocalizedStringResource("Rate or Review", bundle: bundle, comment: "Link on the About screen that opens the App Store's page for writing a rating or review of the app. A label, not a request: it names what the page offers.")
 
     /// The name of the row that opens a page: the page's name, except for Video, whose row is
-    /// under the heading "Video" and says "All Video Settings".
+    /// last under the heading "Video" and says "All Video Settings", as Photos' last row says "All
+    /// Photo Settings".
     ///
     /// - Parameter page: The page the row opens.
     /// - Returns: The localized name of the row.
@@ -1020,6 +1031,7 @@ enum SettingsText {
         case .pairedWithRAW: pairedWithRAW
         case .savePhotosTo: savePhotosTo
         case .copies: copies
+        case .allPhotoSettings: allPhotoSettings
         case .copiesDevelopment: development
         case .copiesLensCorrection: copiesLensCorrection
         case .colorSpace: colorSpace
@@ -1745,7 +1757,8 @@ enum SettingsSearch {
             case .videoStabilization: offersVideoStabilization
             case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
-            case .videoRecordTo, .videoClipNames: offersDrives
+            // Record To is a row of the Settings list, so it needs video itself too.
+            case .videoRecordTo, .videoClipNames: offersVideo && offersDrives
             case .videoViewfinderLook: offersViewfinderLook
             case .videoFlickerHint: offersFlickerHint
             case .videoReservedStorage: offersReservedStorage
@@ -1854,15 +1867,16 @@ enum SettingsSearch {
     }
 
     /// Where an item is, as a search result shows it: its group for a row of the Settings list,
-    /// "Group › Page" for a row on a page, "Presets" for a row on the Presets page, and
-    /// "Settings" for the Presets row, which has no group.
+    /// "Group › Page" for a row on a page, with the page named as the row that opens it is
+    /// ("Video › All Video Settings"), "Presets" for a row on the Presets page, and "Settings" for
+    /// the Presets row, which has no group.
     ///
     /// - Parameter id: The item.
     /// - Returns: The localized place.
     static func place(of id: SettingsID) -> String {
         let group = id.group.map { String(localized: SettingsText.title(of: $0)) }
         guard let page = id.page else { return group ?? SettingsText.settingsList }
-        let pageName = String(localized: SettingsText.title(of: page.id))
+        let pageName = String(localized: SettingsText.rowTitle(of: page))
         guard let group else { return pageName }
         return SettingsText.path(group, pageName)
     }
@@ -1874,7 +1888,7 @@ enum SettingsSearch {
     static func spokenPlace(of id: SettingsID) -> String {
         let group = id.group.map { String(localized: SettingsText.title(of: $0)) }
         guard let page = id.page else { return group ?? SettingsText.settingsList }
-        let pageName = String(localized: SettingsText.title(of: page.id))
+        let pageName = String(localized: SettingsText.rowTitle(of: page))
         guard let group else { return pageName }
         return SettingsText.spokenPath(group, pageName)
     }

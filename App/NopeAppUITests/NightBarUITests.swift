@@ -214,7 +214,7 @@ extension NopeAppUITests {
         let app = launchOnSettingsPage("noRAW", page: "settings", title: "Settings", extraArguments: Self.nightModeOn)
         var findings = nightBarFindings(app, "Settings")
         for page in Self.clippedTextPages {
-            let row = settingsElement(app, page.row)
+            let row = settingsListElement(app, page.row)
             guard row.exists else {
                 findings.append("\(page.title): no row \(page.row)")
                 continue
@@ -262,6 +262,7 @@ extension NopeAppUITests {
                 break
             }
             findings += nightBack(app, from: page.title)
+            leaveAllPhotoSettings(app, after: page.row)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)")
             if page.row == "settings.formats" {
                 settingsElement(app, "settings.formats").tap()

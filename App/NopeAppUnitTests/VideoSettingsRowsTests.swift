@@ -31,7 +31,7 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [
-                    .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
+                    .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
                     .videoTimecode,
                 ],
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
@@ -44,16 +44,16 @@ struct VideoSettingsRowsTests {
     @Test func aRowTheFormatDoesNotHaveIsHidden() {
         #expect(
             Self.shown(Self.choices(stabilizes: false)).first
-                == [.videoFormat, .videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
+                == [.videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
-        #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
+        #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoTimecode])
     }
 
     /// Keep Shutter Angle is on the Video page, and search opens it there.
     @Test func keepShutterAngleIsOnTheVideoPage() {
         #expect(SettingsID.videoKeepShutterAngle.navigationPath == [.video])
         #expect(SettingsID.videoKeepShutterAngle.scrollTarget == .videoKeepShutterAngle)
-        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Video")
+        #expect(SettingsSearch.place(of: .videoKeepShutterAngle) == "Video › All Video Settings")
     }
 
     /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
@@ -198,14 +198,16 @@ struct VideoSettingsRowsTests {
         #expect(value(100_000_000_000, 64_000_000_000) == "64 GB of 100 GB left")
     }
 
-    /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
+    /// Record To, on the Settings list, and Clip Names are only for a device that can record to a
+    /// drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)
-        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked])
+        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoClipNames, .videoFinishSavingWhileLocked])
+        #expect(SettingsRootRows.rows(in: .video, availability: video) == [.videoFormat, .videoRecordTo, .video])
         for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames)] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id))
         }
-        #expect(SettingsID.videoRecordTo.navigationPath == [.video, .videoRecordTo])
+        #expect(SettingsID.videoRecordTo.navigationPath == [.videoRecordTo])
         #expect(SettingsID.videoClipNames.scrollTarget == .videoClipNames)
         let photosOnly = SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true, offersDrives: true)
         #expect(!photosOnly.offers(.videoRecordTo))
@@ -232,13 +234,13 @@ struct VideoSettingsRowsTests {
     }
 
     @Test func aSearchResultOpensThePageAtItsRow() {
-        #expect(SettingsID.videoFormat.navigationPath == [.video, .videoFormat])
+        #expect(SettingsID.videoFormat.navigationPath == [.videoFormat])
         #expect(SettingsID.videoFormat.scrollTarget == nil)
         #expect(SettingsID.videoWatchHaptics.navigationPath == [.video, .videoWatchHaptics])
         #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
-        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video")
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › All Video Settings")
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
@@ -258,12 +260,12 @@ struct VideoSettingsRowsTests {
 
     @Test func searchNamesTheModeThatHidesASetting() {
         let offer = { SettingsSearch.offerToName(for: $0, offer: $1) }
-        for video in [SettingsID.video, .videoSound] {
+        for video in [SettingsID.video, .videoFormat, .videoRecordTo, .videoSound, .videoMicrophone] {
             #expect(offer([.presets, video], .photoOnly) == .photoOnly)
             #expect(offer([video], .videoOnly) == nil)
             #expect(offer([video], .photoAndVideo) == nil)
         }
-        for photo in [SettingsID.formats, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus] {
+        for photo in [SettingsID.formats, .allPhotoSettings, .photoSize, .copySize, .fastShutter, .opticalStabilization, .smoothPhotoFocus] {
             #expect(offer([photo], .videoOnly) == .videoOnly)
             #expect(offer([photo], .photoOnly) == nil)
         }

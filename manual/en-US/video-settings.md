@@ -13,8 +13,9 @@ related: video-stabilization, smooth-autofocus, lock-exposure-white-balance, lut
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
-[Video](settings:settings.video) in Settings has every choice for a recording. It starts with what
-will be recorded.
+Under Video, Settings lists [Format](settings:settings.video.format) and
+[Record To](topic:record-to-a-drive). **{ui:All Video Settings}** opens the
+[Video](settings:settings.video) page with every other choice.
 
 ## The line on the camera {#line}
 
@@ -25,7 +26,7 @@ another format. It ends with about how much time is left.
 
 1. Open [Format](settings:settings.video.format).
 2. Tap one. The checkmark marks the format recorded.
-3. Go back and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
+3. In **{ui:All Video Settings}**, choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
 - HEVC takes about 750 MB a minute in 4K at 30 fps.

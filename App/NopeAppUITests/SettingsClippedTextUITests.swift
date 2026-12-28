@@ -20,9 +20,11 @@ import XCTest
 /// guide's Next reading one letter a line.
 extension NopeAppUITests {
     /// The pages the Settings list opens, by the row that opens each and the page's title. Photo
-    /// Size is shown in the `noRAW` scenario, whose lenses have no RAW.
+    /// Size is shown in the `noRAW` scenario, whose lenses have no RAW. HEIF and JPEG Copies and
+    /// Photo Size are opened from All Photo Settings (``settingsListElement(_:_:file:line:)``).
     static let clippedTextPages: [(row: String, title: String)] = [
-        ("settings.presets", "Presets"), ("settings.formats", "Formats"), ("settings.copies", "HEIF and JPEG Copies"),
+        ("settings.presets", "Presets"), ("settings.formats", "Formats"),
+        ("settings.allPhotoSettings", allPhotoSettingsTitle), ("settings.copies", "HEIF and JPEG Copies"),
         ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
         ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
@@ -258,7 +260,7 @@ extension NopeAppUITests {
             for identifier in Self.oneWordRows { assertOneWordTitleIsWhole(app, identifier, file: file, line: line) }
         }
         for page in Self.clippedTextPages {
-            let row = settingsElement(app, page.row)
+            let row = settingsListElement(app, page.row, file: file, line: line)
             XCTAssertTrue(row.exists, "\(page.row) is in Settings", file: file, line: line)
             row.tap()
             XCTAssertTrue(app.navigationBars[page.title].appears(timeout: 10), "\(page.title) opened", file: file, line: line)
@@ -270,6 +272,7 @@ extension NopeAppUITests {
                 auditsTop: sideways || Self.clippedTextTopsAuditedHere(largest: largest).contains(page.title),
                 file: file, line: line)
             app.navigationBars[page.title].buttons["BackButton"].tap()
+            leaveAllPhotoSettings(app, after: page.row, file: file, line: line)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
         }
         // The guide, page 1: Next on one line beside or under the page number (finding 3.5).
