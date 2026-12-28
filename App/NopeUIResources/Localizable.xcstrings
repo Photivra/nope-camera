@@ -1508,6 +1508,22 @@
       "comment" : "Action of the Channels pill on the camera in Video: returns the sound's channels to their default, Stereo (issue #22). Sound channels, not television channels.",
       "extractionState" : "manual"
     },
+    "Record Run" : {
+      "comment" : "Choice of the Timecode row in the video settings, beside Time of Day and From Zero: each video's timecode starts where the last one ended (issue #22). The usual term in film making. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Reset Record Run" : {
+      "comment" : "Button in the video settings, under Timecode while Record Run is chosen: the next video's timecode starts at 00:00:00:00 again (issue #22). Record Run is a choice of the Timecode row. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Next video starts at" : {
+      "comment" : "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Each video starts where the last one ended. Videos recorded over the Lock Screen start at zero." : {
+      "comment" : "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Reset Timecode" : {
       "comment" : "Action of the Timecode pill on the camera in Video: returns the Timecode setting to its default, Time of Day (issue #22).",
       "extractionState" : "manual"
@@ -1847,7 +1863,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, time code, clock, frames, sync"
+            "value" : "video, time code, clock, frames, sync, record run, rec run"
           }
         }
       }

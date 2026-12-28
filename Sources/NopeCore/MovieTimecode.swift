@@ -49,6 +49,23 @@ public struct MovieTimecode: Equatable, Sendable {
         }
     }
 
+    /// Creates the first timecode of a second.
+    ///
+    /// It has frame 0, except where drop-frame timecode leaves that number out: `00:01:00;02`.
+    ///
+    /// - Parameters:
+    ///   - second: The seconds since 00:00:00:00, 0 or more; a day's starts again at zero.
+    ///   - frameRate: The frame rate.
+    init(startOfSecond second: Int, frameRate: VideoFrameRate) {
+        // The numbers left out up to this second's own: two or four in every minute but each tenth.
+        let minutes = second / 60, droppedMinutes = minutes - minutes / 10
+        let startsLate = second % 60 == 0 && minutes % 10 != 0
+        self.init(
+            frameNumber: second * frameRate.countedFrames
+                - Self.droppedNumbers(at: frameRate) * (droppedMinutes - (startsLate ? 1 : 0)),
+            frameRate: frameRate)
+    }
+
     /// Whether frame numbers are left out so that the timecode stays with the clock.
     public var isDropFrame: Bool { frameRate.usesDropFrameTimecode }
 

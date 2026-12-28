@@ -299,6 +299,6 @@ struct ClipNameTests {
         settings.clipTake = 9999
         settings.advanceClipTake(after: settings.nextClipName)
         #expect(settings.clipTake == 9999)
-        #expect(!VideoSettings.offeredTimecodeSources.contains(.midi))
+        #expect(VideoSettings.offeredTimecodeSources == [.timeOfDay, .fromZero, .recordRun], "MIDI isn't read yet")
     }
 }

@@ -167,7 +167,7 @@ struct AppConfigurationTests {
         let options = VideoConfig.metadata(appVersion: "1.3.0")
         #expect(options.policy == .documented && options.policy.fields == MovieMetadataField.catalog)
         #expect(options.softwareName == TestBrand.softwareName && options.appVersion == "1.3.0")
-        #expect(options.timecodeWithoutDate == .fromZero)
+        #expect(options.timecodeWithoutDate == .fromZero && !options.keepsRecordRunWithoutDate)
     }
 
     /// Every video setting starts with the least processing and the least added, and a save can end

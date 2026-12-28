@@ -225,6 +225,48 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
     }
 
+    /// Record Run, wired end to end (issue #22): chosen on the Video page, it shows where the next video
+    /// starts; a saved video moves that on; and Reset Record Run returns it to zero. The counting is unit
+    /// tested (`RecordRunTests`); that the camera's count reaches Settings and back needs the running app.
+    @MainActor
+    func testRecordRunGoesOnFromTheLastVideo() throws {
+        // Record Run counts only while Date and Time Taken is on.
+        let app = launch(
+            "manual",
+            extraArguments: ["-NopeSimulatedVideo"] + Self.detailsSettings(formats: ["raw"], items: ["dateAndTime"], signs: false))
+        let record = changeToVideo(app)
+        openVideoSettings(app)
+        settingsElement(app, "settings.video.timecode").tap()
+        let choice = app.buttons["Record Run"]
+        XCTAssertTrue(choice.appears(timeout: 5))
+        choice.tap()
+        let start = settingsElement(app, "settings.video.recordRunStart")
+        XCTAssertTrue(start.exists)
+        let zero = start.label
+        let reset = settingsElement(app, "settings.video.resetRecordRun")
+        XCTAssertFalse(reset.isEnabled, "nothing to reset")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+
+        XCTAssertTrue(record.appears(timeout: 5))
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        // Fixed wait: the length of the recording, so that it has frames to count.
+        Thread.sleep(forTimeInterval: 1)
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+
+        openVideoSettings(app)
+        XCTAssertNotEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
+        _ = settingsElement(app, "settings.video.resetRecordRun")
+        XCTAssertTrue(reset.isEnabled)
+        try audit(app, afterScrolling: true)
+        reset.tap()
+        waitUntil(timeout: .seconds(5)) { !reset.isEnabled }
+        XCTAssertEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
+    }
+
     /// Turns a switch of an open Settings page on or off, by its own control.
     ///
     /// - Parameters:

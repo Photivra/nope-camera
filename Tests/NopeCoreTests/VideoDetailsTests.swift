@@ -115,6 +115,17 @@ struct VideoDetailsTests {
         #expect(Self.details(timecode: timecode, hasTimecode: false).timecode == nil)
     }
 
+    /// Whether it goes on from the recording before is said of a timecode the file has only.
+    @Test func recordRunIsSaidOfTheTimecode() {
+        var plan = Plans.plan([])
+        plan.timecode = MovieTimecode(frameNumber: 90, frameRate: 30)
+        let inventory = MovieReaderTests.read(B.clean)
+        #expect(!VideoDetails(inventory, plan: plan, hasTimecode: true).countsRecordRun)
+        plan.countsRecordRun = true
+        #expect(VideoDetails(inventory, plan: plan, hasTimecode: true).countsRecordRun)
+        #expect(!VideoDetails(inventory, plan: plan, hasTimecode: false).countsRecordRun)
+    }
+
     // MARK: - Sound
 
     /// A sound entry of a version with these channels and rate, where that version keeps them.

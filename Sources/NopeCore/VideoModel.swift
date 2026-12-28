@@ -19,6 +19,11 @@ public enum VideoIntent: Equatable, Sendable {
     /// applied at once, or when the recording in progress has ended.
     case setSettings(VideoSettings)
 
+    /// Use the person's Record Run counter (``NopeSettings/recordRun``). Send it when the camera screen
+    /// appears and whenever it changes, also when the person resets it. During a recording it applies to
+    /// the next one.
+    case setRecordRun(RecordRun)
+
     /// Set the self-timer of the record button (``VideoModel/startDelay``), or `nil` for none. Ignored
     /// while a countdown or a recording is in progress.
     case setStartDelay(SelfTimerDelay?)
@@ -154,6 +159,11 @@ public final class VideoModel {
     /// What the last recording started may hold, or `nil` before the first.
     public internal(set) var details: MovieMetadataPlan?
 
+    /// Where the next recording's timecode starts while ``VideoSettings/timecode`` is Record Run. It moves
+    /// on once a recording that counted from it was saved, and an interface then keeps it with
+    /// ``NopeSettings/setRecordRun(_:)``.
+    public internal(set) var recordRun = RecordRun.zero
+
     /// How picture styles are applied to recordings, the same as the photo saver's, or `nil` in an app
     /// without styles: no recording then takes one. The app sets it once, before the camera starts.
     @ObservationIgnored public var pictureStyleOptions: PictureStyleRenderingOptions?
@@ -170,6 +180,9 @@ public final class VideoModel {
 
     /// The person's signing and naming choices when the recording started, with the style it takes.
     @ObservationIgnored var saveSettings = SaveSettings()
+
+    /// The counter the recording in progress started from. One that was reset since isn't moved on.
+    @ObservationIgnored var recordRunAtStart = RecordRun.zero
 
     /// The save in progress, which the camera's next event doesn't wait for.
     @ObservationIgnored var save: Task<Void, Never>?
@@ -273,7 +286,10 @@ public final class VideoModel {
     /// - Parameter date: When its first frame is taken.
     func setTimecode(at date: Date) {
         guard let plan, var details else { return }
-        details.timecode = details.timecode(settings.timecode, frameRate: plan.fileFrameRate, at: date)
+        details.timecode = details.timecode(
+            settings.timecode, frameRate: plan.fileFrameRate, at: date, recordRun: recordRun)
+        details.countsRecordRun = details.options.countsRecordRun(settings.timecode, settings: details.settings)
+        recordRunAtStart = recordRun
         self.details = details
     }
 
@@ -340,6 +356,7 @@ public final class VideoModel {
                 let saved = try await saver.save(
                     movie, plan: plan, end: end, settings: settings, details: details, to: destination
                 ) { progress.yield($0) }
+                countRecordRun(saved, details: details)
                 didSave(saved)
                 result = .saved(saved.withoutContents)
             } catch {
@@ -353,6 +370,16 @@ public final class VideoModel {
             state = result
             saveDidEnd()
         }
+    }
+
+    /// Moves Record Run on to where a saved recording ended.
+    ///
+    /// - Parameters:
+    ///   - saved: The recording.
+    ///   - details: What it was allowed to hold, with its first timecode.
+    private func countRecordRun(_ saved: SavedRecording, details: MovieMetadataPlan) {
+        guard details.countsRecordRun, let start = details.timecode, recordRun == recordRunAtStart else { return }
+        recordRun = .after(start, lasting: saved.duration)
     }
 
     /// Records that the recording ended with nothing to keep.

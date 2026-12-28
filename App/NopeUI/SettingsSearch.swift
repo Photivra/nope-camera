@@ -1249,7 +1249,7 @@ enum SettingsText {
         case .videoCleanMonitor:
             LocalizedStringResource("Search keywords: Clean Picture on Monitor", defaultValue: "video, external display, screen, TV, television, HDMI, USB-C, clean feed, clean HDMI, mirror, mirroring, output, field monitor", bundle: bundle, comment: "Settings search keywords for Clean Picture on Monitor, separated by commas. Not shown on screen: list the words people in your language would type to show only the camera's picture on a connected monitor. HDMI and USB-C are names.")
         case .videoTimecode, .videoShowTimecode:
-            LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
+            LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync, record run, rec run", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMicrophone:

@@ -159,6 +159,20 @@ struct VideoSettingsRowsTests {
         #expect(String(localized: SettingsText.title(of: .videoFlickerHint)) == "Flicker Hint")
     }
 
+    /// Record Run's next start is on the page only while videos count from it, at the rate they record.
+    @Test func recordRunShowsWhereTheNextVideoStarts() throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        let options = VideoConfig.metadata(appVersion: "1.3.0"), plan = Self.choices().plan
+        settings.setMetadataItem(.dateAndTime, isIncluded: true)
+        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan) == nil, "Time of Day")
+        settings.changeVideo { $0.timecode = .recordRun }
+        let start = try #require(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan))
+        #expect(start.text == "00:00:00:00" && start.frameRate == 30)
+        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: nil) == nil)
+        settings.setMetadataItem(.dateAndTime, isIncluded: false)
+        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan) == nil, "every video starts at zero")
+    }
+
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
         let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
         #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))

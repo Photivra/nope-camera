@@ -3946,6 +3946,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
+| Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
@@ -8840,6 +8841,26 @@ and an editor that reads timecode, such as DaVinci Resolve.
 5. **180° and Keep Shutter Angle** at each rate: see "180° shutter on a device".
 6. **Stored settings.** A preset saved with 30 fps before the update still gives 30 fps; one saved with
    29.97 fps gives 29.97, also after a restart and on the Lock Screen camera.
+
+### Record Run timecode on a device (issue #22, to be run)
+
+**Untested until this is run.** That the length the finished file reports, times its frame rate, is the
+number of frames in it is an assumption on a real camera. Use an iPhone, Date and Time Taken on, `ffprobe` and an
+editor that reads timecode.
+
+1. **It goes on.** With Record Run at 30 fps, record three videos of different lengths. In the editor each starts
+   at the number after the last one's end, none overlaps the one before, and the page shows the start of the
+   fourth. The same at 29.97 fps, with a semicolon.
+2. **Another rate.** Change to 24 fps: the next video starts at the next whole second.
+3. **Not saved.** Turn off access to Photos and record: the next start doesn't change.
+4. **It is kept.** Close the app and open it again, apply a preset and Factory Defaults: the next start stays.
+   Reset Record Run returns it to 00:00:00:00.
+5. **Time-lapse.** One of 10 seconds at 30 fps moves the start on by 10 seconds.
+6. **Leaving the app.** Go to the Home Screen while recording: once the video is saved, the next start has
+   moved on, also after the app was closed.
+7. **Lock Screen camera.** Its first video starts at zero, its second goes on, and the app's next start is
+   unchanged.
+8. **Date and Time Taken off.** Every video starts at zero, and the page shows no next start.
 
 ### Dropped frames on a device (issue #22, to be run)
 

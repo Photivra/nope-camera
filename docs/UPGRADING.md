@@ -139,6 +139,11 @@ Photo then shows a video without its picture).
   `framesPerSecond`, formatted for the person's language. `MovieTimecode.text` has a semicolon before
   the frames at 29.97 and 59.94, which count in drop-frame timecode. A build made before 1.3.0 was
   released stored whole rates only; they read unchanged.
+  Record Run timecode needs two lines of an app: send `VideoIntent.setRecordRun(_:)` with
+  `NopeSettings.recordRun` when the camera appears and when it changes, and pass
+  `VideoModel.recordRun` to `NopeSettings.setRecordRun(_:)` when that changes. Without them it counts
+  until the app closes. `MovieMetadataOptions.keepsRecordRunWithoutDate`, off by default, keeps it
+  counting while the Date and Time detail is off.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,

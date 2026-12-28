@@ -468,6 +468,6 @@ struct VideoControlsTests {
 
     @Test func eachTimecodeSourceHasAName() {
         #expect(
-            VideoSettings.TimecodeSource.allCases.map(VideoTimecodeText.name(of:)) == ["Time of Day", "From Zero", "MIDI Timecode"])
+            VideoSettings.TimecodeSource.allCases.map(VideoTimecodeText.name(of:)) == ["Time of Day", "From Zero", "Record Run", "MIDI Timecode"])
     }
 }

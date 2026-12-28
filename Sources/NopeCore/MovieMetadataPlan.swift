@@ -62,6 +62,9 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     /// The first frame's timecode, or `nil` for a recording without one. The camera model sets it
     /// once the camera says that it records.
     public internal(set) var timecode: MovieTimecode?
+    /// Whether ``timecode`` goes on from the recording before (``RecordRun``), rather than being a time of
+    /// day or counting from zero.
+    public internal(set) var countsRecordRun = false
 
     /// Creates a plan without a timecode.
     ///
@@ -203,10 +206,14 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///     counts as the time of day.
     ///   - frameRate: The recording's frame rate.
     ///   - date: When the first frame is taken.
+    ///   - recordRun: Where Record Run goes on from.
     /// - Returns: The timecode, or `nil` for none.
-    func timecode(_ source: VideoSettings.TimecodeSource, frameRate: VideoFrameRate, at date: Date) -> MovieTimecode? {
+    func timecode(
+        _ source: VideoSettings.TimecodeSource, frameRate: VideoFrameRate, at date: Date, recordRun: RecordRun = .zero
+    ) -> MovieTimecode? {
         let zero = MovieTimecode(frameNumber: 0, frameRate: frameRate)
         guard source != .fromZero else { return zero }
+        if options.countsRecordRun(source, settings: settings) { return recordRun.start(at: frameRate) }
         if !settings.isOn(.dateAndTime) {
             switch options.timecodeWithoutDate {
             case .fromZero: return zero

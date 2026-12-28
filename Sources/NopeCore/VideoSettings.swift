@@ -31,6 +31,9 @@ public struct VideoSettings: Equatable, Sendable {
         case timeOfDay
         /// 00:00:00:00 at the start of each recording.
         case fromZero
+        /// Where the last saved recording ended (``RecordRun``), so no two recordings share a number until
+        /// the counter is reset.
+        case recordRun
         /// Timecode from a MIDI source, where the device offers one.
         case midi
     }

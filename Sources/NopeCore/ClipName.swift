@@ -76,7 +76,7 @@ public enum ClipName {
 extension VideoSettings {
     /// The timecode sources an app can offer now. A MIDI source is left out until device check
     /// VS10 shows that a recording can follow one.
-    public static let offeredTimecodeSources: [TimecodeSource] = [.timeOfDay, .fromZero]
+    public static let offeredTimecodeSources: [TimecodeSource] = [.timeOfDay, .fromZero, .recordRun]
 
     /// The next clip's name, without an extension.
     public var nextClipName: String {

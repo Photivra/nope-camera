@@ -100,6 +100,8 @@ public struct VideoDetails: Equatable, Sendable {
     public let sound: Sound?
     /// The first frame's timecode, or `nil` for a recording without one.
     public let timecode: MovieTimecode?
+    /// Whether ``timecode`` goes on from the recording before (``RecordRun``).
+    public internal(set) var countsRecordRun = false
     /// The device's maker and model as the file holds them, or `nil`.
     public let camera: String?
     /// The lens's model as the file holds it, or `nil`.
@@ -148,6 +150,7 @@ extension VideoDetails {
         startedAt = plan.startedAt
         sound = inventory.tracks.lazy.flatMap(\.entries).compactMap(\.sound).first
         timecode = hasTimecode ? plan.timecode : nil
+        countsRecordRun = hasTimecode && plan.countsRecordRun
         camera = Self.camera(in: inventory)
         lensModel = inventory.text(of: .lensModel)
         items = Self.receipts(inventory, plan: plan)
