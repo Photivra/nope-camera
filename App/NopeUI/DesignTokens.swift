@@ -192,7 +192,7 @@ enum NopeSize {
 
     /// 88 points: the smallest height of the shutter row; it takes the spare height that the
     /// space above the lens row and the gap under it leave (`CameraLayout.lensRowTopGap(spareHeight:)`,
-    /// `rowGap(spareHeight:)`, issue #116): 92 points on a 402 × 874-point screen, 109 on a
+    /// `rowGap(spareHeight:)`, issue #116): 94 points on a 402 × 874-point screen, 109 on a
     /// 440 × 956-point screen.
     static let shutterRowMin: CGFloat = 88
 

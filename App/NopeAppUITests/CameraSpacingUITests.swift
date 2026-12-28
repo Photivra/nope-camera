@@ -297,29 +297,37 @@ extension NopeAppUITests {
         (CGSize(width: 375, height: 667), 64, 0, 0),
         (CGSize(width: 375, height: 812), 94, 0, 0),
         (CGSize(width: 393, height: 852), 103, 2, 0),
-        (CGSize(width: 402, height: 874), 106, 4, 2),
-        (CGSize(width: 390, height: 844), 91, 4, 2),
+        (CGSize(width: 402, height: 874), 106, 4, 0),
+        (CGSize(width: 390, height: 844), 91, 5, 0),
         (CGSize(width: 414, height: 896), 92, 9, 7),
         (CGSize(width: 430, height: 932), 103, 9, 7),
         (CGSize(width: 440, height: 956), 106, 11, 9),
         (CGSize(width: 428, height: 926), 91, 12, 10),
     ]
 
-    /// `CameraLayout.rowShareOfSpareHeight`: the part of the spare height, after its first 2
-    /// points, that goes above the lens row, and the same part again under it.
-    private static let rowShare: CGFloat = 0.25
+    /// `CameraLayout.roomyStackedSpareHeight`: the least spare height at which the lens row gets
+    /// space above it.
+    private static let roomySpare: CGFloat = 24
+
+    /// `CameraLayout.rowShare(spareHeight:)`: the part of the spare height, after its first 2
+    /// points, that goes under the lens row: a third, or a quarter on a screen with room, where
+    /// another quarter goes above the row.
+    private static func rowShare(spareHeight: CGFloat) -> CGFloat {
+        spareHeight >= roomySpare ? 0.25 : 1.0 / 3.0
+    }
 
     /// The gap the design gives a spare height (`CameraLayout.rowGap(spareHeight:)`).
     private static func designedRowGap(spareHeight: CGFloat) -> CGFloat {
         guard spareHeight > 0 else { return 0 }
-        let rest = max(spareHeight - rowGapFirst, 0) * rowShare
+        let rest = max(spareHeight - rowGapFirst, 0) * rowShare(spareHeight: spareHeight)
         return min((min(spareHeight, rowGapFirst) + rest).rounded(.down), rowGapCap)
     }
 
     /// The space the design adds above the lens row for a spare height
     /// (`CameraLayout.lensRowTopGap(spareHeight:)`).
     private static func designedTopGap(spareHeight: CGFloat) -> CGFloat {
-        min((max(spareHeight - rowGapFirst, 0) * rowShare).rounded(.down), rowGapCap)
+        guard spareHeight >= roomySpare else { return 0 }
+        return min(((spareHeight - rowGapFirst) * 0.25).rounded(.down), rowGapCap)
     }
 
     /// The frames of every target in the stacked layout's rows, by name.
