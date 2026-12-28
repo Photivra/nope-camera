@@ -193,15 +193,9 @@ extension NopeAppUITests {
             // Not a blind retry: iOS closes its picker, without having shown it, when the picker's
             // own process isn't ready within 3 seconds of the tap. It took 2.2 s on a Mac, and with
             // that process paused for 4 s the first tap showed nothing and the second opened the
-            // picker, on iPhone and iPad. On CI the picker didn't show either (run 50976978833), and
-            // on a busy iPad runner not after the second tap (run 52138370497): the log shows the
-            // picker's process start 0.1 s after the first tap and end about 3 s after each. So up
-            // to four taps; a row that doesn't ask for the picker fails after any number of them.
-            for tap in 2...4 where !sliders.exists {
-                NSLog("Appearance color picker: not shown yet; tap %d", tap)
-                row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-                _ = sliders.appears(timeout: 5)
-            }
+            // picker, on iPhone and iPad. On CI the picker didn't show either (run 50976978833).
+            NSLog("Appearance color picker: not shown after the first tap; tapping again")
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         }
         XCTAssertTrue(sliders.appears(timeout: 5), "the system's color picker opens")
         XCTAssertTrue(app.staticTexts["Background"].exists, "titled with the row's name")

@@ -54,7 +54,7 @@ final class ExposureAidsUITests: XCTestCase {
     @MainActor
     private func audit(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, visibleBottom: CGFloat? = nil,
-        measuredGrowth: [String] = [], file: StaticString = #filePath, line: UInt = #line
+        file: StaticString = #filePath, line: UInt = #line
     ) throws {
         XCUIDevice.shared.restore(.portrait)
         // Animations finish: until the layout holds still, at most two seconds (issue #334).
@@ -90,7 +90,6 @@ final class ExposureAidsUITests: XCTestCase {
             if NopeAppUITests.isTextCutByAPopover(issue, in: app) { continue }
             if NopeAppUITests.isEnlargedPastThePopoverLowerEdge(issue, in: app) { continue }
             let element = issue.currentElement
-            if issue.auditType == .dynamicType, let element, measuredGrowth.contains(element.label) { continue }
             if let element, !window.contains(element.frame) { continue }
             if let element, belowTheFold.contains(element.label) { continue }
             if issue.auditType == .contrast, let element, element.frame.minY < barBottom { continue }
@@ -443,21 +442,7 @@ final class ExposureAidsUITests: XCTestCase {
         let level = app.buttons["settings.overlays.zebraLevel"]
         scrollTo(level, in: app)
         XCTAssertTrue(level.exists)
-        // On iPad the level's name is measured instead of checked for Dynamic Type. While the audit
-        // changes the text size, the popover shrinks and the row leaves it; build run 52138370497
-        // (iPad Air 11-inch (M4), iOS 27.2) reported "Clipping" as partially unsupported, while it is
-        // drawn whole and grows at each of the 12 text sizes, as the row's title does.
-        let measured = Self.isPad ? ["Clipping"] : []
-        let largest = app.staticTexts["Clipping"].firstMatch.frame.height
-        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad, measuredGrowth: measured)
-        guard Self.isPad else { return }
-        app.terminate()
-        let atDefault = launch(Self.zebrasOn)
-        openOverlaySettings(atDefault)
-        scrollTo(atDefault.buttons["settings.overlays.zebraLevel"], in: atDefault)
-        let usual = atDefault.staticTexts["Clipping"].firstMatch.frame.height
-        XCTAssertGreaterThan(usual, 0)
-        XCTAssertGreaterThan(largest, usual * 2.5, "\"Clipping\" is \(largest) points high at the largest text size, \(usual) at the default")
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
     }
 
     // MARK: Navigation

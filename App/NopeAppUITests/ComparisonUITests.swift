@@ -475,11 +475,6 @@ extension NopeAppUITests {
         // A swipe from the leading edge goes back too, in Night Mode with the app's own button.
         compareBar.buttons["Details"].tap()
         if detailsBar.appears(timeout: 5) {
-            // Once the page has finished opening: its bar exists before the push has settled. This
-            // doesn't explain build run 52138370497, where the page, still for a second, followed the
-            // finger to 294 of 402 points and iOS sent it back, in one of six appearances. The cause
-            // isn't known: 80 swipes on a Mac, half of them without this wait, all went back.
-            settle()
             let edge = app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.995 : 0.005, dy: 0.5))
             edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.2 : 0.8, dy: 0.5)))
             if !compareBar.appears(timeout: 3) || detailsBar.exists {

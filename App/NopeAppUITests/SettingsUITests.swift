@@ -32,7 +32,7 @@ extension NopeAppUITests {
     /// (the Pinch row alone is about 1,000 points high), and an audit's text size changes can
     /// leave it scrolled anywhere, so a fixed number of drags stopped short of rows near the top.
     /// The list has stopped moving when its first visible part and that part's frame are the same
-    /// before and after a drag (``settingsListPosition(_:)``), for three drags in a row. One drag is
+    /// before and after a drag (``settingsListPosition(_:)``), for two drags in a row. One drag is
     /// not enough: in CI (run 51140403445, iPad, the largest text size) the position read the same
     /// after a drag that the recording shows moved the list by about 450 points, and the search
     /// ended far from the list's top. ``maximumSettingsDrags`` only bounds a list that never
@@ -78,12 +78,7 @@ extension NopeAppUITests {
                     point(0.5).press(
                         forDuration: 0.05, thenDragTo: point(0.5 + shift), withVelocity: .slow, thenHoldForDuration: 0.3)
                 } else {
-                    // After a drag that didn't move the list, from another place: a drag that starts on
-                    // a row with a menu can open the menu instead, and the next one only closes it
-                    // (Last Photo Opens, right to left, build run 52138370497).
-                    let shift = unmovedDrags == 0 ? 0 : 0.15
-                    point((towardEnd ? 0.7 : 0.4) - shift)
-                        .press(forDuration: 0.05, thenDragTo: point((towardEnd ? 0.4 : 0.7) - shift))
+                    point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 }
                 drags += 1
                 let next = settingsListPosition(list)
@@ -134,7 +129,7 @@ extension NopeAppUITests {
 
     /// How many drags in a row must leave the list where it was before ``settingsElement(_:_:)``
     /// and ``open(_:row:)`` take it to be at its end.
-    static let unmovedDragsAtTheEnd = 3
+    static let unmovedDragsAtTheEnd = 2
 
     /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
     /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil`
