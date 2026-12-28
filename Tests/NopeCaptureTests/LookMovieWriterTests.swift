@@ -262,7 +262,7 @@ struct LookMovieWriterTests {
             #expect(step == .written)
         }
         _ = try await Self.finish(writer).get()
-        #expect(try await TimeLapseWriterTests.times(url, rate: 30) == Array(0..<10))
+        #expect(try await TimeLapseWriterTests.times(url, rate: 30) == (0..<10).map(Double.init))
         #expect(try await Movies.hevcProfile(url) == 2)
         let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first)
         let format = try #require(try await track.load(.formatDescriptions).first)
