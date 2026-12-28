@@ -209,6 +209,39 @@ struct SoundControlsTests {
         #expect(SoundText.name(of: .stereo) != SoundText.name(of: .mono))
     }
 
+    @Test func directionsAreListedForTheBuiltInMicrophones() {
+        let status = SimulatedCaptureBackend.placeholderSoundStatus
+        var settings = VideoSettings.neutral
+        #expect(MicrophoneSettingsView.directions(nil, settings: settings).isEmpty)
+        #expect(MicrophoneSettingsView.directions(Self.status(), settings: settings).isEmpty)
+        #expect(MicrophoneSettingsView.directions(status, settings: settings) == [nil, .front, .back, .bottom])
+        settings.microphoneID = "usb"
+        #expect(MicrophoneSettingsView.directions(status, settings: settings).isEmpty)
+        // A preset from another device: its direction is shown, and iOS chooses.
+        let front = SoundStatus(
+            microphones: [], currentMicrophoneID: nil, inputGain: nil, headphones: .none, supportsStereo: true,
+            directions: [MicrophoneDirectionOption(direction: .front, supportsStereo: true)])
+        settings.microphoneID = nil
+        settings.microphoneDirection = .back
+        #expect(MicrophoneSettingsView.directions(front, settings: settings) == [nil, .front, .back])
+        let names = ([nil] + MicrophoneDirection.allCases).map { SoundText.name(of: $0)._resolveText(in: EnvironmentValues()) }
+        #expect(names == ["Automatic", "Front", "Back", "Bottom"])
+    }
+
+    /// The page is drawn with a direction that has stereo and one that hasn't.
+    @Test func theMicrophonePageIsDrawnForEachDirection() async {
+        for direction in [nil, .front, .bottom] as [MicrophoneDirection?] {
+            let context = await Self.context { $0.microphoneDirection = direction }
+            let events = Task { await context.model.observeSound() }
+            defer { events.cancel() }
+            await waitUntil { context.model.video.sound.status != nil }
+            let host = UIHostingController(rootView: MicrophoneSettingsView(settings: context.settings, camera: context.model))
+            host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
+            host.view.layoutIfNeeded()
+            #expect(context.model.video.sound.status?.directionRecordsOnlyMono(context.settings.video) == (direction == .bottom))
+        }
+    }
+
     @Test func theHeadphonesNoteFollowsWhatIsConnected() {
         #expect(SoundText.note(for: Headphones.none, monitors: true) == SoundText.connectHeadphones)
         #expect(SoundText.note(for: Headphones.none, monitors: false) == nil)

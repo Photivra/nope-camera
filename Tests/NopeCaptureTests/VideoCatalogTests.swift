@@ -304,7 +304,7 @@ struct VideoBackendTests {
     ) -> VideoRequest {
         VideoRequest(
             lens: lens, plan: plan, correctsDistortion: correctsDistortion, keepsLensCorrectionData: true, microphoneID: "mic",
-            lookUse: lookUse)
+            microphoneDirection: .front, lookUse: lookUse)
     }
 
     @Test func capabilitiesAreOfTheLensesTheAppOffers() async {
@@ -370,7 +370,7 @@ struct VideoBackendTests {
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
         #expect(configuration.recordsUncompressedSound)
-        #expect(configuration.microphoneID == "mic")
+        #expect(configuration.microphoneID == "mic" && configuration.microphoneDirection == .front)
     }
 
     /// A time-lapse runs the camera near the playback rate and attaches no microphone (V17, V36).

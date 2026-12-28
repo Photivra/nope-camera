@@ -470,6 +470,10 @@ public struct VideoRequest: Equatable, Sendable {
     /// The chosen microphone's identifier, or `nil` for the system's pick.
     public let microphoneID: String?
 
+    /// The direction the built-in microphones are to record from, or `nil` for the system's choice.
+    /// Ignored while another microphone records.
+    public let microphoneDirection: MicrophoneDirection?
+
     /// Which files the camera is to be ready to record. A time-lapse needs nothing prepared for a
     /// look, so it is always ``RecordingLookUse/off`` there.
     public let lookUse: RecordingLookUse
@@ -487,16 +491,18 @@ public struct VideoRequest: Equatable, Sendable {
     ///   - correctsDistortion: The person's Distortion Correction setting.
     ///   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
     ///   - microphoneID: The chosen microphone, or `nil`.
+    ///   - microphoneDirection: The built-in microphones' direction. Defaults to the system's choice.
     ///   - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
     ///   - photos: What a photo taken during a recording is to be. Defaults to none.
     public init(
         lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?,
-        lookUse: RecordingLookUse = .off, photos: VideoSettings.PhotoWhileRecording = .off
+        microphoneDirection: MicrophoneDirection? = nil, lookUse: RecordingLookUse = .off, photos: VideoSettings.PhotoWhileRecording = .off
     ) {
         self.lens = lens
         self.plan = plan
         self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
+        self.microphoneDirection = plan.recordsSound ? microphoneDirection : nil
         self.lookUse = plan.timeLapse == nil ? lookUse : .off
         self.photos = plan.allowsPhotos ? photos : .off
     }

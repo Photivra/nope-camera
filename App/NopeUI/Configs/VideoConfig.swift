@@ -57,6 +57,8 @@ enum VideoConfig {
         // another app: `false` leaves the format to iOS.
         settings.recordsUncompressedSound = true
         settings.microphoneID = nil
+        // iOS chooses the side the built-in microphones record from.
+        settings.microphoneDirection = nil
         settings.inputGain = nil
         settings.monitorsSound = false
         settings.monitorVolume = nil

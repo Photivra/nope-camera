@@ -128,6 +128,9 @@ public struct VideoSettings: Equatable, Sendable {
     /// The chosen microphone's identifier (`AVAudioSessionPortDescription.uid`), or `nil` for the
     /// one the system picks. It stays on the device and is never written into a file.
     public var microphoneID: String? = nil
+    /// The side of the device the built-in microphones record from, or `nil` for the system's choice.
+    /// Another microphone ignores it. It is never written into a file.
+    public var microphoneDirection: MicrophoneDirection? = nil
     /// The microphone's input gain from 0 to 1, or `nil` to leave it as the microphone has it.
     public var inputGain: Double? = nil
     /// Whether the sound is played to connected headphones.
@@ -316,6 +319,8 @@ extension VideoSettings: Codable {
         case recordsUncompressedSound = "pcmSound"
         /// ``VideoSettings/microphoneID``.
         case microphoneID
+        /// ``VideoSettings/microphoneDirection``, stored short for the Lock Screen camera's copy.
+        case microphoneDirection = "micSide"
         /// ``VideoSettings/inputGain``.
         case inputGain
         /// ``VideoSettings/monitorsSound``.
@@ -457,6 +462,7 @@ extension VideoSettings: Codable {
         soundChannels = value(.soundChannels, base.soundChannels)
         recordsUncompressedSound = value(.recordsUncompressedSound, base.recordsUncompressedSound)
         microphoneID = value(.microphoneID, base.microphoneID)
+        microphoneDirection = value(.microphoneDirection, base.microphoneDirection)
         inputGain = value(.inputGain, base.inputGain)
         monitorsSound = value(.monitorsSound, base.monitorsSound)
         monitorVolume = value(.monitorVolume, base.monitorVolume)
@@ -503,6 +509,7 @@ extension VideoSettings: Codable {
         try values.encode(soundChannels, forKey: .soundChannels)
         try values.encode(recordsUncompressedSound, forKey: .recordsUncompressedSound)
         try values.encode(microphoneID, forKey: .microphoneID)
+        try values.encode(microphoneDirection, forKey: .microphoneDirection)
         try values.encode(inputGain, forKey: .inputGain)
         try values.encode(monitorsSound, forKey: .monitorsSound)
         try values.encode(monitorVolume, forKey: .monitorVolume)

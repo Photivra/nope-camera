@@ -36,8 +36,8 @@ for any user-facing claim comes from
   recorded without sound (issue #22). The microphone is used while the camera runs in Video with
   Sound on, also before a recording starts, so the level meter can show the sound; that sound is
   measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
-  microphones are shown in Settings only. The chosen microphone's identifier is stored with the
-  app's settings, and in a preset; no name or identifier is written into a video or a log.
+  microphones are shown in Settings only. The chosen microphone's identifier and
+  direction are stored with the app's settings, and in a preset; no name, identifier or direction is written into a video or a log.
 - **External drives (1.3.0, in development; issue #251):** with Settings › Video › Record To set to a
   drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
   iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's

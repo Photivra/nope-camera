@@ -1260,7 +1260,7 @@ enum SettingsText {
         case .videoUncompressedSound:
             LocalizedStringResource("Search keywords: Uncompressed Sound", defaultValue: "video, audio, PCM, Linear PCM, lossless, AAC, WAV, quality, codec", bundle: bundle, comment: "Settings search keywords for Uncompressed Sound, separated by commas. Not shown on screen: list the words people in your language would type to find how the sound of videos is stored (issue #22). PCM, AAC and WAV are names.")
         case .videoMicrophone:
-            LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
+            LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, direction, front, back, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
         case .videoRecordTo:

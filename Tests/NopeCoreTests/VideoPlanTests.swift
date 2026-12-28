@@ -279,15 +279,16 @@ struct VideoPlanTests {
         let raw = try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true, microphone: false))
         func request(_ plan: VideoPlan, corrects: Bool, keepsData: Bool) -> VideoRequest {
             VideoRequest(
-                lens: lens, plan: plan, correctsDistortion: corrects, keepsLensCorrectionData: keepsData, microphoneID: "usb")
+                lens: lens, plan: plan, correctsDistortion: corrects, keepsLensCorrectionData: keepsData, microphoneID: "usb",
+                microphoneDirection: .back)
         }
         let rawRequest = request(raw, corrects: false, keepsData: true)
         #expect(rawRequest.correctsDistortion, "the file then keeps the correction data (V14)")
         #expect(!request(raw, corrects: true, keepsData: false).correctsDistortion, "the detail decides alone")
-        #expect(rawRequest.microphoneID == nil)
+        #expect(rawRequest.microphoneID == nil && rawRequest.microphoneDirection == nil)
         let log = request(try #require(Self.plan()), corrects: false, keepsData: true)
         #expect(!log.correctsDistortion)
         #expect(request(try #require(Self.plan()), corrects: true, keepsData: false).correctsDistortion)
-        #expect(log.microphoneID == "usb")
+        #expect(log.microphoneID == "usb" && log.microphoneDirection == .back)
     }
 }

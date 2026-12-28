@@ -1455,6 +1455,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   (`automaticallyConfiguresApplicationAudioSession` is off), so the chosen microphone holds.
   Automatic leaves the choice to iOS. A Bluetooth microphone is used only when it is chosen
   (`SoundSessionRules.options`), and the app never changes the microphone during a recording.
+- **The direction.** The built-in input's data sources give the directions to choose from
+  (`SoundStatus.directions`), and the chosen one is set as its preferred data source
+  (`SoundSessionRules`). Where that source has no stereo polar pattern, one channel is asked for.
 - **How it is stored.** With `VideoSettings.recordsUncompressedSound` on, `SystemVideo.prepareSound` asks
   the movie output for the microphone's samples unchanged, and reads back what it will write; a movie
   the app writes itself gets Linear PCM settings with the microphone's rate and depth. Where iOS

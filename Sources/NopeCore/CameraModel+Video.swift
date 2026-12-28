@@ -349,7 +349,7 @@ extension CameraModel {
             VideoRequest(
                 lens: lens, plan: plan, correctsDistortion: correctsDistortion,
                 keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
-                microphoneID: video.settings.microphoneID,
+                microphoneID: video.settings.microphoneID, microphoneDirection: video.settings.microphoneDirection,
                 lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone,
                 // Video Only takes no photo, also while recording (decision V29).
                 photos: video.offer.allows(.photo) ? video.settings.photoWhileRecording : .off)

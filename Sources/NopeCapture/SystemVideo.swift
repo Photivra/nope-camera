@@ -155,7 +155,7 @@ final class SystemVideo: @unchecked Sendable {
         // recording asked for sooner waits for that (AVCaptureOutput.isDeferredStartEnabled; Apple's
         // engineers, Apple Developer Forums, thread 839021). Video opens to record, so nothing is put off.
         for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
-        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
+        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused("the video format is gone")
         }
@@ -328,15 +328,18 @@ final class SystemVideo: @unchecked Sendable {
     /// - Parameters:
     ///   - channels: The channels to record, or `nil` for no sound.
     ///   - id: The chosen microphone, or `nil` for iOS's choice.
+    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
     /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
-    private func setMicrophone(_ channels: VideoSettings.SoundChannels?, id: String?) throws(CaptureError) {
+    private func setMicrophone(
+        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?
+    ) throws(CaptureError) {
         guard let channels else {
             if let microphone { session.removeInput(microphone) }
             microphone = nil
             sound.detach()
             return
         }
-        sound.prepare(microphoneID: id)
+        sound.prepare(microphoneID: id, direction: direction)
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
@@ -345,9 +348,9 @@ final class SystemVideo: @unchecked Sendable {
             microphone = input
         }
         guard let microphone else { return }
-        // Stereo where this microphone has it, else one channel; never spatial audio, which is
+        // Stereo where this microphone and its direction have it, else one channel; never spatial audio, which is
         // processed (docs/plans/1.3.0.md, 5.2).
-        let mode: AVCaptureMultichannelAudioMode = channels == .stereo ? .stereo : .none
+        let mode: AVCaptureMultichannelAudioMode = sound.asksForStereo(channels) ? .stereo : .none
         microphone.multichannelAudioMode = microphone.isMultichannelAudioModeSupported(mode) ? mode : .none
         if microphone.isWindNoiseRemovalSupported { microphone.isWindNoiseRemovalEnabled = false }
         sound.attach(stereoIsSupported: microphone.isMultichannelAudioModeSupported(.stereo))

@@ -72,8 +72,8 @@ struct SoundSettingRow: View {
     }
 }
 
-/// Settings › Video › Microphone: Automatic and each microphone iOS offers, then its channels and its
-/// gain. The microphone and its channels are dimmed while recording; the gain stays adjustable
+/// Settings › Video › Microphone: Automatic and each microphone iOS offers, then the built-in ones'
+/// direction, the channels and the gain. All but the gain are dimmed while recording; the gain stays adjustable
 /// (decision V31).
 struct MicrophoneSettingsView: View {
     /// The settings.
@@ -101,9 +101,26 @@ struct MicrophoneSettingsView: View {
         status?.supportsStereo ?? true
     }
 
-    /// The choices, the channels and the gain.
+    /// The directions to list, Automatic first.
+    ///
+    /// - Parameters:
+    ///   - status: What the camera records sound with, or `nil` while it isn't known.
+    ///   - settings: The person's video settings.
+    /// - Returns: None where there is nothing to choose. A stored direction this device doesn't have is
+    ///   listed too, so the row shows a value; iOS chooses then.
+    static func directions(_ status: SoundStatus?, settings: VideoSettings) -> [MicrophoneDirection?] {
+        let offered = status?.offeredDirections(settings).map(\.direction) ?? []
+        guard !offered.isEmpty else { return [] }
+        let isMissing = settings.microphoneDirection.map { !offered.contains($0) } ?? false
+        return [nil] + offered + (isMissing ? [settings.microphoneDirection] : [])
+    }
+
+    /// The choices, the direction, the channels and the gain.
     var body: some View {
         let status = camera?.video.sound.status
+        let isRecording = camera?.video.state.isActive ?? false
+        let directions = Self.directions(status, settings: settings.video)
+        let isMono = status?.directionRecordsOnlyMono(settings.video) ?? false
         NopeForm {
             Section {
                 SettingsChoiceGroup(
@@ -112,17 +129,33 @@ struct MicrophoneSettingsView: View {
                 ) { id in
                     row(for: status?.microphones.first { $0.id == id })
                 }
-                .disabled(camera?.video.state.isActive ?? false)
+                .disabled(isRecording)
                 note(status)
+            }
+            if !directions.isEmpty {
+                Section {
+                    Picker(selection: settings.videoBinding(\.microphoneDirection)) {
+                        ForEach(directions, id: \.self) { SoundText.name(of: $0) }
+                    } label: {
+                        SoundText.direction.nopeRowLabel()
+                    }
+                    .disabled(isRecording)
+                }
             }
             if Self.offersChannels(status) {
                 Section {
-                    Picker(selection: settings.videoBinding(\.soundChannels)) {
+                    // Mono while the direction has no stereo; the person's own choice is kept for the others.
+                    Picker(selection: isMono ? .constant(.mono) : settings.videoBinding(\.soundChannels)) {
                         ForEach(VideoSettings.SoundChannels.allCases, id: \.self) { SoundText.name(of: $0) }
                     } label: {
                         SoundText.channels.nopeRowLabel()
                     }
-                    .disabled(camera?.video.state.isActive ?? false)
+                    .disabled(isRecording || isMono)
+                    if isMono {
+                        SoundText.directionIsMono
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
                 }
             }
             if let status { gain(status) }

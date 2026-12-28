@@ -996,6 +996,66 @@
         }
       }
     },
+    "Microphone direction: Automatic" : {
+      "comment" : "First choice of Direction in Settings › Video › Microphone: iOS chooses the side the built-in microphones record from (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Microphone direction: Back" : {
+      "comment" : "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the side of the rear cameras (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "Microphone direction: Bottom" : {
+      "comment" : "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the bottom edge of the device (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom"
+          }
+        }
+      }
+    },
+    "Microphone direction: Front" : {
+      "comment" : "Choice of Direction in Settings › Video › Microphone: the built-in microphones record from the side of the screen and front camera (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Front"
+          }
+        }
+      }
+    },
+    "Microphone direction" : {
+      "comment" : "Name of the choice in Settings › Video › Microphone of the side of the device its built-in microphones record from (issue #22). Its choices are Automatic, Front, Back and Bottom.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction"
+          }
+        }
+      }
+    },
     "Microphone: Automatic" : {
       "comment" : "First choice of Microphone in Settings › Video: iOS chooses the microphone.",
       "extractionState" : "manual",
@@ -1907,7 +1967,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth"
+            "value" : "video, audio, sound, mic, input, gain, level, stereo, mono, channels, direction, front, back, USB, Bluetooth"
           }
         }
       }

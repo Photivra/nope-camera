@@ -20,6 +20,7 @@ struct VideoSettingsTests {
         video.soundChannels = .mono
         video.recordsUncompressedSound = true
         video.microphoneID = "usb"
+        video.microphoneDirection = .back
         video.inputGain = 0.5
         video.monitorsSound = true
         video.monitorVolume = 0.25
@@ -56,10 +57,11 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Four names are stored short, for the Lock Screen camera's copy.
+        // Five names are stored short, for the Lock Screen camera's copy.
         let short = [
             "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
             "showsCleanMonitorPicture": "cleanMonitor", "recordsUncompressedSound": "pcmSound",
+            "microphoneDirection": "micSide",
         ]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))

@@ -56,6 +56,12 @@ final class SystemSound: @unchecked Sendable {
     /// The chosen microphone, or `nil` for iOS's choice. Queue-confined.
     private var microphoneID: String?
 
+    /// The built-in microphones' chosen direction, or `nil` for iOS's choice. Queue-confined.
+    private var direction: MicrophoneDirection?
+
+    /// Whether the app chose a data source, so that iOS's choice is given back later. Queue-confined.
+    private var choseSource = false
+
     /// The options last set. Queue-confined.
     private var options: AVAudioSession.CategoryOptions?
 
@@ -101,9 +107,12 @@ final class SystemSound: @unchecked Sendable {
     /// undo the chosen microphone (`automaticallyConfiguresApplicationAudioSession`). A failure is
     /// logged and the recording goes on with what iOS gives.
     ///
-    /// - Parameter microphoneID: The chosen microphone, or `nil` for iOS's choice.
-    func prepare(microphoneID: String?) {
+    /// - Parameters:
+    ///   - microphoneID: The chosen microphone, or `nil` for iOS's choice.
+    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+    func prepare(microphoneID: String?, direction: MicrophoneDirection?) {
         self.microphoneID = microphoneID
+        self.direction = direction
         session.automaticallyConfiguresApplicationAudioSession = false
         chooseMicrophone()
         attempt("the audio session was not activated") { try audio.setActive(true) }
@@ -119,6 +128,8 @@ final class SystemSound: @unchecked Sendable {
     func attach(stereoIsSupported: Bool) {
         isAttached = true
         self.stereoIsSupported = stereoIsSupported
+        // The capture input's stereo choice, made since `prepare`, may have changed it.
+        chooseDirection()
         if !session.outputs.contains(output) {
             if session.canAddOutput(output) {
                 session.addOutput(output)
@@ -204,6 +215,47 @@ final class SystemSound: @unchecked Sendable {
         let kind = port.map { SoundPort(id: $0.uid, name: $0.portName, type: $0.portType).microphone.kind }
         setOptions(bluetoothMicrophone: kind == .bluetooth)
         attempt("the microphone was not chosen") { try audio.setPreferredInput(port) }
+        chooseDirection()
+    }
+
+    /// The built-in input, when its direction is the person's to choose.
+    private var directedInput: AVAudioSessionPortDescription? {
+        let builtIn = audio.availableInputs?.first { $0.portType == .builtInMic }
+        return SoundSessionRules.usesDirection(chosenID: microphoneID, builtInID: builtIn?.uid) ? builtIn : nil
+    }
+
+    /// An input's data sources, as plain values, in iOS's order.
+    ///
+    /// - Parameter input: The input, or `nil`.
+    /// - Returns: None where iOS lists none.
+    private static func sources(of input: AVAudioSessionPortDescription?) -> [SoundSource] {
+        (input?.dataSources ?? []).map {
+            SoundSource(orientation: $0.orientation, supportsStereo: $0.supportedPolarPatterns?.contains(.stereo) ?? false)
+        }
+    }
+
+    /// Asks the built-in microphones to record from the chosen direction, or gives the choice back to
+    /// iOS. Nothing is set while the choice was always iOS's. Call only on `queue`.
+    ///
+    /// Assumption, to be checked on a device (docs/TESTING.md, "Microphone direction on a device"): that
+    /// the capture session keeps the data source, with stereo and with mono.
+    private func chooseDirection() {
+        let input = directedInput
+        let source = SoundSessionRules.source(for: direction, in: Self.sources(of: input)).flatMap { input?.dataSources?[$0] }
+        guard let input, source != nil || choseSource else { return }
+        choseSource = source != nil
+        guard input.preferredDataSource?.dataSourceID != source?.dataSourceID else { return }
+        attempt("the microphone's direction was not chosen") { try input.setPreferredDataSource(source) }
+    }
+
+    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+    ///
+    /// - Parameter channels: The person's choice.
+    /// - Returns: `false` where the chosen direction has none.
+    func asksForStereo(_ channels: VideoSettings.SoundChannels) -> Bool {
+        let sources = Self.sources(of: directedInput)
+        return SoundSessionRules.asksForStereo(
+            channels, source: SoundSessionRules.source(for: direction, in: sources).map { sources[$0] })
     }
 
     /// An available input.
@@ -285,7 +337,9 @@ final class SystemSound: @unchecked Sendable {
                     currentMicrophoneID: input?.uid,
                     inputGain: audio.isInputGainSettable ? Double(audio.inputGain) : nil, headphones: headphones,
                     supportsStereo: SoundSessionRules.supportsStereo(
-                        input: input?.portType, modeIsSupported: stereoIsSupported))))
+                        input: input?.portType, modeIsSupported: stereoIsSupported),
+                    directions: input?.portType == .builtInMic
+                        ? SoundSessionRules.directions(Self.sources(of: directedInput)) : [])))
     }
 
     // MARK: - Changes

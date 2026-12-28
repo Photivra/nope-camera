@@ -8343,6 +8343,29 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 10. **Energy** in Video with Sound on, with and without monitoring.
 11. **How the sound is stored:** "Uncompressed sound on a device", below.
 
+### Microphone direction on a device (issue #22, to be run)
+
+**Untested until this is run.** The app sets the built-in input's preferred data source, and leaves stereo
+to the capture input's `multichannelAudioMode`. That the capture session keeps the data source, also when
+it records stereo, and that stereo then follows the chosen side, are assumptions. Use each test iPhone and
+iPad, in Video with Sound on.
+
+1. **What is reported.** The directions each device lists under Settings › Video › Microphone, and which of
+   them show Mono with the line under it. Note a data source that points another way: it isn't listed.
+2. **The choice holds.** Play a steady sound in front of the device, then behind it. With Front, Back and
+   Bottom the recorded level follows the side, in Stereo and in Mono, and the level meter shows the same
+   before a recording starts. The setting still holds after a recording, a change of lens and format, a
+   call, and Photo and back.
+3. **Stereo.** For each direction with stereo, held upright and on each side: the file has two channels, and
+   a voice at the left of the picture is heard at the left. If one channel is recorded, or left and right
+   are swapped, the app has to set the source's stereo polar pattern and the input orientation itself
+   (Apple, "Capturing stereo audio from built-in microphones").
+4. **Automatic** records as before Direction was added, also right after another direction was used.
+5. **Another microphone.** With a USB or Bluetooth microphone chosen, or in use under Automatic, the row is
+   gone and the recording is that microphone's. Unplugged, the chosen direction is used again.
+6. **While recording** Direction and Channels are dimmed. A preset brings a direction back; one the device
+   doesn't have leaves the choice to iOS. The Lock Screen camera uses the direction.
+
 ### Uncompressed sound on a device (issue #22, to be run)
 
 **Untested until this is run, and to be run before a release with Uncompressed Sound.** That the movie
