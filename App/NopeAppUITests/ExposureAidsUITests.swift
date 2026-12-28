@@ -403,26 +403,25 @@ final class ExposureAidsUITests: XCTestCase {
         app.buttons["90%"].tap()
         XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 5))
         XCTAssertEqual(level.value as? String, "90%")
-        // Audited before the notes under the switches scroll into view: with either note near the
-        // bottom of the form, the audit reported it as clipped text although the screenshot
-        // (attached below) shows it whole (iPhone 18 Pro Simulator, iOS 27.2). The audit enlarges
-        // a text where it is and reports one that then runs past the list's lower edge, so a row
-        // in the bottom fifth can't be measured there (docs/TESTING.md, the audit's rules). The
-        // rows above Zebra Level now put it there on iPhone, so it is lifted out of it first; the
-        // rows that come into the bottom fifth under it aren't measured there.
+        // Audited from the top of the list on iPhone. The audit enlarges the texts, and at the first
+        // larger size the list goes back to its top, so a list scrolled down is measured while its
+        // rows are elsewhere: the audit reported Zebra Level as clipped in the middle of the screen,
+        // while the row is whole at each of the 12 text sizes (iPhone 18 Pro Simulator, iOS 27.2,
+        // 2026-12-28). `testSettingsRowsAtTheLargestTextSize` audits Zebra Level where it stands. A
+        // row in the bottom fifth is enlarged past the list's lower edge and can't be measured
+        // there (docs/TESTING.md, the audit's rules).
         var foot: CGFloat?
         if !Self.isPad {
             let window = app.windows.firstMatch.frame
-            let bottomFifth = window.maxY - window.height / 5
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            for _ in 0..<3 where level.frame.maxY > bottomFifth {
+            let grid = app.switches["settings.overlays.grid"]
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            for _ in 0..<12 where !(grid.exists && grid.isHittable && grid.frame.minY >= app.navigationBars.firstMatch.frame.maxY) {
                 start.press(
-                    forDuration: 0.05,
-                    thenDragTo: start.withOffset(CGVector(dx: 0, dy: bottomFifth - level.frame.maxY - 40)),
+                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: window.height * 0.3)),
                     withVelocity: .slow, thenHoldForDuration: 0.3)
             }
-            XCTAssertLessThanOrEqual(level.frame.maxY, bottomFifth, "Zebra Level is above the bottom fifth")
-            foot = bottomFifth
+            XCTAssertTrue(grid.isHittable, "the list is at its top")
+            foot = window.maxY - window.height / 5
         }
         try audit(app, checksDynamicType: false, checksContrast: !Self.isPad, visibleBottom: foot)
 

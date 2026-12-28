@@ -76,6 +76,19 @@ struct MovieMetadataMappingTests {
         #expect(CMTimeCodeFormatDescriptionGetFrameDuration(format) == CMTime(value: 1, timescale: 30))
     }
 
+    /// The numbers are counted, and each frame lasts its exact time; only 29.97 and 59.94 are flagged.
+    @Test(arguments: [(.fps23_98, 24, false), (.fps29_97, 30, true), (.fps59_94, 60, true), (30, 30, false)] as [(VideoFrameRate, UInt32, Bool)])
+    func aBroadcastRatesTimecodeSaysHowItCounts(rate: VideoFrameRate, quanta: UInt32, dropsNumbers: Bool) throws {
+        let sample = try #require(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: rate), duration: .zero))
+        let format = try #require(sample.formatDescription)
+        #expect(CMTimeCodeFormatDescriptionGetFrameQuanta(format) == quanta)
+        #expect(
+            CMTimeCodeFormatDescriptionGetFrameDuration(format)
+                == CMTime(value: CMTimeValue(rate.unitsPerFrame), timescale: CMTimeScale(rate.unitsPerSecond)))
+        let flags = CMTimeCodeFormatDescriptionGetTimeCodeFlags(format)
+        #expect((flags & kCMTimeCodeFlag_DropFrame != 0) == dropsNumbers && flags & kCMTimeCodeFlag_24HourMax != 0)
+    }
+
     /// A rate that doesn't fit the sample description's one byte is refused. Core Media itself takes it.
     @Test func aTimecodeWhoseRateDoesNotFitIsNone() {
         #expect(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: 100_000), duration: .zero) == nil)

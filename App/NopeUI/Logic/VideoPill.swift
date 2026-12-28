@@ -16,7 +16,7 @@ enum VideoPill: Equatable {
     /// Another size than the format's largest.
     case resolution(VideoResolution)
     /// Another frame rate, in frames per second.
-    case frameRate(Int)
+    case frameRate(VideoFrameRate)
     /// Stabilization is on.
     case stabilization
     /// Smooth Autofocus was turned on or off, whichever isn't the default.

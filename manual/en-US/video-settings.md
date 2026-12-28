@@ -3,7 +3,7 @@ id: video-settings
 title: Video Settings
 summary: Choose the format, size, frame rate, stabilization and sound of your videos.
 kind: task
-keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left, data rate, bitrate, file size
+keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, 23.98, 23.976, 29.97, 59.94, broadcast, stabilization, sound, red frame, time left, data rate, bitrate, file size
 index: Video settings = settings.video; Format, video > #format = settings.video.format; Resolution, video > #format = settings.video.resolution; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Theme Color for Recording > #screen = settings.video.themeColor; Time left, video > #line
 settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.sound, settings.video.redFrame, settings.video.themeColor
 screens: settings.video, settings.video.format
@@ -19,18 +19,19 @@ Under Video, Settings lists [Format](settings:settings.video.format) and
 
 ## The line on the camera {#line}
 
-In Video, the format is named at the top. The line under the lens row says the size, the frame rate
+In Video, the format is named at the top. The line under the lens row says size, frame rate
 and about how much time is left. Tap either to choose another format.
 
 ## Format, size and frame rate {#format}
 
 1. Open [Format](settings:settings.video.format).
-2. Tap one. The checkmark marks the format recorded.
-3. In **{ui:All Video Settings}**, choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
+2. Tap one. The checkmark marks it.
+3. In **{ui:All Video Settings}**, choose **{ui:Resolution}** and **{ui:Frame Rate}**.
 
 - The line under each format says what it is for.
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
 - HEVC takes about 750 MB a minute in 4K at 30 fps.
+- 23.98, 29.97 and 59.94 fps are television's rates.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
@@ -55,6 +56,6 @@ The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
 
 **{ui:Red Frame While Recording}**: {ui:Shows a red frame around the picture while recording, so you can see it from a distance.}
 
-[Theme Color for Recording](settings:settings.video.themeColor) replaces the red with the color of your [theme](topic:appearance).
+[Theme Color for Recording](settings:settings.video.themeColor) replaces the red with your [theme](topic:appearance)'s color.
 
 {ui:These change what you see. They are never recorded.}

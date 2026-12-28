@@ -431,6 +431,10 @@
     "title": "Flicker Hint",
     "place": "Video › All Video Settings"
   },
+  "settings.video.cleanMonitor": {
+    "title": "Clean Picture on Monitor",
+    "place": "Video › All Video Settings"
+  },
   "settings.video.themeColor": {
     "title": "Theme Color for Recording",
     "place": "Video › All Video Settings"

@@ -12,6 +12,9 @@ import SwiftUI
 /// style's place: it reads the signal as recorded, and its output is made for an sRGB screen
 /// (`NormalContrastConfig`).
 ///
+/// It also says what a connected monitor shows (Clean Picture on Monitor, `CleanMonitorRule`): the
+/// camera's picture alone, as it is recorded, and never the red picture.
+///
 /// The table changes only the screen, never a photo. The camera screen sets the value on the
 /// viewfinder alone, so photo thumbnails keep Night Mode's red multiply.
 struct RedViewfinder: ViewModifier {
@@ -24,6 +27,9 @@ struct RedViewfinder: ViewModifier {
     /// How Log video is shown while the camera records it, or `nil` for as recorded.
     let preview: LogPreview?
 
+    /// What a connected monitor shows.
+    let monitor: CleanMonitorRule.Look
+
     /// The app's own table for Log video, once it is read, with the log format it is for.
     @State private var normalContrast: (curve: VideoFormat.LogCurve, table: ColorLookupTable?)?
 
@@ -32,9 +38,11 @@ struct RedViewfinder: ViewModifier {
     /// - Parameters:
     ///   - style: The chosen, enabled picture style, or `nil`.
     ///   - preview: How Log video is shown while the camera records it, or `nil`.
-    init(style: PictureStyle?, preview: LogPreview?) {
+    ///   - monitor: What a connected monitor shows. Defaults to the device's mirrored screen.
+    init(style: PictureStyle?, preview: LogPreview?, monitor: CleanMonitorRule.Look = .mirrored) {
         self.style = style
         self.preview = preview
+        self.monitor = monitor
     }
 
     /// The viewfinder, with the red table while it is asked for, else the style's table.
@@ -49,6 +57,7 @@ struct RedViewfinder: ViewModifier {
                 ? previewTable
                 : ViewfinderTableChoice.table(drawsInRed: drawsInRed, redTable: RedViewfinderConfig.table, style: style),
             input: showsPreview ? .recordedSignalToSRGB : .displayedColor)
+            .cleanMonitorPicture(monitorPicture)
             // Reading a table takes longer than a frame of the interface may (measured on a Mac on
             // 2026-12-25: 23 to 56 ms), so it is read in the background; the picture is as recorded
             // until then.
@@ -57,6 +66,19 @@ struct RedViewfinder: ViewModifier {
                 let table = await Task.detached { NormalContrastTables.table(for: curve) }.value
                 if !Task.isCancelled { normalContrast = (curve, table) }
             }
+    }
+
+    /// How a connected monitor shows the camera's picture, or `nil` while the system mirrors the
+    /// iPhone's screen.
+    private var monitorPicture: MonitorPicture? {
+        switch monitor {
+        case .mirrored: nil
+        // A Log signal is shown with its values as they are, flat, as it is recorded.
+        case .asRecorded(let isLog): MonitorPicture(input: isLog ? .recordedSignal : .displayedColor)
+        case .recordedLUT(let table): MonitorPicture(table: table)
+        // The same table the camera's own picture goes through; as recorded until it is read.
+        case .normalContrast: MonitorPicture(table: previewTable, input: .recordedSignalToSRGB)
+        }
     }
 
     /// The app's own table for the log format, or `nil` until it is read.

@@ -63,11 +63,11 @@ struct MovieFrameTimes: Equatable, Sendable {
     ///
     /// - Parameter frameRate: The frames the camera gave each second.
     /// - Returns: The count, or `nil` when the times don't say: never take that for none.
-    func droppedFrames(frameRate: Int) -> Int? {
-        guard timescale > 0, frameRate > 0, let times = shownTimes(), times.count > 1 else { return nil }
+    func droppedFrames(frameRate: VideoFrameRate) -> Int? {
+        guard timescale > 0, let times = shownTimes(), times.count > 1 else { return nil }
         var dropped = 0
         for (earlier, later) in zip(times, times.dropFirst()) where later > start ?? .min {
-            let frames = Double(later - earlier) * Double(frameRate) / Double(timescale)
+            let frames = Double(later - earlier) * frameRate.framesPerSecond / Double(timescale)
             dropped += max(Int(frames.rounded()) - 1, 0)
         }
         return dropped

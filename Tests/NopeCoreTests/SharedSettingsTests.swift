@@ -591,7 +591,7 @@ struct NopeSettingsSnapshotTests {
         var video = factory
         video.format = Self.longest(VideoFormat.self)
         video.resolution = Self.longest(VideoResolution.self)
-        video.frameRate = 240
+        video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
         video.stabilizes.toggle()
         video.smoothsFocus.toggle()
@@ -606,6 +606,7 @@ struct NopeSettingsSnapshotTests {
         video.timecode = .fromZero
         video.showsTimecode.toggle()
         video.showsShutterAngle.toggle()
+        video.showsCleanMonitorPicture.toggle()
         video.slowMotionPlayback = .markedAsSlowMotion
         video.isTimeLapse.toggle()
         video.timeLapseInterval = 12.345678901234

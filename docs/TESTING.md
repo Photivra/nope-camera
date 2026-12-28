@@ -8813,14 +8813,33 @@ Not run yet. In Video at 30 fps, with Show Shutter Angle and Manual Controls on 
 
 Not run yet. In Video with Manual Controls on, open Shutter:
 
-1. At 24, 25, 30, 48, 50, 60, 100, 120 and 240 fps, where the camera has them, tap 180°: the readout shows
-   1/48, 1/50, 1/60, 1/96, 1/100, 1/120, 1/200, 1/240 and 1/480, the live readout shows the same time in use,
+1. At 23.98, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 120 and 240 fps, where the camera has them, tap 180°: the
+   readout shows 1/48, 1/48, 1/50, 1/60, 1/60, 1/96, 1/100, 1/120, 1/120, 1/200, 1/240 and 1/480, the live readout shows the same time in use,
    and 180° is filled.
 2. Step once each way and back: the same speed returns, and 180° is filled again. VoiceOver says the speed and
    "180 degrees" there, with Show Shutter Angle off too.
 3. Change the frame rate, the lens and the format with Keep Shutter Angle on: 180° stays filled.
 4. In Photo and in a time-lapse there is no 180°.
 5. At the largest text sizes and in Night Mode, 180° is whole and readable, in the dial and in the list.
+
+### Broadcast frame rates on a device (issue #22, to be run)
+
+**Untested until this is run.** That an iPhone's camera holds 24000/1001, 30000/1001 and 60000/1001 frames a
+second, and that the system's movie writer keeps drop-frame timecode, are assumptions. Use an iPhone, `ffprobe`
+and an editor that reads timecode, such as DaVinci Resolve.
+
+1. **What is offered.** For each lens and format, whether Frame Rate lists 23.98, 29.97 and 59.94 fps.
+2. **The rate.** Record two minutes at each in Apple Log ProRes, Apple Log HEVC, standard video, and standard
+   video with a LUT. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
+   frame times differ from that by less than one frame over the two minutes; the app reports no dropped frame.
+3. **Sound.** A clap at the start and at the end of ten minutes at 23.98 is in step with the picture.
+4. **Timecode.** With Time of Day at 29.97 and 59.94, the camera with Show Timecode, and the editor, show a
+   semicolon before the frames and the same time, and after ten minutes the time is still within 0.2 s of a
+   radio-controlled clock. At 23.98 there is a colon, the start is the clock's time, and the count is 0.6 s
+   behind after ten minutes. From Zero starts at zero at each.
+5. **180° and Keep Shutter Angle** at each rate: see "180° shutter on a device".
+6. **Stored settings.** A preset saved with 30 fps before the update still gives 30 fps; one saved with
+   29.97 fps gives 29.97, also after a restart and on the Lock Screen camera.
 
 ### Dropped frames on a device (issue #22, to be run)
 
@@ -8989,6 +9008,38 @@ attached, with Low Power Mode off and the iPhone cool:
    60 fps it is about 30: the table mode halves its rate then.
 6. **Heat and battery.** Ten minutes of 60 fps video on the screen with a LUT and without: the battery
    used and the heat level.
+
+### A clean picture on a monitor (to be run)
+
+Not run yet: it needs an iPhone or iPad with iOS 27 and a monitor or television on a USB-C to HDMI
+cable or adapter. The code was written from Apple's documentation ("Presenting content on a connected
+display", `UISceneAccessory`) and has not been compiled against a connected display. With Settings ›
+Video › Clean Picture on Monitor on:
+
+1. **The scene connects.** In Video the monitor shows only the camera's picture; in Photo, and with
+   the switch off, it mirrors the iPhone. This also checks three assumptions of
+   `MonitorRegistrationController`: that a controller SwiftUI hosts may register the scene, that the
+   app needs no `UIApplicationSupportsMultipleScenes`, and that the registration follows `isEnabled`.
+2. **Nothing but the picture.** With the histogram, zebras, focus peaking, false color, a frame guide,
+   the grid and Night Mode with Red Viewfinder on, none of them is on the monitor, and the monitor's
+   picture is not red.
+3. **A recording goes on.** Start a recording, plug the monitor in, pull it out, plug it in again and
+   turn the switch off and on from Siri's Set Video Option: the recording never ends, and its file
+   has every frame (compare the frame count with a recording without a monitor).
+4. **Which way it lies.** Held sideways, a 16:9 video fills a 16:9 monitor; held upright, the picture
+   stands upright between black bars. The front camera's picture is not mirrored. Note whether the
+   picture turns during a recording when the iPhone is turned, while the file keeps its direction.
+5. **What it shows.** Standard HEVC with a LUT: the LUT. Apple Log and Apple Log 2: flat, and with
+   Normal Contrast LUT on the same picture as the iPhone's. ProRes RAW: note what the frames hold.
+6. **Sheets and other screens.** Open Settings, Help and the Last Photo viewer over the camera: note
+   whether the monitor keeps the picture, goes black or mirrors.
+7. **Smoothness and delay.** Film the iPhone and the monitor together while a clock with hundredths
+   of a second is in the picture, at 24, 30 and 60 fps: the monitor's delay behind the iPhone, and
+   whether 24 fps looks even on a 60 Hz monitor. The app leaves the display's rate to the system.
+8. **Load.** Ten minutes of 4K 60 fps with a LUT recorded and the monitor on: dropped frames
+   (the app's notice), the heat level and the battery used, against the same without the monitor.
+9. **AirPlay.** With a television chosen under Screen Mirroring, note what it shows.
+10. **iOS 26.** The switch is not in Settings, and the monitor mirrors the iPhone.
 
 ### Container scan (issue #135)
 

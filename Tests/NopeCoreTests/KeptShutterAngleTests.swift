@@ -6,20 +6,20 @@ import Testing
 @MainActor
 struct KeptShutterAngleTests {
     /// An exposure time, the rate it is used at, the new rate, and the time with the same angle.
-    nonisolated static let durations: [(Double, Int, Int, Double)] = [
-        (1.0 / 60, 30, 60, 1.0 / 120), (1.0 / 60, 30, 24, 1.0 / 48), (1.0 / 1000, 30, 120, 1.0 / 4000),
+    nonisolated static let durations: [(Double, VideoFrameRate, VideoFrameRate, Double)] = [
+        (1.0 / 60, 30, 60, 1.0 / 120), (1.0 / 60, 30, 24, 1.0 / 48), (1.0 / 48, 24, .fps23_98, 1.001 / 48), (1.0 / 1000, 30, 120, 1.0 / 4000),
         (1.0 / 30, 30, 60, 1.0 / 60),
         // Longer than a frame: the whole frame, before and after.
         (1.0 / 4, 30, 60, 1.0 / 4), (1.0 / 50, 60, 24, 1.0 / 24),
     ]
 
     @Test(arguments: durations)
-    func theAngleStays(duration: Double, rate: Int, newRate: Int, kept: Double) {
+    func theAngleStays(duration: Double, rate: VideoFrameRate, newRate: VideoFrameRate, kept: Double) {
         #expect(abs(ShutterAngle.duration(duration, keptFrom: rate, to: newRate) - kept) < 1e-9)
     }
 
-    /// A camera in Video at 30 frames a second with Manual Controls on, whose wide lens records at 24,
-    /// 30, 60 and 120 and whose telephoto only at 24.
+    /// A camera in Video at 30 frames a second with Manual Controls on, whose wide lens records at
+    /// 23.98, 24, 30, 60 and 120 and whose telephoto only at 24.
     private func model(keeps: Bool = true) async -> CameraModel {
         let controls = ManualCapabilities(
             supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
@@ -31,12 +31,12 @@ struct KeptShutterAngleTests {
                 id: id, kind: kind, bayerRAWFormat: "bgg4", isoRange: 50...3200, exposureDurationRange: 0.0005...1,
                 manualControls: controls)
         }
-        let option = { (rates: [Int]) in
+        let option = { (rates: [VideoFrameRate]) in
             VideoFormatOption(format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: rates)
         }
         let backend = SimulatedCaptureBackend(
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens("wide", .wide), lens("tele", .telephoto)]),
-            recordable: VideoCapabilities(options: ["wide": [option([24, 30, 60, 120])], "tele": [option([24])]]),
+            recordable: VideoCapabilities(options: ["wide": [option([.fps23_98, 24, 30, 60, 120])], "tele": [option([24])]]),
             capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
         model.video.options = VideoFixture.app
@@ -48,7 +48,7 @@ struct KeptShutterAngleTests {
     }
 
     /// Video settings with a frame rate.
-    private static func settings(rate: Int, keeps: Bool = true) -> VideoSettings {
+    private static func settings(rate: VideoFrameRate, keeps: Bool = true) -> VideoSettings {
         var settings = VideoSettings()
         settings.frameRate = rate
         settings.keepsShutterAngle = keeps
@@ -63,7 +63,10 @@ struct KeptShutterAngleTests {
     @Test func aShutterSetByHandFollowsTheFrameRate() async throws {
         let model = await model()
         await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
-        for (rate, shutter) in [(60, 1.0 / 120), (24, 1.0 / 48), (120, 1.0 / 240), (30, 1.0 / 60)] {
+        let steps: [(VideoFrameRate, Double)] = [
+            (60, 1.0 / 120), (24, 1.0 / 48), (.fps23_98, 1.001 / 48), (120, 1.0 / 240), (30, 1.0 / 60),
+        ]
+        for (rate, shutter) in steps {
             await model.send(.video(.setSettings(Self.settings(rate: rate))))
             #expect(model.video.plan?.frameRate == rate)
             #expect(reads(model, shutter), "\(rate) fps")

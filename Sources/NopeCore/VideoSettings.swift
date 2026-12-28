@@ -101,7 +101,7 @@ public struct VideoSettings: Equatable, Sendable {
     /// The size, or `nil` for the largest the format has.
     public var resolution: VideoResolution? = nil
     /// The frame rate, in frames per second. A format without it records at its nearest rate.
-    public var frameRate = 30
+    public var frameRate: VideoFrameRate = 30
     /// Whether a shutter speed set by hand changes with the frame rate, so that its angle stays the
     /// same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
     /// shutter speed stays, up to the length of a frame.
@@ -148,6 +148,11 @@ public struct VideoSettings: Equatable, Sendable {
     /// (``CameraModel/shutterAngle``). Only what the screen shows: ``keepsShutterAngle`` works with it
     /// on or off.
     public var showsShutterAngle = false
+    /// Whether a monitor connected to the device shows only the camera's picture in Video, without
+    /// the interface, in place of the device's mirrored screen. Only what a screen shows: nothing
+    /// that is recorded changes. An interface shows the picture, for example with `NopeViewfinder`'s
+    /// `View.cleanMonitorPicture(_:)`.
+    public var showsCleanMonitorPicture = false
     /// How a high frame rate recording plays.
     public var slowMotionPlayback = SlowMotionPlayback.atRateRecorded
     /// Whether a recording is a time-lapse.
@@ -205,7 +210,6 @@ public struct VideoSettings: Equatable, Sendable {
     /// The value with every number inside its range, as it is stored and used.
     var clamped: VideoSettings {
         var result = self
-        result.frameRate = max(frameRate, 1)
         result.inputGain = inputGain.map { DevelopmentOptions.clamped($0, to: 0...1) }
         result.monitorVolume = monitorVolume.map { DevelopmentOptions.clamped($0, to: 0...1) }
         result.timeLapseInterval = timeLapseInterval.map {
@@ -327,6 +331,8 @@ extension VideoSettings: Codable {
         case showsTimecode
         /// ``VideoSettings/showsShutterAngle``, stored short for the Lock Screen camera's copy.
         case showsShutterAngle = "showsAngle"
+        /// ``VideoSettings/showsCleanMonitorPicture``, stored short for the Lock Screen camera's copy.
+        case showsCleanMonitorPicture = "cleanMonitor"
         /// ``VideoSettings/slowMotionPlayback``.
         case slowMotionPlayback
         /// ``VideoSettings/isTimeLapse``.
@@ -458,6 +464,7 @@ extension VideoSettings: Codable {
         timecode = value(.timecode, base.timecode)
         showsTimecode = value(.showsTimecode, base.showsTimecode)
         showsShutterAngle = value(.showsShutterAngle, base.showsShutterAngle)
+        showsCleanMonitorPicture = value(.showsCleanMonitorPicture, base.showsCleanMonitorPicture)
         slowMotionPlayback = value(.slowMotionPlayback, base.slowMotionPlayback)
         isTimeLapse = value(.isTimeLapse, base.isTimeLapse)
         timeLapseInterval = value(.timeLapseInterval, base.timeLapseInterval)
@@ -503,6 +510,7 @@ extension VideoSettings: Codable {
         try values.encode(timecode, forKey: .timecode)
         try values.encode(showsTimecode, forKey: .showsTimecode)
         try values.encode(showsShutterAngle, forKey: .showsShutterAngle)
+        try values.encode(showsCleanMonitorPicture, forKey: .showsCleanMonitorPicture)
         try values.encode(slowMotionPlayback, forKey: .slowMotionPlayback)
         try values.encode(isTimeLapse, forKey: .isTimeLapse)
         try values.encode(timeLapseInterval, forKey: .timeLapseInterval)

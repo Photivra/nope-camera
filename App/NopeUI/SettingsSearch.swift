@@ -156,6 +156,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoShowTimecode = "settings.video.showTimecode"
     /// Show Shutter Angle, on Video.
     case videoShowShutterAngle = "settings.video.showShutterAngle"
+    /// Clean Picture on Monitor, on Video, where the system can show a picture on a monitor.
+    case videoCleanMonitor = "settings.video.cleanMonitor"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
     /// Flicker Hint, on the Video page, where a camera reports flicker.
@@ -383,7 +385,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
-            .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
+            .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -428,7 +430,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoWatchHaptics:
+            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
             .video
         }
     }
@@ -898,6 +900,8 @@ enum SettingsText {
     static let videoKeepShutterAngle = LocalizedStringResource("Keep Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22, string VT105). Shutter angle is the film camera term.")
     /// "Show Shutter Angle".
     static let videoShowShutterAngle = LocalizedStringResource("Show Shutter Angle", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video (issue #22). Shutter angle is the film camera term.")
+    /// "Clean Picture on Monitor".
+    static let videoCleanMonitor = LocalizedStringResource("Clean Picture on Monitor", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: in Video, a monitor or television connected to the iPhone shows only the camera's picture, without the controls. \"Clean\" is the film and broadcast term for a picture with nothing drawn over it (clean feed). Approved by the maintainer, 2026-12-28.")
     /// "Smooth Autofocus".
     static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Stabilization".
@@ -1107,6 +1111,7 @@ enum SettingsText {
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoShowShutterAngle: videoShowShutterAngle
+        case .videoCleanMonitor: videoCleanMonitor
         case .videoRedFrame: videoRedFrame
         case .videoFlickerHint: videoFlickerHint
         case .videoThemeColor: videoThemeColor
@@ -1228,7 +1233,7 @@ enum SettingsText {
         case .videoResolution:
             LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
         case .videoFrameRate:
-            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
+            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
         case .videoSmoothFocus:
             LocalizedStringResource("Search keywords: Video Smooth Autofocus", defaultValue: "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.")
         case .videoKeepShutterAngle:
@@ -1241,6 +1246,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Also Save Unmodified", defaultValue: "video, LUT, look, original, copy", bundle: bundle, comment: "Settings search keywords for Also Save Unmodified on the Video page, separated by commas. Not shown on screen (issue #362). LUT is a name.")
         case .videoShowShutterAngle:
             LocalizedStringResource("Search keywords: Show Shutter Angle", defaultValue: "video, shutter speed, degrees, 180 degrees, 180°, motion blur, readout", bundle: bundle, comment: "Settings search keywords for Show Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to see the shutter as an angle in Video (issue #22).")
+        case .videoCleanMonitor:
+            LocalizedStringResource("Search keywords: Clean Picture on Monitor", defaultValue: "video, external display, screen, TV, television, HDMI, USB-C, clean feed, clean HDMI, mirror, mirroring, output, field monitor", bundle: bundle, comment: "Settings search keywords for Clean Picture on Monitor, separated by commas. Not shown on screen: list the words people in your language would type to show only the camera's picture on a connected monitor. HDMI and USB-C are names.")
         case .videoTimecode, .videoShowTimecode:
             LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
@@ -1581,6 +1588,8 @@ enum SettingsSearch {
         var offersNormalContrast = false
         /// Whether a camera says when it finds light that flickers (`Lens.reportsFlicker`, iOS 27).
         var offersFlickerHint = false
+        /// Whether the system can show a picture of the app's own on a connected monitor (iOS 27).
+        var offersCleanMonitor = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
         /// Whether photos can be saved to an external drive (issue #251): on the same devices, also
@@ -1631,6 +1640,7 @@ enum SettingsSearch {
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersNormalContrast: Whether the camera records Log video.
         ///   - offersFlickerHint: Whether a camera says when it finds light that flickers.
+        ///   - offersCleanMonitor: Whether the system can show a picture of the app's own on a monitor.
         ///   - offersDrives: Whether this device can record to an external drive.
         ///   - offersPhotoDrives: Whether photos can be saved to an external drive.
         ///   - offersReservedStorage: Whether this device has Pro Video Storage.
@@ -1652,6 +1662,7 @@ enum SettingsSearch {
             offersVideoPictureStyles: Bool = false,
             offersNormalContrast: Bool = false,
             offersFlickerHint: Bool = false,
+            offersCleanMonitor: Bool = false,
             offersDrives: Bool = false,
             offersPhotoDrives: Bool = false,
             offersReservedStorage: Bool = false,
@@ -1686,6 +1697,7 @@ enum SettingsSearch {
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersNormalContrast = offersNormalContrast
             self.offersFlickerHint = offersFlickerHint
+            self.offersCleanMonitor = offersCleanMonitor
             self.offersDrives = offersDrives
             self.offersPhotoDrives = offersPhotoDrives
             self.offersReservedStorage = offersReservedStorage
@@ -1763,6 +1775,7 @@ enum SettingsSearch {
             case .videoRecordTo, .videoClipNames: offersVideo && offersDrives
             case .videoNormalContrast: offersNormalContrast
             case .videoFlickerHint: offersFlickerHint
+            case .videoCleanMonitor: offersCleanMonitor
             case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics

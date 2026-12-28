@@ -89,9 +89,10 @@ enum MovieBuilder {
     /// `before`.
     static let firstSample = 36
 
-    /// A timecode's sample description: its frames per second are the 25th byte.
-    static func timecodeEntry(rate: Int = 30, _ extensions: [UInt8] = []) -> [UInt8] {
-        box("tmcd", Array(repeating: 0, count: 24), [UInt8(rate), 0], extensions)
+    /// A timecode's sample description: its flags are the bytes 13 to 16, and its frames per second the
+    /// 25th.
+    static func timecodeEntry(rate: Int = 30, flags: Int = 0, _ extensions: [UInt8] = []) -> [UInt8] {
+        box("tmcd", Array(repeating: 0, count: 12), be(flags, 4), Array(repeating: 0, count: 8), [UInt8(rate), 0], extensions)
     }
     /// A timecode track, as Apple's "Timecode media" describes it. A part passed as `nil` is left out.
     static func timecode(
@@ -107,9 +108,9 @@ enum MovieBuilder {
     static let referringPicture = track(
         "vide", entry: videoEntry("hvc1", box("hvcC", [1])), extra: box("tref", box("tmcd", be(2, 4))))
     /// A clean HEVC movie with a timecode track that starts at a frame, and more boxes in `moov`.
-    static func movie(startingAt frame: Int, rate: Int = 30, _ more: [UInt8] = []) -> [UInt8] {
+    static func movie(startingAt frame: Int, rate: Int = 30, flags: Int = 0, _ more: [UInt8] = []) -> [UInt8] {
         movie(
-            header("mvhd"), referringPicture, sound, timecode(entry: timecodeEntry(rate: rate)), more,
+            header("mvhd"), referringPicture, sound, timecode(entry: timecodeEntry(rate: rate, flags: flags)), more,
             before: box("mdat", be(frame, 4)))
     }
 
@@ -283,6 +284,17 @@ struct MovieReaderTests {
         let named = B.timecode(entry: B.timecodeEntry(B.box("name", [1])))
         let reel = B.movie(B.header("mvhd"), B.referringPicture, named, before: B.box("mdat", B.be(5, 4)))
         #expect(list.violations(in: Self.read(reel)) == [.unexpectedBox("name")])
+    }
+
+    /// Drop-frame timecode passes only where the flag says so: without it, a player would show every
+    /// number and so another time. The flag for 24 hours beside it changes nothing.
+    @Test func dropFrameTimecodeNeedsItsFlag() {
+        var list = MovieAllowlist.playable(.hevc)
+        list.allowTimecode(MovieTimecode(frameNumber: 5, frameRate: .fps29_97))
+        for flags in [1, 3] { #expect(list.violations(in: Self.read(B.movie(startingAt: 5, flags: flags))).isEmpty) }
+        for flags in [0, 2] {
+            #expect(list.violations(in: Self.read(B.movie(startingAt: 5, flags: flags))) == [.unexpectedTimecode])
+        }
     }
 
     @Test func aTimecodeThatCantBeReadIsAProblem() {

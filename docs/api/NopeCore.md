@@ -15529,6 +15529,20 @@ static let focusStep: Double
 
 The focus step on the relative 0 to 1 scale: twenty steps from closest to far.
 
+## `ControlScale/including(speed:)`
+
+internal, declared in `Sources/NopeCore/ControlScale.swift`
+
+```swift
+func including(speed: Double?) -> ControlScale
+```
+
+The shutter's scale with one more speed. It takes the place of a marked speed that counts as the
+same (``isSameSpeed(_:as:)``), so no speed is listed twice; the scale's ends stay.
+
+- Parameter speed: The speed, in seconds, or `nil` for none.
+- Returns: The scale, unchanged for a speed outside its range.
+
 ## `ControlScale/init(values:)`
 
 internal, declared in `Sources/NopeCore/ControlScale.swift`
@@ -15540,6 +15554,20 @@ init?(values: [Double])
 Creates a scale from values, sorted and without duplicates.
 
 - Parameter values: The values. An empty list gives `nil`.
+
+## `ControlScale/isSameSpeed(_:as:)`
+
+internal, declared in `Sources/NopeCore/ControlScale.swift`
+
+```swift
+static func isSameSpeed(_ speed: Double, as other: Double) -> Bool
+```
+
+Whether two shutter speeds count as the same (``sameSpeedTolerance``).
+
+- Parameters:
+  - speed: A shutter speed, in seconds.
+  - other: Another, in seconds, above 0.
 
 ## `ControlScale/maximumCompensation`
 
@@ -15595,6 +15623,18 @@ var range: ClosedRange<Double> { get }
 ```
 
 The scale's range, from the first value to the last.
+
+## `ControlScale/sameSpeedTolerance`
+
+internal, declared in `Sources/NopeCore/ControlScale.swift`
+
+```swift
+static let sameSpeedTolerance: Double
+```
+
+How far apart two shutter speeds are that a camera writes the same way, as a part of the speed:
+1%. The marked speeds are about 20% apart, and an exact 180° speed is at least 4% from the marked
+one beside it (1/48 s and 1/50 s) or as good as equal to it.
 
 ## `ControlScale/scale(for:on:)`
 
@@ -26217,7 +26257,7 @@ Stability: stable since 1.3.
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-func bitsPerSecond(pixelCount: Int, frameRate: Int) -> Int?
+func bitsPerSecond(pixelCount: Int, frameRate: VideoFrameRate) -> Int?
 ```
 
 The rate to ask the encoder for.
@@ -31116,7 +31156,7 @@ dimmed at a rate of its own can flicker at any shutter speed.
 public, declared in `Sources/NopeCore/LightFlicker.swift`
 
 ```swift
-static func evenShutters(frameRate: Int, in range: ClosedRange<Double>?) -> [Double]
+static func evenShutters(frameRate: VideoFrameRate, in range: ClosedRange<Double>?) -> [Double]
 ```
 
 The shutter speeds to suggest, longest first: for each mains frequency two pulses (1/50 s and
@@ -36356,6 +36396,18 @@ case cancelWhiteBalanceMeasurement
 Stop measuring without a change, or dismiss the last measurement's result
 (``WhiteBalanceMeasurement/none``).
 
+## `ManualControlIntent/matchShutterToFrameRate`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+case matchShutterToFrameRate
+```
+
+Set the shutter to the 180° speed for the video's frame rate
+(``ManualControlsModel/matchingShutter``), such as 1/48 s at 24 frames a second, switching it to
+Manual as ``setValue(_:_:)`` does. Ignored in Photo and in a time-lapse, which have none.
+
 ## `ManualControlIntent/measuresWhiteBalance`
 
 internal, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
@@ -37287,6 +37339,18 @@ one another rather than keep to the interval (decision 10 of the 1.0.0 plan): an
 says so in Interval Shooting before the series starts. Only a shutter set by hand is known
 in advance; in full auto, or with an automatic shutter, it is `false`.
 
+## `ManualControlsModel/isShutterMatched`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var isShutterMatched: Bool { get }
+```
+
+Whether the person's shutter speed is the 180° speed for the video's frame rate
+(``matchingShutter``), however it was set. `false` while the shutter is on Auto, and where the
+camera can't give that speed and uses the nearest.
+
 ## `ManualControlsModel/isSupported`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -37421,6 +37485,21 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 The longest shutter full auto allows now, in seconds, or `nil` when the limit is lifted
 or the lens has none (``AutoShutter``).
+
+## `ManualControlsModel/matchingShutter`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var matchingShutter: Double? { get set }
+```
+
+The shutter speed that is open for half of each frame of the video, 180°, in seconds: 1/48 s at
+24 frames a second. ``ManualControlIntent/matchShutterToFrameRate`` sets it, and it is a step of
+the shutter's ``scale(for:)``.
+
+``CameraModel`` sets it at each start of the camera. `nil` in Photo, with nothing to record, and
+in a time-lapse, whose frames follow the interval; an interface then offers no such choice.
 
 ## `ManualControlsModel/meterReading`
 
@@ -37634,7 +37713,8 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 @MainActor func scale(for control: ManualControl) -> ControlScale?
 ```
 
-The steps of a control on the selected lens (``ControlScale/scale(for:on:)``), or `nil`.
+The steps of a control on the selected lens (``ControlScale/scale(for:on:)``), or `nil`. In Video
+the shutter's steps include the 180° speed (``matchingShutter``).
 
 - Parameter control: A control.
 
@@ -43428,7 +43508,7 @@ The value of each, in the track's time scale.
 internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
 
 ```swift
-func droppedFrames(frameRate: Int) -> Int?
+func droppedFrames(frameRate: VideoFrameRate) -> Int?
 ```
 
 How many frames are missing between the first and the last.
@@ -44591,7 +44671,7 @@ once the camera says that it records.
 internal, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
 
 ```swift
-func timecode(_ source: VideoSettings.TimecodeSource, frameRate: Int, at date: Date) -> MovieTimecode?
+func timecode(_ source: VideoSettings.TimecodeSource, frameRate: VideoFrameRate, at date: Date) -> MovieTimecode?
 ```
 
 The timecode of a recording whose first frame is taken now (decision V15).
@@ -45161,10 +45241,15 @@ Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 struct MovieTimecode
 ```
 
-A timecode: hours, minutes, seconds and frames, counted at a whole frame rate without dropped
-numbers (SMPTE 12M's non-drop count).
+A timecode: hours, minutes, seconds and frames.
 
 Stability: stable since 1.3.
+
+At a whole frame rate and at 23.98 every number is used (SMPTE ST 12-1's non-drop count). At 23.98,
+where a second of timecode has 24 frames and so lasts 1.001 s, the count falls behind the clock by
+3.6 s an hour. At 29.97 and 59.94 it is drop-frame timecode: the first 2 or 4 frame numbers of every
+minute but each tenth are left out, so the count stays within 0.2 s of the clock through the
+day. No frame of the video is dropped, only numbers.
 
 A recording holds only its first one, and a player counts on from it.
 
@@ -45189,17 +45274,18 @@ public, declared in `Sources/NopeCore/MovieTimecode.swift`
 let frameNumber: Int
 ```
 
-The frames since 00:00:00:00, always less than a day's.
+The frames since 00:00:00:00, always less than a day's. Numbers that drop-frame timecode leaves
+out aren't counted, as in the file (Apple's Technical Note TN2310).
 
 ## `MovieTimecode/frameRate`
 
 public, declared in `Sources/NopeCore/MovieTimecode.swift`
 
 ```swift
-let frameRate: Int
+let frameRate: VideoFrameRate
 ```
 
-The frames counted in each second: the recording's frame rate, at least 1.
+The recording's frame rate.
 
 ## `MovieTimecode/frames`
 
@@ -45209,7 +45295,7 @@ public, declared in `Sources/NopeCore/MovieTimecode.swift`
 var frames: Int { get }
 ```
 
-The frames, from 0 to one less than ``frameRate``.
+The frames, from 0 to one less than the rate's ``VideoFrameRate/countedFrames``.
 
 ## `MovieTimecode/hours`
 
@@ -45226,21 +45312,21 @@ The hours, 0 to 23.
 public, declared in `Sources/NopeCore/MovieTimecode.swift`
 
 ```swift
-init(frameNumber: Int, frameRate: Int)
+init(frameNumber: Int, frameRate: VideoFrameRate)
 ```
 
 Creates a timecode from a frame count, which starts again after 24 hours.
 
 - Parameters:
   - frameNumber: The frames since 00:00:00:00.
-  - frameRate: The frame rate; less than 1 counts as 1.
+  - frameRate: The frame rate.
 
 ## `MovieTimecode/init(timeOfDay:in:frameRate:)`
 
 public, declared in `Sources/NopeCore/MovieTimecode.swift`
 
 ```swift
-init(timeOfDay date: Date, in timeZone: TimeZone, frameRate: Int)
+init(timeOfDay date: Date, in timeZone: TimeZone, frameRate: VideoFrameRate)
 ```
 
 Creates the timecode of a moment: its time of day in a time zone.
@@ -45249,6 +45335,16 @@ Creates the timecode of a moment: its time of day in a time zone.
   - date: The moment.
   - timeZone: The time zone.
   - frameRate: The frame rate.
+
+## `MovieTimecode/isDropFrame`
+
+public, declared in `Sources/NopeCore/MovieTimecode.swift`
+
+```swift
+var isDropFrame: Bool { get }
+```
+
+Whether frame numbers are left out so that the timecode stays with the clock.
 
 ## `MovieTimecode/minutes`
 
@@ -45259,6 +45355,16 @@ var minutes: Int { get }
 ```
 
 The minutes, 0 to 59.
+
+## `MovieTimecode/secondOfDay`
+
+public, declared in `Sources/NopeCore/MovieTimecode.swift`
+
+```swift
+var secondOfDay: Int { get }
+```
+
+The hours, minutes and seconds together, in seconds.
 
 ## `MovieTimecode/seconds`
 
@@ -45278,7 +45384,8 @@ public, declared in `Sources/NopeCore/MovieTimecode.swift`
 var text: String { get }
 ```
 
-The timecode as cameras show it: `01:30:15:07`.
+The timecode as cameras show it: `01:30:15:07`, or `01:30:15;07` for drop-frame timecode, whose
+usual sign is the semicolon.
 
 ## `MovieTimecodeTrack`
 
@@ -45324,20 +45431,31 @@ Creates the description a file must have for a timecode.
 
 - Parameter timecode: The timecode.
 
-## `MovieTimecodeTrack/init(frameRate:sampleCount:firstFrame:)`
+## `MovieTimecodeTrack/init(frameRate:isDropFrame:sampleCount:firstFrame:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieTimecode.swift`
 
 ```swift
-init(frameRate: Int, sampleCount: Int, firstFrame: Int)
+init(frameRate: Int, isDropFrame: Bool = false, sampleCount: Int, firstFrame: Int)
 ```
 
 Creates a description.
 
 - Parameters:
   - frameRate: See ``frameRate``.
+  - isDropFrame: See ``isDropFrame``; `false` by default.
   - sampleCount: See ``sampleCount``.
   - firstFrame: See ``firstFrame``.
+
+## `MovieTimecodeTrack/isDropFrame`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieTimecode.swift`
+
+```swift
+let isDropFrame: Bool
+```
+
+Whether the track says that it is drop-frame timecode.
 
 ## `MovieTimecodeTrack/sampleCount`
 
@@ -68564,7 +68682,7 @@ Stability: stable since 1.3.
 public, declared in `Sources/NopeCore/VideoReadings.swift`
 
 ```swift
-static func degrees(exposureDuration: Double, frameRate: Int) -> Double?
+static func degrees(exposureDuration: Double, frameRate: VideoFrameRate) -> Double?
 ```
 
 The angle of an exposure time at a frame rate: the time × the rate × 360. 1/60 s at 30 frames
@@ -68573,7 +68691,7 @@ a second is 180°.
 - Parameters:
   - exposureDuration: The exposure time, in seconds.
   - frameRate: The frame rate, in frames per second.
-- Returns: The angle in degrees, or `nil` when either isn't a number above 0, as before the
+- Returns: The angle in degrees, or `nil` when the time isn't a number above 0, as before the
   camera has reported an exposure.
 
 ## `ShutterAngle/duration(_:keptFrom:to:)`
@@ -68581,7 +68699,7 @@ a second is 180°.
 internal, declared in `Sources/NopeCore/KeptShutterAngle.swift`
 
 ```swift
-static func duration(_ duration: Double, keptFrom rate: Int, to newRate: Int) -> Double
+static func duration(_ duration: Double, keptFrom rate: VideoFrameRate, to newRate: VideoFrameRate) -> Double
 ```
 
 The exposure time that has, at another frame rate, the angle an exposure time has now: 1/60 s
@@ -68592,9 +68710,37 @@ then lasts at least the whole new frame, and is never made shorter, so Photo get
 
 - Parameters:
   - duration: The exposure time, in seconds.
-  - rate: The frame rate it was used at, in frames per second, above 0.
-  - newRate: The new frame rate, in frames per second, above 0.
+  - rate: The frame rate it was used at, in frames per second.
+  - newRate: The new frame rate, in frames per second.
 - Returns: The exposure time, in seconds. The camera's own limits aren't applied.
+
+## `ShutterAngle/exposureDuration(degrees:frameRate:)`
+
+public, declared in `Sources/NopeCore/VideoReadings.swift`
+
+```swift
+static func exposureDuration(degrees: Double, frameRate: VideoFrameRate) -> Double?
+```
+
+The exposure time that has an angle at a frame rate: 180° at 24 frames a second is 1/48 s. The
+reverse of ``degrees(exposureDuration:frameRate:)``.
+
+- Parameters:
+  - degrees: The angle, in degrees.
+  - frameRate: The frame rate, in frames per second.
+- Returns: The exposure time in seconds, or `nil` when the angle isn't a number above 0. The
+  camera's own limits aren't applied.
+
+## `ShutterAngle/halfTurn`
+
+public, declared in `Sources/NopeCore/VideoReadings.swift`
+
+```swift
+static let halfTurn: Double
+```
+
+Half a turn, in degrees: the angle of a film camera's usual shutter, open for half of each
+frame (<https://www.videomaker.com/how-to/shooting/camera-settings/what-is-shutter-angle-and-why-is-it-important/>).
 
 ## `ShutterHolds`
 
@@ -72805,7 +72951,7 @@ The evenly spaced frames so far, for an automatic time-lapse only.
 public (SPI, not promised), declared in `Sources/NopeCore/TimeLapse.swift`
 
 ```swift
-init(_ timeLapse: TimeLapse, cameraFrameRate: Int)
+init(_ timeLapse: TimeLapse, cameraFrameRate: VideoFrameRate)
 ```
 
 Creates the schedule of one recording.
@@ -74410,7 +74556,7 @@ The formats, the least processed first.
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-let frameRates: [Int]
+let frameRates: [VideoFrameRate]
 ```
 
 The frame rates of the format and size in use, in frames per second, rising.
@@ -75128,7 +75274,7 @@ The format.
 public, declared in `Sources/NopeCore/VideoFormat.swift`
 
 ```swift
-let frameRates: [Int]
+let frameRates: [VideoFrameRate]
 ```
 
 The frame rates offered, in frames per second, rising.
@@ -75138,7 +75284,7 @@ The frame rates offered, in frames per second, rising.
 public, declared in `Sources/NopeCore/VideoFormat.swift`
 
 ```swift
-init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil)
+init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [VideoFrameRate], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil)
 ```
 
 Creates an option.
@@ -75195,6 +75341,210 @@ let supportsStabilization: Bool
 
 Whether the device's standard stabilization can be turned on
 (`AVCaptureDevice.Format.isVideoStabilizationModeSupported(_:)`).
+
+## `VideoFrameRate`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+Conforms to: `Comparable`, `Copyable`, `CustomStringConvertible`, `Decodable`, `Encodable`, `Equatable`, `Escapable`, `ExpressibleByIntegerLiteral`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct VideoFrameRate
+```
+
+How many frames a video has each second: a whole number, or one of broadcast television's rates, a
+whole number divided by 1.001 (23.98, 29.97 and 59.94).
+
+Stability: stable since 1.3.
+
+The broadcast rates are kept as exact fractions (24000/1001, 30000/1001 and 60000/1001; SMPTE ST
+12-1), so nothing worked out from them drifts. A whole rate can be written as a number:
+
+```swift
+settings.frameRate = 24
+settings.frameRate = .fps23_98
+```
+
+## `VideoFrameRate/<(_:_:)`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+static func < (left: VideoFrameRate, right: VideoFrameRate) -> Bool
+```
+
+Whether one rate has fewer frames a second than another.
+
+- Parameters:
+  - left: A rate.
+  - right: Another rate.
+- Returns: `true` when `left` is the slower.
+
+## `VideoFrameRate/broadcastRates`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+static let broadcastRates: [VideoFrameRate]
+```
+
+The broadcast rates, rising. There are no others.
+
+## `VideoFrameRate/countedFrames`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+let countedFrames: Int
+```
+
+The frames a timecode counts in each second: the rate itself, or for a broadcast rate the whole
+number above it, such as 30 for 29.97. From 1 to 1,000.
+
+## `VideoFrameRate/description`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+var description: String { get }
+```
+
+The rate as it is usually written, in every language alike: `30`, or `29.97`. An interface
+formats ``framesPerSecond`` for the person's language instead.
+
+## `VideoFrameRate/encode(to:)`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+func encode(to encoder: any Encoder) throws
+```
+
+Stores the rate: a whole one as a number, a broadcast rate as its name.
+
+- Parameter encoder: The encoder.
+- Throws: The encoder's error.
+
+## `VideoFrameRate/fps23_98`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+static let fps23_98: VideoFrameRate
+```
+
+24000/1001 frames a second.
+
+## `VideoFrameRate/fps29_97`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+static let fps29_97: VideoFrameRate
+```
+
+30000/1001 frames a second.
+
+## `VideoFrameRate/fps59_94`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+static let fps59_94: VideoFrameRate
+```
+
+60000/1001 frames a second.
+
+## `VideoFrameRate/framesPerSecond`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+var framesPerSecond: Double { get }
+```
+
+The frames in each second, such as 29.97002997 for 29.97.
+
+## `VideoFrameRate/init(_:)`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+init(_ framesPerSecond: Int)
+```
+
+Creates a rate of a whole number of frames a second.
+
+- Parameter framesPerSecond: The frames in each second; less than 1 counts as 1, and more than
+  1,000 as 1,000.
+
+## `VideoFrameRate/init(from:)`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads a stored rate: a whole number, as every version has stored it, or a broadcast rate's name
+(``description``).
+
+- Parameter decoder: The decoder.
+- Throws: A decoding error for anything else, which settings read as their base value.
+
+## `VideoFrameRate/init(integerLiteral:)`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+init(integerLiteral value: Int)
+```
+
+Creates a whole rate from a number in code (``init(_:)``).
+
+- Parameter value: The frames in each second.
+
+## `VideoFrameRate/isBroadcast`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+let isBroadcast: Bool
+```
+
+Whether the rate is ``countedFrames`` divided by 1.001.
+
+## `VideoFrameRate/unitsPerFrame`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+var unitsPerFrame: Int { get }
+```
+
+How long one frame lasts, in units of time (``unitsPerSecond``): 1,001 for a broadcast rate, and 1
+for a whole one. The two are a movie frame's exact duration.
+
+## `VideoFrameRate/unitsPerSecond`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+var unitsPerSecond: Int { get }
+```
+
+The units of time in a second (``unitsPerFrame``): 24,000 for 23.98, and the rate for a whole one.
+
+## `VideoFrameRate/usesDropFrameTimecode`
+
+public, declared in `Sources/NopeCore/VideoFrameRate.swift`
+
+```swift
+var usesDropFrameTimecode: Bool { get }
+```
+
+Whether a timecode at this rate leaves frame numbers out, so that it stays with the clock: at
+29.97 and 59.94. SMPTE ST 12-1 defines no such count for 23.98.
 
 ## `VideoIntent`
 
@@ -76084,7 +76434,7 @@ sets.
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-static func duration(_ range: ClosedRange<Double>?, frameRate: Int) -> ClosedRange<Double>?
+static func duration(_ range: ClosedRange<Double>?, frameRate: VideoFrameRate) -> ClosedRange<Double>?
 ```
 
 An exposure range cut to one frame's duration.
@@ -76123,7 +76473,7 @@ interval; an automatic one has no fixed rate, so nothing is said about it.
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-static let fastestUsualFrameRate: Int
+static let fastestUsualFrameRate: VideoFrameRate
 ```
 
 The fastest rate every player shows at the speed it was recorded, in frames per second. Apple
@@ -76136,7 +76486,7 @@ usual ones counts as high.
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-var fileFrameRate: Int { get }
+var fileFrameRate: VideoFrameRate { get }
 ```
 
 The rate the file plays at, in frames per second: the rate recorded, also for slow motion
@@ -76173,7 +76523,7 @@ Chooses the format.
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-let frameRate: Int
+let frameRate: VideoFrameRate
 ```
 
 The camera's frame rate, in frames per second: one of the option's. In a time-lapse it is
@@ -76243,12 +76593,23 @@ duration (an assumption until device check VS1 measures the real range).
 - Parameter lens: The lens.
 - Returns: The lens with the video ranges.
 
+## `VideoPlan/matchingShutter`
+
+internal, declared in `Sources/NopeCore/VideoReadings.swift`
+
+```swift
+var matchingShutter: Double? { get }
+```
+
+The exposure time that is 180° at the camera's frame rate, in seconds, or `nil` in a time-lapse,
+whose frames follow the interval.
+
 ## `VideoPlan/nearest(to:in:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-static func nearest(to rate: Int, in rates: [Int]) -> Int?
+static func nearest(to rate: VideoFrameRate, in rates: [VideoFrameRate]) -> VideoFrameRate?
 ```
 
 The nearest rate, the lower of two as near.
@@ -77308,7 +77669,7 @@ The frame guide.
 public, declared in `Sources/NopeCore/VideoSettings.swift`
 
 ```swift
-var frameRate: Int
+var frameRate: VideoFrameRate
 ```
 
 The frame rate, in frames per second. A format without it records at its nearest rate.

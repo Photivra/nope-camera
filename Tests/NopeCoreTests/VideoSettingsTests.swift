@@ -28,6 +28,7 @@ struct VideoSettingsTests {
         video.timecode = .fromZero
         video.showsTimecode = true
         video.showsShutterAngle = true
+        video.showsCleanMonitorPicture = true
         video.slowMotionPlayback = .markedAsSlowMotion
         video.isTimeLapse = true
         video.timeLapseInterval = nil
@@ -55,8 +56,11 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Three names are stored short, for the Lock Screen camera's copy.
-        let short = ["locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle", "showsTooBrightHint": "tooBright"]
+        // Four names are stored short, for the Lock Screen camera's copy.
+        let short = [
+            "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
+            "showsCleanMonitorPicture": "cleanMonitor", "showsTooBrightHint": "tooBright",
+        ]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
         let neutral = Mirror(reflecting: VideoSettings.neutral).children
@@ -74,6 +78,22 @@ struct VideoSettingsTests {
         expected.resolution = nil
         #expect(read == expected)
         #expect(VideoSettings.decoded(from: Data("[]".utf8), base: Self.changed) == Self.changed)
+    }
+
+    /// A rate an earlier version stored reads the same, a broadcast rate is stored by its name, and one
+    /// that isn't understood is the base's.
+    @Test func aFrameRateIsStoredAsANumberOrAName() throws {
+        func read(_ stored: String) -> VideoFrameRate {
+            VideoSettings.decoded(from: Data(#"{"frameRate": \#(stored)}"#.utf8), base: Self.changed).frameRate
+        }
+        #expect(read("30") == 30 && read(#""29.97""#) == .fps29_97 && read("0") == 1)
+        #expect(Self.changed.frameRate == 24)
+        for unknown in [#""30""#, #""47.95""#, "29.97", "null", "[]"] { #expect(read(unknown) == 24, "\(unknown)") }
+        for rate in VideoFrameRate.broadcastRates + [24, 240] {
+            var video = Self.changed
+            video.frameRate = rate
+            #expect(VideoSettings.decoded(from: try JSONEncoder().encode(video), base: .neutral) == video)
+        }
     }
 
     @Test func numbersAreBroughtIntoRange() {

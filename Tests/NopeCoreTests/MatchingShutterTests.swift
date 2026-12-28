@@ -6,23 +6,22 @@ import Testing
 @MainActor
 struct MatchingShutterTests {
     /// Every rate the camera can offer, and its 180° speed as cameras write it.
-    nonisolated static let speeds: [(Int, Int)] = [
-        (24, 48), (25, 50), (30, 60), (48, 96), (50, 100), (60, 120), (100, 200), (120, 240), (240, 480),
+    nonisolated static let speeds: [(VideoFrameRate, Double)] = [
+        (.fps23_98, 47.952047952), (.fps29_97, 59.94005994), (.fps59_94, 119.88011988), (24, 48), (25, 50), (30, 60), (48, 96), (50, 100), (60, 120), (100, 200), (120, 240), (240, 480),
     ]
 
     @Test(arguments: speeds)
-    func halfOfEachFrame(rate: Int, speed: Int) throws {
+    func halfOfEachFrame(rate: VideoFrameRate, speed: Double) throws {
         let duration = try #require(ShutterAngle.exposureDuration(degrees: ShutterAngle.halfTurn, frameRate: rate))
-        #expect(abs(duration * Double(speed) - 1) < 1e-12)
+        #expect(abs(duration * speed - 1) < 1e-9)
         let angle = try #require(ShutterAngle.degrees(exposureDuration: duration, frameRate: rate))
         #expect(abs(angle - 180) < 1e-9)
     }
 
-    @Test func anAngleOrRateThatIsNoneHasNoTime() {
+    @Test func anAngleThatIsNoneHasNoTime() {
         #expect(ShutterAngle.exposureDuration(degrees: 0, frameRate: 24) == nil)
         #expect(ShutterAngle.exposureDuration(degrees: .infinity, frameRate: 24) == nil)
         #expect(ShutterAngle.exposureDuration(degrees: .nan, frameRate: 24) == nil)
-        #expect(ShutterAngle.exposureDuration(degrees: 180, frameRate: 0) == nil)
     }
 
     // MARK: - The step
@@ -56,7 +55,7 @@ struct MatchingShutterTests {
 
     /// A camera in Video at a frame rate, with Manual Controls on.
     private func model(
-        rate: Int, longest: Double = 1, shutterPriority: Bool = true, timeLapse: Bool = false
+        rate: VideoFrameRate, longest: Double = 1, shutterPriority: Bool = true, timeLapse: Bool = false
     ) async -> CameraModel {
         let controls = ManualCapabilities(
             supportsManualExposure: true, supportsShutterPriority: shutterPriority, supportsISOPriority: shutterPriority,
@@ -67,7 +66,7 @@ struct MatchingShutterTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...3200, exposureDurationRange: 0.0005...longest,
             manualControls: controls)
         let option = VideoFormatOption(
-            format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [24, 30, 60, 120])
+            format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [.fps23_98, 24, 30, 60, 120])
         let backend = SimulatedCaptureBackend(
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
             recordable: VideoCapabilities(options: ["wide": [option]]), capturePreference: .bayerRAWWhereAvailable)
@@ -81,7 +80,7 @@ struct MatchingShutterTests {
     }
 
     /// Video settings with a frame rate, with Keep Shutter Angle on.
-    private static func settings(rate: Int, timeLapse: Bool = false) -> VideoSettings {
+    private static func settings(rate: VideoFrameRate, timeLapse: Bool = false) -> VideoSettings {
         var settings = VideoSettings()
         settings.frameRate = rate
         settings.keepsShutterAngle = true
@@ -112,13 +111,14 @@ struct MatchingShutterTests {
         #expect(!model.manual.isShutterMatched)
     }
 
-    @Test func itStaysMatchedWhenTheRateChanges() async {
+    @Test func itStaysMatchedWhenTheRateChanges() async throws {
         let model = await model(rate: 24)
         await model.send(.manual(.matchShutterToFrameRate))
-        for rate in [60, 120, 30, 24] {
+        for rate: VideoFrameRate in [60, 120, 30, .fps23_98, 24] {
             await model.send(.video(.setSettings(Self.settings(rate: rate))))
             #expect(model.manual.isShutterMatched, "\(rate) fps")
-            #expect(model.manual.scale(for: .shutter)?.values.contains(1 / Double(2 * rate)) == true)
+            let speed = try #require(ShutterAngle.exposureDuration(degrees: ShutterAngle.halfTurn, frameRate: rate))
+            #expect(model.manual.scale(for: .shutter)?.values.contains(speed) == true)
         }
     }
 

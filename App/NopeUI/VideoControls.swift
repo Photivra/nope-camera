@@ -742,7 +742,7 @@ struct RecordingStatusView: View {
 
     /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
     /// and drawing them costs battery (AGENTS.md, "Battery").
-    private static let timecodeUpdatesPerSecond = 30
+    private static let timecodeUpdatesPerSecond = 30.0
 
     /// Creates the view.
     ///
@@ -761,8 +761,8 @@ struct RecordingStatusView: View {
         switch state {
         case .recording(let start) where timecode != nil:
             if let timecode {
-                let rate = min(timecode.frameRate, Self.timecodeUpdatesPerSecond)
-                TimelineView(.animation(minimumInterval: 1 / Double(rate))) { _ in
+                let rate = min(timecode.frameRate.framesPerSecond, Self.timecodeUpdatesPerSecond)
+                TimelineView(.animation(minimumInterval: 1 / rate)) { _ in
                     let current = timecode.advanced(by: start.duration(to: .now))
                     clock(shown: current.text, spoken: VideoTimecodeText.spoken(current), name: Text(VideoTimecodeText.timecode))
                 }

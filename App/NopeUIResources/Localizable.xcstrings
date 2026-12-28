@@ -32,8 +32,12 @@
       "comment" : "A frame in Bracket Settings that the lens can't give: the exposure offset it will have, such as \"+2 EV\", then the one asked for, such as \"+4\".",
       "extractionState" : "manual"
     },
+    "%@ fps" : {
+      "comment" : "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.",
+      "extractionState" : "manual"
+    },
     "%lld fps" : {
-      "comment" : "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).",
+      "comment" : "Frame rate on the camera's video format line and in Settings, such as 30 fps or 29.97 fps: frames per second (issue #22). The placeholder is the number, already written for the language.",
       "extractionState" : "manual"
     },
     "%lld frames were not at their planned focus" : {
@@ -1668,6 +1672,18 @@
         }
       }
     },
+    "Search keywords: Clean Picture on Monitor" : {
+      "comment" : "Settings search keywords for Clean Picture on Monitor, separated by commas. Not shown on screen: list the words people in your language would type to show only the camera's picture on a connected monitor. HDMI and USB-C are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, external display, screen, TV, television, HDMI, USB-C, clean feed, clean HDMI, mirror, mirroring, output, field monitor"
+          }
+        }
+      }
+    },
     "Search keywords: Show Shutter Angle" : {
       "comment" : "Settings search keywords for Show Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to see the shutter as an angle in Video (issue #22).",
       "extractionState" : "manual",
@@ -1867,7 +1883,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo"
+            "value" : "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo"
           }
         }
       }
@@ -5690,6 +5706,14 @@
     },
     "Show Timecode" : {
       "comment" : "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Clean Picture on Monitor" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: in Video, a monitor or television connected to the iPhone shows only the camera's picture, without the controls. \"Clean\" is the film and broadcast term for a picture with nothing drawn over it (clean feed). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "In Video, a connected monitor shows only the camera's picture, without the controls. Off: it shows the iPhone's screen." : {
+      "comment" : "Explains the Clean Picture on Monitor switch on the Video page in Settings. A monitor is an external display or television connected to the iPhone or iPad. With the switch off, iOS mirrors the device's screen on it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "180° Shutter" : {

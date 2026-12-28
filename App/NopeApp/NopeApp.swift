@@ -350,6 +350,15 @@ struct NopeApp: App {
         LogPreview(settings: settings, isInVideo: model.video.isOn, plan: model.video.plan)
     }
 
+    /// What a connected monitor shows: the camera's picture alone in Video while Clean Picture on
+    /// Monitor is on, else the iPhone's mirrored screen.
+    private var monitorLook: CleanMonitorRule.Look {
+        CleanMonitorRule.look(
+            isOn: settings.video.showsCleanMonitorPicture, isInVideo: model.video.isOn,
+            recordsLog: model.video.plan?.format.logCurve != nil, style: model.appliedPictureStyle,
+            preview: viewfinderPreview)
+    }
+
     /// The device's external drives, for videos and photos (issue #251), or `nil` for none: in the
     /// simulated Lock Screen camera, which saves to Photos only, as the real one does, and in a
     /// simulated camera without a simulated drive.
@@ -393,10 +402,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview, monitor: monitorLook))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview, monitor: monitorLook))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)

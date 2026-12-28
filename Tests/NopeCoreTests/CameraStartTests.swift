@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct CameraStartTests {
     /// Settings with one format, at the fixture's 4K and 30 fps.
-    private static func settings(_ format: VideoFormat, frameRate: Int = 30) -> VideoSettings {
+    private static func settings(_ format: VideoFormat, frameRate: VideoFrameRate = 30) -> VideoSettings {
         var settings = VideoSettings()
         settings.format = format
         settings.frameRate = frameRate

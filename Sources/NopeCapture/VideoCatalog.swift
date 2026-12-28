@@ -90,13 +90,15 @@ enum VideoCatalog {
 
     /// The frame rates offered, in frames per second, where a format has them
     /// (docs/design/release-1.3.md, section 5).
-    static let frameRates = [24, 25, 30, 48, 50, 60, 100, 120, 240]
+    static let frameRates: [VideoFrameRate] = [
+        .fps23_98, 24, 25, .fps29_97, 30, 48, 50, .fps59_94, 60, 100, 120, 240,
+    ]
 
     /// The fastest 4K ProRes 422 this device's own storage is offered for, in frames per second.
     ///
     /// **Assumption** until device check VD2: Apple's own Camera records ProRes 422 in 4K inside
     /// the device up to this rate, and faster only to a drive.
-    static let fastestInternal4KProRes = 30
+    static let fastestInternal4KProRes: VideoFrameRate = 30
 
     /// The pixel formats a video format can be recorded from, best first.
     ///
@@ -133,8 +135,8 @@ enum VideoCatalog {
     ///
     /// - Parameter camera: The camera's format.
     /// - Returns: The rates, rising.
-    static func rates(of camera: CameraVideoFormat) -> [Int] {
-        frameRates.filter { rate in camera.frameRateRanges.contains { $0.contains(Double(rate)) } }
+    static func rates(of camera: CameraVideoFormat) -> [VideoFrameRate] {
+        frameRates.filter { rate in camera.frameRateRanges.contains { $0.contains(rate.framesPerSecond) } }
     }
 
     /// Everything a camera can record.
@@ -169,7 +171,7 @@ enum VideoCatalog {
         // another size's format would be offered and then not found.
         let sized = formats.filter { $0.dimensions == first.dimensions }
         let rates = Set(sized.flatMap(rates(of:))).sorted()
-        let option = { (rates: [Int], need: VideoFormatOption.StorageNeed) in
+        let option = { (rates: [VideoFrameRate], need: VideoFormatOption.StorageNeed) in
             // The limits every one of the formats has, so a value offered is accepted whichever
             // is used.
             VideoFormatOption(
@@ -194,7 +196,7 @@ enum VideoCatalog {
     ///   - resolution: The size.
     ///   - rate: The frame rate.
     /// - Returns: `false` when only a drive is offered.
-    static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: Int) -> Bool {
+    static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate) -> Bool {
         switch (format.codec, resolution) {
         case (.hevc, _): true
         case (.proResRAW, _), (.proRes422HQ, .openGate): false

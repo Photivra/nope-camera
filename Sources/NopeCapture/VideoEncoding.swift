@@ -31,10 +31,10 @@ enum VideoEncoding {
     ///   - dimensions: The size of the camera's frames.
     ///   - frameRate: The frames the camera gives each second.
     /// - Returns: The system's settings where there are any.
-    static func hevcSettings(_ recommended: [String: Any]?, dimensions: PhotoDimensions, frameRate: Int) -> [String: Any] {
+    static func hevcSettings(_ recommended: [String: Any]?, dimensions: PhotoDimensions, frameRate: VideoFrameRate) -> [String: Any] {
         recommended ?? [
             AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: dimensions.width, AVVideoHeightKey: dimensions.height,
-            AVVideoCompressionPropertiesKey: [AVVideoExpectedSourceFrameRateKey: frameRate],
+            AVVideoCompressionPropertiesKey: [AVVideoExpectedSourceFrameRateKey: frameRate.countedFrames],
         ]
     }
 

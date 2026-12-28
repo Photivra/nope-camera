@@ -13,7 +13,7 @@ struct VideoFactsTests {
     static let start = Date(timeIntervalSince1970: 1_800_000_000)
     static let drive = ExternalDrive(id: "ssd", name: "T7 Shield", freeBytes: 1)
 
-    static func plan(_ format: VideoFormat = .appleLogHEVC, rate: Int = 30, _ change: (inout VideoSettings) -> Void = { _ in }) throws -> VideoPlan {
+    static func plan(_ format: VideoFormat = .appleLogHEVC, rate: VideoFrameRate = 30, _ change: (inout VideoSettings) -> Void = { _ in }) throws -> VideoPlan {
         var settings = VideoSettings()
         settings.format = format
         settings.frameRate = rate

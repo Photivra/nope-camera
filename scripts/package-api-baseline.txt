@@ -2683,7 +2683,7 @@ NopeCore	LightCaptureBackend	: SendableMetatype
 NopeCore	LightCaptureBackend	protocol LightCaptureBackend : CaptureBackend
 NopeCore	LightCaptureBackend/setTorch(level:)	func setTorch(level: Double?) async -> TorchStatus
 NopeCore	LightFlicker	enum LightFlicker
-NopeCore	LightFlicker/evenShutters(frameRate:in:)	static func evenShutters(frameRate: Int, in range: ClosedRange<Double>?) -> [Double]
+NopeCore	LightFlicker/evenShutters(frameRate:in:)	static func evenShutters(frameRate: VideoFrameRate, in range: ClosedRange<Double>?) -> [Double]
 NopeCore	LightFlicker/mainsFrequencies	static let mainsFrequencies: [Double]
 NopeCore	LightFlicker/showsFlicker(exposureDuration:)	static func showsFlicker(exposureDuration: Double) -> Bool
 NopeCore	LightIntent	: Equatable
@@ -3278,6 +3278,7 @@ NopeCore	ManualControlIntent	enum ManualControlIntent
 NopeCore	ManualControlIntent/allAuto	case allAuto
 NopeCore	ManualControlIntent/beginWhiteBalanceMeasurement	case beginWhiteBalanceMeasurement
 NopeCore	ManualControlIntent/cancelWhiteBalanceMeasurement	case cancelWhiteBalanceMeasurement
+NopeCore	ManualControlIntent/matchShutterToFrameRate	case matchShutterToFrameRate
 NopeCore	ManualControlIntent/setAuto(_:)	case setAuto(ManualControl)
 NopeCore	ManualControlIntent/setBracket(_:)	case setBracket(BracketSettings?)
 NopeCore	ManualControlIntent/setEnabled(_:)	case setEnabled(Bool)
@@ -3325,12 +3326,14 @@ NopeCore	ManualControlsModel/interval	@MainActor var interval: IntervalSettings 
 NopeCore	ManualControlsModel/intervalProgress	@MainActor var intervalProgress: IntervalProgress? { get set }
 NopeCore	ManualControlsModel/isEnabled	@MainActor var isEnabled: Bool { get set }
 NopeCore	ManualControlsModel/isShutterLongerThanInterval	@MainActor var isShutterLongerThanInterval: Bool { get }
+NopeCore	ManualControlsModel/isShutterMatched	@MainActor var isShutterMatched: Bool { get }
 NopeCore	ManualControlsModel/isSupported	@MainActor var isSupported: Bool { get }
 NopeCore	ManualControlsModel/lastBracket	@MainActor var lastBracket: BracketSettings { get set }
 NopeCore	ManualControlsModel/lastIntervalEnd	@MainActor var lastIntervalEnd: IntervalEnd? { get }
 NopeCore	ManualControlsModel/lastIntervalResult	@MainActor var lastIntervalResult: IntervalResult? { get set }
 NopeCore	ManualControlsModel/lens	@MainActor var lens: Lens? { get set }
 NopeCore	ManualControlsModel/lightMeterMetering	@MainActor var lightMeterMetering: MeteringMode { get set }
+NopeCore	ManualControlsModel/matchingShutter	@MainActor var matchingShutter: Double? { get set }
 NopeCore	ManualControlsModel/meterReading	@MainActor var meterReading: MeterReading? { get }
 NopeCore	ManualControlsModel/meterSuggestions(for:)	@MainActor func meterSuggestions(for reading: MeterReading) -> [MeterSuggestion]
 NopeCore	ManualControlsModel/meteredArea	@MainActor var meteredArea: MeteredArea? { get }
@@ -3937,12 +3940,14 @@ NopeCore	MovieTimecode	: SendableMetatype
 NopeCore	MovieTimecode	struct MovieTimecode
 NopeCore	MovieTimecode/advanced(by:)	func advanced(by elapsed: Duration) -> MovieTimecode
 NopeCore	MovieTimecode/frameNumber	let frameNumber: Int
-NopeCore	MovieTimecode/frameRate	let frameRate: Int
+NopeCore	MovieTimecode/frameRate	let frameRate: VideoFrameRate
 NopeCore	MovieTimecode/frames	var frames: Int { get }
 NopeCore	MovieTimecode/hours	var hours: Int { get }
-NopeCore	MovieTimecode/init(frameNumber:frameRate:)	init(frameNumber: Int, frameRate: Int)
-NopeCore	MovieTimecode/init(timeOfDay:in:frameRate:)	init(timeOfDay date: Date, in timeZone: TimeZone, frameRate: Int)
+NopeCore	MovieTimecode/init(frameNumber:frameRate:)	init(frameNumber: Int, frameRate: VideoFrameRate)
+NopeCore	MovieTimecode/init(timeOfDay:in:frameRate:)	init(timeOfDay date: Date, in timeZone: TimeZone, frameRate: VideoFrameRate)
+NopeCore	MovieTimecode/isDropFrame	var isDropFrame: Bool { get }
 NopeCore	MovieTimecode/minutes	var minutes: Int { get }
+NopeCore	MovieTimecode/secondOfDay	var secondOfDay: Int { get }
 NopeCore	MovieTimecode/seconds	var seconds: Int { get }
 NopeCore	MovieTimecode/text	var text: String { get }
 NopeCore	NeutralFileName	enum NeutralFileName
@@ -5949,7 +5954,9 @@ NopeCore	ShortcutRequest/stopRecording	case stopRecording
 NopeCore	ShortcutRequest/takeBracket(_:)	case takeBracket(BracketShortcut)
 NopeCore	ShortcutRequest/takePhoto(_:)	case takePhoto(PhotoShortcut)
 NopeCore	ShutterAngle	enum ShutterAngle
-NopeCore	ShutterAngle/degrees(exposureDuration:frameRate:)	static func degrees(exposureDuration: Double, frameRate: Int) -> Double?
+NopeCore	ShutterAngle/degrees(exposureDuration:frameRate:)	static func degrees(exposureDuration: Double, frameRate: VideoFrameRate) -> Double?
+NopeCore	ShutterAngle/exposureDuration(degrees:frameRate:)	static func exposureDuration(degrees: Double, frameRate: VideoFrameRate) -> Double?
+NopeCore	ShutterAngle/halfTurn	static let halfTurn: Double
 NopeCore	ShutterPhase	: Equatable
 NopeCore	ShutterPhase	: Hashable
 NopeCore	ShutterPhase	: Sendable
@@ -6433,7 +6440,7 @@ NopeCore	VideoChoices/FormatChoice	struct FormatChoice
 NopeCore	VideoChoices/FormatChoice/format	let format: VideoFormat
 NopeCore	VideoChoices/FormatChoice/needsDrive	let needsDrive: Bool
 NopeCore	VideoChoices/formats	let formats: [FormatChoice]
-NopeCore	VideoChoices/frameRates	let frameRates: [Int]
+NopeCore	VideoChoices/frameRates	let frameRates: [VideoFrameRate]
 NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
 NopeCore	VideoChoices/offersStabilization	let offersStabilization: Bool
 NopeCore	VideoChoices/plan	let plan: VideoPlan?
@@ -6539,12 +6546,40 @@ NopeCore	VideoFormatOption/dimensions	let dimensions: PhotoDimensions
 NopeCore	VideoFormatOption/exposureDurationRange	let exposureDurationRange: ClosedRange<Double>?
 NopeCore	VideoFormatOption/exposureSupport	let exposureSupport: FormatExposureSupport?
 NopeCore	VideoFormatOption/format	let format: VideoFormat
-NopeCore	VideoFormatOption/frameRates	let frameRates: [Int]
-NopeCore	VideoFormatOption/init(format:resolution:dimensions:frameRates:supportsStabilization:storageNeed:isoRange:exposureDurationRange:exposureSupport:)	init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil)
+NopeCore	VideoFormatOption/frameRates	let frameRates: [VideoFrameRate]
+NopeCore	VideoFormatOption/init(format:resolution:dimensions:frameRates:supportsStabilization:storageNeed:isoRange:exposureDurationRange:exposureSupport:)	init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [VideoFrameRate], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil)
 NopeCore	VideoFormatOption/isoRange	let isoRange: ClosedRange<Double>?
 NopeCore	VideoFormatOption/resolution	let resolution: VideoResolution
 NopeCore	VideoFormatOption/storageNeed	let storageNeed: StorageNeed
 NopeCore	VideoFormatOption/supportsStabilization	let supportsStabilization: Bool
+NopeCore	VideoFrameRate	: Comparable
+NopeCore	VideoFrameRate	: Copyable
+NopeCore	VideoFrameRate	: CustomStringConvertible
+NopeCore	VideoFrameRate	: Decodable
+NopeCore	VideoFrameRate	: Encodable
+NopeCore	VideoFrameRate	: Equatable
+NopeCore	VideoFrameRate	: Escapable
+NopeCore	VideoFrameRate	: ExpressibleByIntegerLiteral
+NopeCore	VideoFrameRate	: Hashable
+NopeCore	VideoFrameRate	: Sendable
+NopeCore	VideoFrameRate	: SendableMetatype
+NopeCore	VideoFrameRate	struct VideoFrameRate
+NopeCore	VideoFrameRate/<(_:_:)	static func < (left: VideoFrameRate, right: VideoFrameRate) -> Bool
+NopeCore	VideoFrameRate/broadcastRates	static let broadcastRates: [VideoFrameRate]
+NopeCore	VideoFrameRate/countedFrames	let countedFrames: Int
+NopeCore	VideoFrameRate/description	var description: String { get }
+NopeCore	VideoFrameRate/encode(to:)	func encode(to encoder: any Encoder) throws
+NopeCore	VideoFrameRate/fps23_98	static let fps23_98: VideoFrameRate
+NopeCore	VideoFrameRate/fps29_97	static let fps29_97: VideoFrameRate
+NopeCore	VideoFrameRate/fps59_94	static let fps59_94: VideoFrameRate
+NopeCore	VideoFrameRate/framesPerSecond	var framesPerSecond: Double { get }
+NopeCore	VideoFrameRate/init(_:)	init(_ framesPerSecond: Int)
+NopeCore	VideoFrameRate/init(from:)	init(from decoder: any Decoder) throws
+NopeCore	VideoFrameRate/init(integerLiteral:)	init(integerLiteral value: Int)
+NopeCore	VideoFrameRate/isBroadcast	let isBroadcast: Bool
+NopeCore	VideoFrameRate/unitsPerFrame	var unitsPerFrame: Int { get }
+NopeCore	VideoFrameRate/unitsPerSecond	var unitsPerSecond: Int { get }
+NopeCore	VideoFrameRate/usesDropFrameTimecode	var usesDropFrameTimecode: Bool { get }
 NopeCore	VideoIntent	: Equatable
 NopeCore	VideoIntent	: Sendable
 NopeCore	VideoIntent	: SendableMetatype
@@ -6610,10 +6645,10 @@ NopeCore	VideoPlan	struct VideoPlan
 NopeCore	VideoPlan/allowsPhotos	var allowsPhotos: Bool { get }
 NopeCore	VideoPlan/bitsPerSecond	let bitsPerSecond: Int?
 NopeCore	VideoPlan/estimatedBytesPerSecond	var estimatedBytesPerSecond: Double? { get }
-NopeCore	VideoPlan/fastestUsualFrameRate	static let fastestUsualFrameRate: Int
-NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: Int { get }
+NopeCore	VideoPlan/fastestUsualFrameRate	static let fastestUsualFrameRate: VideoFrameRate
+NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: VideoFrameRate { get }
 NopeCore	VideoPlan/format	var format: VideoFormat { get }
-NopeCore	VideoPlan/frameRate	let frameRate: Int
+NopeCore	VideoPlan/frameRate	let frameRate: VideoFrameRate
 NopeCore	VideoPlan/holdsWhiteBalance	var holdsWhiteBalance: Bool { get }
 NopeCore	VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:)	init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
 NopeCore	VideoPlan/isHighFrameRate	var isHighFrameRate: Bool { get }
@@ -6740,7 +6775,7 @@ NopeCore	VideoSettings/encode(to:)	func encode(to encoder: any Encoder) throws
 NopeCore	VideoSettings/finishesSavingWhileLocked	var finishesSavingWhileLocked: Bool
 NopeCore	VideoSettings/format	var format: VideoFormat?
 NopeCore	VideoSettings/frameGuide	var frameGuide: VideoSettings.FrameGuide
-NopeCore	VideoSettings/frameRate	var frameRate: Int
+NopeCore	VideoSettings/frameRate	var frameRate: VideoFrameRate
 NopeCore	VideoSettings/init()	init()
 NopeCore	VideoSettings/init(from:)	init(from decoder: any Decoder) throws
 NopeCore	VideoSettings/inputGain	var inputGain: Double?

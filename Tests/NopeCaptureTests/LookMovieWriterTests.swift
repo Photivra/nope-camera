@@ -22,7 +22,7 @@ struct LookMovieWriterTests {
     /// A writer into a new file, whose look makes every frame the brightest gray.
     static func writer(
         _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [String: Any] = soundSettings,
-        rate: Int = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
+        rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
         freeBytes: @escaping () -> Int64? = { nil }
     ) -> LookMovieWriter? {
         LookMovieWriter(
@@ -35,8 +35,8 @@ struct LookMovieWriterTests {
     }
 
     /// Appends a frame, again while the encoder isn't ready for it.
-    static func append(_ seconds: Double, to writer: LookMovieWriter) async throws -> FrameStep {
-        let frame = try TimeLapseWriterTests.frame(at: seconds)
+    static func append(_ seconds: Double, clock: CMTimeScale = 600, to writer: LookMovieWriter) async throws -> FrameStep {
+        let frame = try TimeLapseWriterTests.frame(at: seconds, clock: clock)
         for _ in 0..<1000 {
             let step = writer.append(frame)
             if step != .skipped { return step }
@@ -125,6 +125,22 @@ struct LookMovieWriterTests {
         let movie = try await Self.finish(writer).get()
         #expect(abs(movie.duration - 0.1) < 0.001)
         #expect(try await TimeLapseWriterTests.times(url, rate: 30) == [0, 2])
+    }
+
+    /// At 29.97 every frame lasts exactly 1001/30000 s: a minute's clock would show a whole rate's drift,
+    /// so the file's own time units are read.
+    @Test func aBroadcastRateIsExactInTheFile() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, rate: .fps29_97))
+        for frame in 0..<6 {
+            #expect(try await Self.append(100 + Double(frame) * 1001 / 30_000, clock: 30_000, to: writer) == .written)
+        }
+        let movie = try await Self.finish(writer).get()
+        #expect(abs(movie.duration - 6 * 1001.0 / 30_000) < 1e-4)
+        let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first)
+        #expect(try await track.load(.naturalTimeScale) == 30_000)
+        #expect(MovieReader.frameTimes(in: try MovieFile(url: url))?.droppedFrames(frameRate: .fps29_97) == 0)
     }
 
     /// The files AVFoundation writes show the frames that were left out, also in a copy: here two of six.

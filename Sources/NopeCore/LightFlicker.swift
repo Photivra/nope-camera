@@ -56,10 +56,10 @@ public enum LightFlicker {
     ///   - range: The exposure times the lens has, in seconds, or `nil` when unknown.
     /// - Returns: The times, in seconds; empty when a frame is shorter than one pulse, as at 240
     ///   frames a second.
-    public static func evenShutters(frameRate: Int, in range: ClosedRange<Double>?) -> [Double] {
+    public static func evenShutters(frameRate: VideoFrameRate, in range: ClosedRange<Double>?) -> [Double] {
         mainsFrequencies.compactMap { frequency in
             [1 / frequency, 1 / (2 * frequency)].first { duration in
-                duration * Double(frameRate) <= 1 && range?.contains(duration) ?? true
+                duration * frameRate.framesPerSecond <= 1 && range?.contains(duration) ?? true
             }
         }.sorted(by: >)
     }

@@ -22,11 +22,11 @@ public enum ShutterAngle {
     /// - Parameters:
     ///   - exposureDuration: The exposure time, in seconds.
     ///   - frameRate: The frame rate, in frames per second.
-    /// - Returns: The angle in degrees, or `nil` when either isn't a number above 0, as before the
+    /// - Returns: The angle in degrees, or `nil` when the time isn't a number above 0, as before the
     ///   camera has reported an exposure.
-    public static func degrees(exposureDuration: Double, frameRate: Int) -> Double? {
-        let angle = exposureDuration * Double(frameRate) * 360
-        guard exposureDuration > 0, frameRate > 0, angle.isFinite else { return nil }
+    public static func degrees(exposureDuration: Double, frameRate: VideoFrameRate) -> Double? {
+        let angle = exposureDuration * frameRate.framesPerSecond * 360
+        guard exposureDuration > 0, angle.isFinite else { return nil }
         return angle
     }
 
@@ -40,11 +40,11 @@ public enum ShutterAngle {
     /// - Parameters:
     ///   - degrees: The angle, in degrees.
     ///   - frameRate: The frame rate, in frames per second.
-    /// - Returns: The exposure time in seconds, or `nil` when either isn't a number above 0. The
+    /// - Returns: The exposure time in seconds, or `nil` when the angle isn't a number above 0. The
     ///   camera's own limits aren't applied.
-    public static func exposureDuration(degrees: Double, frameRate: Int) -> Double? {
-        guard degrees > 0, degrees.isFinite, frameRate > 0 else { return nil }
-        return degrees / (Double(frameRate) * 360)
+    public static func exposureDuration(degrees: Double, frameRate: VideoFrameRate) -> Double? {
+        guard degrees > 0, degrees.isFinite else { return nil }
+        return degrees / (frameRate.framesPerSecond * 360)
     }
 }
 

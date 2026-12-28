@@ -319,6 +319,8 @@ enum VideoOption: String, AppEnum {
     case showTimecode
     /// Show Shutter Angle.
     case showShutterAngle
+    /// Clean Picture on Monitor.
+    case cleanMonitorPicture
     /// Red Frame While Recording.
     case redFrame
     /// Flicker Hint.
@@ -344,6 +346,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .showShutterAngle: DisplayRepresentation(
             title: LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")),
+        .cleanMonitorPicture: DisplayRepresentation(
+            title: LocalizedStringResource("Clean Picture on Monitor", comment: "A choice of nope.'s Set Video Option action: in Video, a monitor connected to the iPhone shows only the camera's picture, without the controls. The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .flickerHint: DisplayRepresentation(
@@ -367,6 +371,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .showShutterAngle:
             LocalizedStringResource("Show Shutter Angle", comment: "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.")
+        case .cleanMonitorPicture:
+            LocalizedStringResource("Clean Picture on Monitor", comment: "A choice of nope.'s Set Video Option action: in Video, a monitor connected to the iPhone shows only the camera's picture, without the controls. The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .flickerHint:
@@ -385,6 +391,7 @@ enum VideoOption: String, AppEnum {
         case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance
         case .showTimecode: .showTimecode
         case .showShutterAngle: .showShutterAngle
+        case .cleanMonitorPicture: .cleanMonitorPicture
         case .redFrame: .redFrame
         case .flickerHint: .flickerHint
         case .watchHaptics: .watchHaptics
