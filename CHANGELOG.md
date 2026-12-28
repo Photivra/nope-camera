@@ -251,7 +251,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Compare on an iPhone held sideways: the controls are beside the pictures, which use the height of the screen. They were half as tall, and very small on a folded iPhone Duo (#415). At the accessibility text sizes the two names are above the pictures, in full; on the pictures they broke inside a word (#416).
 - iPhone Duo: with the phone folded, the "Screen dimmed" message sits above the card of a running interval instead of over its top edge (#415).
 - At the largest text sizes, the symbols of the round Settings, Switch Camera, Video and Compare's zoom buttons stay inside their circles (#416).
-- JPEG files are handed to Photos as files (#58).
+- JPEG: a signed JPEG keeps its signature in Photos, and a JPEG no longer gets a thumbnail and tags the app didn't write. Photos rewrites a JPEG it is given from memory, so the app now hands it over as a temporary file, which Photos moves into the library (#58).
 - iPad: with Q open, the camera's Settings button behind it is no longer left as an unnamed element for VoiceOver and other assistive technologies. Q has its own Settings row, and a tap on the button still opens Settings. Checked in the Simulator, not with VoiceOver on an iPad.
 - iPad: gray explanations in Settings and the other popovers are lighter in the dark appearance with the Standard theme. They measured 3.2:1 against their background; they are now 5.3:1, and text needs 4.5:1.
 - Night Mode: the exposure meter's word, marks and numbers, and the lens name with "No RAW" on a device with one lens, are drawn in the full night red. They were a darker red with a contrast of 2.85:1; text needs 4.5:1.

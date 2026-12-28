@@ -1210,7 +1210,8 @@ each is on the allowlist only where it holds nothing beyond what the switches al
 (docs/PRIVACY.md).
 
 Photos go from memory to Photos (`addResource(with:data:options:)`) and never linger on disk.
-There are two exceptions (`PhotoKitMapping.Resource.addsFromFile`): a JPEG, and the alternate
+There are two exceptions (`PhotoKitMapping.Resource.addsFromFile`): a JPEG, which Photos rewrites
+when it comes from memory (docs/TESTING.md, "JPEGs are added from a file"), and the alternate
 of a RAW pair, which PhotoKit accepts only from a file. `ResourceStaging` writes each under a random name in
 the temporary directory, Photos moves it into the library (`shouldMoveFile`), and anything left
 is deleted as soon as the change ends (docs/TESTING.md, "RAW pairs not saved (PhotoKit error

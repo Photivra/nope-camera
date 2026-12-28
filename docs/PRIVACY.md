@@ -285,7 +285,9 @@ for any user-facing claim comes from
   `com.apple.developer.locked-camera-capture`, which no target requests today.
 - **Files and logs:** Release builds write no files of photos except the staged RAW above and a JPEG
   on its way to Photos, protected the same way, which Photos moves into the library (photos otherwise
-  go from memory to Photos). A video's temporary file is described above. They log only fixed
+  go from memory to Photos). A JPEG added from memory would be rewritten by Photos, without its
+  signature and with tags the app didn't write. A video's temporary file is described above. They
+  log only fixed
   error messages (for example that the camera couldn't be configured or a pair was saved as two
   photos) and, for a failed save to Photos or a settings hand-off, the error's domain and code
   and the resource types, marked private; never photo data or metadata. Debug builds include the
