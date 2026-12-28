@@ -15,6 +15,8 @@ relies on. Checks that need hardware say **Device**. Free, open-source or Apple 
    commit (`xcodebuild archive -scheme NopeApp -configuration Release`).
 2. Run every check in order on that archive and on the devices listed in the release notes:
    at least one iPhone with Bayer RAW on every lens, and one iPad.
+   The checks of 1.3.0 that need an iPhone, as steps for the person and for the Mac, are in
+   `docs/TESTING.md`, "Security checks on an iPhone (1.3.0, to be run)".
 3. Record each result in the audit report (an issue titled "Security audit: vX.Y.Z"): pass or
    fail, the evidence (command output, file, screenshot), the device and OS, and the commit.
 4. Rank each failure: **Blocker** (breaks a promise in AGENTS.md "Honesty" or "No network, no
@@ -208,8 +210,9 @@ MASVS-PLATFORM-1, MASVS-PRIVACY-1, MASVS-PRIVACY-3.
   `InfoPlist.strings` in every `.lproj`.
 - **Pass:**
   - Usage strings exist only for what the app uses: `NSCameraUsageDescription`,
-    `NSPhotoLibraryAddUsageDescription`, and `NSLocationWhenInUseUsageDescription` (the location switch ships in 0.2.0). No `NSPhotoLibraryUsageDescription` (full library access), no
-    microphone, contacts, tracking (`NSUserTrackingUsageDescription`), Bluetooth or local
+    `NSPhotoLibraryAddUsageDescription`, `NSLocationWhenInUseUsageDescription` (the location switch ships in 0.2.0), and, since 1.3.0,
+    `NSMicrophoneUsageDescription` (sound in videos). No `NSPhotoLibraryUsageDescription` (full library access), no
+    contacts, tracking (`NSUserTrackingUsageDescription`), Bluetooth or local
     network strings.
   - Each string is accurate, says "nope.", and is present in every language that ships (English
     only in 1.0.0, issue #86; Spanish is in the backlog, issue #87).
@@ -447,7 +450,10 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
     `.completeFileProtectionUntilFirstUserAuthentication` (`ResourceStaging.protection`), so a
     pair can be saved while the device is locked (the Lock Screen camera, or a save that ends
     after the screen locks), and `PhotoKitLibrary` removes it in a `defer` after the change.
-  - After a session of 50 photos in every format, download the container (Xcode › Devices and
+    Since 1.3.0 a recording is written to a temporary folder too, `tmp/NopeRecordingWhileLocked` or
+    `tmp/NopeRecording`, with the protection `docs/PRIVACY.md` describes ("Videos"), and removed once
+    it is in Photos, on failure and at the next launch.
+  - After a session of 50 photos in every format and, since 1.3.0, five videos, download the container (Xcode › Devices and
     Simulators › the app › Download Container, or `xcrun simctl get_app_container booted
     com.photivra.nope.dev data` on the Simulator) and list every file:
     `find <container> -type f -exec ls -la {} \;`.
@@ -529,7 +535,7 @@ MASVS-PRIVACY-1.
 MASVS-STORAGE-2, AGENTS.md "Battery" (release RAW buffers as soon as each photo is saved).
 
 - **Run (Device):** in Instruments, the Allocations and Leaks templates, take 30 photos in
-  every format; mark generations between photos. Use Xcode's memory graph after the last
+  every format and, since 1.3.0, three one-minute recordings; mark generations between photos. Use Xcode's memory graph after the last
   save.
 - **Pass:** RAW and developed buffers are freed after each save (memory returns to the
   baseline within one generation); no leaks of `AVCapturePhoto`, `CVPixelBuffer` or `Data`
@@ -542,7 +548,8 @@ MASVS-PRIVACY-1, MASVS-PRIVACY-4.
 
 - **Run:** on a reset device, install the release build and check every prompt: camera on
   first use; add-only Photos access on first save; location only when the user turns its
-  switch on; no prompt for anything else. Check Settings › Privacy & Security for the app's
+  switch on; since 1.3.0 the microphone the first time the
+  person switches to Video; no prompt for anything else. Check Settings › Privacy & Security for the app's
   entries, and that a library fetch with add-only access returns nothing.
 - **Pass:** only those prompts, at those moments; with "Remove all optional details" on, the
   app never asks for location.

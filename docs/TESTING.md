@@ -8501,6 +8501,64 @@ fluorescent tube or an LED lamp without a smoothing driver.
 7. **Closing it.** After Dismiss it stays away for an hour, through lens and mode changes.
 8. **While recording:** a hint that shows when the recording starts stays, and isn't in the file.
 
+### Security checks on an iPhone (1.3.0, to be run)
+
+1.2.0 was released without these checks on an iPhone, by the maintainer's decision of 2026-12-28; the
+Simulator, the unit tests or an earlier build stood in for them. 1.3.0 runs them all before its
+release, on photos and videos. The numbers are those of [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md),
+which has the commands. Use the build that is to be released, or the last test build with the same app
+code, and record the build, the iPhone and the iOS version with each result.
+
+**By hand, on the iPhone.** One session of about 15 minutes serves steps 1, 5, 6 and 7.
+
+1. **App Privacy Report (check 8).** Turn on iOS Settings › Privacy & Security › App Privacy Report.
+   Then take about 50 photos and five short videos: every lens, RAW, HEIF and JPEG, an HEVC, a Log and
+   a LUT video, Sign Each File on and off, Location on and off, one photo and one video from the
+   Lock Screen camera, one photo with Siri, an interval series, Help and the Honesty screen. Pass: the
+   app's entry lists the camera, the microphone, photos and location, and no domain under network
+   activity.
+2. **Offline (check 8).** With Airplane Mode on and Wi-Fi off, take a signed photo in each format,
+   record a signed video with sound, and open Help and the Honesty screen. Pass: everything works and
+   is saved as it is online.
+3. **Search and clipboard (check 11).** Search the Home Screen for "Photivra", for a photo's file name
+   and for a video's; then paste in Notes. Pass: search finds the app or its Siri actions at most, and
+   nothing of a photo or video; nothing from the app is pasted.
+4. **Lists in iOS Settings (check 16).** Look at Privacy & Security › Camera, Photos, Location Services,
+   Microphone, Local Network and Tracking. Pass: the app is in the first four only, Photos says that it
+   may only add, and Location says While Using.
+
+**From the Mac, with the iPhone connected and unlocked.** The person only uses the app.
+
+5. **Packet capture (check 8).** During step 1's session, `rvictl` and `tcpdump` as in the audit plan
+   (`sudo` asks for the Mac's password once), and a capture of the same length with the app closed to
+   compare. Pass: no connection and no DNS lookup by the app.
+6. **What is left on the iPhone (checks 11 and 12).** After the session, list every file in the app's
+   container and its App Group. If iOS refuses this for a TestFlight build, repeat the session's
+   captures with the development-signed Release build and list that one. Pass: only what check 11
+   allows; no photo, video, temporary recording or thumbnail.
+7. **Logs (check 13).** Stream the device's log for the app during photos, a recording, and one start
+   with camera access refused. Pass: fixed sentences or `<private>`; no path, file name, place or text
+   the person typed.
+8. **Memory (check 15).** With the development-signed Release build, since Instruments can't attach to
+   a distribution-signed one: 30 photos in each format, then three one-minute recordings, one with a
+   LUT. Pass: memory returns to where it started, and nothing that holds image or video data leaks.
+
+**Files, read on the Mac (checks 9 and 10).** The person takes them and sends them with AirDrop, All
+Photos Data on. Take one of each kind with Sign Each File off and one with it on.
+
+9. **Location on:** a photo as RAW, HEIF and JPEG, and a video. Pass: the location is there with the
+   items `PRIVACY.md` lists and nothing more. With Location off, the same files hold none.
+10. **Copyright Line filled in:** a photo as RAW, HEIF and JPEG, and a video. Pass: each holds the text
+    exactly as typed, in the place `PRIVACY.md` lists. Emptied again, no file holds one.
+11. **A mirrored selfie** (Mirror Front Camera on) as RAW, HEIF and JPEG, with text in the picture.
+    Pass: only the orientation differs from an unmirrored one, and the picture looks as in the
+    viewfinder.
+12. **Every file above:** only tags or boxes on the allowlist for its switches; each signed file
+    verifies, and stops verifying after one byte is changed in a copy.
+
+Also open from 1.2.0's audit, without an iPhone: Xcode's privacy report of the archive (check 6).
+CodeQL (check 18) is paused (issue #348).
+
 ### Optical Stabilization on a device (1.3.0, to be run)
 
 Not run yet. From Apple's documentation: `AVCapturePhotoBracketSettings.isLensStabilizationEnabled`
