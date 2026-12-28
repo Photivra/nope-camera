@@ -32,9 +32,23 @@ enum VideoSettingsText {
         "These change what you see. They are never recorded.", tableName: "Honesty", bundle: .module,
         comment: "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
-    /// The line under the Stabilization switch.
-    static let stabilizationExplanation = Text(
-        "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
+    /// The line under Stabilization.
+    ///
+    /// - Parameter levels: The levels offered.
+    /// - Returns: The line; with more than Standard to choose, it also says which levels crop more.
+    static func stabilizationExplanation(for levels: [VideoStabilization]) -> LocalizedStringResource {
+        levels.contains { $0 > .standard } ? cinematicStabilizationExplanation : standardStabilizationExplanation
+    }
+
+    /// The line where a Cinematic level is offered. What it says of them is Apple's documentation
+    /// (`AVCaptureVideoStabilizationMode.cinematic`).
+    private static let cinematicStabilizationExplanation = LocalizedStringResource(
+        "Crops and steadies each frame. This is processing. The Cinematic levels crop more than Standard.", table: "Honesty", bundle: SettingsText.bundle,
+        comment: "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+
+    /// The line where Standard is the only level.
+    private static let standardStabilizationExplanation = LocalizedStringResource(
+        "Crops and steadies each frame. This is processing.", table: "Honesty", bundle: SettingsText.bundle,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The line under the Smooth Autofocus switch.
@@ -334,7 +348,17 @@ struct VideoSettingsView: View {
         case .videoKeepShutterAngle:
             toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
-            toggle(id, explanation: VideoSettingsText.stabilizationExplanation)
+            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                // The level in use, which is a weaker one where the format doesn't have the person's.
+                SettingsChoiceRow(
+                    title: SettingsText.videoStabilization,
+                    selection: Binding(
+                        get: { plan.stabilization }, set: { level in settings.changeVideo { $0.stabilization = level } }),
+                    choices: [[.off] + choices.stabilizationLevels],
+                    details: [VideoSettingsText.stabilizationExplanation(for: choices.stabilizationLevels)],
+                    menuName: { VideoText.name(of: $0) })
+                .settingsContainerRow(id)
+            }
         case .videoSmoothFocus:
             toggle(id, explanation: VideoSettingsText.smoothFocusExplanation)
         case .videoLockExposureAndWhiteBalance:

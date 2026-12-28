@@ -180,3 +180,28 @@ actor Counter {
         return value
     }
 }
+
+struct VideoStabilizationMappingTests {
+    @Test(arguments: [
+        (VideoStabilization.off, AVCaptureVideoStabilizationMode.off), (.standard, .standard), (.cinematic, .cinematic),
+        (.cinematicExtended, .cinematicExtended), (.cinematicExtendedEnhanced, .cinematicExtendedEnhanced),
+    ])
+    func eachLevelIsOneMode(level: VideoStabilization, mode: AVCaptureVideoStabilizationMode) {
+        #expect(level.captureMode == mode)
+        #expect(VideoStabilization(mode) == level)
+    }
+
+    @Test(arguments: [AVCaptureVideoStabilizationMode.auto, .previewOptimized, .lowLatency])
+    func aModeTheAppNeverAsksForHasNoLevel(mode: AVCaptureVideoStabilizationMode) {
+        #expect(VideoStabilization(mode) == nil)
+    }
+
+    /// Two files recorded at once are described with the stronger level, and a mode without a name
+    /// leaves it to the plan.
+    @Test func whatIsReportedIsTheStrongest() {
+        #expect(VideoStabilization.reported([.standard, .cinematic]) == .cinematic)
+        #expect(VideoStabilization.reported([.off]) == .off)
+        #expect(VideoStabilization.reported([.off, .lowLatency]) == nil)
+        #expect(VideoStabilization.reported([]) == nil)
+    }
+}

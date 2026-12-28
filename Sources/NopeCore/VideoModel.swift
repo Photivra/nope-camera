@@ -339,7 +339,7 @@ public final class VideoModel {
         state = .saving
         recordingDidEnd()
         saveStep = .saving
-        let settings = saveSettings, destination = destination
+        let settings = saveSettings, destination = destination, recorded = plan.carriedOut(by: movie)
         // One of two files that failed: the saver isn't told of it.
         driveFiles.removeAll { movie.files.contains($0) }
         discardDriveFiles()
@@ -354,7 +354,7 @@ public final class VideoModel {
                     throw .savingUnavailable
                 }
                 let saved = try await saver.save(
-                    movie, plan: plan, end: end, settings: settings, details: details, to: destination
+                    movie, plan: recorded, end: end, settings: settings, details: details, to: destination
                 ) { progress.yield($0) }
                 countRecordRun(saved, details: details)
                 didSave(saved)

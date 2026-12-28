@@ -18,9 +18,8 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let bitsPerSecond: Int?
     /// The time-lapse to record, or `nil` to record every frame.
     let timeLapse: TimeLapse?
-    /// Whether standard stabilization is on. Every other stabilization is off whatever the app
-    /// asks.
-    let stabilizes: Bool
+    /// The stabilization level to ask the camera for.
+    let stabilization: VideoStabilization
     /// Whether the camera corrects the lens's distortion, where it can.
     let correctsDistortion: Bool
     /// The channels to record sound in, or `nil` for no sound: then no microphone is attached.
@@ -73,7 +72,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         frameRate = request.plan.frameRate
         bitsPerSecond = request.plan.bitsPerSecond
         timeLapse = request.plan.timeLapse
-        stabilizes = request.plan.stabilizes
+        stabilization = request.plan.stabilization
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
         microphoneID = request.microphoneID

@@ -593,7 +593,7 @@ struct NopeSettingsSnapshotTests {
         video.resolution = Self.longest(VideoResolution.self)
         video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
-        video.stabilizes.toggle()
+        video.stabilization = Self.longest(VideoStabilization.self)
         video.smoothsFocus.toggle()
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()

@@ -42,13 +42,18 @@ struct VideoChoicesTests {
         let log = Self.choices { $0.format = .appleLogHEVC }
         #expect(log.resolutions == [.uhd4K, .hd1080], "largest first")
         #expect(log.frameRates == [24, 30, 60, 120])
-        #expect(log.offersStabilization)
+        #expect(log.stabilizationLevels == [.standard, .cinematicExtended], "the weakest first")
+        #expect(
+            Self.choices {
+                $0.format = .appleLogHEVC
+                $0.frameRate = 60
+            }.stabilizationLevels == [.standard], "those of the frame rate")
         let smaller = Self.choices {
             $0.format = .appleLogHEVC
             $0.resolution = .hd1080
         }
         #expect(smaller.frameRates == [24, 30, 60])
-        #expect(!smaller.offersStabilization)
+        #expect(smaller.stabilizationLevels.isEmpty)
         // The 4K ProRes option needs a drive, so only the smaller size is offered without one.
         #expect(Self.choices().resolutions == [.hd1080])
         #expect(Self.choices(hasDrive: true).resolutions == [.uhd4K, .hd1080])
@@ -72,7 +77,7 @@ struct VideoChoicesTests {
             hasDrive: false, microphoneIsAllowed: true)
         #expect(choices.plan == nil)
         #expect(choices.formats == [.init(format: .proResRAW, needsDrive: true)])
-        #expect(choices.resolutions.isEmpty && choices.frameRates.isEmpty && !choices.offersStabilization)
+        #expect(choices.resolutions.isEmpty && choices.frameRates.isEmpty && choices.stabilizationLevels.isEmpty)
     }
 
     @Test func theModelGivesALensItsChoices() async throws {

@@ -117,7 +117,8 @@ final class SystemVideo: @unchecked Sendable {
                 frameRateRanges: format.videoSupportedFrameRateRanges.map {
                     $0.minFrameRate...max($0.minFrameRate, $0.maxFrameRate)
                 }, logCurves: curves, supportsStandardRange: colors.contains(.sRGB) || colors.contains(.P3_D65),
-                supportsStabilization: format.isVideoStabilizationModeSupported(.standard),
+                stabilization: Set(
+                    VideoStabilization.allCases.filter { $0 != .off && format.isVideoStabilizationModeSupported($0.captureMode) }),
                 isBinned: format.isVideoBinned, fieldOfViewDegrees: Double(format.videoFieldOfView),
                 isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
                 exposureDurationRange: format.minExposureDuration.seconds...max(
@@ -244,7 +245,7 @@ final class SystemVideo: @unchecked Sendable {
         self.configuration = configuration
         for connection in connections {
             if connection.isVideoStabilizationSupported {
-                connection.preferredVideoStabilizationMode = configuration.stabilizes ? .standard : .off
+                connection.preferredVideoStabilizationMode = configuration.stabilization.captureMode
             }
             // As a front photo, a front recording starts unmirrored (issue #45).
             if connection.isVideoMirroringSupported {
@@ -411,10 +412,15 @@ final class SystemVideo: @unchecked Sendable {
             if error != nil { finished() }
             started(error)
         }
+        // What the camera really does, not only what it was asked for: the file is described with it.
+        let stabilization = VideoStabilization.reported(
+            outputs(of: configuration).compactMap { $0.connection(with: .video)?.activeVideoStabilizationMode })
         let didEnd: @Sendable (Result<RecordedMovie, RecordingError>) -> Void = { [continuation] result in
             finished()
             switch result {
-            case .success(let movie): continuation.yield(.recordingFinished(movie))
+            case .success(var movie):
+                movie.stabilization = stabilization
+                continuation.yield(.recordingFinished(movie))
             case .failure(let error): continuation.yield(.recordingFailed(error))
             }
         }

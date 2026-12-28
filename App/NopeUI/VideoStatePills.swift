@@ -60,13 +60,13 @@ enum VideoStatePills {
                 actions: (choices?.frameRates ?? []).filter { $0 != rate }.map { other in
                     action("\(other)", Text(verbatim: VideoText.frameRate(other))) { $0.frameRate = other }
                 })
-        case .stabilization:
+        case .stabilization(let level):
             return make(
-                "videoStabilization", "gyroscope", text: Text(verbatim: VideoText.stabilized),
+                "videoStabilization", "gyroscope", text: Text(verbatim: VideoText.stabilized(level) ?? VideoText.name(of: level)),
                 label: Text(SettingsText.videoStabilization),
                 actions: [
                     action("off", Text("Turn Off Stabilization", bundle: .module, comment: "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).")) {
-                        $0.stabilizes = false
+                        $0.stabilization = .off
                     }
                 ])
         case .smoothFocus(let isOn):

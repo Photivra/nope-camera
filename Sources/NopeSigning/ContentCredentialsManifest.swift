@@ -329,8 +329,23 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 "Recorded by \(app) in HEVC and processed by the device's camera: noise reduction, sharpening "
                     + "and tone."
             }
-        let stabilized = plan.stabilizes ? " Stabilization was on: the camera cropped and warped each frame." : ""
-        return recorded + stabilized + (plan.timeLapse.map(timeLapseDescription) ?? "")
+        return recorded + stabilizationDescription(plan.stabilization) + (plan.timeLapse.map(timeLapseDescription) ?? "")
+    }
+
+    /// The sentence that says the picture was steadied, with the level under Apple's name.
+    ///
+    /// - Parameter level: The level.
+    /// - Returns: One plain sentence after a space, or nothing for none.
+    private static func stabilizationDescription(_ level: VideoStabilization) -> String {
+        let name: String? =
+            switch level {
+            case .off: nil
+            case .standard: "Standard"
+            case .cinematic: "Cinematic"
+            case .cinematicExtended: "Cinematic Extended"
+            case .cinematicExtendedEnhanced: "Cinematic Extended Enhanced"
+            }
+        return name.map { " Stabilization was on (\($0)): the camera cropped and warped each frame." } ?? ""
     }
 
     /// The sentence that says a recording is a time-lapse, so its speed isn't taken for the

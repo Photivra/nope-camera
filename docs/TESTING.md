@@ -8863,6 +8863,34 @@ timecode.
 8. **Date and Time Taken**, on and off: Record Run goes on either way, and What's in This Video never calls
    it the time of day.
 
+### Video stabilization levels on a device (issue #22, to be run)
+
+**Untested until this is run.** The levels come from Apple's documentation of `AVCaptureVideoStabilizationMode`;
+which ones a camera has, how much each crops, and how the recording outputs behave with them are open.
+
+1. **What is offered.** For each lens, format (Apple Log and Log 2 in ProRes and HEVC, ProRes RAW, standard video),
+   size (open gate, 4K, 1080p) and frame rate (24, 30, 60, 120, 240), the levels in Settings › Video ›
+   Stabilization. Where none is offered, the row is not shown. Compare with
+   `isVideoStabilizationModeSupported(_:)` of each `AVCaptureDevice.Format`: note a level the app leaves out
+   because only an 8-bit or a joined-pixel format has it.
+2. **It records.** Ten seconds at each level offered in each format, alone, with a LUT, and with a LUT and Also
+   Save Unmodified. Each starts, plays, and has sound in step with the picture (a clap at the start and the end).
+   If the camera can't start with two files at a level, note the format and level.
+3. **What the camera says.** The level on the camera's line, in What's in This Video and in the signed claim are
+   the same. If What's in This Video names another, `activeVideoStabilizationMode` wasn't what was asked for:
+   note the format and frame rate, because the camera's line was then wrong.
+4. **The crop.** On a tripod, the same scene at Off and at each level: measure the width of the scene in each
+   video. The Cinematic levels show less than Standard, as the texts say.
+5. **The viewfinder against the file.** At each level, compare the edges of the viewfinder with the edges of the
+   video, and note any delay of the viewfinder.
+6. **Steadiness.** The same walk at each level: each stronger level looks at least as steady.
+7. **A level that isn't there.** Choose the strongest level at 30 fps, then a frame rate without it: the setting
+   and the camera's line name the weaker level in use. Back at 30 fps, the strongest is used again.
+8. **Dropped frames and heat.** Five minutes at the strongest level in ProRes and with a LUT: no dropped frames
+   notice; note the thermal state.
+9. **Stored settings.** With Stabilization on in a build before this one, the update shows Standard.
+10. **The Lock Screen camera** uses the same level.
+
 ### Dropped frames on a device (issue #22, to be run)
 
 **Untested until this is run.** The app counts missing frames from the gaps in the finished file's frame

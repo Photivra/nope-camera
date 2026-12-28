@@ -41,9 +41,8 @@ and about how much time is left. Tap either to choose another format.
 
 ## Stabilization {#stabilization}
 
-{ui:Crops and steadies each frame. This is processing.} [More](topic:video-stabilization).
-Off by default, and shown where the format allows it. On, the camera's line ends with
-**{ui:Stabilized}**.
+{ui:Crops and steadies each frame. This is processing.} Off by default. You choose the level:
+[More](topic:video-stabilization).
 
 ## Sound {#sound}
 
