@@ -122,6 +122,7 @@ struct AppConfigurationTests {
         #expect(!values.smoothsPhotoFocus)
         #expect(!values.stabilizesLens)
         #expect(values.captureControlItems.isEmpty)
+        #expect(!values.offersControlsLock)
         #expect(values.pinch == .switchLenses)
         #expect(values.hiddenDriveModes.isEmpty)
         #expect(values.timerDelay == .threeSeconds)

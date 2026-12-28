@@ -1380,6 +1380,9 @@ enum NopeHaptic {
     /// Manual Controls turned on or off (new in 1.0.0, extending the lens rule).
     static var manualControlsChanged: SensoryFeedback { .selection }
 
+    /// The controls were locked, or unlocked (issue #22): the finger that holds the pill covers it.
+    static var controlsLockChanged: SensoryFeedback { .impact }
+
     /// Each photo of a burst after the first: one light tap, beside the count on the card and
     /// the system's shutter sound (docs/design/BURST.md, 4.3).
     static var burstFrame: SensoryFeedback { .impact(weight: .light, intensity: 0.6) }

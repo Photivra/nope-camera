@@ -346,6 +346,7 @@ struct CameraReadyView: View {
     /// presented.
     private var swipesInEmptyArea: Bool {
         layout != .scrolling && !showsQuickMenu && openControl == nil && !showsExposureDial && !presentsOwnSheet
+            && !model.areControlsLocked
     }
 
     /// The layer that takes the clean-view swipe in the empty area: the same action as the
@@ -361,7 +362,7 @@ struct CameraReadyView: View {
     /// a dial, a sheet), outside the scrolling layout.
     private var pinchSwitchesLenses: Bool {
         model.pinchSwitchesLenses(setting: settings.pinch) && layout != .scrolling && !showsQuickMenu
-            && openControl == nil && !showsExposureDial && !presentsOwnSheet
+            && openControl == nil && !showsExposureDial && !presentsOwnSheet && !model.areControlsLocked
     }
 
     /// The lens the lens buttons show selected: the lens a pinch has reached while it is shown,
@@ -447,6 +448,13 @@ struct CameraReadyView: View {
         // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         .environment(\.noticeArrivals, noticeArrivals)
+        // Lock Controls (issue #22): while locked, only the shutter and the pill take a touch.
+        .modifier(
+            ControlsLockGate(model: model, isOffered: settings.offersControlsLock, hasShield: layout != .scrolling) {
+                showsQuickMenu = false
+                openControl = nil
+                showsExposureDial = false
+            })
         // The records were cleared (issue #327): by Clear, or when the app left the foreground.
         // Last Photo is empty until the next photo.
         .onChange(of: model.sessionPhotos.newest == nil) { _, isEmpty in
@@ -1224,6 +1232,7 @@ struct CameraReadyView: View {
         // The clean-view swipe of the empty area never starts on the shutter, also while the
         // shutter is unavailable and takes no touch of its own (issue #166).
         .excludedFromCleanViewSwipe(in: swipeEdges)
+        .worksWhileControlsAreLocked(model.areControlsLocked)
         .shutterDriveValue(model)
         .accessibilityActions {
             if isBurstShutter, !isSeriesRunning {
@@ -1242,7 +1251,7 @@ struct CameraReadyView: View {
                     ModeCardText.stopBurst
                 }
             }
-            if model.isCleanView {
+            if model.isCleanView, !model.areControlsLocked {
                 Button {
                     Task { await model.send(.setCleanView(false)) }
                 } label: {
@@ -1824,7 +1833,7 @@ struct CameraReadyView: View {
             .accessibilityLabel(Text("Viewfinder", bundle: .module, comment: "VoiceOver name of the live camera view."))
             .accessibilityIdentifier(layoutIdentifier)
             .accessibilityValue(viewfinderDescription)
-            .accessibilityActions { viewfinderActions }
+            .accessibilityActions { if !model.areControlsLocked { viewfinderActions } }
             .overlay {
                 FocusSquareLayer(
                     model: model, part: .lockButton, isShown: showsFocusAids,
@@ -1849,6 +1858,7 @@ struct CameraReadyView: View {
                 ViewfinderTouches(
                     allowsDrags: layout != .scrolling,
                     tap: { location in
+                        guard !model.areControlsLocked else { return }
                         guard !showsQuickMenu else {
                             showsQuickMenu = false
                             return

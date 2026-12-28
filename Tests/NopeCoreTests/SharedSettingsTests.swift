@@ -498,6 +498,7 @@ struct NopeSettingsSnapshotTests {
         settings.setSmoothsPhotoFocus(true)
         settings.setStabilizesLens(true)
         for item in CaptureControlItem.allCases { settings.setCaptureControl(item, isOn: true) }
+        settings.setOffersControlsLock(true)
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)

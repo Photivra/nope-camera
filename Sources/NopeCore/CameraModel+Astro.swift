@@ -275,12 +275,14 @@ extension CameraModel {
     }
 
     /// Records whether the app is in the foreground, and applies it to the self-timer and the
-    /// astro helper (``CameraIntent/setInForeground(_:)``).
+    /// astro helper; leaving it unlocks the controls (``CameraIntent/setInForeground(_:)``).
     ///
     /// - Parameter isInForeground: Whether the app is in the foreground now.
     func setInForeground(_ isInForeground: Bool) {
         self.isInForeground = isInForeground
         guard !isInForeground else { return }
+        // A lock forgotten in the last use must not meet the person when they come back.
+        areControlsLocked = false
         // A running focus bracket's countdown to continue is never an astro start delay, also
         // with the helper on: cancelling it only pauses the bracket again, and no astro run
         // starts beside it (third review of 1.0.0, S3).

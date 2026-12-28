@@ -741,15 +741,6 @@ struct NopePillStyle: ButtonStyle {
     /// Whether the pill is drawn over the picture.
     let isOnPicture: Bool
 
-    /// Whether night mode is on.
-    @Environment(\.isNightMode) private var isNightMode
-
-    /// Whether Increase Contrast is on.
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
-    @NopeDrawnEnabled private var isDrawnEnabled
-
     /// Creates the style.
     ///
     /// - Parameters:
@@ -765,10 +756,55 @@ struct NopePillStyle: ButtonStyle {
     ///
     /// - Parameter configuration: The pill's label and press state.
     func makeBody(configuration: Configuration) -> some View {
+        NopePillLook(
+            label: configuration.label, isPressed: configuration.isPressed, isSelected: isSelected, isOnPicture: isOnPicture)
+    }
+}
+
+/// A pill's look around its label, shared by ``NopePillStyle`` and the pill that is held
+/// (``HoldToUnlockPillStyle``).
+struct NopePillLook<Content: View>: View {
+    /// The symbol and title.
+    let label: Content
+
+    /// Whether the pill is pressed.
+    let isPressed: Bool
+
+    /// Whether the pill is selected.
+    let isSelected: Bool
+
+    /// Whether the pill is drawn over the picture.
+    let isOnPicture: Bool
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
+    /// Creates the look.
+    ///
+    /// - Parameters:
+    ///   - label: The symbol and title.
+    ///   - isPressed: Whether the pill is pressed.
+    ///   - isSelected: Whether the pill is selected.
+    ///   - isOnPicture: Whether the pill is drawn over the picture.
+    init(label: Content, isPressed: Bool, isSelected: Bool, isOnPicture: Bool) {
+        self.label = label
+        self.isPressed = isPressed
+        self.isSelected = isSelected
+        self.isOnPicture = isOnPicture
+    }
+
+    /// The styled pill.
+    var body: some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled,
             isNightMode: isNightMode, increaseContrast: contrast == .increased)
-        configuration.label
+        label
             .labelStyle(NopePillLabelStyle())
             .font(NopeFont.pill)
             .foregroundStyle(appearance.label)
@@ -779,7 +815,7 @@ struct NopePillStyle: ButtonStyle {
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
-            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+            .modifier(NopePressEffect(isPressed: isPressed))
     }
 }
 

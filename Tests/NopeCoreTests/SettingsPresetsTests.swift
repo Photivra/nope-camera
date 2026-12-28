@@ -32,6 +32,7 @@ struct SettingsPresetsTests {
         "smoothsPhotoFocus": { $0.setSmoothsPhotoFocus(true) },
         "stabilizesLens": { $0.setStabilizesLens(true) },
         "captureControlItems": { $0.setCaptureControl(.iso, isOn: true) },
+        "offersControlsLock": { $0.setOffersControlsLock(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
         "appearance": { $0.setAppearance("white") },

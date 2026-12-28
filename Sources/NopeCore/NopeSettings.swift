@@ -155,6 +155,16 @@ public final class NopeSettings {
     /// ``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
     public private(set) var captureControlItems: [CaptureControlItem]
 
+    /// Whether the interface offers to lock the controls against touches (new in 1.3). Its first
+    /// value is the app's (``FactorySettings/offersControlsLock``); a value neither the store nor the
+    /// factory settings hold is off, so nothing about the camera screen changes until the person asks
+    /// for it. Presets store it.
+    ///
+    /// It says only that the lock is offered. The lock itself is ``CameraModel/areControlsLocked``,
+    /// which is never stored; an interface that turns this off while the controls are locked unlocks
+    /// them (``CameraIntent/setControlsLocked(_:)``).
+    public private(set) var offersControlsLock: Bool
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -423,6 +433,7 @@ public final class NopeSettings {
         // A missing value is no item; a name this version doesn't know is left out.
         captureControlItems = CaptureControlItem.ordered(
             (reader.stringArray(forKey: Key.captureControlItems) ?? []).compactMap(CaptureControlItem.init(rawValue:)))
+        offersControlsLock = reader.bool(forKey: Key.offersControlsLock)
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -941,6 +952,7 @@ public final class NopeSettings {
             update(\.smoothsPhotoFocus, from: stored),
             update(\.stabilizesLens, from: stored),
             update(\.captureControlItems, from: stored),
+            update(\.offersControlsLock, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
             update(\.timerDelay, from: stored),
@@ -1054,6 +1066,15 @@ public final class NopeSettings {
         let items = isOn ? captureControlItems + [item] : captureControlItems.filter { $0 != item }
         captureControlItems = CaptureControlItem.ordered(items)
         store.set(captureControlItems.map(\.rawValue), forKey: Key.captureControlItems)
+    }
+
+    /// Turns the offer to lock the controls on or off, and saves the change
+    /// (``offersControlsLock``). It locks and unlocks nothing itself.
+    ///
+    /// - Parameter isOn: Whether the interface offers the lock.
+    public func setOffersControlsLock(_ isOn: Bool) {
+        offersControlsLock = isOn
+        store.set(isOn, forKey: Key.offersControlsLock)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -1474,6 +1495,8 @@ public final class NopeSettings {
         /// What a light press of the capture button offers, an array of ``CaptureControlItem``
         /// raw values in the order of its cases.
         static let captureControlItems = "NopeSettings.captureControlItems"
+        /// Whether the lock of the controls is offered.
+        static let offersControlsLock = "NopeSettings.offersControlsLock"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.

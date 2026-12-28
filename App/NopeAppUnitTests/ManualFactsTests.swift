@@ -111,6 +111,8 @@ struct ManualFactsTests {
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
         "cameraControl.default": .compare { FactWords.onOff(!FactorySettingsConfig.values.captureControlItems.isEmpty) },
+        "lockControls.default": .compare { FactWords.onOff(FactorySettingsConfig.values.offersControlsLock) },
+        "lockControls.hold": .compare { "\(FactWords.plain(ControlsLockText.holdSeconds)) second" },
         "opticalStabilization.default": .compare { FactWords.onOff(FactorySettingsConfig.values.stabilizesLens) },
         "smoothFocus.videoDefault": .compare { FactWords.onOff(VideoConfig.settings.smoothsFocus) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },

@@ -177,6 +177,15 @@ public final class CameraModel {
     /// default. Warnings that change what the photo is are never hidden.
     public private(set) var isCleanView = false
 
+    /// Whether the person locked the controls (``CameraIntent/setControlsLocked(_:)``; new in 1.3).
+    /// Off by default, never stored, and ended when the app leaves the foreground
+    /// (``CameraIntent/setInForeground(_:)``).
+    ///
+    /// While it is `true` the interface ignores touches, except on the shutter and on the control
+    /// that unlocks. The model refuses no intent for it: the shutter, the hardware buttons, the Apple
+    /// Watch, Siri and Shortcuts go on working. Offer it while ``NopeSettings/offersControlsLock``.
+    public internal(set) var areControlsLocked = false
+
     /// Whether the app is in the foreground, as the interface last said with
     /// ``CameraIntent/setInForeground(_:)``. `true` until it says otherwise.
     public internal(set) var isInForeground = true
@@ -711,6 +720,8 @@ public final class CameraModel {
             bracketDidChange(after: intent)
         case .setCleanView(let isOn):
             isCleanView = isOn
+        case .setControlsLocked(let isLocked):
+            areControlsLocked = isLocked
         case .drive(let intent):
             await handle(intent)
         case .auto(let intent):

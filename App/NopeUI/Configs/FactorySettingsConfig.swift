@@ -55,6 +55,9 @@ enum FactorySettingsConfig {
             // The Camera Control changes nothing on a light press until the person chooses what
             // (the maintainer's decision of 2026-12-27).
             captureControlItems: [],
+            // Lock Controls isn't offered until the person turns it on in Settings (the maintainer's
+            // decision of 2026-12-28): Q and the camera stay as they are without it.
+            offersControlsLock: false,
             pinch: .switchLenses,
             hiddenDriveModes: [],
             timerDelay: .threeSeconds,

@@ -71,6 +71,14 @@
     "text": "off",
     "compare": "FactorySettingsConfig.values.captureControlItems, empty (App/NopeUI/Configs/FactorySettingsConfig.swift)"
   },
+  "lockControls.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.offersControlsLock, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
+  "lockControls.hold": {
+    "text": "1 second",
+    "compare": "ControlsLockText.holdSeconds, 1 (App/NopeUI/ControlsLock.swift)"
+  },
   "pinch.default": {
     "text": "Switch Lenses",
     "compare": "The name (PinchText.name) of a new NopeSettings()'s pinch, PinchAction.switchLenses (NopeSettings.swift, LensPinchViews.swift)"

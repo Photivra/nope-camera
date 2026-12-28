@@ -67,6 +67,7 @@ struct FactorySettingsValuesTests {
         values.smoothsPhotoFocus = true
         values.stabilizesLens = true
         values.captureControlItems = [.iso, .lens]
+        values.offersControlsLock = true
         values.pinch = .off
         values.hiddenDriveModes = [.burst]
         values.timerDelay = .tenSeconds
@@ -142,6 +143,7 @@ struct FactorySettingsValuesTests {
         expected.smoothsPhotoFocus = false
         expected.stabilizesLens = false
         expected.captureControlItems = []
+        expected.offersControlsLock = false
         expected.video = .neutral
         expected.cameraMode = .photo
         expected.cameraModeOffer = .photoAndVideo

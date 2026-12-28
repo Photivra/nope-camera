@@ -120,7 +120,12 @@ These work with manual controls off, and never change a manual setting
   and offer a button to switch to ``CameraModel/closeUpLens`` when it isn't `nil`;
 - send the person's ``NopeSettings/fastShutter`` with ``AutoControlIntent/setFastShutter(_:)``. Clean view is ``CameraModel/isCleanView``, set with
 ``CameraIntent/setCleanView(_:)``; it never hides a warning that changes what the photo is, such
-as the no-RAW badge.
+as the no-RAW badge;
+- where the person's ``NopeSettings/offersControlsLock`` is on, offer a control that sends
+  ``CameraIntent/setControlsLocked(_:)``. While ``CameraModel/areControlsLocked``, ignore touches
+  except on the shutter and on the control that unlocks, which a touch must hold and VoiceOver,
+  Voice Control and Switch Control activate as any button. Unlock when the person turns the setting
+  off.
 
 ### Test against a simulated backend
 
