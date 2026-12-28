@@ -70,6 +70,14 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
     }
 
+    /// Each kind of format says what it is for; both Log curves say the same.
+    @Test func everyFormatSaysWhatItIsFor() {
+        let lines = VideoFormat.allCases.map { String(localized: VideoSettingsText.explanation(of: $0)) }
+        #expect(lines.allSatisfy { !$0.isEmpty } && Set(lines).count == 4)
+        #expect(VideoSettingsText.explanation(of: .appleLogHEVC) == VideoSettingsText.explanation(of: .appleLog2HEVC))
+        #expect(VideoSettingsText.explanation(of: .appleLogProRes) == VideoSettingsText.explanation(of: .appleLog2ProRes))
+    }
+
     /// Slow Motion Playback is offered with a rate above 60 fps, whichever rate is chosen.
     @Test func slowMotionPlaybackNeedsAHighFrameRate() {
         for (rates, isShown) in [([30, 60], false), ([30, 120], true)] {

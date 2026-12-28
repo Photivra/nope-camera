@@ -165,10 +165,31 @@ enum VideoSettingsText {
         bundle: .module,
         comment: "Explains the Theme Color for Recording switch on the Video page in Settings (issue #22). REC is the text beside the recording time: keep it unchanged. Standard is the name of the app's first color theme.")
 
-    /// The line under standard video's name in the list of formats (string V39).
-    static let standardExplanation = Text(
-        "The least processed standard video this device records.", tableName: "Honesty", bundle: .module,
-        comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+    /// The line under a format's name in the list of formats: what it is for, and what it costs
+    /// (string V39 for standard video; the maintainer's wish of 2026-12-28 for the others).
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The line.
+    static func explanation(of format: VideoFormat) -> LocalizedStringResource {
+        switch format {
+        case .proResRAW:
+            LocalizedStringResource(
+                "The sensor's data, for an editor to develop. Very large files.", table: "Honesty", bundle: SettingsText.bundle,
+                comment: "Under \"ProRes RAW\" in the list of video formats in Settings (issue #22). An editor is a video editing app, which develops the raw data. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        case .appleLogProRes, .appleLog2ProRes:
+            LocalizedStringResource(
+                "For color grading. Keeps more detail than HEVC, in very large files.", table: "Honesty", bundle: SettingsText.bundle,
+                comment: "Under \"Apple Log · ProRes\" and \"Apple Log 2 · ProRes\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; HEVC is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        case .appleLogHEVC, .appleLog2HEVC:
+            LocalizedStringResource(
+                "For color grading. Much smaller files than ProRes, with less detail.", table: "Honesty", bundle: SettingsText.bundle,
+                comment: "Under \"Apple Log · HEVC\" and \"Apple Log 2 · HEVC\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        case .standard:
+            LocalizedStringResource(
+                "The least processed standard video this device records.", table: "Honesty", bundle: SettingsText.bundle,
+                comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+        }
+    }
 
     /// Why a format can't be chosen now (string VT95).
     ///
@@ -411,8 +432,8 @@ struct VideoSettingsView: View {
     }
 }
 
-/// Settings › Video › Format: every format the lens has, the least processed first, each with its
-/// one-line label where its name doesn't say it all. One that needs an external drive while none is
+/// Settings › Video › Format: every format the lens has, the least processed first, each with a
+/// line that says what it is for. One that needs an external drive while none is
 /// connected stays in the list, dimmed, with the reason (decision V35).
 struct VideoFormatSettingsView: View {
     /// The settings to show and change.
@@ -458,11 +479,9 @@ struct VideoFormatSettingsView: View {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                     Text(verbatim: VideoText.name(of: choice.format))
                         .nopeRowLabel()
-                    if let caption = caption(for: choice) {
-                        caption
-                            .font(.footnote)
-                            .foregroundStyle(CameraStyle.secondaryText)
-                    }
+                    caption(for: choice)
+                        .font(.footnote)
+                        .foregroundStyle(CameraStyle.secondaryText)
                 }
             }
         }
@@ -473,13 +492,13 @@ struct VideoFormatSettingsView: View {
         .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
     }
 
-    /// The line under a format's name: why it can't be chosen, or that standard video is processed.
+    /// The line under a format's name: why it can't be chosen, or what it is for.
     ///
     /// - Parameter choice: The format.
-    /// - Returns: The line, or `nil`.
-    private func caption(for choice: VideoChoices.FormatChoice) -> Text? {
-        if choice.needsDrive { return Text(verbatim: VideoSettingsText.needsDrive(choice.format)) }
-        return choice.format == .standard ? VideoSettingsText.standardExplanation : nil
+    /// - Returns: The line.
+    private func caption(for choice: VideoChoices.FormatChoice) -> Text {
+        choice.needsDrive
+            ? Text(verbatim: VideoSettingsText.needsDrive(choice.format)) : Text(VideoSettingsText.explanation(of: choice.format))
     }
 }
 

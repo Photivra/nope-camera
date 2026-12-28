@@ -18,7 +18,7 @@ struct CheckmarkRowTests {
         let row = CheckmarkRow(isSelected: isSelected) {
             VStack(alignment: .leading) {
                 Text(verbatim: "HEVC · Processed")
-                VideoSettingsText.standardExplanation.font(.footnote)
+                Text(VideoSettingsText.explanation(of: .standard)).font(.footnote)
             }
         }
         return try #require(ImageRenderer(content: row.frame(width: width).dynamicTypeSize(size)).uiImage)

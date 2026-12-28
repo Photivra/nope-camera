@@ -28,9 +28,9 @@ another format. It ends with about how much time is left.
 2. Tap one. The checkmark marks the format recorded.
 3. In **{ui:All Video Settings}**, choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
+- The line under each format says what it is for.
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
 - HEVC takes about 750 MB a minute in 4K at 30 fps.
-- Apple Log looks flat, and ProRes RAW needs an editor.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera's line says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
