@@ -27,7 +27,8 @@ each publication of the website. None of these steps needs a coding agent.
 - The App Store screenshots are captured from the release commit, after it is final and before
   the version is submitted for review, so they show the screens that ship: on the Simulator, as
   `docs/store/STORE-PAGE-PLAN.md` (sections 3 to 7) describes, into `store/screenshots/en-US/`
-  (its README), checked by `scripts/check-store.sh`. Screenshots taken from an earlier commit
+  (its README), checked by `scripts/check-store.sh`. From 1.2.0 on, every release has iPhone Duo
+  pictures as well as iPhone, iPad and Apple Watch ones. Screenshots taken from an earlier commit
   aren't used for the release.
 - Steps 1 to 3 of "The app build" below (the bundle identifier, the App Store record and its ID,
   the build number) are done before the release pull request's last push, since steps 2 and 3

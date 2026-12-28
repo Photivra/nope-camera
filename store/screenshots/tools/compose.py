@@ -47,11 +47,14 @@ SETS = {
                     wordmark_top=9, wordmark_after=3, outline=4, caption_em_limit=False, family="ipad"),
     # iPhone Duo (#289; Apple's sizes: outer display 1398 x 2034, inner 2007 x 2853). Both displays
     # are close to the iPad's shape, so they use the iPad layout, its pixel values scaled by the
-    # width ratio (the maintainer's decision of 2026-12-21), with the iPhone set's pictures.
+    # width ratio (the maintainer's decision of 2026-12-21). The store holds both displays in one
+    # group of at most 10 pictures, so the captions' "duo" set is five: the outer display's come
+    # first, and the inner display's are numbered on from them (`follows`).
     "duo-outer": dict(size=(1398, 2034), band=0.03, top=90, gap=68, first_gap=68, bottom=51,
-                      wordmark_top=6, wordmark_after=2, outline=3, caption_em_limit=False, family="iphone"),
+                      wordmark_top=6, wordmark_after=2, outline=3, caption_em_limit=False, family="duo"),
     "duo-inner": dict(size=(2007, 2853), band=0.03, top=129, gap=97, first_gap=97, bottom=74,
-                      wordmark_top=9, wordmark_after=3, outline=4, caption_em_limit=False, family="iphone"),
+                      wordmark_top=9, wordmark_after=3, outline=4, caption_em_limit=False, family="duo",
+                      follows="duo-outer"),
 }
 
 WHITE = (255, 255, 255)
@@ -245,10 +248,12 @@ def compose(entry, layout, capture, fonts, wordmark_svg):
 
 def compose_set(captions, set_name, raw, out, fonts, wordmark_svg):
     """Composes every image of `captions` that belongs to `set_name`'s family and has a
-    capture in `raw`, numbered in caption order, into `out`. Returns the paths written."""
+    capture in `raw`, numbered in caption order, into `out`. A set that `follows` another is
+    numbered on from that set's last picture. Returns the paths written."""
     layout = SETS[set_name]
     out.mkdir(parents=True, exist_ok=True)
-    written, number = [], 0
+    written = []
+    number = sum(layout["family"] in entry["sets"] for entry in captions["images"]) if "follows" in layout else 0
     for entry in captions["images"]:
         if layout["family"] not in entry["sets"]:
             continue

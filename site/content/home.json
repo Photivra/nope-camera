@@ -1,5 +1,5 @@
 {
-  "about": "Site-only sentences of the landing page (docs/design/nope-site.md, section 4; docs/design/marketing-1.1.md, section 6). Every text has \"claims\": the claim ids of docs/store/README.md that the sentence relies on, or [\"none\"] for a sentence that relies on no listing claim: it states no fact about the app, or its fact is checked against another source (README.md phrases, the app's Accessibility screen strings, the Honesty catalog, store/accessibility-status.json). An empty list fails the build. Whether \"none\" is right for a sentence is a human review, as with the listing. The App Store statements are not here: they are read from store/metadata/en-US/description.txt. \"groups\" gives each description heading its section: the section's id, its headline and lede keys, its figure (the store image's number, shown only when site/assets/home/ holds it), and the statement set apart under a label, if any. \"aside\" places a group as an h3 beside another group's statements.",
+  "about": "Site-only sentences of the landing page (docs/design/nope-site.md, section 4; docs/design/marketing-1.1.md, section 6). Every text has \"claims\": the claim ids of docs/store/README.md that the sentence relies on, or [\"none\"] for a sentence that relies on no listing claim: it states no fact about the app, or its fact is checked against another source (README.md phrases, the app's Accessibility screen strings, the Honesty catalog, store/accessibility-status.json). An empty list fails the build. Whether \"none\" is right for a sentence is a human review, as with the listing. The App Store statements are not here: they are read from store/metadata/en-US/description.txt. \"groups\" gives each description heading its section: the section's id, its headline and lede keys, its figure (the store image's number, shown only when site/assets/home/ holds it), and the statement set apart under a label, if any. \"link\" names a link under the statements, and \"captured\" puts the line about the pictures under them when the page has pictures.",
   "title": {"md": "Photivra Nope Camera: unprocessed RAW, no tracking", "claims": ["C1", "C4"]},
   "description": {"md": "Photivra Nope Camera saves single-frame Bayer RAW (DNG), never many frames stacked into one. No network connections. Optional signing. Free and open source.", "claims": ["C1", "C4", "C9", "C12"]},
   "groups": {
@@ -7,11 +7,10 @@
     "NO NETWORK. NO TRACKING.": {"id": "privacy", "headline": "privacyHeadline", "lede": "privacyLede", "figure": 4,
       "setApart": {"starts": "Check it yourself", "label": "privacyNote"}},
     "CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE": {"id": "signed", "headline": "signedHeadline", "lede": "signedLede", "figure": 5,
-      "setApart": {"starts": "It is not proof", "label": "signedNote"}},
+      "setApart": {"starts": "A signature is not proof", "label": "signedNote"}},
     "VIDEO, LABELED FOR WHAT IT IS": {"id": "video", "headline": "videoHeadline", "lede": "videoLede", "figure": 6},
     "HONEST ABOUT THE LIMITS": {"id": "limits", "headline": "limitsHeadline", "lede": "limitsLede", "figure": 3, "honesty": true},
-    "ON IPHONE, IPAD AND APPLE WATCH": {"id": "where", "headline": "whereHeadline"},
-    "FOR EVERYONE": {"aside": "where", "id": "everyone", "headline": "everyoneHeading", "link": "everyoneLink"}
+    "MORE WAYS TO SHOOT": {"id": "more", "headline": "moreHeadline", "link": "moreLink", "captured": true}
   },
   "tagline": [
     {"md": "**Processing? Nope.** One frame of sensor data, with as little processing as the camera allows.", "claims": ["C1"], "section": "raw"},
@@ -40,9 +39,8 @@
     "noAiHeading": {"md": "No AI Image Processing", "claims": ["C31"]},
     "noAiText": {"md": "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The camera also processes video before the app receives it. The comparison shot is the phone's fully processed photo, on purpose.", "claims": ["C31", "C32"]},
     "sameWords": {"md": "The statements in the sections above are the same as the App Store description, word for word.", "claims": ["none"]},
-    "whereHeadline": {"md": "On iPhone, iPad and Apple Watch.", "claims": ["C19"]},
-    "everyoneHeading": {"md": "For everyone", "claims": ["none"]},
-    "everyoneLink": {"md": "[Accessibility](/accessibility/)", "claims": ["none"]},
+    "moreHeadline": {"md": "More ways to shoot.", "claims": ["C11", "C19"]},
+    "moreLink": {"md": "[Accessibility](/accessibility/)", "claims": ["none"]},
     "captured": {"md": "Screens of Photivra Nope Camera {version}, unedited. The camera screens show a photo taken by the developer in place of the live camera picture. They were captured in Apple’s Simulator, which has no camera.", "claims": ["none"]},
     "siteHeading": {"md": "This site keeps the same rules", "claims": ["none"]},
     "site1": {"md": "No cookies. No analytics. No JavaScript. Every file on these pages comes from nope.photivra.com, and nothing is loaded from another site.", "claims": ["none"]},

@@ -27,13 +27,13 @@ store/screenshots/<locale>/<placement group>/<NN-name>.png
 screenshot is a size its group accepts, and no group holds more than the store allows. The sizes
 it accepts are cited in the script.
 
-## Making the iPhone and iPad pictures
+## Making the iPhone, iPhone Duo and iPad pictures
 
-The captions and the order of the iPhone and iPad pictures come from one file,
+The captions and the order of these pictures come from one file,
 `captions/en-US.json`: each picture's `id`, its `caption`, an optional `second` line, whether it
-carries the `wordmark`, and the `sets` it belongs to (`iphone`, `ipad`). The site reads the same
-file. `scripts/check-store.sh` checks it (the Honesty wording rules included) and checks that each
-of those two placement groups holds exactly `NN-<id>.png`, in the file's order. The Apple Watch
+carries the `wordmark`, and the `sets` it belongs to (`iphone`, `ipad`, `duo`). The site
+reads the same file. `scripts/check-store.sh` checks it (the Honesty wording rules included) and checks that each
+of those placement groups holds exactly `NN-<id>.png`, in the file's order. The Apple Watch
 pictures are the bare screen and have no caption.
 
 1. Capture each screen in the Simulator from the release commit, with the scripted launch
@@ -55,9 +55,11 @@ pictures are the bare screen and have no caption.
        --out store/screenshots/en-US/IPAD_13_PROFILE
    ```
 
-   The iPhone Duo sets, `duo-outer` (1398 × 2034) and `duo-inner` (2007 × 2853), use the iPad
-   layout with the iPhone pictures (#289). App Store Connect has no Duo placement group yet, so
-   they have no folder here until it does.
+   The iPhone Duo's pictures are part of every release from 1.2.0 on (#289). Both displays share
+   one group, `IPHONE_DUO_PROFILE`, which holds at most 10 pictures: the five of the captions'
+   `duo` set on the outer display (`duo-outer`, 1398 × 2034, 01 to 05), then the same five on the
+   inner display (`duo-inner`, 2007 × 2853, 06 to 10). They use the iPad layout. Capture them on
+   the iPhone Duo Simulator, closed and then open, and compose both sets into the same folder.
 
    An alternate capture named `<id>@<variant>.png` is composed into `alternates/` under `--out`, for
    comparison; don't commit that folder.
