@@ -182,6 +182,33 @@ case_class() { # case_class "want" "name" "xcodebuild status" "host crashed" "lo
   if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
   rm -f "$log"
 }
+# A failed test is announced when it fails. On GitHub Actions each "Test Case … failed" line is
+# followed by an error annotation; every line of the log is copied unchanged, in order.
+announce_log="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started.
+error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
+Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.5 seconds).
+Test Case '-[NopeAppUITests.OverlayUITests testTwo]' passed (2.0 seconds).
+A line that says Test Case '-[A.B testC]' failed (1.0 seconds). in its middle
+Test Case '-[NopeAppUITests.OverlayUITests testThree]' failed (12.25 seconds)."
+announce() { if [[ $1 == "$2" ]]; then echo "ok   $3"; else echo "FAIL $3"; printf 'got:\n%s\nwant:\n%s\n' "$1" "$2"; failures=$((failures + 1)); fi; }
+announce "$(GITHUB_ACTIONS=true "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" \
+"Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started.
+error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
+Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.5 seconds).
+::error title=UI test failed in ui-tests 3/8::NopeAppUITests/testOne failed after 3.5 seconds. The job goes on; its other results come when it ends.
+Test Case '-[NopeAppUITests.OverlayUITests testTwo]' passed (2.0 seconds).
+A line that says Test Case '-[A.B testC]' failed (1.0 seconds). in its middle
+Test Case '-[NopeAppUITests.OverlayUITests testThree]' failed (12.25 seconds).
+::error title=UI test failed in ui-tests 3/8::OverlayUITests/testThree failed after 12.25 seconds. The job goes on; its other results come when it ends." \
+  "on GitHub Actions each failed test is announced after its line, and no other line is"
+announce "$(GITHUB_ACTIONS= "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" "$announce_log" \
+  "off GitHub Actions the log is copied unchanged"
+announce "$(GITHUB_ACTIONS=false "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" "$announce_log" \
+  "a GITHUB_ACTIONS that isn't true announces nothing"
+announce "$(GITHUB_ACTIONS=true "$lib" --announce-failures "x" </dev/null)" "" "an empty log announces nothing"
+status=0; "$lib" --announce-failures >/dev/null 2>&1 || status=$?
+announce "$status" 2 "--announce-failures without a job label is a usage error"
+
 started="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started."
 case_class passed "every test passed" 0 0 "$started
 Test Case '-[NopeAppUITests.NopeAppUITests testOne]' passed (3.0 seconds)."

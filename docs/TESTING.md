@@ -4709,6 +4709,21 @@ in that test.
 Whenever tests are added or removed, balance again with the same two numbers; `build.yml`'s two
 shard jobs name them, and `scripts/ui-test-shards.sh check` fails when they differ.
 
+#### A failure is announced when it happens
+
+A shard job takes about two hours, and until 1.3.0 its failed tests were named only when it
+ended. `announce_failures` (`scripts/ui-test-run-lib.sh`) now copies `xcodebuild`'s output to the
+job's log as before and, on GitHub Actions, adds an error annotation after each
+`Test Case … failed` line, with the test, its time and the job, such as "UI test failed in
+ui-tests 3/8: OverlayUITests/testThree failed after 12.25 seconds". The job goes on and its
+result, the summary and the per-test results are unchanged; no test is stopped, skipped or run
+again. On a Mac the log is copied unchanged. `scripts/test-ui-test-shards.sh` tests it with a log
+that has two failed tests, a passed one and a line that only quotes a failure.
+
+**Not yet seen in a real run:** that GitHub shows the annotation on the run's page while the job
+is still running, and that the runner's `awk` reads the pattern as the tests' `awk` does. The
+first failed test in a run on GitHub answers both; record it here.
+
 #### Where the UI test time went in 1.0.0 (R14)
 
 Measured for issue #157 from the job logs of the 1.0.0 release run, `build` run 45682177201
