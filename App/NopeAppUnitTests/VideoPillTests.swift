@@ -242,7 +242,7 @@ struct VideoPillTests {
 
     /// The LUT stands after the format, as in Photo (the maintainer's decision of 2026-12-28).
     @Test func theStatusNamesTheLUTAfterTheFormat() {
-        let format = VideoText.name(of: .standard)
+        let format = VideoText.name(of: VideoFormat.standard)
         #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: nil) == format)
         #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: "Warm") == "\(format), \(PictureStyleText.announcement(name: "Warm"))")
     }

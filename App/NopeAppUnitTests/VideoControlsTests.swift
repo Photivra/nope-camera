@@ -259,8 +259,10 @@ struct VideoControlsTests {
     }
 
     /// The notice of a recording that was paused too long says for how long, from the app's own limit.
-    @Test func aRecordingPausedTooLongSaysHowLong() {
-        #expect(VideoText.sentence(for: .pausedTooLong) == "It was paused for 5 minutes. What was recorded is saved.")
+    @Test func aRecordingPausedTooLongSaysHowLong() throws {
+        let limit = TimingConfig.options.recordingPauseLimit
+        let notice = try #require(RecordingNotice(try Self.saved(.pausedTooLong), pauseLimit: limit))
+        #expect(notice.sentence == "It was paused for 5 minutes. What was recorded is saved.")
         #expect(VideoText.sentence(for: .pausedTooLong, pauseLimit: .seconds(90))?.contains("1 minute, 30 seconds") == true)
     }
 
@@ -288,10 +290,10 @@ struct VideoControlsTests {
         #expect(forms.first == VideoText.formatLine(plan, isRecording: true, photo: heif, style: "Warm", guide: .scope, secondsLeft: 1560))
         #expect(forms.dropFirst() == [
             factLine("\(format) · Photos\u{A0}HEIF · \(guide) · \(left)"), factLine("\(format) · Photos\u{A0}HEIF · \(left)"),
-            factLine("\(format) · \(left)"), factLine(format), VideoText.name(of: .standard),
+            factLine("\(format) · \(left)"), factLine(format), VideoText.name(of: VideoFormat.standard),
         ])
         // Nothing to leave out: no form comes twice.
-        #expect(VideoText.statusLines(plan) == [factLine(format), VideoText.name(of: .standard)])
+        #expect(VideoText.statusLines(plan) == [factLine(format), VideoText.name(of: VideoFormat.standard)])
         let lastMinute = VideoText.statusLines(plan, photo: heif, secondsLeft: 30)
         #expect(lastMinute.count == 3)
         for form in lastMinute { #expect(form.hasSuffix(VideoText.timeLeft(30)), "\(form)") }

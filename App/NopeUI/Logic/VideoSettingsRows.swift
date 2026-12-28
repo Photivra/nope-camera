@@ -98,6 +98,7 @@ enum VideoSettingsRows {
     ///   - plan: What the camera would record, or `nil` while it can record nothing.
     /// - Returns: The timecode; `nil` with another timecode, while a detail that is off sets Record Run
     ///   aside, and without a plan, whose frame rate it is counted at.
+    @MainActor
     static func recordRunStart(_ settings: NopeSettings, options: MovieMetadataOptions, plan: VideoPlan?) -> MovieTimecode? {
         guard let plan, options.countsRecordRun(settings.video.timecode, settings: settings.metadata) else { return nil }
         return settings.recordRun.start(at: plan.fileFrameRate)

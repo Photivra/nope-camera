@@ -535,7 +535,7 @@ enum VideoText {
     /// - Returns: The sentences under "Recording Stopped", or `nil` when the person stopped it.
     static func sentence(
         for end: RecordingEnd, savedTo place: SavedRecordingPlace = .photos,
-        pauseLimit: Duration = TimingConfig.options.recordingPauseLimit
+        pauseLimit: Duration
     ) -> String? {
         switch end {
         case .person: nil
@@ -687,8 +687,10 @@ struct RecordingNotice: Equatable {
     ///   - state: The recording.
     ///   - goodTake: The mark of a good take, or `nil` where none is offered.
     ///   - suffix: What a marked file's name ends with.
+    ///   - pauseLimit: How long a recording may stay paused (`TimingOptions.recordingPauseLimit`), which
+    ///     the notice of one that was paused too long says.
     /// - Returns: `nil` while there is nothing to say.
-    init?(_ state: RecordingState, goodTake: GoodTakeMark? = nil, suffix: String = "") {
+    init?(_ state: RecordingState, goodTake: GoodTakeMark? = nil, suffix: String = "", pauseLimit: Duration = .zero) {
         switch state {
         case .failed(let error, let end):
             severity = .failure
@@ -696,7 +698,7 @@ struct RecordingNotice: Equatable {
             sentence = VideoText.sentence(for: error, hasStarted: end != nil)
             announces = true
         case .saved(let recording):
-            let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
+            let end = VideoText.sentence(for: recording.end, savedTo: recording.place, pauseLimit: pauseLimit)
             // Each with the title it has alone, the most important first.
             var problems: [(title: String, sentence: String)] = []
             if let unsigned = VideoText.notSigned(recording.signature) ?? VideoText.unmodifiedNotSigned(recording) {

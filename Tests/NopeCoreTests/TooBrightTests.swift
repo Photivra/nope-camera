@@ -232,7 +232,7 @@ struct TooBrightTests {
         manual?.settings.shutter = 1.0 / 50
         await manual?.record(Self.bright)
         await waitForSleeps(clock)
-        weak var released = manual
+        weak let released = manual
         let wait = manual?.tooBrightWait
         manual = nil
         #expect(released == nil)

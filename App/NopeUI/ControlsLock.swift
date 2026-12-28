@@ -244,7 +244,7 @@ struct ControlsLockShield: Shape {
     }
 }
 
-/// Makes the camera's controls do nothing while they are locked (``CameraModel/areControlsLocked``),
+/// Makes the camera's controls do nothing while they are locked (`CameraModel.areControlsLocked`),
 /// in two layers.
 ///
 /// Every control but the shutter and the pill is disabled, which also stops VoiceOver, Voice Control,
