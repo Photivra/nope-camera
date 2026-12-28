@@ -87,14 +87,16 @@ enum FactorySettingsConfig {
             cameraModeOffer: .photoAndVideo)
     }
 
-    /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles
-    /// they start with.
+    /// Every viewfinder overlay off, with the thirds grid, magenta focus peaking of medium strength and
+    /// the clipping zebras as the styles they start with.
     static var overlays: OverlayOptions {
         var overlays = OverlayOptions()
         overlays.showsGrid = false
         overlays.gridStyle = .thirds
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
+        overlays.focusPeakingColor = .magenta
+        overlays.focusPeakingStrength = .medium
         overlays.showsHistogram = false
         overlays.showsWaveform = false
         overlays.waveformStyle = .brightness

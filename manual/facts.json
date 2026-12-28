@@ -283,6 +283,22 @@
     "text": "30 minutes",
     "compare": "WatchRemote.resultShownFor in whole minutes (issue 171)"
   },
+  "peakingColor.default": {
+    "text": "Magenta",
+    "compare": "The name (FocusPeakingText.name(of:)) of FactorySettingsConfig.values.overlays.focusPeakingColor"
+  },
+  "peakingColor.choices": {
+    "text": "Magenta, Red, Green, Blue or White",
+    "compare": "The names of FocusPeakingColor.allCases in order (FocusPeakingText.name(of:)), joined with commas and a final or"
+  },
+  "peakingStrength.default": {
+    "text": "Medium",
+    "compare": "The name (FocusPeakingText.name(of:)) of FactorySettingsConfig.values.overlays.focusPeakingStrength"
+  },
+  "peakingStrength.choices": {
+    "text": "Low, Medium or High",
+    "compare": "The names of FocusPeakingStrength.allCases in order (FocusPeakingText.name(of:)), joined with commas and a final or"
+  },
   "zebraLevel.default": {
     "text": "Clipping",
     "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift)",

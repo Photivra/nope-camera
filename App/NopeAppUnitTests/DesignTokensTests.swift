@@ -221,6 +221,8 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.pictureGuide) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.pictureGuideEdge) == "#000000FF")
         #expect(Self.hex(NopeColor.frameGuide) == "#808080FF")
+        #expect(FocusPeakingColor.allCases.map { Self.hex(NopeColor.peaking($0)) }
+            == ["#FF33D9FF", "#FF3333FF", "#33FF33FF", "#3385FFFF", "#FFFFFFFF"])
         #expect(Self.hex(NopeColor.pictureEmpty) == Self.hex(Color(white: 0.15)))
         #expect(Self.hex(NopeColor.viewfinderPlaceholder) == "#000000FF")
         #expect(Self.hex(NopeColor.privacyCover) == "#000000FF")
@@ -390,7 +392,9 @@ struct DesignTokensTests {
         #expect(Self.contrast(NopeColor.selectedLabel, NopeColor.selectedFill) >= 4.5)
         #expect(Self.contrast(NopeColor.selectedLabelSecondary, NopeColor.selectedFill) >= 4.5)
         #expect(Self.contrast(NopeColor.destructive, NopeColor.controlFill) >= 4.5)
-        #expect(Self.contrast(NopeColor.peaking, .black) >= 3)
+        for color in FocusPeakingColor.allCases {
+            #expect(Self.contrast(NopeColor.peaking(color), .black) >= 3, "\(color)")
+        }
     }
 
     @Test func nightModeMeetsContrast() {

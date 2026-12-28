@@ -30,8 +30,8 @@ struct ManualToolsSheet: View {
     /// Counts presses of Set All Controls to Auto, to trigger the haptic.
     @State private var setAllAutoPresses = 0
 
-    /// Whether the Zebra Level page of the live aids is shown (issue #207).
-    @State private var showsZebraLevel = false
+    /// Which page of the live aids is shown.
+    @State private var liveAidPages = LiveAidPages()
 
     /// Creates the sheet.
     ///
@@ -72,7 +72,7 @@ struct ManualToolsSheet: View {
                     Section {
                         // Video's Frame Guides first (the maintainer's decision of 2026-12-28).
                         FrameGuidePicker(model: model, settings: settings)
-                        LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
+                        LiveAidToggles(settings: settings, pages: $liveAidPages)
                         NormalContrastToggle(model: model, settings: settings)
                     } header: {
                         Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
@@ -80,7 +80,7 @@ struct ManualToolsSheet: View {
                 }
             }
             .sheetTitle(ManualToolsText.title)
-            .modifier(ZebraLevelPage(isPresented: $showsZebraLevel, settings: settings))
+            .modifier(LiveAidPagesModifier(pages: $liveAidPages, settings: settings))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
@@ -248,21 +248,20 @@ enum ManualToolsText {
     }
 }
 
-/// Pushes the Zebra Level page of the live aids, when Manual Tools has the settings that show
-/// them (issue #207).
-private struct ZebraLevelPage: ViewModifier {
-    /// Whether the page is shown.
-    let isPresented: Binding<Bool>
+/// Pushes the pages of the live aids' choices, when Manual Tools has the settings that show them.
+private struct LiveAidPagesModifier: ViewModifier {
+    /// Which page is shown.
+    let pages: Binding<LiveAidPages>
 
     /// The settings, or `nil` when the sheet shows no live aids.
     let settings: NopeSettings?
 
-    /// The content, with the page while there are settings.
+    /// The content, with the pages while there are settings.
     ///
     /// - Parameter content: The sheet's form.
     func body(content: Content) -> some View {
         if let settings {
-            content.zebraLevelPage(isPresented: isPresented, settings: settings)
+            content.liveAidPages(pages, settings: settings)
         } else {
             content
         }

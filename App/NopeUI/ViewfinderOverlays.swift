@@ -125,6 +125,12 @@ struct ViewfinderOverlays: View {
         }
         .onAppear { model.live.interfaceDidAppear() }
         .onChange(of: options.zebraLevel, initial: true) { _, level in model.live.setZebraLevel(level) }
+        .onChange(of: options.focusPeakingColor, initial: true) { _, color in
+            model.live.setFocusPeaking(color: color, strength: options.focusPeakingStrength)
+        }
+        .onChange(of: options.focusPeakingStrength) { _, strength in
+            model.live.setFocusPeaking(color: options.focusPeakingColor, strength: strength)
+        }
         .task(id: needs) { await model.live.setNeeds(needs) }
         .task(id: showsStats) { await model.live.setShowsStats(showsStats) }
         // Stops the aids only when no copy of the overlays is left: a layout change replaces
@@ -153,7 +159,7 @@ struct FocusPeakingLayer: View {
         ZStack {
             ExposureAidsLayer(model: model)
             if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
-                FocusPeakingOverlay(map: map)
+                FocusPeakingOverlay(map: map, color: model.live.focusPeakingColor, strength: model.live.focusPeakingStrength)
                     .allowsHitTesting(false)
             }
         }
@@ -225,26 +231,37 @@ struct GridShape: Shape {
     }
 }
 
-/// Focus peaking: the in-focus cells of the live preview filled in magenta, a color that stands
-/// out over most scenes and isn't one of the camera's teal, amber or white meanings.
+/// Focus peaking: the in-focus cells of the live preview filled in the person's color. Magenta, the
+/// default, stands out over most scenes and isn't one of the camera's teal, amber or white meanings.
 struct FocusPeakingOverlay: View {
     /// The map of in-focus cells.
     let map: FocusPeakingMap
 
-    /// The highlight color: magenta, a color the interface uses for nothing else
-    /// (``NopeColor/peaking``).
-    static var color: Color { NopeColor.peaking }
+    /// The person's color.
+    let color: FocusPeakingColor
+
+    /// How readily an edge is marked.
+    let strength: FocusPeakingStrength
+
+    /// Whether Night Mode is on: the marks are red then, whatever the color.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the overlay.
     ///
-    /// - Parameter map: The map of in-focus cells.
-    init(map: FocusPeakingMap) {
+    /// - Parameters:
+    ///   - map: The map of in-focus cells.
+    ///   - color: The person's color.
+    ///   - strength: How readily an edge is marked.
+    init(map: FocusPeakingMap, color: FocusPeakingColor, strength: FocusPeakingStrength) {
         self.map = map
+        self.color = color
+        self.strength = strength
     }
 
     /// The highlighted cells, drawn as a shape so they add nothing to the accessibility tree.
     var body: some View {
-        PeakingShape(map: map).fill(Self.color.opacity(0.75))
+        PeakingShape(map: map, strength: strength)
+            .fill(NopeColor.peaking(FocusPeakingText.drawn(color, isNightMode: isNightMode)).opacity(0.75))
     }
 }
 
@@ -253,11 +270,17 @@ struct PeakingShape: Shape {
     /// The map.
     let map: FocusPeakingMap
 
+    /// How readily an edge is marked.
+    let strength: FocusPeakingStrength
+
     /// Creates the shape.
     ///
-    /// - Parameter map: The map.
-    init(map: FocusPeakingMap) {
+    /// - Parameters:
+    ///   - map: The map.
+    ///   - strength: How readily an edge is marked.
+    init(map: FocusPeakingMap, strength: FocusPeakingStrength) {
         self.map = map
+        self.strength = strength
     }
 
     /// One rectangle per in-focus cell.
@@ -267,7 +290,7 @@ struct PeakingShape: Shape {
         var path = Path()
         guard map.width > 0, map.height > 0 else { return path }
         let cell = CGSize(width: rect.width / CGFloat(map.width), height: rect.height / CGFloat(map.height))
-        for (index, inFocus) in map.cells.enumerated() where inFocus {
+        for (index, inFocus) in map.cells(at: strength).enumerated() where inFocus {
             let origin = CGPoint(
                 x: rect.minX + CGFloat(index % map.width) * cell.width, y: rect.minY + CGFloat(index / map.width) * cell.height)
             path.addRect(CGRect(origin: origin, size: cell))

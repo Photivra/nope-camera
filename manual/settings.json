@@ -123,6 +123,14 @@
     "title": "Focus Peaking",
     "place": "Screen › Viewfinder Overlays"
   },
+  "settings.overlays.peakingColor": {
+    "title": "Peaking Color",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.peakingStrength": {
+    "title": "Peaking Strength",
+    "place": "Screen › Viewfinder Overlays"
+  },
   "settings.overlays.grid": {
     "title": "Grid",
     "place": "Screen › Viewfinder Overlays"

@@ -744,6 +744,10 @@
       "comment" : "Shown under Import in LUTs while the picked .cube files are read and checked.",
       "extractionState" : "manual"
     },
+    "In Night Mode, the marks are always red." : {
+      "comment" : "Note under the Peaking Color row, shown only while Night Mode is on: the whole screen is red then, so the color chosen for focus peaking has no effect. Night Mode is the name of a setting.",
+      "extractionState" : "manual"
+    },
     "In This Sheet" : {
       "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
       "extractionState" : "manual"
@@ -886,6 +890,10 @@
     },
     "Long exposures for the night sky, taken back to back." : {
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Low marks only the sharpest edges. High marks more." : {
+      "comment" : "Explains the Peaking Strength row. Low and High are two of its choices.",
       "extractionState" : "manual"
     },
     "LUT" : {
@@ -1164,6 +1172,110 @@
       "comment" : "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).",
       "extractionState" : "manual"
     },
+    "Peaking Color" : {
+      "comment" : "Settings row under Focus Peaking: the color the sharpest edges are marked in. Choices: Magenta, Red, Green, Blue, White.",
+      "extractionState" : "manual"
+    },
+    "Peaking Color: Blue" : {
+      "comment" : "Peaking Color choice: focus peaking marks edges in blue.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Peaking Color: Green" : {
+      "comment" : "Peaking Color choice: focus peaking marks edges in green.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "Peaking Color: Magenta" : {
+      "comment" : "Peaking Color choice, the default: focus peaking marks edges in magenta.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magenta"
+          }
+        }
+      }
+    },
+    "Peaking Color: Red" : {
+      "comment" : "Peaking Color choice: focus peaking marks edges in red.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "Peaking Color: White" : {
+      "comment" : "Peaking Color choice: focus peaking marks edges in white.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "Peaking Strength" : {
+      "comment" : "Settings row under Focus Peaking: how readily an edge is marked as sharp. Choices: Low, Medium, High.",
+      "extractionState" : "manual"
+    },
+    "Peaking Strength: High" : {
+      "comment" : "Peaking Strength choice: focus peaking marks softer edges too, so more of them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "Peaking Strength: Low" : {
+      "comment" : "Peaking Strength choice: focus peaking marks only the sharpest edges.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "Peaking Strength: Medium" : {
+      "comment" : "Peaking Strength choice, the default: between Low and High.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
     "Photo after %@" : {
       "comment" : "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.",
       "extractionState" : "manual"
@@ -1344,6 +1456,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "photo only, video only, photo and video, mode, hide, switch"
+          }
+        }
+      }
+    },
+    "Search keywords: Peaking Color" : {
+      "comment" : "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "focus peaking, colour, magenta, red, green, blue, white, sharp, edges"
+          }
+        }
+      }
+    },
+    "Search keywords: Peaking Strength" : {
+      "comment" : "Settings search keywords for Peaking Strength on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how readily focus peaking marks an edge.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "focus peaking, sensitivity, threshold, level, low, medium, high, sharp, edges"
           }
         }
       }
@@ -4592,7 +4728,7 @@
       "comment" : "Warning under the live histogram: part of the preview is pure white.",
       "extractionState" : "manual"
     },
-    "Highlights the sharpest edges in magenta." : {
+    "Highlights the sharpest edges." : {
       "comment" : "Explains the Focus Peaking switch.",
       "extractionState" : "manual"
     },

@@ -469,6 +469,8 @@ struct NopeSettingsSnapshotTests {
         overlays.gridStyle = Self.longest(GridStyle.self)
         overlays.showsLevel = true
         overlays.showsFocusPeaking = true
+        overlays.focusPeakingColor = Self.longest(FocusPeakingColor.self)
+        overlays.focusPeakingStrength = Self.longest(FocusPeakingStrength.self)
         overlays.showsHistogram = true
         overlays.showsWaveform = true
         overlays.waveformStyle = Self.longest(WaveformStyle.self)

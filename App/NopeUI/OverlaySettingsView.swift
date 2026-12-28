@@ -22,8 +22,8 @@ struct OverlaySettingsView: View {
     /// The options.
     private var options: OverlayOptions { settings.overlays }
 
-    /// Whether the Zebra Level page is shown.
-    @State private var showsZebraLevel = false
+    /// Which page of the live aids is shown.
+    @State private var liveAidPages = LiveAidPages()
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
@@ -51,7 +51,7 @@ struct OverlaySettingsView: View {
                 gridStyleSection
             }
             Section {
-                LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
+                LiveAidToggles(settings: settings, pages: $liveAidPages)
             } header: {
                 Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
             }
@@ -66,7 +66,7 @@ struct OverlaySettingsView: View {
             }
         }
         .navigationTitle(Self.rowTitle)
-        .zebraLevelPage(isPresented: $showsZebraLevel, settings: settings)
+        .liveAidPages($liveAidPages, settings: settings)
         .modifier(SettingsScrollTarget(navigation: navigation, page: .overlays))
     }
 
@@ -161,29 +161,44 @@ struct OverlaySettingsView: View {
     }
 }
 
-/// The focus peaking, histogram and live camera readout switches, and the zebras, their level
-/// and false color (issue #207; design 12.4), in Settings and in Manual Tools.
+/// Which page of ``LiveAidToggles``' choices is shown. The form that holds the switches keeps it and
+/// pushes the page (``SwiftUICore/View/liveAidPages(_:settings:)``), as ``SettingsChoiceRow`` advises:
+/// a navigation destination on a row of a lazy form may be dropped when the row scrolls away.
+struct LiveAidPages {
+    /// Whether the Peaking Color page is shown.
+    var peakingColor = false
+
+    /// Whether the Peaking Strength page is shown.
+    var peakingStrength = false
+
+    /// Whether the Zebra Level page is shown.
+    var zebraLevel = false
+}
+
+/// The focus peaking switch with its color and strength, the histogram and live camera readout
+/// switches, and the zebras, their level and false color (issue #207; design 12.4), in Settings and in
+/// Manual Tools.
 ///
-/// The Zebra Level row pushes a page rather than opening a menu: Manual Tools is over the camera,
+/// The rows with a choice push a page rather than opening a menu: Manual Tools is over the camera,
 /// where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
 struct LiveAidToggles: View {
     /// The settings to show and change.
     let settings: NopeSettings
 
-    /// Whether the Zebra Level page is shown. The form that holds the switches pushes it
-    /// (``SwiftUICore/View/zebraLevelPage(isPresented:settings:)``), as ``SettingsChoiceRow``
-    /// advises: a navigation destination on a row of a lazy form may be dropped when the row
-    /// scrolls away.
-    let showsZebraLevel: Binding<Bool>
+    /// Which page of choices is shown; the form pushes it.
+    let pages: Binding<LiveAidPages>
+
+    /// Whether Night Mode is on, for the note under Peaking Color.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the switches.
     ///
     /// - Parameters:
     ///   - settings: The settings to show and change.
-    ///   - showsZebraLevel: Whether the Zebra Level page is shown; the form pushes it.
-    init(settings: NopeSettings, showsZebraLevel: Binding<Bool>) {
+    ///   - pages: Which page of choices is shown; the form pushes it.
+    init(settings: NopeSettings, pages: Binding<LiveAidPages>) {
         self.settings = settings
-        self.showsZebraLevel = showsZebraLevel
+        self.pages = pages
     }
 
     /// The switches.
@@ -192,9 +207,12 @@ struct LiveAidToggles: View {
         Toggle(isOn: Binding(get: { options.showsFocusPeaking }, set: { settings.setShowsFocusPeaking($0) })) {
             SettingLabel(
                 title: OverlaySettingsView.focusPeakingTitle,
-                explanation: Text("Highlights the sharpest edges in magenta.", bundle: .module, comment: "Explains the Focus Peaking switch."))
+                explanation: Text("Highlights the sharpest edges.", bundle: .module, comment: "Explains the Focus Peaking switch."))
         }
         .settingsRow(.overlaysFocusPeaking)
+        if options.showsFocusPeaking {
+            peakingRows(options)
+        }
         Toggle(isOn: Binding(get: { options.showsHistogram }, set: { settings.setShowsHistogram($0) })) {
             SettingLabel(
                 title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."),
@@ -209,6 +227,29 @@ struct LiveAidToggles: View {
         }
         .settingsRow(.overlaysLiveReadout)
         exposureAidRows(options)
+    }
+
+    /// Peaking Color and Peaking Strength, shown while focus peaking is on, each with its Settings
+    /// search entry.
+    ///
+    /// - Parameter options: The overlay options.
+    @ViewBuilder
+    private func peakingRows(_ options: OverlayOptions) -> some View {
+        SettingsChoiceRow(
+            title: FocusPeakingText.colorTitle,
+            selection: Binding(get: { options.focusPeakingColor }, set: { settings.setFocusPeakingColor($0) }),
+            choices: [FocusPeakingColor.allCases],
+            details: FocusPeakingText.colorNote(isNightMode: isNightMode).map { [Text(verbatim: $0)] } ?? [],
+            page: .pushedByForm(isPresented: pages.peakingColor),
+            name: { Text(verbatim: FocusPeakingText.name(of: $0)) })
+        .settingsRow(.overlaysPeakingColor)
+        SettingsChoiceRow(
+            title: FocusPeakingText.strengthTitle,
+            selection: Binding(get: { options.focusPeakingStrength }, set: { settings.setFocusPeakingStrength($0) }),
+            choices: [FocusPeakingStrength.allCases], details: [Text(verbatim: FocusPeakingText.strengthNote)],
+            page: .pushedByForm(isPresented: pages.peakingStrength),
+            name: { Text(verbatim: FocusPeakingText.name(of: $0)) })
+        .settingsRow(.overlaysPeakingStrength)
     }
 
     /// Waveform, Waveform Style while the waveform is on, and Vectorscope (issue #417;
@@ -261,7 +302,7 @@ struct LiveAidToggles: View {
             SettingsChoiceRow(
                 title: FalseColorText.zebraLevelTitle,
                 selection: Binding(get: { options.zebraLevel }, set: { settings.setZebraLevel($0) }),
-                choices: [ZebraLevel.allCases], page: .pushedByForm(isPresented: showsZebraLevel),
+                choices: [ZebraLevel.allCases], page: .pushedByForm(isPresented: pages.zebraLevel),
                 name: Self.name(of:))
             .settingsRow(.overlaysZebraLevel)
         }
@@ -282,15 +323,24 @@ struct LiveAidToggles: View {
 }
 
 extension View {
-    /// Pushes the Zebra Level page of ``LiveAidToggles`` while `isPresented` is `true`. Put it on
-    /// the form that holds the switches.
+    /// Pushes the page of ``LiveAidToggles`` that `pages` says is shown: Peaking Color, Peaking
+    /// Strength or Zebra Level. Put it on the form that holds the switches.
     ///
     /// - Parameters:
-    ///   - isPresented: Whether the page is shown; the row sets it.
+    ///   - pages: Which page is shown; the rows set it.
     ///   - settings: The settings to show and change.
-    func zebraLevelPage(isPresented: Binding<Bool>, settings: NopeSettings) -> some View {
+    func liveAidPages(_ pages: Binding<LiveAidPages>, settings: NopeSettings) -> some View {
         settingsChoicePage(
-            isPresented: isPresented, title: FalseColorText.zebraLevelTitle,
+            isPresented: pages.peakingColor, title: FocusPeakingText.colorTitle,
+            selection: Binding(get: { settings.overlays.focusPeakingColor }, set: { settings.setFocusPeakingColor($0) }),
+            choices: [FocusPeakingColor.allCases], name: { Text(verbatim: FocusPeakingText.name(of: $0)) })
+        .settingsChoicePage(
+            isPresented: pages.peakingStrength, title: FocusPeakingText.strengthTitle,
+            selection: Binding(
+                get: { settings.overlays.focusPeakingStrength }, set: { settings.setFocusPeakingStrength($0) }),
+            choices: [FocusPeakingStrength.allCases], name: { Text(verbatim: FocusPeakingText.name(of: $0)) })
+        .settingsChoicePage(
+            isPresented: pages.zebraLevel, title: FalseColorText.zebraLevelTitle,
             selection: Binding(get: { settings.overlays.zebraLevel }, set: { settings.setZebraLevel($0) }),
             choices: [ZebraLevel.allCases], name: LiveAidToggles.name(of:))
     }

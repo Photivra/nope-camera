@@ -818,6 +818,33 @@ enum NopeColor {
     /// A bright magenta (`#FF33D9`, 6.7:1 on black): focus peaking only.
     static var peaking: Color { Color(.sRGB, red: 1, green: 0.2, blue: 0.85) }
 
+    /// A bright red (`#FF3333`): focus peaking only, when the person chooses it. Not in the table
+    /// of tokens.md, as the next three.
+    static var peakingRed: Color { Color(.sRGB, red: 1, green: 0.2, blue: 0.2) }
+
+    /// A bright green (`#33FF33`): focus peaking only, when the person chooses it.
+    static var peakingGreen: Color { Color(.sRGB, red: 0.2, green: 1, blue: 0.2) }
+
+    /// A bright blue (`#3385FF`), lighter than pure blue, which is hard to see on a dark scene:
+    /// focus peaking only, when the person chooses it.
+    static var peakingBlue: Color { Color(.sRGB, red: 0.2, green: 133 / 255, blue: 1) }
+
+    /// White: focus peaking only, when the person chooses it.
+    static var peakingWhite: Color { .white }
+
+    /// The color of a focus peaking choice, the same in every theme.
+    ///
+    /// - Parameter color: The choice.
+    static func peaking(_ color: FocusPeakingColor) -> Color {
+        switch color {
+        case .magenta: peaking
+        case .red: peakingRed
+        case .green: peakingGreen
+        case .blue: peakingBlue
+        case .white: peakingWhite
+        }
+    }
+
     /// White: the guides drawn on the picture itself (the grid, the level, the focus square, the
     /// histogram, the Compare divider), which no theme changes (release-1.1.md, 13.3). Not in
     /// tokens.md.
@@ -891,7 +918,8 @@ enum NopeColor {
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
-            ("frameGuide", frameGuide),
+            ("frameGuide", frameGuide), ("peakingRed", peakingRed), ("peakingGreen", peakingGreen),
+            ("peakingBlue", peakingBlue), ("peakingWhite", peakingWhite),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
             ("privacyCover", privacyCover), ("hitArea", hitArea),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),

@@ -114,6 +114,8 @@ enum TestConfiguration {
         overlays.gridStyle = .thirds
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
+        overlays.focusPeakingColor = .magenta
+        overlays.focusPeakingStrength = .medium
         overlays.showsHistogram = false
         overlays.showsWaveform = false
         overlays.waveformStyle = .brightness

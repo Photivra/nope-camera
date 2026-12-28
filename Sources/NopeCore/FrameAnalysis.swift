@@ -167,18 +167,55 @@ public struct Histogram: Equatable, Sendable {
     }
 }
 
+/// How readily focus peaking marks an edge: a higher strength marks softer edges, and more of them.
+///
+/// Stability: stable since 1.3.
+///
+/// The cells a strength marks are always among those of the next higher one, because each step up
+/// halves the weakest edge and doubles the share of the picture that may be marked.
+public enum FocusPeakingStrength: String, CaseIterable, Sendable {
+    /// Marks only the sharpest edges.
+    case low
+
+    /// The usual strength, and the only one before 1.3.
+    case medium
+
+    /// Marks softer edges too, for a soft lens or a subject with little contrast.
+    case high
+
+    /// The weakest edge, 0 to 255, ever marked, so a scene with nothing in focus shows nothing
+    /// rather than its least blurry part. Tool settings, chosen on fixed pictures
+    /// (`FocusPeakingStrengthTests`) and to be checked on a device (docs/TESTING.md).
+    public var minimumEdge: UInt8 {
+        switch self {
+        case .low: 80
+        case .medium: 40
+        case .high: 20
+        }
+    }
+
+    /// The share of the sharpest cells marked when the scene has many sharp edges, so the marks show
+    /// the plane of focus rather than every texture.
+    public var sharpestShare: Double {
+        switch self {
+        case .low: 0.05
+        case .medium: 0.1
+        case .high: 0.2
+        }
+    }
+}
+
 /// Which parts of the live preview are in focus: the cells with the sharpest edges (issue #51,
 /// "Focus peaking"). Interfaces highlight them over the viewfinder.
 ///
 /// Stability: stable since 1.2.
 public struct FocusPeakingMap: Equatable, Sendable {
-    /// The weakest edge, 0 to 255, ever highlighted, so a scene with nothing in focus shows
-    /// nothing rather than its least blurry part. A tool setting, checked on a device.
-    public static let minimumEdge: UInt8 = 40
+    /// The weakest edge, 0 to 255, marked at the ``FocusPeakingStrength/medium`` strength.
+    public static let minimumEdge = FocusPeakingStrength.medium.minimumEdge
 
-    /// The share of the sharpest cells highlighted when the scene has many sharp edges: the top
-    /// 10%, so the highlight marks the plane of focus rather than every texture.
-    public static let sharpestShare = 0.1
+    /// The share of the sharpest cells marked at the ``FocusPeakingStrength/medium`` strength: the
+    /// top 10%.
+    public static let sharpestShare = FocusPeakingStrength.medium.sharpestShare
 
     /// The number of columns.
     public let width: Int
@@ -186,10 +223,15 @@ public struct FocusPeakingMap: Equatable, Sendable {
     /// The number of rows.
     public let height: Int
 
-    /// Whether each cell is in focus, row by row from the top.
+    /// Whether each cell is in focus at the ``FocusPeakingStrength/medium`` strength, row by row
+    /// from the top. ``cells(at:)`` gives the others.
     public let cells: [Bool]
 
-    /// Creates a map.
+    /// The cells at the strengths other than ``FocusPeakingStrength/medium``; empty for a map made
+    /// from cells, which is the same at every strength.
+    private let otherCells: [FocusPeakingStrength: [Bool]]
+
+    /// Creates a map that is the same at every strength.
     ///
     /// - Parameters:
     ///   - width: The number of columns.
@@ -199,28 +241,56 @@ public struct FocusPeakingMap: Equatable, Sendable {
         self.width = width
         self.height = height
         self.cells = cells
+        otherCells = [:]
     }
 
-    /// Finds the in-focus cells of a frame: those at least as sharp as ``minimumEdge`` and among
-    /// the sharpest ``sharpestShare``.
+    /// Finds the in-focus cells of a frame at every strength: those at least as sharp as its
+    /// ``FocusPeakingStrength/minimumEdge`` and among its ``FocusPeakingStrength/sharpestShare``.
+    ///
+    /// The map holds every strength, as ``ZebraMap`` holds what every level needs, so the marks
+    /// follow a change of strength at once, without a new frame.
     ///
     /// - Parameter frame: The frame.
     public init(frame: LumaFrame) {
         var counts = [Int](repeating: 0, count: 256)
         for edge in frame.edges { counts[Int(edge)] += 1 }
-        // The edge strength at which the sharpest share begins.
-        let allowed = Int(Double(frame.edges.count) * Self.sharpestShare)
+        width = frame.width
+        height = frame.height
+        cells = Self.cells(of: frame, counts: counts, at: .medium)
+        otherCells = [
+            .low: Self.cells(of: frame, counts: counts, at: .low), .high: Self.cells(of: frame, counts: counts, at: .high),
+        ]
+    }
+
+    /// The in-focus cells of a frame at one strength.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame.
+    ///   - counts: How many cells have each edge, 0 to 255.
+    ///   - strength: The strength.
+    /// - Returns: Whether each cell is in focus.
+    private static func cells(of frame: LumaFrame, counts: [Int], at strength: FocusPeakingStrength) -> [Bool] {
+        // The edge at which the sharpest share begins.
+        let allowed = Int(Double(frame.edges.count) * strength.sharpestShare)
         var seen = 0
         var threshold = 255
         while threshold > 0 && seen + counts[threshold] <= allowed {
             seen += counts[threshold]
             threshold -= 1
         }
-        let cutoff = max(threshold + 1, Int(Self.minimumEdge))
-        self.init(width: frame.width, height: frame.height, cells: frame.edges.map { Int($0) >= cutoff })
+        let cutoff = max(threshold + 1, Int(strength.minimumEdge))
+        return frame.edges.map { Int($0) >= cutoff }
     }
 
-    /// Whether any cell is in focus.
+    /// Whether each cell is in focus at a strength, row by row from the top.
+    ///
+    /// - Parameter strength: The strength.
+    /// - Returns: One value per cell.
+    public func cells(at strength: FocusPeakingStrength) -> [Bool] {
+        otherCells[strength] ?? cells
+    }
+
+    /// Whether any cell is in focus at the ``FocusPeakingStrength/medium`` strength.
     public var hasFocus: Bool {
         cells.contains(true)
     }

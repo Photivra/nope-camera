@@ -26,6 +26,27 @@ public enum WaveformStyle: String, CaseIterable, Sendable {
     case rgb
 }
 
+/// The color focus peaking marks edges in. The package names the choice; an interface decides the
+/// exact color it draws.
+///
+/// Stability: stable since 1.3.
+public enum FocusPeakingColor: String, CaseIterable, Sendable {
+    /// Magenta: the default, and the only color before 1.3.
+    case magenta
+
+    /// Red.
+    case red
+
+    /// Green.
+    case green
+
+    /// Blue.
+    case blue
+
+    /// White.
+    case white
+}
+
 /// The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
 /// peaking, histogram, waveform, vectorscope, live camera readout, zebras and false color). Every overlay is
 /// off by default (issues #40, #47, #51, #52, #207 and #417).
@@ -47,6 +68,13 @@ public struct OverlayOptions: Equatable, Sendable {
 
     /// Whether in-focus edges are highlighted (focus peaking).
     public var showsFocusPeaking = false
+
+    /// The color the edges are marked in while ``showsFocusPeaking`` is on, and while an end of a
+    /// focus bracket's range is set: magenta by default.
+    public var focusPeakingColor = FocusPeakingColor.magenta
+
+    /// How readily an edge is marked, wherever ``focusPeakingColor`` is used: medium by default.
+    public var focusPeakingStrength = FocusPeakingStrength.medium
 
     /// Whether the live histogram and clipping indicators are shown.
     public var showsHistogram = false
@@ -100,6 +128,10 @@ public struct OverlayOptions: Equatable, Sendable {
         gridStyle = reader.string(forKey: Key.gridStyle).flatMap(GridStyle.init(rawValue:)) ?? .thirds
         showsLevel = reader.bool(forKey: Key.showsLevel)
         showsFocusPeaking = reader.bool(forKey: Key.showsFocusPeaking)
+        // A color or strength this version doesn't have reads as magenta or medium.
+        focusPeakingColor = reader.string(forKey: Key.focusPeakingColor).flatMap(FocusPeakingColor.init(rawValue:)) ?? .magenta
+        focusPeakingStrength =
+            reader.string(forKey: Key.focusPeakingStrength).flatMap(FocusPeakingStrength.init(rawValue:)) ?? .medium
         showsHistogram = reader.bool(forKey: Key.showsHistogram)
         showsWaveform = reader.bool(forKey: Key.showsWaveform)
         // A style this version doesn't have reads as brightness.
@@ -124,6 +156,8 @@ public struct OverlayOptions: Equatable, Sendable {
         store.removeValue(forKey: Key.removedSpiralPlacement)
         store.set(showsLevel, forKey: Key.showsLevel)
         store.set(showsFocusPeaking, forKey: Key.showsFocusPeaking)
+        store.set(focusPeakingColor.rawValue, forKey: Key.focusPeakingColor)
+        store.set(focusPeakingStrength.rawValue, forKey: Key.focusPeakingStrength)
         store.set(showsHistogram, forKey: Key.showsHistogram)
         store.set(showsWaveform, forKey: Key.showsWaveform)
         store.set(waveformStyle.rawValue, forKey: Key.waveformStyle)
@@ -163,6 +197,11 @@ public struct OverlayOptions: Equatable, Sendable {
         static let showsLevel = "NopeSettings.overlays.showsLevel"
         /// Whether focus peaking is shown, a Boolean.
         static let showsFocusPeaking = "NopeSettings.overlays.showsFocusPeaking"
+        /// The focus peaking color, a ``FocusPeakingColor`` raw value. This name and the next are
+        /// short for the Lock Screen camera's copy.
+        static let focusPeakingColor = "NopeSettings.overlays.peakingColor"
+        /// The focus peaking strength, a ``FocusPeakingStrength`` raw value.
+        static let focusPeakingStrength = "NopeSettings.overlays.peakingStrength"
         /// Whether the histogram is shown, a Boolean.
         static let showsHistogram = "NopeSettings.overlays.showsHistogram"
         /// Whether the waveform is shown, a Boolean.
@@ -216,6 +255,24 @@ extension NopeSettings {
     public func setShowsFocusPeaking(_ isOn: Bool) {
         var options = overlays
         options.showsFocusPeaking = isOn
+        setOverlays(options)
+    }
+
+    /// Chooses the color focus peaking marks edges in, and saves the change.
+    ///
+    /// - Parameter color: The color.
+    public func setFocusPeakingColor(_ color: FocusPeakingColor) {
+        var options = overlays
+        options.focusPeakingColor = color
+        setOverlays(options)
+    }
+
+    /// Chooses how readily focus peaking marks an edge, and saves the change.
+    ///
+    /// - Parameter strength: The strength.
+    public func setFocusPeakingStrength(_ strength: FocusPeakingStrength) {
+        var options = overlays
+        options.focusPeakingStrength = strength
         setOverlays(options)
     }
 

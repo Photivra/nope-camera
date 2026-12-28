@@ -254,6 +254,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysLevel = "settings.overlays.level"
     /// Focus Peaking, on Viewfinder Overlays.
     case overlaysFocusPeaking = "settings.overlays.focusPeaking"
+    /// Peaking Color, on Viewfinder Overlays while Focus Peaking is on.
+    case overlaysPeakingColor = "settings.overlays.peakingColor"
+    /// Peaking Strength, on Viewfinder Overlays while Focus Peaking is on.
+    case overlaysPeakingStrength = "settings.overlays.peakingStrength"
     /// Histogram, on Viewfinder Overlays.
     case overlaysHistogram = "settings.overlays.histogram"
     /// Waveform, on Viewfinder Overlays (issue #417).
@@ -379,7 +383,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
-        case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
+        case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
@@ -415,7 +419,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
+            .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
@@ -1127,6 +1131,8 @@ enum SettingsText {
         case .overlaysGridStyle: gridStyle
         case .overlaysLevel: level
         case .overlaysFocusPeaking: focusPeaking
+        case .overlaysPeakingColor: FocusPeakingText.colorTitle
+        case .overlaysPeakingStrength: FocusPeakingText.strengthTitle
         case .overlaysHistogram: histogram
         case .overlaysWaveform: ScopeText.waveform
         case .overlaysWaveformStyle: ScopeText.waveformStyle
@@ -1313,6 +1319,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
         case .showSteadyHint:
             LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
+        case .overlaysPeakingColor:
+            LocalizedStringResource("Search keywords: Peaking Color", defaultValue: "focus peaking, colour, magenta, red, green, blue, white, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.")
+        case .overlaysPeakingStrength:
+            LocalizedStringResource("Search keywords: Peaking Strength", defaultValue: "focus peaking, sensitivity, threshold, level, low, medium, high, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Strength on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how readily focus peaking marks an edge.")
         case .overlaysWaveform:
             LocalizedStringResource("Search keywords: Waveform", defaultValue: "scope, video scope, exposure, brightness, luma, levels, clipping, graph", bundle: bundle, comment: "Settings search keywords for Waveform on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the graph of brightness levels across the picture (issue #417).")
         case .overlaysWaveformStyle:
