@@ -16,7 +16,7 @@ tests: LiveActivityTests, LiveActivityUITests, LiveActivityStaleTests
 
 ## Turn it on {#on}
 
-1. Open [Settings](settings:settings.liveActivity) and turn on **{ui:Live Activity}**.
+1. Open [All Photo Settings](settings:settings.liveActivity), under Photos in Settings, and turn on **{ui:Live Activity}**.
 
 It is {fact:liveActivity.default} until you turn it on.
 

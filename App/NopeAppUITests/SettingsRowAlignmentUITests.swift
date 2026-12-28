@@ -14,7 +14,7 @@ extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
     static let alignedSettingsRows = [
-        "settings.allPhotoSettings", "settings.details", "settings.whenSharing", "settings.fastShutter", "settings.shootingModes",
+        "settings.allPhotoSettings", "settings.details", "settings.whenSharing", "settings.shootingModes",
         "settings.overlays", "settings.dimAfter",
     ]
 
@@ -156,12 +156,13 @@ extension NopeAppUITests {
     ///
     /// - Parameters:
     ///   - app: The app, with Settings open.
-    ///   - rows: The rows' identifiers; Fast Shutter's chevron is the edge the others are held to.
+    ///   - rows: The rows' identifiers; by default Shooting Modes' chevron is the edge the
+    ///     others are held to (Fast Shutter's before its row moved to All Photo Settings in 1.3.0).
     ///   - mirrored: Whether the layout is right to left.
     @MainActor
     func assertSettingsRowsAligned(
         _ app: XCUIApplication, rows: [String] = NopeAppUITests.alignedSettingsRows, mirrored: Bool = false,
-        reference: String = "settings.fastShutter", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
+        reference: String = "settings.shootingModes", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
         line: UInt = #line
     ) {
         var trailingEdges: [String: CGFloat] = [:]
@@ -196,13 +197,15 @@ extension NopeAppUITests {
     // MARK: - Switches (issue #261; docs/design/release-1.1-final.md, section 33)
 
     /// The switch rows of Settings' root that the "denied" scenario shows, with their titles:
-    /// the switch is centered on the title's first line. Live Activity is checked where it is
-    /// offered.
+    /// the switch is centered on the title's first line. Live Activity, on All Photo Settings since
+    /// 1.3.0, is checked there where it is offered (``alignedPhotoSwitches``).
     static let alignedRootSwitches: KeyValuePairs<String, String> = [
         "settings.signEachPhoto": "Sign Each File",
         "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
-        "settings.liveActivity": "Live Activity",
     ]
+
+    /// The switch rows of All Photo Settings that were on Settings' root, with their titles.
+    static let alignedPhotoSwitches: KeyValuePairs<String, String> = ["settings.liveActivity": "Live Activity"]
 
     /// The switch rows of the Privacy page, Details in Each File, with their titles.
     static let alignedPrivacySwitches: KeyValuePairs<String, String> = [
@@ -418,7 +421,8 @@ extension NopeAppUITests {
         }
     }
 
-    /// Checks the switches of Settings' root, then of the Privacy page, and goes back to the root.
+    /// Checks the switches of Settings' root, then of All Photo Settings and of the Privacy page,
+    /// and goes back to the root.
     ///
     /// - Parameters:
     ///   - app: The app, with Settings open on its root.
@@ -427,8 +431,11 @@ extension NopeAppUITests {
     func assertSettingsSwitchesOnTheTitlesFirstLine(
         _ app: XCUIApplication, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
+        assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedRootSwitches, mirrored: mirrored, file: file, line: line)
+        openAllPhotoSettings(app, file: file, line: line)
         assertSwitchesOnTheTitlesFirstLine(
-            app, rows: Self.alignedRootSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
+            app, rows: Self.alignedPhotoSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
+        leaveAllPhotoSettings(app, file: file, line: line)
         settingsElement(app, "settings.details").tap()
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5), file: file, line: line)
         assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedPrivacySwitches, mirrored: mirrored, file: file, line: line)
@@ -522,13 +529,13 @@ extension NopeAppUITests {
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
-    /// the title's first line and ends at Fast Shutter's chevron's edge.
+    /// the title's first line and ends at Shooting Modes' chevron's edge.
     @MainActor
     func testPinchRowAlignsWithTheChevrons() throws {
         let app = launch("slowSaving")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
-        assertSettingsRowsAligned(app, rows: ["settings.fastShutter", "settings.pinch", "settings.dimAfter"])
+        assertSettingsRowsAligned(app, rows: ["settings.shootingModes", "settings.pinch", "settings.dimAfter"])
     }
 
     /// Right to left the rows mirror: the titles at the right edge, and every mark on the title's

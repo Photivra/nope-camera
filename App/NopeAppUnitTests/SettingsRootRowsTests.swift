@@ -42,7 +42,7 @@ struct SettingsRootRowsTests {
     static let checkedOnTheSimulator: [SettingsID] = [
         .presets, .formats, .allPhotoSettings,
         .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
-        .shootingModes, .shutterSound, .fastShutter,
+        .shootingModes,
         .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
         .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
     ]
@@ -56,10 +56,9 @@ struct SettingsRootRowsTests {
             .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection,
-            .opticalStabilization, .fastShutter, .smoothPhotoFocus,
-            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .nightMode,
-            .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
+            .focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection,
+            .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode,
+            .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
         ])
@@ -80,7 +79,7 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .shootingModes, .fastShutter,
+            .focusOnFaces, .shootingModes,
             .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
@@ -133,9 +132,30 @@ struct SettingsRootRowsTests {
     @Test("Photos has the same shape: its rows used most, then All Photo Settings with the rest")
     func photosEndsWithAllPhotoSettings() {
         #expect(SettingsRootRows.rows(in: .photos, availability: Self.everything) == [.formats, .savePhotosTo, .pictureStyles, .allPhotoSettings])
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.everything) == [.copies, .photoSize, .mirrorFrontCamera])
-        // HEIF and JPEG Copies is on every device, so the page is never empty.
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [.copies])
+        #expect(
+            SettingsRootRows.allPhotoSettings(availability: Self.everything) == [
+                [.copies, .photoSize, .mirrorFrontCamera],
+                [.shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus],
+                [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
+            ])
+        // HEIF and JPEG Copies and Fast Shutter are on every device. A section with no row is
+        // left out: the third, where no lens is without RAW and there is no Live Activity.
+        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.fastShutter]])
+        var withoutLiveActivity = Self.everything
+        withoutLiveActivity.offersLiveActivity = false
+        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons])
+        // The rows that were in the Screen group are found on the page.
+        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity] {
+            #expect(row.navigationPath == [.allPhotoSettings], "\(row)")
+            #expect(row.scrollTarget == row, "\(row)")
+            #expect(SettingsSearch.place(of: row) == "Photos › All Photo Settings", "\(row)")
+        }
+        #expect(SettingsRootRows.allPhotoSettings == SettingsRootRows.allPhotoSettingsSections.flatMap { $0 })
+        // A page opened from the page: Back goes to All Photo Settings.
+        #expect(SettingsID.fastShutter.navigationPath == [.allPhotoSettings, .fastShutter])
+        #expect(SettingsSearch.place(of: .fastShutter) == "Photos › All Photo Settings")
+        #expect(SettingsID.opticalStabilization.navigationPath == [.allPhotoSettings])
+        #expect(SettingsID.smoothPhotoFocus.scrollTarget == .smoothPhotoFocus)
         // The page holds exactly the rows search places on it.
         #expect(Set(SettingsRootRows.allPhotoSettings) == Set(SettingsID.allCases.filter { $0.page == .allPhotoSettings }))
         #expect(String(localized: SettingsText.title(of: .allPhotoSettings)) == "All Photo Settings")
@@ -151,16 +171,20 @@ struct SettingsRootRowsTests {
         #expect(SettingsSearch.place(of: .colorSpace) == "Photos › HEIF and JPEG Copies")
     }
 
-    @Test("The Camera group has the rows photos and videos both use first, then the rows only photos use")
-    func theCameraGroupsOrder() {
+    @Test("The Camera group has only the rows photos and videos both use; the rows only photos use are on All Photo Settings")
+    func theCameraGroupsRows() {
         let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
-        let onlyPhotos: [SettingsID] = [.opticalStabilization, .fastShutter, .smoothPhotoFocus]
-        #expect(Array(rows.suffix(onlyPhotos.count)) == onlyPhotos)
-        // What search treats as a photo setting in Video Only is exactly the group's last rows.
+        #expect(rows == [.focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection])
+        // Search treats no row of the group as a photo setting in Video Only, and every row of
+        // All Photo Settings as one.
         for row in rows {
-            #expect((SettingsSearch.offerToName(for: [row], offer: .videoOnly) != nil) == onlyPhotos.contains(row), "\(row)")
+            #expect(SettingsSearch.offerToName(for: [row], offer: .videoOnly) == nil, "\(row)")
+            #expect(row.group == .camera, "\(row)")
         }
-        #expect(rows.firstIndex(of: .distortionCorrection).map { rows[$0 + 1] } == .opticalStabilization)
+        for row in SettingsRootRows.allPhotoSettings {
+            #expect(SettingsSearch.offerToName(for: [row], offer: .videoOnly) == .videoOnly, "\(row)")
+            #expect(row.group == .photos, "\(row)")
+        }
     }
 
     @Test("Each row that comes and goes follows only what the device or screen offers")
@@ -172,16 +196,16 @@ struct SettingsRootRowsTests {
             (\.hasFrontCamera, []),
             (\.offersDistortionCorrection, [.distortionCorrection]),
             (\.offersPinch, [.pinch]),
-            (\.offersShutterSoundRow, [.shutterSound]),
+            (\.offersShutterSoundRow, []),
             (\.offersLastPhotoOpens, [.lastPhotoOpens]),
             (\.offersPictureStyles, [.pictureStyles]),
             (\.offersLightMeter, [.matchYourMeter]),
             (\.offersPhotoDrives, [.savePhotosTo]),
             (\.offersVideo, [.videoFormat, .videoRecordTo, .video]),
-            (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
+            (\.offersProcessedMarker, []),
             (\.offersAstro, [.keepNightModeAfterAstro]),
             (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
-            (\.offersLiveActivity, [.liveActivity]),
+            (\.offersLiveActivity, []),
             (\.offersHelp, [.help]),
             // Not rows of the list: they decide rows on pages, and the Assistant Access row stays.
             (\.offersLocation, []),
@@ -198,9 +222,9 @@ struct SettingsRootRowsTests {
             (\.offersReservedStorage, []),
             (\.offersFinishSaving, []),
             (\.offersWatchHaptics, []),
-            (\.offersSmoothPhotoFocus, [.smoothPhotoFocus]),
+            (\.offersSmoothPhotoFocus, []),
             (\.offersVideoSmoothFocus, []),
-            (\.offersOpticalStabilization, [.opticalStabilization]),
+            (\.offersOpticalStabilization, []),
             (\.offersCameraControl, [.cameraControl]),
         ]
         let all = Self.rows(Self.everything)

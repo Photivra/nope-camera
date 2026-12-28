@@ -32,18 +32,18 @@ struct LensNoRAWLabelTests {
         #expect(EnvironmentValues().showsNoRAWOnLensButtons)
     }
 
-    @Test func theRowIsInTheScreenGroupAfterShowProcessedMarkerWithAStableIdentifier() throws {
+    @Test func theRowIsOnAllPhotoSettingsAfterShowProcessedMarkerWithAStableIdentifier() throws {
         let id = SettingsID.showNoRAWOnLensButtons
         #expect(id.rawValue == "settings.showNoRAWOnLensButtons")
-        #expect(id.group == .screen)
-        #expect(id.page == nil)
-        #expect(id.navigationPath.isEmpty)
+        #expect(id.group == .photos)
+        #expect(id.page == .allPhotoSettings)
+        #expect(id.navigationPath == [.allPhotoSettings])
         #expect(String(localized: SettingsText.title(of: id)) == "Show No RAW on Lens Buttons")
-        #expect(SettingsSearch.place(of: id) == String(localized: SettingsText.screen))
+        #expect(SettingsSearch.place(of: id) == "Photos › All Photo Settings")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: id))
         #expect(order[row - 1] == .showProcessedMarker)
-        #expect(order[row + 1] == .showSteadyHint)
+        #expect(order[row + 1] == .liveActivity)
     }
 
     @Test(arguments: ["no raw", "lens labels", "lens buttons", "Show No RAW"])

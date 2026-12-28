@@ -3516,8 +3516,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | Dim After row in view, Never with its note | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
-| Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
-| Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
+| Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
+| Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings | Quick Start row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Settings | Keep Screen On row in view, off | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
@@ -3527,7 +3527,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | Last Photo Opens row in view, Photos | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testLastPhotoOpensRowChangesTheTapAtOnce` |
 | Settings | Last Photo Opens row in view, Photos | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLastPhotoOpensAtTheLargestTextSize` |
 | Settings | landscape | default | left to right | light | both | all but Dynamic Type, text clipped (landscape time limit), contrast (popover and rotated-sheet finding) | `NopeAppUITests/testLandscapeKeepsTheLayoutAndTurnsTheIcons` |
-| Settings | lens without RAW, Show Processed Marker switched, scrolled to Photo Size | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowProcessedMarkerSwitch` |
+| Settings › All Photo Settings | lens without RAW, Show Processed Marker switched, scrolled to Photo Size | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowProcessedMarkerSwitch` |
 | Settings | lock screen camera, scrolled to the read-only Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera` |
 | Settings | Lock Screen copy notice, Try Again showing "Trying…" | default | left to right | light | both | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyTryAgainShowsTryingWhileItRuns` |
 | Settings | Lock Screen copy notice: change not received (copy differs) | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testLockScreenCopyNoticeForEachCause` |
@@ -3544,11 +3544,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | Lock Screen copy notice: settings too large | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testLockScreenCopyNoticeForEachCause` |
 | Settings | Lock Screen copy notice: settings too large | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testLockScreenCopyNoticeAtTheLargestTextSize` |
 | Settings | Lock Screen copy notice: settings too large, landscape | largest | left to right | light | iPhone | all but contrast (after a scroll) | `NopeAppUITests/testLockScreenCopyNoticeAtTheLargestTextSize` |
-| Settings | manual controls on, Fast Shutter row note | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteNightModeIsAllRed` |
-| Settings | manual controls on, Fast Shutter row note | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
-| Settings | manual controls on, Fast Shutter row note | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
+| Settings › All Photo Settings | manual controls on, Fast Shutter row note | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteNightModeIsAllRed` |
+| Settings › All Photo Settings | manual controls on, Fast Shutter row note | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
+| Settings › All Photo Settings | manual controls on, Fast Shutter row note | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings | moved from the popover to the Night Mode sheet, scrolled to Night Mode | default | left to right | Night Mode | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testNightModeInTheSettingsPopoverSwitchesToTheSheet` |
-| Settings | popover over the camera, scrolled to Show Processed Marker | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAuditBehindIPadSettingsLeavesTheCameraInPlace` |
+| Settings › All Photo Settings | popover over the camera, scrolled to Show Processed Marker | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAuditBehindIPadSettingsLeavesTheCameraInPlace` |
 | Settings | red search field at rest | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightSearchFieldIsRed` |
 | Settings | red search field at rest | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightSearchFieldIsRed` |
 | Settings | red search field at rest | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightSearchAtLargestTextSize` |
@@ -3559,22 +3559,22 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Keep Night Mode After Astro | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepNightModeAfterAstroSetting` |
 | Settings | scrolled to Keep Night Mode After Astro | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft` |
 | Settings | scrolled to Keep Night Mode After Astro | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft` |
-| Settings | scrolled to Live Activity, turned on | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testLiveActivitySwitchIsOffByDefaultAndTurnsOn` |
-| Settings | scrolled to Live Activity, turned on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testLiveActivitySwitchAtTheLargestTextSize` |
+| Settings › All Photo Settings | scrolled to Live Activity, turned on | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testLiveActivitySwitchIsOffByDefaultAndTurnsOn` |
+| Settings › All Photo Settings | scrolled to Live Activity, turned on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testLiveActivitySwitchAtTheLargestTextSize` |
 | Settings › All Photo Settings | Mirror Front Camera turned on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testMirrorFrontCameraIsOffByDefault` |
 | Settings › All Photo Settings | Mirror Front Camera turned on | default | left to right | light | iPhone | all but Dynamic Type (default size), contrast (after a scroll, when the row was below the fold) | `NopeAppUITests/testMirrorFrontCameraIsOffByDefault` |
 | Settings | scrolled to Red Viewfinder | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testRedViewfinderAlwaysShown` |
 | Settings | scrolled to Red Viewfinder | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsRedesignAtTheLargestTextSize` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
-| Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
-| Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
-| Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
+| Settings › All Photo Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
+| Settings › All Photo Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
 | Settings | scrolled to Sign Each File | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
 | Settings | scrolled to Sign Each File | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
 | Settings | scrolled to Switch Lenses (pinch) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testPinchSettingRowMenuAndSearch` |
@@ -3609,12 +3609,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | searched for "stars" | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testKeepNightModeAfterAstroSetting` |
 | Settings | searched for "zqxj", no results | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsSearchNoResults` |
 | Settings | searched for "zqxj", no results | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsSearchNoResults` |
-| Settings | no Shutter Sound row (sound required by the system) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
-| Settings | Shutter Sound row in view, on (the default) | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
-| Settings | Shutter Sound row in view, on (the default) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
-| Settings | Shutter Sound row in view, on (the default) | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
-| Settings | Shutter Sound row in view, on (the default) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
-| Settings | Shutter Sound row in view, on | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowInNightMode` |
+| Settings › All Photo Settings | no Shutter Sound row (sound required by the system) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
+| Settings › All Photo Settings | Shutter Sound row in view, on (the default) | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
+| Settings › All Photo Settings | Shutter Sound row in view, on (the default) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowIsOnByDefaultAndExplainsEachState` |
+| Settings › All Photo Settings | Shutter Sound row in view, on (the default) | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
+| Settings › All Photo Settings | Shutter Sound row in view, on (the default) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowAtTheLargestTextSizeAndRightToLeft` |
+| Settings › All Photo Settings | Shutter Sound row in view, on | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundRowInNightMode` |
 | Settings › About and Licenses | built from a commit | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitRightToLeft` |
 | Settings › About and Licenses | built from a commit with uncommitted changes | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitInNightModeIsAllRed` |
 | Settings › About and Licenses | built from a commit with uncommitted changes, scrolled to the commit footer | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testBuiltFromCommitAtTheLargestTextSize` |
@@ -6815,7 +6815,7 @@ App Intents subsystem) for the intent starting, an error or a timeout.
 
 ### Live Activity on a device
 
-Issue #64. Turn on Settings › Camera › Live Activity first. Assumptions to confirm: the activity
+Issue #64. Turn on Settings › Photos › All Photo Settings › Live Activity first. Assumptions to confirm: the activity
 starts when a run starts in the foreground, the update sent as the app leaves reaches the system,
 and the time iOS gives to finish saving is enough for a burst's frames.
 
@@ -6843,7 +6843,7 @@ and the time iOS gives to finish saving is enough for a burst's frames.
 
 ### Clock and interval series on a device (issues #105, #106, #107, #122, #123, #125)
 
-Pending verification. On the release build, on an iPhone, with Settings › Camera › Live Activity
+Pending verification. On the release build, on an iPhone, with Settings › Photos › All Photo Settings › Live Activity
 on. The rules are unit tested with a fake clock (`IntervalTimeTests`, `IntervalScheduleTests`,
 `DriveTests`, `LiveActivityTests`, `NopeClockTests`); these checks confirm them against the
 system's clocks.
@@ -7254,7 +7254,7 @@ iPad, with Silent Mode on and with it off:
 
 1. Check 1, Shutter Sound on (the default): take a photo and record whether iOS plays a sound.
    With Silent Mode off it plays; with Silent Mode on it is muted, as "On: iOS plays its shutter
-   sound for each photo, except when your iPhone is in Silent Mode." says (iPad: "your iPad").
+   sound for each photo, except in Video and in Silent Mode." says.
    On a device whose output reports no support, Settings › Camera and the Accessibility page have
    no Shutter Sound row, the Honesty entry The Shutter Sound reads "The shutter sound belongs to
    iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no
@@ -7580,7 +7580,7 @@ can only be checked on hardware. On each device available (record the model and 
   front camera without RAW), "Processed: No RAW on This Lens" shows before the first photo and
   in clean view; tapping it shows the note. Record its distortion line for each such lens: "lets
   apps turn it off" is `isGeometricDistortionCorrectionSupported` true, "doesn't let apps turn
-  it off" false. Settings › Screen › Show Processed Marker appears only on such a device; turning it
+  it off" false. Settings › Photos › All Photo Settings › Show Processed Marker appears only on such a device; turning it
   off hides the marker and nothing else.
 - **Distortion correction actually applied:** for each lens without Bayer RAW, take the same
   scene with straight lines near the frame's edges (a door frame or a grid) with the app and
@@ -8615,7 +8615,7 @@ bracket of one frame at the camera's current shutter and ISO (`PhotoSettingsFact
 Everything below is an open question until it is run, on an iPhone with Settings › Camera › Optical
 Stabilization on, hand-held, with the flash off:
 
-1. **The row.** Settings › Camera has Optical Stabilization on a device where a lens reports
+1. **The row.** Settings › Photos › All Photo Settings has Optical Stabilization on a device where a lens reports
    stabilization, and not where none does. Note which lenses report it.
 2. **The lens is steadied.** On each rear lens, take a RAW photo with a debugger attached and read
    `lensStabilizationStatus`: `.active` with the switch on where the lens reports it, `.off` with it
@@ -8689,7 +8689,7 @@ Not run yet: which lenses have it, how it looks and a change during use are know
 documentation of `isSmoothAutoFocusEnabled`. The Simulator has no camera. On an iPhone, with
 Manual Controls off:
 
-1. On each lens, and on the front camera, note whether Settings › Camera has Smooth Autofocus in
+1. On each lens, and on the front camera, note whether Settings › Photos › All Photo Settings has Smooth Autofocus in
    Photos and Settings › Video has Smooth Autofocus. Both rows show where any lens has it.
 2. In Video, record near and far subjects one after the other, once with Smooth Autofocus on and once
    off, in Apple Log and in HEVC. With it on, the change of focus takes longer, and with it off it is
@@ -8841,7 +8841,10 @@ plan). Use an iPhone with the app in Video.
    frames are evenly spaced, none missing, in each format, and with a LUT.
 3. **The photo.** Upright however the device is held, on the front camera too; its size; the file passes
    the tag check with every switch off and on; a signed one verifies.
-4. **The sound.** Whether the shutter sound is in the recording, with Shutter Sound on and off.
+4. **The sound.** With Shutter Sound on and off, a photo taken while recording makes no shutter sound
+   and none is in the recording: every such photo asks iOS for silence (the maintainer's decision of
+   2026-12-28). Where iOS always plays the sound, note that it does and whether the recording holds it.
+   Back in Photo, the switch decides again.
 5. **The camera's limits.** The camera starts in every format with Photo While Recording on, and the
    device's heat after ten minutes of 4K at 60 fps with it on and off.
 6. **Off.** The button is gone, and so it is in Apple Log 2, with Video Only and in a time-lapse the

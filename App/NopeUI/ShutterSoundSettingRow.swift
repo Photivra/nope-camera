@@ -12,12 +12,13 @@ enum ShutterSoundText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Shutter Sound switch while it is off (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Must not claim more than the English: the app asks iOS for silence, and iOS still plays it wherever it is required. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
-    /// The explanation under the switch while it is on (string 496, issue #232): it names Silent
-    /// Mode, which mutes the sound. The catalog's device variation names the iPad on iPad.
+    /// The explanation under the switch while it is on (string 496, issue #232): it names Video,
+    /// where a photo always asks for silence, and Silent Mode, which mutes the sound (the
+    /// maintainer's wording of 2026-12-28). It names no device, so it has no device variation.
     static let onExplanation = Text(
-        "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode.",
+        "On: iOS plays its shutter sound for each photo, except in Video and in Silent Mode.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+        comment: "Explains the Shutter Sound switch while it is on (issue #232). The sound is iOS's own; the app plays none. Video is the app's camera mode; use its translation: a photo taken in Video always asks iOS for silence. Silent Mode is the iOS name; use the name iOS shows in this language. Must not claim more than the English. Approved by the maintainer, 2026-12-28; replaces \"On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode.\"")
 
     /// The explanation under the switch for its state (moved from a UI test to
     /// `ShutterSoundTests`, issue #273).
@@ -41,7 +42,7 @@ enum ShutterSoundText {
     /// The VoiceOver hint of the Accessibility page's row (string 231).
     static let opensSetting = LocalizedStringResource(
         "Opens Shutter Sound in Settings.", bundle: SettingsText.bundle,
-        comment: "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.")
+        comment: "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch on All Photo Settings, in Settings (issue #128). Shutter Sound and Settings are names in the app; use their translations.")
 
     /// The Honesty entry's heading (string 230).
     static let honestyTitle = LocalizedStringResource(
@@ -49,11 +50,11 @@ enum ShutterSoundText {
         comment: "Honesty heading, last in What iOS May Still Do: who decides whether a photo makes the shutter sound (issue #128). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// The Honesty entry where the person can choose (string 497, issue #233): written for the
-    /// on default, and it names Silent Mode.
+    /// on default, and it names Silent Mode and Video, where a photo always asks for silence.
     static let honestyText = Text(
-        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it.",
+        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In Video it always asks for silence. In some countries and regions iOS always plays it.",
         tableName: "Honesty", bundle: .module,
-        comment: "Honesty statement under The Shutter Sound (issue #233). Replaces the 1.1.0 statement, which was written for the off default. Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+        comment: "Honesty statement under The Shutter Sound (issue #233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Video is the app's camera mode; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Approved by the maintainer, 2026-12-28: the sentence \"In Video it always asks for silence.\" is new.")
 
     /// The Honesty entry where iOS always plays the sound (string 498, issue #233), in place of
     /// ``honestyText``: Settings has no Shutter Sound row there. The catalog's device variation

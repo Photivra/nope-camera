@@ -63,6 +63,24 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case photoSize = "settings.photoSize"
     /// The Mirror Front Camera switch.
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
+    /// The Shutter Sound switch (issue #128), on All Photo Settings, the first of the rows on how a
+    /// photo is taken, which were in the Camera group; no row where the system doesn't allow
+    /// silence (issue #233).
+    case shutterSound = "settings.shutterSound"
+    /// The Optical Stabilization switch, on All Photo Settings, where a lens reports stabilization.
+    case opticalStabilization = "settings.opticalStabilization"
+    /// The Fast Shutter row, on All Photo Settings, and its page.
+    case fastShutter = "settings.fastShutter"
+    /// The Smooth Autofocus in Photos switch, on All Photo Settings, where a lens can.
+    case smoothPhotoFocus = "settings.smoothPhotoFocus"
+    /// The Show Processed Marker switch, on All Photo Settings, the first of the rows on what the
+    /// screen shows for photos, which were in the Screen group.
+    case showProcessedMarker = "settings.showProcessedMarker"
+    /// The Show No RAW on Lens Buttons switch (issue #267), after Show Processed Marker, where a
+    /// lens can't save Bayer RAW.
+    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
+    /// The Live Activity switch, last on All Photo Settings: the progress of a photo series.
+    case liveActivity = "settings.liveActivity"
     /// The LUTs row and page (issue #362).
     case pictureStyles = "settings.pictureStyles"
     /// The style in use, on LUTs.
@@ -209,18 +227,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
     /// settings.
     case cameraControl = "settings.cameraControl"
-    /// The Shutter Sound switch (issue #128), after Camera Control; no row where the system doesn't
-    /// allow silence (issue #233).
-    case shutterSound = "settings.shutterSound"
-    /// The Distortion Correction switch, for photos and videos: the last of the rows both use.
+    /// The Distortion Correction switch, for photos and videos, last in the group.
     case distortionCorrection = "settings.distortionCorrection"
-    /// The Optical Stabilization switch, the first of the rows only photos use, where a lens
-    /// reports stabilization.
-    case opticalStabilization = "settings.opticalStabilization"
-    /// The Fast Shutter row and page, used only for photos.
-    case fastShutter = "settings.fastShutter"
-    /// The Smooth Autofocus in Photos switch, last in the group, where a lens can.
-    case smoothPhotoFocus = "settings.smoothPhotoFocus"
 
     // Screen.
 
@@ -255,12 +263,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysZebraLevel = "settings.overlays.zebraLevel"
     /// False Color, on Viewfinder Overlays.
     case overlaysFalseColor = "settings.overlays.falseColor"
-    /// The Show Processed Marker switch.
-    case showProcessedMarker = "settings.showProcessedMarker"
-    /// The Show No RAW on Lens Buttons switch (issue #267), after Show Processed Marker, where a
-    /// lens can't save Bayer RAW.
-    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
-    /// The Show Steady Hint switch (issue #178), after the two switches about lenses without RAW.
+    /// The Show Steady Hint switch (issue #178), after Viewfinder Overlays.
     case showSteadyHint = "settings.showSteadyHint"
     /// The Night Mode switch.
     case nightMode = "settings.nightMode"
@@ -272,8 +275,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case keepScreenOn = "settings.keepScreenOn"
     /// The Dim After menu (issue #119), under Keep Screen On.
     case dimAfter = "settings.dimAfter"
-    /// The Live Activity switch.
-    case liveActivity = "settings.liveActivity"
 
     // Light Meter.
 
@@ -349,16 +350,18 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
-            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .opticalStabilization, .focusOnFaces, .smoothPhotoFocus, .shootingModes, .video, .pinch, .cameraControl, .showNoRAWOnLensButtons, .shutterSound,
-            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
-            .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
+            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .shootingModes, .video, .pinch, .cameraControl,
+            .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
+            .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
         case .honestyCloseUpFocus, .honestyShutterSound, .honestyVideo: .honesty
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
-        case .copies, .photoSize, .mirrorFrontCamera: .allPhotoSettings
+        case .copies, .photoSize, .mirrorFrontCamera, .shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity:
+            .allPhotoSettings
         case .pairedWithRAW: .formats
         case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
@@ -392,7 +395,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// none. The Video group's header is ``video``, the identifier of its last row too.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shutterSound, .opticalStabilization, .fastShutter, .smoothPhotoFocus,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera:
@@ -403,15 +407,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection, .opticalStabilization,
-            .fastShutter, .smoothPhotoFocus:
+        case .camera, .focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
-            .dimAfter, .liveActivity:
+            .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
+            .dimAfter:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
@@ -872,7 +875,7 @@ enum SettingsText {
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
     /// Accessibility page (strings 1 and 7).
-    static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
+    static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
     /// "Shooting Modes" (issue #172, string 169).
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Video".
@@ -950,7 +953,7 @@ enum SettingsText {
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
-    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
+    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".

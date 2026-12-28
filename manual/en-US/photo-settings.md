@@ -1,7 +1,7 @@
 ---
 id: photo-settings
 title: All Photo Settings
-summary: The photo settings that aren't on the Settings list: copies, photo size and the front camera's mirror.
+summary: The photo settings that aren't on the Settings list: copies, photo size, mirror, shutter sound and more.
 kind: reference
 keywords: photo settings, more photo settings, copies, photo size, megapixels, mirror, selfie
 index: All Photo Settings = settings.allPhotoSettings
@@ -23,6 +23,14 @@ Under Photos, the Settings list has the settings used most: [Formats](settings:s
 - [Photo Size](topic:photo-size), on a device with a lens that can't save RAW and has more than
   one size.
 - [Mirror Front Camera](topic:mirror-front-camera), on a device with a front camera.
+- [Shutter Sound](topic:shutter-sound), where iOS lets an app take photos silently.
+- [Optical Stabilization](topic:optical-stabilization) and Smooth Autofocus in Photos, where a lens
+  can.
+- [Fast Shutter](topic:fast-shutter).
+- **{ui:Show Processed Marker}** and
+  [Show No RAW on Lens Buttons](topic:no-raw-on-lens-buttons), for
+  [a lens that can't save RAW](topic:processed-marker).
+- [Live Activity](topic:live-activity), for a photo series.
 
 ## Good to know {#notes}
 

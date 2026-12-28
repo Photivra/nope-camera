@@ -293,7 +293,7 @@ extension NopeAppUITests {
         try auditSettingAside(app)
         let fastShutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast Shutter")).firstMatch
         let found = helpElementMatching(app, fastShutter)
-        XCTAssertTrue(found.label.contains("Camera"), "the place Settings search uses: \(found.label)")
+        XCTAssertTrue(found.label.contains("All Photo Settings"), "the place Settings search uses: \(found.label)")
         found.tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
     }

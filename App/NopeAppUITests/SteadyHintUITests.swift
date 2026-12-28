@@ -18,7 +18,7 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// The switch is on by default, after Show Processed Marker's place in Settings › Screen, with
+    /// The switch is on by default, after Viewfinder Overlays in Settings › Screen, with
     /// its explanation; turning it off hides the hint on the camera at once, and on shows it again.
     @MainActor
     func testShowSteadyHintSwitch() throws {

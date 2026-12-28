@@ -33,7 +33,8 @@ that doesn't show the marker. See [Shoot RAW](topic:shoot-raw).
 
 ## Show Processed Marker {#marker}
 
-The switch is in [Settings](settings:settings.showProcessedMarker). It is
+The switch is in [All Photo Settings](settings:settings.showProcessedMarker), under Photos in
+Settings. It is
 {fact:processedMarker.default} until you turn it off. With it off, the format status names
 only the file, such as HEIF, with no triangle. VoiceOver still reads
 **{ui:Processed marker: spoken value}**, and the photo's details still say so.

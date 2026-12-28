@@ -267,6 +267,8 @@ extension NopeAppUITests {
         let app = launch("photosDenied")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
+        // On All Photo Settings since 1.3.0: the Live Activity shows a photo series.
+        openAllPhotoSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
         // Short drags inside the list, below the navigation bar: full-window swipes fling the
         // iPad popover's lazy list past the row, or leave it under the bar.
@@ -289,6 +291,8 @@ extension NopeAppUITests {
         let app = launch("photosDenied", extraArguments: Self.largestTextSize)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
+        // On All Photo Settings since 1.3.0: the Live Activity shows a photo series.
+        openAllPhotoSettings(app)
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Live Activity")).firstMatch
         // The switch itself in view below the navigation bar: the row can be taller than the
         // list, and the switch is at its top.
@@ -298,7 +302,7 @@ extension NopeAppUITests {
         XCTAssertTrue(toggle.exists)
         XCTAssertTrue(toggle.label.contains("the app sends nothing."), "the explanation is read with the switch: \(toggle.label)")
         // The form's width: the window on iPhone, the Settings sheet on iPad.
-        let form = app.navigationBars["Settings"].frame
+        let form = app.navigationBars[Self.allPhotoSettingsTitle].frame
         XCTAssertGreaterThan(toggle.frame.width, form.width * 0.8, "the explanation runs across the row")
         XCTAssertLessThan(toggle.frame.height, 1000, "the row is shorter than with the explanation beside the switch")
         XCTAssertEqual(toggle.value as? String, "0")

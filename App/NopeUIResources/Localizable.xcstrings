@@ -1153,7 +1153,7 @@
       "extractionState" : "manual"
     },
     "Opens Shutter Sound in Settings." : {
-      "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
+      "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch on All Photo Settings, in Settings (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
       "extractionState" : "manual"
     },
     "Opens the choices." : {
@@ -2069,7 +2069,7 @@
       "extractionState" : "manual"
     },
     "Shutter Sound" : {
-      "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
+      "comment" : "Switch on All Photo Settings, in Settings, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
       "extractionState" : "manual"
     },
     "Shutter Sound: Off" : {
@@ -7438,7 +7438,7 @@
       }
     },
     "Show No RAW on Lens Buttons" : {
-      "comment" : "Switch in Settings › Screen and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "comment" : "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Search keywords: Show No RAW on Lens Buttons" : {

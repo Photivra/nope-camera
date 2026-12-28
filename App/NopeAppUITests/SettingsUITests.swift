@@ -46,7 +46,35 @@ extension NopeAppUITests {
     static let allPhotoSettingsTitle = "All Photo Settings"
 
     /// The rows of the All Photo Settings page, which were rows of the Settings list before 1.3.0.
-    static let rowsOnAllPhotoSettings: Set<String> = ["settings.copies", "settings.photoSize", "settings.mirrorFrontCamera"]
+    static let rowsOnAllPhotoSettings: Set<String> = [
+        "settings.copies", "settings.photoSize", "settings.mirrorFrontCamera",
+        "settings.shutterSound", "settings.opticalStabilization", "settings.fastShutter", "settings.smoothPhotoFocus",
+        "settings.showProcessedMarker", "settings.showNoRAWOnLensButtons", "settings.liveActivity",
+    ]
+
+    /// Opens All Photo Settings, the last row of the Photos group, from the Settings list; does
+    /// nothing when the page is open already.
+    ///
+    /// - Parameter app: The app, on the Settings list or on All Photo Settings.
+    @MainActor
+    func openAllPhotoSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars[Self.allPhotoSettingsTitle]
+        guard !bar.exists else { return }
+        settingsElement(app, "settings.allPhotoSettings").tap()
+        XCTAssertTrue(bar.appears(timeout: 10), "All Photo Settings didn't open", file: file, line: line)
+    }
+
+    /// Goes back from All Photo Settings to the Settings list, which has the Done button; does
+    /// nothing on the list.
+    ///
+    /// - Parameter app: The app, on All Photo Settings or on the Settings list.
+    @MainActor
+    func leaveAllPhotoSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars[Self.allPhotoSettingsTitle]
+        guard bar.exists else { return }
+        bar.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "Back didn't return to Settings", file: file, line: line)
+    }
 
     /// A row that the Settings list shows or, for one of ``rowsOnAllPhotoSettings``, that the All
     /// Photo Settings page shows, opened first from the list unless it is open already. Scrolled
@@ -60,10 +88,8 @@ extension NopeAppUITests {
     func settingsListElement(
         _ app: XCUIApplication, _ identifier: String, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        let bar = app.navigationBars[Self.allPhotoSettingsTitle]
-        if Self.rowsOnAllPhotoSettings.contains(identifier), !bar.exists {
-            settingsElement(app, "settings.allPhotoSettings").tap()
-            XCTAssertTrue(bar.appears(timeout: 10), "All Photo Settings didn't open", file: file, line: line)
+        if Self.rowsOnAllPhotoSettings.contains(identifier) {
+            openAllPhotoSettings(app, file: file, line: line)
         }
         return settingsElement(app, identifier)
     }
@@ -410,7 +436,8 @@ extension NopeAppUITests {
     func testShowProcessedMarkerSwitch() throws {
         let app = launch("noRAW")
         openSettingsScreen(app)
-        let marker = settingsElement(app, "settings.showProcessedMarker")
+        // On All Photo Settings since 1.3.0, with the other rows on what the screen shows for photos.
+        let marker = settingsListElement(app, "settings.showProcessedMarker")
         XCTAssertTrue(marker.exists, "Show Processed Marker is offered on a device with a lens without RAW")
         XCTAssertTrue(marker.label.hasPrefix("Show Processed Marker"), marker.label)
         let toggle = marker.switches.firstMatch

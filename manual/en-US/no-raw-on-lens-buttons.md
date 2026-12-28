@@ -19,7 +19,7 @@ the button shows RAW struck through instead. This switch decides whether either 
 
 ## Where it is {#where}
 
-In [Settings](settings:settings.showNoRAWOnLensButtons). The switch is there only on a device
+In [All Photo Settings](settings:settings.showNoRAWOnLensButtons), under Photos in Settings. The switch is there only on a device
 with a lens that can't save RAW.
 
 ## Choices {#choices}

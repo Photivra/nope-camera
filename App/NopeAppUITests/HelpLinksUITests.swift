@@ -31,11 +31,11 @@ extension NopeAppUITests {
     ]
 
     /// The Learn More links of the Settings list, by group: at most three in each
-    /// (`docs/design/manual-1.1.md`, 20.10, decision 1). Mirror Front Camera's is on All Photo
-    /// Settings, with its row.
+    /// (`docs/design/manual-1.1.md`, 20.10, decision 1). Mirror Front Camera's and Shutter Sound's
+    /// are on All Photo Settings, with their rows.
     static let settingsListLearnMore: [String: [String]] = [
         "Privacy": ["settings.signEachPhoto"],
-        "Camera": ["settings.focusOnFaces", "settings.shutterSound"],
+        "Camera": ["settings.focusOnFaces"],
         "Screen": ["settings.startInCleanView", "settings.nightMode", "settings.dimAfter"],
     ]
 
@@ -139,7 +139,7 @@ extension NopeAppUITests {
             }
         }
         let expected = Set(Self.settingsListLearnMore.values.flatMap { $0 })
-        for row in ["settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
+        for row in ["settings.signEachPhoto", "settings.focusOnFaces", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
             XCTAssertTrue(settingsElement(app, "help.learnMore.\(row)").exists, "no Learn More under \(row)")
             collect()
         }
@@ -164,6 +164,10 @@ extension NopeAppUITests {
         settingsListElement(app, "settings.mirrorFrontCamera")
         let mirror = settingsElement(app, "help.learnMore.settings.mirrorFrontCamera")
         pushHelpTopic(app, from: mirror, title: "Mirror Front Camera", on: Self.allPhotoSettingsTitle)
+        // Shutter Sound's too, since the row moved there from the Camera group: two on the page.
+        let shutterSound = settingsElement(app, "help.learnMore.settings.shutterSound")
+        XCTAssertEqual(shutterSound.label, "Learn more about Shutter Sound")
+        pushHelpTopic(app, from: shutterSound, title: "Shutter Sound", on: Self.allPhotoSettingsTitle)
     }
 
     @MainActor

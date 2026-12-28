@@ -1,7 +1,7 @@
 import XCTest
 
 /// UI tests for Shutter Sound (issue #128; docs/design/release-1.1.md, section 2; issues #232 and
-/// #233, docs/design/release-1.1-final.md, 5A and 5B): the switch in Settings › Camera, on by
+/// #233, docs/design/release-1.1-final.md, 5A and 5B): the switch on All Photo Settings, on by
 /// default, after Shooting Modes and Pinch, last in the group, with the explanation of each state;
 /// a stored choice kept; search by "sound" and "silent"; the row on the Accessibility page that
 /// shows the value and opens the switch; the Honesty entry, last in What iOS May Still Do; presets
@@ -12,15 +12,13 @@ extension NopeAppUITests {
     static let shutterSoundOffExplanation =
         "Off: Photivra Nope Camera asks iOS to take photos silently. iOS still plays the sound where it is required."
 
-    /// The explanation while Shutter Sound is on (string 496, issue #232): it names Silent Mode,
-    /// and the iPad on iPad.
-    @MainActor static var shutterSoundOnExplanation: String {
-        "On: iOS plays its shutter sound for each photo, except when your \(isPadDevice ? "iPad" : "iPhone") is in Silent Mode."
-    }
+    /// The explanation while Shutter Sound is on (string 496, issue #232): it names Video and
+    /// Silent Mode, and no device (the maintainer's wording of 2026-12-28).
+    static let shutterSoundOnExplanation = "On: iOS plays its shutter sound for each photo, except in Video and in Silent Mode."
 
     /// The Honesty entry's statement where the person can choose (string 497, issue #233).
     static let shutterSoundHonesty =
-        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it."
+        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In Video it always asks for silence. In some countries and regions iOS always plays it."
 
     /// The Honesty entry's statement where iOS always plays the sound (string 498, issue #233).
     @MainActor static var shutterSoundHonestyWhereRequired: String {
@@ -36,27 +34,29 @@ extension NopeAppUITests {
     /// domain, which the settings read as a stored value (`SimulatedShutterSound`).
     static let shutterSoundOffStored = ["-NopeSettings.shutterSound", "NO"]
 
-    /// Opens Settings and checks the Shutter Sound row: after Focus on Faces and Shooting Modes
-    /// (and Pinch, where the device has it), with its title.
+    /// Opens Settings, then All Photo Settings, and checks the Shutter Sound row: after HEIF and
+    /// JPEG Copies, the first of the rows on how a photo is taken, before Fast Shutter, with its
+    /// title. It was in the Camera group of the Settings list before 1.3.0.
     @MainActor @discardableResult
     func checkShutterSoundRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
-        // Each neighbor is scrolled into view, then the row, which sits between them: the three
-        // rows are next to each other (the "denied" scenario knows no lens, so there is no Pinch
-        // row), so all three are on screen once the row is.
-        let faces = settingsElement(app, "settings.focusOnFaces")
-        XCTAssertTrue(faces.exists, "Focus on Faces is in Settings", file: file, line: line)
-        let modes = settingsElement(app, "settings.shootingModes")
-        XCTAssertTrue(modes.exists, "Shooting Modes is in Settings", file: file, line: line)
-        let row = settingsElement(app, "settings.shutterSound")
-        XCTAssertTrue(row.exists && row.isHittable, "Shutter Sound is in Settings", file: file, line: line)
+        // The row is not on the Settings list any more.
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch.exists,
+            "Shutter Sound is still on the Settings list", file: file, line: line)
+        openAllPhotoSettings(app, file: file, line: line)
+        // The page is short at the default text size, so the row and its neighbors are laid out
+        // together: HEIF and JPEG Copies above it, Fast Shutter below.
+        let copies = settingsElement(app, "settings.copies")
+        XCTAssertTrue(copies.exists, "HEIF and JPEG Copies is on All Photo Settings", file: file, line: line)
+        let row = settingsListElement(app, "settings.shutterSound")
+        XCTAssertTrue(row.exists && row.isHittable, "Shutter Sound is on All Photo Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Shutter Sound"), row.debugDescription, file: file, line: line)
-        XCTAssertTrue(faces.exists && modes.exists, "the neighbors are laid out above the row", file: file, line: line)
-        XCTAssertLessThan(faces.frame.minY, modes.frame.minY, "Shooting Modes follows Focus on Faces", file: file, line: line)
-        XCTAssertLessThan(modes.frame.minY, row.frame.minY, "Shutter Sound follows Shooting Modes", file: file, line: line)
-        let pinch = app.descendants(matching: .any).matching(identifier: "settings.pinch").firstMatch
-        if pinch.exists {
-            XCTAssertLessThan(pinch.frame.minY, row.frame.minY, "Shutter Sound follows Pinch", file: file, line: line)
+        XCTAssertTrue(copies.exists, "HEIF and JPEG Copies is laid out above the row", file: file, line: line)
+        XCTAssertLessThan(copies.frame.minY, row.frame.minY, "Shutter Sound follows the rows on what a photo is saved as", file: file, line: line)
+        let fastShutter = app.descendants(matching: .any).matching(identifier: "settings.fastShutter").firstMatch
+        if fastShutter.exists {
+            XCTAssertLessThan(row.frame.minY, fastShutter.frame.minY, "Fast Shutter follows Shutter Sound", file: file, line: line)
         }
         return row
     }
@@ -76,13 +76,13 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
             flipSwitch(row)
-            let off = settingsElement(app, "settings.shutterSound")
+            let off = settingsListElement(app, "settings.shutterSound")
             XCTAssertEqual(switchValue(off), "0")
             XCTAssertTrue(self.row(off, shows: Self.shutterSoundOffExplanation), off.debugDescription)
             XCTAssertFalse(self.row(off, shows: Self.shutterSoundOnExplanation), off.debugDescription)
             // And on again.
-            flipSwitch(settingsElement(app, "settings.shutterSound"))
-            let on = settingsElement(app, "settings.shutterSound")
+            flipSwitch(settingsListElement(app, "settings.shutterSound"))
+            let on = settingsListElement(app, "settings.shutterSound")
             XCTAssertEqual(switchValue(on), "1")
             XCTAssertTrue(self.row(on, shows: Self.shutterSoundOnExplanation), on.debugDescription)
             app.terminate()
@@ -98,6 +98,7 @@ extension NopeAppUITests {
         let row = checkShutterSoundRow(app)
         XCTAssertEqual(switchValue(row), "1", "on over a 1.0.0 store")
         XCTAssertTrue(self.row(row, shows: Self.shutterSoundOnExplanation), row.debugDescription)
+        leaveAllPhotoSettings(app)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.focusOnFaces")), "1", "the store's own setting")
     }
 
@@ -116,7 +117,7 @@ extension NopeAppUITests {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launch("denied", extraArguments: arguments)
             openSettingsScreen(app)
-            let row = settingsElement(app, "settings.shutterSound")
+            let row = settingsListElement(app, "settings.shutterSound")
             XCTAssertTrue(row.exists && row.isHittable, "Shutter Sound is in Settings")
             XCTAssertTrue(self.row(row, shows: Self.shutterSoundOnExplanation), "the explanation isn't cut: \(row.debugDescription)")
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
@@ -139,7 +140,7 @@ extension NopeAppUITests {
             field.typeText(word + "\n")
             let result = app.buttons["settings.search.settings.shutterSound"]
             XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Shutter Sound")
-            XCTAssertTrue(result.label.contains("Camera"), result.label)
+            XCTAssertTrue(result.label.contains("All Photo Settings"), result.label)
             if ["sound", "silent"].contains(word) {
                 let entry = app.buttons["settings.search.settings.honesty.shutterSound"]
                 XCTAssertTrue(entry.exists, "search for \"\(word)\" finds the Honesty entry")
@@ -151,12 +152,14 @@ extension NopeAppUITests {
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
-        // Choosing the switch scrolls to it.
+        // Choosing the switch opens All Photo Settings and scrolls to it.
         app.buttons["settings.search.settings.shutterSound"].tap()
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
         let row = app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch
         XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
+        leaveAllPhotoSettings(app)
 
         // Choosing the Honesty entry opens Honesty at the entry.
         searchSettings(app, for: "silent")
@@ -242,7 +245,7 @@ extension NopeAppUITests {
     }
 
     /// The Accessibility page's row: its value in each state the person can choose, its hint,
-    /// and that choosing it shows the switch in Settings › Camera. The second launch is over a
+    /// and that choosing it shows the switch on All Photo Settings. The second launch is over a
     /// store with Off stored, which stays off (issue #233). Where the system requires the sound
     /// there is no row (``testShutterSoundHasNoRowWhereTheSystemRequiresIt()``).
     @MainActor
@@ -274,12 +277,13 @@ extension NopeAppUITests {
             // first, as the Settings tests reach a row.
             XCTAssertTrue(scrollSettings(app, to: pointer).isHittable, "the row is back in view")
             pointer.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+            // The switch is on All Photo Settings since 1.3.0.
+            XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
             XCTAssertFalse(app.navigationBars["Accessibility"].exists)
             let row = app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch
             XCTAssertTrue(row.appears(timeout: 5))
             settle()
-            XCTAssertTrue(row.isHittable, "Settings is scrolled to the Shutter Sound row")
+            XCTAssertTrue(row.isHittable, "All Photo Settings is scrolled to the Shutter Sound row")
             XCTAssertEqual(switchValue(row), value == "On" ? "1" : "0")
             app.terminate()
         }
@@ -321,7 +325,7 @@ extension NopeAppUITests {
         }
     }
 
-    /// Where the system requires the sound (simulated hardware), Settings › Camera and the
+    /// Where the system requires the sound (simulated hardware), All Photo Settings and the
     /// Accessibility page have no Shutter Sound row, search for "Shutter Sound" lists only the
     /// Honesty entry, and the entry shows string 498 (issue #233; design 5B).
     @MainActor
@@ -329,12 +333,13 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: ["-NopeSimulatedShutterSoundRequired"])
         continuePastFirstRun(app)
         openSettings(app)
-        // The Camera group ends with its other rows: Shooting Modes is there, the row isn't.
-        let modes = settingsElement(app, "settings.shootingModes")
-        XCTAssertTrue(modes.exists, "Shooting Modes is in Settings")
+        // All Photo Settings has its other rows: Fast Shutter is there, the row isn't.
+        let fastShutter = settingsListElement(app, "settings.fastShutter")
+        XCTAssertTrue(fastShutter.exists, "Fast Shutter is on All Photo Settings")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "settings.shutterSound").firstMatch.exists)
         XCTAssertFalse(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Shutter Sound")).firstMatch.exists)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        leaveAllPhotoSettings(app)
 
         // No row on the Accessibility page, so VoiceOver meets no row that does nothing.
         open(app, row: "Accessibility")
@@ -389,9 +394,10 @@ extension NopeAppUITests {
         }
         func setShutterSound(_ value: String) {
             openSettings(app)
-            let row = settingsElement(app, "settings.shutterSound")
+            let row = settingsListElement(app, "settings.shutterSound")
             flipSwitch(row)
-            XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), value)
+            XCTAssertEqual(switchValue(settingsListElement(app, "settings.shutterSound")), value)
+            leaveAllPhotoSettings(app)
             let done = app.buttons["Done"]
             if done.exists { done.tap() } else { app.otherElements["PopoverDismissRegion"].firstMatch.tap() }
             XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))

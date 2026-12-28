@@ -219,7 +219,7 @@ for any user-facing claim comes from
   exactly as without Compare. Identifying values (maker notes, location, unique IDs and serial
   numbers) are hidden until the person taps Show Value. The view's contents are hidden while
   the app isn't the active app. No network request is involved.
-- **Live Activity (issue #64):** off by default (Settings › Camera › Live Activity). While it is
+- **Live Activity (issue #64):** off by default (Settings › Photos › All Photo Settings › Live Activity). While it is
   on, an interval series, astro run, burst or self-timer shows a Live Activity on the Lock Screen
   and in the Dynamic Island: counts and status only ("Paused: 42 of 120 photos taken", "Saving: 4
   of 7 photos saved", whether the saved photos are signed), never image data, a thumbnail,

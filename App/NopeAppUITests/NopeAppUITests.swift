@@ -2678,7 +2678,7 @@ final class NopeAppUITests: XCTestCase {
             openSettings(app)
             // Scrolled inside the list: with the row's note (3.16) the row can start below the
             // fold of the iPad popover, where a swipe over the window doesn't reach.
-            let row = settingsElement(app, "settings.fastShutter")
+            let row = settingsListElement(app, "settings.fastShutter")
             XCTAssertTrue(row.label.hasPrefix("Fast Shutter"), row.label)
             row.tap()
             let freeze = app.buttons["Freeze Motion (1/500 s)"]
