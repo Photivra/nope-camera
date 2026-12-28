@@ -840,7 +840,8 @@ public, declared in `Sources/NopeCapture/VideoHardware.swift`
 func videoCapabilities() async -> VideoCapabilities
 ```
 
-What each camera found by the last ``deviceCapabilities()`` can record.
+What each camera found by the last ``deviceCapabilities()`` can record, without the formats a
+camera was since found not to write (``VideoHardware/unwrittenVideoFormats()``).
 
 - Returns: `VideoCapabilities.none` for hardware without video.
 
@@ -4618,9 +4619,9 @@ final class LookMovieWriter
 ```
 
 Writes a video with a look while the camera records it: draws each of the camera's frames through
-the look (``MovieFrameDrawer``), encodes it in HEVC, and writes the microphone's sound beside it
-(the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md). Without a look it writes
-the camera's own frames, for Log in HEVC (``VideoSessionConfiguration/writesUnmodifiedFrames``).
+the look (``MovieFrameDrawer``), encodes it in the format's codec (HEVC, or a ProRes 422 codec for
+standard video in ProRes), and writes the microphone's sound beside it (the maintainer's decisions
+of 2026-12-25 and 2026-12-28; group VP of docs/plans/1.3.0.md).
 
 The picture is encoded once, from the camera's own frame, so the look costs no second compression.
 A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
@@ -4686,16 +4687,16 @@ Completes the file, where the last frame ends.
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
 
 - Parameters:
   - url: Where to write it; no file may be there.
-  - render: Draws a frame through the look, or `nil` to write the frames as they are.
+  - render: Draws a frame through the look.
   - settings: The picture's encoder settings
-    (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
+    (``MovieFrameDrawer/videoSettings(_:codec:bitsPerSecond:)``).
   - soundSettings: The sound's settings to try, in order: the first AVFoundation takes is used.
     None for a video without sound.
   - frameRate: The frames the camera gives each second.
@@ -5610,19 +5611,21 @@ What a system call made.
 - Returns: What it made.
 - Throws: The result as an error, when nothing was made.
 
-## `MovieFrameDrawer/videoSettings(_:bitsPerSecond:)`
+## `MovieFrameDrawer/videoSettings(_:codec:bitsPerSecond:)`
 
 internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
-static func videoSettings(_ recommended: [String : Any], bitsPerSecond: Int?) -> [String : Any]
+static func videoSettings(_ recommended: [String : Any], codec: VideoFormat.Codec, bitsPerSecond: Int?) -> [String : Any]
 ```
 
-The settings of drawn frames' encoder: those of the camera's own frames, with 10 bits and the
-data rate asked for.
+The settings of drawn frames' encoder: those of the camera's own frames, and in HEVC with 10
+bits and the data rate asked for. A ProRes codec has one profile and its own data rate, so the
+system's settings are used as they are.
 
 - Parameters:
-  - recommended: The settings for the camera's own frames in HEVC.
+  - recommended: The settings for the camera's own frames in the codec.
+  - codec: The codec.
   - bitsPerSecond: The data rate to ask for, or `nil` to leave it to the system.
 - Returns: The writer's settings.
 
@@ -9706,6 +9709,18 @@ var controlPicks: AsyncStream<CaptureControlPick> { get }
 
 Each option the person chooses on the button.
 
+## `SystemCaptureHardware/deviceStorageBytes()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func deviceStorageBytes() async -> Int64?
+```
+
+The size of the volume the app's own files are on. Privacy: read to check that a recording can
+be written there (AGENTS.md, "Nothing in the app or its files can track the user"); it is
+compared with one threshold and kept nowhere.
+
 ## `SystemCaptureHardware/discoverCameras()`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -10081,6 +10096,16 @@ func supportsControls() async -> Bool
 ```
 
 Whether the session can hold controls.
+
+## `SystemCaptureHardware/unwrittenVideoFormats()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func unwrittenVideoFormats() async -> [String : Set<VideoFormat>]
+```
+
+The formats each camera was found not to write, as the session last found them.
 
 ## `SystemCaptureHardware/updateControl(_:selectedIndex:isEnabled:)`
 
@@ -10520,23 +10545,26 @@ Makes the writer of a time-lapse. Call only on the session queue.
   - render: Draws a frame through a look, or `nil` for none.
 - Returns: `nil` when AVFoundation refuses it.
 
-## `SystemFrameRecorder/videoWriter(_:configuration:soundSettings:rotation:metadata:render:)`
+## `SystemFrameRecorder/videoWriter(_:configuration:codec:soundSettings:rotation:metadata:render:)`
 
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
 
 ```swift
-func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [[String : Any]], rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?) -> (any FrameWriting)?
+func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, codec: AVVideoCodecType, soundSettings: [[String : Any]], rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer) -> (any FrameWriting)?
 ```
 
-Makes the writer of a video with a look, or of Log in HEVC. Call only on the session queue.
+Makes the writer of a video with a look, in the format's own codec: HEVC, or the ProRes 422
+codec of standard video in ProRes (the maintainer's decision of 2026-12-28). Call only on the
+session queue.
 
 - Parameters:
   - url: Where to write it.
   - configuration: What the camera is configured to record.
+  - codec: AVFoundation's codec for the format.
   - soundSettings: The sound's settings to try, in order; none for a video without sound.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
-  - render: Draws a frame through the look, or `nil` to write the camera's own.
+  - render: Draws a frame through the look.
 - Returns: `nil` when AVFoundation refuses it.
 
 ## `SystemLiveView`
@@ -11428,6 +11456,17 @@ func stop()
 
 Asks the recording to end. Call only on `queue`.
 
+## `SystemVideo/unwrittenFormats`
+
+internal, declared in `Sources/NopeCapture/SystemVideo.swift`
+
+```swift
+var unwrittenFormats: [String : Set<VideoFormat>] { get }
+```
+
+The formats each camera was found not to write, by the camera's `uniqueID`
+(``VideoHardware/unwrittenVideoFormats()``). Queue-confined.
+
 ## `TemporaryFiles`
 
 public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
@@ -11930,22 +11969,25 @@ Whether a camera format can record a video format.
   - format: The video format.
 - Returns: `true` when its pixels and color fit.
 
-## `VideoCatalog/canRecordInside(_:at:rate:)`
+## `VideoCatalog/canRecordInside(_:at:rate:hasSmallStorage:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate) -> Bool
+static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false) -> Bool
 ```
 
 Whether the device's own storage is offered for a recording. **Assumption** until device
 check VD2: ProRes RAW and open gate ProRes need a drive, and 4K ProRes above
-``fastestInternal4KProRes``.
+``fastestInternal4KProRes``. From Apple's documentation: a 128 GB model records ProRes inside in
+1080p only, up to ``fastestInternalProResOnSmallStorage``. The four ProRes 422 codecs follow
+one rule, and the two ProRes RAW codecs another.
 
 - Parameters:
   - format: The format.
   - resolution: The size.
   - rate: The frame rate.
+  - hasSmallStorage: Whether the device is a 128 GB model. Defaults to `false`.
 - Returns: `false` when only a drive is offered.
 
 ## `VideoCatalog/candidates(for:rate:from:)`
@@ -12029,7 +12071,22 @@ static let fastestInternal4KProRes: VideoFrameRate
 The fastest 4K ProRes 422 this device's own storage is offered for, in frames per second.
 
 **Assumption** until device check VD2: Apple's own Camera records ProRes 422 in 4K inside
-the device up to this rate, and faster only to a drive.
+the device up to this rate, and faster only to a drive. iOS refuses a faster one with "Capturing
+4k60 with ProRes codec on this device is supported only on external storage device" (Apple
+Developer Forums, thread 769888), which names ProRes and no one type, so the rule is the same
+for ProRes 422 HQ, 422, 422 LT and 422 Proxy.
+
+## `VideoCatalog/fastestInternalProResOnSmallStorage`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let fastestInternalProResOnSmallStorage: VideoFrameRate
+```
+
+The fastest ProRes 422 a device with little storage records inside, in frames per second, and
+then in 1080p only: "the 128GB model ... supports Apple ProRes video recording up to 1080p at 30
+fps" (Apple, TN3104; Apple Support, "About Apple ProRes on iPhone", 109041).
 
 ## `VideoCatalog/format(for:from:)`
 
@@ -12058,12 +12115,12 @@ static let frameRates: [VideoFrameRate]
 The frame rates offered, in frames per second, where a format has them
 (docs/design/release-1.3.md, section 5).
 
-## `VideoCatalog/options(from:)`
+## `VideoCatalog/options(from:storageBytes:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func options(from formats: [CameraVideoFormat]) -> [VideoFormatOption]
+static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil) -> [VideoFormatOption]
 ```
 
 Everything a camera can record.
@@ -12072,7 +12129,10 @@ One option for each format and size, with the rates of every camera format that 
 Fast 4K ProRes is a second option for the same size, on a drive only; it comes first, so
 that with a drive the whole range is offered (`VideoPlan` takes the first that fits).
 
-- Parameter formats: The camera's formats.
+- Parameters:
+  - formats: The camera's formats.
+  - storageBytes: The size of the device's own storage, in bytes, or `nil` when unknown, which
+    counts as large.
 - Returns: The options, the least processed format first.
 
 ## `VideoCatalog/pixelFormats(for:)`
@@ -12085,12 +12145,14 @@ static func pixelFormats(for format: VideoFormat) -> [String]
 
 The pixel formats a video format can be recorded from, best first.
 
-**Assumption** until spike VS1: the movie output writes HEVC from a 4:2:2 format where the
-camera has Log in no 4:2:0 one. The hardware asks the output itself before recording
-(`availableVideoCodecTypes`) and refuses a format it can't write.
+Which ProRes codecs the camera writes from a format can't be read here: the movie output
+lists them only once the camera runs in that format (Apple, TN3104, "Configuring the output").
+So every ProRes 422 codec is offered where the lens has a 4:2:2 format, and both ProRes RAW
+codecs where it has the RAW one; the hardware asks the output before recording and reports
+what it doesn't list (``unwrittenFormats(with:listed:)``).
 
-Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, or whose
-10-bit formats don't have standard colors, still records it. Log needs 10 bits.
+HEVC is standard video only, and also takes 8-bit pixels, last: a camera without 10-bit
+formats, or whose 10-bit formats don't have standard colors, still records it.
 
 - Parameter format: The format.
 - Returns: The pixel formats.
@@ -12119,6 +12181,17 @@ static let rawPixelFormat: String
 ProRes RAW's pixel format, `kCVPixelFormatType_96VersatileBayerPacked12` (Apple Developer
 Technical Support, forum thread 814335).
 
+## `VideoCatalog/smallStorageBytes`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let smallStorageBytes: Int64
+```
+
+The storage below which a device counts as a 128 GB model, in bytes: between 128 GB and the
+next size iPhones are sold with, 256 GB.
+
 ## `VideoCatalog/tenBit420`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
@@ -12140,6 +12213,43 @@ static let tenBit422: String
 
 10-bit 4:2:2, `kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange`: the picture ProRes 422
 holds.
+
+## `VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static func unwrittenFormats(_ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
+```
+
+What a camera was found not to write, after it was configured once more.
+
+The newest finding replaces the earlier one for the same picture, because the output's list
+depends on the camera's format: a codec missing at one size may be there at another.
+
+- Parameters:
+  - known: The formats found so far.
+  - picture: The picture the camera is configured for.
+  - listed: The codecs the output lists now.
+- Returns: The formats to offer no longer.
+
+## `VideoCatalog/unwrittenFormats(with:listed:)`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static func unwrittenFormats(with picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
+```
+
+The formats of one picture a camera was found not to write, from the codecs its output lists
+while the camera runs in a format for that picture.
+
+HEVC is never among them: it is recorded from other pixels, whose list this isn't.
+
+- Parameters:
+  - picture: The picture the camera is configured for.
+  - listed: The codecs the output lists.
+- Returns: The formats to offer no longer.
 
 ## `VideoEncoding`
 
@@ -12182,8 +12292,8 @@ static func hevcSettings(_ recommended: [String : Any]?, dimensions: PhotoDimens
 
 The settings of an HEVC encoder for frames the app writes itself.
 
-The system may have none for the camera's Log formats: the movie output refuses HEVC there. The
-app then names the codec, the size and the frame rate, and the encoder fills in the rest. The
+Where the system has none for the camera's format, the
+app names the codec, the size and the frame rate, and the encoder fills in the rest. The
 color isn't set, so that the encoder takes it from the frames.
 
 - Parameters:
@@ -12191,23 +12301,6 @@ color isn't set, so that the encoder takes it from the frames.
   - dimensions: The size of the camera's frames.
   - frameRate: The frames the camera gives each second.
 - Returns: The system's settings where there are any.
-
-## `VideoEncoding/withoutReordering(_:)`
-
-internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
-
-```swift
-static func withoutReordering(_ settings: [String : Any]) -> [String : Any]
-```
-
-Settings with which the encoder keeps the frames in order.
-
-Reordering makes it hold frames back until later ones arrive. Frames the app didn't draw are the
-camera's own buffers, of which there are only a few: held back, the next ones are dropped
-(`AVCaptureVideoDataOutput.h`, `captureOutput:didDropSampleBuffer:fromConnection:`).
-
-- Parameter settings: The settings.
-- Returns: The same, without reordering.
 
 ## `VideoHardware`
 
@@ -12242,6 +12335,20 @@ leaves the session, unless photos are asked for and the camera can run it beside
   is never a reason not to record.
 - Throws: `CaptureError.configurationFailed` if the camera or a part of the configuration
   is refused: nothing is recorded otherwise than asked for.
+
+## `VideoHardware/deviceStorageBytes()`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func deviceStorageBytes() async -> Int64?
+```
+
+The size of the device's own storage, in bytes, which decides what ProRes it records inside
+(``VideoCatalog/smallStorageBytes``). Privacy: read to check that a recording can be written
+there, and kept nowhere.
+
+- Returns: The bytes, or `nil` when the system can't say.
 
 ## `VideoHardware/fillReservedVideoStorage()`
 
@@ -12349,6 +12456,21 @@ func stopRecording() async
 ```
 
 Asks the recording to end. Does nothing when none is in progress.
+
+## `VideoHardware/unwrittenVideoFormats()`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func unwrittenVideoFormats() async -> [String : Set<VideoFormat>]
+```
+
+The formats each camera was found not to write, by the camera's `uniqueID`: those whose codec
+its output didn't list when ``configureVideo(_:photoSwitches:)`` last configured it for their
+picture (``VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)``). Empty before a camera
+was configured for video.
+
+- Returns: The formats.
 
 ## `VideoHardware/videoFormats()`
 
@@ -12632,23 +12754,7 @@ internal, declared in `Sources/NopeCapture/VideoHardware.swift`
 var usesMovieOutput: Bool { get }
 ```
 
-Whether the movie output records: every video but a time-lapse, one with a look alone and Log in
-HEVC.
-
-## `VideoSessionConfiguration/writesUnmodifiedFrames`
-
-internal, declared in `Sources/NopeCapture/VideoHardware.swift`
-
-```swift
-var writesUnmodifiedFrames: Bool { get }
-```
-
-Whether the app encodes the camera's unmodified frames itself, in HEVC: Log only.
-
-The codecs of the movie output depend on the camera's format
-(<https://developer.apple.com/documentation/technotes/tn3104-recording-video-in-apple-prores>).
-On an iPhone 18 Pro it recorded Apple Log in ProRes and refused it in HEVC every time
-(2026-12-28), so Log never asks it for HEVC, on any device.
+Whether the movie output records: every video but a time-lapse and one with a look alone.
 
 ## `VideoStabilization/captureMode`
 
