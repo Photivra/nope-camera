@@ -784,7 +784,7 @@ struct VideoFormatStatus: View {
             .joined(separator: ", ")
     }
 
-    /// The format's name on two lines: "Apple Log ·" and "ProRes". ProRes RAW has one part and one line.
+    /// The format's name on two lines: "Apple Log ·" and "ProRes 422 HQ". ProRes RAW has one part and one line.
     ///
     /// - Parameter format: The format.
     /// - Returns: The name.

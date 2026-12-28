@@ -22,8 +22,8 @@ enum VideoEncoding {
 
     /// The settings of an HEVC encoder for frames the app writes itself.
     ///
-    /// The system may have none for the camera's Log formats: the movie output refuses HEVC there. The
-    /// app then names the codec, the size and the frame rate, and the encoder fills in the rest. The
+    /// Where the system has none for the camera's format, the
+    /// app names the codec, the size and the frame rate, and the encoder fills in the rest. The
     /// color isn't set, so that the encoder takes it from the frames.
     ///
     /// - Parameters:
@@ -36,21 +36,5 @@ enum VideoEncoding {
             AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: dimensions.width, AVVideoHeightKey: dimensions.height,
             AVVideoCompressionPropertiesKey: [AVVideoExpectedSourceFrameRateKey: frameRate.countedFrames],
         ]
-    }
-
-    /// Settings with which the encoder keeps the frames in order.
-    ///
-    /// Reordering makes it hold frames back until later ones arrive. Frames the app didn't draw are the
-    /// camera's own buffers, of which there are only a few: held back, the next ones are dropped
-    /// (`AVCaptureVideoDataOutput.h`, `captureOutput:didDropSampleBuffer:fromConnection:`).
-    ///
-    /// - Parameter settings: The settings.
-    /// - Returns: The same, without reordering.
-    static func withoutReordering(_ settings: [String: Any]) -> [String: Any] {
-        var settings = settings
-        var compression = settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]
-        compression[AVVideoAllowFrameReorderingKey] = false
-        settings[AVVideoCompressionPropertiesKey] = compression
-        return settings
     }
 }

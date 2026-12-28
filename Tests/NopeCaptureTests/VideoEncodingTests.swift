@@ -30,13 +30,4 @@ struct VideoEncodingTests {
         let compression = try #require(own[AVVideoCompressionPropertiesKey] as? [String: Any])
         #expect(compression[AVVideoExpectedSourceFrameRateKey] as? Int == 24)
     }
-
-    @Test func framesAreNotReordered() throws {
-        for settings in [Self.system, [:]] {
-            let kept = VideoEncoding.withoutReordering(settings)
-            let compression = try #require(kept[AVVideoCompressionPropertiesKey] as? [String: Any])
-            #expect(compression[AVVideoAllowFrameReorderingKey] as? Bool == false)
-            #expect((compression[AVVideoAverageBitRateKey] as? Int) == (settings.isEmpty ? nil : 50))
-        }
-    }
 }

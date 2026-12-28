@@ -24,7 +24,7 @@ import NopeCore
 ///
 /// Format and Record To aren't here: they are rows of the Settings list, above All Video Settings,
 /// the row that opens this page (``SettingsRootRows``; the maintainer's decision of 2026-12-28).
-/// Frame Rate isn't either: it is on the Format page, under the formats (``formatPageRows``).
+/// Frame Rate isn't either: it is on the Format page, over the formats (``formatPageRows``).
 enum VideoSettingsRows {
     /// A group of the page, named for what its rows decide (string VT85).
     enum Group: CaseIterable {
@@ -63,12 +63,12 @@ enum VideoSettingsRows {
         }
     }
 
-    /// The rows of Settings › Video › Format under the list of formats, in order: Frame Rate (the
+    /// The rows of Settings › Video › Format over the list of formats, in order: Frame Rate (the
     /// maintainer's decision of 2026-12-28). The camera's format status and format line open that
     /// page, so the frame rate is one tap from the camera.
     static let formatPageRows: [SettingsID] = [.videoFrameRate]
 
-    /// The rows under the formats this device shows, in order.
+    /// The rows over the formats this device shows, in order.
     ///
     /// - Parameter availability: What this device and screen offer.
     /// - Returns: The rows; none where the camera can't record video.

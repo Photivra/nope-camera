@@ -152,7 +152,7 @@ extension CameraModel {
     /// with ``MetadataItem/lensCorrections`` on, on a lens whose correction an app controls. The
     /// viewfinder then shows the corrected picture, and the file's isn't corrected (decision V14).
     public var keepsLensCorrectionDataInVideo: Bool {
-        video.isOn && video.plan?.format == .proResRAW && saveSettings.metadata.isOn(.lensCorrections)
+        video.isOn && video.plan?.format.isRAW == true && saveSettings.metadata.isOn(.lensCorrections)
             && selectedLens?.distortionCorrection.isSwitchable == true
     }
 
@@ -352,7 +352,7 @@ extension CameraModel {
         // remembered drive is there for it.
         await video.readDrives()
         guard video.options != nil, let backend = video.backend else { return }
-        video.capabilities = await backend.videoCapabilities()
+        await readVideoCapabilities(from: backend)
         // Not waited for: neither the camera's start nor a recording depends on it.
         Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a
@@ -399,13 +399,54 @@ extension CameraModel {
             try await backend.startSession(captureRequest(for: lens))
             return
         }
-        guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
-        try await videoBackend.startVideoSession(request)
-        runningVideoRequest = request
+        guard let videoBackend = video.backend else { throw .configurationFailed }
+        runningVideoRequest = try await startVideoSession(for: lens, on: videoBackend)
         video.photoFormat = await videoBackend.videoPhotoFormat()
         // The person may have changed it in iOS Settings. Not waited for, as above.
         Task { await readReservedStorage() }
         await applySoundControls()
+    }
+
+    /// Reads what each lens can record. A backend leaves out what its camera was since found not to
+    /// write, so this is read again after every start of the camera in Video.
+    ///
+    /// - Parameter backend: The camera.
+    private func readVideoCapabilities(from backend: any VideoCaptureBackend) async {
+        let capabilities = await backend.videoCapabilities()
+        if capabilities != video.capabilities { video.capabilities = capabilities }
+    }
+
+    /// Starts the camera in Video for a lens, with the nearest format the camera writes.
+    ///
+    /// Which ProRes codecs a camera writes is known only once it runs in a format for them (Apple,
+    /// TN3104: the movie output's codecs depend on the camera's format). So a format is offered where
+    /// the lens has the pixels for it, and when the camera refuses it, what the lens can record is
+    /// read again and the next format the plan chooses is started instead
+    /// (``VideoFormat/substitutes``). No format is tried twice. The format line then names the one in
+    /// use, as for any format the lens doesn't have (``VideoPlan/replacesChosenFormat``).
+    ///
+    /// - Parameters:
+    ///   - lens: The lens.
+    ///   - backend: The camera.
+    /// - Returns: The request the camera runs.
+    /// - Throws: ``CaptureError/configurationFailed`` when the lens can record nothing, or the camera's
+    ///   error when it refuses a format and no other is left to try.
+    private func startVideoSession(
+        for lens: Lens, on backend: any VideoCaptureBackend
+    ) async throws(CaptureError) -> VideoRequest {
+        var refused: Set<VideoFormat> = []
+        while true {
+            guard let request = videoRequest(for: lens) else { throw .configurationFailed }
+            do throws(CaptureError) {
+                try await backend.startVideoSession(request)
+                await readVideoCapabilities(from: backend)
+                return request
+            } catch {
+                refused.insert(request.plan.format)
+                await readVideoCapabilities(from: backend)
+                guard let next = video.plan(for: lens), !refused.contains(next.format) else { throw error }
+            }
+        }
     }
 
     /// Adds a saved recording to ``sessionPhotos``, so Last Photo shows it (issue #22). Its preview

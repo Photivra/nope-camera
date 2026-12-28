@@ -220,30 +220,40 @@ enum VideoSettingsText {
         bundle: .module,
         comment: "Explains the Theme Color for Recording switch on the Video page in Settings (issue #22). REC is the text beside the recording time: keep it unchanged. Standard is the name of the app's first color theme.")
 
-    /// The line under a format's name in the list of formats: what it is for, and what it costs
-    /// (string V39 for standard video; the maintainer's wish of 2026-12-28 for the others).
+    /// The line under a picture's formats in the list of formats: what the picture is for, and what
+    /// it costs (string V39 for standard video; the maintainer's wish of 2026-12-28 for the others).
     ///
-    /// - Parameter format: The format.
+    /// - Parameter picture: What the picture is.
     /// - Returns: The line.
-    static func explanation(of format: VideoFormat) -> LocalizedStringResource {
-        switch format {
-        case .proResRAW:
+    static func explanation(of picture: VideoFormat.Picture) -> LocalizedStringResource {
+        switch picture {
+        case .raw:
             LocalizedStringResource(
                 "The sensor's data, for an editor to develop. Very large files.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "Under \"ProRes RAW\" in the list of video formats in Settings (issue #22). An editor is a video editing app, which develops the raw data. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
-        case .appleLogProRes, .appleLog2ProRes:
+                comment: "Under the ProRes RAW formats in the list of video formats in Settings (issue #22). An editor is a video editing app, which develops the raw data. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        case .appleLog2, .appleLog:
             LocalizedStringResource(
-                "For color grading. Keeps more detail than HEVC, in very large files.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "Under \"Apple Log · ProRes\" and \"Apple Log 2 · ProRes\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; HEVC is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
-        case .appleLogHEVC, .appleLog2HEVC:
-            LocalizedStringResource(
-                "For color grading. Much smaller files than ProRes, with less detail.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "Under \"Apple Log · HEVC\" and \"Apple Log 2 · HEVC\" in the list of video formats in Settings (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+                "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less.", table: "Honesty", bundle: SettingsText.bundle,
+                comment: "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Awaiting the maintainer's approval.")
         case .standard:
             LocalizedStringResource(
                 "The least processed standard video this device records.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+                comment: "Under the formats of standard video, such as HEVC · Processed, in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         }
+    }
+
+    /// The line under a format's name: about how large its files are (the maintainer's decision of
+    /// 2026-12-28 to offer every ProRes codec, which differ in just that).
+    ///
+    /// Honesty: an estimate, from the data rate each codec aims for, and the line says "About".
+    ///
+    /// - Parameters:
+    ///   - bytesPerMinute: About how many bytes a minute takes.
+    ///   - locale: The locale to format for.
+    /// - Returns: The line, such as "About 6.6 GB a minute".
+    static func size(bytesPerMinute: Int64, locale: Locale = .current) -> String {
+        let size = bytesPerMinute.formatted(.byteCount(style: .file).locale(locale))
+        return String(localized: "About \(size) a minute", table: "Honesty", bundle: .module, locale: locale, comment: "Under a video format in the list of video formats in Settings: about how large its files are, with the size and frame rate in use (issue #22). The value is a file size, such as 6.6 GB. An estimate: never leave out \"About\". Awaiting the maintainer's approval.")
     }
 
     /// Why a format can't be chosen now (string VT95).
@@ -488,10 +498,14 @@ struct VideoSettingsView: View {
     }
 }
 
-/// Settings › Video › Format: every format the lens has, the least processed first, each with a
-/// line that says what it is for, then Frame Rate (the maintainer's decision of 2026-12-28), whose
-/// choices are the format's. One that needs an external drive while none is
-/// connected stays in the list, dimmed, with the reason (decision V35).
+/// Settings › Video › Format: Frame Rate (the maintainer's decision of 2026-12-28), whose choices
+/// are the format's, then every format the lens has, the least processed first: a group for each
+/// picture, with a row for each codec and a line that says what the picture is for. A format that
+/// needs an external drive while none is connected stays in the list, dimmed, with the reason
+/// (decision V35).
+///
+/// Frame Rate comes first since the list holds every ProRes codec: under up to fifteen formats it
+/// would be far from the top, and the camera's format line opens this page for it too.
 struct VideoFormatSettingsView: View {
     /// The settings to show and change.
     let settings: NopeSettings
@@ -499,7 +513,7 @@ struct VideoFormatSettingsView: View {
     /// The camera, for the formats of its lens.
     let camera: CameraModel
 
-    /// What this device and screen offer, which decides the rows under the formats.
+    /// What this device and screen offer, which decides the rows beside the formats.
     let availability: SettingsSearch.Availability
 
     /// The Settings navigation, so that a search result scrolls to Frame Rate; `nil` outside Settings.
@@ -517,20 +531,26 @@ struct VideoFormatSettingsView: View {
         self.availability = availability
     }
 
-    /// The list, then Frame Rate. The checkmark is on the format that is recorded, which is another
+    /// Frame Rate, then the groups. The checkmark is on the format that is recorded, which is another
     /// than the person chose while the lens can't record that one.
     var body: some View {
         let choices = camera.videoChoices(settings.video)
         NopeForm {
-            Section {
-                ForEach(choices?.formats ?? [], id: \.format) { choice in
-                    row(choice, isSelected: choice.format == choices?.plan?.format)
-                }
-            }
             let rows = VideoSettingsRows.formatPageRows(availability: availability)
             if !rows.isEmpty {
                 Section {
                     ForEach(rows, id: \.self) { settingRow($0) }
+                }
+            }
+            ForEach(VideoFormatSections.sections(of: choices?.formats ?? [])) { section in
+                Section {
+                    ForEach(section.choices, id: \.format) { choice in
+                        row(choice, isSelected: choice.format == choices?.plan?.format)
+                    }
+                } header: {
+                    Text(verbatim: VideoText.heading(of: section.picture))
+                } footer: {
+                    Text(VideoSettingsText.explanation(of: section.picture))
                 }
             }
         }
@@ -574,28 +594,37 @@ struct VideoFormatSettingsView: View {
         } label: {
             CheckmarkRow(isSelected: isSelected) {
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                    Text(verbatim: VideoText.name(of: choice.format))
+                    Text(verbatim: VideoText.name(of: choice.format.codec))
                         .nopeRowLabel()
-                    caption(for: choice)
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
+                    if let caption = caption(for: choice) {
+                        Text(verbatim: caption)
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
                 }
             }
         }
         // Not `.plain`, which fades a disabled row: the disabled color replaces that.
         .buttonStyle(NopeRowButtonStyle())
         .disabled(choice.needsDrive)
+        // The codec alone names two rows alike, one under each Log curve: VoiceOver and Voice Control
+        // get the whole name, as the camera's format line has it.
+        .accessibilityLabel(Text(verbatim: VideoText.name(of: choice.format)))
+        // Voice Control takes the name on the row, and the whole name where two rows share it.
+        .accessibilityInputLabels([Text(verbatim: VideoText.name(of: choice.format.codec)), Text(verbatim: VideoText.name(of: choice.format))])
+        .accessibilityValue(Text(verbatim: caption(for: choice) ?? ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
     }
 
-    /// The line under a format's name: why it can't be chosen, or what it is for.
+    /// The line under a format's name: why it can't be chosen, or about how large its files are.
     ///
     /// - Parameter choice: The format.
-    /// - Returns: The line.
-    private func caption(for choice: VideoChoices.FormatChoice) -> Text {
+    /// - Returns: The line, or `nil` where nothing says how large they are.
+    private func caption(for choice: VideoChoices.FormatChoice) -> String? {
         choice.needsDrive
-            ? Text(verbatim: VideoSettingsText.needsDrive(choice.format)) : Text(VideoSettingsText.explanation(of: choice.format))
+            ? VideoSettingsText.needsDrive(choice.format)
+            : VideoFormatSections.bytesPerMinute(of: choice).map { VideoSettingsText.size(bytesPerMinute: $0) }
     }
 }
 
