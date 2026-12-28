@@ -201,11 +201,13 @@ extension NopeAppUITests {
     /// 1.3.0, is checked there where it is offered (``alignedPhotoSwitches``).
     static let alignedRootSwitches: KeyValuePairs<String, String> = [
         "settings.signEachPhoto": "Sign Each File",
-        "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
+        "settings.startInCleanView": "Start in Clean View",
     ]
 
     /// The switch rows of All Photo Settings that were on Settings' root, with their titles.
-    static let alignedPhotoSwitches: KeyValuePairs<String, String> = ["settings.liveActivity": "Live Activity"]
+    static let alignedPhotoSwitches: KeyValuePairs<String, String> = [
+        "settings.showSteadyHint": "Show Steady Hint", "settings.liveActivity": "Live Activity",
+    ]
 
     /// The switch rows of the Privacy page, Details in Each File, with their titles.
     static let alignedPrivacySwitches: KeyValuePairs<String, String> = [

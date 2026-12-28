@@ -24,10 +24,9 @@ extension EnvironmentValues {
 ///   photos use (Shutter Sound, Optical Stabilization, Fast Shutter)
 ///   are on All Photo Settings;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
-///   Viewfinder Overlays, Show Steady Hint (issue #178), Night Mode, Keep
-///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
+///   Viewfinder Overlays, Night Mode, Keep Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera); Show Processed Marker, Show No RAW on Lens
-///   Buttons (issue #267) and Live Activity, which are about photos only, are on All Photo
+///   Buttons (issue #267), Show Steady Hint (issue #178) and Live Activity, which are about photos only, are on All Photo
 ///   Settings;
 /// - Light Meter: Calibration (issue #391), where the camera reports exposure readings;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
@@ -520,7 +519,7 @@ public struct SettingsScreen: View {
         switch id {
         case .shutterSound, .opticalStabilization, .fastShutter:
             cameraRow(id)
-        case .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity:
+        case .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
             screenRow(id)
         default:
             photosRow(id)
@@ -750,7 +749,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// A row of the Screen group, or one of the three rows on what the screen shows for photos,
+    /// A row of the Screen group, or one of the four rows on what the screen shows for photos,
     /// which are on All Photo Settings.
     ///
     /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
@@ -792,7 +791,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.showSteadyHint),
                 explanation: Text(
                     "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding.", bundle: .module,
-                    comment: "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
+                    comment: "Explains the Show Steady Hint switch on All Photo Settings, in Settings (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
             .settingsRow(.showSteadyHint)
         case .nightMode:
             ExplainedToggle(

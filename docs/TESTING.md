@@ -3402,7 +3402,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPhone | all | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
 | What's in This Video | the top | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
-| What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
 | What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
@@ -3514,8 +3514,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | Dim After row in view, Never with its note | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testDimAfterRow` |
 | Settings | Dim After row in view, Never with its note | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Dim After row in view, Never with its note | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
-| Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
-| Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
+| Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
+| Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings | Quick Start row in view (from Camera Access Is Off) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
@@ -5474,8 +5474,8 @@ the first one means isn't known. On iPhone the test passed. The finding comes an
 iPad run, with the rule in place, didn't report it.
 
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
-Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
-there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
+Dynamic Type check of the sheet scrolled to Every Tag, at the default size, and, as after every
+scroll, the contrast check. Every other check runs there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
 the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
 decision).
 

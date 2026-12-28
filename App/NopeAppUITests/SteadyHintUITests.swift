@@ -4,7 +4,7 @@ import XCTest
 /// backend. The `dimLight` scenario reports one reading, too dark for a handheld shutter, when
 /// the camera starts; it reports no new reading after a mode change, so the hint shows again
 /// only from a reading taken in the new mode, which this scenario never sends. Also the Show
-/// Steady Hint switch in Settings › Screen (issue #178; docs/design/release-1.1.md, section 29).
+/// Steady Hint switch on All Photo Settings (issue #178; docs/design/release-1.1.md, section 29).
 extension NopeAppUITests {
     /// The hint the camera shows.
     static let steadyHint = "Hold it steady or use a tripod."
@@ -18,8 +18,9 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// The switch is on by default, after Viewfinder Overlays in Settings › Screen, with
-    /// its explanation; turning it off hides the hint on the camera at once, and on shows it again.
+    /// The switch is on by default, on All Photo Settings (its place there is unit-tested,
+    /// `SettingsRootRowsTests`), with its explanation; turning it off hides the hint on the
+    /// camera at once, and on shows it again.
     @MainActor
     func testShowSteadyHintSwitch() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
@@ -28,22 +29,19 @@ extension NopeAppUITests {
             let hint = element(app, containing: Self.steadyHint)
             XCTAssertTrue(hint.appears(timeout: 20), "on by default")
             openSettingsScreen(app)
-            let row = settingsElement(app, "settings.showSteadyHint")
+            let row = settingsListElement(app, "settings.showSteadyHint")
             XCTAssertTrue(row.exists && row.isHittable)
             XCTAssertTrue(self.row(row, shows: "Show Steady Hint"), row.debugDescription)
             XCTAssertTrue(self.row(row, shows: "when the shutter is slow for hand-holding"), row.debugDescription)
             XCTAssertEqual(switchValue(row), "1")
-            let overlays = settingsElement(app, "settings.overlays")
-            let steady = settingsElement(app, "settings.showSteadyHint")
-            XCTAssertLessThan(overlays.frame.minY, steady.frame.minY, "after Viewfinder Overlays")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             // Found again: the audit scrolls the list, and can leave the row under a bar.
-            flipSwitch(settingsElement(app, "settings.showSteadyHint"))
-            XCTAssertEqual(switchValue(settingsElement(app, "settings.showSteadyHint")), "0")
+            flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
+            XCTAssertEqual(switchValue(settingsListElement(app, "settings.showSteadyHint")), "0")
             closeSettingsToCamera(app)
             XCTAssertFalse(hint.appears(timeout: 2), "off: no hint")
             openSettingsScreen(app)
-            flipSwitch(settingsElement(app, "settings.showSteadyHint"))
+            flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
             closeSettingsToCamera(app)
             XCTAssertTrue(hint.appears(timeout: 5), "on again: the hint")
         }
@@ -68,7 +66,7 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 2), "closed at once, without the minimum time shown")
         XCTAssertFalse(hint.appears(timeout: 3), "stays closed while the shutter is still slow")
         openSettingsScreen(app)
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.showSteadyHint")), "1", "the setting is unchanged")
+        XCTAssertEqual(switchValue(settingsListElement(app, "settings.showSteadyHint")), "1", "the setting is unchanged")
     }
 
     /// Astro gives its own tripod advice, so the hint goes while it is on, and doesn't come back

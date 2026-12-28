@@ -49,7 +49,8 @@ extension NopeAppUITests {
     static let rowsOnAllPhotoSettings: Set<String> = [
         "settings.copies", "settings.photoSize", "settings.mirrorFrontCamera",
         "settings.shutterSound", "settings.opticalStabilization", "settings.fastShutter",
-        "settings.showProcessedMarker", "settings.showNoRAWOnLensButtons", "settings.liveActivity",
+        "settings.showProcessedMarker", "settings.showNoRAWOnLensButtons",
+        "settings.showSteadyHint", "settings.liveActivity",
     ]
 
     /// Opens All Photo Settings, the last row of the Photos group, from the Settings list; does

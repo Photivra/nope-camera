@@ -43,7 +43,7 @@ struct SettingsRootRowsTests {
         .presets, .formats, .allPhotoSettings,
         .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
         .shootingModes,
-        .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
+        .startInCleanView, .overlays, .nightMode, .redViewfinder,
         .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
     ]
 
@@ -57,7 +57,7 @@ struct SettingsRootRowsTests {
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection,
-            .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode,
+            .startInCleanView, .lastPhotoOpens, .overlays, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
@@ -80,7 +80,7 @@ struct SettingsRootRowsTests {
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .shootingModes,
-            .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
+            .startInCleanView, .overlays, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
         #expect(SettingsRootRows.rows(in: nil, availability: Self.nothing) == [])
@@ -136,16 +136,15 @@ struct SettingsRootRowsTests {
             SettingsRootRows.allPhotoSettings(availability: Self.everything) == [
                 [.copies, .photoSize, .mirrorFrontCamera],
                 [.shutterSound, .opticalStabilization, .fastShutter],
-                [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
+                [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
             ])
-        // HEIF and JPEG Copies and Fast Shutter are on every device. A section with no row is
-        // left out: the third, where no lens is without RAW and there is no Live Activity.
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.fastShutter]])
+        // HEIF and JPEG Copies, Fast Shutter and Show Steady Hint are on every device.
+        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.fastShutter], [.showSteadyHint]])
         var withoutLiveActivity = Self.everything
         withoutLiveActivity.offersLiveActivity = false
-        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons])
+        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
         // The rows that were in the Screen group are found on the page.
-        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity] {
+        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity] {
             #expect(row.navigationPath == [.allPhotoSettings], "\(row)")
             #expect(row.scrollTarget == row, "\(row)")
             #expect(SettingsSearch.place(of: row) == "Photos › All Photo Settings", "\(row)")

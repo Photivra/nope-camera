@@ -725,8 +725,8 @@ Settings | default | largest | left to right | Night Mode | iPhone | all
 Settings | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings | default | largest | left to right | dark | iPhone | all
 Settings | default | largest | left to right | light | iPhone | contrast only
-Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
-Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
+Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | landscape | default | left to right | light | both | all but Dynamic Type, text clipped (landscape time limit), contrast (popover and rotated-sheet finding)
 Settings › All Photo Settings | lens without RAW, Show Processed Marker switched, scrolled to Photo Size | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | lock screen camera, scrolled to the read-only Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)

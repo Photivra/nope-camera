@@ -59,12 +59,12 @@ enum SettingsRootRows {
             rows: [.focusOnFaces, .shootingModes, .pinch, .cameraControl, .distortionCorrection]),
         Group(
             header: .screen,
-            // What the screen shows for photos only (the Processed marker, "No RAW", the Live
-            // Activity of a photo series) is on All Photo Settings. Keep Night Mode After Astro
-            // stays under Night Mode, which it belongs to.
+            // What the screen shows for photos only (the Processed marker, "No RAW", the steady
+            // hint, the Live Activity of a photo series) is on All Photo Settings. Keep
+            // Night Mode After Astro stays under Night Mode, which it belongs to.
             rows: [
-                .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode,
-                .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
+                .startInCleanView, .lastPhotoOpens, .overlays, .nightMode, .keepNightModeAfterAstro,
+                .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports
         // exposure readings (issue #391).
@@ -85,14 +85,14 @@ enum SettingsRootRows {
     static let allPhotoSettingsSections: [[SettingsID]] = [
         [.copies, .photoSize, .mirrorFrontCamera],
         [.shutterSound, .opticalStabilization, .fastShutter],
-        [.showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity],
+        [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
     ]
 
     /// The sections of the All Photo Settings page that this device shows, in order.
     ///
     /// - Parameter availability: What this device and screen offer.
     /// - Returns: The sections with their rows; a section with no row is left out. HEIF and JPEG
-    ///   Copies and Fast Shutter are on every device.
+    ///   Copies, Fast Shutter and Show Steady Hint are on every device.
     static func allPhotoSettings(availability: SettingsSearch.Availability) -> [[SettingsID]] {
         allPhotoSettingsSections.map { $0.filter(availability.offers) }.filter { !$0.isEmpty }
     }

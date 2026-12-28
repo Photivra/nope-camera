@@ -77,6 +77,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Show No RAW on Lens Buttons switch (issue #267), after Show Processed Marker, where a
     /// lens can't save Bayer RAW.
     case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
+    /// The Show Steady Hint switch (issue #178), on All Photo Settings.
+    case showSteadyHint = "settings.showSteadyHint"
     /// The Live Activity switch, last on All Photo Settings: the progress of a photo series.
     case liveActivity = "settings.liveActivity"
     /// The LUTs row and page (issue #362).
@@ -261,8 +263,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysZebraLevel = "settings.overlays.zebraLevel"
     /// False Color, on Viewfinder Overlays.
     case overlaysFalseColor = "settings.overlays.falseColor"
-    /// The Show Steady Hint switch (issue #178), after Viewfinder Overlays.
-    case showSteadyHint = "settings.showSteadyHint"
     /// The Night Mode switch.
     case nightMode = "settings.nightMode"
     /// The Keep Night Mode After Astro switch.
@@ -349,7 +349,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .shootingModes, .video, .pinch, .cameraControl,
-            .startInCleanView, .lastPhotoOpens, .overlays, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
+            .startInCleanView, .lastPhotoOpens, .overlays, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
             nil
@@ -358,7 +358,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .copies, .photoSize, .mirrorFrontCamera, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity:
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
             .allPhotoSettings
         case .pairedWithRAW: .formats
         case .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize, .copiesRestoreDefaults:
@@ -394,7 +394,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera:
@@ -411,8 +411,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
-            .dimAfter:
+            .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
@@ -951,7 +950,7 @@ enum SettingsText {
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
     static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// "Show Steady Hint" (issue #178, string 172).
-    static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
+    static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".
     static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.")
     /// "Keep Night Mode After Astro".

@@ -76,15 +76,15 @@ struct ShootingModesSettingsTests {
 
     // MARK: - Show Steady Hint
 
-    @Test func theSwitchIsInTheScreenGroupAfterShowProcessedMarker() throws {
+    @Test func theSwitchIsOnAllPhotoSettings() throws {
         #expect(SettingsID.showSteadyHint.rawValue == "settings.showSteadyHint")
-        #expect(SettingsID.showSteadyHint.group == .screen)
-        #expect(SettingsID.showSteadyHint.page == nil)
+        #expect(SettingsID.showSteadyHint.group == .photos)
+        #expect(SettingsID.showSteadyHint.page == .allPhotoSettings)
         #expect(SettingsID.showSteadyHint.scrollTarget == .showSteadyHint)
         #expect(String(localized: SettingsText.title(of: .showSteadyHint)) == "Show Steady Hint")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .showSteadyHint))
-        #expect(order[row - 1] == .overlaysFalseColor)
+        #expect(order[row - 1] == .showNoRAWOnLensButtons)
         #expect(SettingsSearch.Availability().offers(.showSteadyHint))
     }
 
