@@ -22,7 +22,7 @@ on the camera says the photo's format while you record.
 
 Open [Photo While Recording](settings:settings.video.photoWhileRecording) in Settings.
 
-- **{ui:Least Processed}** is RAW where the camera allows it during a recording, otherwise HEIF.
+- **{ui:RAW When Available}** takes a RAW photo. Where the camera allows none during a recording, it takes a HEIF photo.
 - **HEIF** always takes a HEIF photo.
 - **{ui:Photo While Recording: Off}** takes the button away.
 

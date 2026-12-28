@@ -1834,8 +1834,8 @@
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF." : {
-      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.",
+    "Shows a photo button while you record. Without RAW, the photo is saved as HEIF." : {
+      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). RAW When Available is a choice on the same row; the camera gives no RAW during some recordings. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {

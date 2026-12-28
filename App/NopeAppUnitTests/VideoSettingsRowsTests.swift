@@ -101,7 +101,7 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoPhotoWhileRecording.navigationPath == [.video])
         #expect(SettingsID.videoPhotoWhileRecording.scrollTarget == .videoPhotoWhileRecording)
         let names = VideoSettings.PhotoWhileRecording.allCases.map(VideoSettingsText.name(of:))
-        #expect(names == ["Least Processed", "HEIF", "Off"])
+        #expect(names == ["RAW When Available", "HEIF", "Off"])
         let reason = { (offer: CameraModeOffer, plan: VideoPlan?) in
             VideoSettingsText.noPhotoReason(offer: offer, plan: plan).map { String(localized: $0) }
         }

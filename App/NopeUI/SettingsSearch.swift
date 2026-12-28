@@ -916,7 +916,7 @@ enum SettingsText {
     static let videoTimeLapse = LocalizedStringResource("Time-lapse", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).")
 
     /// The Photo While Recording row's title.
-    static let videoPhotoWhileRecording = LocalizedStringResource("Photo While Recording", bundle: bundle, comment: "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are Least Processed, HEIF and Off.")
+    static let videoPhotoWhileRecording = LocalizedStringResource("Photo While Recording", bundle: bundle, comment: "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are RAW When Available, HEIF and Off.")
 
     /// The Slow Motion Playback row's title.
     static let videoSlowMotionPlayback = LocalizedStringResource("Slow Motion Playback", bundle: bundle, comment: "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.")

@@ -85,9 +85,9 @@ enum VideoSettingsText {
 
     /// The line under Photo While Recording.
     static let photoWhileRecordingExplanation = LocalizedStringResource(
-        "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF.",
+        "Shows a photo button while you record. Without RAW, the photo is saved as HEIF.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.")
+        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). RAW When Available is a choice on the same row; the camera gives no RAW during some recordings. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.")
 
     /// Why Photo While Recording changes nothing now, or `nil` when it does.
     ///
@@ -112,7 +112,7 @@ enum VideoSettingsText {
     @MainActor static func name(of choice: VideoSettings.PhotoWhileRecording) -> String {
         switch choice {
         case .leastProcessed:
-            String(localized: "Least Processed", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).")
+            String(localized: "RAW When Available", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: RAW where the camera gives it during a recording, otherwise HEIF (issue #22). RAW is a file format name.")
         case .heif:
             FormatsSettingsView.name(of: .heif)
         case .off:

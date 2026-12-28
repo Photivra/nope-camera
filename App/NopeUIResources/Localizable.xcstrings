@@ -820,10 +820,6 @@
       "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
       "extractionState" : "manual"
     },
-    "Least Processed" : {
-      "comment" : "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).",
-      "extractionState" : "manual"
-    },
     "Left: %lld to %lld percent. Middle: %lld to %lld percent. Right: %lld to %lld percent." : {
       "comment" : "VoiceOver value of the live waveform: the lowest and highest brightness level, in percent of the range from black to white, in the left, middle and right third of the picture. Left and Right are the picture's own sides in every language direction (issue #417).",
       "extractionState" : "manual"
@@ -1185,7 +1181,7 @@
       "extractionState" : "manual"
     },
     "Photo While Recording" : {
-      "comment" : "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are Least Processed, HEIF and Off.",
+      "comment" : "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are RAW When Available, HEIF and Off.",
       "extractionState" : "manual"
     },
     "Photo While Recording: Off" : {
@@ -1294,6 +1290,10 @@
     },
     "RAW editors list it as “LUT”. To show its own name there, turn on LUT Name in Details in Each File." : {
       "comment" : "Under the LUT in RAW Files switch while it is on and the LUT Name switch is off. “LUT” in quotation marks is the fixed English name a RAW editor shows: don't translate it. LUT Name is a switch on the Details in Each File page in Settings.",
+      "extractionState" : "manual"
+    },
+    "RAW When Available" : {
+      "comment" : "Choice of Photo While Recording on the Video page in Settings: RAW where the camera gives it during a recording, otherwise HEIF (issue #22). RAW is a file format name.",
       "extractionState" : "manual"
     },
     "REC" : {
