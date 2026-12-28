@@ -38,13 +38,16 @@ COPY = [
     "site/package.json", "site/package-lock.json", "site/.nvmrc",
     "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
     "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
+    "store/screenshots/captions/en-US.json",
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
     "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
 ]
-# Folders and files the guides link and show (scripts/site_api.py): linked in, read-only.
-LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools"]
+# Folders and files the guides link and show (scripts/site_api.py), and the store pictures the home
+# page's are made from: linked in, read-only.
+LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools",
+          "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/*.png"]
 # The API reference's modules, each cut to about this many characters of its docs/api/ file: the
 # cases build and check the site a few hundred times, and the whole reference would double their time.
 API_BYTES = 6000
