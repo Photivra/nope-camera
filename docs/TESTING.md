@@ -5479,6 +5479,53 @@ there, and every check runs at the sheet's top and on Every Tag. If one of the t
 the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
 decision).
 
+#### Trial: text findings settled by measurement
+
+The audit's "Text clipped" and Dynamic Type findings on texts that are whole have each needed an
+investigation, a measuring test and an exception of their own. By the maintainer's decision of
+2026-12-25 one rule for them is on trial. **It changes no result yet:** it writes what it would do to
+the test log, in lines that start with "Text rule (trial)". No finding is set aside by it before the
+maintainer has seen the trial and approved the rule.
+1.3.0's full run has it, to show how it judges the findings of a real run. It runs only after a test that
+already failed on such a finding, and that test stays failed.
+
+When a finding on a text is left after the audit's three rounds, the text's frame and a cut of the
+screenshot are kept, and after the test the app is launched again with the test's launch arguments, at
+the default and the largest text size (`MeasuredTextRule.swift`). The whole text is laid out by UIKit
+in each of the system's text styles, in the width it has on screen (`MeasuredText` in
+`Tests/TextMeasurementTests/MeasuredText.swift`, unit-tested without the app). The rule passes a text
+only when one style, in one weight, fits at both sizes:
+
+- the frame's width is within 1.5 points of the layout's, and its height within 0.75 points, plus 2%
+  of a line for each further line;
+- the drawn letters reach as far as the layout's on all four sides, within 1.5 points, and cover
+  between 80% and 125% of its area.
+
+Everything else keeps its finding: a finding with no element, an element that isn't a text (a whole
+row), a text partly out of the window, a text that launching again doesn't show in the same place,
+because the test reached it by tapping, and two texts that read the same. The rule doesn't measure the
+seven sizes between the default and the largest.
+
+`testTheTextRuleTellsWholeTextsFromBrokenOnes` is the proof, on a Debug-only screen
+(`-NopeTextRuleGallery`): five whole texts must pass, and ten broken ones must keep their finding (cut
+to one line, to two lines and by a low frame; of a fixed size, small and large; capped; shrunk to fit;
+cropped below and at the side; partly covered). `testTheTextRuleMeasuresAFindingByLaunchingAgain`
+checks the way from a finding to its judgment.
+
+First run (52205081744, iPhone, iOS 27.2, 2026-12-28): all ten broken texts kept their finding, and four of
+the five whole ones passed. The fifth, a centered text of two lines, kept its finding: its lines were
+compared with leading ones, whose letters start elsewhere, while their size and area were the same. A
+text's lines are now compared centered and trailing too. The second test failed on its own wording: it
+expected the style "body", and other styles draw the same letters.
+
+Second run (iPhone 52210838259, iPad 52210850418): on iPhone all fifteen were judged right. On iPad four texts
+meant to be broken passed, because they weren't: with the iPad's width they had room for every word (the cut
+line was 537 points wide, exactly the whole text). The screen now gives its texts an iPhone's width on iPad too.
+
+Third run (iPad 52218385718, 2026-12-28): all fifteen judged right, so each device has judged all of them
+right once (the iPhone in the second run). That is proof on texts made for it, not on findings of a real run,
+and one run per device.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
