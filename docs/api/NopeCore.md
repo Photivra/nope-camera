@@ -6582,7 +6582,8 @@ public, declared in `Sources/NopeCore/CameraModel+Comparison.swift`
 Whether the next photo is a comparison shot: the comparison is on, and the shutter takes
 one photo (single or self-timer, not a burst, a bracket, an interval series or an astro
 run) in one of the package's own formats: the phone's version repeats the package's request,
-which a format the app added (``addedFormat``) has none of. An
+which a format the app added (``addedFormat``) has none of. Never in Video, where the shutter
+records and a photo taken beside the recording is one photo; the choice is kept for Photo. An
 interface shows "Hold the camera steady or use a tripod. Two photos are taken, a moment
 apart." while it is `true`.
 
@@ -36984,7 +36985,8 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 @MainActor var fastShutter: FastShutter { get set }
 ```
 
-How fast a shutter full auto prefers. ``FastShutter/handheld`` by default.
+How fast a shutter full auto prefers for photos. ``FastShutter/handheld`` by default. It changes
+nothing in Video, where the camera chooses the shutter for the frame rate.
 
 ## `ManualControlsModel/findsFlicker`
 
@@ -37397,6 +37399,17 @@ returns the camera to Center, so full-auto photos are metered as before. The pag
 until the app closes; it is not stored, and presets and Factory Defaults don't hold it.
 ``MeteringMode/center`` at first.
 
+## `ManualControlsModel/limitsAutoShutter`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var limitsAutoShutter: Bool { get set }
+```
+
+Whether the fast shutter rule limits full auto, and the steady hint can show: in Photo, not in
+Video (``setLimitsAutoShutter(_:)``).
+
 ## `ManualControlsModel/longestAutoShutter`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -37718,6 +37731,20 @@ change sends Center again.
 
 - Parameter isOpen: Whether the page is open now.
 
+## `ManualControlsModel/setLimitsAutoShutter(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func setLimitsAutoShutter(_ isOn: Bool)
+```
+
+Turns the fast shutter rule and the steady hint on for Photo and off for Video, before the
+camera starts in the mode: they are rules for a sharp photo, and in a video the camera's auto
+exposure chooses the shutter for the frame rate.
+
+- Parameter isOn: Whether they apply.
+
 ## `ManualControlsModel/setLongestAutoShutter(_:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -37805,7 +37832,7 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Whether the camera should say "Hold it steady or use a tripod": in full auto only, when
 the light is too low for the fast shutter limit and the camera's shutter is slower than
-the lens's steady limit (``updateSteadyHint()``). Never with manual controls on. It
+the lens's steady limit (``updateSteadyHint()``). Never with manual controls on or in Video. It
 follows only readings taken in the current mode and lens. Interfaces show the hint from ``CameraModel/showsSteadyHint``, which leaves it
 to the astro helper's own guidance while that is on.
 
@@ -37983,6 +38010,7 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 Decides whether to show "Hold it steady or use a tripod."
 (docs/design/device-feedback-1.0.md, section 4):
 
+- Video: never. The handheld rule is for a sharp photo (``limitsAutoShutter``).
 - Manual controls: never. The Shutter readout shows the speed in use, and the person has
   chosen to decide.
 - Full auto: while the fast shutter limit is lifted and the camera's shutter is slower
