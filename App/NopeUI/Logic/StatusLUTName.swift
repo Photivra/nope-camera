@@ -21,4 +21,19 @@ enum StatusLUTName {
         let rest = name[..<dot].trimmingCharacters(in: .whitespaces)
         return rest.isEmpty ? name : rest
     }
+
+    /// The most characters of a name on a line of several values, which wraps instead of cutting a
+    /// value: a longer name took up to seven lines on a small iPhone held sideways.
+    static let maximumShortened = 18
+
+    /// The name for a line of several values: without its ending, and a long one with its middle cut.
+    ///
+    /// - Parameter name: The LUT's name.
+    /// - Returns: At most ``maximumShortened`` characters, such as "Portrait…n Winter".
+    static func shortened(_ name: String) -> String {
+        let shown = shown(name)
+        guard shown.count > maximumShortened else { return shown }
+        let half = (maximumShortened - 1) / 2
+        return shown.prefix(half).trimmingCharacters(in: .whitespaces) + "…" + shown.suffix(half).trimmingCharacters(in: .whitespaces)
+    }
 }

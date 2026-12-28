@@ -945,18 +945,19 @@ struct CameraReadyView: View {
 
     /// The status line's content: format status leading, pills trailing.
     @ViewBuilder private var statusLineContent: some View {
-        let pills = StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+        let pills = showsControls ? StatePills.current(context) : StatePills.cleanView(context)
         if model.video.isOn {
-            VideoStatusRowLayout(spacing: NopeSpace.xs) {
-                // Each in a stack of its own, so the layout always has the two parts, empty or not.
-                HStack(spacing: 0) { formatChip }
-                HStack(spacing: 0) { pills }
+            VideoStatusRow(
+                format: showsControls ? model.video.plan?.format : nil, styleName: shownStyleName,
+                isRecording: model.video.state.isActive, pills: pills
+            ) {
+                recordingStatus
             }
         } else {
             HStack(spacing: NopeSpace.xs) {
                 formatChip
                 Spacer(minLength: 0)
-                pills
+                StatePillRow(pills: pills)
             }
         }
     }
@@ -1630,7 +1631,7 @@ struct CameraReadyView: View {
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
-            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+            || (model.comparisonAppliesToNextPhoto && !model.video.isOn) || assistantSession?.notice != nil || showsPictureStyleHint
             || showsFlickerHint
     }
 

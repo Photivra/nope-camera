@@ -466,14 +466,20 @@ struct StatePillRow: View {
     /// The pills, in display order.
     let pills: [StatePill]
 
+    /// Whether every pill is folded into "+n", where the line has no room for more.
+    let isFolded: Bool
+
     /// Whether the pills are drawn over the picture.
     @Environment(\.isStatusOnPicture) private var isOnPicture
 
     /// Creates the row.
     ///
-    /// - Parameter pills: The pills, in display order.
-    init(pills: [StatePill]) {
+    /// - Parameters:
+    ///   - pills: The pills, in display order.
+    ///   - isFolded: Whether every pill is folded into "+n". Defaults to `false`: as many show as fit.
+    init(pills: [StatePill], isFolded: Bool = false) {
         self.pills = pills
+        self.isFolded = isFolded
     }
 
     /// The row: as many pills as fit, at most three, each on one line; the rest fold into
@@ -481,7 +487,7 @@ struct StatePillRow: View {
     /// wraps or is cut.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            ForEach(Array(stride(from: min(pills.count, Self.maximumVisible), through: 0, by: -1)), id: \.self) { visible in
+            ForEach(Array(stride(from: isFolded ? 0 : min(pills.count, Self.maximumVisible), through: 0, by: -1)), id: \.self) { visible in
                 row(visible: visible)
             }
         }

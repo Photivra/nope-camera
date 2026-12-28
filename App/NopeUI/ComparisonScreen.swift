@@ -1160,9 +1160,9 @@ struct ComparisonHint: View {
         self.model = model
     }
 
-    /// The hint, while the next photo is a comparison shot.
+    /// The hint, while the next photo is a comparison shot. In Video nothing is compared.
     var body: some View {
-        if model.comparisonAppliesToNextPhoto {
+        if model.comparisonAppliesToNextPhoto, !model.video.isOn {
             NoticeHint(
                 systemImage: "rectangle.split.2x1",
                 sentence: String(

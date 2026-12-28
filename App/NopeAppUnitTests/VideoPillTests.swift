@@ -228,22 +228,45 @@ struct VideoPillTests {
         #expect(VideoFormatStatus.spokenValue(for: .standard, styleName: "Warm") == "\(format), \(PictureStyleText.announcement(name: "Warm"))")
     }
 
-    /// On a narrow iPhone, the clock, the longest format, a long LUT name and the pills share one line:
-    /// it is no wider than its room and no higher than without the name.
-    @Test(arguments: [343.0, 370, 408])
-    func theStatusRowKeepsOneLine(width: Double) {
-        func size(_ styleName: String?) -> CGSize {
-            let row = VideoStatusRowLayout(spacing: NopeSpace.xs) {
-                HStack(spacing: NopeSpace.xs) {
-                    RecordingStatusView(state: .recording(since: .now)).fixedSize()
-                    VideoFormatStatus(format: .appleLog2ProRes, styleName: styleName, isRecording: true)
+    /// The clock, every format, a long LUT name and "+n" always have room: the line is never wider than the
+    /// screen's, with a timecode and at every text size below the accessibility sizes, and at the default
+    /// size it keeps the height of a control.
+    @Test(arguments: VideoFormat.allCases, [343.0, 370, 408])
+    func theStatusRowFitsItsLine(format: VideoFormat, width: Double) async {
+        let context = await context("VideoPillTests.row.\(format).\(width)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        #expect(pills.count >= 3)
+        for (textSize, keepsHeight) in [(DynamicTypeSize.large, true), (.xxxLarge, false)] {
+            for styleName in [nil, "Portrait at Dusk Beside the Harbor in Winter"] {
+                let row = VideoStatusRow(format: format, styleName: styleName, isRecording: true, pills: pills) {
+                    Text(verbatim: "● REC 23:59:59:29").font(NopeFont.status).padding(.horizontal, NopeSpace.s)
                 }
-                Color.clear.frame(width: 40, height: NopeSize.pill)
+                let size = UIHostingController(rootView: row.environment(\.dynamicTypeSize, textSize))
+                    .sizeThatFits(in: CGSize(width: width, height: 2000))
+                #expect(size.width <= width + 0.5, "\(textSize)")
+                if keepsHeight { #expect(size.height <= NopeSize.minTarget + 0.5) }
             }
-            return UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 2000))
         }
-        let long = size("Portrait at Dusk Beside the Harbor in Winter")
-        #expect(long.width <= width + 0.5 && long.height == size(nil).height)
+    }
+
+    /// In clean view the line has no format, and at accessibility sizes the format is under the clock.
+    @Test func theStatusRowHasEveryForm() {
+        func height(_ format: VideoFormat?, _ textSize: DynamicTypeSize) -> CGFloat {
+            let row = VideoStatusRow(format: format, styleName: nil, isRecording: false, pills: []) { Text(verbatim: "REC") }
+            return UIHostingController(rootView: row.environment(\.dynamicTypeSize, textSize))
+                .sizeThatFits(in: CGSize(width: 370, height: 2000)).height
+        }
+        #expect(height(.standard, .large) >= height(nil, .large))
+        #expect(height(.standard, .accessibility3) > height(nil, .accessibility3))
+        #expect(VideoFormatStatus.twoLineName(of: .appleLogProRes) == "Apple Log\u{A0}·\nProRes")
+        #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: .proResRAW))
+    }
+
+    @Test func aLongNameIsCutOnALineOfValues() {
+        #expect(StatusLUTName.shortened("Warm.cube") == "Warm")
+        let long = StatusLUTName.shortened("Presetpro - Golden Hour Portrait Film Warm.jpg")
+        #expect(long == "Presetpr…ilm Warm" && long.count <= StatusLUTName.maximumShortened)
     }
 
     @Test(arguments: [

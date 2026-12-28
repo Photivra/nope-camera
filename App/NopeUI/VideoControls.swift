@@ -206,9 +206,11 @@ struct VideoStatusRowLayout: Layout {
         return [ProposedViewSize(width: max(width - pills - (pills > 0 ? spacing : 0), 0), height: nil), room]
     }
 
-    /// The width offered, or the natural one, and the height of the taller part.
+    /// The width offered, and the height of the taller part. With no width offered it is the least one
+    /// that holds the clock, the format and "+n", so `ViewThatFits` can tell whether they fit
+    /// (``VideoStatusRow``).
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? subviews.reduce(spacing) { $0 + $1.sizeThatFits(.unspecified).width }
+        let width = proposal.width ?? subviews.reduce(spacing) { $0 + $1.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width }
         let sizes = zip(subviews, proposals(width: width, subviews: subviews)).map { $0.sizeThatFits($1) }
         return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
     }
@@ -218,6 +220,92 @@ struct VideoStatusRowLayout: Layout {
         let offered = proposals(width: bounds.width, subviews: subviews)
         subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: offered[0])
         subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: offered[1])
+    }
+}
+
+/// The whole status line in Video: the clock or the save's progress, the format with the LUT's name, and
+/// the state pills. The clock and the format are never cut or covered. What gives way, in order: the
+/// LUT's name is cut and the pills fold into "+n"; the format takes two lines, without the LUT's name,
+/// which VoiceOver still hears; the format goes under the clock.
+struct VideoStatusRow<Clock: View>: View {
+    /// The recording's clock, or what a save is doing.
+    let clock: Clock
+
+    /// The format, or `nil` in clean view.
+    let format: VideoFormat?
+
+    /// The name of the LUT the video gets, or `nil` to show none.
+    let styleName: String?
+
+    /// Whether a recording is under way.
+    let isRecording: Bool
+
+    /// The state pills.
+    let pills: [StatePill]
+
+    /// The text size: at accessibility sizes the format is always under the clock.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - format: The format, or `nil` in clean view.
+    ///   - styleName: The name of the LUT the video gets, or `nil` to show none.
+    ///   - isRecording: Whether a recording is under way.
+    ///   - pills: The state pills.
+    ///   - clock: The recording's clock, or what a save is doing.
+    init(format: VideoFormat?, styleName: String?, isRecording: Bool, pills: [StatePill], @ViewBuilder clock: () -> Clock) {
+        self.format = format
+        self.styleName = styleName
+        self.isRecording = isRecording
+        self.pills = pills
+        self.clock = clock()
+    }
+
+    /// The first form that fits.
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            underEachOther
+        } else {
+            ViewThatFits(in: .horizontal) {
+                VideoStatusRowLayout(spacing: NopeSpace.xs) {
+                    HStack(spacing: NopeSpace.xs) {
+                        clock.fixedSize()
+                        status()
+                    }
+                    // In a stack of its own, so the layout always has the two parts, empty or not.
+                    HStack(spacing: 0) { StatePillRow(pills: pills) }
+                }
+                HStack(spacing: NopeSpace.xs) {
+                    clock.fixedSize()
+                    status(takesTwoLines: true)
+                    Spacer(minLength: 0)
+                    StatePillRow(pills: pills, isFolded: true)
+                }
+                underEachOther
+            }
+        }
+    }
+
+    /// The format under the clock, beside "+n".
+    private var underEachOther: some View {
+        HStack(spacing: NopeSpace.xs) {
+            VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                clock
+                status()
+            }
+            Spacer(minLength: 0)
+            StatePillRow(pills: pills, isFolded: true)
+        }
+    }
+
+    /// The format, or nothing in clean view.
+    ///
+    /// - Parameter takesTwoLines: Whether it takes two lines.
+    @ViewBuilder private func status(takesTwoLines: Bool = false) -> some View {
+        if let format {
+            VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording, takesTwoLines: takesTwoLines)
+        }
     }
 }
 
@@ -314,7 +402,7 @@ struct VideoFormatLine: View {
                 verbatim: VideoText.formatLine(
                     plan, namesFormat: isFormatStatus, place: model.video.place, isRecording: isRecording,
                     keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
-                    style: isFormatStatus ? styleName.map(StatusLUTName.shown) : nil,
+                    style: isFormatStatus ? styleName.map(StatusLUTName.shortened) : nil,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -344,6 +432,9 @@ struct VideoFormatStatus: View {
     /// Whether a recording is under way.
     let isRecording: Bool
 
+    /// Whether the format takes two lines, its codec on the second, and the LUT's name isn't shown.
+    let takesTwoLines: Bool
+
     /// Whether the status is drawn over the picture, where it gets a backing.
     @Environment(\.isStatusOnPicture) private var isOnPicture
 
@@ -360,7 +451,9 @@ struct VideoFormatStatus: View {
     ///   - format: The format.
     ///   - styleName: The name of the LUT the video gets, or `nil` to show none.
     ///   - isRecording: Whether a recording is under way.
-    init(format: VideoFormat, styleName: String? = nil, isRecording: Bool) {
+    ///   - takesTwoLines: Whether the format takes two lines, without the LUT's name. Defaults to `false`.
+    init(format: VideoFormat, styleName: String? = nil, isRecording: Bool, takesTwoLines: Bool = false) {
+        self.takesTwoLines = takesTwoLines
         self.format = format
         self.styleName = styleName
         self.isRecording = isRecording
@@ -380,10 +473,19 @@ struct VideoFormatStatus: View {
             .joined(separator: ", ")
     }
 
+    /// The format's name on two lines: "Apple Log ·" and "ProRes". ProRes RAW has one part and one line.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The name.
+    static func twoLineName(of format: VideoFormat) -> String {
+        VideoText.name(of: format).replacing("· ", with: "·\n")
+    }
+
     /// The format's name and the LUT's.
     private var line: some View {
-        StatusLineWithLUT(lutName: styleName) {
-            Text(verbatim: VideoText.name(of: format))
+        StatusLineWithLUT(lutName: takesTwoLines ? nil : styleName) {
+            Text(verbatim: takesTwoLines ? Self.twoLineName(of: format) : VideoText.name(of: format))
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         }
     }
@@ -406,7 +508,10 @@ struct VideoFormatStatus: View {
                 .font(NopeFont.status)
                 .foregroundStyle(NopeColor.label)
                 .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+                // As tall as the button it was, so the line keeps its height when a recording starts.
+                .nopeHitTarget()
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
                 .accessibilityLabel(VideoText.formatStatusName)
                 .accessibilityValue(value)
                 .accessibilityIdentifier(Self.identifier)
