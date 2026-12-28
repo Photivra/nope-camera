@@ -156,7 +156,7 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
-    /// Record To asks for drives only from its button, then lists the drive; with it chosen, the
+    /// Save To asks for drives only from its button, then lists the drive; with it chosen, the
     /// format line names it, before and while recording (issue #251). The rules are unit tested
     /// (`ExternalDriveTests`, `ExternalDriveTextTests`); this checks that the page, the camera and the
     /// recording are wired together.
@@ -173,7 +173,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogProRes"].appears(timeout: 5))
         app.navigationBars["Format"].buttons["BackButton"].tap()
 
-        // Record To is a row of the Settings list, under Format.
+        // Save To is a row of the Settings list, under Format.
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let recordTo = settingsElement(app, "settings.video.recordTo")
         recordTo.tap()
@@ -224,7 +224,10 @@ extension NopeAppUITests {
         let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
         scrollSettings(app, to: clipNames)
         flipSwitch(clipNames)
-        XCTAssertTrue(app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch.appears(timeout: 5))
+        // The rows of a name open under the switch, on iPad below the popover's lower edge.
+        let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
+        scrollSettings(app, to: take)
+        XCTAssertTrue(take.appears(timeout: 5))
         app.navigationBars["Video"].buttons["BackButton"].tap()
 
         let recordTo = settingsElement(app, "settings.video.recordTo")
@@ -259,7 +262,7 @@ extension NopeAppUITests {
         XCTAssertTrue(mark.waitForNonExistence(timeout: 5), "a marked take has no button")
     }
 
-    /// Settings › Save Photos To, wired end to end (issue #251): the page asks for access, the drive is
+    /// Settings › Save To, wired end to end (issue #251): the page asks for access, the drive is
     /// chosen, and the photo taken next is on it, so its viewer names the drive and has no Open in Photos.
     /// The words and the saving are unit tested (`PhotoDriveTextTests`, `PhotoDriveTests`).
     @MainActor
@@ -832,6 +835,46 @@ extension NopeAppUITests {
             if let index = Self.firstSizeNotLarger(grown) {
                 XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
             }
+        }
+    }
+
+    /// The privacy note under Record Run is larger at every one of the nine text sizes than at the size
+    /// before, stays inside the window, and is as high as all its lines, so that none is cut. At the
+    /// largest size the page is audited in full with the note in view.
+    @MainActor
+    func testRecordRunNoteGrowsAtEveryTextSize() throws {
+        // Every size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var areas: [CGFloat] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            let note = app.staticTexts["settings.video.recordRunPrivacyNote"]
+            let timecode = settingsElement(app, "settings.video.timecode")
+            if !note.exists {
+                timecode.tap()
+                let choice = app.buttons["Record Run"]
+                XCTAssertTrue(choice.appears(timeout: 5), category)
+                choice.tap()
+            }
+            // The list makes a row only as it scrolls near.
+            for _ in 0..<12 where !note.exists { app.swipeUp() }
+            XCTAssertTrue(note.exists, "the note under Record Run at \(category)")
+            guard note.exists else { return }
+            let frame = note.frame
+            NSLog("Video text %@: %@ %.1f x %.1f", category, "Record Run note", frame.width, frame.height)
+            XCTAssertGreaterThanOrEqual(frame.minX, 0, category)
+            XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, category)
+            let (whole, textLine) = Self.wholeHeight(
+                of: note.label, style: .footnote, size: "UICTContentSizeCategory" + category, width: frame.width)
+            XCTAssertGreaterThan(frame.height, whole - textLine / 2, "the note is cut off at \(category)")
+            TextSizeRun.record("Record Run note", at: category, frame.size)
+            if category == Self.textSizeCategories.last { try audit(app, afterScrolling: true) }
+            areas.append(frame.width * frame.height)
+        }
+        XCTAssertEqual(areas.count, Self.textSizeCategories.count)
+        if let index = Self.firstSizeNotLarger(areas) {
+            XCTFail("the note isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(areas))")
         }
     }
 

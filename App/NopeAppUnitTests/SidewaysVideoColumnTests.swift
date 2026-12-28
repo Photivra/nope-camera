@@ -23,12 +23,12 @@ struct SidewaysVideoColumnTests {
     }
 
     /// The column is the format line's row, the gap above it, and 4 points past each: 52 points on an
-    /// iPhone without spare height, 54 with the 2-point gap of a 393 × 852 point iPhone, 67 with the
-    /// 15-point gap of a 440 × 956 point one (`CameraLayout.rowGap(spareHeight:)`).
+    /// iPhone without spare height, 54 with the 2-point gap of a 393 × 852 point iPhone, 63 with the
+    /// 11-point gap of a 440 × 956 point one (`CameraLayout.rowGap(spareHeight:)`).
     @Test func theColumnIsAsWideAsItsRowAndTheGapAboveIt() {
         #expect(SidewaysVideoColumn.width(rowGap: 0) == 52)
         #expect(SidewaysVideoColumn.width(rowGap: 2) == 54)
-        #expect(SidewaysVideoColumn.width(rowGap: 15) == 67)
+        #expect(SidewaysVideoColumn.width(rowGap: 11) == 63)
         #expect(SidewaysVideoColumn.width(rowGap: -3) == 52)
         // It never reaches the lens buttons or the shutter, which keep 8 points from the row.
         #expect(SidewaysVideoColumn.reach < NopeSize.targetGap)
@@ -37,7 +37,7 @@ struct SidewaysVideoColumnTests {
     /// The gap is all on the lens row's side, so the column's middle is half of it nearer that row.
     @Test func theColumnIsCenteredInTheRoomItHas() {
         #expect(SidewaysVideoColumn.lift(rowGap: 0) == 0)
-        #expect(SidewaysVideoColumn.lift(rowGap: 15) == 7.5)
+        #expect(SidewaysVideoColumn.lift(rowGap: 11) == 5.5)
         #expect(SidewaysVideoColumn.lift(rowGap: -3) == 0)
     }
 }

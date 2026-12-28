@@ -62843,7 +62843,7 @@ Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 enum RecordingPlace
 ```
 
-Where recordings are written now: Settings › Video › Record To, with the drives there are.
+Where recordings are written now: Settings › Video › Save To, with the drives there are.
 
 Stability: stable since 1.3.
 
@@ -72616,6 +72616,19 @@ internal, declared in `Sources/NopeCore/SoundModel.swift`
 
 Removes the meter's clip mark.
 
+## `SoundModel/formatsWithoutUncompressedSound`
+
+public, declared in `Sources/NopeCore/SoundModel.swift`
+
+```swift
+@MainActor var formatsWithoutUncompressedSound: Set<VideoFormat> { get set }
+```
+
+The video formats this device was found to record only compressed sound in
+(``SoundStatus/uncompressedSound``). Kept while the camera runs without sound. An interface doesn't
+offer ``VideoSettings/recordsUncompressedSound`` with them; one that isn't listed can record it, or
+isn't known yet.
+
 ## `SoundModel/handle(_:at:)`
 
 internal, declared in `Sources/NopeCore/SoundModel.swift`
@@ -72729,12 +72742,12 @@ let headphones: Headphones
 
 The headphones connected.
 
-## `SoundStatus/init(microphones:currentMicrophoneID:inputGain:headphones:supportsStereo:directions:)`
+## `SoundStatus/init(microphones:currentMicrophoneID:inputGain:headphones:supportsStereo:directions:uncompressedSound:)`
 
 public, declared in `Sources/NopeCore/Microphone.swift`
 
 ```swift
-init(microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones, supportsStereo: Bool, directions: [MicrophoneDirectionOption] = [])
+init(microphones: [Microphone], currentMicrophoneID: String?, inputGain: Double?, headphones: Headphones, supportsStereo: Bool, directions: [MicrophoneDirectionOption] = [], uncompressedSound: [VideoFormat : Bool] = [:])
 ```
 
 Describes the sound.
@@ -72746,6 +72759,8 @@ Describes the sound.
   - headphones: The headphones connected.
   - supportsStereo: Whether the microphone in use offers stereo and mono.
   - directions: The directions the built-in microphones can record from. Defaults to none.
+  - uncompressedSound: Whether uncompressed sound can be recorded, by video format. Defaults to
+    nothing known.
 
 ## `SoundStatus/inputGain`
 
@@ -72792,6 +72807,18 @@ let supportsStereo: Bool
 
 Whether the microphone in use can record in stereo or mono, as
 ``VideoSettings/soundChannels`` asks. Another one records the channels it has.
+
+## `SoundStatus/uncompressedSound`
+
+public, declared in `Sources/NopeCore/Microphone.swift`
+
+```swift
+let uncompressedSound: [VideoFormat : Bool]
+```
+
+Whether uncompressed sound (``VideoSettings/recordsUncompressedSound``) can be recorded, by the video
+formats the camera was set up for so far. The system says it only then, so a format that isn't
+listed isn't known yet.
 
 ## `SteppedTime`
 
@@ -76248,6 +76275,60 @@ let needsDrive: Bool
 Whether it can be recorded only to an external drive, and none is connected. An
 interface shows it dimmed, with the reason (decision V35).
 
+## `VideoChoices/SlowMotion`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum SlowMotion
+```
+
+Where frame rates for slow motion, above ``VideoPlan/fastestUsualFrameRate``, are found. An
+interface says it beside the frame rates, so that a person who misses them knows what to change.
+
+## `VideoChoices/SlowMotion/inFormat(_:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case inFormat(VideoFormat)
+```
+
+In another format, the least processed that has one.
+
+## `VideoChoices/SlowMotion/inResolution(_:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case inResolution(VideoResolution)
+```
+
+In another size of the format in use, the largest that has one, where the person chooses the size.
+
+## `VideoChoices/SlowMotion/notOnThisLens`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case notOnThisLens
+```
+
+Nowhere on this lens.
+
+## `VideoChoices/SlowMotion/offered(inSmallerSize:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case offered(inSmallerSize: Bool)
+```
+
+In ``VideoChoices/frameRates``. In an app that always records the largest size, a fast rate may
+be recorded in a smaller one than the usual rates (``VideoChoices/resolution(at:)``).
+
 ## `VideoChoices/formats`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -76266,7 +76347,9 @@ public, declared in `Sources/NopeCore/VideoPlan.swift`
 let frameRates: [VideoFrameRate]
 ```
 
-The frame rates of the format and size in use, in frames per second, rising.
+The frame rates of the format and size in use, in frames per second, rising. In an app that
+always records the largest size, every rate the format has in any size (``resolution(at:)``
+says which size a rate is recorded in).
 
 ## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)`
 
@@ -76285,6 +76368,17 @@ Works out the choices. The arguments are ``VideoPlan``'s.
   - hasDrive: Whether the recording will be written to a connected external drive.
   - microphoneIsAllowed: Whether the app may use the microphone.
 
+## `VideoChoices/largestSizes`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let largestSizes: [VideoFormatOption]
+```
+
+The sizes of the format in use that can be recorded now, where the app always records the
+largest; empty where the person chooses the size.
+
 ## `VideoChoices/plan`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -76295,6 +76389,23 @@ let plan: VideoPlan?
 
 What the lens records with the person's choices, or `nil` when it can record nothing now.
 
+## `VideoChoices/resolution(at:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+func resolution(at frameRate: VideoFrameRate) -> VideoResolution?
+```
+
+The size a frame rate is recorded in, in an app that always records the largest size
+(``VideoOptions/recordsLargestSize``): the largest the format in use has at that rate, with
+the person's stabilization, on the storage in use. A fast rate often has a smaller size
+than the usual ones.
+
+- Parameter frameRate: One of ``frameRates``.
+- Returns: The size, or `nil` for a rate that isn't offered, and in an app whose size is the
+  person's choice.
+
 ## `VideoChoices/resolutions`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -76303,7 +76414,29 @@ public, declared in `Sources/NopeCore/VideoPlan.swift`
 let resolutions: [VideoResolution]
 ```
 
-The sizes the format in use can be recorded in now, the largest first.
+The sizes the format in use can be recorded in now, the largest first. Empty in an app that
+always records the largest size (``VideoOptions/recordsLargestSize``): there is none to choose.
+
+## `VideoChoices/slowMotion`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let slowMotion: SlowMotion?
+```
+
+Where the lens has frame rates for slow motion, or `nil` while it can record nothing and where only
+a drive that isn't connected would give one.
+
+## `VideoChoices/stabilization`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let stabilization: VideoStabilization
+```
+
+The stabilization the person asked for, which the largest size keeps.
 
 ## `VideoChoices/stabilizationLevels`
 
@@ -76314,7 +76447,8 @@ let stabilizationLevels: [VideoStabilization]
 ```
 
 The stabilization levels of the format, size and frame rate in use, the weakest first, without
-``VideoStabilization/off``. Empty where there is none to choose.
+``VideoStabilization/off``. Empty where there is none to choose. In an app that always
+records the largest size, the levels any size has at the frame rate in use.
 
 ## `VideoDetails`
 
@@ -76555,8 +76689,8 @@ public, declared in `Sources/NopeCore/VideoDetails.swift`
 let codec: String
 ```
 
-How the samples are coded: the type of the file's sample entry, such as `lpcm` for Linear PCM
-or `mp4a` for AAC.
+How the samples are coded: the type of the file's sample entry, such as `lpcm` for Linear PCM,
+`alac` for Apple Lossless or `mp4a` for AAC.
 
 ## `VideoDetails/Sound/init(channelCount:sampleRate:codec:)`
 
@@ -76572,6 +76706,16 @@ Describes a sound track.
   - channelCount: See ``channelCount``.
   - sampleRate: See ``sampleRate``.
   - codec: See ``codec``.
+
+## `VideoDetails/Sound/isLossless`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+var isLossless: Bool { get }
+```
+
+Whether the samples are stored as Apple Lossless: compressed, and the same again when played.
 
 ## `VideoDetails/Sound/isUncompressed`
 
@@ -76594,6 +76738,17 @@ static let linearPCM: Set<String>
 
 The sample entry types of Linear PCM (Apple's QuickTime File Format, "Sound sample
 descriptions").
+
+## `VideoDetails/Sound/lossless`
+
+internal, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+static let lossless: String
+```
+
+The sample entry type of Apple Lossless, which is compressed and loses nothing
+(`kAudioFormatAppleLossless`, `CoreAudioBaseTypes.h`).
 
 ## `VideoDetails/Sound/sampleRate`
 
@@ -78286,15 +78441,15 @@ let hevcDataRate: HEVCDataRate
 
 How much data HEVC video may use.
 
-## `VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:)`
+## `VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true)
+init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false)
 ```
 
-Creates options. Every argument but the last is required: the package chooses none.
+Creates options. Every argument but the last two is required: the package chooses none.
 
 - Parameters:
   - offeredFormats: The formats the app offers.
@@ -78303,6 +78458,8 @@ Creates options. Every argument but the last is required: the package chooses no
   - clipNames: How clips on a drive are named.
   - keepsExposurePerMode: Whether Photo and Video each keep their own ISO, shutter speed and
     aperture. `true` by default.
+  - recordsLargestSize: Whether the size is always the largest, with no choice. `false` by
+    default: the person chooses the size.
 
 ## `VideoOptions/keepsExposurePerMode`
 
@@ -78336,6 +78493,21 @@ let preferredFormats: [VideoFormat]
 
 The formats a lens records in while the person has chosen none, best first. A lens with
 none of them records in its least processed one.
+
+## `VideoOptions/recordsLargestSize`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let recordsLargestSize: Bool
+```
+
+Whether every recording has the largest size the lens has in the format, at the frame rate
+and with the stabilization in use, on the storage it is written to, so that the person
+chooses no size: ``VideoSettings/resolution`` is then left unread,
+``VideoChoices/resolutions`` is empty, and ``VideoChoices/frameRates`` and
+``VideoChoices/stabilizationLevels`` list what the format has in any size. `false` leaves
+the size to the person.
 
 ## `VideoPlan`
 
@@ -78499,6 +78671,19 @@ let frameRate: VideoFrameRate
 The camera's frame rate, in frames per second: one of the option's. In a time-lapse it is
 the nearest to the playback rate, and only some of its frames are recorded.
 
+## `VideoPlan/frameRates(of:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func frameRates(of sizes: [VideoFormatOption]) -> [VideoFrameRate]
+```
+
+Every frame rate some size has.
+
+- Parameter sizes: One format's sizes.
+- Returns: The rates, rising, each once.
+
 ## `VideoPlan/holdsWhiteBalance`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -78527,6 +78712,11 @@ Without a choice it is the first of the app's
 is the person's, else the format's largest; the frame rate the person's, else the format's
 nearest, the lower of two as near. A time-lapse asks for its playback rate instead.
 
+An app that always records the largest size (``VideoOptions/recordsLargestSize``) turns the
+last two around: the frame rate is the person's, else the nearest the format has in any
+size, and the size is the largest that has that rate and the person's stabilization, or the
+strongest weaker level any size has.
+
 - Parameters:
   - settings: The person's choices.
   - options: What the lens can record.
@@ -78545,6 +78735,23 @@ var isHighFrameRate: Bool { get }
 
 Whether players may slow the recording down, so that the file has to say how it is meant to be
 played (``VideoSettings/slowMotionPlayback``).
+
+## `VideoPlan/largest(of:at:stabilized:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func largest(of sizes: [VideoFormatOption], at rate: VideoFrameRate?, stabilized level: VideoStabilization = .off) -> VideoFormatOption?
+```
+
+The largest size, by its number of pixels, among those that steady the picture as nearly as
+asked: a level a smaller size has is not given up for a larger size without it.
+
+- Parameters:
+  - sizes: One format's sizes.
+  - rate: The frame rate the size must have, or `nil` for any.
+  - level: The stabilization asked for at that rate. ``VideoStabilization/off`` asks for none.
+- Returns: The size, or `nil` when no size has the rate.
 
 ## `VideoPlan/lens(_:)`
 
@@ -80077,8 +80284,10 @@ var recordsUncompressedSound: Bool
 ```
 
 Whether the camera is asked to record sound without compression, as Linear PCM, with the
-microphone's own samples. Where the system refuses, and while `false`, the system chooses how the
-sound is coded; ``VideoDetails/Sound/isUncompressed`` says what a file holds.
+microphone's own samples. Where the system refuses
+(``SoundModel/formatsWithoutUncompressedSound``), and while `false`, the best compressed sound it
+takes is recorded: Apple Lossless, else AAC at its encoder's highest bit rate, else the system's own
+choice. ``VideoDetails/Sound/codec`` says what a file holds.
 
 ## `VideoSettings/resolution`
 

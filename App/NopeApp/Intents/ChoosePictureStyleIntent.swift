@@ -71,8 +71,8 @@ struct ChoosePictureStyleIntent: AppIntent {
                 guard settings.save.storesPictureStyleInRAW else {
                     return AssistantAnswer(
                         LocalizedStringResource(
-                            "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.",
-                            comment: "Siri's answer after nope. chose a LUT while only the RAW file is saved and LUT in RAW Files, a switch in Settings, is off: no saved file would have a LUT, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-24."))
+                            "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Format, or turn on LUT in RAW Files.",
+                            comment: "Siri's answer after nope. chose a LUT while only the RAW file is saved and LUT in RAW Files, a switch in Settings, is off: no saved file would have a LUT, so none is used. RAW, HEIF and JPEG are file format names; Format is the name of the list of formats in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-24, and the setting's new name, 2026-12-28."))
                 }
                 return AssistantAnswer(
                     LocalizedStringResource(

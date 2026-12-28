@@ -4,7 +4,7 @@ title: Shoot RAW
 summary: Save each photo as a single-frame RAW file (DNG), and see when a lens can't.
 kind: task
 keywords: raw, dng, digital negative, bayer, unprocessed, proraw, format, file type
-index: RAW; DNG (see); Formats = settings.formats; Format, of the next photo
+index: RAW; DNG (see); Format, photo = settings.formats
 settings: settings.formats
 screens: settings.formats, sheet.formatDetails
 since: 1.0.0
@@ -25,7 +25,7 @@ this topic shows how to check.
    ![The top of the camera. The status line reads RAW + HEIF.](shot:camera-format-status)
    The format is at the top of the camera.
 
-2. Tap the format. **{ui:Formats}** opens.
+2. Tap the format. **{ui:Photos: Format}** opens.
 3. Make sure **{fact:formats.rawName}** is on. Tap **{ui:Done}**.
 
 ## If a lens says Processed {#processed}
@@ -42,6 +42,6 @@ See [When a lens says Processed](topic:processed-marker).
   decides how it looks.
 - The HEIF copy is ready to send right away. To change it, or to save RAW only,
   see [save a HEIF or JPEG copy](topic:save-copies).
-- Once you have [LUTs](topic:picture-styles), **{ui:Formats}** also shows
+- Once you have [LUTs](topic:picture-styles), **{ui:Photos: Format}** also shows
   **{ui:Active LUT}**. The RAW data stays the same.
 - The RAW file is one frame, never several frames merged into one.

@@ -101,7 +101,7 @@ struct ManualViewsTests {
         let topic = Manual.Span(text: "Beta", topic: "beta", anchor: "more")
         #expect(ManualLink.of(topic) == .topic("beta", anchor: "more"))
         #expect(ManualLink.of(Manual.Span(text: "Top", topic: "beta")) == .topic("beta", anchor: nil))
-        #expect(ManualLink.of(Manual.Span(text: "Formats", setting: "settings.formats")) == .setting(.formats))
+        #expect(ManualLink.of(Manual.Span(text: "Format", setting: "settings.formats")) == .setting(.formats))
         #expect(ManualLink.of(Manual.Span(text: "Plain")) == nil)
         #expect(ManualLink.of(Manual.Span(text: "Gone", setting: "settings.gone")) == nil)
         #expect(ManualLink(url: try #require(URL(string: "https://example.com/topic/beta"))) == nil)
@@ -115,7 +115,7 @@ struct ManualViewsTests {
         #expect(String(text.characters) == "Open Beta")
         // Where Settings can't be opened (a topic in a sheet of its own), a setting's link is
         // plain words; a topic's link stays.
-        let setting = Manual.Span(text: "Formats", setting: "settings.formats")
+        let setting = Manual.Span(text: "Format", setting: "settings.formats")
         #expect(ManualSentence.attributed([setting]).runs.first?.link != nil)
         let plain = ManualSentence.attributed([setting, topic], linksSettings: false)
         #expect(plain.runs.count == 2)

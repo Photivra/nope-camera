@@ -1,7 +1,7 @@
 {
   "formats.rawName": {
     "text": "RAW (DNG)",
-    "compare": "FormatsSettingsView.name(of: .raw), the name of the RAW row on the Formats page and sheet"
+    "compare": "FormatsSettingsView.name(of: .raw), the name of the RAW row on the Format page and sheet"
   },
   "fastShutter.default": {
     "text": "Standard",

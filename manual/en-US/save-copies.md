@@ -17,7 +17,7 @@ sharpening and local tone mapping turned off.
 
 ## Turn on a copy {#turn-on}
 
-1. Open [Formats](settings:settings.formats), or, on a lens that saves RAW, tap the format at
+1. Open [Format](settings:settings.formats), or, on a lens that saves RAW, tap the format at
    the top of the camera.
 2. Under **{ui:Save Each Photo As}**, tap **HEIF**, **JPEG** or both. A check mark shows
    each format that is saved.
@@ -37,5 +37,5 @@ sharpening and local tone mapping turned off.
   [pair a copy with the RAW](topic:paired-with-raw).
 - With VoiceOver, and in the live readout, the camera names the files of the next photo, such as
   **{ui:HEIF and JPEG from one RAW frame}**.
-- On a lens that can't save RAW, the Formats sheet says:
+- On a lens that can't save RAW, the Format sheet says:
   {ui:Photo Format sheet: choices are for the other lenses}

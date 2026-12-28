@@ -235,7 +235,7 @@ extension NopeAppUITests {
         XCTAssertTrue(spoken.exists, "VoiceOver reads the step's number with its text")
         XCTAssertTrue(app.staticTexts["help.title"].firstMatch.exists, "the whole title is the first row")
         try auditHelp(app)
-        // The foot's last row, Open Formats in Settings, ends the list: near the sheet's lower
+        // The foot's last row, Open Format in Settings, ends the list: near the sheet's lower
         // edge on iPad, where the audit enlarges it past the edge and reports it clipped although
         // the list scrolls. It is measured at the largest text size instead
         // (testHelpAtTheLargestTextSize: it grows and stays whole), so that one finding is set
@@ -247,9 +247,9 @@ extension NopeAppUITests {
         try auditSettingAside(
             app, checksDynamicType: false, checksContrast: false, measured: ["help.openSetting.settings.formats", "help.related"])
         let open = helpElement(app, "help.openSetting.settings.formats")
-        XCTAssertEqual(open.label, "Open Formats in Settings")
+        XCTAssertEqual(open.label, "Open Format in Settings")
         open.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "Settings opens at Formats")
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5), "Settings opens at Format")
     }
 
     @MainActor
@@ -347,7 +347,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5), "back keeps the search")
-        XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Formats setting is listed")
+        XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Format setting is listed")
         XCTAssertTrue(element(app, containing: "In Settings").exists)
         try auditHelp(app, afterScrolling: true)
     }
@@ -542,8 +542,8 @@ extension NopeAppUITests {
         // The last row grows with the text and is whole: taller than the default row (52 points)
         // and inside the window.
         let open = helpElement(shootRAW, "help.openSetting.settings.formats")
-        XCTAssertGreaterThan(open.frame.height, 70, "Open Formats in Settings grows: \(open.frame)")
-        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
+        XCTAssertGreaterThan(open.frame.height, 70, "Open Format in Settings grows: \(open.frame)")
+        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(open.frame), "Open Format in Settings is whole on screen")
         // The Related header grows too (about 22 points tall at the default size) and is whole.
         let related = helpElement(shootRAW, "help.related")
         XCTAssertGreaterThan(related.frame.height, 30, "the Related header grows: \(related.frame)")

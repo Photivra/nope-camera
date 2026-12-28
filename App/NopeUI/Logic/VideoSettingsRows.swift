@@ -22,7 +22,7 @@ import NopeCore
 /// A row that needs more than one control opens a page of its own, a ``SettingsPage`` like
 /// ``SettingsPage/videoMicrophone``; nothing is deeper than Settings › Video › a page.
 ///
-/// Format and Record To aren't here: they are rows of the Settings list, above All Video Settings,
+/// Format and Save To aren't here: they are rows of the Settings list, above All Video Settings,
 /// the row that opens this page (``SettingsRootRows``; the maintainer's decision of 2026-12-28).
 /// Frame Rate isn't either: it is on the Format page, over the formats (``formatPageRows``).
 enum VideoSettingsRows {
@@ -35,7 +35,7 @@ enum VideoSettingsRows {
         case focusAndExposure
         /// Sound: Sound, Microphone, Uncompressed Sound, Headphone Monitoring.
         case sound
-        /// Where it is saved: Record To, Clip Names, Finish Saving While Locked.
+        /// Where it is saved: Save To, Clip Names, Finish Saving While Locked.
         case whereItIsSaved
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays

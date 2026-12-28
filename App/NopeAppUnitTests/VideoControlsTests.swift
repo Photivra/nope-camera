@@ -283,7 +283,7 @@ struct VideoControlsTests {
     /// gives way, never the format. The other values are in the column beside the picture (issue #425).
     @Test func theStatusLineNamesTheFormatAndTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
-        let format = VideoText.name(of: .standard)
+        let format = VideoText.name(of: VideoFormat.standard)
         #expect(VideoText.statusLines(plan, style: "Warm") == [FactLine.joined([format, "Warm"]), format])
         // Nothing to leave out: one form.
         #expect(VideoText.statusLines(plan) == [format])
@@ -302,7 +302,7 @@ struct VideoControlsTests {
         #expect(values.first == VideoText.name(of: plan.option.resolution))
         #expect(values.last == VideoText.timeLeft(1560).replacing("\u{A0}", with: " "))
         #expect(values.contains("Photos HEIF"))
-        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: .standard)) })
+        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: VideoFormat.standard)) })
         // Before a recording, with nothing else to say: the size and the frame rate.
         #expect(VideoText.columnValues(plan).count == 2)
     }

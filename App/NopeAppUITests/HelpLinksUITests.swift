@@ -15,7 +15,7 @@ extension NopeAppUITests {
     /// the topic its "?" opens (the help map in the manual's file). Photo Size is on the pages
     /// only where a lens offers a choice, and is checked where it is drawn.
     static let settingsPagesWithHelp: [(page: String, title: String, topic: String)] = [
-        ("settings.formats", "Formats", "Shoot RAW"),
+        ("settings.formats", "Format", "Shoot RAW"),
         ("settings.allPhotoSettings", allPhotoSettingsTitle, "All Photo Settings"),
         ("settings.copies", "HEIF and JPEG Copies", "File options for HEIF and JPEG copies"),
         ("settings.details", "Details in Each File", "Choose the details in each file"),
@@ -123,7 +123,7 @@ extension NopeAppUITests {
         app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars["Shoot RAW"].buttons["BackButton"].tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
     }
 
     @MainActor
@@ -348,11 +348,11 @@ extension NopeAppUITests {
         XCTAssertFalse(app.descendants(matching: .any)["settings.help"].exists, "a Help row in the Lock Screen camera")
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "Help in the Lock Screen camera")
         settingsElement(app, "settings.formats").tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "a \"?\" on a page in the Lock Screen camera")
         // Without picture styles, Quick Start has eight pages; without Help, its last page has no
         // link.
-        app.navigationBars["Formats"].buttons["BackButton"].tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))

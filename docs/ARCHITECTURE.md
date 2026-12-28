@@ -1481,7 +1481,7 @@ whose drive is gone stops.
   take; `VideoIntent.markGoodTake` then adds the pattern's suffix to its files' names with
   `ExternalStorage.append(_:toNamesOf:on:)`, all or none. The storage remembers the newest finished
   files for that, until the app is closed.
-- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Save To and Save To pages
   send.
 - **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
   (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
@@ -1780,7 +1780,7 @@ network. The app target creates one `NopeSettings` and passes it to `CameraScree
 from the Settings button in the column and on the screens before the camera is ready, and at a
 page or row through `openSettingsAt` (`SettingsID`, `SettingsNavigation`). Settings is a short
 grouped list with a search field (`SettingsSearch.swift`): Presets (see "Settings presets"),
-Photos (Formats with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
+Photos (Format with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
 Photo Size, Mirror Front Camera), Privacy (Details in Each File, with the master switch, and
 Sign Each File), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
 Overlays, Show Processed Marker, Night Mode, Keep Night Mode After Astro where the device offers

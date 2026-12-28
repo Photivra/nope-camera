@@ -4,7 +4,7 @@ title: Record to a Drive
 summary: Save videos straight to an external drive, and what happens when the drive isn't there.
 kind: task
 keywords: external drive, SSD, USB-C, disk, storage, save, record to, removed
-index: Record To = settings.video.recordTo; Drive, recording to; Drive not connected > #missing; SSD, recording to
+index: Save To, videos = settings.video.recordTo; Drive, recording to; Drive not connected > #missing; SSD, recording to
 settings: settings.video.recordTo
 screens: settings.video.recordTo
 claims: C9
@@ -15,7 +15,7 @@ tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSet
 ---
 
 1. Connect the drive.
-2. In Settings › Video, open [Record To](settings:settings.video.recordTo).
+2. In Settings › Video, open [Save To](settings:settings.video.recordTo).
 3. The first time, tap **{ui:Record to a Drive…}** and allow access.
 4. Choose the drive.
 
@@ -30,7 +30,7 @@ A drive can keep its own date and time for each file, also while **{ui:Date and 
 ## If the drive isn't there {#missing}
 
 The line says **{ui:Drive not connected}**, and nothing is recorded, not even to this device. Connect
-the drive, or change Record To.
+the drive, or change Save To.
 
 If a drive is removed while you record, the recording stops. The video may be on the drive, but the
 app couldn't check, name or sign it.

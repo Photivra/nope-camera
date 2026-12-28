@@ -4,7 +4,7 @@
     "place": "Photos › All Photo Settings"
   },
   "settings.formats": {
-    "title": "Formats",
+    "title": "Format",
     "place": "Photos"
   },
   "settings.mirrorFrontCamera": {
@@ -93,10 +93,10 @@
   },
   "settings.formats.pairedWithRAW": {
     "title": "Paired with RAW",
-    "place": "Photos › Formats"
+    "place": "Photos › Format"
   },
   "settings.savePhotosTo": {
-    "title": "Save Photos To",
+    "title": "Save To",
     "place": "Photos"
   },
   "settings.photoSize": {
@@ -388,7 +388,7 @@
     "place": "Video › All Video Settings"
   },
   "settings.video.recordTo": {
-    "title": "Record To",
+    "title": "Save To",
     "place": "Video"
   },
   "settings.video.clipNames": {

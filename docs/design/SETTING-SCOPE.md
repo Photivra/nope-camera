@@ -90,7 +90,7 @@ A setting that is used only in some state of the camera says so on the list, in 
 
 - **A switch:** its explanation begins with the condition. Exists: Red Viewfinder, "In Night Mode, shows the live picture in red too."
 - **A row that opens a page:** a note of one sentence under the title and value. New, and used once.
-- **A page whose choices are not in use now:** one line at the top says so, and every control stays enabled. Exists: HEIF and JPEG Copies, "No HEIF or JPEG copy is saved now. Turn one on in Formats."
+- **A page whose choices are not in use now:** one line at the top says so, and every control stays enabled. Exists: HEIF and JPEG Copies, "No HEIF or JPEG copy is saved now. Turn one on in Format."
 - **A control on the camera or in Q:** no note. It is shown only where it works.
 
 A note is plain secondary text. It never changes with the state, and it is never a reason to add or remove a row.

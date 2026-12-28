@@ -17,7 +17,7 @@ RAW, HEIF and JPEG add three. This setting can keep the RAW and one copy togethe
 
 ## Where it is {#where}
 
-In [Settings](settings:settings.formats.pairedWithRAW), on the Formats page. It shows while RAW and
+In [Settings](settings:settings.formats.pairedWithRAW), on the Format page. It shows while RAW and
 a copy are on, on a device that can save RAW. See
 [Save a HEIF or JPEG copy](topic:save-copies).
 

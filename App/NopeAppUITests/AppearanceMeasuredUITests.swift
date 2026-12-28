@@ -134,7 +134,7 @@ extension NopeAppUITests {
             // Settings: the title on the page, a row's name on the row, and its value.
             openSettings(app)
             assertThemeContrast(app, app.navigationBars["Settings"].staticTexts["Settings"], atLeast: 7, "\(theme): Settings' title")
-            assertThemeContrast(app, app.staticTexts["Formats"], atLeast: 7, "\(theme): the Formats row")
+            assertThemeContrast(app, app.staticTexts["Format"].firstMatch, atLeast: 7, "\(theme): the Format row")
             assertThemeContrast(app, app.staticTexts["None Saved"], atLeast: 4.5, "\(theme): the Presets row's value")
             app.buttons["Done"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))

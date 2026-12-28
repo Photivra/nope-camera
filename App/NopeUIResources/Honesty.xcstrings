@@ -508,8 +508,8 @@
       "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Drive not connected. Connect it, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.",
+    "Drive not connected. Connect it, or choose This iPhone in Save To." : {
+      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -518,19 +518,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPad in Record To."
+                  "value" : "Drive not connected. Connect it, or choose This iPad in Save To."
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPhone in Record To."
+                  "value" : "Drive not connected. Connect it, or choose This iPhone in Save To."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This Device in Record To."
+                  "value" : "Drive not connected. Connect it, or choose This Device in Save To."
                 }
               }
             }
@@ -1213,11 +1213,11 @@
       "extractionState" : "manual"
     },
     "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
-      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
+      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings." : {
-      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.",
+    "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save To in Settings." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26, and the setting's new name, 2026-12-28.",
       "extractionState" : "manual"
     },
     "The lens moves to counter hand shake while a photo is taken. The picture isn't processed." : {
@@ -1257,7 +1257,7 @@
       "extractionState" : "manual"
     },
     "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
-      "comment" : "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
+      "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
@@ -1268,8 +1268,8 @@
       "comment" : "Footer of What's in This Video (issue #22). The app has add-only access to the photo library. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files." : {
-      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
+    "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Format, or turn on LUT in RAW Files." : {
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Format is the name of the list of formats. Must not claim more than the English. Approved by the maintainer, 2026-12-24, and the setting's new name, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT." : {
@@ -1329,7 +1329,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
-      "comment" : "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
+      "comment" : "In Settings under Save To, of photos and of videos, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off." : {
@@ -2158,8 +2158,8 @@
       "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive is full. Free up space on it, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.",
+    "The drive is full. Free up space on it, or choose This iPhone in Save To." : {
+      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2168,19 +2168,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPad in Record To."
+                  "value" : "The drive is full. Free up space on it, or choose This iPad in Save To."
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPhone in Record To."
+                  "value" : "The drive is full. Free up space on it, or choose This iPhone in Save To."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This Device in Record To."
+                  "value" : "The drive is full. Free up space on it, or choose This Device in Save To."
                 }
               }
             }
@@ -2192,8 +2192,8 @@
       "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23.",
+    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2202,19 +2202,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPad in Record To."
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPad in Save To."
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To."
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This Device in Record To."
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This Device in Save To."
                 }
               }
             }
@@ -2557,7 +2557,7 @@
       "extractionState" : "manual"
     },
     "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
-      "comment" : "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {

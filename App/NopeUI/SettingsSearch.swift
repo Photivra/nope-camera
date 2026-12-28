@@ -37,11 +37,11 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // Photos.
 
-    /// The Formats row and page.
+    /// The Format row and page.
     case formats = "settings.formats"
-    /// Paired with RAW, on the Formats page.
+    /// Paired with RAW, on the Format page.
     case pairedWithRAW = "settings.formats.pairedWithRAW"
-    /// The Save Photos To row and page (issue #251): Photos or an external drive.
+    /// The Save To row and page (issue #251): Photos or an external drive.
     case savePhotosTo = "settings.savePhotosTo"
     /// The All Photo Settings row, last in the Photos group, and its page: the photo settings that
     /// aren't on the list (the maintainer's decision of 2026-12-28).
@@ -133,7 +133,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoUncompressedSound = "settings.video.uncompressedSound"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
-    /// The Record To row, on Video where the device can record to a drive, and its page (issue #251).
+    /// The Save To row, on Video where the device can record to a drive, and its page (issue #251).
     case videoRecordTo = "settings.video.recordTo"
     /// Clip Names, on Video, for recordings to a drive.
     case videoClipNames = "settings.video.clipNames"
@@ -476,9 +476,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 enum SettingsPage: String, Hashable, CaseIterable {
     /// Presets.
     case presets = "settings.presets"
-    /// Formats.
+    /// Format.
     case formats = "settings.formats"
-    /// Save Photos To (issue #251).
+    /// Save To (issue #251).
     case savePhotosTo = "settings.savePhotosTo"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
@@ -508,7 +508,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoMicrophone = "settings.video.microphone"
     /// Headphone Monitoring, above Video.
     case videoMonitoring = "settings.video.monitoring"
-    /// Record To, above Video (issue #251).
+    /// Save To, above Video (issue #251).
     case videoRecordTo = "settings.video.recordTo"
     /// Time-lapse, above Video.
     case videoTimeLapse = "settings.video.timeLapse"
@@ -811,12 +811,12 @@ enum SettingsText {
     static let factoryDefaults = LocalizedStringResource("Factory Defaults", bundle: bundle, comment: "Built-in settings preset that returns every setting to what a fresh install has.")
     /// "Save Current Settings".
     static let saveCurrentSettings = LocalizedStringResource("Save Current Settings", bundle: bundle, comment: "Link that saves every current setting as a new named preset.")
-    /// "Formats".
-    static let formats = LocalizedStringResource("Formats", bundle: bundle, comment: "Settings row and screen title: the file formats each photo is saved in.")
+    /// "Format", of photos.
+    static let formats = LocalizedStringResource("Photos: Format", defaultValue: "Format", bundle: bundle, comment: "Settings row and screen title: the file formats each photo is saved in.")
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.")
-    /// "Save Photos To".
-    static let savePhotosTo = LocalizedStringResource("Save Photos To", bundle: bundle, comment: "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).")
+    /// "Save To", of photos.
+    static let savePhotosTo = LocalizedStringResource("Photos: Save To", defaultValue: "Save To", bundle: bundle, comment: "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).")
     /// "HEIF and JPEG Copies".
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
@@ -932,8 +932,8 @@ enum SettingsText {
     static let videoUncompressedSound = LocalizedStringResource("Uncompressed Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the sound of videos is recorded without compression (issue #22). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
-    /// "Record To".
-    static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row of the Video group on the Settings list, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
+    /// "Save To", of videos.
+    static let videoRecordTo = LocalizedStringResource("Video: Save To", defaultValue: "Save To", bundle: bundle, comment: "Row of the Video group on the Settings list, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
     /// "Pro Video Storage".
     static let videoReservedStorage = LocalizedStringResource("Pro Video Storage", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.")
     /// "Finish Saving While Locked".
@@ -1198,9 +1198,9 @@ enum SettingsText {
         case .copiesRestoreDefaults:
             LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
-            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .savePhotosTo:
-            LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
+            LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save To of photos, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .copiesDevelopment:
@@ -1286,7 +1286,7 @@ enum SettingsText {
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
         case .videoRecordTo:
-            LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
+            LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Save To of videos, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
         case .videoClipNames:
             LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, camera, reel, scene, take, slate, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
         case .videoReservedStorage:
@@ -1815,7 +1815,7 @@ enum SettingsSearch {
             case .videoUncompressedSound: offersUncompressedSound
             case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
-            // Record To is a row of the Settings list, so it needs video itself too.
+            // Save To is a row of the Settings list, so it needs video itself too.
             case .videoRecordTo, .videoClipNames: offersVideo && offersDrives
             case .videoNormalContrast: offersNormalContrast
             case .videoFlickerHint: offersFlickerHint

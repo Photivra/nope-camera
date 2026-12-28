@@ -8,14 +8,16 @@ import XCTest
 /// iPad and at the largest text size, each with an accessibility audit.
 ///
 /// The gaps are the design's, in points: 4 (`NopeSpace.xxs`), 8 (`NopeSpace.xs`), 12
-/// (`NopeSpace.s`), 6 between the picture and the lens row, half of what the 56-point row leaves
-/// around a 44-point control (`CameraLayout.lensRowInset`), and at least 8 between two rows'
+/// (`NopeSpace.s`), at least 6 between the picture and the lens row, half of what the 56-point
+/// row leaves around a 44-point control (`CameraLayout.lensRowInset`), more where the screen has
+/// spare height (`CameraLayout.lensRowTopGap(spareHeight:)`), and at least 8 between two rows'
 /// targets (`NopeSize.targetGap`; issue #116, docs/design/finish-1.0.md, section 1).
 extension NopeAppUITests {
     /// `NopeSpace.xs`: items on the picture are inset this far from its edges.
     private static let pictureInset: CGFloat = 8
 
-    /// `CameraLayout.lensRowInset`: the gap above and below the lens row's controls.
+    /// `CameraLayout.lensRowInset`: the gap above and below the lens row's controls, before what
+    /// the spare height adds.
     private static let lensRowGap: CGFloat = 6
 
     /// The gap between the top of the rows and the lens row's controls where the rows overlay
@@ -286,27 +288,46 @@ extension NopeAppUITests {
     /// The status line's height (`NopeSize.statusRow`) at the default text size.
     private static let statusRow: CGFloat = 44
 
-    /// The picture's top edge and the gap between the lens row and the drive strip, by screen
-    /// size, from docs/design/finish-1.0.md, 1.3, as measured on the iOS 27.2 Simulators: the
-    /// picture is where it was before issue #116, below the safe area's top inset and the status
-    /// line. Screens not listed are checked against the rule alone.
-    private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat)] = [
-        (CGSize(width: 375, height: 667), 64, 0),
-        (CGSize(width: 375, height: 812), 94, 0),
-        (CGSize(width: 393, height: 852), 103, 2),
-        (CGSize(width: 402, height: 874), 106, 4),
-        (CGSize(width: 390, height: 844), 91, 5),
-        (CGSize(width: 414, height: 896), 92, 11),
-        (CGSize(width: 430, height: 932), 103, 12),
-        (CGSize(width: 440, height: 956), 106, 15),
-        (CGSize(width: 428, height: 926), 91, 15),
+    /// The picture's top edge, the gap between the lens row and the drive strip, and the space
+    /// the spare height adds above the lens row, by screen size, from docs/design/finish-1.0.md,
+    /// 1.3 and 1.7: the picture is where it was before issue #116, below the safe area's top
+    /// inset and the status line, as measured on the iOS 27.2 Simulators. Screens not listed are
+    /// checked against the rule alone.
+    private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat, topGap: CGFloat)] = [
+        (CGSize(width: 375, height: 667), 64, 0, 0),
+        (CGSize(width: 375, height: 812), 94, 0, 0),
+        (CGSize(width: 393, height: 852), 103, 2, 0),
+        (CGSize(width: 402, height: 874), 106, 4, 0),
+        (CGSize(width: 390, height: 844), 91, 5, 0),
+        (CGSize(width: 414, height: 896), 92, 9, 7),
+        (CGSize(width: 430, height: 932), 103, 9, 7),
+        (CGSize(width: 440, height: 956), 106, 11, 9),
+        (CGSize(width: 428, height: 926), 91, 12, 10),
     ]
+
+    /// `CameraLayout.roomyStackedSpareHeight`: the least spare height at which the lens row gets
+    /// space above it.
+    private static let roomySpare: CGFloat = 24
+
+    /// `CameraLayout.rowShare(spareHeight:)`: the part of the spare height, after its first 2
+    /// points, that goes under the lens row: a third, or a quarter on a screen with room, where
+    /// another quarter goes above the row.
+    private static func rowShare(spareHeight: CGFloat) -> CGFloat {
+        spareHeight >= roomySpare ? 0.25 : 1.0 / 3.0
+    }
 
     /// The gap the design gives a spare height (`CameraLayout.rowGap(spareHeight:)`).
     private static func designedRowGap(spareHeight: CGFloat) -> CGFloat {
         guard spareHeight > 0 else { return 0 }
-        let rest = max(spareHeight - rowGapFirst, 0) / 3
+        let rest = max(spareHeight - rowGapFirst, 0) * rowShare(spareHeight: spareHeight)
         return min((min(spareHeight, rowGapFirst) + rest).rounded(.down), rowGapCap)
+    }
+
+    /// The space the design adds above the lens row for a spare height
+    /// (`CameraLayout.lensRowTopGap(spareHeight:)`).
+    private static func designedTopGap(spareHeight: CGFloat) -> CGFloat {
+        guard spareHeight >= roomySpare else { return 0 }
+        return min(((spareHeight - rowGapFirst) * 0.25).rounded(.down), rowGapCap)
     }
 
     /// The frames of every target in the stacked layout's rows, by name.
@@ -357,9 +378,10 @@ extension NopeAppUITests {
 
     /// Checks issue #116's rule in the stacked layout: the picture is the window's width and
     /// 4:3, where it was; every target in the rows is at least 44 points and 8 points from the
-    /// targets of the next row; the gap between the lens row and the drive strip is the one
-    /// the spare height gives (the design's table where the screen is listed); and the shutter
-    /// row takes the rest, with the shutter centered where it has 8 points above it.
+    /// targets of the next row; the space above the lens row and the gap between it and the
+    /// drive strip are the ones the spare height gives (the design's table where the screen is
+    /// listed); and the shutter row takes the rest, with the shutter centered where it has 8
+    /// points above it.
     @MainActor
     private func assertRowsShareTheSpareHeight(
         _ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line
@@ -393,12 +415,15 @@ extension NopeAppUITests {
         // there, is above the picture's lower edge (on a 5.4-inch iPhone by 4 points).
         let rowsOverlay = lens.minY - Self.overlayLensRowGap < rows.picture.maxY - Self.rounding
         let gap = strip.minY - lens.maxY - Self.lensRowGap
+        // What the spare height adds above the lens row, beyond the row's own 6 points.
+        let topGap = rowsOverlay ? 0 : max(lens.minY - rows.picture.maxY - Self.lensRowGap, 0)
         let shutterRow = 2 * aboveShutter + shutter.height
-        let spare = rowsOverlay || !isCentered ? 0 : max(shutterRow - Self.shutterRowMin + gap, 0)
+        let spare = rowsOverlay || !isCentered ? 0 : max(shutterRow - Self.shutterRowMin + gap + topGap, 0)
         let summary = String(
-            format: "window %.0f × %.0f, picture %.1f to %.1f (%.1f × %.1f), lens controls %.1f to %.1f, drive strip %.1f to %.1f, shutter %.1f to %.1f; lens-to-strip %.1f, strip-to-shutter %.1f, rows %@, spare %@, row gap %.1f",
+            format: "window %.0f × %.0f, picture %.1f to %.1f (%.1f × %.1f), lens controls %.1f to %.1f, drive strip %.1f to %.1f, shutter %.1f to %.1f; picture-to-lens %.1f, lens-to-strip %.1f, strip-to-shutter %.1f, rows %@, spare %@, row gap %.1f",
             window.width, window.height, rows.picture.minY, rows.picture.maxY, rows.picture.width, rows.picture.height, lens.minY,
-            lens.maxY, strip.minY, strip.maxY, shutter.minY, shutter.maxY, strip.minY - lens.maxY, shutter.minY - strip.maxY,
+            lens.maxY, strip.minY, strip.maxY, shutter.minY, shutter.maxY, lens.minY - rows.picture.maxY, strip.minY - lens.maxY,
+            shutter.minY - strip.maxY,
             rowsOverlay ? "over the picture" : "below the picture", isCentered ? String(format: "%.1f", spare) : "under 6", max(gap, 0))
         recordRows(app, context, summary)
         if rowsOverlay {
@@ -410,6 +435,7 @@ extension NopeAppUITests {
             assertGap(rows.picture, above: lens, atLeast: Self.lensRowGap, "\(context): the lens row touches the picture", file: file, line: line)
             if isCentered {
                 XCTAssertEqual(gap, Self.designedRowGap(spareHeight: spare), accuracy: Self.rounding, "\(context): \(summary)", file: file, line: line)
+                XCTAssertEqual(topGap, Self.designedTopGap(spareHeight: spare), accuracy: Self.rounding, "\(context): not the rule's space above the lens row: \(summary)", file: file, line: line)
             }
         }
         let size = CGSize(width: min(window.width, window.height), height: max(window.width, window.height))
@@ -417,6 +443,7 @@ extension NopeAppUITests {
             XCTAssertEqual(rows.picture.minY, designed.pictureTop, accuracy: Self.rounding, "\(context): the picture moved: \(summary)", file: file, line: line)
             if !rowsOverlay {
                 XCTAssertEqual(gap, designed.rowGap, accuracy: Self.rounding, "\(context): not the design's gap: \(summary)", file: file, line: line)
+                XCTAssertEqual(topGap, designed.topGap, accuracy: Self.rounding, "\(context): not the design's space above the lens row: \(summary)", file: file, line: line)
             }
         }
         assertNoOverlap(app, context, file: file, line: line)

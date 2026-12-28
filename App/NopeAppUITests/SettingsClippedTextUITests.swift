@@ -23,7 +23,7 @@ extension NopeAppUITests {
     /// Size is shown in the `noRAW` scenario, whose lenses have no RAW. HEIF and JPEG Copies and
     /// Photo Size are opened from All Photo Settings (``settingsListElement(_:_:file:line:)``).
     static let clippedTextPages: [(row: String, title: String)] = [
-        ("settings.presets", "Presets"), ("settings.formats", "Formats"),
+        ("settings.presets", "Presets"), ("settings.formats", "Format"),
         ("settings.allPhotoSettings", allPhotoSettingsTitle), ("settings.copies", "HEIF and JPEG Copies"),
         ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
@@ -115,11 +115,11 @@ extension NopeAppUITests {
     /// (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S1). Every other page's top is audited, in
     /// the light setting at the same size and with the same checks or more, by the page's own
     /// tests, named per page in those notes (at the largest size, the light run checks contrast
-    /// and the dark run every other check, S2). Formats stays because its choices depend on the
+    /// and the dark run every other check, S2). Format stays because its choices depend on the
     /// lens's RAW (the sweep's lens has none); When Sharing at the largest size because no other
     /// test checks its contrast there.
     static func clippedTextTopsAuditedHere(largest: Bool) -> Set<String> {
-        largest ? ["Formats", "Presets", "When Sharing", "Shooting Modes"] : ["Formats", "Shooting Modes"]
+        largest ? ["Format", "Presets", "When Sharing", "Shooting Modes"] : ["Format", "Shooting Modes"]
     }
 
     /// Audits the open page at its top and, if it scrolls, at its foot, and at the largest size

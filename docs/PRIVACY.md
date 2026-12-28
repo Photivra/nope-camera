@@ -38,7 +38,7 @@ for any user-facing claim comes from
   measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
   microphones are shown in Settings only. The chosen microphone's identifier and
   direction are stored with the app's settings, and in a preset; no name, identifier or direction is written into a video or a log.
-- **External drives (1.3.0, in development; issue #251):** with Settings › Video › Record To set to a
+- **External drives (1.3.0, in development; issue #251):** with Settings › Video › Save To set to a
   drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
   iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
   place in the drive's `DCIM` folder and gives the app access to that file alone; the app can't list
@@ -51,7 +51,7 @@ for any user-facing claim comes from
   each file, whatever Date and Time Taken says, as for photos below; Help says so for both. The
   drive's identifier is stored with the app's settings, and in a preset; neither it nor the drive's
   name is written into a video or a log.
-- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save Photos To
+- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save To
   set to a drive, a photo's files are written to that drive and not to Photos. Each file is finished,
   read back and signed in memory first, as for Photos, so nothing unchecked is written, and the drive
   gets no temporary copy. iOS chooses the files' place and gives the app access to those files alone, as
@@ -86,7 +86,7 @@ for any user-facing claim comes from
   emptied when the app is next opened.
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. Each file is its own Photos
-  asset, unless the person pairs a copy with the RAW in Settings › Formats › Paired with RAW (None by
+  asset, unless the person pairs a copy with the RAW in Settings › Format › Paired with RAW (None by
   default, `SaveSettings.rawPairing`, issues #50 and #362). Then the RAW and the chosen HEIF or JPEG
   are one asset: the processed file is the photo and the DNG its alternate
   (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its LUT. Pairing
@@ -95,7 +95,7 @@ for any user-facing claim comes from
   add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
   updating from an earlier version who never chose formats keeps RAW only
   (`SharedSettingsStore.keepEarlierFormats`), and settings a person saved before keep their
-  formats. Formats are changed in Settings › Formats. A lens without RAW saves its labeled
+  formats. Format are changed in Settings › Format. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
