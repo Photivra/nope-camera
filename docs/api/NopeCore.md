@@ -9500,7 +9500,8 @@ public, declared in `Sources/NopeCore/VideoReadings.swift`
 
 The shutter angle of the exposure in use, in degrees, for an interface to show beside the
 shutter's value: the person's shutter speed, or the camera's while it is on Auto, at the
-recording's frame rate (``ShutterAngle``).
+recording's frame rate (``ShutterAngle``). It is worked out whatever
+``VideoSettings/showsShutterAngle`` says: an interface shows it only while that is on.
 
 `nil` in Photo, with nothing to record, on a lens whose shutter can't be set, and before the
 camera's first reading.
@@ -76762,6 +76763,16 @@ case showsRedFrame
 
 ``VideoSettings/showsRedFrame``.
 
+## `VideoSettings/CodingKeys/showsShutterAngle`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case showsShutterAngle
+```
+
+``VideoSettings/showsShutterAngle``, stored short for the Lock Screen camera's copy.
+
 ## `VideoSettings/CodingKeys/showsTimecode`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -77545,6 +77556,18 @@ var showsRedFrame: Bool
 
 Whether the picture has a red frame while recording.
 
+## `VideoSettings/showsShutterAngle`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var showsShutterAngle: Bool
+```
+
+Whether an interface shows the shutter's angle beside its speed in Video, as in "1/60 · 180°"
+(``CameraModel/shutterAngle``). Only what the screen shows: ``keepsShutterAngle`` works with it
+on or off.
+
 ## `VideoSettings/showsTimecode`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -77744,6 +77767,16 @@ case redFrame
 ```
 
 Red Frame While Recording (``VideoSettings/showsRedFrame``).
+
+## `VideoSwitch/showShutterAngle`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case showShutterAngle
+```
+
+Show Shutter Angle (``VideoSettings/showsShutterAngle``).
 
 ## `VideoSwitch/showTimecode`
 

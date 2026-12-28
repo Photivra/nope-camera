@@ -6762,6 +6762,7 @@ NopeCore	VideoSettings/resolution	var resolution: VideoResolution?
 NopeCore	VideoSettings/setClipScene(_:)	mutating func setClipScene(_ scene: String)
 NopeCore	VideoSettings/showsFlickerHint	var showsFlickerHint: Bool
 NopeCore	VideoSettings/showsRedFrame	var showsRedFrame: Bool
+NopeCore	VideoSettings/showsShutterAngle	var showsShutterAngle: Bool
 NopeCore	VideoSettings/showsTimecode	var showsTimecode: Bool
 NopeCore	VideoSettings/slowMotionPlayback	var slowMotionPlayback: VideoSettings.SlowMotionPlayback
 NopeCore	VideoSettings/smoothsFocus	var smoothsFocus: Bool
@@ -6785,6 +6786,7 @@ NopeCore	VideoSwitch/flickerHint	case flickerHint
 NopeCore	VideoSwitch/keepShutterAngle	case keepShutterAngle
 NopeCore	VideoSwitch/lockExposureAndWhiteBalance	case lockExposureAndWhiteBalance
 NopeCore	VideoSwitch/redFrame	case redFrame
+NopeCore	VideoSwitch/showShutterAngle	case showShutterAngle
 NopeCore	VideoSwitch/showTimecode	case showTimecode
 NopeCore	VideoSwitch/smoothFocus	case smoothFocus
 NopeCore	VideoSwitch/stabilization	case stabilization
