@@ -841,7 +841,7 @@
       "extractionState" : "manual"
     },
     "iOS records only mono in this direction." : {
-      "comment" : "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Awaiting the maintainer's approval.",
+      "comment" : "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "iOS Version" : {
@@ -1309,7 +1309,7 @@
       "extractionState" : "manual"
     },
     "Records sound without compression, as Linear PCM, where iOS allows it. Off, iOS chooses the format." : {
-      "comment" : "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says where iOS allows it. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says where iOS allows it. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Records sound with no effects added by the app and, where iOS allows it, without wind noise removal." : {

@@ -121,7 +121,7 @@ enum SoundText {
 
     /// Why Channels shows Mono and is dimmed.
     static var directionIsMono: Text {
-        Text("iOS records only mono in this direction.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Awaiting the maintainer's approval.")
+        Text("iOS records only mono in this direction.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, under Channels, which then shows Mono and is dimmed: the chosen Direction of the built-in microphones has no stereo (issue #22). Approved by the maintainer, 2026-12-28.")
     }
 
     /// A Bluetooth microphone's note.
