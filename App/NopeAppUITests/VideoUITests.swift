@@ -224,7 +224,10 @@ extension NopeAppUITests {
         let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
         scrollSettings(app, to: clipNames)
         flipSwitch(clipNames)
-        XCTAssertTrue(app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch.appears(timeout: 5))
+        // The rows of a name open under the switch, on iPad below the popover's lower edge.
+        let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
+        scrollSettings(app, to: take)
+        XCTAssertTrue(take.appears(timeout: 5))
         app.navigationBars["Video"].buttons["BackButton"].tap()
 
         let recordTo = settingsElement(app, "settings.video.recordTo")

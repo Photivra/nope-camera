@@ -33,7 +33,7 @@ extension NopeAppUITests {
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 20))
         mode.tap()
-        let record = app.buttons["Start Recording"]
+        let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
         lockControls(app)
         let pill = controlsLockPill(app)
