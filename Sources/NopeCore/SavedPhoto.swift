@@ -53,7 +53,7 @@ public struct SavedPhoto: Equatable, Sendable {
     public let bracket: BracketPlace?
     /// The recording, when this is a video and not a photo, or `nil`. A video has no
     /// ``formats``, ``metadata`` or ``details``; its own are ``videoDetails``.
-    public let video: SavedRecording?
+    public internal(set) var video: SavedRecording?
     /// What's in the video, or `nil` for a photo and a video whose file wasn't read back.
     public let videoDetails: VideoDetails?
     /// Where the photo or video was saved. Photos unless ``PhotoSaver`` or the recording says

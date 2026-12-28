@@ -13,7 +13,7 @@ struct ExposurePerModeTests {
     /// The same app, with its exposure values shared.
     static let sharing = VideoOptions(
         offeredFormats: VideoFixture.app.offeredFormats, preferredFormats: VideoFixture.app.preferredFormats,
-        hevcDataRate: VideoFixture.app.hevcDataRate, keepsExposurePerMode: false)
+        hevcDataRate: VideoFixture.app.hevcDataRate, clipNames: VideoFixture.clipNames, keepsExposurePerMode: false)
 
     /// A camera in Photo with Manual Controls on.
     func makeModel(options: VideoOptions = VideoFixture.app) async -> (CameraModel, ManualVideoBackend) {

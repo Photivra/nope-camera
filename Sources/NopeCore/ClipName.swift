@@ -11,17 +11,6 @@ public enum ClipName {
     /// name stays under the 255 bytes a file system allows.
     static let maximumSceneBytes = 200
 
-    /// The name of a scene's take, without an extension: `Kitchen_T3`, or `T3` without a scene.
-    ///
-    /// - Parameters:
-    ///   - scene: The scene as the person typed it. Characters a file name can't hold become `-`.
-    ///   - take: The take.
-    /// - Returns: The name.
-    public static func base(scene: String, take: Int) -> String {
-        let cleaned = fileSafe(scene)
-        return cleaned.isEmpty ? "T\(take)" : "\(cleaned)_T\(take)"
-    }
-
     /// The name with a number added while a file of that name exists: `Kitchen_T3 2`.
     ///
     /// - Parameters:
@@ -58,7 +47,7 @@ public enum ClipName {
     ///
     /// - Parameter text: The text.
     /// - Returns: The text to use, which may be empty.
-    private static func fileSafe(_ text: String) -> String {
+    fileprivate static func fileSafe(_ text: String) -> String {
         // iOS and drives formatted as exFAT refuse different characters; these are both lists.
         // The control characters include Unicode's format characters; the two joiners among them
         // stay, because emoji and some scripts are written with them.
@@ -73,15 +62,70 @@ public enum ClipName {
     }
 }
 
+/// How an app names a clip on a drive: from the camera, the reel, the scene and the take the person
+/// set, and what a good take's name ends with.
+///
+/// Stability: stable since 1.3.
+///
+/// The parts are always in that order, with `_` between them: `A001_Kitchen_T3`. The package chooses
+/// none of the values; an app passes its own in ``VideoOptions/clipNames``.
+///
+/// ```swift
+/// let pattern = ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G")
+/// ```
+public struct ClipNamePattern: Equatable, Sendable {
+    /// The longest prefix and suffix kept, in characters: with the longest scene the name stays under
+    /// the 255 bytes a file system allows.
+    static let maximumAffixLength = 8
+
+    /// The digits a reel number has at least, filled up with zeros: 3 makes `001`.
+    public let reelDigits: Int
+
+    /// What stands before the take's number.
+    public let takePrefix: String
+
+    /// What a good take's name ends with (``VideoIntent/markGoodTake``).
+    public let goodTakeSuffix: String
+
+    /// Creates a pattern.
+    ///
+    /// Letters and digits of ASCII, `_` and `-` are kept in the texts and everything else is left out,
+    /// so that neither can lead to another folder.
+    ///
+    /// - Parameters:
+    ///   - reelDigits: The digits a reel number has at least, from 1 to 3.
+    ///   - takePrefix: What stands before the take's number, at most 8 characters.
+    ///   - goodTakeSuffix: What a good take's name ends with, at most 8 characters. With nothing left of
+    ///     it, no good take can be marked.
+    public init(reelDigits: Int, takePrefix: String, goodTakeSuffix: String) {
+        func safe(_ text: String) -> String {
+            String(text.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }.prefix(Self.maximumAffixLength))
+        }
+        self.reelDigits = min(max(reelDigits, 1), String(VideoSettings.clipReelRange.upperBound).count)
+        self.takePrefix = safe(takePrefix)
+        self.goodTakeSuffix = safe(goodTakeSuffix)
+    }
+
+    /// The name of the next clip, without an extension: `A001_Kitchen_T3`, `Kitchen_T3` without a
+    /// camera, or `T3` without a scene either.
+    ///
+    /// - Parameter settings: The person's settings. Characters of the scene that a file name can't hold
+    ///   become `-`. The reel is only used with a camera.
+    /// - Returns: The name.
+    public func name(for settings: VideoSettings) -> String {
+        let settings = settings.clamped
+        let number = String(settings.clipReel)
+        let reel = String(repeating: "0", count: max(reelDigits - number.count, 0)) + number
+        let camera = settings.clipCamera.isEmpty ? "" : settings.clipCamera + reel
+        return [camera, ClipName.fileSafe(settings.clipScene), "\(takePrefix)\(settings.clipTake)"]
+            .filter { !$0.isEmpty }.joined(separator: "_")
+    }
+}
+
 extension VideoSettings {
     /// The timecode sources an app can offer now. A MIDI source is left out until device check
     /// VS10 shows that a recording can follow one.
     public static let offeredTimecodeSources: [TimecodeSource] = [.timeOfDay, .fromZero, .recordRun]
-
-    /// The next clip's name, without an extension.
-    public var nextClipName: String {
-        ClipName.base(scene: clipScene, take: clipTake)
-    }
 
     /// Changes the scene; a new scene starts again at take 1.
     ///
@@ -95,10 +139,12 @@ extension VideoSettings {
 
     /// Moves on to the next take, after a recording named by scene and take was saved.
     ///
-    /// - Parameter name: The name the recording was saved with (``SavedRecordingPlace/savedClipName``).
-    ///   Nothing changes for `nil`, or when the scene or take was changed meanwhile.
-    public mutating func advanceClipTake(after name: String?) {
-        guard name == nextClipName else { return }
+    /// - Parameters:
+    ///   - name: The name the recording was saved with (``SavedRecordingPlace/savedClipName``). Nothing
+    ///     changes for `nil`, or when the camera, reel, scene or take was changed meanwhile.
+    ///   - pattern: The app's pattern, which made the name.
+    public mutating func advanceClipTake(after name: String?, pattern: ClipNamePattern) {
+        guard name == pattern.name(for: self) else { return }
         clipTake = min(clipTake + 1, Self.clipTakeRange.upperBound)
     }
 }

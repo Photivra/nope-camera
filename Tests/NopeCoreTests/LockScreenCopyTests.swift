@@ -325,6 +325,8 @@ struct LockScreenCopyTests {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         var video = settings.video
         video.driveID = "drive"
+        video.clipCamera = "A"
+        video.clipReel = 2
         video.clipScene = "Scene"
         video.viewfinderLook = .ownTable
         video.alsoSavesUnmodified = true

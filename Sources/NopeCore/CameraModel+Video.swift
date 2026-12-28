@@ -253,7 +253,10 @@ extension CameraModel {
             video.sound.clearClipping()
         case .findMicrophones:
             await findMicrophones()
+        case .markGoodTake:
+            if let (old, new) = await video.markGoodTake() { sessionPhotos.replaceRecording(old, with: new) }
         case .dismissResult:
+            video.goodTake = nil
             if case .saved = video.state { video.state = .idle }
             if case .failed = video.state { video.state = .idle }
         }
@@ -452,6 +455,7 @@ extension CameraModel {
             sound?.currentMicrophone.map { VideoDetails.MicrophoneUse(kind: $0.kind, inputGain: sound?.inputGain) }
         )
         // Before anything is waited for, so a second press doesn't start another.
+        video.goodTake = nil
         video.state = .starting
         if video.settings.locksExposureAndWhiteBalance {
             await manual.holdForRecording { video.state == .starting }

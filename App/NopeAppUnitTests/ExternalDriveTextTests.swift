@@ -74,6 +74,131 @@ struct ExternalDriveTextTests {
         #expect(ExternalDriveText.otherName(.photos) == nil)
     }
 
+    // MARK: - A good take (issue #22)
+
+    /// Every state of the mark, for a video with nothing else to say of it.
+    @Test(arguments: [
+        (GoodTakeMark.offered, "Video Saved", "Mark Good Take adds _G to the video's name on the drive.", NoticeSeverity.information, false),
+        (.marking, "Video Saved", "Mark Good Take adds _G to the video's name on the drive.", .information, false),
+        (.marked, "Good Take Marked", "_G was added to the video's name on the drive.", .information, true),
+        (
+            .driveNotConnected, "Good Take Not Marked",
+            "The drive isn't connected, so the video keeps its name. Connect the drive to try again.", .warning, true
+        ),
+        (.failed, "Good Take Not Marked", "The video couldn't be renamed, so it keeps its name.", .warning, true),
+    ])
+    func aGoodTakesMarkIsSaid(mark: GoodTakeMark, title: String, sentence: String, severity: NoticeSeverity, announces: Bool) throws {
+        let state = RecordingState.saved(try Self.saved(as: "Kitchen_T3.mov", clip: "Kitchen_T3"))
+        let notice = try #require(RecordingNotice(state, goodTake: mark, suffix: "_G"))
+        #expect(notice.title == title && notice.sentence == sentence)
+        #expect(notice.severity == severity && notice.announces == announces)
+        #expect(!notice.sentence.contains("Kitchen"), "no text shows a file's name")
+        #expect(VideoText.announcement(for: state) == "Video saved to T7.", "the save itself is announced once")
+    }
+
+    /// A problem keeps its title and comes before the offer; what became of the mark comes first.
+    @Test func aProblemIsSaidBesideTheMark() throws {
+        let state = RecordingState.saved(try Self.saved(as: "Kitchen_T3.mov", clip: "Kitchen_T3", isMissingTimecode: true))
+        let offer = "Mark Good Take adds _G to the video's name on the drive."
+        let offered = try #require(RecordingNotice(state, goodTake: .offered, suffix: "_G"))
+        #expect(offered.title == "Video Saved Without Timecode" && offered.sentence == "\(VideoText.noTimecode) \(offer)")
+        #expect(offered.severity == .warning && offered.announces)
+        let marking = try #require(RecordingNotice(state, goodTake: .marking, suffix: "_G"))
+        #expect(marking.sentence == offered.sentence && !marking.announces)
+        let marked = try #require(RecordingNotice(state, goodTake: .marked, suffix: "_G"))
+        #expect(marked.title == "Good Take Marked" && marked.severity == .warning)
+        #expect(marked.sentence == "_G was added to the video's name on the drive. \(VideoText.noTimecode)")
+    }
+
+    /// Names a recording's file on the drive, as the app's saver does.
+    private struct NamingSaver: RecordingSaving {
+        let storage: SimulatedExternalStorage
+
+        func save(
+            _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+            to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
+        ) async throws(RecordingError) -> SavedRecording {
+            guard case .drive(let drive, let clipName) = destination else { throw .saveFailed }
+            let fileName = await storage.finish(movie.url, named: clipName ?? "Video")
+            return SavedRecording(
+                duration: 1, byteCount: 1, plan: plan, end: end, signature: .off,
+                place: .drive(drive, fileName: fileName, clipName: clipName))
+        }
+    }
+
+    /// The banner's button renames the file on the drive, and is gone once it did.
+    @Test func theBannersButtonMarksAGoodTake() async throws {
+        let option = VideoFormatOption(
+            format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+        let storage = SimulatedExternalStorage(drives: [Self.drive])
+        defer { try? FileManager.default.removeItem(at: storage.root) }
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized,
+                capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+                recordable: VideoCapabilities(options: ["wide": [option]]), capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoConfig.options
+        model.video.storage = storage
+        model.video.saver = NamingSaver(storage: storage)
+        #expect(RecordingBanner.markGoodTake(model) == nil, "nothing is recorded")
+        var video = VideoConfig.settings
+        video.driveID = Self.drive.id
+        video.namesClips = true
+        video.clipCamera = "A"
+        video.setClipScene("Kitchen")
+        await model.send(.video(.setSettings(video)))
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        let events = Task { await model.observeEvents() }
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        await model.send(.video(.stopRecording))
+        await waitUntil { model.video.goodTake == .offered }
+
+        let button = try #require(RecordingBanner.markGoodTake(model))
+        #expect(button.title == "Mark Good Take" && button.canPerform)
+        #expect(ImageRenderer(content: RecordingBanner(model: model)).uiImage != nil)
+        button.perform()
+        await waitUntil { model.video.goodTake == .marked }
+        #expect(RecordingBanner.markGoodTake(model) == nil)
+        #expect(ImageRenderer(content: RecordingBanner(model: model)).uiImage != nil)
+        guard case .drive(_, let fileName, _) = model.sessionPhotos.photos.last?.photo.video?.place else {
+            Issue.record("a recording on the drive expected")
+            return
+        }
+        #expect(fileName.hasPrefix("A001_Kitchen_T1_G."), "Last Photo has the new name")
+    }
+
+    /// Lets the camera's events arrive.
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<10_000 where !condition() { await Task.yield() }
+        #expect(condition())
+    }
+
+    // MARK: - Clip Names in Settings
+
+    /// The next name follows the camera, reel, scene and take, and the rows draw in each state.
+    @Test func theClipNamesRowsShowTheNextName() {
+        let pattern = VideoConfig.options.clipNames
+        var video = VideoConfig.settings
+        video.namesClips = true
+        video.setClipScene("Kitchen")
+        video.clipTake = 3
+        #expect(pattern.name(for: video) == "Kitchen_T3")
+        for (camera, shown) in [("", ClipNamePattern?.none), ("", pattern), ("A", pattern)] {
+            video.clipCamera = camera
+            let form = Form { ClipNamesSettingRows(video: .constant(video), pattern: shown) }
+            #expect(UIHostingController(rootView: form).sizeThatFits(in: CGSize(width: 393, height: 2000)).height > 0)
+        }
+        #expect(pattern.name(for: video) == "A001_Kitchen_T3")
+        #expect(VideoTimecodeText.name(ofCamera: "") == "None")
+        #expect(VideoTimecodeText.name(ofCamera: "B") == "B")
+        #expect(String(localized: VideoTimecodeText.camera) == "Camera" && String(localized: VideoTimecodeText.reel) == "Reel")
+    }
+
+    // MARK: - What went wrong
+
     /// What became of a recording never claims more than the app checked.
     @Test func theDrivesFailuresSayWhatToDo() throws {
         let full = try #require(RecordingNotice(.saved(try Self.saved(end: .storageFull))))

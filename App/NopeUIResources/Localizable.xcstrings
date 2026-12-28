@@ -1735,7 +1735,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, file name, scene, take, external drive"
+            "value" : "video, file name, camera, reel, scene, take, slate, external drive"
           }
         }
       }
@@ -3765,7 +3765,7 @@
       "extractionState" : "manual"
     },
     "Scene" : {
-      "comment" : "Text field in the video settings, under Clip Names: the scene of a film, the first part of a video's file name (issue #22).",
+      "comment" : "Text field in the video settings, under Clip Names: the scene of a film, the part of a video's file name before the take (issue #22).",
       "extractionState" : "manual"
     },
     "Scene Brightness" : {
@@ -3925,7 +3925,7 @@
       "extractionState" : "manual"
     },
     "Take" : {
-      "comment" : "Stepper in the video settings, under Clip Names: the number of the next take of a scene, the second part of a video's file name (issue #22). A noun, as in film making.",
+      "comment" : "Stepper in the video settings, under Clip Names: the number of the next take of a scene, the last part of a video's file name (issue #22). A noun, as in film making.",
       "extractionState" : "manual"
     },
     "Take a photo" : {
@@ -4386,7 +4386,7 @@
       "extractionState" : "manual"
     },
     "Clip Names" : {
-      "comment" : "Switch in the video settings: videos recorded to an external drive are named by scene and take (issue #22).",
+      "comment" : "Switch in the video settings: videos recorded to an external drive are named by camera, reel, scene and take (issue #22).",
       "extractionState" : "manual"
     },
     "Clipped Highlights" : {
@@ -5077,7 +5077,7 @@
       "extractionState" : "manual"
     },
     "Next: %@.mov" : {
-      "comment" : "Under Clip Names in the video settings: the file name of the next video, such as Next: Kitchen_T3.mov (issue #22). The placeholder is the name; .mov is the file type and stays.",
+      "comment" : "Under Clip Names in the video settings: the file name of the next video, such as Next: A001_Kitchen_T3.mov (issue #22). The placeholder is the name; .mov is the file type and stays.",
       "extractionState" : "manual"
     },
     "Night Mode" : {
@@ -8113,6 +8113,34 @@
     "Normal Contrast LUT" : {
       "comment" : "Switch on the Video page in Settings and in Manual Tools, and its Voice Control name: the camera shows Log video with the contrast of ordinary video, through a color table (a LUT) of the app's own (issues #22 and #393, string VT86). Name chosen by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
+    },
+    "Clip Names: Camera" : {
+      "comment" : "Menu in the video settings, under Clip Names: the letter of the camera, A to Z, with which a video's file name starts (issue #22). For people who film with more than one camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
+    "Reel" : {
+      "comment" : "Stepper in the video settings, under Clip Names: the number of the reel, the usual film word for a card or drive that recordings are kept on, which follows the camera's letter in a video's file name (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Clip Names: No Camera" : {
+      "comment" : "Choice of Camera under Clip Names in the video settings: the file name has no camera letter and no reel (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
     },
     "PAUSED" : {
       "comment" : "Shown beside the elapsed time, in place of REC, while a video recording is paused (issue #22). In capitals like REC. Keep it very short. Approved by the maintainer, 2026-12-28.",

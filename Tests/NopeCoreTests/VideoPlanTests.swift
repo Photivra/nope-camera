@@ -36,7 +36,7 @@ struct VideoPlanTests {
 
     /// A lens without any preferred format records in its least processed one.
     @Test func withoutAPreferredFormatTheLeastProcessedIsUsed() throws {
-        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW], hevcDataRate: .system)
+        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW], hevcDataRate: .system, clipNames: VideoFixture.clipNames)
         #expect(try #require(Self.plan(app: app)).format == .appleLogHEVC)
     }
 
@@ -72,7 +72,7 @@ struct VideoPlanTests {
     }
 
     @Test func onlyHEVCIsAskedForADataRate() throws {
-        let high = VideoOptions(offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .high)
+        let high = VideoOptions(offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         for format in VideoFormat.allCases {
             let options = [VideoFixture.option(format, rates: [24, 30, 60])]
             let plan = try #require(Self.plan(Self.settings { $0.frameRate = 60 }, options: options, app: high))
@@ -92,7 +92,7 @@ struct VideoPlanTests {
         #expect(Self.plan(options: []) == nil)
         #expect(Self.plan(options: [VideoFixture.option(.proResRAW, storage: .externalDrive)]) == nil)
         #expect(Self.plan(options: [VideoFixture.option(.standard, rates: [])]) == nil)
-        #expect(Self.plan(app: VideoOptions(offeredFormats: [], preferredFormats: [], hevcDataRate: .system)) == nil)
+        #expect(Self.plan(app: VideoOptions(offeredFormats: [], preferredFormats: [], hevcDataRate: .system, clipNames: VideoFixture.clipNames)) == nil)
     }
 
     @Test func theSizeAndRateAreThePersonsWhereOffered() throws {
@@ -191,7 +191,7 @@ struct VideoPlanTests {
 
     /// HEVC's rate is that of the file, so one of its frames is that rate over the playback rate.
     @Test func aTimeLapseInHEVCUsesOneFrameEachInterval() throws {
-        let high = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high)
+        let high = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         let lapse = Self.settings {
             $0.isTimeLapse = true
             $0.timeLapseInterval = 2

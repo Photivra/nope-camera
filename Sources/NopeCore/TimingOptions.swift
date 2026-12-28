@@ -158,7 +158,7 @@ public struct TimingOptions: Equatable, Sendable {
     /// app offers no pause (``CameraModel/offersRecordingPause``).
     public let recordingPauseLimit: Duration
 
-    /// Creates options. Every argument but the last four is required: the package chooses none.
+    /// Creates options. Every argument but the last five is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within

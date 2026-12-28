@@ -11,7 +11,8 @@ import NopeSigning
 enum ConsumerVideo {
     /// The video formats the app offers and prefers.
     static let options = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.standard], hevcDataRate: .high)
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.standard], hevcDataRate: .high,
+        clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
 
     /// What a recording may say about itself: the documented allowlist, with a timecode that
     /// counts from zero while the date is not kept.

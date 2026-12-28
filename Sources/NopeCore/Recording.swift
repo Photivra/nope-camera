@@ -287,7 +287,7 @@ public struct SavedRecording: Equatable, Sendable {
     public let isMissingTimecode: Bool
 
     /// Where it was saved.
-    public let place: SavedRecordingPlace
+    public private(set) var place: SavedRecordingPlace
     /// Whether an automatic time-lapse couldn't be made evenly spaced, for example for lack of
     /// room, so every frame was saved and its beginning plays slower than its end. An interface
     /// says so.
@@ -304,6 +304,9 @@ public struct SavedRecording: Equatable, Sendable {
     /// The file ``droppedFrames`` counts, when two files were saved and miss different numbers of frames, or
     /// `nil` when there is nothing to tell apart. An interface that shows the count says which file it is of.
     public let droppedFramesFile: RecordingFile?
+    /// The name on the drive of the unmodified recording beside it, with its extension, or `nil` when
+    /// there is none or it isn't on a drive.
+    public private(set) var unmodifiedFileName: String?
     /// Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
     /// ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
     public private(set) var contents: RecordingContents?
@@ -325,13 +328,14 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - droppedFrames: How many frames are missing. Defaults to `nil`, unknown.
     ///   - droppedFramesFile: Which of two files the count is of. Defaults to `nil`: one file, or the same
     ///     count in both.
+    ///   - unmodifiedFileName: The unmodified recording's name on the drive. Defaults to `nil`.
     ///   - place: Where it was saved. Defaults to Photos.
     ///   - contents: Its first frame and what's in the file. Defaults to `nil`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
         isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off,
         unmodified: UnmodifiedRecording = .off, droppedFrames: Int? = nil, droppedFramesFile: RecordingFile? = nil,
-        place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil
+        unmodifiedFileName: String? = nil, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil
     ) {
         self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
@@ -345,6 +349,7 @@ public struct SavedRecording: Equatable, Sendable {
         self.unmodified = unmodified
         self.droppedFrames = droppedFrames
         self.droppedFramesFile = droppedFramesFile
+        self.unmodifiedFileName = unmodifiedFileName
         self.contents = contents
     }
 
@@ -356,6 +361,19 @@ public struct SavedRecording: Equatable, Sendable {
     ///
     /// Privacy rule (AGENTS.md, "Photos never linger"): a picture stays only where it is released.
     var withoutContents: SavedRecording { with(nil) }
+
+    /// The same recording after its files on a drive were renamed.
+    ///
+    /// - Parameter fileNames: The new names with their extensions: the recording's, then the unmodified
+    ///   one's if there is one.
+    /// - Returns: The recording.
+    func renamed(_ fileNames: [String]) -> SavedRecording {
+        guard case .drive(let drive, _, _) = place, let fileName = fileNames.first else { return self }
+        var recording = self
+        recording.place = .drive(drive, fileName: fileName, clipName: (fileName as NSString).deletingPathExtension)
+        recording.unmodifiedFileName = fileNames.dropFirst().first
+        return recording
+    }
 
     /// The same recording with other contents.
     ///

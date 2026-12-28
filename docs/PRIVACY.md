@@ -1036,8 +1036,9 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   camera says so.
 - **File names.** A video saved to Photos is named like a photo: by its date only when the file
   holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
-  external drive, puts the scene and take the person typed in the file's name, never inside the
-  file. iOS gives a new file on a drive a name of its own (`IMG_0001.MOV`); the app renames it once
+  external drive, puts the camera's letter, the reel, the scene and the take the person set in the
+  file's name, never inside the file. Mark Good Take, on the camera after such a video was saved, adds
+  `_G` to that name on the drive and changes nothing in the file (`ExternalStorage.append`). iOS gives a new file on a drive a name of its own (`IMG_0001.MOV`); the app renames it once
   the file has passed its check. If iOS refuses, the camera says that the file has another name.
 
 ## How each file's metadata is built and checked

@@ -77,7 +77,7 @@ name.
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
-| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`; all four are zero by default: a closed steady hint returns as in 1.2, a recording that locks its exposure doesn't wait first, and no pause is offered while recording |
+| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`; all five are zero by default: a closed steady hint returns as in 1.2, a recording that locks its exposure doesn't wait first, and no pause is offered while recording |
 | `ExposureReading.init(…longestAutoShutter:)` | `init(…longestAutoShutter:findsFlicker:)`; `findsFlicker` is `false` by default |
 | `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:addedFormats:display:)`; `reportsFlicker` is `false` and `addedFormats` is empty by default |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
@@ -149,6 +149,7 @@ Photo then shows a video without its picture).
   backend of your own lists the levels in `VideoFormatOption.stabilization`, each with its frame
   rates, and says what it did in `RecordedMovie.stabilization`. The on and off value a build made
   before 1.3.0 was released stored reads as Standard or Off.
+  `VideoOptions.clipNames`, a `ClipNamePattern`, says how your app names a recording on a drive.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,

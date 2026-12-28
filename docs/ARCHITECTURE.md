@@ -1461,6 +1461,11 @@ whose drive is gone stops.
   gone, `leave(_:)`, each of which ends the access.
 - **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
   and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
+- **The name.** The app's `ClipNamePattern` (`VideoOptions.clipNames`) makes it from the person's camera,
+  reel, scene and take. `VideoModel.goodTake` says whether the newest recording can be marked as a good
+  take; `VideoIntent.markGoodTake` then adds the pattern's suffix to its files' names with
+  `ExternalStorage.append(_:toNamesOf:on:)`, all or none. The storage remembers the newest finished
+  files for that, until the app is closed.
 - **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
   send.
 - **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives

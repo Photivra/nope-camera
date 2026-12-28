@@ -267,7 +267,7 @@ struct VideoSettingsRowsTests {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)
         #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoClipNames, .videoFinishSavingWhileLocked])
         #expect(SettingsRootRows.rows(in: .video, availability: video) == [.videoFormat, .videoRecordTo, .video])
-        for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames)] {
+        for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames), ("reel", .videoClipNames)] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id))
         }
         #expect(SettingsID.videoRecordTo.navigationPath == [.videoRecordTo])

@@ -43,8 +43,8 @@ narrows V15. `VideoConfig.metadata(appVersion:)` sets it as `timecodeWithoutDate
 - **VX, Settings › Video:** Timecode and Show Timecode are on the page. `ClipNamesSettingRows`
   (`App/NopeUI/VideoTimecodeRows.swift`) is not: only recordings to a drive are named so. Add it
   to "Where it is saved" with the drive rows, with its search entry.
-- **VX, drives:** name a clip with `VideoSettings.nextClipName` and `ClipName.free(_:isTaken:)`,
-  then call `VideoSettings.advanceClipTake()` once it is saved.
+- **VX, drives:** name a clip with `ClipNamePattern.name(for:)` and `ClipName.free(_:isTaken:)`,
+  then call `VideoSettings.advanceClipTake(after:pattern:)` once it is saved.
 - **VK, signing:** sign after `MoviePreparer` in `RecordingSaver.save`, on the prepared file.
 - **VH, Help:** the topic `timecode-clip-names` covers timecode and needs the clip names once VX has them;
   `whats-in-this-video` is not written. The topic

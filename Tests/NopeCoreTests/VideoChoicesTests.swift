@@ -129,7 +129,7 @@ struct VideoChoicesTests {
     @Test(arguments: [VideoFormat.appleLogHEVC, .appleLog2HEVC, .standard])
     func hevcHasTheRateItIsAskedFor(format: VideoFormat) async throws {
         let options = [VideoFixture.option(format, rates: [30])]
-        let high = VideoOptions(offeredFormats: [format], preferredFormats: [], hevcDataRate: .high)
+        let high = VideoOptions(offeredFormats: [format], preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         #expect(try #require(VideoPlanTests.plan(options: options, app: high)).estimatedBytesPerSecond == 12_500_000)
         #expect(try #require(VideoPlanTests.plan(options: options)).estimatedBytesPerSecond == nil)
         let (model, _, _) = await Self.model(bytes: 1_000_000_000, format: format)
@@ -151,7 +151,7 @@ struct VideoChoicesTests {
     /// A recording saved with and without its picture style is two files.
     @Test func aSecondFileHalvesTheTimeLeft() async throws {
         let (model, _, _) = await Self.model(bytes: 12_500_000_000, format: .standard)
-        model.video.options = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high)
+        model.video.options = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames)
         model.video.pictureStyleOptions = PhotoSaverStyleTests.options
         await model.send(.video(.setSettings(VideoSettings())))
         let one = try #require(model.recordingSecondsLeft(at: .now))

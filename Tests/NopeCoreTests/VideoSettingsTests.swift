@@ -43,6 +43,8 @@ struct VideoSettingsTests {
         video.showsTooBrightHint = false
         video.recordsInThemeColor = true
         video.namesClips = true
+        video.clipCamera = "B"
+        video.clipReel = 2
         video.clipScene = "12A"
         video.clipTake = 3
         video.watchHaptics = WatchRecordingHaptics(
@@ -105,12 +107,15 @@ struct VideoSettingsTests {
         video.monitorVolume = -1
         video.timeLapseInterval = 1000
         video.timeLapsePlaybackRate = 7
+        video.clipCamera = "a/"
+        video.clipReel = 1000
         video.clipTake = 0
         video.clipScene = String(repeating: "a", count: 100)
         let clamped = video.clamped
         #expect(clamped.frameRate == 1)
         #expect(clamped.inputGain == 1 && clamped.monitorVolume == 0)
         #expect(clamped.timeLapseInterval == 60 && clamped.timeLapsePlaybackRate == 30)
+        #expect(clamped.clipCamera.isEmpty && clamped.clipReel == 999)
         #expect(clamped.clipTake == 1 && clamped.clipScene.count == VideoSettings.maximumSceneLength)
         #expect(Self.changed.clamped == Self.changed)
     }

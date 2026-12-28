@@ -35,7 +35,7 @@ func videoPlan(
 ) throws -> VideoPlan {
     let app = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-        hevcDataRate: dataRate)
+        hevcDataRate: dataRate, clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
     return try #require(
         VideoPlan(
             settings: settings, options: VideoCatalog.options(from: formats), app: app, hasDrive: hasDrive,

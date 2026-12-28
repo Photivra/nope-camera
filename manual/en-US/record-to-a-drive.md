@@ -1,16 +1,16 @@
 ---
 id: record-to-a-drive
 title: Record to a Drive
-summary: Save videos straight to an external drive, and name them by scene and take.
+summary: Save videos straight to an external drive, and what happens when the drive isn't there.
 kind: task
-keywords: external drive, SSD, USB-C, disk, storage, save, record to, clip names, scene, take, file name, removed
-index: Record To = settings.video.recordTo; Drive, recording to; Drive not connected > #missing; Clip Names > #names = settings.video.clipNames; SSD, recording to
-settings: settings.video.recordTo, settings.video.clipNames
+keywords: external drive, SSD, USB-C, disk, storage, save, record to, removed
+index: Record To = settings.video.recordTo; Drive, recording to; Drive not connected > #missing; SSD, recording to
+settings: settings.video.recordTo
 screens: settings.video.recordTo
 claims: C9
 needs: offersDrives
 since: 1.3.0
-related: save-photos-to-a-drive, video-settings, timecode-clip-names, sign-each-photo
+related: clip-names, save-photos-to-a-drive, video-settings, sign-each-photo
 tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSettingsRowsTests, VideoUITests
 ---
 
@@ -35,10 +35,4 @@ the drive, or change Record To.
 If a drive is removed while you record, the recording stops. The video may be on the drive, but the
 app couldn't check, name or sign it.
 
-## Clip names {#names}
-
-1. Turn on [Clip Names](settings:settings.video.clipNames).
-2. Type the **{ui:Scene}**, and set the **{ui:Take}**.
-
-A video is then named like Kitchen_T3.mov. The take rises by one after each saved video, and starts at
-1 for a new scene. The scene is only in the file's name, never inside the file.
+To name the videos by scene and take, see [Clip Names](topic:clip-names).

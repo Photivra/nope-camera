@@ -199,8 +199,13 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the camera may say that the video is too bright for the shutter set by hand
     /// (``CameraModel/showsTooBrightHint``).
     public var showsTooBrightHint = true
-    /// Whether recordings on a drive are named by scene and take.
+    /// Whether recordings on a drive are named by camera, reel, scene and take.
     public var namesClips = false
+    /// The camera in a clip's name, one of ``clipCameraLetters``, or empty for none: the name then has
+    /// no reel either.
+    public var clipCamera = ""
+    /// The reel in a clip's name, from 1. Only the person changes it.
+    public var clipReel = 1
     /// The scene in a clip's name.
     public var clipScene = ""
     /// The next clip's take, from 1.
@@ -216,6 +221,10 @@ public struct VideoSettings: Equatable, Sendable {
     public static let timeLapsePlaybackRates = [24, 25, 30]
     /// The time between a time-lapse's frames, in seconds: 0.5 to 60.
     public static let timeLapseIntervalRange = 0.5...60.0
+    /// The letters a camera can have in a clip's name, A to Z.
+    public static let clipCameraLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
+    /// The reels a clip's name can hold.
+    public static let clipReelRange = 1...999
     /// The takes a clip's name can hold.
     public static let clipTakeRange = 1...9999
     /// The longest scene a clip's name can hold, in characters.
@@ -233,6 +242,8 @@ public struct VideoSettings: Equatable, Sendable {
             DevelopmentOptions.clamped($0, to: Self.timeLapseIntervalRange)
         }
         if !Self.timeLapsePlaybackRates.contains(timeLapsePlaybackRate) { result.timeLapsePlaybackRate = 30 }
+        if !Self.clipCameraLetters.contains(clipCamera) { result.clipCamera = "" }
+        result.clipReel = min(max(clipReel, Self.clipReelRange.lowerBound), Self.clipReelRange.upperBound)
         result.clipTake = min(max(clipTake, Self.clipTakeRange.lowerBound), Self.clipTakeRange.upperBound)
         result.clipScene = String(clipScene.prefix(Self.maximumSceneLength))
         return result
@@ -388,6 +399,10 @@ extension VideoSettings: Codable {
         case showsTooBrightHint = "tooBright"
         /// ``VideoSettings/namesClips``.
         case namesClips
+        /// ``VideoSettings/clipCamera``.
+        case clipCamera
+        /// ``VideoSettings/clipReel``.
+        case clipReel
         /// ``VideoSettings/clipScene``.
         case clipScene
         /// ``VideoSettings/clipTake``.
@@ -400,8 +415,8 @@ extension VideoSettings: Codable {
     /// no LUT, its recordings can always be finished while the device is locked, and no Apple Watch
     /// follows it.
     private static let leftOutOnTheLockScreen: Set<CodingKeys> = [
-        .driveID, .namesClips, .clipScene, .clipTake, .viewfinderTable, .alsoSavesUnmodified, .finishesSavingWhileLocked,
-        .watchHaptics,
+        .driveID, .namesClips, .clipCamera, .clipReel, .clipScene, .clipTake, .viewfinderTable, .alsoSavesUnmodified,
+        .finishesSavingWhileLocked, .watchHaptics,
     ]
 
     /// What the Lock Screen camera's copy holds of the video settings, as JSON: the ones it uses that
@@ -510,6 +525,8 @@ extension VideoSettings: Codable {
         showsFlickerHint = value(.showsFlickerHint, base.showsFlickerHint)
         showsTooBrightHint = value(.showsTooBrightHint, base.showsTooBrightHint)
         namesClips = value(.namesClips, base.namesClips)
+        clipCamera = value(.clipCamera, base.clipCamera)
+        clipReel = value(.clipReel, base.clipReel)
         clipScene = value(.clipScene, base.clipScene)
         clipTake = value(.clipTake, base.clipTake)
         watchHaptics = value(.watchHaptics, base.watchHaptics)
@@ -557,6 +574,8 @@ extension VideoSettings: Codable {
         try values.encode(showsFlickerHint, forKey: .showsFlickerHint)
         try values.encode(showsTooBrightHint, forKey: .showsTooBrightHint)
         try values.encode(namesClips, forKey: .namesClips)
+        try values.encode(clipCamera, forKey: .clipCamera)
+        try values.encode(clipReel, forKey: .clipReel)
         try values.encode(clipScene, forKey: .clipScene)
         try values.encode(clipTake, forKey: .clipTake)
         try values.encode(watchHaptics, forKey: .watchHaptics)

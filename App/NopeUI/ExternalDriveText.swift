@@ -117,6 +117,44 @@ enum ExternalDriveText {
         return String(localized: "The file couldn't get its clip name. It has the name the device gave it.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Approved by the maintainer, 2026-12-23.")
     }
 
+    /// "Mark Good Take".
+    static var markGoodTake: String {
+        String(localized: "Mark Good Take", table: "Honesty", bundle: .module, comment: "Button on the banner after a video was saved to an external drive under a name of Clip Names: adds letters to the file's name on the drive that mark it as a good take (issue #22). A take is one recording of a scene, as in film making. Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// "Video Saved", over the offer to mark a good take.
+    static var savedTitle: String {
+        String(localized: "Video Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera after a video was saved to an external drive, when it can be marked as a good take (issue #22). Approved by the maintainer, 2026-12-28.")
+    }
+
+    /// What the banner says of a good take's mark. No sentence holds the file's name
+    /// (scripts/check-security.sh, check 15), only the letters added to it.
+    ///
+    /// - Parameters:
+    ///   - mark: The mark.
+    ///   - suffix: What a marked file's name ends with (`ClipNamePattern.goodTakeSuffix`).
+    /// - Returns: The title, or `nil` while it is only offered, and the sentence.
+    static func words(for mark: GoodTakeMark, suffix: String) -> (title: String?, sentence: String) {
+        switch mark {
+        case .offered, .marking:
+            (nil, String(localized: "Mark Good Take adds \(suffix) to the video's name on the drive.", table: "Honesty", bundle: .module, comment: "Under \"Video Saved\" on the camera (issue #22). Mark Good Take is the button below; use its translation. The placeholder is the letters added, _G. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
+        case .marked:
+            (String(localized: "Good Take Marked", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera after a video's file on an external drive was renamed as a good take (issue #22). Approved by the maintainer, 2026-12-28."),
+             String(localized: "\(suffix) was added to the video's name on the drive.", table: "Honesty", bundle: .module, comment: "Under \"Good Take Marked\" on the camera (issue #22). The placeholder is the letters added, _G. Never show the file's name. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
+        case .driveNotConnected:
+            (goodTakeNotMarked,
+             String(localized: "The drive isn't connected, so the video keeps its name. Connect the drive to try again.", table: "Honesty", bundle: .module, comment: "Under \"Good Take Not Marked\" on the camera: the external drive with the video was removed (issue #22). Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
+        case .failed:
+            (goodTakeNotMarked,
+             String(localized: "The video couldn't be renamed, so it keeps its name.", table: "Honesty", bundle: .module, comment: "Under \"Good Take Not Marked\" on the camera: iOS or the drive refused the new name (issue #22). Never show the file's name. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
+        }
+    }
+
+    /// "Good Take Not Marked".
+    private static var goodTakeNotMarked: String {
+        String(localized: "Good Take Not Marked", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video's file on an external drive couldn't be renamed as a good take (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-28.")
+    }
+
     /// That the app may not use drives (string VT69).
     static var accessDenied: String {
         String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")

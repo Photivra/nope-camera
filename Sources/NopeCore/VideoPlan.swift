@@ -12,7 +12,7 @@ import Foundation
 /// ```swift
 /// let options = VideoOptions(
 ///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-///     hevcDataRate: .high)
+///     hevcDataRate: .high, clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
 /// ```
 public struct VideoOptions: Equatable, Sendable {
     /// The formats the app offers.
@@ -30,22 +30,27 @@ public struct VideoOptions: Equatable, Sendable {
     /// exposure compensation and metering are shared either way. `false` shares all of them.
     public let keepsExposurePerMode: Bool
 
+    /// How clips on a drive are named while the person has them named (``VideoSettings/namesClips``).
+    public let clipNames: ClipNamePattern
+
     /// Creates options. Every argument but the last is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - offeredFormats: The formats the app offers.
     ///   - preferredFormats: The formats to start with, best first.
     ///   - hevcDataRate: How much data HEVC video may use.
+    ///   - clipNames: How clips on a drive are named.
     ///   - keepsExposurePerMode: Whether Photo and Video each keep their own ISO, shutter speed and
     ///     aperture. `true` by default.
     public init(
         offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate,
-        keepsExposurePerMode: Bool = true
+        clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true
     ) {
         self.offeredFormats = offeredFormats
         self.preferredFormats = preferredFormats
         self.hevcDataRate = hevcDataRate
         self.keepsExposurePerMode = keepsExposurePerMode
+        self.clipNames = clipNames
     }
 }
 

@@ -61,7 +61,8 @@ enum FixtureMovie {
         }
         return VideoPlan(
             settings: settings, options: [option],
-            app: VideoOptions(offeredFormats: [format], preferredFormats: [format], hevcDataRate: .system),
+            app: VideoOptions(offeredFormats: [format], preferredFormats: [format], hevcDataRate: .system,
+                clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G")),
             hasDrive: false, microphoneIsAllowed: true)!
     }
 }

@@ -17,6 +17,8 @@ public final class SimulatedExternalStorage: ExternalStorage {
         var requests = 0
         /// How many files were handed out, for their names.
         var files = 0
+        /// The newest finished videos.
+        var finished = FinishedDriveFiles()
         /// Feeds the newest stream of ``SimulatedExternalStorage/changes()``.
         var continuation: AsyncStream<Void>.Continuation?
     }
@@ -158,7 +160,30 @@ public final class SimulatedExternalStorage: ExternalStorage {
     /// - Returns: The file's name.
     public func finish(_ file: URL, named name: String) async -> String {
         state.withLock { _ = $0.open.remove(file) }
-        return allowsRenaming ? DriveFileName.rename(file, to: name) : file.lastPathComponent
+        let finished = allowsRenaming ? DriveFileName.rename(file, to: name) : file.lastPathComponent
+        state.withLock { $0.finished.add(file, named: finished) }
+        return finished
+    }
+
+    /// Adds a text to the names of finished videos, unless this storage refuses to rename.
+    ///
+    /// - Parameters:
+    ///   - suffix: The text.
+    ///   - fileNames: The files' names.
+    ///   - driveID: The drive.
+    /// - Returns: The new names.
+    /// - Throws: ``RecordingError/driveNotConnected`` or ``RecordingError/saveFailed``.
+    public func append(
+        _ suffix: String, toNamesOf fileNames: [String], on driveID: String
+    ) async throws(RecordingError) -> [String] {
+        guard await drives().contains(where: { $0.id == driveID }) else { throw .driveNotConnected }
+        guard allowsRenaming, let files = state.withLock({ $0.finished.files(named: fileNames) }),
+            let names = DriveFileName.append(suffix, to: files.map(\.current))
+        else { throw .saveFailed }
+        state.withLock { state in
+            for (file, name) in zip(files, names) { state.finished.add(file.granted, named: name) }
+        }
+        return names
     }
 
     /// Renames a photo's files, unless this storage refuses.
@@ -185,6 +210,47 @@ public final class SimulatedExternalStorage: ExternalStorage {
     /// - Parameter file: The file.
     public func leave(_ file: URL) {
         state.withLock { _ = $0.open.remove(file) }
+    }
+}
+
+/// The newest videos an app finished on drives, so that it can rename them again. It holds places, never
+/// what a file holds, and only until the app closes.
+@_spi(NopeInternals) public struct FinishedDriveFiles: Sendable {
+    /// How many are kept: a recording makes at most two, with a picture style and without.
+    static let limit = 2
+
+    /// A finished file.
+    public struct File: Equatable, Sendable {
+        /// The place the drive gave, which the app's access belongs to.
+        public let granted: URL
+        /// Where the file is now.
+        public let current: URL
+    }
+
+    /// The files, oldest first.
+    private var files: [File] = []
+
+    /// Creates an empty list.
+    public init() {}
+
+    /// Adds a file that was finished, or one that has a new name, in place of the oldest.
+    ///
+    /// - Parameters:
+    ///   - granted: The place the drive gave.
+    ///   - name: The file's name now, in the same folder.
+    public mutating func add(_ granted: URL, named name: String) {
+        files.removeAll { $0.granted == granted }
+        files.append(File(granted: granted, current: granted.deletingLastPathComponent().appendingPathComponent(name)))
+        files.removeFirst(max(files.count - Self.limit, 0))
+    }
+
+    /// Finds files by their names.
+    ///
+    /// - Parameter names: The names with their extensions.
+    /// - Returns: The files in the same order, or `nil` when one isn't there.
+    public func files(named names: [String]) -> [File]? {
+        let found = names.compactMap { name in files.last { $0.current.lastPathComponent == name } }
+        return found.count == names.count ? found : nil
     }
 }
 
@@ -235,6 +301,36 @@ public final class SimulatedExternalStorage: ExternalStorage {
             }
         }
         return targets.map(\.lastPathComponent)
+    }
+
+    /// Adds a text to files' names, before their extensions, with a number added while another file has
+    /// the name.
+    ///
+    /// - Parameters:
+    ///   - suffix: The text.
+    ///   - files: The files.
+    /// - Returns: The new names in the same order, or `nil` when one can't be renamed: every file then has
+    ///   the name it had.
+    public static func append(_ suffix: String, to files: [URL]) -> [String]? {
+        var moved: [(from: URL, to: URL)] = []
+        for file in files {
+            let folder = file.deletingLastPathComponent(), type = file.pathExtension
+            let name = file.deletingPathExtension().lastPathComponent + suffix
+            let free = ClipName.free(name) {
+                FileManager.default.fileExists(atPath: folder.appendingPathComponent("\($0).\(type)").path)
+            }
+            let target = folder.appendingPathComponent("\(free).\(type)")
+            do {
+                guard isOneVisibleName(name) else { throw CocoaError(.fileWriteInvalidFileName) }
+                // Never replaces a file: moving onto one that exists is an error.
+                try FileManager.default.moveItem(at: file, to: target)
+                moved.append((file, target))
+            } catch {
+                for done in moved { try? FileManager.default.moveItem(at: done.to, to: done.from) }
+                return nil
+            }
+        }
+        return moved.map(\.to.lastPathComponent)
     }
 
     /// Whether a text names one file that shows in its folder: not empty, no path separator or NUL,

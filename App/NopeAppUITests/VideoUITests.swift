@@ -208,6 +208,54 @@ extension NopeAppUITests {
         XCTAssertEqual(scanTheContainer(), [])
     }
 
+    /// Mark Good Take, wired end to end (issue #22): with Clip Names on, a video saved to the drive offers
+    /// it, and the banner then says that the file was renamed. The words, the names and the renaming are
+    /// unit tested (`ExternalDriveTextTests`, `GoodTakeTests`, `ClipNameTests`).
+    @MainActor
+    func testAGoodTakeIsMarkedOnADrive() throws {
+        let app = launch(
+            "manual",
+            extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDrive"]
+                + Self.settingsPageArguments("settings.video", row: "settings.video.clipNames"))
+        XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20))
+        let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
+        scrollSettings(app, to: clipNames)
+        flipSwitch(clipNames)
+        XCTAssertTrue(app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch.appears(timeout: 5))
+        app.navigationBars["Video"].buttons["BackButton"].tap()
+
+        let recordTo = settingsElement(app, "settings.video.recordTo")
+        recordTo.tap()
+        let find = app.buttons["settings.video.recordTo.findDrives"]
+        XCTAssertTrue(find.appears(timeout: 5))
+        find.tap()
+        let drive = app.buttons["T7 Drive"]
+        XCTAssertTrue(drive.appears(timeout: 5))
+        drive.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(recordTo.appears(timeout: 5))
+        app.buttons["Done"].tap()
+
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 10))
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        stop.tap()
+        let mark = app.buttons["recordingBanner.markGoodTake"]
+        XCTAssertTrue(mark.appears(timeout: 10))
+        XCTAssertEqual(mark.label, "Mark Good Take")
+        try audit(app)
+        mark.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Good Take Marked")).firstMatch
+                .appears(timeout: 5))
+        XCTAssertTrue(mark.waitForNonExistence(timeout: 5), "a marked take has no button")
+    }
+
     /// Settings › Save Photos To, wired end to end (issue #251): the page asks for access, the drive is
     /// chosen, and the photo taken next is on it, so its viewer names the drive and has no Open in Photos.
     /// The words and the saving are unit tested (`PhotoDriveTextTests`, `PhotoDriveTests`).

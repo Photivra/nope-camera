@@ -66,6 +66,11 @@ public enum VideoIntent: Equatable, Sendable {
     /// sound.
     case findMicrophones
 
+    /// Mark the recording just saved to a drive as a good take, by adding the app's
+    /// ``ClipNamePattern/goodTakeSuffix`` to its file's name. Ignored unless ``VideoModel/goodTake`` can be
+    /// marked (``GoodTakeMark/canMark``), which then says what became of it.
+    case markGoodTake
+
     /// The result's message closed: ``VideoModel/state`` returns to ``RecordingState/idle``.
     case dismissResult
 }
@@ -122,6 +127,11 @@ public final class VideoModel {
             pauseLimit = nil
         }
     }
+
+    /// Whether the recording that was just saved can be marked as a good take, or has been, or `nil` when
+    /// that isn't offered: it isn't on a drive under a clip name, its message was closed or another
+    /// recording started. An interface offers ``VideoIntent/markGoodTake`` with the result.
+    public internal(set) var goodTake: GoodTakeMark?
 
     /// What is being done with the recording while ``state`` is ``RecordingState/saving``.
     public internal(set) var saveStep: RecordingSaveStep = .saving
@@ -424,6 +434,7 @@ public final class VideoModel {
             progress.finish()
             // The last step is taken before the result, so none arrives during the next save.
             await following.value
+            if case .saved(let recording) = result { goodTake = goodTakeOffer(for: recording) }
             state = result
             saveDidEnd()
         }
