@@ -324,13 +324,13 @@ struct SettingsPageRow: View {
         Button {
             navigation.path.append(page)
         } label: {
-            SettingsValueRow(title: SettingsText.title(of: page.id), value: value, mark: .chevron, details: note.map { [$0] } ?? [])
+            SettingsValueRow(title: SettingsText.rowTitle(of: page), value: value, mark: .chevron, details: note.map { [$0] } ?? [])
         }
         .foregroundStyle(.primary)
         .modifier(SettingsRowButtonStyling())
         // On the button too, the element Voice Control acts on: with a note, its name stays the
         // title alone. A row without a note keeps the system's input labels.
-        .accessibilityInputLabels([Text(SettingsText.title(of: page.id))], isEnabled: note != nil)
+        .accessibilityInputLabels([Text(SettingsText.rowTitle(of: page))], isEnabled: note != nil)
         .settingsRow(page.id)
     }
 }

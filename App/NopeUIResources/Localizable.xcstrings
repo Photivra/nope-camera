@@ -2017,7 +2017,7 @@
       }
     },
     "Settings: Video" : {
-      "comment" : "Row of its own on the Settings list, under the Photos group, its page's title and its Voice Control name: every choice for recording video (issue #22).",
+      "comment" : "Heading of the Video group on the Settings list, under the Photos group, and the title of the Video page: every choice for recording video (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3972,6 +3972,10 @@
     },
     "All Photo Settings" : {
       "comment" : "Button on the Photo Format sheet: closes the sheet and opens Settings at the Photos group (formats, HEIF and JPEG copies, photo size).",
+      "extractionState" : "manual"
+    },
+    "All Video Settings" : {
+      "comment" : "The Video group's row on the Settings list and its Voice Control name: opens the Video page, which holds every choice for recording video (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.",
       "extractionState" : "manual"
     },
     "Another preset has this name." : {
