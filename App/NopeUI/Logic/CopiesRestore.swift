@@ -5,11 +5,11 @@ import NopeCore
 // gate (App/NopeUI/Logic/).
 
 /// Whether Restore Defaults is offered on the HEIF and JPEG Copies page: only while an option the
-/// page shows (Lens Correction, color space or copy size) is not at its default.
+/// page shows (Lens Correction or color space) is not at its default.
 ///
-/// The page has no compression or bit depth choice, and the app saves every copy at its own
-/// quality and every HEIF at its own bit depth (`FilesConfig.copyQuality` and
-/// `FilesConfig.heifBitDepth`), so a compression or bit depth saved before the choice was removed,
+/// The page has no compression, bit depth or size choice, and the app saves every copy at its own
+/// quality and size and every HEIF at its own bit depth (`FilesConfig.copyQuality`,
+/// `FilesConfig.copySize` and `FilesConfig.heifBitDepth`), so one saved before the choice was removed,
 /// in the settings or a preset, is not shown and doesn't make the button appear. It still
 /// decodes, and Restore Defaults, when it is offered for another option, clears it with the rest.
 enum CopiesRestore {
@@ -17,10 +17,9 @@ enum CopiesRestore {
     ///
     /// - Parameter options: The file options the settings hold.
     /// - Returns: `true` when Lens Correction is on (``CopiesLensCorrection``), or the color space
-    ///   or copy size differs from `DevelopedFileOptions()`'s; the compression and the HEIF bit
-    ///   depth are not compared.
+    ///   differs from `DevelopedFileOptions()`'s; the compression, the HEIF bit depth and the size
+    ///   are not compared.
     static func isOffered(for options: DevelopedFileOptions) -> Bool {
-        let defaults = DevelopedFileOptions()
-        return CopiesLensCorrection.isOn(in: options) || options.colorSpace != defaults.colorSpace || options.size != defaults.size
+        CopiesLensCorrection.isOn(in: options) || options.colorSpace != DevelopedFileOptions().colorSpace
     }
 }

@@ -4557,10 +4557,6 @@
       "comment" : "Live readout value: continuous autofocus.",
       "extractionState" : "manual"
     },
-    "Copy Size" : {
-      "comment" : "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.",
-      "extractionState" : "manual"
-    },
     "Couldn't undo: the camera is busy, or the earlier settings can't be read. Nothing changed." : {
       "comment" : "Shown and spoken when Undo in the presets list changed nothing."
     },
@@ -4773,7 +4769,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space and size of the copies.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -4911,10 +4907,6 @@
       "comment" : "Name of the front (selfie) camera.",
       "extractionState" : "manual"
     },
-    "Full Size" : {
-      "comment" : "Copy size choice: the same width and height as the RAW.",
-      "extractionState" : "manual"
-    },
     "Gains" : {
       "comment" : "Live readout line: the white balance gains for the red, green and blue channels.",
       "extractionState" : "manual"
@@ -4941,10 +4933,6 @@
     },
     "Guides" : {
       "comment" : "Settings section header above the grid and level switches.",
-      "extractionState" : "manual"
-    },
-    "Half Size" : {
-      "comment" : "Copy size choice: half the width and height of the RAW (a quarter of the pixels).",
       "extractionState" : "manual"
     },
     "HEIF and JPEG Copies" : {
@@ -5558,10 +5546,6 @@
       "comment" : "Live readout: the camera feature that favors quality over speed, which can merge several frames.",
       "extractionState" : "manual"
     },
-    "Quarter Size" : {
-      "comment" : "Copy size choice: a quarter of the width and height of the RAW.",
-      "extractionState" : "manual"
-    },
     "Quick Menu" : {
       "comment" : "VoiceOver and Voice Control name of the Q button beside the shutter, which opens a panel of camera tiles; also the title of that panel when it is a list at the largest text sizes. Replaces Quick Controls.",
       "extractionState" : "manual"
@@ -5678,17 +5662,6 @@
         }
       }
     },
-    "Search keywords: Copy Size" : {
-      "comment" : "Settings search keywords for Copy Size, separated by commas. Not shown on screen.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "resize, resolution, smaller"
-          }
-        }
-      }
-    },
     "Search keywords: Lens Correction" : {
       "comment" : "Settings search keywords for the Lens Correction switch on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find where the copies get the camera's lens correction, such as the darker corners of a picture.",
       "extractionState" : "manual",
@@ -5790,7 +5763,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "resize, look, JPG"
+            "value" : "look, JPG"
           }
         }
       }
@@ -6166,10 +6139,6 @@
     },
     "Single" : {
       "comment" : "Live readout value: autofocus once, then hold.",
-      "extractionState" : "manual"
-    },
-    "Smaller copies are quicker to share and take less space. The RAW keeps every pixel." : {
-      "comment" : "Explains the copy size picker. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Smooth AF" : {
