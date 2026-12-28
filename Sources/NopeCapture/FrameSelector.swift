@@ -51,6 +51,15 @@ final class FrameSelector {
     }
 }
 
+extension CMTime {
+    /// How long one frame lasts, exactly: 1/30 s, or 1001/30000 s at 29.97.
+    ///
+    /// - Parameter rate: The frame rate.
+    init(frameAt rate: VideoFrameRate) {
+        self.init(value: CMTimeValue(rate.unitsPerFrame), timescale: CMTimeScale(rate.unitsPerSecond))
+    }
+}
+
 extension CMSampleBuffer {
     /// The same frame at its place in a file of a fixed rate.
     ///

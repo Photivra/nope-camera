@@ -48,7 +48,7 @@ final class TimeLapseWriter: FrameWriting, @unchecked Sendable {
     ///   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
-        _ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String: Any], rotation: Double,
+        _ url: URL, timeLapse: TimeLapse, cameraFrameRate: VideoFrameRate, settings: [String: Any], rotation: Double,
         metadata: [MovieMetadataItem], render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),

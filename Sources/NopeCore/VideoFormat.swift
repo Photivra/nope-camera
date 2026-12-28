@@ -165,7 +165,7 @@ public struct VideoFormatOption: Equatable, Sendable {
     public let dimensions: PhotoDimensions
 
     /// The frame rates offered, in frames per second, rising.
-    public let frameRates: [Int]
+    public let frameRates: [VideoFrameRate]
 
     /// Whether the device's standard stabilization can be turned on
     /// (`AVCaptureDevice.Format.isVideoStabilizationModeSupported(_:)`).
@@ -198,7 +198,7 @@ public struct VideoFormatOption: Equatable, Sendable {
     ///   - exposureDurationRange: The exposure times in seconds, or `nil` when unknown.
     ///   - exposureSupport: The apertures and priority modes, or `nil` when unknown.
     public init(
-        format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int],
+        format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [VideoFrameRate],
         supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil,
         exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil
     ) {

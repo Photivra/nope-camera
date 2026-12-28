@@ -59,7 +59,7 @@ enum VideoTimecodeText {
     ///   - locale: The locale; the person's by default.
     /// - Returns: The words.
     static func spoken(_ timecode: MovieTimecode, locale: Locale = .autoupdatingCurrent) -> String {
-        let time = Duration.seconds(timecode.frameNumber / timecode.frameRate)
+        let time = Duration.seconds(timecode.secondOfDay)
         return String(localized: "\(RecordingClockTime.spoken(time, locale: locale)), frame \(timecode.frames)", bundle: .module, comment: "VoiceOver value of the camera's timecode while recording: the time in words, then the number of the frame within the second, such as 1 minute, 5 seconds, frame 7 (issue #22).")
     }
 }

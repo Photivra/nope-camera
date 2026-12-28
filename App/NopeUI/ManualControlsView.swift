@@ -436,7 +436,7 @@ struct ControlReadout: View {
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model), isHeld: isHeld)))
+        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.spokenAngle(for: control, in: model), isHeld: isHeld)))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAdjustableAction { direction in
             let steps = direction == .increment ? 1 : -1
@@ -618,6 +618,19 @@ enum SlotValue {
     /// - Returns: The angle in degrees, or `nil` for none.
     static func angle(for control: ManualControl, in model: CameraModel) -> Double? {
         control == .shutter && model.video.settings.showsShutterAngle ? model.shutterAngle : nil
+    }
+
+    /// The shutter's angle for VoiceOver to say with a control's value: the one shown
+    /// (``angle(for:in:)``), and with Show Shutter Angle off, still 180° while the shutter set by hand
+    /// is the video's 180° speed, so that the step can be found without seeing the 180° button filled.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - model: The camera model.
+    /// - Returns: The angle in degrees, or `nil` for none.
+    static func spokenAngle(for control: ManualControl, in model: CameraModel) -> Double? {
+        if let angle = angle(for: control, in: model) { return angle }
+        return control == .shutter && model.manual.isShutterMatched ? model.shutterAngle : nil
     }
 
     /// Whether the camera holds a control the person left on automatic: the white balance of ProRes

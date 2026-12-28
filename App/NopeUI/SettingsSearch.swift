@@ -1228,7 +1228,7 @@ enum SettingsText {
         case .videoResolution:
             LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
         case .videoFrameRate:
-            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
+            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
         case .videoSmoothFocus:
             LocalizedStringResource("Search keywords: Video Smooth Autofocus", defaultValue: "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.")
         case .videoKeepShutterAngle:

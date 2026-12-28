@@ -100,13 +100,14 @@ struct VideoChoicesTests {
     // MARK: - The time left
 
     /// The white paper's table (April 2022), in megabits a second, within 1%.
-    @Test(arguments: [(VideoResolution.uhd4K, 24, 707.0), (.uhd4K, 30, 884), (.uhd4K, 60, 1768), (.hd1080, 30, 220)])
-    func theProResRateIsApples(resolution: VideoResolution, rate: Int, megabits: Double) throws {
+    @Test(arguments: [
+        (.uhd4K, .fps23_98, 707), (.uhd4K, .fps29_97, 884), (.uhd4K, .fps59_94, 1768), (.hd1080, .fps29_97, 220),
+    ] as [(VideoResolution, VideoFrameRate, Double)])
+    func theProResRateIsApples(resolution: VideoResolution, rate: VideoFrameRate, megabits: Double) throws {
         let settings = VideoPlanTests.settings { $0.frameRate = rate }
         let plan = try #require(
             VideoPlanTests.plan(settings, options: [VideoFixture.option(.appleLogProRes, resolution, rates: [rate])]))
-        // The table's 24, 30 and 60 are 23.976, 29.97 and 59.94.
-        let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000 / 1.001
+        let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000
         #expect(abs(measured / megabits - 1) < 0.01)
     }
 
@@ -115,7 +116,7 @@ struct VideoChoicesTests {
         let plan = try #require(
             VideoPlanTests.plan(
                 VideoPlanTests.settings { $0.frameRate = 30 }, options: [VideoFixture.option(.proResRAW, rates: [30])]))
-        let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000 / 1.001
+        let measured = try #require(plan.estimatedBytesPerSecond) * 8 / 1_000_000
         #expect(abs(measured / 1326 - 1) < 0.01)
     }
 

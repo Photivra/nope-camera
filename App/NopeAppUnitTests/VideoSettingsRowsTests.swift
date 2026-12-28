@@ -11,7 +11,7 @@ import Testing
 struct VideoSettingsRowsTests {
     /// The choices of a lens with one format.
     static func choices(
-        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true, rates: [Int] = [30]
+        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true, rates: [VideoFrameRate] = [30]
     ) -> VideoChoices {
         let option = VideoFormatOption(
             format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: rates,
@@ -80,7 +80,7 @@ struct VideoSettingsRowsTests {
 
     /// Slow Motion Playback is offered with a rate above 60 fps, whichever rate is chosen.
     @Test func slowMotionPlaybackNeedsAHighFrameRate() {
-        for (rates, isShown) in [([30, 60], false), ([30, 120], true)] {
+        for (rates, isShown) in [([30, .fps59_94, 60], false), ([30, 120], true)] as [([VideoFrameRate], Bool)] {
             let video = SettingsSearch.Availability().withVideo(Self.choices(rates: rates), canPairAppleWatch: true)
             #expect(VideoSettingsRows.rows(in: .otherWays, availability: video).contains(.videoSlowMotionPlayback) == isShown)
             #expect(SettingsSearch.settings(matching: "slo-mo", availability: video).contains(.videoSlowMotionPlayback) == isShown)

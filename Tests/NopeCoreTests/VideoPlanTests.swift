@@ -62,9 +62,9 @@ struct VideoPlanTests {
     /// The rate follows the size and the rate the file plays at; ProRes and an app that leaves it to
     /// iOS ask for none.
     @Test(arguments: [
-        (24, 100), (30, 100), (48, 150), (60, 150), (120, 200),
-    ])
-    func highIsWhatADedicatedCameraUses(frameRate: Int, megabits: Int) {
+        (24, 100), (.fps23_98, 100), (.fps29_97, 100), (30, 100), (48, 150), (.fps59_94, 150), (60, 150), (120, 200),
+    ] as [(VideoFrameRate, Int)])
+    func highIsWhatADedicatedCameraUses(frameRate: VideoFrameRate, megabits: Int) {
         let uhd4K = 3840 * 2160
         #expect(HEVCDataRate.high.bitsPerSecond(pixelCount: uhd4K, frameRate: frameRate) == megabits * 1_000_000)
         #expect(HEVCDataRate.high.bitsPerSecond(pixelCount: uhd4K / 4, frameRate: frameRate) == megabits * 250_000)
@@ -128,7 +128,7 @@ struct VideoPlanTests {
     }
 
     /// Slow motion is a frame rate: the file plays at the rate recorded (V16).
-    @Test(arguments: [120, 240]) func slowMotionPlaysAtTheRateRecorded(_ rate: Int) throws {
+    @Test(arguments: [120, 240] as [VideoFrameRate]) func slowMotionPlaysAtTheRateRecorded(_ rate: VideoFrameRate) throws {
         let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120, 240])]
         let plan = try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options))
         #expect(plan.frameRate == rate && plan.fileFrameRate == rate && plan.timeLapse == nil)
@@ -137,8 +137,8 @@ struct VideoPlanTests {
 
     /// Only a file that plays faster than the usual rates says how it is meant to be played.
     @Test func theUsualRatesAndTimeLapsesAreNotHigh() throws {
-        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120])]
-        for rate in [24, 30, 60] {
+        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, .fps59_94, 60, 120])]
+        for rate: VideoFrameRate in [24, 30, .fps59_94, 60] {
             #expect(!(try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options)).isHighFrameRate))
         }
         let lapse = Self.settings {
@@ -146,6 +146,17 @@ struct VideoPlanTests {
             $0.frameRate = 120
         }
         #expect(!(try #require(Self.plan(lapse, options: options)).isHighFrameRate))
+    }
+
+    /// A lens without the person's broadcast rate records at the whole rate beside it, and the other way.
+    @Test(arguments: [
+        (.fps29_97, [24, 25, 30, 60], 30), (.fps59_94, [24, 30, 60], 60), (30, [24, .fps29_97], .fps29_97),
+        (.fps23_98, [.fps23_98, 24], .fps23_98), (24, [.fps23_98, 24], 24),
+    ] as [(VideoFrameRate, [VideoFrameRate], VideoFrameRate)])
+    func aBroadcastRateIsRecordedOrTheNearest(chosen: VideoFrameRate, offered: [VideoFrameRate], recorded: VideoFrameRate) throws {
+        let options = [VideoFixture.option(.standard, rates: offered)]
+        let plan = try #require(Self.plan(Self.settings { $0.frameRate = chosen }, options: options))
+        #expect(plan.frameRate == recorded && plan.fileFrameRate == recorded)
     }
 
     /// The camera runs near the playback rate, whatever the frame rate setting is.

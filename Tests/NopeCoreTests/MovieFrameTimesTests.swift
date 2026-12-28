@@ -12,7 +12,7 @@ struct MovieFrameTimesTests {
     static func times(_ durations: [Run], offsets: [Run]? = nil, start: Int? = nil, timescale: Int = 600) -> MovieFrameTimes {
         MovieFrameTimes(timescale: timescale, durations: durations, offsets: offsets, start: start)
     }
-    static func dropped(_ track: [UInt8]..., rate: Int = 30) -> Int? {
+    static func dropped(_ track: [UInt8]..., rate: VideoFrameRate = 30) -> Int? {
         MovieReader.frameTimes(in: MovieData(B.movie(B.header("mvhd"), track.flatMap { $0 })))?.droppedFrames(frameRate: rate)
     }
 
@@ -49,11 +49,18 @@ struct MovieFrameTimesTests {
         #expect(Self.times(runs, start: 100).droppedFrames(frameRate: 30) == 1)
     }
 
+    /// 29.97 frames a second for an hour, at its own units: none is missing, and one gap is one frame.
+    @Test func aBroadcastRateDoesNotDriftIntoGaps() {
+        let hour = Run(count: 107_892, value: 1001)
+        #expect(Self.times([hour], timescale: 30_000).droppedFrames(frameRate: .fps29_97) == 0)
+        let gap = [hour, Run(count: 1, value: 2002), Run(count: 9, value: 1001)]
+        #expect(Self.times(gap, timescale: 30_000).droppedFrames(frameRate: .fps29_97) == 1)
+    }
+
     /// Unknown is never none.
     @Test func whatCannotBeToldIsUnknown() {
         let fine = [Run(count: 3, value: 20)]
         #expect(Self.times(fine, timescale: 0).droppedFrames(frameRate: 30) == nil)
-        #expect(Self.times(fine).droppedFrames(frameRate: 0) == nil)
         #expect(Self.times([Run(count: 1, value: 20)]).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times([]).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times([Run(count: MovieFrameTimes.maximumFrames + 1, value: 20)]).droppedFrames(frameRate: 30) == nil)

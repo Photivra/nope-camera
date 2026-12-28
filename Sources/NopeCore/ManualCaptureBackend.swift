@@ -153,6 +153,11 @@ public enum ManualControlIntent: Equatable, Sendable {
     /// VoiceOver's adjustable action sends ±1.
     case step(ManualControl, by: Int)
 
+    /// Set the shutter to the 180° speed for the video's frame rate
+    /// (``ManualControlsModel/matchingShutter``), such as 1/48 s at 24 frames a second, switching it to
+    /// Manual as ``setValue(_:_:)`` does. Ignored in Photo and in a time-lapse, which have none.
+    case matchShutterToFrameRate
+
     /// Return one control to Auto. Exposure compensation returns to 0.
     case setAuto(ManualControl)
 

@@ -8,19 +8,20 @@ import Testing
 @MainActor
 struct VideoReadingsTests {
     /// Exposure times, frame rates and their angles, with a written type: it isn't inferred in time.
-    nonisolated static let angles: [(Double, Int, Double)] = [
+    nonisolated static let angles: [(Double, VideoFrameRate, Double)] = [
         (1.0 / 60, 30, 180), (1.0 / 50, 25, 180), (1.0 / 24, 24, 360), (1.0 / 50, 24, 172.8),
+        (1.0 / 60, .fps29_97, 179.8202),
     ]
 
     @Test(arguments: angles)
-    func theAngleIsTheShareOfTheFrame(exposure: Double, rate: Int, angle: Double) throws {
+    func theAngleIsTheShareOfTheFrame(exposure: Double, rate: VideoFrameRate, angle: Double) throws {
         let degrees = try #require(ShutterAngle.degrees(exposureDuration: exposure, frameRate: rate))
         #expect(abs(degrees - angle) < 0.0001)
     }
 
-    @Test(arguments: [(0.0, 30), (-0.1, 30), (.nan, 30), (.infinity, 30), (0.01, 0), (0.01, -30)])
-    func thereIsNoAngleWithoutAnExposureAndARate(exposure: Double, rate: Int) {
-        #expect(ShutterAngle.degrees(exposureDuration: exposure, frameRate: rate) == nil)
+    @Test(arguments: [0.0, -0.1, .nan, .infinity])
+    func thereIsNoAngleWithoutAnExposure(exposure: Double) {
+        #expect(ShutterAngle.degrees(exposureDuration: exposure, frameRate: 30) == nil)
     }
 
     /// A camera model with a format chosen.

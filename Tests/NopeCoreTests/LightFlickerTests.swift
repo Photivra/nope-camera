@@ -68,9 +68,10 @@ struct LightFlickerTests {
 
     /// The speeds to suggest fit the frame and the lens, and none of them shows flicker itself.
     @Test func suggestedSpeedsFitTheFrameAndTheLens() {
-        for (rate, expected) in [
-            (24, [50.0, 60]), (30, [50, 60]), (50, [50, 60]), (60, [60, 100]), (100, [100, 120]), (120, [120]), (240, []),
-        ] {
+        let rates: [(VideoFrameRate, [Double])] = [
+            (24, [50, 60]), (.fps29_97, [50, 60]), (.fps59_94, [60, 100]), (30, [50, 60]), (50, [50, 60]), (60, [60, 100]), (100, [100, 120]), (120, [120]), (240, []),
+        ]
+        for (rate, expected) in rates {
             let speeds = LightFlicker.evenShutters(frameRate: rate, in: nil)
             #expect(speeds == expected.map { 1 / $0 }, "\(rate) fps")
             #expect(speeds.allSatisfy { !LightFlicker.showsFlicker(exposureDuration: $0) })

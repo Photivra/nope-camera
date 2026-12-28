@@ -378,6 +378,10 @@ struct MovieReader {
         }
     }
 
+    /// The bit of a timecode sample description's flags for drop-frame timecode (Apple's QuickTime File
+    /// Format, "Timecode sample description", `0x0001`).
+    private static let dropFrameFlag: UInt8 = 1
+
     /// Reads how a timecode track counts and its first sample, the one sample the reader ever reads:
     /// a time of day in it would say when the video was recorded.
     ///
@@ -386,12 +390,14 @@ struct MovieReader {
     /// counted in a second (1 byte); each sample is a 32-bit frame number.
     private mutating func readTimecode() {
         guard let table = sampleTable["stsd"], let sizes = sampleTable["stsz"],
-            let rate = bytes(at: table.payload.lowerBound + 40, count: 1, in: table)?.first,
+            // The entry starts 8 bytes into the table, and its flags 20 bytes into the entry.
+            let description = bytes(at: table.payload.lowerBound + 28, count: 13, in: table),
             let count = bytes(at: sizes.payload.lowerBound + 8, count: 4, in: sizes),
             let start = firstChunk(), let sample = source.bytes(in: start..<start + 4)
         else { return problem("unreadable timecode") }
         inventory.tracks[inventory.tracks.count - 1].timecode = MovieTimecodeTrack(
-            frameRate: Int(rate), sampleCount: Self.integer(count), firstFrame: Self.integer(sample))
+            frameRate: Int(description[12]), isDropFrame: description[3] & Self.dropFrameFlag != 0,
+            sampleCount: Self.integer(count), firstFrame: Self.integer(sample))
     }
 
     /// Where the current track's first samples are in the file: the first entry of its chunk

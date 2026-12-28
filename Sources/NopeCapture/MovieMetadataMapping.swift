@@ -52,7 +52,7 @@ enum TimecodeSample {
     /// - Returns: The sample, or `nil` when Core Media refuses the values or the frame rate doesn't
     ///   fit the one byte a file has for it, which Core Media doesn't check.
     static func make(_ timecode: MovieTimecode, duration: CMTime) -> CMSampleBuffer? {
-        guard timecode.frameRate <= UInt8.max, let format = format(rate: timecode.frameRate),
+        guard timecode.frameRate.countedFrames <= UInt8.max, let format = format(rate: timecode.frameRate),
             let block = try? block(holding: Int32(timecode.frameNumber))
         else { return nil }
         var size = block.dataLength
@@ -66,16 +66,17 @@ enum TimecodeSample {
     }
 
     /// The description of a timecode track that counts 32-bit frame numbers and starts again after
-    /// 24 hours.
+    /// 24 hours: drop-frame timecode at 29.97 and 59.94 (Technical Note TN2310, "Timecode Format
+    /// Description"), whose flag tells a player which numbers to leave out.
     ///
-    /// - Parameter rate: The frames counted in each second.
+    /// - Parameter rate: The frame rate.
     /// - Returns: The description, or `nil` when Core Media refuses it.
-    private static func format(rate: Int) -> CMTimeCodeFormatDescription? {
+    private static func format(rate: VideoFrameRate) -> CMTimeCodeFormatDescription? {
         var format: CMTimeCodeFormatDescription?
         CMTimeCodeFormatDescriptionCreate(
             allocator: kCFAllocatorDefault, timeCodeFormatType: kCMTimeCodeFormatType_TimeCode32,
-            frameDuration: CMTime(value: 1, timescale: CMTimeScale(rate)), frameQuanta: UInt32(rate),
-            flags: kCMTimeCodeFlag_24HourMax, extensions: nil, formatDescriptionOut: &format)
+            frameDuration: CMTime(frameAt: rate), frameQuanta: UInt32(rate.countedFrames),
+            flags: kCMTimeCodeFlag_24HourMax | (rate.usesDropFrameTimecode ? kCMTimeCodeFlag_DropFrame : 0), extensions: nil, formatDescriptionOut: &format)
         return format
     }
 

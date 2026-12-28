@@ -11,13 +11,13 @@ extension ShutterAngle {
     ///
     /// - Parameters:
     ///   - duration: The exposure time, in seconds.
-    ///   - rate: The frame rate it was used at, in frames per second, above 0.
-    ///   - newRate: The new frame rate, in frames per second, above 0.
+    ///   - rate: The frame rate it was used at, in frames per second.
+    ///   - newRate: The new frame rate, in frames per second.
     /// - Returns: The exposure time, in seconds. The camera's own limits aren't applied.
-    static func duration(_ duration: Double, keptFrom rate: Int, to newRate: Int) -> Double {
-        let framesExposed = duration * Double(rate)
-        guard framesExposed <= 1 else { return max(duration, 1 / Double(newRate)) }
-        return framesExposed / Double(newRate)
+    static func duration(_ duration: Double, keptFrom rate: VideoFrameRate, to newRate: VideoFrameRate) -> Double {
+        let framesExposed = duration * rate.framesPerSecond
+        guard framesExposed <= 1 else { return max(duration, 1 / newRate.framesPerSecond) }
+        return framesExposed / newRate.framesPerSecond
     }
 }
 

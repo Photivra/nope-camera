@@ -134,6 +134,11 @@ Photo then shows a video without its picture).
   needs `NSMicrophoneUsageDescription`.
   [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) lists the values in "Customizing
   Photivra Nope Camera's configuration, file by file" (`VideoConfig.swift`).
+  A frame rate is a `VideoFrameRate`: a whole number, which can be written as one
+  (`settings.frameRate = 24`), or `.fps23_98`, `.fps29_97` or `.fps59_94`, exact fractions. Show
+  `framesPerSecond`, formatted for the person's language. `MovieTimecode.text` has a semicolon before
+  the frames at 29.97 and 59.94, which count in drop-frame timecode. A build made before 1.3.0 was
+  released stored whole rates only; they read unchanged.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,

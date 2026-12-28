@@ -75,6 +75,22 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: Data("[]".utf8), base: Self.changed) == Self.changed)
     }
 
+    /// A rate an earlier version stored reads the same, a broadcast rate is stored by its name, and one
+    /// that isn't understood is the base's.
+    @Test func aFrameRateIsStoredAsANumberOrAName() throws {
+        func read(_ stored: String) -> VideoFrameRate {
+            VideoSettings.decoded(from: Data(#"{"frameRate": \#(stored)}"#.utf8), base: Self.changed).frameRate
+        }
+        #expect(read("30") == 30 && read(#""29.97""#) == .fps29_97 && read("0") == 1)
+        #expect(Self.changed.frameRate == 24)
+        for unknown in [#""30""#, #""47.95""#, "29.97", "null", "[]"] { #expect(read(unknown) == 24, "\(unknown)") }
+        for rate in VideoFrameRate.broadcastRates + [24, 240] {
+            var video = Self.changed
+            video.frameRate = rate
+            #expect(VideoSettings.decoded(from: try JSONEncoder().encode(video), base: .neutral) == video)
+        }
+    }
+
     @Test func numbersAreBroughtIntoRange() {
         var video = VideoSettings()
         video.frameRate = 0
