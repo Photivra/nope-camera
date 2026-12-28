@@ -1300,7 +1300,9 @@ starts earlier by it, so every clock and timecode counts recorded time only. iOS
 by itself (`pauseRecording()`, `resumeRecording()`); the app's own writer (`LookMovieWriter`) leaves out the
 frames and sound of the pause and moves the later ones earlier. `RecordedMovie.pauses` says where the
 pauses are, and `MovieFrameTimes` doesn't count the largest gap within half a second of each as dropped
-frames, so a frame lost exactly there goes unsaid. `CameraModel.offersRecordingPause` says when an interface
+frames, so a frame lost exactly there goes unsaid. `VideoModel` itself counts the time paused, for every kind of
+file, and the saved recording's plan carries it (`VideoPlan.timePaused`) to What's in This Video and to the
+signed claim, which say that it isn't one unbroken take. `CameraModel.offersRecordingPause` says when an interface
 shows the button: never for a time-lapse, nor while `TimingOptions.recordingPauseLimit` is zero. A recording
 paused for that long ends with `RecordingEnd.pausedTooLong` and is saved. The Apple Watch gets
 `WatchRecording.isPaused`. Not checked on a device yet (docs/TESTING.md, "Pause and resume on a device").
@@ -1865,7 +1867,9 @@ the pinned row (Last Photo, shutter, Q) is drawn from the start; the pinned row 
 edge (`PinnedRowTop`), and where the plate would come within `NopeSpace.s` of it the indicator
 leaves out the words and the plate and shows the mark alone (docs/design/LAUNCH-SCREEN.md, 13).
 The indicator fades (`NopeMotion.fade`)
-when the first start ends; later starts use the spinner. The Lock Screen camera has no launch
+when the first start ends; later starts use the spinner, on the camera screen only once a start has
+lasted one second (`SlowStart`, `App/NopeUI/Logic/`), so that a restart for a LUT, a lens, a photo size or
+a camera mode shows no message. The Lock Screen camera has no launch
 screen of its own: it draws black until its settings arrive, then the same `CameraScreen`, so it
 shows the indicator for its first start too. `scripts/check-launch-screen.sh` checks the color
 set, the image and, given a built app, its Info.plist; `LaunchHandOffUITests` checks the first

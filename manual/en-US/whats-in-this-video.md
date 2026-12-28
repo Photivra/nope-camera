@@ -31,7 +31,8 @@ What's in This Video lists what the app read back from a video's file before it 
   To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the video is signed. See
   [Sign Each File](topic:sign-each-photo).
-- **{ui:Video details: Timing}**: when the recording started and stopped, and its timecode.
+- **{ui:Video details: Timing}**: when the recording started and stopped, whether it was
+  [paused](topic:pause-recording), and its timecode.
 
 ## Every Tag {#every-tag}
 

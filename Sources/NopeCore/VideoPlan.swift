@@ -157,6 +157,15 @@ public struct VideoPlan: Equatable, Sendable {
     /// played (``VideoSettings/slowMotionPlayback``).
     public var isHighFrameRate: Bool { fileFrameRate > Self.fastestUsualFrameRate }
 
+    /// How long the recording was paused in all, counting only pauses it went on after; zero for one
+    /// unbroken take, and before a recording is finished. Set for the finished file
+    /// (``SavedRecording/plan``), whichever way the file was made.
+    public var timePaused = Duration.zero
+
+    /// Whether the recording was paused and resumed, so that its file joins what was recorded at
+    /// different times.
+    public var wasPausedAndResumed: Bool { timePaused > .zero }
+
     /// Works out the next recording.
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
@@ -204,12 +213,17 @@ public struct VideoPlan: Equatable, Sendable {
 
     /// The plan as the camera carried it out, for what is said about the finished file.
     ///
-    /// Honesty: a file is never said to be steadied less, or more, than the camera reports.
+    /// Honesty: a file is never said to be steadied less, or more, than the camera reports, and one with
+    /// a pause in it is never said to be one unbroken take.
     ///
-    /// - Parameter movie: The recording.
-    /// - Returns: The plan with the recording's own stabilization, where the camera reported one.
-    func carriedOut(by movie: RecordedMovie) -> VideoPlan {
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - timePaused: See ``timePaused``.
+    /// - Returns: The plan with the recording's own stabilization, where the camera reported one, and its
+    ///   pauses.
+    func carriedOut(by movie: RecordedMovie, timePaused: Duration) -> VideoPlan {
         var plan = self
+        plan.timePaused = timePaused
         plan.stabilization = movie.stabilization ?? stabilization
         return plan
     }
