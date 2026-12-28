@@ -58,8 +58,8 @@ struct CameraShellTests {
     /// above the lens row.
     static let screenSizes: [(size: CGSize, insets: (top: CGFloat, bottom: CGFloat), spare: CGFloat, gap: CGFloat, top: CGFloat)] = [
         (CGSize(width: 393, height: 852), (59, 34), 3, 2, 0),
-        (CGSize(width: 402, height: 874), (62, 34), 10, 4, 2),
-        (CGSize(width: 390, height: 844), (47, 34), 11, 4, 2),
+        (CGSize(width: 402, height: 874), (62, 34), 10, 4, 0),
+        (CGSize(width: 390, height: 844), (47, 34), 11, 5, 0),
         (CGSize(width: 414, height: 896), (48, 34), 30, 9, 7),
         (CGSize(width: 430, height: 932), (59, 34), 34, 9, 7),
         (CGSize(width: 440, height: 956), (62, 34), 41, 11, 9),
@@ -104,16 +104,23 @@ struct CameraShellTests {
         }
     }
 
-    @Test func theGapTakesTwoPointsThenAQuarterUpToTheCap() {
+    @Test func theGapTakesTwoPointsThenAThirdOrAQuarterUpToTheCap() {
         #expect(CameraLayout.minimumRowGap == 2)
-        #expect(CameraLayout.rowShareOfSpareHeight == 0.25)
+        #expect(CameraLayout.roomyStackedSpareHeight == NopeSpace.l)
+        #expect(CameraLayout.rowShare(spareHeight: 0) == 1.0 / 3.0)
+        #expect(CameraLayout.rowShare(spareHeight: 23.9) == 1.0 / 3.0)
+        #expect(CameraLayout.rowShare(spareHeight: 24) == 0.25)
         #expect(CameraLayout.rowGap(spareHeight: -5) == 0)
         #expect(CameraLayout.rowGap(spareHeight: 0) == 0)
         #expect(CameraLayout.rowGap(spareHeight: 1) == 1)
         #expect(CameraLayout.rowGap(spareHeight: 1.5) == 1)
         #expect(CameraLayout.rowGap(spareHeight: 2) == 2)
-        #expect(CameraLayout.rowGap(spareHeight: 5.9) == 2)
-        #expect(CameraLayout.rowGap(spareHeight: 6) == 3)
+        // Less than 24 spare points: a third of the rest, as before.
+        #expect(CameraLayout.rowGap(spareHeight: 4.9) == 2)
+        #expect(CameraLayout.rowGap(spareHeight: 5) == 3)
+        #expect(CameraLayout.rowGap(spareHeight: 23.9) == 9)
+        // From 24: a quarter, with another quarter above the lens row.
+        #expect(CameraLayout.rowGap(spareHeight: 24) == 7)
         #expect(CameraLayout.rowGap(spareHeight: 41.33) == 11)
         // 2 + (90 - 2) / 4 = 24, the cap (NopeSpace.l), and never more.
         #expect(CameraLayout.rowGap(spareHeight: 90) == 24)
@@ -121,24 +128,25 @@ struct CameraShellTests {
         #expect(CameraLayout.maximumRowGap == NopeSpace.l)
     }
 
-    @Test func theSpaceAboveTheLensRowTakesAQuarterAfterTwoPointsUpToTheCap() {
+    @Test func onlyAScreenWithRoomGetsSpaceAboveTheLensRow() {
         #expect(CameraLayout.lensRowTopGap(spareHeight: -5) == 0)
         #expect(CameraLayout.lensRowTopGap(spareHeight: 0) == 0)
-        // The first 2 points go to the gap under the lens row alone.
-        #expect(CameraLayout.lensRowTopGap(spareHeight: 2) == 0)
-        #expect(CameraLayout.lensRowTopGap(spareHeight: 5.9) == 0)
-        #expect(CameraLayout.lensRowTopGap(spareHeight: 6) == 1)
-        #expect(CameraLayout.lensRowTopGap(spareHeight: 10) == 2)
+        // The 6.1 to 6.3-inch iPhones (3 to 11 spare points) keep the lens row where it was.
+        #expect(CameraLayout.lensRowTopGap(spareHeight: 3) == 0)
+        #expect(CameraLayout.lensRowTopGap(spareHeight: 11) == 0)
+        #expect(CameraLayout.lensRowTopGap(spareHeight: 23.9) == 0)
+        #expect(CameraLayout.lensRowTopGap(spareHeight: 24) == 5)
+        #expect(CameraLayout.lensRowTopGap(spareHeight: 30) == 7)
         #expect(CameraLayout.lensRowTopGap(spareHeight: 41.33) == 9)
         // (98 - 2) / 4 = 24, the cap (NopeSpace.l), and never more.
         #expect(CameraLayout.lensRowTopGap(spareHeight: 98) == 24)
         #expect(CameraLayout.lensRowTopGap(spareHeight: 500) == CameraLayout.maximumRowGap)
-        // Always 2 points less than the gap under the row until the gap reaches its cap, and
-        // nothing where the lens controls move up instead (a gap under 2 points).
+        // With room, always 2 points less than the gap under the row until the gap reaches its
+        // cap; never where the lens controls move up instead; never more than there is.
         for spare in stride(from: CGFloat(0), through: 90, by: 0.5) {
             let gap = CameraLayout.rowGap(spareHeight: spare)
             let top = CameraLayout.lensRowTopGap(spareHeight: spare)
-            #expect(top == max(gap - CameraLayout.minimumRowGap, 0), "spare \(spare)")
+            #expect(top == (spare >= 24 ? gap - CameraLayout.minimumRowGap : 0), "spare \(spare)")
             #expect(top == 0 || CameraLayout.lensRowLift(rowGap: gap) == 0, "spare \(spare)")
             #expect(top + gap <= spare, "spare \(spare)")
         }
