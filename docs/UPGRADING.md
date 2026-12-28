@@ -179,6 +179,9 @@ Photo then shows a video without its picture).
   unless an app's factory settings turn them on, for a lens with
   `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies
   `DeviceControls.smoothsFocus`.
+- **Uncompressed sound.** `VideoSettings.recordsUncompressedSound`, off unless an app's factory settings
+  turn it on, asks for Linear PCM. `VideoPlan.recordsUncompressedSound` tells a `VideoCaptureBackend` of
+  your own; `VideoDetails.Sound.codec` and `isUncompressed` say what a saved file holds.
 - **Stored data.** `AppSetting` (settings of an app's own in the package's store),
   `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
 - **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video

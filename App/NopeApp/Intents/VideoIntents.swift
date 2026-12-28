@@ -315,6 +315,8 @@ enum VideoOption: String, AppEnum {
     case keepShutterAngle
     /// Lock Exposure and White Balance.
     case lockExposureAndWhiteBalance
+    /// Uncompressed Sound.
+    case uncompressedSound
     /// Show Timecode.
     case showTimecode
     /// Show Shutter Angle.
@@ -342,6 +344,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")),
         .lockExposureAndWhiteBalance: DisplayRepresentation(
             title: LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")),
+        .uncompressedSound: DisplayRepresentation(
+            title: LocalizedStringResource("Uncompressed Sound", comment: "A choice of nope.'s Set Video Option action: the sound of videos is recorded without compression, where iOS allows it (issue #22). The name of the switch in nope.'s Settings.")),
         .showTimecode: DisplayRepresentation(
             title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .showShutterAngle: DisplayRepresentation(
@@ -367,6 +371,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Keep Shutter Angle", comment: "A choice of nope.'s Set Video Option action: a shutter speed set by hand changes with the frame rate, so that the shutter angle stays the same (issue #22). The name of the switch in nope.'s Settings.")
         case .lockExposureAndWhiteBalance:
             LocalizedStringResource("Lock Exposure and White Balance", comment: "A choice of nope.'s Set Video Option action: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108). The name of the switch in nope.'s Settings.")
+        case .uncompressedSound:
+            LocalizedStringResource("Uncompressed Sound", comment: "A choice of nope.'s Set Video Option action: the sound of videos is recorded without compression, where iOS allows it (issue #22). The name of the switch in nope.'s Settings.")
         case .showTimecode:
             LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .showShutterAngle:
@@ -389,6 +395,7 @@ enum VideoOption: String, AppEnum {
         case .smoothFocus: .smoothFocus
         case .keepShutterAngle: .keepShutterAngle
         case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance
+        case .uncompressedSound: .uncompressedSound
         case .showTimecode: .showTimecode
         case .showShutterAngle: .showShutterAngle
         case .cleanMonitorPicture: .cleanMonitorPicture

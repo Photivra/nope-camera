@@ -184,6 +184,7 @@ struct AppConfigurationTests {
         #expect(!video.locksExposureAndWhiteBalance)
         #expect(video.recordsSound)
         #expect(video.soundChannels == .stereo)
+        #expect(video.recordsUncompressedSound)
         #expect(video.microphoneID == nil)
         #expect(video.inputGain == nil)
         #expect(!video.monitorsSound)

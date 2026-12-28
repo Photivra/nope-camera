@@ -10,7 +10,7 @@ settings: settings.video.microphone
 screens: settings.video.microphone
 needs: offersVideo
 since: 1.3.0
-related: photo-and-video, video-settings, headphone-monitoring
+related: photo-and-video, video-settings, uncompressed-sound, headphone-monitoring
 tests: SoundModelTests, SoundMeterTests, SoundControlsTests
 ---
 

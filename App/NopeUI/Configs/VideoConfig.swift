@@ -53,6 +53,9 @@ enum VideoConfig {
         settings.locksExposureAndWhiteBalance = false
         settings.recordsSound = true
         settings.soundChannels = .stereo
+        // The microphone's own samples, where iOS allows it (the maintainer's decision of 2026-12-28). For
+        // another app: `false` leaves the format to iOS.
+        settings.recordsUncompressedSound = true
         settings.microphoneID = nil
         settings.inputGain = nil
         settings.monitorsSound = false

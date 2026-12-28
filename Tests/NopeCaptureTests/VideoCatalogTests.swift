@@ -357,6 +357,7 @@ struct VideoBackendTests {
         let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
         var settings = VideoSettings.neutral
         settings.stabilizes = true
+        settings.recordsUncompressedSound = true
         settings.frameRate = 24
         try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
         let configuration = try #require(await hardware.configurations.last)
@@ -368,6 +369,7 @@ struct VideoBackendTests {
         #expect(configuration.stabilizes)
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
+        #expect(configuration.recordsUncompressedSound)
         #expect(configuration.microphoneID == "mic")
     }
 
@@ -384,7 +386,7 @@ struct VideoBackendTests {
         let configuration = try #require(await hardware.configurations.last)
         #expect(configuration.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
         #expect(configuration.frameRate == 25)
-        #expect(configuration.soundChannels == nil)
+        #expect(configuration.soundChannels == nil && !configuration.recordsUncompressedSound)
     }
 
     /// Which outputs make the files, and that a camera ready for other files records none of them.

@@ -598,6 +598,7 @@ struct NopeSettingsSnapshotTests {
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
         video.soundChannels = .mono
+        video.recordsUncompressedSound.toggle()
         // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
         video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
         video.inputGain = 0.123456789012

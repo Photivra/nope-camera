@@ -95,6 +95,10 @@
     "text": "off",
     "compare": "FactorySettingsConfig.values.stabilizesLens, false (App/NopeUI/Configs/FactorySettingsConfig.swift)"
   },
+  "uncompressedSound.default": {
+    "text": "on",
+    "compare": "VideoConfig.settings.recordsUncompressedSound, true (App/NopeUI/Configs/VideoConfig.swift)"
+  },
   "smoothFocus.videoDefault": {
     "text": "on",
     "compare": "VideoConfig.settings.smoothsFocus, true (App/NopeUI/Configs/VideoConfig.swift)"

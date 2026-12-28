@@ -77,7 +77,8 @@ import Foundation
     /// - Returns: The allowlist.
     public static func playable(_ codec: VideoFormat.Codec) -> MovieAllowlist {
         MovieAllowlist(
-            boxes: playableBoxes, handlers: ["vide", "soun"], codecs: codecs(of: codec).union(["lpcm", "in24", "sowt", "mp4a"]),
+            boxes: playableBoxes, handlers: ["vide", "soun"],
+            codecs: codecs(of: codec).union(VideoDetails.Sound.linearPCM).union(["mp4a"]),
             entryExtensions: [
                 // Picture: the decoder's setup, color, clean aperture, pixel shape, fields and gamma.
                 "hvcC", "colr", "clap", "pasp", "fiel", "gama",

@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -47,7 +47,8 @@ Off by default, and shown where the format allows it. On, the camera's line ends
 
 ## Sound {#sound}
 
-The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
+**{ui:Video: Sound}**, [Microphone](topic:video-sound),
+[Uncompressed Sound](topic:uncompressed-sound) and
 [Headphone Monitoring](topic:headphone-monitoring).
 
 ## On the screen only {#screen}

@@ -134,8 +134,20 @@ struct VideoDetailsTests {
 
     @Test(arguments: [0, 1, 2])
     func theSoundIsReadInEveryVersion(version: Int) {
-        #expect(Self.sound(version: version, channels: 2, rate: 48_000) == VideoDetails.Sound(channelCount: 2, sampleRate: 48_000))
+        #expect(Self.sound(version: version, channels: 2, rate: 48_000) == VideoDetails.Sound(channelCount: 2, sampleRate: 48_000, codec: "lpcm"))
         #expect(Self.sound(version: version, channels: 1, rate: 44_100)?.channelCount == 1)
+    }
+
+    /// Linear PCM isn't compressed, by any of its names a recording may hold; AAC is.
+    @Test(arguments: [("lpcm", true), ("in24", true), ("sowt", true), ("mp4a", false)])
+    func theSoundsFormatIsTheFiles(codec: String, isUncompressed: Bool) {
+        var fixed = [UInt8](repeating: 0, count: 28)
+        fixed.replaceSubrange(16..<18, with: B.be(2, 2))
+        fixed.replaceSubrange(24..<28, with: B.be(48_000 * 65_536, 4))
+        let track = B.track("soun", entry: B.box(codec, fixed))
+        let sound = MovieReaderTests.read(B.movie(B.header("mvhd"), B.picture, track)).tracks[1].entries[0].sound
+        #expect(sound?.codec == codec && sound?.isUncompressed == isUncompressed)
+        #expect(MovieAllowlist.playable(.hevc).codecs.contains(codec))
     }
 
     /// The numbers are only shown, so ones that can't be right are left out.
@@ -148,8 +160,8 @@ struct VideoDetailsTests {
     /// A sound entry with fewer bytes than its version needs has no sound to show.
     @Test func aSoundEntryThatIsTooShortHasNoSound() {
         let secondVersion = [UInt8](repeating: 0, count: 9) + [2] + [UInt8](repeating: 0, count: 33)
-        #expect(MovieReader.sound(fixedPart: [UInt8](repeating: 0, count: 27)) == nil)
-        #expect(MovieReader.sound(fixedPart: secondVersion) == nil)
+        #expect(MovieReader.sound(fixedPart: [UInt8](repeating: 0, count: 27), codec: "lpcm") == nil)
+        #expect(MovieReader.sound(fixedPart: secondVersion, codec: "lpcm") == nil)
     }
 
     /// An entry shorter than its version's fields, in a movie cut to fit.
@@ -196,7 +208,7 @@ struct SavedVideoTests {
     nonisolated static let frame = PhotoThumbnail(width: 2, height: 1, rgba: Data(repeating: 7, count: 8))!
     nonisolated static let small = PhotoThumbnail(width: 1, height: 1, rgba: Data(repeating: 7, count: 4))!
     nonisolated static let details = VideoDetails(
-        startedAt: Date(timeIntervalSince1970: 100), sound: .init(channelCount: 2, sampleRate: 48_000), timecode: nil,
+        startedAt: Date(timeIntervalSince1970: 100), sound: .init(channelCount: 2, sampleRate: 48_000, codec: "lpcm"), timecode: nil,
         camera: nil, lensModel: nil, items: [], entries: [], microphone: nil)
     nonisolated static let preview = PhotoPreview(width: 2, height: 1, data: Data([1]))!
     nonisolated static let contents = RecordingContents(preview: preview, thumbnail: small, details: details)

@@ -1524,6 +1524,18 @@
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
       "extractionState" : "manual"
     },
+    "AAC" : {
+      "comment" : "Value of Sound Format in What's in This Video: compressed sound (issue #22). A name; don't translate it.",
+      "extractionState" : "manual"
+    },
+    "Linear PCM" : {
+      "comment" : "Value of Sound Format in What's in This Video: sound stored without compression (issue #22). A name; don't translate it.",
+      "extractionState" : "manual"
+    },
+    "Sound Format" : {
+      "comment" : "Row in What's in This Video: how the sound in the file is stored, such as Linear PCM or AAC (issue #22).",
+      "extractionState" : "manual"
+    },
     "Sample Rate" : {
       "comment" : "Row in What's in This Video: the samples in a second of the sound, such as 48 kHz (issue #22).",
       "extractionState" : "manual"
@@ -1920,6 +1932,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus"
+          }
+        }
+      }
+    },
+    "Search keywords: Uncompressed Sound" : {
+      "comment" : "Settings search keywords for Uncompressed Sound, separated by commas. Not shown on screen: list the words people in your language would type to find how the sound of videos is stored (issue #22). PCM, AAC and WAV are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, audio, PCM, Linear PCM, lossless, AAC, WAV, quality, codec"
           }
         }
       }
@@ -5713,6 +5737,10 @@
     },
     "Sets the shutter to half of each frame's time." : {
       "comment" : "VoiceOver hint of the 180° button in the Shutter control in Video (issue #22), such as 1/48 at 24 fps.",
+      "extractionState" : "manual"
+    },
+    "Uncompressed Sound" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: the sound of videos is recorded without compression (issue #22). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.",
       "extractionState" : "manual"
     },
     "Show Shutter Angle" : {

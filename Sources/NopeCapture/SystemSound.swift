@@ -5,7 +5,8 @@ import os
 // Hardware adapter: every call here needs a microphone and an audio route, so this file is listed
 // in scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: SoundSessionRules (options, headphones, the list),
-// SoundPeaks and SoundAccumulator (levels) and SoundMonitorQueue (what is played).
+// SoundPeaks and SoundAccumulator (levels), SoundMonitorQueue (what is played) and SoundEncoding (how a
+// file the app writes holds the sound).
 
 /// The sound side of ``SystemVideo``: the app's audio session, the level meter's copy of the sound
 /// and the headphones (docs/plans/1.3.0.md, groups VA and VI).
@@ -169,11 +170,16 @@ final class SystemSound: @unchecked Sendable {
 
     // MARK: - A file the app writes
 
-    /// The encoder settings for the sound of a movie the app writes itself, or `nil` when no sound
-    /// arrives here. Read only on `queue`.
-    var writerSettings: [String: Any]? {
-        guard session.outputs.contains(output) else { return nil }
-        return output.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
+    /// The settings to try, in order, for the sound of a movie the app writes itself. Call only on `queue`.
+    ///
+    /// - Parameter uncompressed: Whether to ask for Linear PCM first.
+    /// - Returns: None when no sound arrives here.
+    func writerSettings(uncompressed: Bool) -> [[String: Any]] {
+        guard session.outputs.contains(output),
+            let recommended = output.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
+        else { return [] }
+        return SoundEncoding.writerAttempts(
+            uncompressed: uncompressed, recommended: recommended, source: tap.format.withLock { $0 })
     }
 
     /// Hands every buffer of sound to a movie the app writes itself, as the microphone gave it.
@@ -363,6 +369,9 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     /// Takes the sound for a movie the app writes itself, or `nil`. Set only on `queue`.
     var receive: (@Sendable (CMSampleBuffer) -> Void)?
 
+    /// The format of the newest sound, or `nil` before the first. Read from any queue.
+    let format = OSAllocatedUnfairLock<AudioStreamBasicDescription?>(initialState: nil)
+
     /// Collects the levels between two updates.
     private var accumulator = SoundAccumulator()
 
@@ -395,6 +404,7 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     /// Forgets the levels and stops the playing. Call only on `queue`.
     func stop() {
         accumulator = SoundAccumulator()
+        format.withLock { $0 = nil }
         receive = nil
         volume = nil
         stopPlaying()
@@ -410,6 +420,9 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     func captureOutput(
         _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection
     ) {
+        if let description = sampleBuffer.formatDescription?.audioStreamBasicDescription {
+            format.withLock { $0 = description }
+        }
         receive?(sampleBuffer)
         measure(sampleBuffer)
         guard let volume else { return }

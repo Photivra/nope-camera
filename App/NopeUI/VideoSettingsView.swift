@@ -87,6 +87,11 @@ enum VideoSettingsText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Lock Exposure and White Balance switch on the Video page in Settings (issue #22, string VT109): what the camera set by itself stays at its value while a video is recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-27.")
 
+    /// The line under the Uncompressed Sound switch.
+    static let uncompressedSoundExplanation = Text(
+        "Records sound without compression, as Linear PCM, where iOS allows it. Off, iOS chooses the format.", tableName: "Honesty", bundle: .module,
+        comment: "Explains the Uncompressed Sound switch on the Video page in Settings (issue #22). Linear PCM is the name of a sound format; don't translate it. iOS may refuse it, so the text says where iOS allows it. Must not claim more than the English. Awaiting the maintainer's approval.")
+
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
@@ -348,6 +353,10 @@ struct VideoSettingsView: View {
             SoundSettingRow(settings: settings, camera: camera)
         case .videoMicrophone:
             SettingsPageRow(page: .videoMicrophone, value: nil)
+        case .videoUncompressedSound:
+            // Dimmed with Sound, whose row says why.
+            toggle(id, explanation: VideoSettingsText.uncompressedSoundExplanation)
+                .disabled(camera.video.state.isActive)
         case .videoMonitoring:
             SettingsPageRow(page: .videoMonitoring, value: nil)
         case .videoClipNames:

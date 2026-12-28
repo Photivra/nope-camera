@@ -125,6 +125,11 @@ struct VideoPlanTests {
         #expect(!(try #require(Self.plan(microphone: false)).recordsSound))
         #expect(!(try #require(Self.plan(Self.settings { $0.recordsSound = false })).recordsSound))
         #expect(!(try #require(Self.plan(Self.settings { $0.isTimeLapse = true })).recordsSound))
+        // Uncompressed only where there is sound, and only when asked for.
+        let uncompressed = Self.settings { $0.recordsUncompressedSound = true }
+        #expect(try #require(Self.plan(uncompressed)).recordsUncompressedSound)
+        #expect(!(try #require(Self.plan(uncompressed, microphone: false)).recordsUncompressedSound))
+        #expect(!(try #require(Self.plan()).recordsUncompressedSound))
     }
 
     /// Slow motion is a frame rate: the file plays at the rate recorded (V16).

@@ -1366,7 +1366,8 @@ recorded through it: a video data output (`SystemFrameRecorder`) hands each of t
 `LookMovieWriter`, `MovieFrameDrawer` has it drawn by `MovieLookRenderer` (`NopeDevelop`, the filters
 photos' copies go through) into a 10-bit buffer, and an `AVAssetWriter` encodes that in 10-bit HEVC at the
 plan's data rate, once. The microphone's sound comes from the level meter's output
-(`SystemSound.forward`) and is encoded with the settings iOS recommends for it. The app hands the renderer
+(`SystemSound.forward`) and is stored as Linear PCM or with the settings iOS
+recommends ("Sound", below). The app hands the renderer
 to `AVFoundationCaptureBackend`, because `NopeCapture` doesn't import Core Image.
 
 A frame that comes while the encoder or the GPU is busy is left out. After a second without a frame that
@@ -1454,6 +1455,11 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   (`automaticallyConfiguresApplicationAudioSession` is off), so the chosen microphone holds.
   Automatic leaves the choice to iOS. A Bluetooth microphone is used only when it is chosen
   (`SoundSessionRules.options`), and the app never changes the microphone during a recording.
+- **How it is stored.** With `VideoSettings.recordsUncompressedSound` on, `SystemVideo.prepareSound` asks
+  the movie output for the microphone's samples unchanged, and reads back what it will write; a movie
+  the app writes itself gets Linear PCM settings with the microphone's rate and depth. Where iOS
+  refuses, its own choice is recorded. `SoundEncoding` holds the settings to try, in order, and
+  `VideoDetails.Sound.codec` says what the saved file holds.
 - **Gain and headphones** change while the camera runs, also during a recording, without starting it
   again (`SoundControls`). Monitoring plays a copy through an audio engine, only to headphones; sound
   that would be late is left out (`SoundMonitorQueue`).

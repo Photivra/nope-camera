@@ -13,6 +13,8 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case keepShutterAngle
     /// Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
     case lockExposureAndWhiteBalance
+    /// Uncompressed Sound (``VideoSettings/recordsUncompressedSound``), used where sound is recorded.
+    case uncompressedSound
     /// Show Timecode (``VideoSettings/showsTimecode``).
     case showTimecode
     /// Show Shutter Angle (``VideoSettings/showsShutterAngle``).
@@ -33,6 +35,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
         case .smoothFocus: \.smoothsFocus
         case .keepShutterAngle: \.keepsShutterAngle
         case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
+        case .uncompressedSound: \.recordsUncompressedSound
         case .showTimecode: \.showsTimecode
         case .showShutterAngle: \.showsShutterAngle
         case .cleanMonitorPicture: \.showsCleanMonitorPicture

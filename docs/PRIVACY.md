@@ -148,7 +148,7 @@ for any user-facing claim comes from
   frame of the file it saves (the one with the LUT, when there are two) with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
   moved. The thumbnail and the viewer's preview are made from that frame, in memory, under the
   rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
-  sound's channels and sample rate, the optional details written or left out and why, and the
+  sound's format, channels and sample rate, the optional details written or left out and why, and the
   metadata, tracks and boxes by name. It also shows what the file doesn't hold: the kind and gain
   of the microphone, never its name, and when the recording started and stopped. All of it is kept
   in memory until the app quits, and never stored or logged. The location reads "Hidden" until the

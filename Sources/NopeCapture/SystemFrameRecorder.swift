@@ -117,13 +117,13 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     /// - Parameters:
     ///   - url: Where to write it.
     ///   - configuration: What the camera is configured to record.
-    ///   - soundSettings: The sound's encoder settings, or `nil` for none.
+    ///   - soundSettings: The sound's settings to try, in order; none for a video without sound.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - render: Draws a frame through the look, or `nil` to write the camera's own.
     /// - Returns: `nil` when AVFoundation refuses it.
     func videoWriter(
-        _ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String: Any]?, rotation: Double,
+        _ url: URL, configuration: VideoSessionConfiguration, soundSettings: [[String: Any]], rotation: Double,
         metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
         guard let recommended = recommendedSettings(.hevc, configuration: configuration) else { return nil }

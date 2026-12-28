@@ -5,9 +5,9 @@ import os
 // Hardware adapter: every call here needs a camera, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: VideoCatalog (which formats, and which one records a plan),
-// VideoSessionConfiguration (what to configure), MovieOutputEnd (how a recording ended),
-// TimeLapseWriter and LookMovieWriter (the files the app writes itself) and LookRecording (a
-// recording made of two files).
+// VideoSessionConfiguration (what to configure), SoundEncoding (how the sound is
+// coded), MovieOutputEnd (how a recording ended), TimeLapseWriter and LookMovieWriter (the files the
+// app writes itself) and LookRecording (a recording made of two files).
 
 /// The video side of ``SystemCaptureHardware``: the movie output, the microphone and the
 /// camera's video format (issue #22).
@@ -233,6 +233,7 @@ final class SystemVideo: @unchecked Sendable {
                 movieOutput.setOutputSettings(
                     [AVVideoCodecKey: codec, AVVideoCompressionPropertiesKey: compression], for: connection)
             }
+            prepareSound(uncompressed: configuration.recordsUncompressedSound)
             movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.fragmentTimescale)
             // The app adds no metadata of its own; what iOS writes is read back before the file is
             // saved (MovieAllowlist).
@@ -252,6 +253,30 @@ final class SystemVideo: @unchecked Sendable {
                 connection.isVideoMirrored = false
             }
         }
+    }
+
+    /// Asks the movie output for uncompressed sound, or gives the choice back to iOS. A recording with
+    /// iOS's choice is still a recording, so a refusal is only logged. Call only on `queue`.
+    ///
+    /// Assumption, to be checked on a device (docs/TESTING.md, "Uncompressed sound on a device"): that
+    /// iOS takes the settings with every video format, and says afterwards what it will write.
+    ///
+    /// - Parameter uncompressed: Whether to ask for Linear PCM.
+    private func prepareSound(uncompressed: Bool) {
+        guard let connection = movieOutput.connection(with: .audio) else { return }
+        // Undoes an earlier choice: the connection stays when only the video's format changes.
+        movieOutput.setOutputSettings(nil, for: connection)
+        guard uncompressed else { return }
+        let attempts = SoundEncoding.movieOutputAttempts(
+            system: movieOutput.outputSettings(for: connection),
+            supportedKeys: movieOutput.supportedOutputSettingsKeys(for: connection))
+        for settings in attempts {
+            movieOutput.setOutputSettings(settings, for: connection)
+            if SoundEncoding.isUncompressed(movieOutput.outputSettings(for: connection)) { return }
+        }
+        guard !attempts.isEmpty else { return }
+        movieOutput.setOutputSettings(nil, for: connection)
+        logger.error("Video: uncompressed sound was refused")
     }
 
     /// The codec the movie output writes a format in.
@@ -471,11 +496,11 @@ final class SystemVideo: @unchecked Sendable {
                     render: render)
             }
         }
-        var settings: [String: Any]?
+        var settings: [[String: Any]] = []
         if configuration.soundChannels != nil {
-            settings = sound.writerSettings
+            settings = sound.writerSettings(uncompressed: configuration.recordsUncompressedSound)
             // Never a silent video that says it has sound.
-            guard settings != nil else { return nil }
+            guard !settings.isEmpty else { return nil }
             sound.forward { [frames] in frames.append(sound: $0) }
         }
         return frames.videoWriter(
