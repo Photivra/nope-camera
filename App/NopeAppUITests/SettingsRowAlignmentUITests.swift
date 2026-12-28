@@ -355,7 +355,8 @@ extension NopeAppUITests {
     static let roomUnderASwitchRow: CGFloat = 20
 
     /// Scrolls Settings' list on until a row in view has ``roomUnderASwitchRow`` under it. A row
-    /// at the list's end, which can't go higher, is left where it is.
+    /// at the list's end, which can't go higher, is left where it is, and so is one whose top would
+    /// go under the bar.
     ///
     /// - Parameters:
     ///   - app: The app, with the row's page open.
@@ -369,11 +370,15 @@ extension NopeAppUITests {
             let popover = app.popovers.firstMatch
             if popover.exists, popover.frame.intersects(visible) { visible = visible.intersection(popover.frame) }
             let missing = row.frame.maxY + Self.roomUnderASwitchRow - visible.maxY
-            guard missing > 0 else { return }
+            // The row's top, where the title and the mark are, stays clear of the bar: a row nearly as
+            // tall as the list (Dim After at the largest text size) was dragged under it, and the
+            // bar's edge was read as the title.
+            let distance = min(max(60, missing + 20), row.frame.minY - visible.minY - Self.roomUnderASwitchRow)
+            guard missing > 0, distance >= 20 else { return }
             // A slow drag that ends held, so the list doesn't coast; far enough to count as a drag.
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: visible.midX, dy: visible.midY))
             start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -max(60, missing + 20))), withVelocity: .slow,
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow,
                 thenHoldForDuration: 0.3)
             settle()
         }
