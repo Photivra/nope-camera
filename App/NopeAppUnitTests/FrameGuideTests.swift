@@ -103,10 +103,11 @@ struct FrameGuideTests {
         let renderer = ImageRenderer(content: guide)
         renderer.scale = 4
         let image = try #require(renderer.cgImage)
+        let graySpace = try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))
         let context = try #require(
             CGContext(
-                data: nil, width: 320, height: 320, bitsPerComponent: 8, bytesPerRow: 320,
-                space: try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+                data: nil, width: 320, height: 320, bitsPerComponent: 8, bytesPerRow: 320, space: graySpace,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: 320, height: 320))
         let pixels = try #require(context.makeImage()?.dataProvider?.data as Data?)
         // Across the guide's left side, from its edge at 20 points, through the 2.5-point outline and
