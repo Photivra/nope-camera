@@ -2266,9 +2266,10 @@ reports (rounded to about half a point, so each check allows 1 point):
 - `testCameraRowsShareTheSpareHeight` (iPhone): in full auto, with manual controls on, sideways
   both ways, right to left and in night mode, the picture is the window's width and 4:3 and
   doesn't move; every target in the lens row, the drive strip and the shutter row is at least
-  44 points and at least 8 points from the next row's targets; the gap between the lens row and
-  the drive strip is the one the spare height gives (`CameraLayout.rowGap(spareHeight:)`); and
-  on the screen sizes in `docs/design/finish-1.0.md`, section 1.3, the picture's top edge and the
+  44 points and at least 8 points from the next row's targets; the space above the lens row and
+  the gap between it and the drive strip are the ones the spare height gives
+  (`CameraLayout.lensRowTopGap(spareHeight:)`, `rowGap(spareHeight:)`); and on the screen sizes in
+  `docs/design/finish-1.0.md`, sections 1.3 and 1.7, the picture's top edge, that space and the
   gap match the table. Each case is recorded in the result bundle with its measurements and a
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter
