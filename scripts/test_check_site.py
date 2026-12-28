@@ -509,7 +509,7 @@ HOME_CASES = [
     ("home: image without alternative text", "index.html", "</main>", '<img src="/favicon.ico" width="1" height="1"></main>', "without alternative text"),
     ("home: picture without WebP", "index.html", "</main>", '<picture><img src="/favicon.ico" alt="x" width="1" height="1" fetchpriority="high"></picture></main>', "a WebP source"),
     ("home: two eager pictures", "index.html", "</main>",
-     ('<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1" fetchpriority="high"></picture>' * 2) + "</main>",
+     '<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1" fetchpriority="high"></picture></main>',
      "2 eager pictures"),
     ("home: eager picture priority", "index.html", "</main>",
      '<picture><source type="image/webp" srcset="/favicon.ico 1w" sizes="1px"><img src="/a.png" sizes="1px" alt="x" width="1" height="1"></picture></main>', "fetchpriority"),
@@ -519,7 +519,7 @@ HOME_CASES = [
     ("home: figure caption", "index.html", "</main>", "<figure><figcaption>A caption of its own</figcaption></figure></main>", "isn't a caption of"),
     ("home: softwareVersion", "index.html", '"softwareVersion":"', '"softwareVersion":"9.', "softwareVersion isn't the app's version"),
     ("home: featureList", "index.html", '"isAccessibleForFree"', '"featureList":"x","isAccessibleForFree"', "featureList"),
-    ("home: screenshot not on the page", "index.html", '"isAccessibleForFree"', '"screenshot":[{"url":"https://nope.photivra.com/x.png","caption":"y"}],"isAccessibleForFree"',
+    ("home: screenshot not on the page", "index.html", '"screenshot":[', '"screenshot":[{"url":"https://nope.photivra.com/x.png","caption":"y"},',
      "isn't a picture on the page"),
     ("home: two badges", "support/index.html", "</main>", '<img src="/assets/app-store-badge.1.svg" alt="x" width="1" height="1">' * 2 + "</main>", "badges; at most one"),
     ("home: No AI without its scope", "support/index.html", "</main>", "<p>No AI. Ever.</p></main>", "without its scope"),
@@ -533,8 +533,8 @@ HOME_ACCESSIBILITY_LINK = '<p class="mt-2 text-small"><a href="/accessibility/">
 
 def home_cases(tree, good):
     home = (good / "index.html").read_text(encoding="utf-8")
-    if HOME_ACCESSIBILITY_LINK + "</div></section>" not in home or "Screens of Photivra Nope Camera" in home:
-        failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
+    if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in home:
+        failures.append("home: the line about the pictures isn't under More ways to shoot")
     for name, file, old, new, needle in HOME_CASES:
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "site"
@@ -762,7 +762,16 @@ def build_cases(base):
     edit(tree, "site/assets/help/manifest.json", '"camera-format-status": {"source": "', '"camera-format-status": {"source": "0')
     expect("help: site images from another capture", build(tree, out), False, "made from another capture")
 
-    # The home page's pictures: none until the store set is made; a figure needs a store capture and
+    # Without a manifest the page has no pictures and doesn't describe them.
+    tree, out = fresh("home-no-figures")
+    shutil.rmtree(tree / "site/assets/home")
+    expect("home: no figures builds", build(tree, out), True)
+    expect("home: no figures passes the checks", check(tree, out), True)
+    page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
+    if HOME_ACCESSIBILITY_LINK + "</div></section>" not in page or "Screens of Photivra Nope Camera" in page or "<figure" in page:
+        failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
+
+    # The home page's pictures: a figure needs a store capture and
     # a store caption, and its picture (the page's first, so eager) is WebP and PNG, in the structured data with its caption.
     tree, out = fresh("home-figure")
     add_home_figure(tree)
