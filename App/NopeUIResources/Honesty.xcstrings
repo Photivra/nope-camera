@@ -508,35 +508,9 @@
       "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Drive not connected. Connect it, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "Drive not connected. Connect it, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
       "comment" : "Explains exposure bracketing. Must not claim more than the English: the photos are never combined.",
@@ -2158,69 +2132,17 @@
       "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive is full. Free up space on it, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "The drive is full. Free up space on it, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "The drive is full. What was recorded is saved. Free up space on it to record again." : {
       "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "The drive was removed. What was recorded is on the drive." : {
       "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23). Approved by the maintainer, 2026-12-23.",
@@ -2556,8 +2478,8 @@
       "comment" : "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
-      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
+      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
