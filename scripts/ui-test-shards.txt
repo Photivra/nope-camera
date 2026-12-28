@@ -900,14 +900,15 @@
 1 2 VideoNoteAuditRuleTests/testATextSizeFindingOnTheNoteIsSetAside 1e 1e
 4 3 VideoNoteAuditRuleTests/testATextSizeFindingElsewhereStillFails 1e 1e
 8 6 VideoNoteAuditRuleTests/testOtherChecksOnTheNoteStillFail 1e 1e
-7 1 VideoNoteAuditRuleTests/testFindingsOnTheMeasuredRowsAreSetAside 1e 1e
-5 4 VideoNoteAuditRuleTests/testOtherFindingsBesideTheMeasuredRowsStillFail 1e 1e
+7 1 VideoNoteAuditRuleTests/testTextClippedOnTheTimecodeIsSetAside 1e 1e
+5 4 VideoNoteAuditRuleTests/testOtherFindingsBesideTheTimecodeStillFail 1e 1e
 6 4 NopeAppUITests/testARecordingPausesAndGoesOn 120e 120e
 1 5 NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit 120e 120e
 5 5 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e
 4 1 NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize 300e 300e
 3 6 NopeAppUITests/testRecordRunRowsGrowAtEveryTextSize 436e 363e
 2 3 NopeAppUITests/testVideoFrameRateTextsGrowAtEveryTextSize 300e 300e
+4 7 NopeAppUITests/testVideoFormatNotesGrowAtEveryTextSize 320e 310e
 6 5 NopeAppUITests/testVideoFormatPageAtTheLargestTextSize 60e 60e
 4 2 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 2 6 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e

@@ -3953,10 +3953,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
-| Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
+| Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | Record Run chosen, scrolled to the note under it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize` |
 | Settings › Video | Record Run chosen, scrolled to the heading after it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunRowsGrowAtEveryTextSize` |
-| Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the format choices | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Format | the page | largest | left to right | light | iPhone | all | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
 | Settings › Video › Format | the page | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
 | Settings › Video › Format | scrolled to Frame Rate | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
@@ -5515,56 +5515,65 @@ scroll, the contrast check. Every other check runs there, and every check runs a
 the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
 decision).
 
-#### Two notes about video
+#### The note under Sound in What's in This Video
 
-The audit reported "Dynamic Type font sizes are partially unsupported" on two notes at the default text
-size (iOS 27.2 Simulators, Xcode 27.3, 2026-12-28): on iPhone and iPad on the note under Record Run in
-Settings › Video ("It holds no time of day…"), and on iPad on the note under Sound in What's in This
-Video ("Only the kind of microphone is shown here…", at (20, 828.5), 780 × 30 points). Both grow at every
-text size, so the finding is false. By the maintainer's decision of 2026-12-28 this one finding, on these
-two texts only, is set aside in one test each (`isMeasuredVideoNoteFinding`, tested by
-`VideoNoteAuditRuleTests`): the first in `testRecordRunGoesOnFromTheLastVideo`, the second, on iPad only,
-in `testVideoInLastPhotoAndItsDetails` at the sheet's top. The finding is matched by the text of the
-element it names. Every other finding still fails, on these texts too, on these conditions:
-
-- `testRecordRunNoteGrowsAtEveryTextSize` measures the note under Record Run at each of the nine text
-  sizes: its area is larger than at the size before, and no line is cut. At the largest size it audits the page in
-  full, as after every scroll without the contrast check, with the note in view.
-- `testVideoDetailsTextsGrowAtEveryTextSize` measures the note under Sound at each of the nine text sizes,
-  and `testVideoDetailsAtTheLargestTextSize` audits the whole sheet at the largest.
-
-Their width and height in points, from the default size (Large) to AccessibilityXXXL:
+On iPad the audit reported "Dynamic Type font sizes are partially unsupported" on the note under Sound in What's
+in This Video ("Only the kind of microphone is shown here…", at (20, 828.5), 780 × 30 points) at the default
+text size (iOS 27.2 Simulator, Xcode 27.3, 2026-12-28). The note grows at every text size, so the finding is
+false. By the maintainer's decision of 2026-12-28 this one finding, on this text only, is set aside on iPad in
+`testVideoInLastPhotoAndItsDetails`, at the sheet's top (`isMeasuredVideoNoteFinding`, tested by
+`VideoNoteAuditRuleTests`). The finding is matched by the text of the element it names. Every other finding
+still fails, on this text too, on the condition that `testVideoDetailsTextsGrowAtEveryTextSize` measures the
+note at each of the nine text sizes and `testVideoDetailsAtTheLargestTextSize` audits the whole sheet at the
+largest. Its width and height in points, from the default size (Large) to AccessibilityXXXL:
 
 | Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| under Record Run | iPhone 18 Pro | 370 × 81.7 | 370 × 108 | 370 × 116.3 | 370 × 125 | 370 × 173.7 | 370 × 227.3 | 370 × 309.7 | 370 × 397.7 | 370 × 550.7 |
-| under Record Run | iPad Air 11-inch (M4) | 440 × 82 | 440 × 88 | 440 × 94.5 | 440 × 125 | 652 × 115.5 | 652 × 128.5 | 652 × 189.5 | 652 × 213.5 | 652 × 291 |
 | under Sound (its row) | iPad Air 11-inch (M4) | 780 × 30 | 780 × 32 | 780 × 34.5 | 780 × 37 | 780 × 68.5 | 780 × 77.5 | 780 × 91.5 | 780 × 103.5 | 780 × 167 |
 
 If a measuring test fails, the exception is withdrawn.
 
-#### Seven texts of the video settings
+#### The texts of the Format page and under Record Run
 
-On the same Simulators the audit also reported, at the default text size, "Dynamic Type font sizes are
-partially unsupported" on "Frame Rate", its value "30 fps" and the line under them about slow motion
-(Settings › Video › Format, on iPhone), and on "Next video starts at", its timecode, "Reset Record Run" and,
-on iPad, the heading "Focus and exposure" (Settings › Video, with Record Run chosen); and on iPhone "Text
-clipped" on that timecode. Each is whole and larger at every text size, so the findings are false. By the
-maintainer's decision of 2026-12-28 these findings, on these texts only, are set aside in one test each
-(`isMeasuredVideoRow`, tested by `VideoNoteAuditRuleTests`): the first three in
-`testVideoRecordsAndReturnsToPhoto`, the others in `testRecordRunGoesOnFromTheLastVideo`. They are matched by the
-whole label of the element they name. Every other finding still fails, on these conditions:
+At the default text size the audit reported texts of Settings › Video › Format, and of Settings › Video with
+Record Run chosen, as "Dynamic Type font sizes are partially unsupported" (iOS 27.2 Simulators, Xcode 27.3,
+2026-12-28), and not the same ones in each run: on the Format page "Frame Rate", its value, the line under
+them about slow motion, the notes under Apple Log and Standard Video and the heading "Standard Video ·
+Processed"; under Record Run its explanation, the privacy note, "Next video starts at", its timecode, "Reset
+Record Run" and, on iPad, the heading "Focus and exposure". The cause wasn't found. By the maintainer's decision
+of 2026-12-28 the text size of these two pages is checked at the largest size, as on the Video page: the Dynamic
+Type check alone is left out of the Format page's audit in `testVideoRecordsAndReturnsToPhoto` and of the Video
+page's in `testRecordRunGoesOnFromTheLastVideo`. Every other check runs there as before, on these conditions:
 
-- `testVideoFrameRateTextsGrowAtEveryTextSize` measures the three texts of the Frame Rate row at each of the
-  nine text sizes, and `testVideoFormatPageAtTheLargestTextSize` audits that page at the largest.
-- `testRecordRunRowsGrowAtEveryTextSize` measures the four texts under Record Run at each of the nine text
-  sizes and audits the page at the largest.
+- `testVideoFrameRateTextsGrowAtEveryTextSize` measures the three texts of the Frame Rate row and
+  `testVideoFormatNotesGrowAtEveryTextSize` the notes under Apple Log and Standard Video at each of the nine
+  text sizes, and `testVideoFormatPageAtTheLargestTextSize` audits the page at the largest.
+- `testRecordRunRowsGrowAtEveryTextSize` measures Record Run's explanation, the three texts below it and the
+  heading after them, and `testRecordRunNoteGrowsAtEveryTextSize` the privacy note, at each of the nine
+  text sizes. Both audit the page at the largest.
 
-Their width and height in points; on iPhone "Frame Rate" grows from 87 × 20.3 to 254.3 × 63.3 and "30 fps" from
-49 × 20.3 to 146.3 × 63.3, each on one line:
+Each measured text is larger at every size than at the one before, and no line is cut. In a text of several lines the
+height of a line is compared, because the iPad's page is wider at the accessibility sizes, or for the privacy
+note its area.
+
+On iPhone the audit also reported "Text clipped" on the timecode the next video starts at. It is whole at every
+size (`testRecordRunRowsGrowAtEveryTextSize`), so by the same day's decision this finding, on this text only,
+is set aside in `testRecordRunGoesOnFromTheLastVideo` (`isMeasuredTimecodeClipping`, tested by
+`VideoNoteAuditRuleTests`).
+
+The texts' width and height in points, from the default size (Large) to AccessibilityXXXL; on iPhone "Frame Rate"
+grows from 87 × 20.3 to 254.3 × 63.3 and "30 fps" from 49 × 20.3 to 146.3 × 63.3, each on one line:
 
 | Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| under Apple Log (its row) | iPhone 18 Pro | 370 × 61.7 | 370 × 68 | 370 × 74.3 | 370 × 81 | 370 × 122.7 | 370 × 170.3 | 370 × 243.7 | 370 × 323.7 | 370 × 366.7 |
+| under Apple Log (its row) | iPad Air 11-inch (M4) | 440 × 46 | 440 × 50 | 440 × 74.5 | 440 × 81 | 652 × 68.5 | 652 × 108.5 | 652 × 129.5 | 652 × 147.5 | 652 × 217 |
+| under Standard Video (its row) | iPhone 18 Pro | 370 × 45.7 | 370 × 50 | 370 × 54.3 | 370 × 59 | 370 × 68.7 | 370 × 108.3 | 370 × 129.7 | 370 × 147.7 | 370 × 266.7 |
+| under Standard Video (its row) | iPad Air 11-inch (M4) | 440 × 30 | 440 × 32 | 440 × 54.5 | 440 × 59 | 652 × 41.5 | 652 × 77.5 | 652 × 91.5 | 652 × 103.5 | 652 × 117 |
+| Record Run's explanation (its row) | iPhone 18 Pro | 370 × 81.7 | 370 × 88 | 370 × 94.3 | 370 × 125 | 370 × 144.7 | 370 × 194.3 | 370 × 269.7 | 370 × 351.7 | 370 × 446.7 |
+| Record Run's explanation (its row) | iPad Air 11-inch (M4) | 440 × 64 | 440 × 88 | 440 × 94.5 | 440 × 101 | 652 × 86.5 | 652 × 128.5 | 652 × 149.5 | 652 × 213.5 | 652 × 239 |
+| the privacy note (its row) | iPhone 18 Pro | 370 × 81.7 | 370 × 108 | 370 × 116.3 | 370 × 125 | 370 × 173.7 | 370 × 227.3 | 370 × 309.7 | 370 × 397.7 | 370 × 550.7 |
+| the privacy note (its row) | iPad Air 11-inch (M4) | 440 × 82 | 440 × 88 | 440 × 94.5 | 440 × 125 | 652 × 115.5 | 652 × 128.5 | 652 × 189.5 | 652 × 213.5 | 652 × 291 |
 | the slow motion line | iPhone 18 Pro | 315 × 15.7 | 269.7 × 38 | 298.7 × 42.3 | 330 × 47 | 317.7 × 56.7 | 330 × 65.3 | 311 × 119.7 | 310 × 137.7 | 309.3 × 208.7 |
 | the slow motion line | iPad Air 11-inch (M4) | 315 × 16 | 356 × 18 | 395 × 20.5 | 331.5 × 47 | 510.5 × 27.5 | 596.5 × 32.5 | 548.5 × 79.5 | 578 × 91.5 | 598.5 × 105 |
 | Next video starts at | iPhone 18 Pro | 148 × 20.3 | 164.3 × 23 | 177 × 25.3 | 191.7 × 27.7 | 232.7 × 33.7 | 273 × 39.7 | 329 × 48 | 223.3 × 112.3 | 251 × 125.3 |
@@ -8673,10 +8682,10 @@ Written without a compiler for Apple's platforms. The rule is unit tested in the
 
 The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEveryTextSize`) no
 longer has the Resolution and Frame Rate rows; `testVideoFrameRateTextsGrowAtEveryTextSize` measures
-the Format page's Frame Rate row, and `testVideoFormatPageAtTheLargestTextSize` audits that page at the
-largest text size.
-`testRecordRunRowsGrowAtEveryTextSize` measures "Next video starts at", its timecode, Reset Record Run
-and the next heading on the Video page with Record Run chosen.
+the Format page's Frame Rate row, `testVideoFormatNotesGrowAtEveryTextSize` the notes under its formats,
+and `testVideoFormatPageAtTheLargestTextSize` audits that page at the largest text size.
+`testRecordRunRowsGrowAtEveryTextSize` measures Record Run's explanation, "Next video starts at", its
+timecode, Reset Record Run and the next heading on the Video page with Record Run chosen.
 
 ### Video's values beside the picture, held sideways (issue #425, to be run)
 

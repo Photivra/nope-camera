@@ -254,14 +254,10 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
     }
 
-    /// The start of the note under Record Run in the video settings.
-    static let measuredRecordRunText = "It holds no time of day"
-
     /// Whether an issue is the audit's Dynamic Type finding on one measured note, an exception the
-    /// maintainer approved on 2026-12-28 for two texts (docs/TESTING.md, "Two notes about video"):
-    /// ``measuredRecordRunText`` in `testRecordRunGoesOnFromTheLastVideo`, and on iPad
-    /// ``measuredVideoMicrophoneText`` in `testVideoInLastPhotoAndItsDetails`. Other tests measure both
-    /// at each of the nine text sizes. Every other finding on them, and every finding on another text or
+    /// maintainer approved on 2026-12-28 (docs/TESTING.md, "The note under Sound in What's in This Video"):
+    /// on iPad ``measuredVideoMicrophoneText`` in `testVideoInLastPhotoAndItsDetails`. Another test measures
+    /// it at each of the nine text sizes. Every other finding on it, and every finding on another text or
     /// with no element, still fails.
     ///
     /// - Parameters:
@@ -282,35 +278,17 @@ extension NopeAppUITests {
         type == .dynamicType && label?.hasPrefix(note) == true
     }
 
-    /// The labels of the Frame Rate row's texts, as patterns for ``isMeasuredVideoRow(_:label:rows:)``:
-    /// `testVideoFrameRateTextsGrowAtEveryTextSize` measures them.
-    static let measuredFrameRateRows = ["Frame Rate", "30 fps", #"This lens has no rates above 60 fps for slow motion\."#]
-
-    /// The label of the timecode the next video starts at, as a pattern: "3 seconds, frame 0".
-    static let measuredTimecodeRow = #"[0-9]+ .*, frame [0-9]+"#
-
-    /// The labels of the rows under Record Run, as patterns for ``isMeasuredVideoRow(_:label:rows:)``, and
-    /// on iPad the heading after them: `testRecordRunRowsGrowAtEveryTextSize` measures them.
-    @MainActor
-    static var measuredRecordRunLabels: [String] {
-        ["Next video starts at", measuredTimecodeRow, "Reset Record Run"]
-            + (UIDevice.current.userInterfaceIdiom == .pad ? ["Focus and exposure"] : [])
-    }
-
-    /// Whether a finding is one of those the maintainer approved on 2026-12-28 for seven measured texts of
-    /// the video settings (docs/TESTING.md, "Seven texts of the video settings"): the audit's Dynamic Type
-    /// finding on one of the rows, and "Text clipped" on the timecode under Record Run. Every other finding
-    /// on them, and every finding on another text or with no element, still fails.
+    /// Whether a finding is the audit's "Text clipped" on the timecode the next video starts at, such as "3
+    /// seconds, frame 0", which the maintainer approved on 2026-12-28 (docs/TESTING.md, "The texts of the
+    /// Format page and under Record Run"): `testRecordRunRowsGrowAtEveryTextSize` measures that text and finds
+    /// it whole at each of the nine text sizes. Every other finding on it, and every finding on another
+    /// text or with no element, still fails.
     ///
     /// - Parameters:
     ///   - type: The finding's type.
     ///   - label: The label of the element it names, or `nil` if it names none.
-    ///   - rows: Patterns of the measured texts' whole labels.
-    static func isMeasuredVideoRow(_ type: XCUIAccessibilityAuditType, label: String?, rows: [String]) -> Bool {
-        guard let label, let row = rows.first(where: { label.range(of: "^(?:\($0))$", options: .regularExpression) != nil }) else {
-            return false
-        }
-        return type == .dynamicType || (type == .textClipped && row == measuredTimecodeRow)
+    static func isMeasuredTimecodeClipping(_ type: XCUIAccessibilityAuditType, label: String?) -> Bool {
+        type == .textClipped && label?.range(of: #"^[0-9]+ .*, frame [0-9]+$"#, options: .regularExpression) != nil
     }
 
     /// Record Run, wired end to end (issue #22): chosen on the Video page, it shows where the next video
@@ -346,12 +324,11 @@ extension NopeAppUITests {
         XCTAssertNotEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
         _ = settingsElement(app, "settings.video.resetRecordRun")
         XCTAssertTrue(reset.isEnabled)
-        // The Dynamic Type finding on the note under Record Run and on the rows after it, "Text clipped" on
-        // the timecode, and nothing else, are set aside: `testRecordRunNoteGrowsAtEveryTextSize` and
-        // `testRecordRunRowsGrowAtEveryTextSize` measure those texts instead.
-        try audit(app, afterScrolling: true, alsoIgnoring: {
-            Self.isMeasuredVideoNoteFinding($0, on: Self.measuredRecordRunText)
-                || Self.isMeasuredVideoRow($0.auditType, label: $0.currentElement?.label, rows: Self.measuredRecordRunLabels)
+        // The page's text size is checked at the largest size instead (`testRecordRunRowsGrowAtEveryTextSize`
+        // and `testRecordRunNoteGrowsAtEveryTextSize`; docs/TESTING.md, "The texts of the Format page and under
+        // Record Run"). The first of them also measures the timecode, on which "Text clipped" is set aside.
+        try audit(app, afterScrolling: true, checksDynamicType: false, alsoIgnoring: {
+            Self.isMeasuredTimecodeClipping($0.auditType, label: $0.currentElement?.label)
         })
         reset.tap()
         waitUntil(timeout: .seconds(5)) { !reset.isEnabled }
