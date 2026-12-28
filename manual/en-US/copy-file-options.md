@@ -16,7 +16,7 @@ These options change only the HEIF and JPEG copies. They are in
 [HEIF and JPEG Copies](settings:settings.copies), with how they are
 [developed](topic:neutral-copies). While only
 RAW is saved, the page starts with
-{ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
+{ui:No HEIF or JPEG copy is saved now. Turn one on in Format.}
 The size menu lists the largest size first.
 
 ## Quality {#compression}

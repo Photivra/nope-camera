@@ -313,7 +313,7 @@ struct VideoSettingsRowsTests {
         #expect(value(100_000_000_000, 64_000_000_000) == "64 GB of 100 GB left")
     }
 
-    /// Record To, on the Settings list, and Clip Names are only for a device that can record to a
+    /// Save To, on the Settings list, and Clip Names are only for a device that can record to a
     /// drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)

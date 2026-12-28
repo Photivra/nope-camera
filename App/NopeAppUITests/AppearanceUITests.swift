@@ -118,18 +118,18 @@ extension NopeAppUITests {
 
         openSettings(app)
         assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Settings"), "Settings")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Formats")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats")
+        settingsElement(app, "settings.formats").tap()
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
+        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Format"), "Format")
 
         // The system setting changes while Settings is open: the iPhone sheet follows; the iPad
         // popover keeps the setting it opened with until it closes.
         useAppearance(.dark)
         assertAppearance(
-            app, isLight: isPad, in: presentedSample(app, navigationBar: "Formats"),
-            isPad ? "the open Formats popover" : "Formats in dark")
+            app, isLight: isPad, in: presentedSample(app, navigationBar: "Format"),
+            isPad ? "the open Format popover" : "Format in dark")
         useAppearance(.light)
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats back in light")
+        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Format"), "Format back in light")
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))

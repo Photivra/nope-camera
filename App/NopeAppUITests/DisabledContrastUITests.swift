@@ -20,7 +20,7 @@ import XCTest
 /// - the drive words that aren't selected during a countdown: the camera on iPhone, normal and
 ///   Night Mode. On iPad the switch is set aside while a countdown runs and the running card takes
 ///   its place (decision 107 (a)), so the test checks that instead;
-/// - a format that can't be turned off, and RAW on a device without it, on the Formats page
+/// - a format that can't be turned off, and RAW on a device without it, on the Format page
 ///   (`FormatsSettingsView`, also the format sheet's list on a lens with RAW): normal and Night
 ///   Mode;
 /// - Continue in the share step before a choice: normal and Night Mode.
@@ -314,7 +314,7 @@ extension NopeAppUITests {
         }
     }
 
-    /// Settings, Formats on a device without RAW: RAW can't be chosen and the one format left can't be
+    /// Settings, Format on a device without RAW: RAW can't be chosen and the one format left can't be
     /// turned off. Each row's name is measured at 3:1 or more in the light and dark appearances
     /// (the pair worked out on the system's rows) and in Night Mode; the caption under RAW is the
     /// reason and keeps its own color. On iPad Settings is a popover; in the dark appearance its
@@ -328,9 +328,9 @@ extension NopeAppUITests {
         ] {
             useAppearance(appearance)
             let app = launch("noRAW", extraArguments: arguments)
-            // Settings, Formats: the page that chooses the formats.
+            // Settings, Format: the page that chooses the formats.
             openSettings(app)
-            let formats = button(app, beginningWith: "Formats")
+            let formats = app.descendants(matching: .any)["settings.formats"].firstMatch
             XCTAssertTrue(formats.appears(timeout: 5))
             formats.tap()
             let raw = button(app, beginningWith: "RAW")

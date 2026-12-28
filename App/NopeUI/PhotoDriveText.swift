@@ -18,9 +18,9 @@ enum PhotoDriveText {
     static func sentence(for problem: PhotoDriveProblem) -> String {
         switch problem {
         case .notConnected:
-            String(localized: "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.")
+            String(localized: "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.")
         case .accessDenied:
-            String(localized: "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.")
+            String(localized: "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save To in Settings.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26, and the setting's new name, 2026-12-28.")
         case .full:
             String(localized: "The last photo didn't fit on the drive. It is in Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.")
         case .failed:
@@ -117,7 +117,7 @@ enum PhotoDriveText {
 
     // MARK: - Settings
 
-    /// The name of a choice of Save Photos To.
+    /// The name of a choice of Save To.
     ///
     /// - Parameters:
     ///   - id: The drive's identifier, or `nil` for Photos.
@@ -125,23 +125,23 @@ enum PhotoDriveText {
     /// - Returns: "Photos", the drive's name, or "Drive not connected".
     static func name(ofChoice id: String?, connected: [ExternalDrive]) -> String {
         guard let id else {
-            return String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save Photos To, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
+            return String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save To of photos, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
         }
         return ExternalDriveText.name(of: connected.first { $0.id == id }.map(RecordingPlace.drive) ?? .missingDrive)
     }
 
     /// The button that asks iOS for access to drives.
     static var saveToADrive: Text {
-        Text("Save to a Drive…", bundle: .module, comment: "Button under Save Photos To in Settings: iOS then asks whether the app may use external drives (issue #251).")
+        Text("Save to a Drive…", bundle: .module, comment: "Button under Save To of photos in Settings: iOS then asks whether the app may use external drives (issue #251).")
     }
 
     /// Where photos for a drive are kept, and when they go to Photos after all.
     static var explanation: Text {
-        Text("Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.", tableName: "Honesty", bundle: .module, comment: "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.")
+        Text("Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.")
     }
 }
 
-/// Settings › Save Photos To: Photos, or one of the connected drives (issue #251; the maintainer's
+/// Settings › Photos › Save To: Photos, or one of the connected drives (issue #251; the maintainer's
 /// decisions of 2026-12-26).
 ///
 /// iOS is asked for access to drives only when the person presses the button here.

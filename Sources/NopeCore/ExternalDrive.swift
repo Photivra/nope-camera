@@ -154,7 +154,7 @@ public protocol ExternalStorage: Sendable {
     func leave(_ file: URL)
 }
 
-/// Where recordings are written now: Settings › Video › Record To, with the drives there are.
+/// Where recordings are written now: Settings › Video › Save To, with the drives there are.
 ///
 /// Stability: stable since 1.3.
 public enum RecordingPlace: Equatable, Sendable {

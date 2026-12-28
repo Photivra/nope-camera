@@ -156,7 +156,7 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
-    /// Record To asks for drives only from its button, then lists the drive; with it chosen, the
+    /// Save To asks for drives only from its button, then lists the drive; with it chosen, the
     /// format line names it, before and while recording (issue #251). The rules are unit tested
     /// (`ExternalDriveTests`, `ExternalDriveTextTests`); this checks that the page, the camera and the
     /// recording are wired together.
@@ -173,7 +173,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5))
         app.navigationBars["Format"].buttons["BackButton"].tap()
 
-        // Record To is a row of the Settings list, under Format.
+        // Save To is a row of the Settings list, under Format.
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let recordTo = settingsElement(app, "settings.video.recordTo")
         recordTo.tap()
@@ -259,7 +259,7 @@ extension NopeAppUITests {
         XCTAssertTrue(mark.waitForNonExistence(timeout: 5), "a marked take has no button")
     }
 
-    /// Settings › Save Photos To, wired end to end (issue #251): the page asks for access, the drive is
+    /// Settings › Save To, wired end to end (issue #251): the page asks for access, the drive is
     /// chosen, and the photo taken next is on it, so its viewer names the drive and has no Open in Photos.
     /// The words and the saving are unit tested (`PhotoDriveTextTests`, `PhotoDriveTests`).
     @MainActor

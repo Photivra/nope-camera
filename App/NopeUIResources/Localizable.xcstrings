@@ -629,7 +629,7 @@
       "extractionState" : "manual"
     },
     "Drive not connected" : {
-      "comment" : "First value on the camera's video format line, and the value of Record To in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).",
+      "comment" : "First value on the camera's video format line, and the value of Save To of videos in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).",
       "extractionState" : "manual"
     },
     "Drive strip: Bracket" : {
@@ -785,7 +785,7 @@
       }
     },
     "iOS doesn't recommend this drive for recording." : {
-      "comment" : "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Last Photo Opens" : {
@@ -1153,7 +1153,7 @@
       "extractionState" : "manual"
     },
     "No drive is connected." : {
-      "comment" : "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).",
+      "comment" : "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No LUT" : {
@@ -1480,12 +1480,20 @@
       "comment" : "Title of the Quick Start guide's page about video, shown on a device that records it (issue #22). A heading.",
       "extractionState" : "manual"
     },
-    "Record To" : {
+    "Video: Save To" : {
       "comment" : "Row of the Video group on the Settings list, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save To"
+          }
+        }
+      }
     },
     "Record to a Drive…" : {
-      "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
+      "comment" : "Button under Save To of the Video settings: iOS then asks whether the app may use external drives (issue #251).",
       "extractionState" : "manual"
     },
     "Red: %lld to %lld percent. Green: %lld to %lld percent. Blue: %lld to %lld percent." : {
@@ -1500,9 +1508,17 @@
       "comment" : "Switch on the Video page in Settings and in Manual Tools, the name of its pill on the camera, and their Voice Control name: a box on the picture, smaller than the frame, that shows how far titles and faces should stay from the edges. The usual term in film making and television.",
       "extractionState" : "manual"
     },
-    "Save Photos To" : {
+    "Photos: Save To" : {
       "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save To"
+          }
+        }
+      }
     },
     "Search keywords: Camera Control" : {
       "comment" : "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.",
@@ -1565,7 +1581,7 @@
       }
     },
     "Search keywords: Save Photos To" : {
-      "comment" : "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
+      "comment" : "Settings search keywords for Save To of photos, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1577,7 +1593,7 @@
       }
     },
     "Save Photos To: Photos" : {
-      "comment" : "Choice of Save Photos To, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
+      "comment" : "Choice of Save To of photos, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1589,7 +1605,7 @@
       }
     },
     "Save to a Drive…" : {
-      "comment" : "Button under Save Photos To in Settings: iOS then asks whether the app may use external drives (issue #251).",
+      "comment" : "Button under Save To of photos in Settings: iOS then asks whether the app may use external drives (issue #251).",
       "extractionState" : "manual"
     },
     "Drive Almost Full" : {
@@ -2033,7 +2049,7 @@
       }
     },
     "Search keywords: Record To" : {
-      "comment" : "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.",
+      "comment" : "Settings search keywords for Save To of videos, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2825,7 +2841,7 @@
       "extractionState" : "manual"
     },
     "This iPhone" : {
-      "comment" : "Choice of Record To in the video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.",
+      "comment" : "Choice of Save To of the Video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3495,7 +3511,7 @@
       "extractionState" : "manual"
     },
     "Photo Format sheet: Formats for Other Lenses" : {
-      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Formats, where the formats of the other lenses are chosen.",
+      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the formats of the other lenses are chosen.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4859,9 +4875,17 @@
       "comment" : "Placeholder of the preset name field.",
       "extractionState" : "manual"
     },
-    "Formats" : {
+    "Photos: Format" : {
       "comment" : "Settings row and screen title: the file formats each photo is saved in.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
     },
     "Frame %lld of %lld" : {
       "comment" : "Focus bracket card while it runs, and announced to VoiceOver: the frame being taken, of how many.\nProgress of the night sky helper on the camera: which frame is being taken, of how many. Both numbers are counts of frames.",
@@ -5196,8 +5220,8 @@
       "comment" : "VoiceOver value of the live histogram when no part of the preview is pure white or pure black.",
       "extractionState" : "manual"
     },
-    "No HEIF or JPEG copy is saved now. Turn one on in Formats." : {
-      "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
+    "No HEIF or JPEG copy is saved now. Turn one on in Format." : {
+      "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Format is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
     "No saved presets yet. Save your current settings to come back to them with one tap." : {
@@ -5748,7 +5772,7 @@
       }
     },
     "Search keywords: Formats" : {
-      "comment" : "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.",
+      "comment" : "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7145,7 +7169,7 @@
       }
     },
     "Open %@ in Settings" : {
-      "comment" : "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Formats. Settings is the name of the app's settings screen.",
+      "comment" : "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Format. Settings is the name of the app's settings screen.",
       "extractionState" : "manual"
     },
     "This iPhone doesn't have this feature." : {

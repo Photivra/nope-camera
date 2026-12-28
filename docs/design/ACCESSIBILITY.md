@@ -23,7 +23,7 @@ Top to bottom, leading to trailing, in every layout. Containers are named so the
 
 | # | Element | Label | Value | Traits, actions, hint |
 | --- | --- | --- | --- | --- |
-| 1 | Format status | Photo Format | The format name, then the files: "single-frame RAW, RAW", "single-frame RAW with a HEIF copy, RAW + HEIF", "HEIF from one RAW frame, HEIF" with RAW off, or "Processed: no RAW on this lens, HEIF" | Button. Opens Formats. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
+| 1 | Format status | Photo Format | The format name, then the files: "single-frame RAW, RAW", "single-frame RAW with a HEIF copy, RAW + HEIF", "HEIF from one RAW frame, HEIF" with RAW off, or "Processed: no RAW on this lens, HEIF" | Button. Opens Format. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
 | 2 | State pills (container "Changed Settings") | The setting's name, for example Light | Its value, for example 25% | Button, or a menu when it has several actions. The +n pill reads "n More Settings Changed" |
 | 3 | Warning chips (container "Warnings") | The warning, for example Storage Low | none | Button. Opens the explanation. Announced once when it appears |
 | 4 | Failure banner | The failure sentence | none | Static text, then its buttons: Try Again or Open Settings, Dismiss. Announced when it appears, with high priority |
@@ -92,7 +92,7 @@ Labels and values are the same. The Manual Controls button shows A or M and the 
 - HEIF and JPEG Copies: with no copy saved the opening line is read first, and every control stays enabled.
 - Voice Control names are the row titles. "Focus on Faces" is the name of the switch and of the Shortcuts action.
 - Sheets open with focus on the title. Done is the first toolbar item for the keyboard and closes with Escape.
-- Formats and the processing note: the opening statement is read first. The processing note sentences are plain static text in reading order.
+- Format and the processing note: the opening statement is read first. The processing note sentences are plain static text in reading order.
 - What's in This Photo has its own section below.
 - Presets: each preset is a button ("Astro, preset. Double tap to apply."). The More menu has the label "More for Astro" and the actions Rename and Delete; both are also VoiceOver custom actions on the row. Delete asks for confirmation; Cancel is the default.
 - Settings search: the system search field. Each result reads the setting and its page, in whole localized names: "Location, in Privacy, Details in Each Photo"; in right-to-left languages the order follows the language. A pointer to a camera control reads its name and the place in words, "Manual Controls. On the camera, beside the lenses.", and has no button trait, because it does not navigate; the camera symbol is decorative. Result headers (On the Camera, In Settings) are headings. No result: the system's "No Results" text is read.

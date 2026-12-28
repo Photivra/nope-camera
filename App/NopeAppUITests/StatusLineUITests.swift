@@ -522,7 +522,7 @@ extension NopeAppUITests {
     }
 
     /// All Photo Settings closes the sheet and opens Settings at the Photos group; on a lens
-    /// without RAW, Formats for Other Lenses opens Formats. There is no Look row, with a copy
+    /// without RAW, Formats for Other Lenses opens Format. There is no Look row, with a copy
     /// saved or not (issue #353).
     @MainActor
     func testFormatSheetOpensSettings() throws {
@@ -541,7 +541,7 @@ extension NopeAppUITests {
         scrollSheet(app, to: all)
         all.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.formats"].firstMatch.appears(timeout: 5))
         app.terminate()
 
         let processed = launch("noRAW")
@@ -549,7 +549,7 @@ extension NopeAppUITests {
         let formats = processed.buttons["Formats for Other Lenses"]
         scrollSheet(processed, to: formats)
         formats.tap()
-        XCTAssertTrue(processed.navigationBars["Formats"].appears(timeout: 10))
+        XCTAssertTrue(processed.navigationBars["Format"].appears(timeout: 10))
         XCTAssertTrue(element(processed, containing: "RAW (DNG)").exists)
         try audit(processed, checksDynamicType: false, checksContrast: !isPad)
     }

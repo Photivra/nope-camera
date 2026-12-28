@@ -249,26 +249,26 @@ extension NopeAppUITests {
     func measureBars(_ name: String, appearance: XCUIDevice.Appearance, arguments: [String]) -> [String] {
         useAppearance(appearance)
         let app = launchOnSettingsPage(
-            "manual", page: "settings.formats", title: "Formats",
+            "manual", page: "settings.formats", title: "Format",
             extraArguments: arguments + Self.manualControlsOnForShots)
         // The marks are only measured in the named appearance if the app is in it: a Simulator can
         // stop passing the setting on (``StuckAppearance``). A theme and Night Mode set their own
         // light or dark look in every setting.
         if arguments.isEmpty {
             assertAppearance(
-                app, isLight: appearance == .light, in: presentedSample(app, navigationBar: "Formats"), "\(name): Formats")
+                app, isLight: appearance == .light, in: presentedSample(app, navigationBar: "Format"), "\(name): Format")
         }
-        var problems = measureBar(app, title: "Formats", expected: ["help.button.settings.formats"], in: name)
+        var problems = measureBar(app, title: "Format", expected: ["help.button.settings.formats"], in: name)
         if arguments.contains(Self.nightModeOn[0]) {
             // The night back button (items 30 and 35): the element itself is the 44-point target,
             // with no glass around it, and nothing in the bar is outside the red.
-            let back = app.navigationBars["Formats"].buttons["BackButton"]
+            let back = app.navigationBars["Format"].buttons["BackButton"]
             if !back.exists || back.frame.width < Self.barButtonMinimumSide - 0.5 || back.frame.height < Self.barButtonMinimumSide - 0.5 {
-                problems.append("\(name), Formats: the night back button is \(back.frame.size), not 44 by 44")
+                problems.append("\(name), Format: the night back button is \(back.frame.size), not 44 by 44")
             }
-            problems += nightBarFindings(app, "\(name), Formats", pushed: "Formats")
+            problems += nightBarFindings(app, "\(name), Format", pushed: "Format")
         }
-        app.navigationBars["Formats"].buttons["BackButton"].tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
         problems += measureBar(app, title: "Settings", expected: ["help.button.settings", "Done"], in: name)
         app.navigationBars["Settings"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
@@ -359,7 +359,7 @@ extension NopeAppUITests {
     func testHelpMarksAreNightRedInNightMode() throws {
         useAppearance(.light)
         let app = launchOnSettingsPage(
-            "manual", page: "settings.formats", title: "Formats", extraArguments: Self.nightModeOn)
+            "manual", page: "settings.formats", title: "Format", extraArguments: Self.nightModeOn)
         var problems: [String] = []
         func measure(_ identifier: String, on title: String) {
             let button = app.navigationBars[title].buttons[identifier]
@@ -377,8 +377,8 @@ extension NopeAppUITests {
             if counts.other > 0 { problems.append("\(identifier) on \(title): \(counts.other) pixels not red") }
             if counts.red == 0 { problems.append("\(identifier) on \(title): no red pixel") }
         }
-        measure("help.button.settings.formats", on: "Formats")
-        app.navigationBars["Formats"].buttons["BackButton"].tap()
+        measure("help.button.settings.formats", on: "Format")
+        app.navigationBars["Format"].buttons["BackButton"].tap()
         measure("help.button.settings", on: "Settings")
         XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
     }

@@ -5,7 +5,7 @@ import Testing
 
 @testable import NopeUI
 
-/// The words of saving photos to an external drive: the camera's warnings, Last Photo and Save Photos To
+/// The words of saving photos to an external drive: the camera's warnings, Last Photo and Save To
 /// (issue #251).
 @MainActor
 struct PhotoDriveTextTests {

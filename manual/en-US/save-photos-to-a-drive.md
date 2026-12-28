@@ -4,7 +4,7 @@ title: Save photos to a drive
 summary: Save photos straight to an external drive instead of Photos, and what happens when the drive can't take them.
 kind: task
 keywords: external drive, SSD, USB-C, disk, storage, save, files, photos to, not connected, full
-index: Save Photos To = settings.savePhotosTo; Drive, saving photos to; Saving to Photos, warning > #missing = warning.photoDrive; Drive Almost Full > #missing; SSD, saving photos to
+index: Save To, photos = settings.savePhotosTo; Drive, saving photos to; Saving to Photos, warning > #missing = warning.photoDrive; Drive Almost Full > #missing; SSD, saving photos to
 settings: settings.savePhotosTo
 screens: settings.savePhotosTo
 controls: warning.photoDrive
@@ -16,7 +16,7 @@ tests: PhotoDriveTests, PhotoDriveTextTests, SettingsRootRowsTests, VideoUITests
 ---
 
 1. Connect the drive.
-2. In Settings › Photos, open [Save Photos To](settings:settings.savePhotosTo).
+2. In Settings › Photos, open [Save To](settings:settings.savePhotosTo).
 3. The first time, tap **{ui:Save to a Drive…}** and allow access.
 4. Choose the drive.
 

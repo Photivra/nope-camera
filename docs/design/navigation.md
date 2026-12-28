@@ -23,10 +23,10 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | Interval and number of photos | Interval card | Interval › Interval Settings | 3 | 2 | Its one home: the Interval section of Pro Tools (now Manual Tools) is removed. |
 | Astro | Drive strip | Astro | 2 | 1 | Was a Quick Controls item, often after scrolling the tray. |
 | Astro frames and start delay | Astro card | Astro › Astro Settings | 3 | 2 |  |
-| Photo format, what the next photo will be | Status line | Format status | 1 | 1 | Opens the Formats sheet. |
-| Save HEIF or JPEG copies | Formats sheet | Format status › HEIF | 2 | 2 | Also Settings › Formats. |
-| Look, from the camera | Formats sheet | Format status › Look › value | 3 | 3 | Shown on the sheet while a copy is on. Opens HEIF and JPEG Copies. |
-| Processing note for a lens without RAW | Formats sheet | Processed marker | – | 1 | New disclosure (issue 80). |
+| Photo format, what the next photo will be | Status line | Format status | 1 | 1 | Opens the Format sheet. |
+| Save HEIF or JPEG copies | Format sheet | Format status › HEIF | 2 | 2 | Also Settings › Format. |
+| Look, from the camera | Format sheet | Format status › Look › value | 3 | 3 | Shown on the sheet while a copy is on. Opens HEIF and JPEG Copies. |
+| Processing note for a lens without RAW | Format sheet | Processed marker | – | 1 | New disclosure (issue 80). |
 | Last Photo, full screen | Shutter row | Last Photo | – | 1 | New (2026-11-18): the viewer, with this session’s photos. |
 | Last Photo in Photos | Last Photo viewer | Last Photo › Open in Photos | 1 | 2 | One tap more: a tap now shows the photo itself. Also a VoiceOver action on Last Photo. |
 | What’s in This Photo | Last Photo viewer | Last Photo › Photo Details | 2 | 2 | Also a VoiceOver action on Last Photo. |
@@ -74,8 +74,8 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | Option | Lives in | Path from the camera | Taps, 0.3.0 | Taps, this design | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Presets, Factory Defaults | Settings | Q › Settings › Presets › preset | 3 | 4 | Always shown, with its count. Home: Q › Presets, 3. Search: reset, restore, defaults. |
-| Formats | Settings › Photos | Q › Settings › Formats › format | 3 | 4 | Home for the shortcut: the Format status sheet, 2. |
-| Paired with RAW | Settings › Formats | Q › Settings › Formats › Paired with RAW › value | 4 | 5 | Shown when all three formats are saved. |
+| Format | Settings › Photos | Q › Settings › Format › format | 3 | 4 | Home for the shortcut: the Format status sheet, 2. |
+| Paired with RAW | Settings › Format | Q › Settings › Format › Paired with RAW › value | 4 | 5 | Shown when all three formats are saved. |
 | Look | Settings › HEIF and JPEG Copies | Q › Settings › HEIF and JPEG Copies › value | 3 | 4 | Also Format status › Look › value, 3. The row is always shown; its value is the look, or Not Saved. |
 | HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space, Copy Size | Settings › HEIF and JPEG Copies | Q › Settings › HEIF and JPEG Copies › row › value | 4 | 5 | Set once. Was File Options. Always shown, so it can be set before a copy is on. |
 | Photo Size | Settings › Photo Size | Q › Settings › Photo Size › lens › value | 4 | 5 | Set once. Also the Set Photo Size shortcut. |
