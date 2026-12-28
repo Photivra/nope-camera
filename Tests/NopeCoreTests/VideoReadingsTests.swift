@@ -112,7 +112,7 @@ struct VideoReadingsTests {
     // MARK: - The aperture
 
     /// A camera whose lens opens from f/1.5 to f/4 for photos, and to `aperture` in Video.
-    private func apertureModel(_ aperture: ApertureRange, priority: Bool = true) async -> CameraModel {
+    private func apertureModel(_ aperture: ApertureRange, priority: Bool = true, options: VideoOptions = VideoFixture.app) async -> CameraModel {
         let option = VideoFormatOption(
             format: .appleLogHEVC, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30],
             exposureSupport: FormatExposureSupport(
@@ -122,17 +122,17 @@ struct VideoReadingsTests {
             permission: .authorized, capabilities: DeviceCapabilities(lenses: [ManualFixtures.wide]),
             recordable: VideoCapabilities(options: ["wide": [option]]), capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
-        model.video.options = VideoFixture.app
+        model.video.options = options
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         return model
     }
 
-    /// The dial offers the video format's stops, an aperture set for photos reads as what the video
-    /// takes, and photos get it back.
+    /// The dial offers the video format's stops. In an app whose modes share their values, an aperture
+    /// set for photos reads as what the video takes, and photos get it back.
     @Test func theApertureHasTheVideoFormatsStops() async {
         let video = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 2.8, recommendedStops: [1.5, 2, 2.8])
-        let model = await apertureModel(video)
+        let model = await apertureModel(video, options: ExposurePerModeTests.sharing)
         await model.send(.manual(.setValue(.aperture, 4)))
         #expect(model.manual.scale(for: .aperture)?.values == [1.5, 2, 2.8, 4])
         await model.send(.video(.setMode(.video)))
@@ -164,12 +164,15 @@ struct VideoReadingsTests {
         await model.send(.manual(.setValue(.shutter, 0.01)))
         #expect(model.manual.holdsAutomaticAperture)
         await model.send(.video(.setMode(.video)))
+        #expect(!model.manual.holdsAutomaticAperture, "Video starts on Auto")
+        await model.send(.manual(.setValue(.iso, 200)))
+        await model.send(.manual(.setValue(.shutter, 0.01)))
         #expect(model.manual.holdsAutomaticAperture)
 
         let fixed = await apertureModel(.fixed(1.5), priority: false)
+        await fixed.send(.video(.setMode(.video)))
         await fixed.send(.manual(.setValue(.iso, 200)))
         await fixed.send(.manual(.setValue(.shutter, 0.01)))
-        await fixed.send(.video(.setMode(.video)))
         #expect(!fixed.manual.holdsAutomaticAperture, "the format's aperture is fixed")
     }
 

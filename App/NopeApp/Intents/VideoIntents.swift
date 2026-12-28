@@ -325,6 +325,8 @@ enum VideoOption: String, AppEnum {
     case redFrame
     /// Flicker Hint.
     case flickerHint
+    /// Too Bright Hint.
+    case tooBrightHint
     /// Watch Haptics.
     case watchHaptics
 
@@ -352,6 +354,8 @@ enum VideoOption: String, AppEnum {
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .flickerHint: DisplayRepresentation(
             title: LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")),
+        .tooBrightHint: DisplayRepresentation(
+            title: LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-28.")),
         .watchHaptics: DisplayRepresentation(
             title: LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")),
     ]
@@ -377,6 +381,8 @@ enum VideoOption: String, AppEnum {
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .flickerHint:
             LocalizedStringResource("Flicker Hint", comment: "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.")
+        case .tooBrightHint:
+            LocalizedStringResource("Too Bright Hint", comment: "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-28.")
         case .watchHaptics:
             LocalizedStringResource("Watch Haptics", comment: "A choice of nope.'s Set Video Option action: taps on the Apple Watch when a recording changes (issue #22, string VT35). The name of the page in nope.'s Settings.")
         }
@@ -394,6 +400,7 @@ enum VideoOption: String, AppEnum {
         case .cleanMonitorPicture: .cleanMonitorPicture
         case .redFrame: .redFrame
         case .flickerHint: .flickerHint
+        case .tooBrightHint: .tooBrightHint
         case .watchHaptics: .watchHaptics
         }
     }

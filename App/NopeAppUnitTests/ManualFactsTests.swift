@@ -163,6 +163,9 @@ struct ManualFactsTests {
         "flickerHint.quietTime": .compare {
             try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.flickerHintQuietTime))), "hour")
         },
+        "tooBrightHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.tooBrightHintQuietTime))), "hour")
+        },
         "steadyHint.quietTime": .compare {
             try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.steadyHintQuietTime))), "hour")
         },

@@ -183,6 +183,9 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether the camera may say that the lights may flicker in the video
     /// (``CameraModel/showsFlickerHint``).
     public var showsFlickerHint = true
+    /// Whether the camera may say that the video is too bright for the shutter set by hand
+    /// (``CameraModel/showsTooBrightHint``).
+    public var showsTooBrightHint = true
     /// Whether recordings on a drive are named by scene and take.
     public var namesClips = false
     /// The scene in a clip's name.
@@ -366,6 +369,8 @@ extension VideoSettings: Codable {
         case recordsInThemeColor
         /// ``VideoSettings/showsFlickerHint``.
         case showsFlickerHint
+        /// ``VideoSettings/showsTooBrightHint``. Short, for the Lock Screen camera's copy.
+        case showsTooBrightHint = "tooBright"
         /// ``VideoSettings/namesClips``.
         case namesClips
         /// ``VideoSettings/clipScene``.
@@ -487,6 +492,7 @@ extension VideoSettings: Codable {
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
         recordsInThemeColor = value(.recordsInThemeColor, base.recordsInThemeColor)
         showsFlickerHint = value(.showsFlickerHint, base.showsFlickerHint)
+        showsTooBrightHint = value(.showsTooBrightHint, base.showsTooBrightHint)
         namesClips = value(.namesClips, base.namesClips)
         clipScene = value(.clipScene, base.clipScene)
         clipTake = value(.clipTake, base.clipTake)
@@ -532,6 +538,7 @@ extension VideoSettings: Codable {
         try values.encode(showsRedFrame, forKey: .showsRedFrame)
         try values.encode(recordsInThemeColor, forKey: .recordsInThemeColor)
         try values.encode(showsFlickerHint, forKey: .showsFlickerHint)
+        try values.encode(showsTooBrightHint, forKey: .showsTooBrightHint)
         try values.encode(namesClips, forKey: .namesClips)
         try values.encode(clipScene, forKey: .clipScene)
         try values.encode(clipTake, forKey: .clipTake)

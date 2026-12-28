@@ -344,8 +344,73 @@ struct ManualControlsModelTests {
         #expect(settings.shutter == 1.0 / 125)
         #expect(abs(settings.exposureCompensation + 2.0 / 3) < 0.000_1)
         #expect(settings.aperture == 2)
-        #expect(abs((settings.focus ?? 0) - 0.85) < 0.000_1)
+        #expect(abs((settings.focus ?? 0) - 0.81) < 0.000_1)
         #expect(settings.whiteBalance == WhiteBalance(temperature: 4100, tint: 10))
+    }
+
+    /// Values the camera set between two marks of every scale.
+    static let betweenMarks = ExposureReading(
+        iso: 417, exposureDuration: 1.0 / 171, exposureOffset: 0, lensPosition: 0.8237, aperture: 1.6,
+        whiteBalance: WhiteBalance(temperature: 5237, tint: 7))
+
+    /// Switching a control to Manual keeps the camera's own value, so a recording doesn't jump; the
+    /// aperture goes to a recommended f-number, the only ones its picker shows.
+    @Test func holdingAControlKeepsTheCamerasOwnValue() async {
+        let (model, backend) = await makeModel()
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(
+            model, .step(.iso, by: 0), .step(.shutter, by: 0), .step(.focus, by: 0), .step(.whiteBalance, by: 0),
+            .step(.aperture, by: 0))
+        let settings = model.manual.settings
+        #expect(settings.iso == 417)
+        #expect(settings.shutter == 1.0 / 171)
+        #expect(settings.focus == 0.8237)
+        #expect(settings.whiteBalance == WhiteBalance(temperature: 5237, tint: 7))
+        #expect(settings.aperture == 1.5)
+    }
+
+    /// Holding a control that is already set by hand changes nothing, whatever the camera reports.
+    @Test func holdingAHeldControlChangesNothing() async {
+        let (model, backend) = await makeModel()
+        await send(model, .setValue(.iso, 320))
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        let before = model.manual.settings
+        await send(model, .step(.iso, by: 0))
+        #expect(model.manual.settings == before)
+    }
+
+    /// The first step from a held value goes to the next marked one, and focus moves by a hundredth
+    /// from the number shown.
+    @Test func theFirstStepFromAHeldValueGoesToTheNextMark() async {
+        let (model, backend) = await makeModel()
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(model, .step(.iso, by: 0), .step(.iso, by: 1), .step(.focus, by: 0), .step(.focus, by: 1))
+        #expect(model.manual.settings.iso == 500)
+        #expect(abs((model.manual.settings.focus ?? 0) - 0.83) < 0.000_1)
+    }
+
+    /// The fixture reading with another ISO.
+    static func reading(iso: Double) -> ExposureReading {
+        ExposureReading(
+            iso: iso, exposureDuration: 0.01, exposureOffset: 0, lensPosition: 0.5, aperture: 1.5,
+            whiteBalance: WhiteBalance(temperature: 5000))
+    }
+
+    /// A reading outside the lens's range is held at the range's end.
+    @Test func aHeldValueStaysInTheLensRange() async throws {
+        let (model, backend) = await makeModel()
+        let highest = try #require(ControlScale.scale(for: .iso, on: Fixtures.wide)).range.upperBound
+        await deliver(Self.reading(iso: highest * 4), to: model, from: backend)
+        await send(model, .step(.iso, by: 0))
+        #expect(model.manual.settings.iso == highest)
+    }
+
+    /// Without priority modes the partner is held where it is too.
+    @Test func theOtherFixedValueIsTheCamerasOwnToo() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.basicLens])
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(model, .setValue(.iso, 400))
+        #expect(model.manual.settings.shutter == 1.0 / 171)
     }
 
     @Test func stepsWithoutAReadingStartFromCommonValues() async {

@@ -37,7 +37,7 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
-                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
 
@@ -159,7 +159,7 @@ struct VideoSettingsRowsTests {
             let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: reports)
             let rows = VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video)
             #expect(rows.contains(.videoFlickerHint) == isShown)
-            if isShown { #expect(rows.suffix(3) == [.videoRedFrame, .videoFlickerHint, .videoThemeColor]) }
+            if isShown { #expect(rows.suffix(4) == [.videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor]) }
             for word in ["banding", "LED", "flicker"] {
                 #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoFlickerHint) == isShown)
             }
@@ -167,6 +167,21 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoFlickerHint.navigationPath == [.video])
         #expect(SettingsID.videoFlickerHint.scrollTarget == .videoFlickerHint)
         #expect(String(localized: SettingsText.title(of: .videoFlickerHint)) == "Flicker Hint")
+    }
+
+    /// Too Bright Hint is in Video on every device that records one: each camera reports its ISO range.
+    @Test func tooBrightHintComesWithVideo() {
+        for choices in [Self.choices(), nil] {
+            let video = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true, reportsFlicker: false)
+            let isShown = choices != nil
+            #expect(VideoSettingsRows.rows(in: .onTheScreenOnly, availability: video).contains(.videoTooBrightHint) == isShown)
+            for word in ["ND filter", "overexposed", "too bright"] {
+                #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoTooBrightHint) == isShown, "\(word)")
+            }
+        }
+        #expect(SettingsID.videoTooBrightHint.navigationPath == [.video])
+        #expect(SettingsID.videoTooBrightHint.scrollTarget == .videoTooBrightHint)
+        #expect(String(localized: SettingsText.title(of: .videoTooBrightHint)) == "Too Bright Hint")
     }
 
     /// Record Run's next start is on the page only while videos count from it, at the rate they record.
@@ -350,6 +365,7 @@ struct VideoSettingsRowsTests {
             (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),
             (.videoFlickerHint, \.showsFlickerHint),
+            (.videoTooBrightHint, \.showsTooBrightHint),
             (.videoThemeColor, \.recordsInThemeColor),
             (.videoCleanMonitor, \.showsCleanMonitorPicture),
         ]
@@ -365,5 +381,6 @@ struct VideoSettingsRowsTests {
         #expect(rows.filter { VideoSettingsRows.switchedSetting(of: $0) != nil }.count == switches.count)
         #expect(VideoSettingsRows.switchedSetting(of: .videoFalseColor) == nil, "photos use it too")
         #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsFlickerHint, "on by default")
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .app).video.showsTooBrightHint, "on by default")
     }
 }

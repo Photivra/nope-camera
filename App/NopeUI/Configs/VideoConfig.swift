@@ -14,10 +14,12 @@ enum VideoConfig {
     /// 2026-12-21), and on a lens without Log with standard video, labeled as processed (V39).
     /// HEVC is recorded at a high data rate, with no setting (the maintainer's decision of
     /// 2026-12-24, V43).
-    /// For another app: any formats, and any to start with.
+    /// Photo and Video each keep their own ISO, shutter speed and aperture, so a shutter for a video
+    /// doesn't reach a photo (the maintainer's decision of 2026-12-28).
+    /// For another app: any formats, any to start with, and one set of values for both modes.
     static let options = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-        hevcDataRate: .high)
+        hevcDataRate: .high, keepsExposurePerMode: true)
 
     /// What a recording may say about itself (issue #22): the documented video allowlist
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
@@ -81,6 +83,8 @@ enum VideoConfig {
         settings.viewfinderTable = nil
         settings.showsRedFrame = true
         settings.showsFlickerHint = true
+        // On, and the person can turn it off (the maintainer's decision of 2026-12-28).
+        settings.showsTooBrightHint = true
         // Red by default, and a theme may recolor it (the maintainer's decision of 2026-12-21).
         settings.recordsInThemeColor = false
         settings.namesClips = false

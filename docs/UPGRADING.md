@@ -77,7 +77,7 @@ name.
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
-| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:recordingLockSettleTime:)`; all three are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
+| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:)`; all four are zero by default: a closed steady hint returns as in 1.2, and a recording that locks its exposure doesn't wait first |
 | `ExposureReading.init(…longestAutoShutter:)` | `init(…longestAutoShutter:findsFlicker:)`; `findsFlicker` is `false` by default |
 | `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:addedFormats:display:)`; `reportsFlicker` is `false` and `addedFormats` is empty by default |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
@@ -196,6 +196,16 @@ Photo then shows a video without its picture).
 - **Flicker.** `CameraModel.showsFlickerHint` and `evenShutters` say when lights may flicker in a
   video and which shutter speeds avoid it (`LightFlicker`), where the camera reports flicker
   (`Lens.reportsFlicker`, iOS 27).
+- **Too bright for the shutter.** `CameraModel.showsTooBrightHint` says when a video is at least 1 EV
+  over at a shutter set by hand, with ISO at its lowest and the aperture as closed as it goes. It follows
+  `VideoSettings.showsTooBrightHint`, on by default; `AutoControlIntent.dismissTooBrightHint` closes it for
+  your app's `TimingOptions.tooBrightHintQuietTime`.
+- **An exposure for each mode.** Photo and Video each keep their own ISO, shutter speed and aperture, and
+  a `CameraSetup` holds both (`videoISO`, `videoShutter`, `videoAperture`). An app whose modes share one
+  set passes `VideoOptions.keepsExposurePerMode` as `false`.
+- **Holding a control.** `ManualControlIntent.step(_:by:)` with 0 steps now holds the camera's exact value;
+  in 1.2 it moved it to the nearest step, a jump that shows in a video. The aperture is still held at a
+  recommended stop. Focus has 100 steps, where it had 20.
 - `DeviceControls.heldExposure`, `holdsExposure` and `holdsWhiteBalance`: what a recording with
   `VideoSettings.locksExposureAndWhiteBalance` on keeps. A `ManualCaptureBackend` of your own that
   records video sets `heldExposure` in place of `exposure`, and locks white balance while

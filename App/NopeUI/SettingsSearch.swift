@@ -162,6 +162,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoRedFrame = "settings.video.redFrame"
     /// Flicker Hint, on the Video page, where a camera reports flicker.
     case videoFlickerHint = "settings.video.flickerHint"
+    /// Too Bright Hint, on the Video page.
+    case videoTooBrightHint = "settings.video.tooBrightHint"
     /// Theme Color for Recording, on the Video page.
     case videoThemeColor = "settings.video.themeColor"
     /// The Watch Haptics row, on Video, and its page.
@@ -384,7 +386,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -430,7 +432,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
+            .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
             .video
         }
     }
@@ -934,6 +936,8 @@ enum SettingsText {
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
+    /// "Too Bright Hint".
+    static let videoTooBrightHint = LocalizedStringResource("Too Bright Hint", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when a video is too bright for the shutter speed the person set. Approved by the maintainer, 2026-12-28.")
     /// "Flicker Hint" (string VT115).
     static let videoFlickerHint = LocalizedStringResource("Flicker Hint", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: whether the camera shows a hint when lights may flicker in a video (string VT115). Approved by the maintainer, 2026-12-27.")
     /// "Theme Color for Recording".
@@ -1114,6 +1118,7 @@ enum SettingsText {
         case .videoCleanMonitor: videoCleanMonitor
         case .videoRedFrame: videoRedFrame
         case .videoFlickerHint: videoFlickerHint
+        case .videoTooBrightHint: videoTooBrightHint
         case .videoThemeColor: videoThemeColor
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
@@ -1280,6 +1285,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Theme Color for Recording", defaultValue: "video, record button, red, colour, appearance", bundle: bundle, comment: "Settings search keywords for Theme Color for Recording, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoFlickerHint:
             LocalizedStringResource("Search keywords: Flicker Hint", defaultValue: "video, banding, bands, LED, fluorescent, 50 Hz, 60 Hz, lights", bundle: bundle, comment: "Settings search keywords for Flicker Hint, separated by commas. Not shown on screen.")
+        case .videoTooBrightHint:
+            LocalizedStringResource("Search keywords: Too Bright Hint", defaultValue: "video, overexposed, ND filter, neutral density, shutter, highlights", bundle: bundle, comment: "Settings search keywords for Too Bright Hint, separated by commas. Not shown on screen.")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1764,7 +1771,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor,
+                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat

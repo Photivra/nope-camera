@@ -25,16 +25,27 @@ public struct VideoOptions: Equatable, Sendable {
     /// How much data HEVC video may use.
     public let hevcDataRate: HEVCDataRate
 
-    /// Creates options. Every argument is required: the package chooses none.
+    /// Whether Photo and Video each keep their own ISO, shutter speed and aperture set by hand, so a
+    /// shutter for a video doesn't reach a photo, nor the other way around. Focus, white balance,
+    /// exposure compensation and metering are shared either way. `false` shares all of them.
+    public let keepsExposurePerMode: Bool
+
+    /// Creates options. Every argument but the last is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - offeredFormats: The formats the app offers.
     ///   - preferredFormats: The formats to start with, best first.
     ///   - hevcDataRate: How much data HEVC video may use.
-    public init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate) {
+    ///   - keepsExposurePerMode: Whether Photo and Video each keep their own ISO, shutter speed and
+    ///     aperture. `true` by default.
+    public init(
+        offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate,
+        keepsExposurePerMode: Bool = true
+    ) {
         self.offeredFormats = offeredFormats
         self.preferredFormats = preferredFormats
         self.hevcDataRate = hevcDataRate
+        self.keepsExposurePerMode = keepsExposurePerMode
     }
 }
 

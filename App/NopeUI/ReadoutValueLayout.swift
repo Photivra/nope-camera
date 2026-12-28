@@ -8,7 +8,7 @@ import SwiftUI
 /// 2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most (chosen only where
 ///    it fits at ``scaledWidthFactor``, so it is never cut);
 /// 3. ``Form/unitBesideMode``: the unit word moves up beside the mode letter ("M ISO" over
-///    "12,096"), so the number is whole. Only a value with a unit word (ISO) has this form.
+///    "12,096", "M Far" over "82"), so the number is whole. Only ISO and focus have this form.
 ///
 /// A value is never cut, rounded or abbreviated. The layout measures the forms it is given and
 /// draws only the one it picks; the readout's VoiceOver label and value are the same in every

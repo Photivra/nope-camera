@@ -84,7 +84,7 @@ enum TestConfiguration {
         lowStoragePhotoCount: 5, lowBatteryLevel: 0.2, seriesStopBatteryLevel: 0.3, dimmedBrightness: 0.4,
         liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
-        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600), flickerHintQuietTime: .seconds(300),
+        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600), flickerHintQuietTime: .seconds(300), tooBrightHintQuietTime: .seconds(240),
             recordingLockSettleTime: .seconds(2))
 
     /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of

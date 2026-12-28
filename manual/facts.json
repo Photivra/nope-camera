@@ -124,8 +124,8 @@
     "compare": "ControlScale.thirdStop, 1/3 EV, the step of the ISO, shutter and compensation scales (Sources/NopeCore/ControlScale.swift)"
   },
   "manual.focusSteps": {
-    "text": "20",
-    "compare": "1 / ControlScale.focusStep (0.05) (Sources/NopeCore/ControlScale.swift)"
+    "text": "100",
+    "compare": "1 / ControlScale.focusStep (0.01) (Sources/NopeCore/ControlScale.swift)"
   },
   "manual.whiteBalanceStep": {
     "text": "100 K",
@@ -226,6 +226,10 @@
   "flickerHint.quietTime": {
     "text": "1 hour",
     "compare": "TimingConfig.options.flickerHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
+  },
+  "tooBrightHint.quietTime": {
+    "text": "1 hour",
+    "compare": "TimingConfig.options.tooBrightHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "warnings.lowStoragePhotos": {
     "text": "25",

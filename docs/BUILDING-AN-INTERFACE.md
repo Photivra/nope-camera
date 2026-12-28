@@ -114,7 +114,10 @@ sends `.auto(.dismissSteadyHint)`, which hides it for at least your app's
 Video, say that lights may flicker while `showsFlickerHint` is `true`, naming the speeds in
 `evenShutters`, and close it with `.auto(.dismissFlickerHint)`; it follows
 `VideoSettings.showsFlickerHint`, and is never `true` on a camera that doesn't report flicker
-(`Lens.reportsFlicker`), so offer its switch only where one does. Show
+(`Lens.reportsFlicker`), so offer its switch only where one does. Say that the video is too bright
+for the shutter, and that an ND filter or a faster shutter helps, while `showsTooBrightHint` is
+`true`, and close it with `.auto(.dismissTooBrightHint)`; it follows
+`VideoSettings.showsTooBrightHint`. Show one hint at a time. Show
 `burstProgress.rate` only when it isn't `nil`, and dim the shutter while
 `burstProgress.isSaving` (`canPressShutter` does). Pass a `DeviceStatusReading` to `CameraModel` and show
 `storageWarning` and `deviceStatus.batteryWarning`. During an interval series, call

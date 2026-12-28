@@ -263,7 +263,7 @@ extension ManualControlsModel {
     }
 
     /// Applies one reading to the aids: the fast shutter limit in full auto, the steady hint, the
-    /// flicker hint and the close-up suggestion.
+    /// flicker hint, the too bright hint and the close-up suggestion.
     ///
     /// - Parameter reading: What the camera is using now.
     func record(_ reading: ExposureReading) async {
@@ -275,6 +275,7 @@ extension ManualControlsModel {
         }
         lastReading = reading
         updateFlicker(reading)
+        updateTooBright(reading)
         guard let lens else { return }
         if closeUpDismissed || settings.focus != nil || focusTarget?.isLocked == true || holdsControls {
             // Manual focus or a lock is the person's choice; nothing to suggest. So is a lens the
@@ -325,6 +326,7 @@ extension ManualControlsModel {
         endSteadyHintClosingIfDue()
         lastReading = nil
         updateFlicker(nil)
+        updateTooBright(nil)
         longestAutoShutter = limitsAutoShutter ? lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first } : nil
     }
 

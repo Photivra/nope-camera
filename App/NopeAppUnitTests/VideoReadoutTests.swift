@@ -180,9 +180,11 @@ struct VideoReadoutTests {
     @Test func aHeldApertureSaysSo() async {
         let model = await manualModel()
         #expect(!SlotValue.isHeld(.aperture, in: model), "ISO is on Auto")
-        await model.send(.manual(.setValue(.iso, 400)))
         for mode in [CameraMode.video, .photo] {
             await model.send(.video(.setMode(mode)))
+            // Photo and Video each keep their own.
+            await model.send(.manual(.setValue(.iso, 400)))
+            await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
             #expect(ManualControl.allCases.filter { SlotValue.isHeld($0, in: model) } == [.aperture])
             #expect(SlotValue.spoken(for: .aperture, in: model.manual, isHeld: true).contains(ControlText.held))
         }

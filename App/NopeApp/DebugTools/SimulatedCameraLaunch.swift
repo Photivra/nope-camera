@@ -161,6 +161,9 @@ enum SimulatedCameraLaunch {
         /// One wide lens that reports flickering light at 1/250 s, four times a second for two minutes, for
         /// the flicker hint in Video; pair it with `-NopeSimulatedVideo`.
         case flicker
+        /// The `manual` wide lens at its lowest ISO, 1.5 EV over the meter, for the hint in Video that it
+        /// is too bright for a shutter set by hand; pair it with `-NopeSimulatedVideo`.
+        case tooBright
         /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
         /// page shows the camera's message and no reading.
         case lightMeterInterrupted
@@ -419,6 +422,18 @@ enum SimulatedCameraLaunch {
         iso: 400, exposureDuration: 1.0 / 250.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
         whiteBalance: WhiteBalance(temperature: 4000), findsFlicker: true)
 
+    /// The lens of the `tooBright` scenario: the `manual` wide lens.
+    static let tooBrightLenses: [Lens] = [
+        Lens(
+            id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 54...12_096,
+            exposureDurationRange: 0.000_014...1, aperture: .fixed(1.8), manualControls: fullManual)
+    ]
+
+    /// A picture that is 1.5 EV over at the lens's lowest ISO (`CameraModel.showsTooBrightHint`).
+    static let tooBrightReading = ExposureReading(
+        iso: 54, exposureDuration: 1.0 / 60.0, exposureOffset: 1.5, lensPosition: 0.5, aperture: 1.8,
+        whiteBalance: WhiteBalance(temperature: 5600))
+
     /// Every control and every full-auto aid, as on a recent rear camera.
     static let aidCapabilities = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
@@ -506,8 +521,8 @@ enum SimulatedCameraLaunch {
     }
 
     /// The readings of changing light on the `manual` lenses: from the shortest values the wide
-    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near) to the
-    /// longest (ISO 12,096, 1 s, 10,000 K, Middle) and a middle step, repeated for a minute at
+    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near 10) to the
+    /// longest (ISO 12,096, 1 s, 10,000 K, Middle 50) and a middle step, repeated for a minute at
     /// ``lightStepInterval``.
     static let lightStepReadings: [ExposureReading] = {
         let short = ExposureReading(
@@ -621,6 +636,11 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: flickerLenses), reading: flickerReading,
                 readingCount: 480, readingInterval: readingInterval, recordable: SimulatedVideo.recordable(flickerLenses),
+                capturePreference: NopeConfiguration.app.capture.preference)
+        case .tooBright:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: tooBrightLenses), reading: tooBrightReading,
+                readingCount: 480, readingInterval: readingInterval, recordable: SimulatedVideo.recordable(tooBrightLenses),
                 capturePreference: NopeConfiguration.app.capture.preference)
         case .lightMeter, .lightMeterDark, .lightMeterInterrupted, .lightMeterEveryFrame:
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)

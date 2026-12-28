@@ -85,6 +85,12 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// ``VideoSettings/showsFlickerHint``. Ignored while the camera finds no flicker.
     case dismissFlickerHint
 
+    /// Hide the hint that the video is too bright for the shutter (``CameraModel/showsTooBrightHint``)
+    /// for at least the app's ``TimingOptions/tooBrightHintQuietTime``, and until the picture is no
+    /// longer too bright: after both, it returns the next time it is. It doesn't change
+    /// ``VideoSettings/showsTooBrightHint``. Ignored while the hint isn't wanted.
+    case dismissTooBrightHint
+
     /// Show or hide the focus magnifier: an enlarged part of the viewfinder. Preview only: the
     /// photo and the camera's zoom don't change.
     case setMagnifier(Bool)

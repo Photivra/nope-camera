@@ -358,6 +358,10 @@
       "comment" : "A choice of nope.'s Set Video Option action: the hint that lights may flicker in a video (string VT115). The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
+    "Too Bright Hint" : {
+      "comment" : "A choice of nope.'s Set Video Option action: the hint that a video is too bright for the shutter speed the person set. The name of the switch in nope.'s Settings. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "Focus on Faces" : {
       "comment" : "Switch: faces the camera detects steer autofocus and auto exposure."
     },

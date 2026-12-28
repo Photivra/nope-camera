@@ -10,7 +10,7 @@ related: manual-controls, manual-tools, fast-shutter, light-meter
 tests: ManualControlsUITests/testManualDialForEachControl, ManualControlsUITests/testManualFixedApertureDial, ManualValueTests, ManualControlSupportTests
 ---
 
-These are four of the readouts that [Manual Controls](topic:manual-controls) show. Tap one to
+These are four [Manual Controls](topic:manual-controls) readouts. Tap one to
 open its dial. This lens's range is under the slider.
 
 ## The controls {#controls}
@@ -33,10 +33,11 @@ the shutter end exactly at the lens's limits.
 - {ui:Exposure compensation works only while ISO or the shutter is on Auto.}
 - On a lens that can't set ISO and the shutter separately, setting one also fixes the other
   at the value in use.
-- On a lens with a fixed aperture, the aperture dial says
+- On a lens with a fixed aperture, its dial says
   **{ui:This lens has a fixed aperture.}**
 - A readout this lens can't set shows **{ui:n/a}**, and its dial says
   **{ui:Not available on this lens.}**
-- All four work in [Video](topic:photo-and-video) too, also while you record. A video format can
-  allow a narrower range than photos do; the dial shows it.
+- They work in [Video](topic:photo-and-video) too, also while you record. A video format's
+  range can be narrower; the dial shows it.
+- Photo and Video each keep their own ISO, shutter and aperture.
 - To lock the camera's exposure instead, see [Manual Tools](topic:manual-tools).

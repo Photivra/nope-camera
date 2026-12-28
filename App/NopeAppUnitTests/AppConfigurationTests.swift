@@ -158,6 +158,7 @@ struct AppConfigurationTests {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
         #expect(VideoConfig.options.hevcDataRate == .high)
+        #expect(VideoConfig.options.keepsExposurePerMode)
     }
 
     /// The documented video allowlist, and a timecode that never tells the time while Date and Time
@@ -204,6 +205,7 @@ struct AppConfigurationTests {
         #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
         #expect(video.showsFlickerHint)
+        #expect(video.showsTooBrightHint)
         #expect(!video.recordsInThemeColor)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)
@@ -440,6 +442,7 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityEndedDuration == 120)
         #expect(timing.steadyHintQuietTime == .seconds(3600))
         #expect(timing.flickerHintQuietTime == .seconds(3600))
+        #expect(timing.tooBrightHintQuietTime == .seconds(3600))
         #expect(timing.recordingLockSettleTime == .milliseconds(500))
     }
 

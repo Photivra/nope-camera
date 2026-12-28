@@ -150,7 +150,12 @@ public enum ManualControlIntent: Equatable, Sendable {
     case cancelWhiteBalanceMeasurement
 
     /// Move a control a number of steps along its ``ControlScale``, switching it to Manual.
-    /// VoiceOver's adjustable action sends ±1.
+    /// VoiceOver's adjustable action sends ±1. From a value between two marks the first step goes to
+    /// the next mark.
+    ///
+    /// `0` steps switches the control to Manual and holds it where it is: exactly at the camera's own
+    /// value, so a recording doesn't jump (the aperture at the nearest f-number its picker shows). A
+    /// control set by hand already is left as it is.
     case step(ManualControl, by: Int)
 
     /// Set the shutter to the 180° speed for the video's frame rate

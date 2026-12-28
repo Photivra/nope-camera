@@ -92,8 +92,50 @@ struct ReadoutWidthTests {
         // "+3.0": the plus sign is drawn wider than the hyphen-minus of "-3.0".
         #expect(SlotValue.widestText(for: .exposureCompensation, in: lenses) == ControlText.value(3, of: .exposureCompensation))
         #expect(SlotValue.widestText(for: .aperture, in: lenses) == "f/1.48")
-        // A word: the focus position.
-        #expect(SlotValue.widestText(for: .focus, in: lenses) == ControlText.focus(0.5))
+        // A word and a number: the focus position.
+        #expect(SlotValue.widestText(for: .focus, in: lenses) == ControlText.focus(SlotValue.widestFocus))
+        #expect(SlotValue.widestText(for: .focus, in: lenses) == "Middle 50")
+    }
+
+    /// ISO and focus can put their word beside the mode letter; the other controls have none.
+    @Test func theWidestWordAndNumber() throws {
+        let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
+        let iso = try #require(SlotValue.widestUnitAndNumber(for: .iso, in: lenses))
+        #expect(iso.unit == "ISO" && iso.number == SlotValue.widestValue(for: .iso, in: lenses))
+        let focus = try #require(SlotValue.widestUnitAndNumber(for: .focus, in: lenses))
+        #expect(focus.unit == "Middle" && focus.number == "50")
+        for control in [ManualControl.shutter, .aperture, .exposureCompensation, .whiteBalance] {
+            #expect(SlotValue.widestUnitAndNumber(for: control, in: lenses) == nil)
+            #expect(SlotValue.unitAndNumber(for: control, in: ManualControlsModel(driveOptions: DriveConfig.options, backend: nil)) == nil)
+        }
+    }
+
+    /// The word and the number of a focus set by hand, and none before there is a position.
+    @Test func theWordAndNumberOfAFocus() async throws {
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: [Self.wide]),
+                capturePreference: .bayerRAWWhereAvailable))
+        #expect(SlotValue.unitAndNumber(for: .focus, in: model.manual) == nil)
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setValue(.focus, 0.82)))
+        let far = try #require(SlotValue.unitAndNumber(for: .focus, in: model.manual))
+        #expect(far.unit == "Far" && far.number == "82")
+        #expect(SlotValue.text(for: .focus, in: model.manual) == "Far 82")
+        #expect(SlotValue.unitAndNumber(for: .iso, in: model.manual)?.unit == "ISO")
+    }
+
+    /// The word follows the number shown, at each end and on both sides of each third.
+    @Test func theFocusPositionIsAWordAndANumber() {
+        #expect(ControlText.focus(0) == "Near 0")
+        #expect(ControlText.focus(0.334) == "Near 33")
+        #expect(ControlText.focus(0.335) == "Middle 34")
+        #expect(ControlText.focus(0.664) == "Middle 66")
+        #expect(ControlText.focus(0.666) == "Far 67")
+        #expect(ControlText.focus(1) == "Far 100")
+        #expect([0.1, 0.5, 0.9].map(ControlText.focusWord) == ["Near", "Middle", "Far"])
     }
 
     @Test func aLongExposureWithAHalfIsACandidate() {
@@ -170,13 +212,17 @@ struct ReadoutWidthTests {
     /// value with the widest text, with the tile style's 8 points on each side, and at least the
     /// 44-point target.
     static func readoutSizes(control: ManualControl, value: String, in lenses: [Lens]) throws -> (ideal: CGSize, narrowest: CGSize) {
-        let widestValue = SlotValue.widestValue(for: control, in: lenses)
-        let widest =
-            control == .iso
-            ? ReadoutText(value: SlotValue.visible(widestValue, of: .iso), unitAndNumber: ("ISO", widestValue))
-            : ReadoutText(value: widestValue)
+        let widest = ReadoutText(
+            value: SlotValue.widestText(for: control, in: lenses), unitAndNumber: SlotValue.widestUnitAndNumber(for: control, in: lenses))
         let visible = SlotValue.visible(value, of: control)
-        let unit: (unit: String, number: String)? = control == .iso ? ("ISO", value) : nil
+        // A focus text is its word and number: "Far 82".
+        let words = value.split(separator: " ").map(String.init)
+        let unit: (unit: String, number: String)? =
+            switch control {
+            case .iso: ("ISO", value)
+            case .focus where words.count == 2: (words[0], words[1])
+            default: nil
+            }
         let readout = ReadoutValue(isManual: false, value: visible, unitAndNumber: unit, widest: widest)
         let ideal = try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size
         let narrowest = try #require(ImageRenderer(content: NarrowestWidthProbe { readout }.fixedSize()).uiImage).size

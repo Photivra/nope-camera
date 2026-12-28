@@ -5,7 +5,7 @@ import Foundation
 /// Stability: stable since 1.2.
 ///
 /// Interfaces draw a ruler or slider over ``values`` and send the chosen value; VoiceOver's
-/// adjustable action sends ``ManualControlIntent/step(_:by:)``, which uses ``value(from:steppedBy:)``.
+/// adjustable action sends ``ManualControlIntent/step(_:by:)``, which moves along them.
 /// Every scale ends exactly at the lens's limits, so the whole range the hardware reports is
 /// reachable.
 public struct ControlScale: Equatable, Sendable {
@@ -34,8 +34,14 @@ public struct ControlScale: Equatable, Sendable {
     /// The tint step.
     static let tintStep = 5.0
 
-    /// The focus step on the relative 0 to 1 scale: twenty steps from closest to far.
-    static let focusStep = 0.05
+    /// The focus step on the relative 0 to 1 scale: a hundred steps from closest to far, fine enough
+    /// for a telephoto lens or a close subject. A choice, not a measured value: the smallest move an
+    /// iPhone's lens follows is a device check (docs/TESTING.md, "Smoother manual controls on a device").
+    static let focusStep = 0.01
+
+    /// How near a marked value another one counts as on it, as a part of the distance to the next mark:
+    /// a tenth, which is about a thirtieth of a stop of ISO. A choice.
+    static let onMarkShare = 0.1
 
     /// The values, smallest first. Never empty.
     public let values: [Double]
@@ -80,6 +86,26 @@ public struct ControlScale: Equatable, Sendable {
     public func value(from value: Double, steppedBy steps: Int) -> Double {
         let index = nearestIndex(to: value) + steps
         return values[Swift.min(Swift.max(index, 0), values.count - 1)]
+    }
+
+    /// The marked value a number of steps away from any value: from one between two marks, the first
+    /// step goes to the next mark in that direction, so none is passed over. From ISO 460 one step up
+    /// is 500 and one down is 400. A value as good as on a mark (``onMarkShare``) starts from the mark.
+    ///
+    /// - Parameters:
+    ///   - value: The current value, on a mark or not.
+    ///   - steps: How many steps to move; negative moves down.
+    /// - Returns: The new value, at most the scale's end.
+    func markedValue(from value: Double, steppedBy steps: Int) -> Double {
+        let nearest = nearestIndex(to: value)
+        let mark = values[nearest]
+        let isAbove = value > mark
+        let beyond = nearest + (isAbove ? 1 : -1)
+        guard steps != 0, values.indices.contains(beyond), (value - mark) / (values[beyond] - mark) > Self.onMarkShare,
+            isAbove == (steps < 0)
+        else { return self.value(from: value, steppedBy: steps) }
+        // The nearest mark lies in the direction of the step, so reaching it is the first step.
+        return self.value(from: value, steppedBy: steps < 0 ? steps + 1 : steps - 1)
     }
 
     /// The scale's range, from the first value to the last.
@@ -140,7 +166,7 @@ public struct ControlScale: Equatable, Sendable {
     ///   limits.
     /// - Exposure compensation: thirds of a stop within ±3 EV and the lens's range.
     /// - Aperture: the f-numbers the system recommends.
-    /// - Focus: twenty steps from 0 (closest) to 1 (far).
+    /// - Focus: a hundred steps from 0 (closest) to 1 (far).
     /// - White balance: the temperature in 100 K steps over ``WhiteBalance/temperatureRange``.
     ///
     /// - Parameters:

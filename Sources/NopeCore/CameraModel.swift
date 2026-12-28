@@ -569,6 +569,7 @@ public final class CameraModel {
             driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
         manual.flickerHintQuietTime = timingOptions.flickerHintQuietTime
+        manual.tooBrightHintQuietTime = timingOptions.tooBrightHintQuietTime
         manual.recordingLockSettleTime = timingOptions.recordingLockSettleTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
@@ -921,6 +922,8 @@ public final class CameraModel {
             manual.dismissSteadyHint()
         case .dismissFlickerHint:
             manual.dismissFlickerHint()
+        case .dismissTooBrightHint:
+            manual.dismissTooBrightHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }
@@ -1084,8 +1087,9 @@ public final class CameraModel {
         // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
         previewRate = .full
         // In Video the controls offer the video format's ranges.
-        let last = video.plan
+        let last = video.plan ?? (video.isOn ? video.planOfWaitingShutter : nil)
         video.plan = video.isOn ? video.plan(for: lens) : nil
+        if video.isOn { video.planOfWaitingShutter = nil }
         if video.settings.keepsShutterAngle, let last, let plan = video.plan {
             manual.keepShutterAngle(from: last, to: plan)
         }

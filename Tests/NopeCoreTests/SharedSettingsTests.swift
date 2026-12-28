@@ -616,6 +616,7 @@ struct NopeSettingsSnapshotTests {
         video.viewfinderLook = .normalContrast
         video.showsRedFrame.toggle()
         video.showsFlickerHint.toggle()
+        video.showsTooBrightHint.toggle()
         video.recordsInThemeColor.toggle()
         return video
     }

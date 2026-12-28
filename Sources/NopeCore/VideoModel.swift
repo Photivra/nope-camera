@@ -116,6 +116,11 @@ public final class VideoModel {
     /// shows it.
     public internal(set) var plan: VideoPlan?
 
+    /// What the camera recorded when the person last changed to Photo, while Video's own shutter speed
+    /// waits there (``VideoOptions/keepsExposurePerMode``): that speed belongs to its frame rate, which
+    /// can change in the meantime (``VideoSettings/keepsShutterAngle``). `nil` otherwise.
+    var planOfWaitingShutter: VideoPlan?
+
     /// The format of a photo taken while the camera records (decision V18), or `nil` when it takes
     /// none: the person turned it off, the camera records Apple Log 2 or takes no photo beside this
     /// recording, or it doesn't run in Video.

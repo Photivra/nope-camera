@@ -183,6 +183,12 @@ enum VideoSettingsText {
         bundle: .module,
         comment: "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.")
 
+    /// The line under the Too Bright Hint switch.
+    static let tooBrightHintExplanation = Text(
+        "Shows a hint when the video is too bright for the shutter you set and the camera can't make it darker. After you close it, it stays away for an hour.",
+        bundle: .module,
+        comment: "Explains the Too Bright Hint switch on the Video page in Settings. \"The shutter you set\" is a shutter speed set by hand. The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-28.")
+
     /// The line under the Theme Color for Recording switch.
     static let themeColorExplanation = Text(
         "The record button, the dot beside REC and the frame use the theme's color instead of red. With the Standard theme they stay red.",
@@ -445,6 +451,8 @@ struct VideoSettingsView: View {
             toggle(id, explanation: VideoSettingsText.redFrameExplanation)
         case .videoFlickerHint:
             toggle(id, explanation: VideoSettingsText.flickerHintExplanation)
+        case .videoTooBrightHint:
+            toggle(id, explanation: VideoSettingsText.tooBrightHintExplanation)
         case .videoThemeColor:
             toggle(id, explanation: VideoSettingsText.themeColorExplanation)
         case .videoWatchHaptics:
