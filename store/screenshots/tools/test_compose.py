@@ -94,12 +94,12 @@ class ComposeTests(unittest.TestCase):
             self.assertEqual(image.size, layout["size"], name)
             self.assertEqual(image.mode, "RGB")
 
-    def test_the_duo_sets_are_the_ipad_layout_scaled_with_the_iphone_pictures(self):
+    def test_the_duo_sets_are_the_ipad_layout_scaled(self):
         ipad = compose.SETS["ipad-13"]
         for name in ("duo-outer", "duo-inner"):
             duo = compose.SETS[name]
             ratio = duo["size"][0] / ipad["size"][0]
-            self.assertEqual(duo["family"], "iphone", name)
+            self.assertEqual(duo["family"], "duo", name)
             self.assertEqual(duo["band"], ipad["band"], name)
             for key in ("top", "gap", "first_gap", "bottom", "wordmark_top", "wordmark_after"):
                 self.assertEqual(duo[key], round(ipad[key] * ratio), f"{name} {key}")
@@ -143,6 +143,18 @@ class ComposeSetTests(unittest.TestCase):
             self.assertEqual([p.relative_to(out).as_posix() for p in written],
                              ["01-camera.png", "02-honesty.png", "alternates/02-honesty-summary.png"])
 
+    def test_the_duo_inner_display_is_numbered_on_from_the_outer(self):
+        captions = {"images": [dict(e, sets=["duo"]) if e["id"] != "no-raw-lens" else e for e in self.captions["images"]]}
+        with tempfile.TemporaryDirectory() as folder:
+            raw, out = pathlib.Path(folder, "raw"), pathlib.Path(folder, "out")
+            raw.mkdir()
+            for name in ("camera", "no-raw-lens", "honesty"):
+                capture().save(raw / f"{name}.png")
+            for name in ("duo-outer", "duo-inner"):
+                quiet(compose.compose_set, captions, name, raw, out, FONTS, WORDMARK)
+            self.assertEqual(sorted(p.name for p in out.iterdir()),
+                             ["01-camera.png", "02-honesty.png", "03-camera.png", "04-honesty.png"])
+
     def test_an_image_without_a_capture_is_skipped(self):
         with tempfile.TemporaryDirectory() as folder:
             raw, out = pathlib.Path(folder, "raw"), pathlib.Path(folder, "out")
@@ -173,9 +185,12 @@ class ComposeSetTests(unittest.TestCase):
 
     def test_the_committed_captions_cover_every_composed_store_picture(self):
         captions = json.loads((ROOT / "store/screenshots/captions/en-US.json").read_text(encoding="utf-8"))
-        for group, family in (("IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE", "iphone"), ("IPAD_13_PROFILE", "ipad")):
-            expected = [f"{n:02d}-{e['id']}.png" for n, e in
-                        enumerate((e for e in captions["images"] if family in e["sets"]), start=1)]
+        # The iPhone Duo's group holds its set twice: the outer display's pictures, then the inner's.
+        for group, family, displays in (
+            ("IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE", "iphone", 1), ("IPAD_13_PROFILE", "ipad", 1), ("IPHONE_DUO_PROFILE", "duo", 2),
+        ):
+            ids = [e["id"] for e in captions["images"] if family in e["sets"]] * displays
+            expected = [f"{n:02d}-{image_id}.png" for n, image_id in enumerate(ids, start=1)]
             committed = sorted(p.name for p in (ROOT / "store/screenshots/en-US" / group).glob("*.png"))
             self.assertEqual(committed, expected, group)
 

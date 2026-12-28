@@ -24,7 +24,7 @@ the other submission answers:
 | Field | Limit | Notes |
 |---|---|---|
 | Name | 30 characters | "Photivra Nope Camera" (20) in every language; never translated |
-| Subtitle | 30 characters | "RAW photos. No tracking." (maintainer's choice, 24); translations keep the same meaning within 30 |
+| Subtitle | 30 characters | "Unprocessed RAW. No tracking." (maintainer's choice, 29); translations keep the same meaning within 30 |
 | Promotional text | 170 characters | Can be changed without a new build |
 | Description | 4,000 characters | Plain text, no markup |
 | Keywords | 100 characters | Comma separated, no spaces needed; words in the name are already indexed, so "camera", "Photivra" and "nope" are left out; no other apps' names |
@@ -108,33 +108,41 @@ Claims C1 to C12 don't change with these issues, with two notes: C4 and C5 must 
 on the build that includes #82 (App Intents run on the device; Siri itself is Apple's, as the
 Honesty screen and the privacy policy already say). C11 is rechecked in Spanish when #87 ships.
 
-## App Review notes (draft)
+## App Review notes
 
-For the App Review Information notes field in App Store Connect, and for TestFlight's What to
-Test. Draft, for the maintainer to review.
+The text of the App Review Information notes field in App Store Connect for 1.2.0, approved by the
+maintainer on 2026-12-26. Update its first section, and anything else that changed, for each
+version. Apple doesn't document the `photos-redirect://` address (`docs/TESTING.md`, "On-device
+checks").
 
-- **What was tested.** The real hardware for 1.0.0 is an iPhone 16 Pro Max (iOS 27.2.1), an
-  iPad Air (5th generation) and an Apple Watch Series 10 (watchOS 27.2.1) paired with that
-  iPhone. Other iPhone, iPad and Apple Watch models and iOS, iPadOS and watchOS 26 were tested
-  only in Apple's Simulator (`docs/TESTING.md`, "What was tested on real
-  hardware").
-- **No network.** The app contains no networking code and opens no network connection. The three
-  links in the app, on the About screen, leave the app only when the person taps them: the
-  privacy policy and the source code open in the browser, and Rate or Review opens the App
-  Store's write-review page for the app. The app never asks for a rating and doesn't use
-  StoreKit's review request. Until the app is released, its App Store page isn't public, so
-  during review Rate or Review may open a page the App Store doesn't show yet.
-- **Photos access is add-only.** The app never asks to read the photo library. The Last Photo
-  button can open the Photos app with the `photos-redirect://` address; it only brings Photos to
-  the front and reads nothing. Apple doesn't document this address (`docs/TESTING.md`, "On-device
-  checks").
-- **Camera and location.** Camera access is asked for before the camera first opens. Location is off by
-  default and asked for only when the person turns on Location in the app's settings.
-- **Signing** is off by default; when turned on, each photo is signed with a new key made on the
-  device.
-- **TestFlight builds** (What to Test): TestFlight itself collects crash reports, usage and
-  feedback with screenshots. The privacy statements in the app and the listing describe the App
-  Store build.
+```text
+Photivra Nope Camera is a camera app. No account, sign-in or purchase is needed. Allow camera access, then press the round button to take a photo; iOS then asks for permission to add it to Photos.
+
+NEW IN 1.2.0
+- Picture Styles (Settings > Picture Styles): the person can import their own .cube color tables with the system file picker. The app comes with none, downloads none, and reads each file as data. A style changes the HEIF and JPEG copies. With Picture Style in RAW Files on (off by default), the RAW file also holds the style as settings.
+- Light Meter: Manual Tools > Light Meter, or the Light Meter control, Siri or Shortcuts.
+- Each file is saved as its own photo, so a shot with RAW and HEIF on adds two photos to Photos.
+
+NO NETWORK
+The app contains no networking code and opens no network connection. The links on the About screen leave the app only when tapped: the privacy policy, the source code, the build's source commit and Report a Problem open in the browser, Send Feedback opens the mail app, and Rate or Review opens the App Store. The app never asks for a rating.
+
+PERMISSIONS
+- Camera: asked before the camera first opens.
+- Photos: add-only. The app can't read the library. The Last Photo button can open the Photos app (photos-redirect://); it only brings Photos to the front.
+- Location: off by default, asked only when Location is turned on in Settings > Details in Each Photo.
+
+SIGNING
+Off by default. When it is on, each photo is signed with Content Credentials (C2PA), with a new key made on the device.
+
+DEVICES
+On a lens that can't save Bayer RAW, the app says so before the photo is taken and saves a HEIF. The Apple Watch app is a remote shutter: it needs the iPhone app open on the camera screen.
+
+SCREENSHOTS
+The camera screenshots were made in the Simulator, with a photo taken by the developer in place of the live camera picture. The description says so.
+```
+
+For TestFlight's What to Test: TestFlight itself collects crash reports, usage and feedback with
+screenshots. The privacy statements in the app and the listing describe the App Store build.
 
 ## Other App Store Connect fields (maintainer)
 
@@ -144,7 +152,7 @@ Test. Draft, for the maintainer to review.
   Guideline 5.1.1(i)); it opens in the browser.
 - **Support URL:** required: `https://nope.photivra.com/support/`, a page the maintainer publishes
   on the same site as the privacy policy.
-- **Description, store only:** App Store Connect's description adds one last line that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word for word and has no screenshots: "The camera screenshots show the app with a photo taken by the developer in place of the live camera picture." The camera screenshots are made in the Simulator with the developer's photo as the viewfinder picture (decided 2026-11-23).
+- **Description, store only:** App Store Connect's description adds one last line that isn't in `store/metadata/en-US/description.txt`, because the website shows that file word for word and has no screenshots: "The camera screenshots show a photo taken by the developer in place of the live camera picture." The camera screenshots are made in the Simulator with the developer's photo as the viewfinder picture (decided 2026-11-23). It also leaves out the phonetic spelling after "foh-TIV-ruh": App Store Connect refuses those letters as invalid characters (seen 2026-12-26).
 - **Copyright:** "2026 Shackelford Creative, LLC" (`store/metadata/en-US/copyright.txt`), the copyright holder named in `NOTICE`. The field holds the years and the holder, without the sign, which the App Store adds: "2026" while the release's year is 2026, then "2026–2027" and so on, with an en dash and no spaces (issue #209; `docs/design/release-1.1.md`, section 43). The last year is the year of the release, the date of its `CHANGELOG.md` entry, so the field changes only with a new version. `scripts/set-copyright-year.sh` writes it with `NOTICE`, the app's bundled notice and `README.md`; `scripts/check-store.sh` checks its form and `scripts/check-repo.sh` that its year matches the others and the release.
 - **Category:** Photo & Video.
 - **Age rating:** the questionnaire answers are all "None" for an app with no user-generated

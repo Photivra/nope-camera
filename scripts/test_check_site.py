@@ -524,7 +524,14 @@ HOME_CASES = [
 ]
 
 
+# The end of the home page's last description section, More ways to shoot.
+HOME_ACCESSIBILITY_LINK = '<p class="mt-2 text-small"><a href="/accessibility/">Accessibility</a></p>'
+
+
 def home_cases(tree, good):
+    home = (good / "index.html").read_text(encoding="utf-8")
+    if HOME_ACCESSIBILITY_LINK + "</div></section>" not in home or "Screens of Photivra Nope Camera" in home:
+        failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
     for name, file, old, new, needle in HOME_CASES:
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "site"
@@ -649,7 +656,7 @@ def build_cases(base):
         ("api: a comment the build can't read", "docs/api/NopeDevelop.md", "```\n\n", "```\n\n> Quoted.\n\n", "docs/api/NopeDevelop.md, "),
         ("api: a guide's broken link", "docs/BUILDING-AN-INTERFACE.md", "](BUILDING-YOUR-OWN-CAMERA.md)", "](GONE.md)", "links GONE.md, which isn't in the repository"),
         ("api: a module without its line", "site/content/developers.json", '"NopeDevelop": {', '"NopeDevelops": {', "must name exactly the modules"),
-        ("new listing group", "store/metadata/en-US/description.txt", "FOR EVERYONE", "FOR ALL", "has no section in site/content/home.json"),
+        ("new listing group", "store/metadata/en-US/description.txt", "MORE WAYS TO SHOOT", "FOR ALL", "has no section in site/content/home.json"),
         # The home page's sources (docs/design/marketing-1.1.md, 7.5; plan 3.55, 3.57, 3.73).
         ("pronunciation in the description", "store/metadata/en-US/description.txt", "Photivra (foh-TIV-ruh,", "Photivra (foh-TEEV-ruh,",
          "isn't the site's pronunciation"),
@@ -667,7 +674,7 @@ def build_cases(base):
          "needs its sentence after it"),
         ("claim not recorded", "site/content/home.json", '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C1"]',
          '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C14"]', "unknown claims"),
-        ("no section for a group", "site/content/home.json", '"ON IPHONE, IPAD AND APPLE WATCH"', '"ON IPHONE"', "has no section in"),
+        ("no section for a group", "site/content/home.json", '"MORE WAYS TO SHOOT"', '"MORE WAYS"', "has no section in"),
         ("set-apart statement missing", "site/content/home.json", '"starts": "Check it yourself"', '"starts": "Check it later"',
          "no statement starts with"),
         ("No AI unscoped in the listing", "store/metadata/en-US/description.txt", "• No AI image processing in your RAW photos.",
@@ -762,6 +769,8 @@ def build_cases(base):
     if '<figcaption class="mt-2 text-small text-muted">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
             or '"screenshot":[{"@type":"ImageObject"' not in page or '<source type="image/webp"' not in page:
         failures.append("home: a figure: no <picture> with WebP, eager as the first, with its caption and its structured data")
+    if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in page:
+        failures.append("home: a figure: the line about the pictures isn't under More ways to shoot")
     tree, out = fresh("home-figure-caption")
     add_home_figure(tree, captions_hold=False)
     expect("home: a figure whose caption isn't the store's", build(tree, out), False, "isn't a caption of")
