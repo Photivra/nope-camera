@@ -372,7 +372,8 @@ struct FormatChip: View {
 /// (``VideoFormatStatus``).
 ///
 /// The name has one line. Where it is too long, its middle is cut, so the end that tells similar
-/// names apart stays, and the format is never cut for it. At accessibility text sizes, where one line
+/// names apart stays, and the format is never cut for it. Where there is room for less than about four
+/// characters of it, it is left out with its dot (``NameOrNothingLayout``). At accessibility text sizes, where one line
 /// would leave little of it, the name stands whole under the format and wraps. A file name ending is
 /// left off (``StatusLUTName``). VoiceOver hears the whole name, from the status's own value.
 struct StatusLineWithLUT<Format: View>: View {
@@ -384,6 +385,9 @@ struct StatusLineWithLUT<Format: View>: View {
 
     /// The text size.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The least room a cut name is shown in, in points: the dot, about four characters and "…".
+    @ScaledMetric(relativeTo: .subheadline) private var leastNameWidth: CGFloat = 48
 
     /// Creates the line.
     ///
@@ -409,12 +413,54 @@ struct StatusLineWithLUT<Format: View>: View {
                 HStack(spacing: NopeSpace.xs) { format }
                     .layoutPriority(1)
                 if let lutName {
-                    Text(verbatim: "· " + StatusLUTName.shown(lutName))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    NameOrNothingLayout(least: leastNameWidth) {
+                        Text(verbatim: "· " + StatusLUTName.shown(lutName))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    // A name left out takes no room, and nothing is drawn outside it.
+                    .clipped()
                 }
             }
         }
+    }
+}
+
+/// Shows a name that fits whole, or cut in at least the least room, and otherwise nothing: it then takes no
+/// room, and the caller clips it. With almost no room a lone dot stood after the format.
+struct NameOrNothingLayout: Layout {
+    /// The least room a cut name is shown in, in points.
+    let least: CGFloat
+
+    /// The name's size, or zero where it is left out.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let name = subviews.first else { return .zero }
+        // Room a fraction of a point short, from rounding to pixels, still holds the whole name.
+        if let width = proposal.width, width < least, name.sizeThatFits(.unspecified).width > width + 0.5 { return .zero }
+        return name.sizeThatFits(proposal)
+    }
+
+    /// Places the name in its room.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Makes a view at least ``NopeSize/minTarget`` (44 points) in each direction, as `nopeHitTarget()` does, and
+/// never says that it can be narrower than its content.
+///
+/// `frame(minWidth:)` answers an offer of no width with its minimum, whatever the content needs, so a line that
+/// asks how narrow its parts can be (``VideoStatusRowLayout``) let the clock and the pills cover the format.
+struct MinimumTargetLayout: Layout {
+    /// The content's size for the same offer, and at least the target.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(proposal) ?? .zero
+        return CGSize(width: max(size.width, NopeSize.minTarget), height: max(size.height, NopeSize.minTarget))
+    }
+
+    /// Places the content in the middle, with the offer it was measured with.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: proposal)
     }
 }
 
@@ -452,15 +498,17 @@ struct FormatStatusStyle: ButtonStyle {
             secondaryLabel: NopeColor.labelSecondary,
             outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil)
         let isFilled = isWarning && !NopeColor.isStandardTheme
-        configuration.label
-            .font(NopeFont.status)
-            .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
-            .frame(minHeight: NopeSize.pill)
-            .warningFilled(in: Capsule(), standard: standard, when: isWarning)
-            .nopeHitTarget()
-            .contentShape(.hoverEffect, .capsule)
-            .hoverEffect(.highlight)
-            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+        MinimumTargetLayout {
+            configuration.label
+                .font(NopeFont.status)
+                .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
+                .frame(minHeight: NopeSize.pill)
+                .warningFilled(in: Capsule(), standard: standard, when: isWarning)
+        }
+        .contentShape(.rect)
+        .contentShape(.hoverEffect, .capsule)
+        .hoverEffect(.highlight)
+        .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }
 
