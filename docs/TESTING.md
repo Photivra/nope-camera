@@ -5456,7 +5456,13 @@ seven sizes between the default and the largest.
 (`-NopeTextRuleGallery`): five whole texts must pass, and ten broken ones must keep their finding (cut
 to one line, to two lines and by a low frame; of a fixed size, small and large; capped; shrunk to fit;
 cropped below and at the side; partly covered). `testTheTextRuleMeasuresAFindingByLaunchingAgain`
-checks the way from a finding to its judgment. Neither has run yet.
+checks the way from a finding to its judgment.
+
+First run (52205081744, iPhone, iOS 27.2, 2026-12-28): all ten broken texts kept their finding, and four of
+the five whole ones passed. The fifth, a centered text of two lines, kept its finding: its lines were
+compared with leading ones, whose letters start elsewhere, while their size and area were the same. A
+text's lines are now compared centered and trailing too. The second test failed on its own wording: it
+expected the style "body", and other styles draw the same letters.
 
 #### Help pages in the iPad sheet
 

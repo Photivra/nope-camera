@@ -54,7 +54,13 @@ enum MeasuredTextStyles {
         return changed + [sizeArgument, sizePrefix + size]
     }
 
-    /// The whole text in every style and weight at a text size, in the width it has on screen.
+    /// The ways a text of several lines is aligned, by the end of its layouts' names. The leading
+    /// ones come first, so that a text of one line, the same in all three, is named without one.
+    static let alignments: [(name: String, alignment: NSTextAlignment)] = [("", .left), (" centered", .center), (" trailing", .right)]
+
+    /// The whole text in every style, weight and alignment at a text size, in the width it has on
+    /// screen. The alignment moves the letters of each line but not the text's size: a centered text
+    /// of two lines kept its finding when it was compared with leading lines only.
     ///
     /// Only a layout of about the size on screen is drawn: the others can't match, and have no ink.
     ///
@@ -65,18 +71,21 @@ enum MeasuredTextStyles {
     ///   - scale: The screenshot's pixels per point.
     static func layouts(of text: String, at size: String, shown: CGSize, scale: CGFloat) -> [MeasuredText.Layout] {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: sizePrefix + size))
-        return styles.flatMap { name, style -> [MeasuredText.Layout] in
+        let fonts = styles.flatMap { name, style -> [(String, UIFont)] in
             let own = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
             var fonts = [(name, own)]
             fonts += weights.map { ("\(name) \($0.name)", UIFont.systemFont(ofSize: own.pointSize, weight: $0.weight)) }
             fonts += [("\(name) monospaced digits", UIFont.monospacedDigitSystemFont(ofSize: own.pointSize, weight: .regular))]
-            return fonts.map { layout(of: text, in: $0.1, named: $0.0, shown: shown, scale: scale) }
+            return fonts
+        }
+        return alignments.flatMap { end, alignment in
+            fonts.map { layout(of: text, in: $0.1, named: $0.0 + end, aligned: alignment, shown: shown, scale: scale) }
         }
     }
 
-    /// The whole text in one font.
+    /// The whole text in one font and alignment.
     private static func layout(
-        of text: String, in font: UIFont, named name: String, shown: CGSize, scale: CGFloat
+        of text: String, in font: UIFont, named name: String, aligned alignment: NSTextAlignment, shown: CGSize, scale: CGFloat
     ) -> MeasuredText.Layout {
         let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
         // One point more than the frame, whose width is rounded.
@@ -89,12 +98,16 @@ enum MeasuredTextStyles {
             format.scale = scale
             format.opaque = true
             let bounds = CGRect(x: 0, y: 0, width: whole.width.rounded(.up), height: whole.height.rounded(.up))
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = alignment
+            // Centered and trailing lines are placed in the text's own width, in which it breaks the same.
+            let width = alignment == .left ? room.width : bounds.width
             let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { context in
                 UIColor.white.setFill()
                 context.fill(bounds)
                 (text as NSString).draw(
-                    with: CGRect(origin: .zero, size: CGSize(width: room.width, height: bounds.height)), options: options,
-                    attributes: [.font: font, .foregroundColor: UIColor.black], context: nil)
+                    with: CGRect(origin: .zero, size: CGSize(width: width, height: bounds.height)), options: options,
+                    attributes: [.font: font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph], context: nil)
             }
             shape.ink = image.cgImage.flatMap { ink(of: $0, scale: scale) }
         }
