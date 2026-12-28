@@ -31,7 +31,7 @@ struct VideoLineTipCard: View {
     static let message = LocalizedStringResource(
         "The format at the top says what is recorded and how much the camera still processes. Tap it to change it. Log video looks flat until you edit it.", table: "Honesty",
         bundle: SettingsText.bundle,
-        comment: "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format at the top is the format's name at the start of the camera's status line, such as \"HEVC · Processed\". Must not claim more than the English. Awaiting the maintainer's approval.")
+        comment: "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format at the top is the format's name at the start of the camera's status line, such as \"HEVC · Processed\". Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 
     /// The card.
     var body: some View {
