@@ -4361,6 +4361,9 @@
       "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.\nLabel under the trailing end of the focus bracket's track: the farthest the lens focuses (position 1).",
       "extractionState" : "manual"
     },
+    "Far %@" : {
+      "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. The value is the position, a whole number from 0 (closest) to 100 (far), such as 82. Not a distance."
+    },
     "Far Focus" : {
       "comment" : "Quick control and pill on the camera: limits autofocus to far subjects, such as a landscape seen past near branches.",
       "extractionState" : "manual"
@@ -4756,6 +4759,9 @@
       "comment" : "Focus position in the middle third of the lens's relative range. Not a distance.",
       "extractionState" : "manual"
     },
+    "Middle %@" : {
+      "comment" : "Focus position in the middle third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 50. Not a distance."
+    },
     "Mirror Front Camera" : {
       "comment" : "Switch: front camera photos are saved mirrored, as the viewfinder shows them.",
       "extractionState" : "manual"
@@ -4783,6 +4789,9 @@
     "Near" : {
       "comment" : "Focus position in the nearest third of the lens's relative range. Not a distance.",
       "extractionState" : "manual"
+    },
+    "Near %@" : {
+      "comment" : "Focus position in the nearest third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 12. Not a distance."
     },
     "Near Limit" : {
       "comment" : "Live readout value: autofocus is limited to near subjects.",

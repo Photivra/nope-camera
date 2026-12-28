@@ -506,8 +506,8 @@ enum SimulatedCameraLaunch {
     }
 
     /// The readings of changing light on the `manual` lenses: from the shortest values the wide
-    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near) to the
-    /// longest (ISO 12,096, 1 s, 10,000 K, Middle) and a middle step, repeated for a minute at
+    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near 10) to the
+    /// longest (ISO 12,096, 1 s, 10,000 K, Middle 50) and a middle step, repeated for a minute at
     /// ``lightStepInterval``.
     static let lightStepReadings: [ExposureReading] = {
         let short = ExposureReading(

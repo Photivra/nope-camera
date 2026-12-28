@@ -473,15 +473,13 @@ struct ControlReadout: View {
     }
 
     /// The widest text this tile can show on this device, which sets its width (design 2A), with
-    /// its unit and number for ISO.
+    /// its unit and number for ISO and focus.
     private var widest: ReadoutText {
         let lenses = SlotValue.measuredLenses(selected: manual.lens, all: model.capabilities?.lenses ?? [])
         let text = SlotValue.widestText(for: control, in: lenses)
-        guard control == .iso else {
-            return ReadoutText(value: text, besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
-        }
-        let number = SlotValue.widestValue(for: control, in: lenses)
-        return ReadoutText(value: text, unitAndNumber: (ControlText.name(.iso), number))
+        return ReadoutText(
+            value: text, unitAndNumber: SlotValue.widestUnitAndNumber(for: control, in: lenses),
+            besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
     }
 
     /// The readout's text: the value, with "ISO" before an ISO value, which is a bare number.
@@ -489,11 +487,10 @@ struct ControlReadout: View {
         SlotValue.visible(SlotValue.text(for: control, in: manual), of: control)
     }
 
-    /// For ISO, which is a bare number: "ISO" and the number, so the unit can move up beside the
-    /// mode letter in a narrow tile; `nil` for the other controls.
+    /// The word and the number of ISO and focus, so the word can move up beside the mode letter in a
+    /// narrow tile; `nil` for the other controls.
     private var unitAndNumber: (unit: String, number: String)? {
-        guard control == .iso else { return nil }
-        return (ControlText.name(.iso), SlotValue.text(for: control, in: manual))
+        SlotValue.unitAndNumber(for: control, in: manual)
     }
 
     /// "Switch to Auto" or "Switch to Manual".
@@ -517,8 +514,8 @@ struct ReadoutLabel: View {
     /// The value, such as "ISO 400" or "1/60".
     let value: String
 
-    /// The unit word and the number of an ISO value ("ISO" and "12,096"), which can move up
-    /// beside the mode letter, or `nil`.
+    /// The word and the number of an ISO value or a focus position ("ISO" and "12,096", "Far" and
+    /// "82"), whose word can move up beside the mode letter, or `nil`.
     let unitAndNumber: (unit: String, number: String)?
 
     /// The widest text the tile can show, which sets its width and form, or `nil` to measure the
@@ -690,7 +687,50 @@ enum SlotValue {
         }
     }
 
+    /// The word and the number of a value whose word can move up beside the mode letter in a narrow
+    /// tile: "ISO" and "400", or "Far" and "82" for a focus position.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - manual: The manual controls model.
+    /// - Returns: The word and the number, or `nil` for the other controls and for a focus without a
+    ///   position (the dash, or "n/a").
+    static func unitAndNumber(for control: ManualControl, in manual: ManualControlsModel) -> (unit: String, number: String)? {
+        switch control {
+        case .iso:
+            return (ControlText.name(.iso), text(for: control, in: manual))
+        case .focus:
+            guard manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
+                return nil
+            }
+            return (ControlText.focusWord(position), ControlText.focusNumber(position).formatted())
+        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
+            return nil
+        }
+    }
+
     // MARK: - The widest text (docs/design/release-1.1-final.md, section 2A)
+
+    /// The focus position with the widest text: "Middle 50".
+    static let widestFocus = 0.5
+
+    /// ``unitAndNumber(for:in:)`` of the widest value (``widestValue(for:in:)``): "ISO" and
+    /// "12,096", or "Middle" and "50".
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - lenses: The lenses whose ranges count.
+    /// - Returns: The word and the number, or `nil` for the other controls.
+    static func widestUnitAndNumber(for control: ManualControl, in lenses: [Lens]) -> (unit: String, number: String)? {
+        switch control {
+        case .iso:
+            (ControlText.name(.iso), widestValue(for: control, in: lenses))
+        case .focus:
+            (ControlText.focusWord(widestFocus), ControlText.focusNumber(widestFocus).formatted())
+        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
+            nil
+        }
+    }
 
     /// A readout's visible text for a value text: "ISO" and a space before an ISO value, which
     /// is a bare number, and the value itself for every other control.
@@ -723,7 +763,7 @@ enum SlotValue {
     }
 
     /// The widest text a readout can show on these lenses, as it is drawn: "ISO 12,800",
-    /// "1/16000", "10,000 K", "−3.0", "f/1.78", "Middle", "n/a" or the dash.
+    /// "1/16000", "10,000 K", "−3.0", "f/1.78", "Middle 50", "n/a" or the dash.
     ///
     /// It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
     /// row measures each tile with it rather than with the value in use, so no tile changes width
@@ -761,8 +801,8 @@ enum SlotValue {
     /// within a range the value with the most digits is an end: the highest ISO, the shortest
     /// shutter speed as a fraction ("1/16000"), the warmest white balance, the largest
     /// compensation. Two cases add a value that isn't an end: a long shutter speed in seconds with
-    /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop and focus word, which
-    /// are few and drawn in proportional letters.
+    /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop and a position of each
+    /// focus word, which are few and drawn in proportional letters.
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -775,7 +815,7 @@ enum SlotValue {
             candidates += lensCandidates(for: control, on: lens).map { ControlText.value($0, of: control) }
         }
         if control == .focus {
-            candidates += [0, 0.5, 1].map { ControlText.value($0, of: .focus) }
+            candidates += [0, widestFocus, 1].map { ControlText.value($0, of: .focus) }
         }
         return candidates
     }

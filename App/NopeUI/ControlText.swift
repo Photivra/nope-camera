@@ -61,7 +61,7 @@ enum ControlText {
     }
 
     /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
-    /// "Near".
+    /// "Near 12".
     ///
     /// - Parameters:
     ///   - value: The value in the control's unit.
@@ -129,17 +129,63 @@ enum ControlText {
             .formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(fractionDigits))))
     }
 
-    /// The relative focus position as a word: Near, Middle or Far. There is no distance.
+    /// A third of the lens's relative focus range, which has a word of its own.
+    enum FocusThird: Equatable, Sendable {
+        /// The nearest third: positions 0 to 33.
+        case near
+
+        /// The middle third: positions 34 to 66.
+        case middle
+
+        /// The farthest third: positions 67 to 100.
+        case far
+
+        /// The third a shown position lies in. It follows the number the person sees, so the same
+        /// number always has the same word.
+        ///
+        /// - Parameter number: The position from 0 (closest) to 100 (far) (``ControlText/focusNumber(_:)``).
+        init(number: Int) {
+            self = number <= 33 ? .near : number <= 66 ? .middle : .far
+        }
+    }
+
+    /// The relative focus position as a whole number from 0 (closest) to 100 (far), one for each step
+    /// of the focus dial. There is no distance: the lens doesn't report one.
+    ///
+    /// - Parameter position: The lens position, 0 (closest) to 1 (far).
+    static func focusNumber(_ position: Double) -> Int {
+        Int((position * 100).rounded())
+    }
+
+    /// The relative focus position as a word and a number: "Near 12", "Middle 50" or "Far 82".
     ///
     /// - Parameter position: The lens position, 0 (closest) to 1 (far).
     static func focus(_ position: Double) -> String {
-        if position < 1.0 / 3.0 {
-            return String(localized: "Near", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. Not a distance.")
+        let number = focusNumber(position)
+        let text = number.formatted()
+        return switch FocusThird(number: number) {
+        case .near:
+            String(localized: "Near \(text)", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 12. Not a distance.")
+        case .middle:
+            String(localized: "Middle \(text)", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 50. Not a distance.")
+        case .far:
+            String(localized: "Far \(text)", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. The value is the position, a whole number from 0 (closest) to 100 (far), such as 82. Not a distance.")
         }
-        if position < 2.0 / 3.0 {
-            return String(localized: "Middle", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. Not a distance.")
+    }
+
+    /// The relative focus position as a word alone: Near, Middle or Far, for a narrow readout, which
+    /// shows it beside the mode letter over the number.
+    ///
+    /// - Parameter position: The lens position, 0 (closest) to 1 (far).
+    static func focusWord(_ position: Double) -> String {
+        switch FocusThird(number: focusNumber(position)) {
+        case .near:
+            String(localized: "Near", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. Not a distance.")
+        case .middle:
+            String(localized: "Middle", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. Not a distance.")
+        case .far:
+            String(localized: "Far", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.")
         }
-        return String(localized: "Far", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.")
     }
 
     /// The range a scale covers, such as "54–12,096" or "1/16000 – 1 s".

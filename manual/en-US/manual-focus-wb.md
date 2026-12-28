@@ -17,8 +17,8 @@ to open its dial.
 
 The **{ui:Focus}** dial moves the lens on its own scale, from its closest focus to far, in
 {fact:manual.focusSteps} steps. The readout says **{ui:Near}**, **{ui:Middle}** or
-**{ui:Far}**, and the dial's range is **{ui:Closest to Far}**. These are positions, not
-distances: iPhone doesn't report focus as a distance.
+**{ui:Far}** with a number from 0 to 100, such as **Far 82**, so you can come back to a focus. These
+are positions, not distances: iPhone doesn't report focus as a distance.
 
 To see what is sharp while you focus, use Magnify or Focus Peaking: see
 [Close-Up, Far Focus and Magnify](topic:focus-aids) and [Focus Peaking](topic:focus-peaking).
