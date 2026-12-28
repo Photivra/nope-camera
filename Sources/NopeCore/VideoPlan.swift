@@ -430,6 +430,24 @@ public struct VideoChoices: Equatable, Sendable {
     /// records the largest size, the levels any size has at the frame rate in use.
     public let stabilizationLevels: [VideoStabilization]
 
+    /// Where frame rates for slow motion, above ``VideoPlan/fastestUsualFrameRate``, are found. An
+    /// interface says it beside the frame rates, so that a person who misses them knows what to change.
+    public enum SlowMotion: Equatable, Sendable {
+        /// In ``VideoChoices/frameRates``. In an app that always records the largest size, a fast rate may
+        /// be recorded in a smaller one than the usual rates (``VideoChoices/resolution(at:)``).
+        case offered(inSmallerSize: Bool)
+        /// In another size of the format in use, the largest that has one, where the person chooses the size.
+        case inResolution(VideoResolution)
+        /// In another format, the least processed that has one.
+        case inFormat(VideoFormat)
+        /// Nowhere on this lens.
+        case notOnThisLens
+    }
+
+    /// Where the lens has frame rates for slow motion, or `nil` while it can record nothing and where only
+    /// a drive that isn't connected would give one.
+    public let slowMotion: SlowMotion?
+
     /// What the lens records with the person's choices, or `nil` when it can record nothing now.
     public let plan: VideoPlan?
 
@@ -459,6 +477,11 @@ public struct VideoChoices: Equatable, Sendable {
             app.recordsLargestSize ? [] : sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         frameRates = app.recordsLargestSize ? VideoPlan.frameRates(of: sizes) : plan?.option.frameRates ?? []
         stabilization = settings.stabilization
+        slowMotion = plan.flatMap { plan in
+            Self.slowMotion(
+                for: plan, sizes: sizes, usable: usable, offered: offered,
+                largestFor: app.recordsLargestSize ? settings.stabilization : nil)
+        }
         stabilizationLevels =
             plan.map { plan in
                 guard app.recordsLargestSize else { return plan.option.stabilizationLevels(at: plan.frameRate) }
@@ -466,6 +489,40 @@ public struct VideoChoices: Equatable, Sendable {
                     .flatMap { $0.stabilizationLevels(at: plan.frameRate) }
                 return VideoStabilization.allCases.filter(levels.contains)
             } ?? []
+    }
+
+    /// Works out ``slowMotion-swift.property``.
+    ///
+    /// - Parameters:
+    ///   - plan: What the lens records.
+    ///   - sizes: The options of the format in use, the largest first.
+    ///   - usable: The options that can be recorded now.
+    ///   - offered: Those and the ones that need a drive.
+    ///   - stabilization: The person's stabilization, which the largest size keeps, or `nil` where the
+    ///     person chooses the size.
+    /// - Returns: Where the rates are.
+    private static func slowMotion(
+        for plan: VideoPlan, sizes: [VideoFormatOption], usable: [VideoFormatOption], offered: [VideoFormatOption],
+        largestFor stabilization: VideoStabilization?
+    ) -> SlowMotion? {
+        func isFast(_ option: VideoFormatOption) -> Bool {
+            option.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate }
+        }
+        if let stabilization, sizes.contains(where: isFast) {
+            let rates = VideoPlan.frameRates(of: sizes)
+            func pixels(_ isIncluded: (VideoFrameRate) -> Bool) -> [Int] {
+                rates.filter(isIncluded).compactMap {
+                    VideoPlan.largest(of: sizes, at: $0, stabilized: stabilization)?.dimensions.pixelCount
+                }
+            }
+            let usual = pixels { $0 <= VideoPlan.fastestUsualFrameRate }.max() ?? 0
+            return .offered(inSmallerSize: pixels { $0 > VideoPlan.fastestUsualFrameRate }.contains { $0 < usual })
+        }
+        if isFast(plan.option) { return .offered(inSmallerSize: false) }
+        if let size = sizes.first(where: isFast) { return .inResolution(size.resolution) }
+        let others = usable.filter(isFast).map(\.format)
+        if let format = VideoFormat.allCases.first(where: others.contains) { return .inFormat(format) }
+        return offered.contains(where: isFast) ? nil : .notOnThisLens
     }
 }
 
