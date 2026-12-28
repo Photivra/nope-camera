@@ -3395,51 +3395,51 @@
       "extractionState" : "manual"
     },
     "Swipe left or right on the camera to change the LUT." : {
-      "comment" : "Footer under the LUT picker on the LUTs page in Settings. Awaiting the maintainer's approval.",
+      "comment" : "Footer under the LUT picker on the LUTs page in Settings. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Applies Apple's standard tone curve before the LUT, as most LUTs expect." : {
-      "comment" : "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Also saves the copy without the LUT, as a separate photo." : {
-      "comment" : "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "RAW editors can apply the LUT or turn it off. A LUT only you have can link those RAW files to each other and to your device." : {
-      "comment" : "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "HEIF and JPEG copies" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Awaiting the maintainer's approval.",
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Saved with the LUT." : {
-      "comment" : "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "RAW photos" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Awaiting the maintainer's approval.",
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "The RAW data is never changed." : {
-      "comment" : "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "HEVC · Processed video" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Awaiting the maintainer's approval.",
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Recorded with the LUT. It can't be removed." : {
-      "comment" : "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Log and ProRes RAW video" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Awaiting the maintainer's approval.",
+      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Never changed by a LUT. To preview a look in Log, use Viewfinder Look in All Video Settings." : {
-      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     }
   },

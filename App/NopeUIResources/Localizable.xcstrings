@@ -7834,19 +7834,19 @@
       }
     },
     "%lld of %lld LUTs. Swiping skips the ones you turn off." : {
-      "comment" : "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Awaiting the maintainer's approval.",
+      "comment" : "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Import .cube files or a backup. A backup is one ZIP of your LUTs." : {
-      "comment" : "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged. Awaiting the maintainer's approval.",
+      "comment" : "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Shows the LUT's name beside the photo format." : {
-      "comment" : "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Shows a hint when you swipe with no LUT turned on." : {
-      "comment" : "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     }
   },

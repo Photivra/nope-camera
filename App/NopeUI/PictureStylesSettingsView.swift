@@ -175,7 +175,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the LUT.", tableName: "Honesty", bundle: .module, comment: "Footer under the LUT picker on the LUTs page in Settings. Awaiting the maintainer's approval.")
+            Text("Swipe left or right on the camera to change the LUT.", tableName: "Honesty", bundle: .module, comment: "Footer under the LUT picker on the LUTs page in Settings. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -229,7 +229,7 @@ struct PictureStylesSettingsView: View {
         } header: {
             Text("Your LUTs", bundle: .module, comment: "Section header above the person's LUTs.")
         } footer: {
-            Text("\(styles.library.styles.count) of \(styles.library.capacity) LUTs. Swiping skips the ones you turn off.", bundle: .module, comment: "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Awaiting the maintainer's approval.")
+            Text("\(styles.library.styles.count) of \(styles.library.capacity) LUTs. Swiping skips the ones you turn off.", bundle: .module, comment: "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -261,13 +261,13 @@ struct PictureStylesSettingsView: View {
     private static func title(of use: PictureStyleUse) -> Text {
         switch use {
         case .copies:
-            Text("HEIF and JPEG copies", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Awaiting the maintainer's approval.")
+            Text("HEIF and JPEG copies", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Approved by the maintainer, 2026-12-28.")
         case .rawPhotos:
-            Text("RAW photos", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Awaiting the maintainer's approval.")
+            Text("RAW photos", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.")
         case .processedVideo:
-            Text("HEVC · Processed video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Awaiting the maintainer's approval.")
+            Text("HEVC · Processed video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Approved by the maintainer, 2026-12-28.")
         case .logAndRAWVideo:
-            Text("Log and ProRes RAW video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Awaiting the maintainer's approval.")
+            Text("Log and ProRes RAW video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -278,13 +278,13 @@ struct PictureStylesSettingsView: View {
     private static func explanation(of use: PictureStyleUse) -> Text {
         switch use {
         case .copies:
-            Text("Saved with the LUT.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Awaiting the maintainer's approval.")
+            Text("Saved with the LUT.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .rawPhotos:
-            Text("The RAW data is never changed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Awaiting the maintainer's approval.")
+            Text("The RAW data is never changed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .processedVideo:
-            Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Awaiting the maintainer's approval.")
+            Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEVC · Processed video\": what a LUT does to it. HEVC · Processed is the name of a video format; use its translation. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         case .logAndRAWVideo:
-            Text("Never changed by a LUT. To preview a look in Log, use Viewfinder Look in All Video Settings.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Must not claim more than the English. Awaiting the maintainer's approval.")
+            Text("Never changed by a LUT. To preview a look in Log, use Viewfinder Look in All Video Settings.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Viewfinder Look and All Video Settings are rows in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -308,7 +308,7 @@ struct PictureStylesSettingsView: View {
                 }
             }
         } footer: {
-            Text("Import .cube files or a backup. A backup is one ZIP of your LUTs.", bundle: .module, comment: "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged. Awaiting the maintainer's approval.")
+            Text("Import .cube files or a backup. A backup is one ZIP of your LUTs.", bundle: .module, comment: "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -322,7 +322,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Shows the LUT's name beside the photo format.",
                     bundle: .module,
-                    comment: "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF. Awaiting the maintainer's approval."))
+                    comment: "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.showStyleName)
             if showsNoPictureStyleHint {
                 ExplainedToggle(
@@ -332,7 +332,7 @@ struct PictureStylesSettingsView: View {
                     explanation: Text(
                         "Shows a hint when you swipe with no LUT turned on.",
                         bundle: .module,
-                        comment: "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs. Awaiting the maintainer's approval."))
+                        comment: "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs. Approved by the maintainer, 2026-12-28."))
                 .settingsRow(.showSwipeHint)
             }
             ExplainedToggle(
@@ -341,7 +341,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Applies Apple's standard tone curve before the LUT, as most LUTs expect.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Awaiting the maintainer's approval."))
+                    comment: "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.toneCurveWithStyles)
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.alsoSaveUnmodified }, set: { settings.setAlsoSaveUnmodified($0) }),
@@ -349,7 +349,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Also saves the copy without the LUT, as a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Awaiting the maintainer's approval."))
+                    comment: "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.alsoSaveUnmodified)
             ExplainedToggle(
                 isOn: Binding(
@@ -358,7 +358,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "RAW editors can apply the LUT or turn it off. A LUT only you have can link those RAW files to each other and to your device.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Awaiting the maintainer's approval."))
+                    comment: "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.pictureStyleInRAW)
         } footer: {
             // Under the section's last row, LUT in RAW Files: why an editor doesn't show
