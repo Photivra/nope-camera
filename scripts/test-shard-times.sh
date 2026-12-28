@@ -123,6 +123,28 @@ iPhone: the longest shard is 1.25 × the shortest
 iPad shard 1: 7 s (0 min)
 iPad shard 2: 6 s (0 min)
 iPad: the longest shard is 1.17 × the shortest"
+# With two numbers the tests go into that many shards on each device: two on iPhone, one on iPad.
+# iPhone: t2 40 -> 1; t3 30 -> 2; t4 20 -> 2 (30 < 40); t5 20 -> 1 (40 < 50); t6 15 -> 2
+# (50 < 60); t1 10 -> 1 (60 < 65).
+out=$(times balance "$list" 2 1)
+check "balance: two numbers set each device's shard count" \
+  "$(cat "$list")" "# Balanced on measured times.
+1 1 A/t1 10 1
+1 1 A/t2 40 1
+2 1 A/t3 30 5e
+2 1 A/t4 20 5
+1 1 A/t5 20 1
+2 - A/t6 15 -"
+check "balance: the summary names the new shards" "$out" \
+  "iPhone shard 1: 70 s (1 min)
+iPhone shard 2: 65 s (1 min)
+iPhone: the longest shard is 1.08 × the shortest
+iPad shard 1: 13 s (0 min)
+iPad: the longest shard is 1.00 × the shortest"
+for counts in "0 1" "2 x" "-1 2" "1.5 2"; do
+  # shellcheck disable=SC2086
+  refused "balance: the shard counts '$counts'" "two whole numbers of at least 1" balance "$list" $counts
+done
 echo '1 1 A/t1 0 0' >"$work/zero.txt"
 out=$(times balance "$work/zero.txt")
 check "balance: a shard of no time has no spread" "$(grep -c "no spread" <<<"$out")" 2
@@ -131,7 +153,7 @@ refused "balance: a list with no iPad test" "has no iPad tests" balance "$work/p
 refused "balance: a missing list" "can't be read" balance "$work/missing.txt"
 
 # --- usage -----------------------------------------------------------------------------------
-for args in "" "measure $list" "balance" "balance $list extra" "other $list"; do
+for args in "" "measure $list" "balance" "balance $list extra" "balance $list 1 2 3" "other $list"; do
   status=0; times $args >/dev/null || status=$?
   check "usage: '$args' is refused" "$status" 2
 done

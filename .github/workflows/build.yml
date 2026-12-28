@@ -409,19 +409,19 @@ jobs:
           retention-days: 1
 
   ui-tests-shard:
-    name: ui-tests ${{ matrix.shard }}/9
+    name: ui-tests ${{ matrix.shard }}/8
     needs: [scope, ui-build]
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.planned != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
-    # About 112 minutes of tests by the listed times (estimates, docs/TESTING.md;
-    # `scripts/ui-test-shards.sh times`) and 7 of setup; on a runner that has to remount a
-    # Simulator runtime first, scripts/wait-for-simulator-runtimes.sh waits up to 12.5 more. The
-    # rest is room for one second run of unfinished tests after an infrastructure failure.
-    timeout-minutes: 150
+    # Eight iPhone and seven iPad shards make fifteen jobs, three rounds on the five macOS
+    # runners GitHub gives at once (docs/TESTING.md, "Fifteen jobs for five runners"). About 125
+    # minutes of tests by the listed times (part estimates; `scripts/ui-test-shards.sh times`),
+    # up to 26 of setup, and a fifth more for a runner that measures slower than the list.
+    timeout-minutes: 210
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -640,10 +640,10 @@ jobs:
     needs: [scope, ui-build]
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.planned != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
-    # About 129 minutes of tests by the listed times (estimates;
-    # `scripts/ui-test-shards.sh times`) and 7 of setup, up to 12.5 more for a runtime remount,
-    # and room for one second run of unfinished tests after an infrastructure failure.
-    timeout-minutes: 180
+    # About 130 minutes of tests by the listed times (part estimates;
+    # `scripts/ui-test-shards.sh times`), up to 26 of setup, and a fifth more for a runner that
+    # measures slower than the list (docs/TESTING.md, "Fifteen jobs for five runners").
+    timeout-minutes: 210
     strategy:
       fail-fast: false
       matrix:
