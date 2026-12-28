@@ -152,10 +152,23 @@ struct SystemMovieRewriterTests {
         }
     }
 
+    /// Decodes one movie at a time, away from the threads that run the tests.
+    ///
+    /// `copyNextSampleBuffer()` waits for the decoder. With three tests waiting on a runner's three
+    /// test threads, the decoder's own work never ran and the run hung (GitHub, 2026-12-28).
+    private static let decoding = DispatchQueue(label: "SystemMovieRewriterTests.decoding")
+
     /// The first brightness value of every frame, in ten bits, and the frames' times.
     static func frames(_ url: URL) async throws -> [(luma: Int, time: Double)] {
         let asset = AVURLAsset(url: url)
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        return try await withCheckedThrowingContinuation { continuation in
+            decoding.async { continuation.resume(with: Result { try decodedFrames(of: track, in: asset) }) }
+        }
+    }
+
+    /// Decodes a track's frames; waits for the decoder.
+    private static func decodedFrames(of track: AVAssetTrack, in asset: AVAsset) throws -> [(luma: Int, time: Double)] {
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(
             track: track,
