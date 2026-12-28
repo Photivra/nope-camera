@@ -327,6 +327,7 @@ struct VideoSettingsRowsTests {
             (.videoRedFrame, \.showsRedFrame),
             (.videoFlickerHint, \.showsFlickerHint),
             (.videoThemeColor, \.recordsInThemeColor),
+            (.videoCleanMonitor, \.showsCleanMonitorPicture),
         ]
         for (id, setting) in switches {
             let value = try #require(VideoSettingsRows.switchedSetting(of: id), "\(id)")

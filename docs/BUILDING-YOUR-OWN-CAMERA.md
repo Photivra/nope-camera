@@ -354,6 +354,7 @@ Each point is a value or a protocol your app passes. The package has no default 
 | The chosen appearance | `AppearanceIdentifier`, an open identifier the package stores and gives back; what it means is your app's | Not used |
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
+| The picture alone on a connected monitor | `cleanMonitorPicture(_:)` with a `MonitorPicture` on the viewfinder, from `NopeViewfinder` (iOS 27); `nil` leaves the system's mirroring | Not used |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
 | LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Warm Look below |
 | A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |

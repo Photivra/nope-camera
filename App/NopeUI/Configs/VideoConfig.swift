@@ -66,6 +66,9 @@ enum VideoConfig {
         // The shutter reads as a speed alone until the person asks for the angle (the maintainer's
         // decision of 2026-12-28).
         settings.showsShutterAngle = false
+        // A connected monitor mirrors the iPhone, as iOS does by itself, until the person asks for
+        // the picture alone.
+        settings.showsCleanMonitorPicture = false
         settings.slowMotionPlayback = .atRateRecorded
         settings.isTimeLapse = false
         settings.timeLapseInterval = 2

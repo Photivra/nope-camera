@@ -73,6 +73,28 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
         await frameFeed.setHandler(handler, for: viewer)
     }
 
+    /// Starts or stops sending the live video frames to a picture shown beside the viewfinder, such
+    /// as a connected monitor's (`NopeViewfinder`, `View.cleanMonitorPicture(_:)`). The viewfinder's
+    /// own picture and frames go on as they are.
+    ///
+    /// The frames come from the session's one video data output, as for
+    /// ``setPreviewFrameHandler(_:for:)``. In Video that output is in the session all the time and
+    /// only its connection is turned on and off, so starting or stopping this picture never ends a
+    /// recording (``LiveVideoOutputRule``). In Photo the output is added or removed.
+    ///
+    /// Privacy rule: the frames are for drawing on a screen only (``PreviewFrame``).
+    ///
+    /// It returns after the session has followed.
+    ///
+    /// - Parameters:
+    ///   - handler: Called on the video queue for each frame, or `nil` to stop.
+    ///   - viewer: The identity of the picture the handler belongs to.
+    @_spi(NopeInternals) public func setMonitorFrameHandler(
+        _ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier
+    ) async {
+        await frameFeed.setMonitorHandler(handler, for: viewer)
+    }
+
     /// Converts a viewfinder point into the camera's coordinates with the connected layer's
     /// `captureDevicePointConverted(fromLayerPoint:)`, which accounts for the layer's video
     /// gravity, rotation and front-camera mirroring (`AVCaptureVideoPreviewLayer.h`).

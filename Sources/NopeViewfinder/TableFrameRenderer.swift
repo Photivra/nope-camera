@@ -53,11 +53,19 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
     /// The color space of the drawn picture: sRGB, as the preview layer shows it.
     private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
 
+    /// Whether frames are drawn with no table set too, as they are: for a picture that has no
+    /// preview layer under it, such as a connected monitor's (``MonitorScreenView``). The
+    /// viewfinder's own renderer draws nothing without a table and shows its preview layer.
+    private let drawsWithoutTable: Bool
+
     /// Creates a renderer for a layer, or `nil` on a device without Metal.
     ///
-    /// - Parameter layer: The layer to draw into.
-    init?(layer: CAMetalLayer) {
+    /// - Parameters:
+    ///   - layer: The layer to draw into.
+    ///   - drawsWithoutTable: Whether frames are drawn with no table set too. Defaults to `false`.
+    init?(layer: CAMetalLayer, drawsWithoutTable: Bool = false) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
+        self.drawsWithoutTable = drawsWithoutTable
         layer.device = device
         layer.pixelFormat = .bgra8Unorm
         // Core Image writes into the drawable's texture, so it can't be framebuffer-only.
@@ -117,16 +125,21 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         let interval = TableFrameRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             heat: HeatLevel(ProcessInfo.processInfo.thermalState))
-        let area = state.withLock { state -> CGSize? in
-            guard state.table != nil, state.drawableSize.width > 0, state.drawableSize.height > 0,
+        let drawsWithoutTable = drawsWithoutTable
+        let due = state.withLock { state -> (area: CGSize, input: ViewfinderTableInput)? in
+            guard state.table != nil || drawsWithoutTable, state.drawableSize.width > 0, state.drawableSize.height > 0,
                 state.pacer.shouldDraw(at: time, interval: interval)
             else { return nil }
-            return state.drawableSize
+            return (state.drawableSize, state.input)
         }
-        guard let area, let (cube, input) = currentCube(), let colorSpace, let drawable = layer.nextDrawable(),
+        guard let due else { return }
+        let area = due.area
+        // With no table, the frame is drawn as it is, read the way the input says.
+        let look = currentCube()
+        guard look != nil || drawsWithoutTable, let colorSpace, let drawable = layer.nextDrawable(),
             let commandBuffer = commandQueue.makeCommandBuffer()
         else { return }
-        let image = TableFrameGeometry.image(for: frame, cube: cube, input: input, area: area)
+        let image = TableFrameGeometry.image(for: frame, cube: look?.cube, input: look?.input ?? due.input, area: area)
         context.render(
             image, to: drawable.texture, commandBuffer: commandBuffer, bounds: CGRect(origin: .zero, size: area),
             colorSpace: colorSpace)

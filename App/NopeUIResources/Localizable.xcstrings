@@ -1668,6 +1668,18 @@
         }
       }
     },
+    "Search keywords: Clean Picture on Monitor" : {
+      "comment" : "Settings search keywords for Clean Picture on Monitor, separated by commas. Not shown on screen: list the words people in your language would type to show only the camera's picture on a connected monitor. HDMI and USB-C are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, external display, screen, TV, television, HDMI, USB-C, clean feed, clean HDMI, mirror, mirroring, output, field monitor"
+          }
+        }
+      }
+    },
     "Search keywords: Show Shutter Angle" : {
       "comment" : "Settings search keywords for Show Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to see the shutter as an angle in Video (issue #22).",
       "extractionState" : "manual",
@@ -5681,6 +5693,14 @@
     },
     "Show Timecode" : {
       "comment" : "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Clean Picture on Monitor" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: in Video, a monitor or television connected to the iPhone shows only the camera's picture, without the controls. \"Clean\" is the film and broadcast term for a picture with nothing drawn over it (clean feed). Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "In Video, a connected monitor shows only the camera's picture, without the controls. Off: it shows the iPhone's screen." : {
+      "comment" : "Explains the Clean Picture on Monitor switch on the Video page in Settings. A monitor is an external display or television connected to the iPhone or iPad. With the switch off, iOS mirrors the device's screen on it. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Show Shutter Angle" : {

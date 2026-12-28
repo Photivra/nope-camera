@@ -37,7 +37,7 @@ signed with Content Credentials when signing is on.
 | `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter; the location and motion adapters: `CoreLocationProvider` (implements `LocationProviding`) and `MotionGravitySource` (implements `GravitySource`) | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
-| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone. With `viewfinderColorTable(_:)` set, it draws the live frames through a `ColorLookupTable` with Core Image instead (issue #350) | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
+| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone. With `viewfinderColorTable(_:)` set, it draws the live frames through a `ColorLookupTable` with Core Image instead (issue #350). With `cleanMonitorPicture(_:)` set, a connected monitor shows the live frames alone (iOS 27) | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
 | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity (decision 199): `PhoneWatchSession` (implements `WatchLink`), `WatchSessionLink` (implements `PhoneLink`), the `WatchConnectivitySession` protocol and `SystemWatchSession` | `NopeCore`, WatchConnectivity |
 | `NopeUI` (the app's framework target in `App/NopeUI/`, not part of the package) | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
 | App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the viewfinder (`NopeViewfinder`, with its Debug UI-test pictures) and the hardware shutter, hosts `NopeUI`, holds the App Intents, and activates the Apple Watch link (`PhoneWatchSession` from `NopeWatchLink`) | Everything |
@@ -1557,6 +1557,22 @@ Photivra Nope Camera has only its own, Normal Contrast (the maintainer's decisio
   frame's values reach the table with no color conversion. The output of a table a person imports is read as
   Rec. 709 (`.recordedSignal`), and that of Normal Contrast as sRGB (`.recordedSignalToSRGB`), so no
   second curve is applied to it. Red Viewfinder's table wins, as over a style.
+- **A connected monitor.** With `cleanMonitorPicture(_:)` set on the viewfinder, a monitor connected
+  by cable or AirPlay shows the camera's picture alone (`MonitorPicture`, iOS 27). The viewfinder
+  registers a scene for the display (`UISceneAccessory.externalNonInteractive`, UIKit, "Presenting
+  content on a connected display"); while it asks for no picture the registration is off and the
+  system mirrors the device. The picture is drawn from the live video frames, not shown in a second
+  preview layer: the frames reach it beside the viewfinder (`PreviewFrameFeed.setMonitorHandler`),
+  turned by the capture angle and never mirrored (`PreviewFrame.turnedAsRecorded()`), one at a time
+  on a queue of its own (`MonitorFrameRelay`), at most 1920 pixels along the longer side
+  (`MonitorPictureSize`). In Video the video data output is in the session all the time
+  (`LiveVideoOutputRule`), so a monitor that comes or goes changes no session configuration and
+  can't end a recording. The app decides what is shown in `CleanMonitorRule` (`App/NopeUI/Logic/`):
+  only in Video with the person's Clean Picture on Monitor on
+  (`VideoSettings.showsCleanMonitorPicture`), as recorded, through a LUT that is recorded, or
+  through Normal Contrast LUT while that is on; never Red Viewfinder's table or a live aid. The
+  display's frame rate and color are left to the system (`AVCaptureExternalDisplayConfigurator` is
+  not used yet). Not checked with a monitor: docs/TESTING.md, "A clean picture on a monitor".
 - **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because `CIColorCube`
   interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2 Simulator). The kernel is part
   of the app's code as text; Core Image compiles it in the background when a table is set, and

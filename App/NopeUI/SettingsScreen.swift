@@ -248,7 +248,8 @@ public struct SettingsScreen: View {
             hasReservedStorage: camera?.video.reservedStorage != nil,
             runsOverLockScreen: camera?.video.runsOverLockScreen ?? false,
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
-            smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses))
+            smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
+            showsMonitorPicture: CleanMonitorRule.isOffered())
     }
 
     /// The list or the search results, in the navigation stack.

@@ -22,6 +22,9 @@ import UIKit
 ///
 /// With a color table set (``SwiftUICore/View/viewfinderColorTable(_:)``), the view draws the
 /// live frames through the table instead, over the hidden layer (issue #350).
+///
+/// With a monitor's picture set (``SwiftUICore/View/cleanMonitorPicture(_:)``), a connected monitor
+/// shows the live frames alone. They are drawn from the same frames, not shown in a second layer.
 public struct CameraPreviewView: View {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
@@ -39,9 +42,14 @@ public struct CameraPreviewView: View {
         self.source = source
     }
 
-    /// The host of the session's shared preview layer.
+    /// The picture a connected monitor shows, or `nil` for none.
+    @Environment(\.cleanMonitorPicture) private var monitorPicture
+
+    /// The host of the session's shared preview layer, with the picture for a connected monitor
+    /// behind it (``SwiftUICore/View/cleanMonitorPicture(_:)``).
     public var body: some View {
         PreviewHost(source: source, colorTable: colorTable, tableInput: tableInput)
+            .modifier(MonitorPictureModifier(source: source, picture: monitorPicture))
     }
 }
 
