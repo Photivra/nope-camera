@@ -8672,7 +8672,8 @@ Not run yet. In Video, record each of these and look at the file frame by frame:
 2. **The first step** after that goes to the next marked value, and back to Auto works.
 3. **Finer focus.** Move the slider and tap Decrease and Increase from 0 to 100: the number changes by one
    each time ("Near 32", "Middle 33"), the readout keeps its width, and VoiceOver reads the word and the
-   number. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
+   number. On an iPhone 390 or 393 points wide the readouts are in one row, and focus shows its number alone
+   there; its dial has the word. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
 4. **A value for each mode.** In Photo set 1/1000 s and ISO 100. In Video the shutter and ISO start on Auto;
    set 1/50 s. Back in Photo the shutter is 1/1000 s and ISO 100; in Video again it is 1/50 s and ISO is on Auto.
    Focus, white balance and exposure compensation are the same in both. Set All Controls to Auto and
@@ -9184,11 +9185,29 @@ compare the missing frames.
 8. **Changing the LUT.** Turning a LUT on or off restarts the camera once, and how long the viewfinder
    stands still; changing from one LUT to another doesn't. A press of the record button right after either
    records what the viewfinder shows.
+   During the restart note what the viewfinder shows, the last picture or black, and that "Starting the
+   camera…" shows only when the restart lasts longer than one second (`SlowStart`); the same for another
+   lens, another photo size and a change between Photo and Video. Not run yet.
 9. **On a drive,** both files are there, named after the clip.
 10. **What the files hold.** The on-device tag check on both files, with every switch off and with every
     switch on: the encoder's and the handlers' names are on the allowlist.
 11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
+
+### Center Stage on a device (to be run)
+
+Not run yet: the Simulator has no camera. The app takes control of Center Stage and turns it off
+(`AVCaptureDevice.turnCenterStageOff()`; the unit test reads the class's two properties). On a device
+whose front camera has Center Stage:
+
+1. **Control Center.** Open the front camera in Photo, then in Video, and open Control Center each time:
+   Center Stage isn't offered, or can't be turned on.
+2. **The picture.** Move from side to side in front of the camera, before and during a recording: the
+   picture's edges stay where they are, and the saved video shows the same.
+3. **From another app.** Turn Center Stage on in another camera or video call app, then open Photivra Nope
+   Camera: 1 and 2 still hold.
+4. **The other effects.** Note which effects Control Center offers while the app is open, such as Portrait
+   or reactions, and whether one of them changes the picture. The app sets nothing for them.
 
 ### The viewfinder's smoothness with a LUT on a device (to be run)
 

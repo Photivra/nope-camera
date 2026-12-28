@@ -8,9 +8,10 @@ import SwiftUI
 /// 2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most (chosen only where
 ///    it fits at ``scaledWidthFactor``, so it is never cut);
 /// 3. ``Form/unitBesideMode``: the unit word moves up beside the mode letter ("M ISO" over
-///    "12,096", "M Far" over "82"), so the number is whole. Only ISO and focus have this form.
+///    "12,096"), so the number is whole. Focus, whose word is too long for that line, shows its number
+///    alone ("M" over "82"); its dial and VoiceOver keep the word. Only ISO and focus have this form.
 ///
-/// A value is never cut, rounded or abbreviated. The layout measures the forms it is given and
+/// A value is never cut or rounded, and a number is never abbreviated. The layout measures the forms it is given and
 /// draws only the one it picks; the readout's VoiceOver label and value are the same in every
 /// form, because the readout is one accessibility element (`ControlReadout`).
 ///
@@ -59,7 +60,7 @@ struct ReadoutValueLayout: Layout {
         /// The mode letter over the whole value, scaled down to 85% at most.
         case scaled
 
-        /// The unit word beside the mode letter, over the number.
+        /// The unit word beside the mode letter, or no word for focus, over the number.
         case unitBesideMode
     }
 
@@ -239,13 +240,14 @@ enum ReadoutFormRole: LayoutValueKey, Equatable {
 }
 
 /// A readout's text: the whole value and, for a value whose unit can move up beside the mode
-/// letter, its unit and number.
+/// letter or be left out, its unit and number.
 struct ReadoutText {
     /// The whole value, such as "ISO 12,800" or "1/16000".
     let value: String
 
-    /// The unit word and the number ("ISO" and "12,800"), or `nil`.
-    let unitAndNumber: (unit: String, number: String)?
+    /// The unit word and the number ("ISO" and "12,800"), without a word for one that the narrowest
+    /// form leaves out (a focus position's "Far"), or `nil`.
+    let unitAndNumber: (unit: String?, number: String)?
 
     /// What stands beside the mode letter, the shutter's angle in Video ("360°"), or `nil`.
     let besideMode: String?
@@ -256,7 +258,7 @@ struct ReadoutText {
     ///   - value: The whole value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
-    init(value: String, unitAndNumber: (unit: String, number: String)? = nil, besideMode: String? = nil) {
+    init(value: String, unitAndNumber: (unit: String?, number: String)? = nil, besideMode: String? = nil) {
         self.value = value
         self.unitAndNumber = unitAndNumber
         self.besideMode = besideMode
@@ -274,8 +276,8 @@ struct ReadoutValue: View {
     let value: String
 
     /// The unit word and the number, for a value whose unit can move up beside the mode letter
-    /// ("ISO" and "12,096"), or `nil`.
-    let unitAndNumber: (unit: String, number: String)?
+    /// ("ISO" and "12,096"), or that the narrowest form shows alone (no unit and "82"), or `nil`.
+    let unitAndNumber: (unit: String?, number: String)?
 
     /// The widest text the readout can show, measured to choose the size and the form, or `nil`
     /// to measure the value itself.
@@ -297,7 +299,7 @@ struct ReadoutValue: View {
     ///   - widest: The widest text the readout can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String, number: String)? = nil,
+        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String?, number: String)? = nil,
         widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
@@ -308,12 +310,21 @@ struct ReadoutValue: View {
         self.besideMode = besideMode
     }
 
+    /// The same value without the form that leaves its word out, to measure how narrow the tile can be
+    /// with the word (``ReadoutWidthWithWord``); `nil` for a value whose every form shows it all.
+    var keepingWord: ReadoutValue? {
+        guard let unitAndNumber, unitAndNumber.unit == nil else { return nil }
+        return ReadoutValue(
+            isManual: isManual, isHeld: isHeld, value: value,
+            widest: widest.map { ReadoutText(value: $0.value, besideMode: $0.besideMode) }, besideMode: besideMode)
+    }
+
     /// The forms, of which the layout draws one.
     var body: some View {
         ReadoutValueLayout {
             fullForm(value, besideMode: besideMode, isManual: isManual, isHeld: isHeld)
             if let unitAndNumber {
-                unitForm(unitAndNumber, isManual: isManual)
+                unitForm(unitAndNumber, isManual: isManual, isHeld: isHeld)
                     .layoutValue(key: ReadoutFormRole.self, value: .unitBesideMode)
             }
             if besideMode != nil {
@@ -371,17 +382,23 @@ struct ReadoutValue: View {
         }
     }
 
-    /// The unit-beside-mode form of a value: the letter and the unit word over the number.
+    /// The unit-beside-mode form of a value: the letter and the unit word, if it has one, over the
+    /// number.
     ///
     /// - Parameters:
     ///   - unitAndNumber: The unit word and the number.
     ///   - isManual: Whether the letter is "M".
-    private func unitForm(_ unitAndNumber: (unit: String, number: String), isManual: Bool) -> some View {
+    ///   - isHeld: Whether the letter is "H". Defaults to `false`.
+    private func unitForm(
+        _ unitAndNumber: (unit: String?, number: String), isManual: Bool, isHeld: Bool = false
+    ) -> some View {
         form {
             HStack(spacing: NopeSpace.xxs) {
-                ReadoutModeLetter(isManual: isManual)
-                Text(verbatim: unitAndNumber.unit)
-                    .font(NopeFont.readoutMode)
+                ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
+                if let unit = unitAndNumber.unit {
+                    Text(verbatim: unit)
+                        .font(NopeFont.readoutMode)
+                }
             }
             Text(verbatim: unitAndNumber.number)
                 .font(NopeFont.readoutValue)
@@ -443,14 +460,25 @@ enum ReadoutNarrowestWidth: LayoutValueKey {
     static let defaultValue: CGFloat = 0
 }
 
-/// Measures a readout's value at its narrowest, in a hidden copy behind the readout, and sets
-/// ``ReadoutNarrowestWidth`` on the readout.
+/// The narrowest width a readout's tile can take with its word, for a value whose narrowest form
+/// leaves the word out (``ReadoutValue/keepingWord``). The row tries it before
+/// ``ReadoutNarrowestWidth``, so the word goes only where the row is too narrow for it.
+enum ReadoutWidthWithWord: LayoutValueKey {
+    /// No such width: the readout's every form shows its whole value.
+    static let defaultValue: CGFloat = 0
+}
+
+/// Measures a readout's value at its narrowest, in hidden copies behind the readout, and sets
+/// ``ReadoutNarrowestWidth`` and ``ReadoutWidthWithWord`` on the readout.
 struct ReportsNarrowestWidth: ViewModifier {
     /// The readout's value, as the readout draws it.
     let value: ReadoutValue
 
     /// The narrowest width measured, in points; 0 before the first measurement.
     @State private var narrowest: CGFloat = 0
+
+    /// The narrowest width measured with the word, in points; 0 without such a form.
+    @State private var withWord: CGFloat = 0
 
     /// Creates the modifier.
     ///
@@ -470,7 +498,16 @@ struct ReportsNarrowestWidth: ViewModifier {
                     .accessibilityHidden(true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { narrowest = $0 }
             }
+            .background {
+                if let keepingWord = value.keepingWord {
+                    NarrowestWidthProbe { keepingWord }
+                        .hidden()
+                        .accessibilityHidden(true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { withWord = $0 }
+                }
+            }
             .layoutValue(key: ReadoutNarrowestWidth.self, value: narrowest)
+            .layoutValue(key: ReadoutWidthWithWord.self, value: withWord)
     }
 }
 

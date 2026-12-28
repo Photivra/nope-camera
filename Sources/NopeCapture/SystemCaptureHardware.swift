@@ -287,6 +287,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {
         let result: Result<Void, CaptureError> = await withCheckedContinuation { continuation in
             queue.async {
+                // Before the session is set up, so no frame is cropped by it (AGENTS.md, rule 3).
+                AVCaptureDevice.turnCenterStageOff()
                 do throws(CaptureError) {
                     try self.apply(configuration)
                 } catch {
