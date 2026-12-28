@@ -62,6 +62,11 @@
 #                                                        the device type of a runtime this job
 #                                                        added (scripts/add-simulator-runtime.sh)
 #   scripts/ui-test-run-lib.sh --simulator-host-crashed <reports dir> <marker file>
+#   scripts/ui-test-run-lib.sh --announce-failures <job label>
+#                                                        copies an xcodebuild log from standard
+#                                                        input to standard output and, on GitHub
+#                                                        Actions, adds an error annotation after
+#                                                        each "Test Case … failed" line
 set -euo pipefail
 
 lib_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -274,7 +279,28 @@ recorded_runtime() { # recorded_runtime <platform> <version> <name>
   awk -F'\t' -v p="$1" -v v="$2" -v n="$3" '$1 == p && $2 == v && $4 == n { type = $3 } END { if (type != "") print type }' "$file"
 }
 
+# Copies an xcodebuild log from standard input to standard output, line by line as it comes. On
+# GitHub Actions (GITHUB_ACTIONS is "true") it adds an error annotation after each "Test Case …
+# failed" line, naming the test, its time and the job, so the failure shows on the run's page
+# while the job goes on (docs/TESTING.md, "A failure is announced when it happens"). XCTest prints
+# that line only for a test that failed: an expected failure (XCTExpectFailure) doesn't fail its
+# test. The class and test names are XCTest's own, without spaces, so the annotation can carry no
+# text of the test's output. Elsewhere, as on a Mac, the log is copied unchanged.
+announce_failures() { # announce_failures <job label>
+  awk -v label="$1" -v actions="${GITHUB_ACTIONS:-}" '
+    { print; fflush() }
+    actions == "true" && match($0, /^Test Case .-\[[^ ]+ [^ ]+\]. failed \([0-9.]+ seconds\)/) {
+      line = substr($0, RSTART, RLENGTH)
+      name = line; sub(/^Test Case .-\[[^.]+\./, "", name); sub(/\]. failed.*$/, "", name); sub(/ /, "/", name)
+      seconds = line; sub(/^.*failed \(/, "", seconds); sub(/ seconds\)$/, "", seconds)
+      printf "::error title=UI test failed in %s::%s failed after %s seconds. The job goes on; its other results come when it ends.\n", label, name, seconds
+      fflush()
+    }'
+}
+
 case ${1:-} in
+  --announce-failures) [[ $# -eq 2 ]] || { echo "usage: $0 --announce-failures <job label>" >&2; exit 2; }
+    announce_failures "$2"; exit ;;
   --classify) [[ ($# -eq 4 || $# -eq 5) && -f $2 ]] || { echo "usage: $0 --classify <log> <status> <host crashed> [no-credit file]" >&2; exit 2; }
     shift; classify "$@"; exit ;;
   --passed-tests) [[ -f ${2:-} ]] || { echo "usage: $0 --passed-tests <log>" >&2; exit 2; }
@@ -351,12 +377,14 @@ reprepare() {
   prepare
 }
 
-# One xcodebuild run. Sets run_status; the log is in $log.
+# One xcodebuild run. Sets run_status; the log is in $log. Each failed test is announced when it
+# fails (announce_failures), so a fix can start while the job's other tests still run.
 run_tests() { # run_tests [extra xcodebuild args…]
   rm -rf "$result"
   set +e
   xcodebuild test-without-building "${xcodebuild_args[@]}" ${tests[@]+"${tests[@]}"} \
-    ${iterations[@]+"${iterations[@]}"} ${@+"$@"} -resultBundlePath "$result" 2>&1 | tee "$log"
+    ${iterations[@]+"${iterations[@]}"} ${@+"$@"} -resultBundlePath "$result" 2>&1 | tee "$log" \
+    | announce_failures "${job_label:-UI tests}"
   run_status=${PIPESTATUS[0]}
   set -e
 }
