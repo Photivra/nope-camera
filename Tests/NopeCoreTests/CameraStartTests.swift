@@ -73,4 +73,26 @@ struct CameraStartTests {
         await model.send(.resumeCamera)
         #expect(model.sessionStatus == .running && model.canStartRecording)
     }
+
+    /// Leaving the app and coming back after a failed start: the camera is started again, and never said
+    /// to run while nothing is configured.
+    @Test(arguments: [nil, CaptureError.configurationFailed])
+    func aReturnAfterAFailedStartStartsTheCamera(secondStartEndsWith error: CaptureError?) async {
+        let backend = ScriptedVideoBackend()
+        let model = VideoModelTests.model(backend)
+        await model.send(.start)
+        await backend.setOnNextVideoStart { .configurationFailed }
+        await model.send(.video(.setMode(.video)))
+        #expect(model.sessionStatus == .failed(.configurationFailed))
+        let events = Task { await model.observeEvents() }
+        defer { events.cancel() }
+        backend.emit(.interrupted(.backgrounded))
+        await waitUntil { model.sessionStatus == .interrupted(.backgrounded) }
+        await backend.setOnNextVideoStart { error }
+        backend.emit(.interruptionEnded)
+        let expected: SessionStatus = error.map { .failed($0) } ?? .running
+        await waitUntil { model.sessionStatus == expected }
+        #expect(await backend.videoStarts.count == 2)
+        #expect(model.canStartRecording == (error == nil))
+    }
 }

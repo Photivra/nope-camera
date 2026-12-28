@@ -1100,6 +1100,9 @@ public final class CameraModel {
             followVideoLook()
         } catch {
             guard !cameraStarts.isAskedAgain else { return }
+            // The end of an interruption, such as a return from another app, then starts the camera
+            // instead of only saying that it runs.
+            errorRestarts.isOwed = true
             sessionStatus = .failed(error)
             // The camera didn't start, so a light waiting for it is turned off rather than left
             // waiting (issue #75).

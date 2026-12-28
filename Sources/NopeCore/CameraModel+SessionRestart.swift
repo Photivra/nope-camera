@@ -86,8 +86,9 @@ struct ErrorRestarts {
     /// When the last of them ended, or `nil` before the first.
     var last: ContinuousClock.Instant?
 
-    /// Whether the camera is stopped by an error and has not been started since: a restart waits
-    /// for its pause or for an interruption to end, or the camera was left stopped.
+    /// Whether the camera is stopped by an error, or could not be started, and has not been started
+    /// since: a restart waits for its pause or for an interruption to end, or the camera was left
+    /// stopped.
     var isOwed = false
 
     /// The pause before the next restart, while it runs.

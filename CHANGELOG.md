@@ -116,7 +116,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.2, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
-- Video in development for 1.3.0 (#22): Apple Log in HEVC is recorded from the camera's own frames, after it never started on an iPhone 18 Pro; not yet checked there. Changes made while the camera starts no longer start it twice, and a start that fails stops it.
+- Video in development for 1.3.0 (#22): Apple Log in HEVC is recorded from the camera's own frames, after it never started on an iPhone 18 Pro; not yet checked there. Changes made while the camera starts no longer start it twice, and a start that fails stops it. After a failed start, coming back from another app starts the camera again; before, the screen said it was ready although nothing was set up to record.
 - The camera's picture with a LUT, or in Night Mode with Red Viewfinder on, in development for 1.3.0: frames that arrived slightly early were left out, so the picture was less smooth than without a LUT. Every frame up to 60 a second is now drawn, or up to 30 in Low Power Mode or when the device is hot. Not yet checked on an iPhone.
 - HEVC video with a LUT, in development for 1.3.0 (#362): the LUT's data is made once for a recording, not again for every frame. Not yet checked on an iPhone.
 - Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
