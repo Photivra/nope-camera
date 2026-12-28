@@ -445,7 +445,7 @@ struct VideoPillTests {
         #expect(height(.standard, .large) >= height(nil, .large))
         #expect(height(.standard, .accessibility3) > height(nil, .accessibility3))
         #expect(VideoFormatStatus.twoLineName(of: .appleLogProRes) == "Apple Log\u{A0}·\nProRes")
-        #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: .proResRAW))
+        #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: VideoFormat.proResRAW))
     }
 
     @Test func aLongNameIsCutOnALineOfValues() {
