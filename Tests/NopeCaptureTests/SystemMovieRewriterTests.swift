@@ -161,7 +161,8 @@ struct SystemMovieRewriterTests {
     /// The first brightness value of every frame, in ten bits, and the frames' times.
     static func frames(_ url: URL) async throws -> [(luma: Int, time: Double)] {
         let asset = AVURLAsset(url: url)
-        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        // Not Sendable; from here on only the decoding queue uses it.
+        nonisolated(unsafe) let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
         return try await withCheckedThrowingContinuation { continuation in
             decoding.async { continuation.resume(with: Result { try decodedFrames(of: track, in: asset) }) }
         }
