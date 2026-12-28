@@ -397,7 +397,7 @@ extension NopeAppUITests {
         matching.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { matching.isSelected })
         XCTAssertEqual(shutter.value as? String, "Manual, 1/60, 180°")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
         app.buttons["Increase"].firstMatch.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !matching.isSelected })
         app.buttons["Decrease"].firstMatch.tap()
