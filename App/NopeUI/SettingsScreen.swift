@@ -13,9 +13,9 @@ extension EnvironmentValues {
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
-/// - Photos: Formats, Save Photos To, LUTs, then All Photo Settings, a page with HEIF and JPEG
+/// - Photos: Format, Save To, LUTs, then All Photo Settings, a page with HEIF and JPEG
 ///   Copies, Photo Size and Mirror Front Camera;
-/// - Video (issue #22), under Photos, where the camera records video: Format, Record To, then All
+/// - Video (issue #22), under Photos, where the camera records video: Format, Save To, then All
 ///   Video Settings, the Video page with the rest;
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
@@ -504,7 +504,7 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.")
 
-    /// Formats, Save Photos To and LUTs, the photo settings used most, then All Photo Settings, the
+    /// Format, Save To and LUTs, the photo settings used most, then All Photo Settings, the
     /// page with the rest (``allPhotoSettingsPage``): what each photo is saved as, and where.
     private var photosSection: some View {
         Section {
@@ -592,7 +592,7 @@ public struct SettingsScreen: View {
 
     /// Video (issue #22), in a group of its own under Photos (the maintainer's decision of
     /// 2026-12-27), with the heading "Video" and the shape of Photos (the maintainer's decisions of
-    /// 2026-12-28): Format, with the format in use as its value, Record To where the device can
+    /// 2026-12-28): Format, with the format in use as its value, Save To where the device can
     /// record to a drive, then All Video Settings, the page with the rest.
     private var videoSection: some View {
         Section {

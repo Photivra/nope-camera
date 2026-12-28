@@ -1376,9 +1376,9 @@ layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared
   none failed (runs 51712749640, 51712760648, 51712771768, 51712783552, 51712794758 and
   51712805407). The package's 2,883 unit tests and the app's 846 passed with 100% coverage.
 
-- **The notes in Formats** (why a RAW can look brighter than its HEIF and JPEG copies): the script
+- **The notes in Format** (why a RAW can look brighter than its HEIF and JPEG copies): the script
   names the whole suite again, because the texts are in a shared catalog. The maintainer decided that
-  the closest tests are enough: 228 tests each on iPhone and iPad (Formats, the format sheet, the
+  the closest tests are enough: 228 tests each on iPhone and iPad (Format, the format sheet, the
   other settings pages, Help, text size, themes and Night Mode), beside the unit tests. Pull request
   #410 names the runs and their results.
 
@@ -1745,7 +1745,7 @@ button stayed gray (1448 to 1452 pixels on the iPad Simulator, 1451 on the iPhon
 in Night Mode each pushed page draws its own red back button (`nightBarBack()`), which keeps the
 system's identifier, a tap anywhere in its 44-point target, and a swipe from the leading edge.
 The walks cover every Settings page and the pages pushed from them, Help, Settings search, the
-camera's sheets and their pushed pages, Burst, the viewer's share step, and Formats and Light
+camera's sheets and their pushed pages, Burst, the viewer's share step, and Format and Light
 Meter right to left and at the largest text size, and Compare and its Details page
 (`testNightBarsInCompare`; `testCompareBarButtonsAreReadable` measures their contrast only). `testNightBackCommandBracket` goes back from a pushed page with
 Command-[ on a hardware keyboard, which the night back button answers to; it passes on the
@@ -1861,7 +1861,7 @@ other finding fails the test:
   - on iPad, "Potentially inaccessible text" with no element while a popover is open. The
     audit reads the screen's text and reports text it can't match to an element; beside a
     popover it read the camera screen's text that the popover's edge cuts ("ff" and "e. in
-    the Settings app." of "Camera Access Is Off" beside the Formats page, "Tint" of the live
+    the Settings app." of "Camera Access Is Off" beside the Format page, "Tint" of the live
     readout beside Viewfinder Overlays, in the failing runs' recordings). The Settings list
     with its search field passed the same check where no text was cut;
   - "Text clipped" on the Live Activity row's title or explanation in Settings
@@ -2123,7 +2123,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | Scenario | Test |
 |---|---|
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
-| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Record To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Save To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
 | `allow`, `signingFails`, `noRAW` | The last photo (issues #36, #53): after a save the thumbnail is a button named "Last Photo" with a simulated picture; a tap opens the Last Photo viewer (the UI test store holds Last Photo Opens: Viewer unless `-NopeSimulatedLastPhotoInstall` is given; `LastPhotoOpensUITests.swift` covers Photos), whose Photo Details opens "What's in This Photo", which lists the files, signature (signed, or "Not signed" with the reason), processing (the fallback's "processed by the phone's camera"), the details left out with "Off in Settings", and the timings, at the default and largest text sizes and right-to-left; tapping the thumbnail opens the viewer and not another app, and its Open in Photos brings the Photos app to the front; with `manual` and a bracket, each frame is its own page of the viewer |
@@ -2174,7 +2174,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `keepsStopping` | The camera stops with a runtime error after its first start and after each of the 3 restarts the app makes, then stays stopped: "The camera couldn't start. Tap to try again, or choose another lens."; a tap starts it and it runs (issue #402; `CameraPausedUITests.swift`) |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
-| `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Formats, HEIF and JPEG Copies (top and bottom), Details in Each File (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
+| `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Format, HEIF and JPEG Copies (top and bottom), Details in Each File (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
 
 UI test launches store settings in their own `UserDefaults` suite, emptied at each launch
 (`SimulatedCameraLaunch.settingsStore()`), so every test starts from the defaults and the real
@@ -3121,40 +3121,40 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | First run | default | default | right to left | light | both | all | `NopeAppUITests/testFirstRunAtTheLargestTextSizeAndRightToLeft` |
 | First run | default | largest | left to right | light | both | all (issues outside the window skipped) | `NopeAppUITests/testFirstRunAtTheLargestTextSizeAndRightToLeft` |
 | First run | default | largest | left to right | light | both | all (elements past the window edge left out) | `NopeAppUITests/testFirstRunLargestTextAndRightToLeft` |
-| Formats | opened from the format chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
-| Formats | opened from the format chip | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
-| Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNote` |
-| Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAndNote` |
-| Formats (format sheet) | lens without RAW, processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPhone | all (contrast in a second audit) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Formats (format sheet) | lens without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNote` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPhone | all | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
-| Formats (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the note's last line | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
-| Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Formats (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format | opened from the format chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
+| Format | opened from the format chip | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
+| Format (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Format (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Format (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNote` |
+| Format (format sheet) | lens without RAW, processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAndNote` |
+| Format (format sheet) | lens without RAW, processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPhone | all (contrast in a second audit) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
+| Format (format sheet) | lens without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNote` |
+| Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
+| Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPhone | all | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
+| Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the note's last line | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
+| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Guide | page 1 of 9, Take a photo | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 1 of 9, Take a photo | default | left to right | light | both | all | `NopeAppUITests/testGuideOpensFromSettingsAndNotFromAbout` |
 | Guide | page 1 of 9, Take a photo | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
@@ -3221,7 +3221,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
 | Help › Shoot RAW | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpTopicsAtTheLargestTextSize` |
-| Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings and Related header clipped-text findings set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
+| Help › Shoot RAW | scrolled to Related and Open Format in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Format in Settings and Related header clipped-text findings set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testWarningExplanationLearnMore` |
@@ -3515,8 +3515,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Self-Timer sheet | opened from the Timer card | largest | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | default | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the Accessibility keyboard sentence (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | largest | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the measured texts and the search placeholder (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize` |
-| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Formats and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
-| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Formats, Presets, When Sharing and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Format and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Format, Presets, When Sharing and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
 | Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
 | Settings | default | default | left to right | Dark Orange | both | all but Dynamic Type (test choice) | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Settings | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -3796,26 +3796,26 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Fast Shutter | manual controls on, "not used now" line | largest | left to right | light | iPhone | all | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
-| Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
-| Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
-| Settings › Formats | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Formats | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Formats | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Formats | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Formats | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
-| Settings › Formats | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
-| Settings › Formats | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
-| Settings › Formats | default | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
-| Settings › Formats | default | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › Formats | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › Formats | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Formats | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Formats | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Settings › Formats › Paired with RAW | the choices, None chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
+| Settings › Format | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
+| Settings › Format | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
+| Settings › Format | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
+| Settings › Format | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
+| Settings › Format | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Format | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Format | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
+| Settings › Format | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
+| Settings › Format | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
+| Settings › Format | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
+| Settings › Format | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
+| Settings › Format | default | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
+| Settings › Format | default | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
+| Settings › Format | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
+| Settings › Format | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Format | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Format | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Settings › Format › Paired with RAW | the choices, None chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
 | Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFileOptionsChangeAndRestore` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignInNightMode` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignInNightMode` |
@@ -3913,7 +3913,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | default | default | left to right | light | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
-| Settings › Save Photos To | a drive chosen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testPhotosAreSavedToADrive` |
+| Settings › Save To | a drive chosen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testPhotosAreSavedToADrive` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | scrolled to Interval | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesHidesAModeFromTheRow` |
@@ -3955,7 +3955,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
-| Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
+| Settings › Video › Save To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Microphone | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
@@ -4940,7 +4940,7 @@ controls that end on their own", are unchanged.
   `settingsPageArguments(_:row:)` use them. The three tests that measure a text at each of nine
   text sizes still relaunch at each size but no longer navigate to the page, and the Dim After,
   Fast Shutter and Keep Night Mode After Astro row tests open on their row. Each page is still
-  opened by tapping in at least one test: Formats, HEIF and JPEG Copies, Details in Each File,
+  opened by tapping in at least one test: Format, HEIF and JPEG Copies, Details in Each File,
   Accessibility, Honesty and About in the Settings audit tests (`auditSettingsScreens`),
   Assistant Access in `AssistantAccessUITests`, Viewfinder Overlays in `OverlayUITests`, Fast
   Shutter in `FastShutterScopeUITests`, and the other pages in their own tests, which don't use
@@ -5417,10 +5417,10 @@ AccessibilityXXXL:
 
 If a measuring test fails, the exception is withdrawn.
 
-#### Record To beside the iPad's popover
+#### Save To beside the iPad's popover
 
 On iPad, `testVideoRecordsToADrive` reported "Potentially inaccessible text" with no element on the
-Record To page, as other audits beside the Settings popover do (`isTextCutByAPopover`). By the
+Save To page, as other audits beside the Settings popover do (`isTextCutByAPopover`). By the
 maintainer's decision of 2026-12-25 the test sets aside this finding, only without an element and only
 while a popover is open. Every finding on an element still fails, and so does every finding on iPhone.
 
@@ -7079,7 +7079,7 @@ numbers). Two Debug-only tools measure it (`App/NopeApp/DebugTools/PreviewCost.s
   (`PhotoSaver.makesPreviews`): the viewer shows each photo's "only the thumbnail is left"
   fallback. A normal launch makes them again.
 
-On each test device, Debug build, signing off, RAW only (Settings › Formats), Burst at Fast,
+On each test device, Debug build, signing off, RAW only (Settings › Format), Burst at Fast,
 nothing else running:
 
 1. Launch normally (`xcrun devicectl device process launch --device <device-id>
@@ -7265,7 +7265,7 @@ bar in Night Mode: Details is drawn in the night red, as the "?" is, since the s
 items outside the multiply on a device. The `NopeAppUITests` teardown switches a dark device to light: read the
 appearance first and restore it afterwards.
 
-### Formats chip after a relaunch (issue 31 of the 1.1 device findings, open)
+### Format chip after a relaunch (issue 31 of the 1.1 device findings, open)
 
 Not reproduced in 12 launches on an iPad Air 5, 4 of them cycling through RAW + JPEG and back with
 an immediate quit. No code path writes the formats at launch: the saved settings are written only
@@ -7601,7 +7601,7 @@ The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSetting
 cameras (`ProcessedMarkerUITests.swift`). What the camera reports about distortion correction
 can only be checked on hardware. On each device available (record the model and iOS version):
 
-- **Fresh install:** Settings shows Formats "RAW (DNG)", Sign Each File off and Focus on Faces
+- **Fresh install:** Settings shows Format "RAW (DNG)", Sign Each File off and Focus on Faces
   off; the first photo says "Saved. Not signed: signing is off in Settings." and Photos gets one
   DNG; Factory Defaults returns to the same values. Installing over an earlier build keeps the
   formats, signing and Focus on Faces the person had stored.
@@ -8421,8 +8421,8 @@ Not run yet: every line is an open question or an assumption until it is (checks
 the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C drive and a slow one.
 
 1. **Who has it.** Note `AVExternalStorageDeviceDiscoverySession.isSupported` for each iPhone and iPad:
-   Record To shows only where it is true.
-2. **Access.** Opening Settings › Video › Record To asks for nothing. "Record to a Drive…" shows iOS's
+   Save To shows only where it is true.
+2. **Access.** Opening Settings › Video › Save To asks for nothing. "Record to a Drive…" shows iOS's
    prompt once; note its words. Declined, the page says so, and Open Settings leads to the switch.
    Changing the switch there: note whether iOS closes the app, and that the page is right afterwards.
 3. **A recording.** In each format, a recording to the drive opens on a Mac and isn't in Photos,
@@ -9214,7 +9214,7 @@ with the Open nope. control on the Lock Screen, locked.
 5. **Memory.** A 4K recording of five minutes in each format, signed: the system doesn't end the
    extension.
 6. **A photo while recording** works as in the app.
-7. **What is left out:** no Record To, no LUT, no imported table and no Finish Saving While Locked in its
+7. **What is left out:** no Save To, no LUT, no imported table and no Finish Saving While Locked in its
    Settings, and Normal Contrast shows Log video when it was chosen in the app.
 8. **Opening the app** from the Lock Screen camera during a recording ends it, and it is saved.
 

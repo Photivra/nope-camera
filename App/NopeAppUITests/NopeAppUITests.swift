@@ -696,7 +696,7 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// Opens Settings from the camera screen and audits every settings screen: Settings,
-    /// Formats, HEIF and JPEG Copies, Details in Each File, Accessibility, Honesty, About and the
+    /// Format, HEIF and JPEG Copies, Details in Each File, Accessibility, Honesty, About and the
     /// license text.
     ///
     /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
@@ -712,8 +712,8 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
 
-        open(app, row: "Formats")
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
+        settingsElement(app, "settings.formats").tap()
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         // HEIF is on (the factory formats, from 1.2), so the copies page shows its files.
         goBack(app)
@@ -1083,7 +1083,7 @@ final class NopeAppUITests: XCTestCase {
     /// The audit reads the screen's text and reports text it can't match to an element. Beside a
     /// popover it reads the camera screen's text that the popover's edge cuts: in the failing
     /// runs' recordings, "ff" and "e. in the Settings app." of "Camera Access Is Off" and its
-    /// explanation beside the Formats page, and "Tint" of the live readout beside Viewfinder
+    /// explanation beside the Format page, and "Tint" of the live readout beside Viewfinder
     /// Overlays. The whole text is an element of the screen under the popover, which is modal,
     /// and the Settings list with its search field passed the same check where no text was cut.
     /// Only this check's element-less finding is skipped, and only while a popover shows; every
@@ -1263,7 +1263,7 @@ final class NopeAppUITests: XCTestCase {
         }
         // A Dynamic Type finding on text in the bottom fifth of the window: the audit enlarges
         // the text, pushes it past the edge and can't measure it. The same text styles are
-        // measured higher up on other screens (Formats, Choose Details).
+        // measured higher up on other screens (Format, Choose Details).
         if issue.auditType == .dynamicType, let element, element.frame.maxY > window.maxY - window.height / 5 {
             return true
         }
@@ -1549,7 +1549,7 @@ final class NopeAppUITests: XCTestCase {
         }
         var copiesLabel = copiesRowLabel()
         XCTAssertFalse(copiesLabel.contains("Not Saved"), copiesLabel)
-        open(app, row: "Formats")
+        settingsElement(app, "settings.formats").tap()
         let raw = app.buttons["RAW (DNG)"]
         let heif = app.buttons["HEIF"]
         XCTAssertTrue(raw.appears(timeout: 5))
@@ -1564,7 +1564,7 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         copiesLabel = copiesRowLabel()
         XCTAssertTrue(copiesLabel.contains("Not Saved"), copiesLabel)
-        open(app, row: "Formats")
+        settingsElement(app, "settings.formats").tap()
         XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         XCTAssertTrue(heif.isSelected)
@@ -2340,7 +2340,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     private func openFormatsWithAllThree(_ app: XCUIApplication) {
         openSettings(app)
-        open(app, row: "Formats")
+        settingsElement(app, "settings.formats").tap()
         let jpeg = app.buttons["JPEG"]
         XCTAssertTrue(jpeg.appears(timeout: 5))
         // RAW and HEIF at first (the factory formats, from 1.2).
@@ -2355,7 +2355,7 @@ final class NopeAppUITests: XCTestCase {
     func testPairedWithRAWAppearsWithRAWAndACopy() throws {
         let app = launch("denied")
         openSettings(app)
-        open(app, row: "Formats")
+        settingsElement(app, "settings.formats").tap()
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
         // RAW and HEIF at first (the factory formats, from 1.2).
         XCTAssertTrue(app.buttons["HEIF"].isSelected)

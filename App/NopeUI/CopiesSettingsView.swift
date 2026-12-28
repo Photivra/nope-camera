@@ -17,7 +17,7 @@ import SwiftUI
 /// 2026-12-19; the app's `FilesConfig.copyQuality`). There is no bit depth choice either: a HEIF
 /// copy is always 10-bit (the maintainer's decision of 2026-12-22; `FilesConfig.heifBitDepth`).
 /// Every control stays enabled with RAW only, so the copies can be set up before one is turned on
-/// in Formats. The Settings row is always shown. The rules and values are in `NopeSettings` and
+/// in Format. The Settings row is always shown. The rules and values are in `NopeSettings` and
 /// `DevelopedFileOptions`; this view only shows them.
 struct CopiesSettingsView: View {
     /// The settings to show and change.
@@ -42,8 +42,8 @@ struct CopiesSettingsView: View {
                     // of the drawing (a Label), the audit reported the sentence as clipped,
                     // though it showed in full.
                     Text(
-                        "No HEIF or JPEG copy is saved now. Turn one on in Formats.", bundle: .module,
-                        comment: "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.")
+                        "No HEIF or JPEG copy is saved now. Turn one on in Format.", bundle: .module,
+                        comment: "First row of the HEIF and JPEG Copies page while only RAW is saved. Format is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.")
                         .accessibilityIdentifier("settings.copies.notSaved")
                 }
             }

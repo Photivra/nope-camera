@@ -152,7 +152,7 @@ extension NopeAppUITests {
         opened("manual", "Manual Tools", Self.manualControlsOnForShots) { openManualTools($0) }
         opened("manual", "Bracket Settings") { chooseBracket($0); openBracketSettings($0) }
         opened("manual", "Interval Shooting") { chooseDrive($0, "Interval Shooting") }
-        opened("manual", "Formats") { tapScrolledTo($0, $0.buttons["Photo Format"]) }
+        opened("manual", "Format") { tapScrolledTo($0, $0.buttons["Photo Format"]) }
         for (word, card, title) in [("Timer", "Timer Settings", "Self-Timer"), ("Burst", "Fast burst", "Burst")] {
             opened("burst", title) {
                 modeOptionChoose($0, word)

@@ -92,7 +92,7 @@ struct SettingsRootRowsTests {
         #expect(SettingsRootRows.rows(in: .privacy, availability: lockScreen).last == .assistantAccess)
     }
 
-    @Test("Video has a group of its own directly below Photos: Format, Record To, then All Video Settings")
+    @Test("Video has a group of its own directly below Photos: Format, Save To, then All Video Settings")
     func videoHasItsOwnGroup() throws {
         let groups = SettingsRootRows.groups(availability: Self.everything)
         let video = try #require(groups.firstIndex { $0.header == .video })
@@ -100,7 +100,7 @@ struct SettingsRootRowsTests {
         #expect(groups[video - 1].header == .photos)
         #expect(groups[video + 1].header == .privacy)
         #expect(SettingsRootRows.rows(in: .video, availability: Self.everything) == [.videoFormat, .videoRecordTo, .video])
-        // Record To is only for a device that can record to a drive (issue #251).
+        // Save To is only for a device that can record to a drive (issue #251).
         var withoutDrives = Self.everything
         withoutDrives.offersDrives = false
         #expect(SettingsRootRows.rows(in: .video, availability: withoutDrives) == [.videoFormat, .video])

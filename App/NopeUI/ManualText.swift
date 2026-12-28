@@ -69,7 +69,7 @@ enum ManualText {
     static func openInSettings(_ setting: String) -> LocalizedStringResource {
         LocalizedStringResource(
             "Open \(setting) in Settings", bundle: bundle,
-            comment: "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Formats. Settings is the name of the app's settings screen.")
+            comment: "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Format. Settings is the name of the app's settings screen.")
     }
 
     /// R11: the first row of a topic whose feature this device lacks. The catalog has an iPad

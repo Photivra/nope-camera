@@ -529,7 +529,7 @@ struct FormatStatusStyle: ButtonStyle {
 /// For a lens without RAW the formats are read-only (owner decision of 2026-11-18): the sheet
 /// shows the processing note (``ProcessingNote``, issue #80), the one processed file that lens
 /// saves, that the format choices are for the other lenses, the Show Processed Marker switch, and
-/// a row that opens Settings at Formats to change them. Nothing on it changes the formats.
+/// a row that opens Settings at Format to change them. Nothing on it changes the formats.
 ///
 /// Look, All Photo Settings and Formats for Other Lenses close the sheet and then open Settings
 /// through `openSettingsAt`. Settings opens only once the sheet has gone, since the camera can't
@@ -647,7 +647,7 @@ struct FormatDetailsSheet: View {
     }
 
     /// The sheet for a lens without RAW: the summary and the processing note, the one file the
-    /// lens saves (read-only), the Show Processed Marker switch, and the row that opens Formats.
+    /// lens saves (read-only), the Show Processed Marker switch, and the row that opens Format.
     private var processedLensForm: some View {
         NopeForm {
             Section {
@@ -683,12 +683,12 @@ struct FormatDetailsSheet: View {
                         Text(String(
                             localized: "Photo Format sheet: Formats for Other Lenses", defaultValue: "Formats for Other Lenses",
                             bundle: .module,
-                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Formats, where the formats of the other lenses are chosen."))
+                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the formats of the other lenses are chosen."))
                     }
                 }
             }
         }
-        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text(SettingsText.formats))
     }
 
     /// A row that closes the sheet and then opens Settings at a page, drawn like a navigation

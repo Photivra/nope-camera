@@ -569,7 +569,7 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 
-    // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
+    // Issue #220, section 5: the HEIF and JPEG Copies, Format and Photo Size pages.
 
     /// The two Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
     /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22).
@@ -696,12 +696,12 @@ extension NopeAppUITests {
         assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.colorSpace")
     }
 
-    /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first
+    /// Format: Paired with RAW, a row that pushes its page, has its chevron on the title's first
     /// line, not centered on the row as the system's pushed picker had it; its page lists None, HEIF
     /// and JPEG with a checkmark, and choosing one goes back to the row with the new value.
     @MainActor
     func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
-        let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
+        let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Format")
         // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so its page lists all three choices.
         app.buttons["JPEG"].tap()
         let identifier = "settings.formats.pairedWithRAW"
@@ -714,14 +714,14 @@ extension NopeAppUITests {
         row.tap()
         XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
         // Only the choices: no first row that repeats the title (issue #220, finding 3.1). The
-        // Formats page's own row, which has the same words, stays in the tree while the page
+        // Format page's own row, which has the same words, stays in the tree while the page
         // slides away: in an iPhone run (build 50869889390, ui-tests 1/9) it was still there 0.3
         // seconds after the new page's title appeared. So the check waits for it to go; a first
         // row that repeats the title would never go, and still fails.
         XCTAssertTrue(app.cells.staticTexts["Paired with RAW"].waitForNonExistence(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["JPEG"].tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "choosing went back to Formats")
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5), "choosing went back to Format")
         XCTAssertEqual(settingsElement(app, identifier).value as? String, "JPEG")
     }
 

@@ -32,7 +32,7 @@ struct SettingsSearchTests {
         }
     }
 
-    /// The rows of the Video page that open a page of their own. Format and Record To are rows of
+    /// The rows of the Video page that open a page of their own. Format and Save To are rows of
     /// the Settings list.
     private static let videoPages: Set<SettingsID> = [
         .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoWatchHaptics,
@@ -343,11 +343,21 @@ struct SettingsSearchTests {
     /// Root rows found by their names as a person types them, each with a result whose title
     /// starts with the name (moved from the UI test `testSettingsSearchFindsEveryRootRowByName`,
     /// issue #273).
-    @Test(arguments: ["Formats", "Mirror Front Camera", "Sign Each File", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
+    @Test(arguments: ["Format", "Mirror Front Camera", "Sign Each File", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
     func aRootRowIsFoundByItsName(_ name: String) {
         let phone = SettingsSearch.Availability(hasFrontCamera: true)
         let titles = SettingsSearch.settings(matching: name, availability: phone).map { String(localized: SettingsText.title(of: $0)) }
         #expect(titles.contains { $0.hasPrefix(name) }, "\(name): \(titles)")
+    }
+
+    /// Photos and Video name the same choice the same way (the maintainer's decisions of 2026-12-28), and
+    /// what search shows under a result, and VoiceOver says with it, tells the two apart.
+    @Test(arguments: [(SettingsID.formats, SettingsID.videoFormat, "Format"), (.savePhotosTo, .videoRecordTo, "Save To")])
+    func photosAndVideoShareARowsName(photo: SettingsID, video: SettingsID, name: String) {
+        for id in [photo, video] { #expect(String(localized: SettingsText.title(of: id)) == name, "\(id)") }
+        #expect(SettingsSearch.place(of: photo) == "Photos")
+        #expect(SettingsSearch.place(of: video) == "Video")
+        #expect(SettingsSearch.spokenPlace(of: photo) != SettingsSearch.spokenPlace(of: video))
     }
 
     @Test func everyRowIsFoundByItsOwnTitle() {

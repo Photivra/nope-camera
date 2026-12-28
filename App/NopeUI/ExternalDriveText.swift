@@ -17,17 +17,17 @@ enum ExternalDriveText {
             : drive.name
     }
 
-    /// The value of Record To in Settings: where videos are recorded to.
+    /// The value of Save To of videos in Settings: where videos are recorded to.
     ///
     /// - Parameter place: The place.
     /// - Returns: "This iPhone", the drive's name, or "Drive not connected".
     static func name(of place: RecordingPlace) -> String {
         switch place {
         case .device:
-            String(localized: "This iPhone", bundle: .module, comment: "Choice of Record To in the video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.")
+            String(localized: "This iPhone", bundle: .module, comment: "Choice of Save To of the Video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.")
         case .drive(let drive): name(of: drive)
         case .missingDrive:
-            String(localized: "Drive not connected", bundle: .module, comment: "First value on the camera's video format line, and the value of Record To in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).")
+            String(localized: "Drive not connected", bundle: .module, comment: "First value on the camera's video format line, and the value of Save To of videos in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).")
         }
     }
 
@@ -157,33 +157,33 @@ enum ExternalDriveText {
 
     /// That the app may not use drives (string VT69).
     static var accessDenied: String {
-        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
+        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Save To, of photos and of videos, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
     }
 
     // MARK: - Settings
 
     /// The button that asks iOS for access to drives.
     static var recordToADrive: Text {
-        Text("Record to a Drive…", bundle: .module, comment: "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).")
+        Text("Record to a Drive…", bundle: .module, comment: "Button under Save To of the Video settings: iOS then asks whether the app may use external drives (issue #251).")
     }
 
     /// That no drive is connected.
     static var noDrive: Text {
-        Text("No drive is connected.", bundle: .module, comment: "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).")
+        Text("No drive is connected.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
     }
 
     /// Under a drive the system finds unsuitable.
     static var notRecommended: Text {
-        Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
+        Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
     }
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+        Text("Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 }
 
-/// Settings › Video › Record To: this device, or one of the connected drives (issue #251, decision
+/// Settings › Video › Save To: this device, or one of the connected drives (issue #251, decision
 /// V7; docs/design/release-1.3-ux.md, section 5).
 ///
 /// iOS is asked for access to drives only when the person presses the button here. The choice is
@@ -268,7 +268,7 @@ struct RecordToSettingsView: View {
     }
 }
 
-/// What is missing for a drive to be chosen, under the choices of Record To and Save Photos To: the
+/// What is missing for a drive to be chosen, under the choices of both Save To pages: the
 /// button that asks for access, that access was declined with a way to change that, or that no
 /// drive is connected. Nothing once there is a drive.
 ///

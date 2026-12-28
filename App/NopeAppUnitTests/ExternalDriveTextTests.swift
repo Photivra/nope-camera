@@ -5,7 +5,7 @@ import Testing
 
 @testable import NopeUI
 
-/// The words of recording to an external drive, and the choices of Record To (issue #251;
+/// The words of recording to an external drive, and the choices of Save To (issue #251;
 /// docs/design/release-1.3.md, sections 3 and 8).
 @MainActor
 struct ExternalDriveTextTests {
@@ -206,7 +206,7 @@ struct ExternalDriveTextTests {
         let removed = try #require(RecordingNotice(.failed(.driveDisconnected, .driveDisconnected)))
         #expect(removed.title == "Recording Stopped" && removed.sentence.contains("may be on it"))
         for error in [RecordingError.driveNotConnected, .driveFull, .driveDisconnected] {
-            #expect(VideoText.sentence(for: error).hasSuffix("in Record To."))
+            #expect(VideoText.sentence(for: error).hasSuffix("in Save To."))
         }
         #expect(VideoText.sentence(for: .driveAccessDenied).contains("isn't allowed to use drives"))
     }

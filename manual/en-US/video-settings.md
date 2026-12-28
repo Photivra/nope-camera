@@ -14,7 +14,7 @@ tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITes
 ---
 
 Under Video, Settings lists [Format](settings:settings.video.format) and
-[Record To](topic:record-to-a-drive). **{ui:All Video Settings}** opens the
+[Save To](topic:record-to-a-drive). **{ui:All Video Settings}** opens the
 [Video](settings:settings.video) page with every other choice.
 
 ## The line on the camera {#line}

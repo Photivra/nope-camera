@@ -16,7 +16,7 @@ extension EnvironmentValues {
     /// `NopeUI` holds no value of its own.
     @Entry public var safeAreaShare: Double?
 
-    /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Formats,
+    /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Format,
     /// What's in This Photo, Compare, Presets and the others), so the level's tap is held back.
     /// The camera screen sets it; `false` by default.
     @Entry var cameraIsCovered = false
