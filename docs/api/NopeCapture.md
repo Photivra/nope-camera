@@ -1152,6 +1152,18 @@ The same frame at its place in a file of a fixed rate.
 - Returns: A copy that shares the frame's data.
 - Throws: Core Media's error when it refuses the copy.
 
+## `CMTime/init(frameAt:)`
+
+internal, declared in `Sources/NopeCapture/FrameSelector.swift`
+
+```swift
+init(frameAt rate: VideoFrameRate)
+```
+
+How long one frame lasts, exactly: 1/30 s, or 1001/30000 s at 29.97.
+
+- Parameter rate: The frame rate.
+
 ## `CameraAuthorizing`
 
 public, declared in `Sources/NopeCapture/CameraAuthorizing.swift`
@@ -4546,7 +4558,7 @@ Completes the file, where the last frame ends.
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [String : Any]?, frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, render: MovieFrameRenderer?, settings: [String : Any], soundSettings: [String : Any]?, frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
@@ -11188,7 +11200,7 @@ Completes the file.
 internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
 
 ```swift
-init?(_ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String : Any], rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, timeLapse: TimeLapse, cameraFrameRate: VideoFrameRate, settings: [String : Any], rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
@@ -11305,7 +11317,7 @@ Whether a camera format can record a video format.
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: Int) -> Bool
+static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate) -> Bool
 ```
 
 Whether the device's own storage is offered for a recording. **Assumption** until device
@@ -11375,7 +11387,7 @@ older than iPhone 12's, and of every camera beside its 10-bit formats
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static let fastestInternal4KProRes: Int
+static let fastestInternal4KProRes: VideoFrameRate
 ```
 
 The fastest 4K ProRes 422 this device's own storage is offered for, in frames per second.
@@ -11404,7 +11416,7 @@ one that doesn't join pixels, then the widest view.
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static let frameRates: [Int]
+static let frameRates: [VideoFrameRate]
 ```
 
 The frame rates offered, in frames per second, where a format has them
@@ -11452,7 +11464,7 @@ Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, o
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func rates(of camera: CameraVideoFormat) -> [Int]
+static func rates(of camera: CameraVideoFormat) -> [VideoFrameRate]
 ```
 
 The rates of ``frameRates`` a camera format supports.
@@ -11529,7 +11541,7 @@ They hold the rate alone: the movie output fills in every setting left out
 internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
 
 ```swift
-static func hevcSettings(_ recommended: [String : Any]?, dimensions: PhotoDimensions, frameRate: Int) -> [String : Any]
+static func hevcSettings(_ recommended: [String : Any]?, dimensions: PhotoDimensions, frameRate: VideoFrameRate) -> [String : Any]
 ```
 
 The settings of an HEVC encoder for frames the app writes itself.
@@ -11845,7 +11857,7 @@ The camera format's place in `AVCaptureDevice.formats`.
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
 
 ```swift
-let frameRate: Int
+let frameRate: VideoFrameRate
 ```
 
 The frame rate, in frames per second: every frame lasts the same time.
