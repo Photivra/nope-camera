@@ -70,7 +70,7 @@ struct ManualToolsSheet: View {
                 }
                 if let settings {
                     Section {
-                        // Video's Frame Guides first (the maintainer's decision of 2026-12-28).
+                        // Video's Frame Guides, with Safe Area, first (the maintainer's decision of 2026-12-28).
                         FrameGuidePicker(model: model, settings: settings)
                         LiveAidToggles(settings: settings, pages: $liveAidPages)
                         NormalContrastToggle(model: model, settings: settings)

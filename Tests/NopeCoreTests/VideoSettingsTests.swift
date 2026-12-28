@@ -35,6 +35,7 @@ struct VideoSettingsTests {
         video.timeLapsePlaybackRate = 25
         video.photoWhileRecording = .off
         video.frameGuide = .scope
+        video.showsSafeArea = true
         video.viewfinderLook = .ownTable
         video.viewfinderTable = ViewfinderTableID(rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000393")!)
         video.showsRedFrame = false
@@ -55,10 +56,10 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Three names are stored short, for the Lock Screen camera's copy.
+        // Four names are stored short, for the Lock Screen camera's copy.
         let short = [
             "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
-            "showsCleanMonitorPicture": "cleanMonitor",
+            "showsCleanMonitorPicture": "cleanMonitor", "showsSafeArea": "safeArea",
         ]
         let stored = names.map { short[$0] ?? $0 }
         #expect(Set(stored) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
@@ -114,7 +115,10 @@ struct VideoSettingsTests {
 
     @Test func theGuidesHaveTheirShapes() {
         let ratios = VideoSettings.FrameGuide.allCases.map { $0.aspectRatio }
-        #expect(ratios == [nil, 2.39, 1.85, 16.0 / 9.0, 9.0 / 16.0, 0.8, 1])
+        #expect(ratios == [nil, 2.39, 2.35, 2, 1.85, 16.0 / 9.0, 4.0 / 3.0, 1, 0.8, 9.0 / 16.0])
+        // The names are stored; the first seven were there before the others.
+        let names = VideoSettings.FrameGuide.allCases.map(\.rawValue)
+        #expect(names == ["off", "scope", "scope235", "twoToOne", "flat", "widescreen", "fourByThree", "square", "portrait", "vertical"])
     }
 
     @Test func theOfferSaysWhichModeTheCameraIsIn() {

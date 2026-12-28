@@ -37,7 +37,7 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
-                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
 
@@ -270,7 +270,7 @@ struct VideoSettingsRowsTests {
             ("180", .videoKeepShutterAngle), ("motion blur", .videoKeepShutterAngle),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
-            ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
+            ("letterbox", .videoFrameGuides), ("title safe", .videoSafeArea), ("false colour", .videoFalseColor),
             ("AWB", .videoLockExposureAndWhiteBalance), ("exposure", .videoLockExposureAndWhiteBalance), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
@@ -322,6 +322,7 @@ struct VideoSettingsRowsTests {
             (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
             (.videoNormalContrast, \.showsNormalContrast),
+            (.videoSafeArea, \.showsSafeArea),
             (.videoShowTimecode, \.showsTimecode),
             (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),

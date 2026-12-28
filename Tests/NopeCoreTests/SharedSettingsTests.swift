@@ -615,6 +615,7 @@ struct NopeSettingsSnapshotTests {
         video.timeLapsePlaybackRate = 25
         video.photoWhileRecording = .heif
         video.frameGuide = Self.longest(VideoSettings.FrameGuide.self)
+        video.showsSafeArea.toggle()
         video.viewfinderLook = .normalContrast
         video.showsRedFrame.toggle()
         video.showsFlickerHint.toggle()

@@ -624,6 +624,10 @@
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
       "extractionState" : "manual"
     },
+    "Draws a box at 90% of the picture's width and height, or of the frame guide's while one is on." : {
+      "comment" : "Explains the Safe Area switch on the Video page in Settings: a thin line on the camera's picture, for keeping titles and faces clear of the edges. It is never recorded. A frame guide is the choice in Frame Guides, the row above.",
+      "extractionState" : "manual"
+    },
     "Drive not connected" : {
       "comment" : "First value on the camera's video format line, and the value of Record To in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).",
       "extractionState" : "manual"
@@ -1432,6 +1436,10 @@
       "comment" : "Waveform Style choice: three graphs, one each for red, green and blue (issue #417). RGB is the usual abbreviation.",
       "extractionState" : "manual"
     },
+    "Safe Area" : {
+      "comment" : "Switch on the Video page in Settings and in Manual Tools, the name of its pill on the camera, and their Voice Control name: a box on the picture, smaller than the frame, that shows how far titles and faces should stay from the edges. The usual term in film making and television.",
+      "extractionState" : "manual"
+    },
     "Save Photos To" : {
       "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
       "extractionState" : "manual"
@@ -1480,6 +1488,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "focus peaking, sensitivity, threshold, level, low, medium, high, sharp, edges"
+          }
+        }
+      }
+    },
+    "Search keywords: Safe Area" : {
+      "comment" : "Settings search keywords for Safe Area on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find the box that shows how far titles and faces should stay from the picture's edges.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, title safe, action safe, safe zone, margin, 90%, box, frame, broadcast"
           }
         }
       }
@@ -1570,6 +1590,10 @@
     },
     "Switches between the rear lenses." : {
       "comment" : "Camera Control page in Settings: what the Lens switch lets the button change: which of the rear cameras is in use.",
+      "extractionState" : "manual"
+    },
+    "Turn Off Safe Area" : {
+      "comment" : "Action of the Safe Area pill on the camera in Video: its box is no longer drawn on the picture.",
       "extractionState" : "manual"
     },
     "Vectorscope" : {
@@ -1767,7 +1791,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical"
+            "value" : "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 2.35, 2:1, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16, square, vertical"
           }
         }
       }

@@ -19,6 +19,8 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case showShutterAngle
     /// Clean Picture on Monitor (``VideoSettings/showsCleanMonitorPicture``).
     case cleanMonitorPicture
+    /// Safe Area (``VideoSettings/showsSafeArea``).
+    case safeArea
     /// Red Frame While Recording (``VideoSettings/showsRedFrame``).
     case redFrame
     /// Flicker Hint (``VideoSettings/showsFlickerHint``).
@@ -36,6 +38,7 @@ public enum VideoSwitch: CaseIterable, Sendable {
         case .showTimecode: \.showsTimecode
         case .showShutterAngle: \.showsShutterAngle
         case .cleanMonitorPicture: \.showsCleanMonitorPicture
+        case .safeArea: \.showsSafeArea
         case .redFrame: \.showsRedFrame
         case .flickerHint: \.showsFlickerHint
         case .watchHaptics: \.watchHaptics.isOn

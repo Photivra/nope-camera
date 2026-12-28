@@ -1738,6 +1738,10 @@
       "comment" : "A choice of nope.'s Set Video Option action: in Video, a monitor connected to the iPhone shows only the camera's picture, without the controls. The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"
     },
+    "Safe Area" : {
+      "comment" : "A choice of nope.'s Set Video Option action: a box on the camera's picture in Video that shows how far titles and faces should stay from the edges; never recorded. The name of the switch in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "Show Shutter Angle" : {
       "comment" : "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"

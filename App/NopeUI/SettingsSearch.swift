@@ -150,6 +150,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoNormalContrast = "settings.video.normalContrast"
     /// The Frame Guides row, on Video.
     case videoFrameGuides = "settings.video.frameGuides"
+    /// Safe Area, on Video.
+    case videoSafeArea = "settings.video.safeArea"
     /// False Color, on Video: the same setting as ``overlaysFalseColor``.
     case videoFalseColor = "settings.video.falseColor"
     /// Show Timecode, on Video.
@@ -388,7 +390,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoResolution, .videoFrameRate, .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
+            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -433,7 +435,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
-            .videoNormalContrast, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
+            .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
             .video
         }
@@ -936,6 +938,8 @@ enum SettingsText {
     static let videoNormalContrast = LocalizedStringResource("Normal Contrast LUT", bundle: bundle, comment: "Switch on the Video page in Settings and in Manual Tools, and its Voice Control name: the camera shows Log video with the contrast of ordinary video, through a color table (a LUT) of the app's own (issues #22 and #393, string VT86). Name chosen by the maintainer, 2026-12-28.")
     /// "Frame Guides".
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
+    /// "Safe Area".
+    static let videoSafeArea = LocalizedStringResource("Safe Area", bundle: bundle, comment: "Switch on the Video page in Settings and in Manual Tools, the name of its pill on the camera, and their Voice Control name: a box on the picture, smaller than the frame, that shows how far titles and faces should stay from the edges. The usual term in film making and television.")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Flicker Hint" (string VT115).
@@ -1113,6 +1117,7 @@ enum SettingsText {
         case .videoSlowMotionPlayback: videoSlowMotionPlayback
         case .videoNormalContrast: videoNormalContrast
         case .videoFrameGuides: videoFrameGuides
+        case .videoSafeArea: videoSafeArea
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoShowShutterAngle: videoShowShutterAngle
         case .videoCleanMonitor: videoCleanMonitor
@@ -1279,7 +1284,9 @@ enum SettingsText {
         case .videoNormalContrast:
             LocalizedStringResource("Search keywords: Normal Contrast LUT", defaultValue: "video, Log, Rec. 709, flat, preview, viewfinder look", bundle: bundle, comment: "Settings search keywords for Normal Contrast LUT, separated by commas. Not shown on screen (issue #393). Log and Rec. 709 are names.")
         case .videoFrameGuides:
-            LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
+            LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 2.35, 2:1, 1.85, 16:9, 4:3, 1:1, 4:5, 9:16, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
+        case .videoSafeArea:
+            LocalizedStringResource("Search keywords: Safe Area", defaultValue: "video, title safe, action safe, safe zone, margin, 90%, box, frame, broadcast", bundle: bundle, comment: "Settings search keywords for Safe Area on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find the box that shows how far titles and faces should stay from the picture's edges.")
         case .videoWatchHaptics:
             LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
         case .videoThemeColor:
@@ -1774,7 +1781,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor,
+                .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo
             case .videoResolution, .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat

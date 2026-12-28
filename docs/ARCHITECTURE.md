@@ -1481,7 +1481,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   the grid, zebras, false color, focus peaking and the frame guide on it.
 - **Frame guides.** `FrameGuideGeometry.guide` works out the rectangle and `FrameGuideLayer` draws it.
   A guide lies as the file does: `RecordedOrientation` follows the way the device is held until a
-  recording starts, and then keeps it.
+  recording starts, and then keeps it. The safe area (`VideoSettings.showsSafeArea`) is a box in the
+  middle of the guide, or of the picture without one (`FrameGuideGeometry.safeArea`), drawn by the same
+  layer as lines alone. The app sets its size, 90%, in `ViewfinderConfig.safeAreaShare`.
 - **False color in Log.** The frames hold the Log signal (`VideoFormat.liveSignal`), so
   `ExposureBand.lumaRange(in: .log)` has the preview's bands moved through the sRGB curve and
   `AppleLogCurve` to where the same light is. Each cell is still compared with the bounds, with no

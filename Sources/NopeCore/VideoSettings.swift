@@ -53,33 +53,43 @@ public struct VideoSettings: Equatable, Sendable {
         case off
     }
 
-    /// The frame guide drawn over the viewfinder; never recorded.
+    /// The frame guide drawn over the viewfinder, the widest first; never recorded. The names are
+    /// stored, so they never change.
     public enum FrameGuide: String, Codable, CaseIterable, Sendable {
         /// None.
         case off
         /// 2.39:1.
         case scope
+        /// 2.35:1.
+        case scope235
+        /// 2:1.
+        case twoToOne
         /// 1.85:1.
         case flat
         /// 16:9.
         case widescreen
-        /// 9:16.
-        case vertical
-        /// 4:5.
-        case portrait
+        /// 4:3.
+        case fourByThree
         /// 1:1.
         case square
+        /// 4:5.
+        case portrait
+        /// 9:16.
+        case vertical
 
         /// The guide's width divided by its height, or `nil` for ``off``.
         public var aspectRatio: Double? {
             switch self {
             case .off: nil
             case .scope: 2.39
+            case .scope235: 2.35
+            case .twoToOne: 2
             case .flat: 1.85
             case .widescreen: 16.0 / 9.0
-            case .vertical: 9.0 / 16.0
-            case .portrait: 4.0 / 5.0
+            case .fourByThree: 4.0 / 3.0
             case .square: 1
+            case .portrait: 4.0 / 5.0
+            case .vertical: 9.0 / 16.0
             }
         }
     }
@@ -166,6 +176,9 @@ public struct VideoSettings: Equatable, Sendable {
     public var photoWhileRecording = PhotoWhileRecording.leastProcessed
     /// The frame guide.
     public var frameGuide = FrameGuide.off
+    /// Whether the viewfinder shows the safe area: a box in the middle of the frame guide, or of the
+    /// picture without one (``FrameGuideGeometry/safeArea(share:of:)``). It is never recorded.
+    public var showsSafeArea = false
     /// How the viewfinder shows Log and RAW video.
     public var viewfinderLook = ViewfinderLook.asRecorded
     /// The imported table ``ViewfinderLook/ownTable`` shows Log video through, or `nil` for none.
@@ -342,6 +355,8 @@ extension VideoSettings: Codable {
         case photoWhileRecording
         /// ``VideoSettings/frameGuide``.
         case frameGuide
+        /// ``VideoSettings/showsSafeArea``, stored short for the Lock Screen camera's copy.
+        case showsSafeArea = "safeArea"
         /// ``VideoSettings/viewfinderLook``.
         case viewfinderLook
         /// ``VideoSettings/viewfinderTable``.
@@ -466,6 +481,7 @@ extension VideoSettings: Codable {
         timeLapsePlaybackRate = value(.timeLapsePlaybackRate, base.timeLapsePlaybackRate)
         photoWhileRecording = value(.photoWhileRecording, base.photoWhileRecording)
         frameGuide = value(.frameGuide, base.frameGuide)
+        showsSafeArea = value(.showsSafeArea, base.showsSafeArea)
         viewfinderLook = value(.viewfinderLook, base.viewfinderLook)
         viewfinderTable = value(.viewfinderTable, base.viewfinderTable)
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
@@ -511,6 +527,7 @@ extension VideoSettings: Codable {
         try values.encode(timeLapsePlaybackRate, forKey: .timeLapsePlaybackRate)
         try values.encode(photoWhileRecording, forKey: .photoWhileRecording)
         try values.encode(frameGuide, forKey: .frameGuide)
+        try values.encode(showsSafeArea, forKey: .showsSafeArea)
         try values.encode(viewfinderLook, forKey: .viewfinderLook)
         try values.encode(viewfinderTable, forKey: .viewfinderTable)
         try values.encode(showsRedFrame, forKey: .showsRedFrame)

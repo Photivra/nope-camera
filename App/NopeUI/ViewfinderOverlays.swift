@@ -11,6 +11,11 @@ extension EnvironmentValues {
     /// (`ViewfinderConfig.whiteBalanceBoxSide`); `NopeUI` holds no value of its own.
     @Entry public var whiteBalanceBoxSide: Double?
 
+    /// The safe area's part of the picture's width and height, above 0 and up to 1, or `nil` to draw
+    /// none. The app target sets it from its configuration (`ViewfinderConfig.safeAreaShare`);
+    /// `NopeUI` holds no value of its own.
+    @Entry public var safeAreaShare: Double?
+
     /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Formats,
     /// What's in This Photo, Compare, Presets and the others), so the level's tap is held back.
     /// The camera screen sets it; `false` by default.
@@ -45,6 +50,9 @@ struct ViewfinderOverlays: View {
 
     /// The gray card box's side, or `nil` for no box.
     @Environment(\.whiteBalanceBoxSide) private var whiteBalanceBoxSide
+
+    /// The safe area's part of the picture, or `nil` for none.
+    @Environment(\.safeAreaShare) private var safeAreaShare
 
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
@@ -101,8 +109,10 @@ struct ViewfinderOverlays: View {
             // hidden made SwiftUI expose an unlabeled element instead.) The clear layer keeps the
             // overlays the picture's size when no guide is on.
             Color.clear
-            if let dimensions = model.videoDimensions, settings.video.frameGuide != .off {
-                FrameGuideLayer(guide: settings.video.frameGuide, dimensions: dimensions, orientation: recordedOrientation)
+            if let dimensions = model.videoDimensions, settings.video.frameGuide != .off || settings.video.showsSafeArea {
+                FrameGuideLayer(
+                    guide: settings.video.frameGuide, dimensions: dimensions, orientation: recordedOrientation,
+                    safeAreaShare: settings.video.showsSafeArea ? safeAreaShare : nil)
             }
             if options.showsGrid {
                 GridOverlay(style: options.gridStyle)

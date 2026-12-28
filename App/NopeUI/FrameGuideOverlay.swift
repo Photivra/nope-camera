@@ -33,11 +33,13 @@ struct VideoPictureArea: ViewModifier {
     }
 }
 
-/// The frame guide on the camera's picture area: the shape of another picture, as thin lines, with
-/// the video's picture shaded outside it (issue #22; docs/design/release-1.3.md, section 4a).
+/// The frame guide and the safe area on the camera's picture area: the shape of another picture, as thin
+/// lines, with the video's picture shaded outside it (issue #22; docs/design/release-1.3.md, section 4a),
+/// and a box in the middle of it, or of the picture without a guide, as lines alone.
 ///
 /// On screen only and never recorded. Shapes only, as the grid, so it adds nothing to the
-/// accessibility tree: the format line says which guide is on. It takes no touches.
+/// accessibility tree: the format line says which guide is on, and a pill that the safe area is.
+/// It takes no touches.
 struct FrameGuideLayer: View {
     /// The guide.
     let guide: VideoSettings.FrameGuide
@@ -48,28 +50,40 @@ struct FrameGuideLayer: View {
     /// Which way the recording lies, which the guide follows.
     let orientation: RecordedOrientation
 
+    /// The safe area's part of the width and of the height, or `nil` for none.
+    let safeAreaShare: Double?
+
     /// Creates the layer.
     ///
     /// - Parameters:
     ///   - guide: The guide; `VideoSettings/FrameGuide/off` draws nothing.
     ///   - dimensions: The recording's size.
     ///   - orientation: Which way the recording lies.
-    init(guide: VideoSettings.FrameGuide, dimensions: PhotoDimensions, orientation: RecordedOrientation) {
+    ///   - safeAreaShare: The safe area's part of the width and of the height, or `nil`, the default,
+    ///     for none.
+    init(
+        guide: VideoSettings.FrameGuide, dimensions: PhotoDimensions, orientation: RecordedOrientation,
+        safeAreaShare: Double? = nil
+    ) {
         self.guide = guide
         self.dimensions = dimensions
         self.orientation = orientation
+        self.safeAreaShare = safeAreaShare
     }
 
-    /// The guide on the video's picture.
+    /// The guide and the safe area on the video's picture.
     var body: some View {
         GeometryReader { proxy in
             let area = proxy.size.aspectRatio
-            if let place = FrameGuideGeometry.guide(
+            let place = FrameGuideGeometry.guide(
                 guide, on: dimensions, areaAspectRatio: area, isTurned: orientation.isTurned(areaIsLandscape: area > 1))
-            {
-                FrameGuideOverlay(place: place)
-                    .modifier(VideoPictureArea(dimensions: dimensions))
+            ZStack {
+                if let place { FrameGuideOverlay(place: place) }
+                if let safeAreaShare {
+                    FrameGuideOverlay(place: FrameGuideGeometry.safeArea(share: safeAreaShare, of: place ?? .whole), isShaded: false)
+                }
             }
+            .modifier(VideoPictureArea(dimensions: dimensions))
         }
         .allowsHitTesting(false)
     }
@@ -80,6 +94,9 @@ struct FrameGuideLayer: View {
 struct FrameGuideOverlay: View {
     /// The guide's place in the picture.
     let place: GuideRectangle
+
+    /// Whether the picture is darker outside the guide; the safe area is lines alone.
+    let isShaded: Bool
 
     /// How dark the picture is outside the guide: dark enough to see the shape at a glance, light
     /// enough to see what is about to enter it. This app's choice, to be judged on a device.
@@ -93,9 +110,12 @@ struct FrameGuideOverlay: View {
 
     /// Creates the guide.
     ///
-    /// - Parameter place: Its place in the picture.
-    init(place: GuideRectangle) {
+    /// - Parameters:
+    ///   - place: Its place in the picture.
+    ///   - isShaded: Whether the picture is darker outside it. Defaults to `true`.
+    init(place: GuideRectangle, isShaded: Bool = true) {
         self.place = place
+        self.isShaded = isShaded
     }
 
     /// The line's color: medium gray, and the grid's white with Increase Contrast, and in night mode, whose
@@ -113,7 +133,7 @@ struct FrameGuideOverlay: View {
     var body: some View {
         let line = FrameGuideShape(place: place, inset: GridOverlay.outlineWidth / 2)
         FrameGuideShade(place: place)
-            .fill(NopeColor.pictureGuideEdge.opacity(Self.shadeOpacity), style: FillStyle(eoFill: true))
+            .fill(NopeColor.pictureGuideEdge.opacity(isShaded ? Self.shadeOpacity : 0), style: FillStyle(eoFill: true))
             .overlay(line.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: GridOverlay.outlineWidth))
             .overlay(
                 line.stroke(
@@ -170,16 +190,16 @@ struct FrameGuideShade: Shape {
     }
 }
 
-/// The Frame Guides menu in Manual Tools, first under Live Aids, while the camera is in Video (decision
-/// V21): the same setting as Settings › Video › Frame Guides.
+/// The Frame Guides menu and the Safe Area switch in Manual Tools, first under Live Aids, while the camera
+/// is in Video (decision V21): the same settings as Settings › Video › Frame Guides and Safe Area.
 struct FrameGuidePicker: View {
     /// The camera.
     let model: CameraModel
 
-    /// The person's settings, which keep the choice.
+    /// The person's settings, which keep the choices.
     let settings: NopeSettings
 
-    /// Creates the menu.
+    /// Creates the rows.
     ///
     /// - Parameters:
     ///   - model: The camera.
@@ -189,7 +209,7 @@ struct FrameGuidePicker: View {
         self.settings = settings
     }
 
-    /// The menu, or nothing in Photo.
+    /// The rows, or nothing in Photo.
     var body: some View {
         if model.video.isOn {
             Picker(
@@ -203,6 +223,13 @@ struct FrameGuidePicker: View {
                 Text(SettingsText.videoFrameGuides)
             }
             .accessibilityIdentifier("manualTools.frameGuides")
+            Toggle(
+                isOn: Binding(
+                    get: { settings.video.showsSafeArea }, set: { isOn in settings.changeVideo { $0.showsSafeArea = isOn } })
+            ) {
+                Text(SettingsText.videoSafeArea)
+            }
+            .accessibilityIdentifier("manualTools.safeArea")
         }
     }
 }
