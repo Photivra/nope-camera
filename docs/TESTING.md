@@ -5371,7 +5371,8 @@ every one of the nine text sizes than at the size before.
 At the default text size the audit reported texts of Settings › Video as "Dynamic Type font sizes
 are partially unsupported" (iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3): Resolution, 4K, Frame
 Rate, 30 fps, Timecode, Time of Day and the explanation under it, Sound and the explanation under
-it. It named nine in one run that listed every finding. The cause wasn't found. By the
+it. It named nine in one run that listed every finding, before Frame Rate had an explanation, which is
+measured too since 2026-12-28 (to be run). The cause wasn't found. By the
 maintainer's decision of 2026-12-23 the Dynamic Type check alone is left out of this page's audit
 at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, each kept by a test:
 

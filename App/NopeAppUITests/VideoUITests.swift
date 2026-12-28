@@ -788,6 +788,7 @@ extension NopeAppUITests {
         ("4K", "settings.video.resolution", "label == '4K'"),
         ("Frame Rate", "settings.video.frameRate", "label == 'Frame Rate'"),
         ("30 fps", "settings.video.frameRate", "label == '30 fps'"),
+        ("the Frame Rate explanation", "settings.video.frameRate", "label CONTAINS 'slow motion'"),
         ("Timecode", "settings.video.timecode", "label == 'Timecode'"),
         ("Time of Day", "settings.video.timecode", "label == 'Time of Day'"),
         ("the Timecode explanation", "settings.video.timecode", "label BEGINSWITH 'Time of Day writes the time'"),

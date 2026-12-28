@@ -360,6 +360,23 @@ public struct VideoChoices: Equatable, Sendable {
     /// ``VideoStabilization/off``. Empty where there is none to choose.
     public let stabilizationLevels: [VideoStabilization]
 
+    /// Where frame rates for slow motion, above ``VideoPlan/fastestUsualFrameRate``, are found. An
+    /// interface says it beside the frame rates, so that a person who misses them knows what to change.
+    public enum SlowMotion: Equatable, Sendable {
+        /// In ``VideoChoices/frameRates``.
+        case offered
+        /// In another size of the format in use: the largest that has one.
+        case inResolution(VideoResolution)
+        /// In another format, the least processed that has one.
+        case inFormat(VideoFormat)
+        /// Nowhere on this lens.
+        case notOnThisLens
+    }
+
+    /// Where the lens has frame rates for slow motion, or `nil` while it can record nothing and where only
+    /// a drive that isn't connected would give one.
+    public let slowMotion: SlowMotion?
+
     /// What the lens records with the person's choices, or `nil` when it can record nothing now.
     public let plan: VideoPlan?
 
@@ -386,7 +403,29 @@ public struct VideoChoices: Equatable, Sendable {
             .sorted { $0.dimensions.pixelCount > $1.dimensions.pixelCount }
         resolutions = sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         frameRates = plan?.option.frameRates ?? []
+        slowMotion = plan.flatMap { Self.slowMotion(for: $0, sizes: sizes, usable: usable, offered: offered) }
         stabilizationLevels = plan.map { $0.option.stabilizationLevels(at: $0.frameRate) } ?? []
+    }
+
+    /// Works out ``slowMotion-swift.property``.
+    ///
+    /// - Parameters:
+    ///   - plan: What the lens records.
+    ///   - sizes: The options of the format in use, the largest first.
+    ///   - usable: The options that can be recorded now.
+    ///   - offered: Those and the ones that need a drive.
+    /// - Returns: Where the rates are.
+    private static func slowMotion(
+        for plan: VideoPlan, sizes: [VideoFormatOption], usable: [VideoFormatOption], offered: [VideoFormatOption]
+    ) -> SlowMotion? {
+        func isFast(_ option: VideoFormatOption) -> Bool {
+            option.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate }
+        }
+        if isFast(plan.option) { return .offered }
+        if let size = sizes.first(where: isFast) { return .inResolution(size.resolution) }
+        let others = usable.filter(isFast).map(\.format)
+        if let format = VideoFormat.allCases.first(where: others.contains) { return .inFormat(format) }
+        return offered.contains(where: isFast) ? nil : .notOnThisLens
     }
 }
 

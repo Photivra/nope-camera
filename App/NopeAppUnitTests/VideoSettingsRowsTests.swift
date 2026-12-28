@@ -205,6 +205,15 @@ struct VideoSettingsRowsTests {
         #expect(String(localized: SettingsText.title(of: .videoTooBrightHint)) == "Too Bright Hint")
     }
 
+    /// The line under Frame Rate says what the fast rates are for, or what to change to get them.
+    @Test func frameRateSaysWhereSlowMotionIs() {
+        let line = { String(localized: VideoSettingsText.frameRateHint($0)) }
+        #expect(line(.offered) == "Rates above 60 fps are for slow motion. Slow the video down in an editor.")
+        #expect(line(.inResolution(.uhd4K)) == "For slow motion, set Resolution to 4K, which has rates above 60 fps.")
+        #expect(line(.inFormat(.standard)) == "For slow motion, set Format to HEVC · Processed, which has rates above 60 fps.")
+        #expect(line(.notOnThisLens) == "This lens has no rates above 60 fps for slow motion.")
+    }
+
     /// Record Run's next start is on the page only while videos count from it, at the rate they record.
     @Test func recordRunShowsWhereTheNextVideoStarts() throws {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)

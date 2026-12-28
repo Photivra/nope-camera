@@ -39,8 +39,8 @@ In full auto the exposure follows the light, and a time-lapse can flicker. Turn 
 
 ## Record for slow motion {#slow-motion}
 
-In [Video](settings:settings.video) in Settings, choose a **{ui:Frame Rate}** of 120 or 240 fps. It
-is listed only where the lens has it in the format and size you chose.
+In [Video](settings:settings.video) in Settings, choose a **{ui:Frame Rate}** of 120 or 240 fps. If
+none is listed, the line under it says what to change.
 
 The file keeps every frame: slow it down in a video editor. Each gets less light than at 30 fps.
 

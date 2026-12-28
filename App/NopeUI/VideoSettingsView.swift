@@ -149,6 +149,23 @@ enum VideoSettingsText {
         }
     }
 
+    /// The line under Frame Rate: what the fast rates are for, or where to find them.
+    ///
+    /// - Parameter slowMotion: Where the lens has them.
+    /// - Returns: The line.
+    static func frameRateHint(_ slowMotion: VideoChoices.SlowMotion) -> LocalizedStringResource {
+        switch slowMotion {
+        case .offered:
+            LocalizedStringResource("Rates above 60 fps are for slow motion. Slow the video down in an editor.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Awaiting the maintainer's approval.")
+        case .inResolution(let resolution):
+            LocalizedStringResource("For slow motion, set Resolution to \(VideoText.name(of: resolution)), which has rates above 60 fps.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the chosen size has no rate for slow motion but another has (issue #22). Resolution is the row above; use its translation. The placeholder is a size, such as 4K. Awaiting the maintainer's approval.")
+        case .inFormat(let format):
+            LocalizedStringResource("For slow motion, set Format to \(VideoText.name(of: format)), which has rates above 60 fps.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the chosen format has no rate for slow motion but another has (issue #22). Format is a row of the Settings list; use its translation. The placeholder is a format, such as HEVC · Processed. Awaiting the maintainer's approval.")
+        case .notOnThisLens:
+            LocalizedStringResource("This lens has no rates above 60 fps for slow motion.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Video page in Settings, where the lens in use has no rate for slow motion in any format or size (issue #22). Lens is the camera's, such as the ultra wide. Awaiting the maintainer's approval.")
+        }
+    }
+
     /// The line under Slow Motion Playback.
     static let slowMotionExplanation = LocalizedStringResource(
         "For videos above 60 fps. Tells other apps how to play them. Not every app follows it.", bundle: SettingsText.bundle,
@@ -351,7 +368,8 @@ struct VideoSettingsView: View {
                     selection: Binding(
                         get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
                         set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates], details: isTimeLapse ? [TimeLapseText.frameRateNote] : [],
+                    choices: [choices.frameRates],
+                    details: [isTimeLapse ? TimeLapseText.frameRateNote : choices.slowMotion.map(VideoSettingsText.frameRateHint)].compactMap { $0 },
                     menuName: { VideoText.frameRate($0) })
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
