@@ -16,6 +16,7 @@ extension NopeAppUITests {
     /// only where a lens offers a choice, and is checked where it is drawn.
     static let settingsPagesWithHelp: [(page: String, title: String, topic: String)] = [
         ("settings.formats", "Formats", "Shoot RAW"),
+        ("settings.allPhotoSettings", allPhotoSettingsTitle, "All Photo Settings"),
         ("settings.copies", "HEIF and JPEG Copies", "File options for HEIF and JPEG copies"),
         ("settings.details", "Details in Each File", "Choose the details in each file"),
         ("settings.whenSharing", "When Sharing", "Share a copy"),
@@ -30,9 +31,9 @@ extension NopeAppUITests {
     ]
 
     /// The Learn More links of the Settings list, by group: at most three in each
-    /// (`docs/design/manual-1.1.md`, 20.10, decision 1).
+    /// (`docs/design/manual-1.1.md`, 20.10, decision 1). Mirror Front Camera's is on All Photo
+    /// Settings, with its row.
     static let settingsListLearnMore: [String: [String]] = [
-        "Photos": ["settings.mirrorFrontCamera"],
         "Privacy": ["settings.signEachPhoto"],
         "Camera": ["settings.focusOnFaces", "settings.shutterSound"],
         "Screen": ["settings.startInCleanView", "settings.nightMode", "settings.dimAfter"],
@@ -72,7 +73,7 @@ extension NopeAppUITests {
         let app = launch("manual")
         openSettings(app)
         for (page, title, topic) in Self.settingsPagesWithHelp {
-            let row = settingsElement(app, page)
+            let row = settingsListElement(app, page)
             XCTAssertTrue(row.exists, "no \(page) row")
             row.tap()
             XCTAssertTrue(app.navigationBars[title].appears(timeout: 5), "\(page) didn't open")
@@ -82,6 +83,7 @@ extension NopeAppUITests {
             XCTAssertTrue(app.navigationBars[title].buttons["help.button.\(page)"].exists, "the \"?\" of \(title) is in the bar")
             pushHelpTopic(app, from: help, title: topic, on: title)
             app.navigationBars[title].buttons["BackButton"].tap()
+            leaveAllPhotoSettings(app, after: page)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         }
         // Pages with no "?" on purpose: the License (a document).
@@ -137,7 +139,7 @@ extension NopeAppUITests {
             }
         }
         let expected = Set(Self.settingsListLearnMore.values.flatMap { $0 })
-        for row in ["settings.mirrorFrontCamera", "settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
+        for row in ["settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
             XCTAssertTrue(settingsElement(app, "help.learnMore.\(row)").exists, "no Learn More under \(row)")
             collect()
         }
@@ -158,6 +160,10 @@ extension NopeAppUITests {
         // The row keeps its own action: the switch above the link still turns.
         let focus = settingsElement(app, "help.learnMore.settings.focusOnFaces")
         pushHelpTopic(app, from: focus, title: "Focus on Faces", on: "Settings")
+        // Mirror Front Camera's Learn More is on All Photo Settings, under its row.
+        settingsListElement(app, "settings.mirrorFrontCamera")
+        let mirror = settingsElement(app, "help.learnMore.settings.mirrorFrontCamera")
+        pushHelpTopic(app, from: mirror, title: "Mirror Front Camera", on: Self.allPhotoSettingsTitle)
     }
 
     @MainActor
@@ -172,7 +178,7 @@ extension NopeAppUITests {
             pushHelpTopic(app, from: link, title: title, on: "Details in Each File")
         }
         app.navigationBars["Details in Each File"].buttons["BackButton"].tap()
-        settingsElement(app, "settings.copies").tap()
+        settingsListElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         let development = settingsElement(app, "help.learnMore.settings.copies.development")
         pushHelpTopic(app, from: development, title: "How HEIF and JPEG copies are developed", on: "HEIF and JPEG Copies")

@@ -13,12 +13,12 @@ struct SettingsAtLaunchTests {
     @Test(arguments: SettingsPage.allCases)
     func eachPageIsNamedByTheRowThatOpensIt(_ page: SettingsPage) {
         #expect(SettingsAtLaunch.named(page: page.rawValue, row: nil) == .item(page.id))
-        // Opening it pushes that page and scrolls nowhere, as the row does. Video's own pages open
-        // above Video, so Back returns there.
-        let isInVideo = page != .video && page.rawValue.hasPrefix("settings.video.")
+        // Opening it pushes that page and scrolls nowhere, as the row does. A page whose row is on
+        // a page (Video's own pages, HEIF and JPEG Copies) opens above that page, so Back returns
+        // there.
         let navigation = SettingsNavigation()
         navigation.open(page.id)
-        #expect(navigation.path == (isInVideo ? [.video, page] : [page]))
+        #expect(navigation.path == [page.id.page, page].compactMap { $0 })
         #expect(navigation.scrollTarget == nil)
     }
 
@@ -26,7 +26,7 @@ struct SettingsAtLaunchTests {
         #expect(SettingsAtLaunch.named(page: "settings.copies", row: "settings.copies.colorSpace") == .item(.colorSpace))
         let navigation = SettingsNavigation()
         navigation.open(.colorSpace)
-        #expect(navigation.path == [.copies])
+        #expect(navigation.path == [.allPhotoSettings, .copies])
         #expect(navigation.scrollTarget == .colorSpace)
     }
 

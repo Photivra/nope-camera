@@ -41,12 +41,14 @@ enum SettingsRootRows {
         Group(header: nil, rows: [.presets]),
         Group(
             header: .photos,
-            rows: [.formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera]),
+            // The rows used most, then All Photo Settings, the page with the rest (the maintainer's
+            // decision of 2026-12-28): ``allPhotoSettings``.
+            rows: [.formats, .savePhotosTo, .pictureStyles, .allPhotoSettings]),
         // Video, in a group of its own directly under Photos (the maintainer's decision of
         // 2026-12-27): what a recording is saved as, as Photos is for a photo. It has the heading
-        // "Video", as Photos has its own, over one row, All Video Settings (the maintainer's decision
-        // of 2026-12-28).
-        Group(header: .video, rows: [.video]),
+        // "Video", as Photos has its own, and the same shape (the maintainer's decisions of
+        // 2026-12-28): what is recorded and where, then All Video Settings, the page with the rest.
+        Group(header: .video, rows: [.videoFormat, .videoRecordTo, .video]),
         // The Assistant Access row is shown everywhere: a page where it can be opened, read only
         // in the Lock Screen camera (`SettingsScreen`).
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),
@@ -72,6 +74,18 @@ enum SettingsRootRows {
         Group(header: .lightMeter, rows: [.matchYourMeter]),
         Group(header: .more, rows: [.howToUse, .help, .accessibility, .honesty, .about]),
     ]
+
+    /// Every row the All Photo Settings page can hold, in order: the photo settings that aren't on
+    /// the list.
+    static let allPhotoSettings: [SettingsID] = [.copies, .photoSize, .mirrorFrontCamera]
+
+    /// The rows of the All Photo Settings page that this device shows, in order.
+    ///
+    /// - Parameter availability: What this device and screen offer.
+    /// - Returns: The rows; HEIF and JPEG Copies is on every device.
+    static func allPhotoSettings(availability: SettingsSearch.Availability) -> [SettingsID] {
+        allPhotoSettings.filter(availability.offers)
+    }
 
     /// The rows the Assistant Access row stands for even where its page can't be opened: the
     /// Lock Screen camera shows the row read only, with the note "Unlock to change.", so a person

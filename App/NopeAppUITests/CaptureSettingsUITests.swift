@@ -93,6 +93,11 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 10))
+        // Neither on the list nor on All Photo Settings, where the row is when a lens has no RAW.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Photo Size")).firstMatch.exists)
+        open(app, row: Self.allPhotoSettingsTitle)
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 10))
+        XCTAssertTrue(settingsElement(app, "settings.copies").exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Photo Size")).firstMatch.exists)
     }
 

@@ -20,11 +20,14 @@ import NopeCore
 /// 5. name it in the Help topic `manual/en-US/video-settings.md` and in `manual/settings.json`.
 ///
 /// A row that needs more than one control opens a page of its own, a ``SettingsPage`` like
-/// ``SettingsPage/videoFormat``; nothing is deeper than Settings › Video › a page.
+/// ``SettingsPage/videoMicrophone``; nothing is deeper than Settings › Video › a page.
+///
+/// Format and Record To aren't here: they are rows of the Settings list, above All Video Settings,
+/// the row that opens this page (``SettingsRootRows``; the maintainer's decision of 2026-12-28).
 enum VideoSettingsRows {
     /// A group of the page, named for what its rows decide (string VT85).
     enum Group: CaseIterable {
-        /// What is recorded: Format, Resolution, Frame Rate, Stabilization, Also Save Unmodified,
+        /// What is recorded: Resolution, Frame Rate, Stabilization, Also Save Unmodified,
         /// Timecode.
         case whatIsRecorded
         /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
@@ -49,10 +52,10 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
+        case .whatIsRecorded: [.videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
-        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
+        case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
             [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoFlickerHint, .videoThemeColor]
@@ -153,7 +156,7 @@ extension SettingsSearch {
     static func offerToName(for items: [SettingsID], offer: CameraModeOffer) -> CameraModeOffer? {
         switch offer {
         case .photoAndVideo: nil
-        case .photoOnly: items.contains { $0 == .video || $0.page == .video } ? offer : nil
+        case .photoOnly: items.contains { $0.group == .video } ? offer : nil
         case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter || $0 == .opticalStabilization || $0 == .smoothPhotoFocus } ? offer : nil
         }
     }

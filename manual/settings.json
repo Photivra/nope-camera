@@ -9,7 +9,7 @@
   },
   "settings.mirrorFrontCamera": {
     "title": "Mirror Front Camera",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.distortionCorrection": {
     "title": "Distortion Correction",
@@ -63,9 +63,13 @@
     "title": "Rate or Review",
     "place": "More › About and Licenses"
   },
+  "settings.allPhotoSettings": {
+    "title": "All Photo Settings",
+    "place": "Photos"
+  },
   "settings.copies": {
     "title": "HEIF and JPEG Copies",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.copies.colorSpace": {
     "title": "Color Space",
@@ -97,7 +101,7 @@
   },
   "settings.photoSize": {
     "title": "Photo Size",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.pinch": {
     "title": "Pinch",
@@ -321,7 +325,7 @@
   },
   "settings.video": {
     "title": "Video",
-    "place": "Settings"
+    "place": "Video"
   },
   "settings.video.format": {
     "title": "Format",
@@ -329,47 +333,47 @@
   },
   "settings.video.resolution": {
     "title": "Resolution",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.frameRate": {
     "title": "Frame Rate",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.keepShutterAngle": {
     "title": "Keep Shutter Angle",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.stabilization": {
     "title": "Stabilization",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.smoothFocus": {
     "title": "Smooth Autofocus",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.lockExposureAndWhiteBalance": {
     "title": "Lock Exposure and White Balance",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.timecode": {
     "title": "Timecode",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.sound": {
     "title": "Sound",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.microphone": {
     "title": "Microphone",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.monitoring": {
     "title": "Headphone Monitoring",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.recordTo": {
     "title": "Record To",
@@ -377,59 +381,59 @@
   },
   "settings.video.clipNames": {
     "title": "Clip Names",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.proVideoStorage": {
     "title": "Pro Video Storage",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.finishSavingWhileLocked": {
     "title": "Finish Saving While Locked",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.timeLapse": {
     "title": "Time-lapse",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.photoWhileRecording": {
     "title": "Photo While Recording",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.slowMotionPlayback": {
     "title": "Slow Motion Playback",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.viewfinderLook": {
     "title": "Viewfinder Look",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.frameGuides": {
     "title": "Frame Guides",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.falseColor": {
     "title": "False Color",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.flickerHint": {
     "title": "Flicker Hint",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.themeColor": {
     "title": "Theme Color for Recording",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.video.watchHaptics": {
     "title": "Watch Haptics",
-    "place": "Video"
+    "place": "Video › All Video Settings"
   },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",

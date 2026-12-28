@@ -13,8 +13,10 @@ extension EnvironmentValues {
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
-/// - Photos: Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera;
-/// - Video (issue #22), under Photos, where the camera records video: All Video Settings;
+/// - Photos: Formats, Save Photos To, LUTs, then All Photo Settings, a page with HEIF and JPEG
+///   Copies, Photo Size and Mirror Front Camera;
+/// - Video (issue #22), under Photos, where the camera records video: Format, Record To, then All
+///   Video Settings, the Video page with the rest;
 /// - Privacy: Details in Each File, Sign Each File, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
 /// - Camera: the rows photos and videos both use, Focus on Faces, Shooting Modes (issue #172),
@@ -397,6 +399,8 @@ public struct SettingsScreen: View {
             }
         case .copies:
             CopiesSettingsView(settings: settings)
+        case .allPhotoSettings:
+            allPhotoSettingsPage
         case .pictureStyles:
             if let pictureStyles {
                 PictureStylesSettingsView(
@@ -480,8 +484,8 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Optical Stabilization switch in the Camera group in Settings: when on, the camera moves its lens (or the sensor behind it) to counter the shake of the hands during the exposure of a photo. Nothing is done to the picture afterwards. Must not claim more than the English: it must not promise a sharp photo, and must not say the photo is processed less or more. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-27.")
 
-    /// Formats, Save Photos To, HEIF and JPEG Copies, LUTs, Photo Size and Mirror Front Camera: what
-    /// each photo is saved as, and where.
+    /// Formats, Save Photos To and LUTs, the photo settings used most, then All Photo Settings, the
+    /// page with the rest (``allPhotoSettingsPage``): what each photo is saved as, and where.
     private var photosSection: some View {
         Section {
             ForEach(rows(in: .photos), id: \.self) { id in
@@ -492,7 +496,22 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// A row of the Photos group.
+    /// The All Photo Settings page: HEIF and JPEG Copies, Photo Size and Mirror Front Camera, the
+    /// photo settings that aren't on the list (``SettingsRootRows/allPhotoSettings(availability:)``;
+    /// the maintainer's decision of 2026-12-28).
+    private var allPhotoSettingsPage: some View {
+        NopeForm {
+            Section {
+                ForEach(SettingsRootRows.allPhotoSettings(availability: availability), id: \.self) { id in
+                    photosRow(id)
+                }
+            }
+        }
+        .navigationTitle(Text(SettingsText.allPhotoSettings))
+        .modifier(SettingsScrollTarget(navigation: navigation, page: .allPhotoSettings))
+    }
+
+    /// A row of the Photos group, or of the All Photo Settings page.
     ///
     /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
     @ViewBuilder
@@ -506,6 +525,8 @@ public struct SettingsScreen: View {
             pageRow(
                 .savePhotosTo,
                 value: Text(verbatim: PhotoDriveText.name(ofChoice: settings.save.photoDriveID, connected: camera?.video.drives.connected ?? [])))
+        case .allPhotoSettings:
+            pageRow(.allPhotoSettings, value: nil)
         case .copies:
             pageRow(.copies, value: CopiesSettingsView.summary(of: settings))
         case .pictureStyles:
@@ -528,15 +549,39 @@ public struct SettingsScreen: View {
     }
 
     /// Video (issue #22), in a group of its own under Photos (the maintainer's decision of
-    /// 2026-12-27), with the heading "Video", as Photos has its own, over one row, All Video
-    /// Settings, with the format in use as its value (the maintainer's decision of 2026-12-28).
+    /// 2026-12-27), with the heading "Video" and the shape of Photos (the maintainer's decisions of
+    /// 2026-12-28): Format, with the format in use as its value, Record To where the device can
+    /// record to a drive, then All Video Settings, the page with the rest.
     private var videoSection: some View {
         Section {
-            pageRow(
-                .video,
-                value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
+            ForEach(rows(in: .video), id: \.self) { id in
+                videoRow(id)
+            }
         } header: {
             Text(SettingsText.video)
+        }
+    }
+
+    /// A row of the Video group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func videoRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .videoFormat:
+            pageRow(
+                .videoFormat,
+                value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
+        case .videoRecordTo:
+            if let camera {
+                pageRow(
+                    .videoRecordTo,
+                    value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
+            }
+        case .video:
+            pageRow(.video, value: nil)
+        default:
+            EmptyView()
         }
     }
 

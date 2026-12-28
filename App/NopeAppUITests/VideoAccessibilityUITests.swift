@@ -210,7 +210,7 @@ extension NopeAppUITests {
     }
 
     /// Opens Settings, Video, from the camera in Video, as the format line does: the line opens the
-    /// formats, and Back shows the Video page.
+    /// formats, Back shows the Settings list, and All Video Settings opens the Video page.
     ///
     /// - Parameter app: The app, on the camera in Video.
     @MainActor
@@ -220,7 +220,9 @@ extension NopeAppUITests {
         formatLine.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5), file: file, line: line)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
+        settingsElement(app, "settings.video").tap()
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
     }
 

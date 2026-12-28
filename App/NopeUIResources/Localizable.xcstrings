@@ -1317,7 +1317,7 @@
       "extractionState" : "manual"
     },
     "Record To" : {
-      "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).",
+      "comment" : "Row of the Video group on the Settings list, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).",
       "extractionState" : "manual"
     },
     "Record to a Drive…" : {
@@ -2787,7 +2787,7 @@
       }
     },
     "Video: Format" : {
-      "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).",
+      "comment" : "Row of the Video group on the Settings list, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3971,11 +3971,11 @@
       "extractionState" : "manual"
     },
     "All Photo Settings" : {
-      "comment" : "Button on the Photo Format sheet: closes the sheet and opens Settings at the Photos group (formats, HEIF and JPEG copies, photo size).",
+      "comment" : "Button on the Photo Format sheet, which closes the sheet and opens Settings at the Photos group; and the last row of the Photos group in Settings, its page's title and its Voice Control name: the page holds the photo settings that aren't on the list (HEIF and JPEG copies, photo size, mirror front camera).",
       "extractionState" : "manual"
     },
     "All Video Settings" : {
-      "comment" : "The Video group's row on the Settings list and its Voice Control name: opens the Video page, which holds every choice for recording video (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.",
+      "comment" : "The Video group's row on the Settings list, last in the group, and its Voice Control name: opens the Video page, which holds the choices for recording video that aren't on the list (issue #22). The group's heading above it is \"Video\", so the row says what it opens; it matches \"All Photo Settings\" on the Photo Format sheet.",
       "extractionState" : "manual"
     },
     "Another preset has this name." : {

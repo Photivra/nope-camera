@@ -50,9 +50,17 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons[name].appears(timeout: 5))
     }
 
-    /// The Mirror Front Camera switch in Settings, scrolled into view.
+    /// The Mirror Front Camera switch in Settings, scrolled into view. It is on All Photo Settings,
+    /// opened first from the Settings list unless it is open already; ``openPresetsRow(_:)``
+    /// goes back to the list.
     @MainActor
     func mirrorSwitch(_ app: XCUIApplication) -> XCUIElement {
+        let allPhotoSettings = app.navigationBars[Self.allPhotoSettingsTitle]
+        if !allPhotoSettings.exists {
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+            open(app, row: Self.allPhotoSettingsTitle)
+            XCTAssertTrue(allPhotoSettings.appears(timeout: 10), "All Photo Settings didn't open")
+        }
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mirror Front Camera")).firstMatch
         var swipes = 0
         while !(toggle.exists && toggle.isHittable) && swipes < 6 {
@@ -75,6 +83,12 @@ extension NopeAppUITests {
     /// 11-inch (M4) Simulator, iOS 27.2).
     @MainActor
     func openPresetsRow(_ app: XCUIApplication) {
+        // From All Photo Settings, where ``mirrorSwitch(_:)`` leaves Settings: back to the list.
+        let allPhotoSettings = app.navigationBars[Self.allPhotoSettingsTitle]
+        if allPhotoSettings.exists {
+            allPhotoSettings.buttons["BackButton"].tap()
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        }
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch
         let popover = app.popovers.firstMatch
         let page: XCUIElement = popover.exists ? popover : app

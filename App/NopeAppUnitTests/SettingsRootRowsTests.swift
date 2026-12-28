@@ -40,7 +40,7 @@ struct SettingsRootRowsTests {
     /// The rows the UI test checked on the Simulator's camera (`denied`), in order: each one
     /// shown, each below the one before.
     static let checkedOnTheSimulator: [SettingsID] = [
-        .presets, .formats, .copies, .mirrorFrontCamera,
+        .presets, .formats, .allPhotoSettings,
         .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
         .shootingModes, .shutterSound, .fastShutter,
         .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
@@ -53,8 +53,8 @@ struct SettingsRootRowsTests {
         #expect(groups.map(\.header) == [nil, .photos, .video, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
             .presets,
-            .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera,
-            .video,
+            .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
+            .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .shootingModes, .pinch, .cameraControl, .shutterSound, .distortionCorrection,
             .opticalStabilization, .fastShutter, .smoothPhotoFocus,
@@ -78,7 +78,7 @@ struct SettingsRootRowsTests {
         let groups = SettingsRootRows.groups(availability: Self.nothing)
         #expect(groups.map(\.header) == [.photos, .privacy, .camera, .screen, .more])
         #expect(Self.rows(Self.nothing) == [
-            .formats, .copies,
+            .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .shootingModes, .fastShutter,
             .startInCleanView, .overlays, .showSteadyHint, .nightMode, .redViewfinder,
@@ -94,14 +94,18 @@ struct SettingsRootRowsTests {
         #expect(SettingsRootRows.rows(in: .privacy, availability: lockScreen).last == .assistantAccess)
     }
 
-    @Test("Video has a group of its own directly below Photos, with the heading Video over one row")
+    @Test("Video has a group of its own directly below Photos: Format, Record To, then All Video Settings")
     func videoHasItsOwnGroup() throws {
         let groups = SettingsRootRows.groups(availability: Self.everything)
-        let video = try #require(groups.firstIndex { $0.rows == [.video] })
-        #expect(groups[video].header == .video)
+        let video = try #require(groups.firstIndex { $0.header == .video })
+        #expect(groups[video].rows == [.videoFormat, .videoRecordTo, .video])
         #expect(groups[video - 1].header == .photos)
         #expect(groups[video + 1].header == .privacy)
-        #expect(SettingsRootRows.rows(in: .video, availability: Self.everything) == [.video])
+        #expect(SettingsRootRows.rows(in: .video, availability: Self.everything) == [.videoFormat, .videoRecordTo, .video])
+        // Record To is only for a device that can record to a drive (issue #251).
+        var withoutDrives = Self.everything
+        withoutDrives.offersDrives = false
+        #expect(SettingsRootRows.rows(in: .video, availability: withoutDrives) == [.videoFormat, .video])
         // Only Presets is under no header.
         #expect(SettingsRootRows.rows(in: nil, availability: Self.everything) == [.presets])
         var withoutVideo = Self.everything
@@ -110,7 +114,7 @@ struct SettingsRootRowsTests {
         #expect(!SettingsRootRows.groups(availability: withoutVideo).contains { $0.header == .video })
     }
 
-    @Test("The heading and the page say Video, and the row under the heading says All Video Settings")
+    @Test("The heading and the page say Video, and the last row under the heading says All Video Settings")
     func theVideoRowSaysWhatItOpens() {
         #expect(String(localized: SettingsText.title(of: .video)) == "Video")
         #expect(String(localized: SettingsText.rowTitle(of: .video)) == "All Video Settings")
@@ -118,9 +122,33 @@ struct SettingsRootRowsTests {
         for page in SettingsPage.allCases where page != .video {
             #expect(String(localized: SettingsText.rowTitle(of: page)) == String(localized: SettingsText.title(of: page.id)), "\(page)")
         }
-        // Search keeps the one name: the Video page is "Video", on the Settings list.
-        #expect(SettingsSearch.place(of: .video) == SettingsText.settingsList)
+        // Search says where a row is: in the Video group, or on the page its last row opens.
+        #expect(SettingsSearch.place(of: .video) == "Video")
         #expect(SettingsSearch.place(of: .videoFormat) == "Video")
+        #expect(SettingsSearch.place(of: .videoRecordTo) == "Video")
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Video › All Video Settings")
+        #expect(SettingsSearch.spokenPlace(of: .videoFrameRate) == SettingsText.spokenPath("Video", "All Video Settings"))
+    }
+
+    @Test("Photos has the same shape: its rows used most, then All Photo Settings with the rest")
+    func photosEndsWithAllPhotoSettings() {
+        #expect(SettingsRootRows.rows(in: .photos, availability: Self.everything) == [.formats, .savePhotosTo, .pictureStyles, .allPhotoSettings])
+        #expect(SettingsRootRows.allPhotoSettings(availability: Self.everything) == [.copies, .photoSize, .mirrorFrontCamera])
+        // HEIF and JPEG Copies is on every device, so the page is never empty.
+        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [.copies])
+        // The page holds exactly the rows search places on it.
+        #expect(Set(SettingsRootRows.allPhotoSettings) == Set(SettingsID.allCases.filter { $0.page == .allPhotoSettings }))
+        #expect(String(localized: SettingsText.title(of: .allPhotoSettings)) == "All Photo Settings")
+        #expect(SettingsID.allPhotoSettings.navigationPath == [.allPhotoSettings])
+        #expect(SettingsID.allPhotoSettings.scrollTarget == nil)
+        #expect(SettingsSearch.place(of: .allPhotoSettings) == "Photos")
+        #expect(SettingsSearch.place(of: .photoSize) == "Photos › All Photo Settings")
+        #expect(SettingsID.photoSize.navigationPath == [.allPhotoSettings])
+        #expect(SettingsID.photoSize.scrollTarget == .photoSize)
+        // A page opened from the page: Back goes to All Photo Settings, then to the list.
+        #expect(SettingsID.copies.navigationPath == [.allPhotoSettings, .copies])
+        #expect(SettingsID.colorSpace.navigationPath == [.allPhotoSettings, .copies])
+        #expect(SettingsSearch.place(of: .colorSpace) == "Photos › HEIF and JPEG Copies")
     }
 
     @Test("The Camera group has the rows photos and videos both use first, then the rows only photos use")
@@ -139,8 +167,9 @@ struct SettingsRootRowsTests {
     func eachOptionalRowFollowsItsAvailability() {
         let cases: [(WritableKeyPath<SettingsSearch.Availability, Bool>, [SettingsID])] = [
             (\.hasPresets, [.presets]),
-            (\.offersPhotoSize, [.photoSize]),
-            (\.hasFrontCamera, [.mirrorFrontCamera]),
+            // Rows of the All Photo Settings page since 2026-12-28.
+            (\.offersPhotoSize, []),
+            (\.hasFrontCamera, []),
             (\.offersDistortionCorrection, [.distortionCorrection]),
             (\.offersPinch, [.pinch]),
             (\.offersShutterSoundRow, [.shutterSound]),
@@ -148,7 +177,7 @@ struct SettingsRootRowsTests {
             (\.offersPictureStyles, [.pictureStyles]),
             (\.offersLightMeter, [.matchYourMeter]),
             (\.offersPhotoDrives, [.savePhotosTo]),
-            (\.offersVideo, [.video]),
+            (\.offersVideo, [.videoFormat, .videoRecordTo, .video]),
             (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
             (\.offersAstro, [.keepNightModeAfterAstro]),
             (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
@@ -165,7 +194,7 @@ struct SettingsRootRowsTests {
             (\.offersVideoPictureStyles, []),
             (\.offersViewfinderLook, []),
             (\.offersFlickerHint, []),
-            (\.offersDrives, []),
+            (\.offersDrives, [.videoRecordTo]),
             (\.offersReservedStorage, []),
             (\.offersFinishSaving, []),
             (\.offersWatchHaptics, []),

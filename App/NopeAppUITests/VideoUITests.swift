@@ -38,12 +38,16 @@ extension NopeAppUITests {
         XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
         try audit(app)
 
-        // The line opens the formats in Settings; Back shows the Video page.
+        // The line opens the formats in Settings; Back shows the Settings list, whose Video group
+        // ends with All Video Settings, the row of the Video page.
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogHEVC"]
         XCTAssertTrue(format.appears(timeout: 5))
         try audit(app)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        XCTAssertTrue(settingsElement(app, "settings.video.format").exists, "Format is a row of the Settings list")
+        settingsElement(app, "settings.video").tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
         // This page's text size is checked at the largest size instead
         // (`testVideoSettingsAtTheLargestTextSize`; docs/TESTING.md, "The Video page's text size").
@@ -144,11 +148,11 @@ extension NopeAppUITests {
         XCTAssertFalse(line.label.contains("Drive"))
         line.tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
 
-        let recordTo = app.descendants(matching: .any)["settings.video.recordTo"].firstMatch
-        XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
-        for _ in 0..<5 where !recordTo.isHittable { app.swipeUp() }
+        // Record To is a row of the Settings list, under Format.
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        let recordTo = settingsElement(app, "settings.video.recordTo")
         recordTo.tap()
         let find = app.buttons["settings.video.recordTo.findDrives"]
         XCTAssertTrue(find.appears(timeout: 5))
@@ -164,10 +168,9 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { issue in
             besideAPopover && issue.auditType == .elementDetection && issue.element == nil
         }
-        // Back to Video, then to the Settings list, which has Done.
+        // Back to the Settings list, which has Done.
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(recordTo.appears(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
 
         let record = app.buttons["Record"]

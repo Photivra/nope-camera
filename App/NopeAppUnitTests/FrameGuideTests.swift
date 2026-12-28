@@ -139,6 +139,6 @@ struct FrameGuideTests {
         #expect(SettingsID.videoFalseColor.page == .video)
         #expect(SettingsID.overlaysFalseColor.page == .overlays)
         #expect(String(localized: SettingsText.title(of: .videoFalseColor)) == String(localized: SettingsText.title(of: .overlaysFalseColor)))
-        #expect(SettingsSearch.place(of: .videoFalseColor) == "Video")
+        #expect(SettingsSearch.place(of: .videoFalseColor) == "Video › All Video Settings")
     }
 }
