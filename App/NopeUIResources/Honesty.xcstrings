@@ -3421,7 +3421,7 @@
       "extractionState" : "manual"
     },
     "It was paused for %@. What was recorded is saved." : {
-      "comment" : "Sentence under \"Recording Stopped\": the person paused the recording and didn't go on, so the app ended it (issue #22). The placeholder is a length of time written by the system, such as \"5 minutes\". Draft wording, awaiting the maintainer's approval.",
+      "comment" : "Sentence under \"Recording Stopped\": the person paused the recording and didn't go on, so the app ended it (issue #22). The placeholder is a length of time written by the system, such as \"5 minutes\". Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     }
   },

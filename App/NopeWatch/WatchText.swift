@@ -117,7 +117,7 @@ enum WatchText {
 
     /// "PAUSED", in place of "REC" while the recording is paused.
     static var paused: String {
-        String(localized: "PAUSED", comment: "Watch, large in place of REC while a video recording on the phone is paused. In capitals like REC. Keep it very short. Awaiting the maintainer's approval.")
+        String(localized: "PAUSED", comment: "Watch, large in place of REC while a video recording on the phone is paused. In capitals like REC. Keep it very short. Approved by the maintainer, 2026-12-28.")
     }
 
     /// "Drive", under the time of a recording that is written to an external drive.
@@ -136,8 +136,8 @@ enum WatchText {
         let time = elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
         if isPaused {
             return isOnDrive
-                ? String(localized: "Recording to a drive paused, \(time)", comment: "VoiceOver on the watch while a video recording to an external drive is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval.")
-                : String(localized: "Recording paused, \(time)", comment: "VoiceOver on the watch while a video recording is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Awaiting the maintainer's approval.")
+                ? String(localized: "Recording to a drive paused, \(time)", comment: "VoiceOver on the watch while a video recording to an external drive is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Approved by the maintainer, 2026-12-28.")
+                : String(localized: "Recording paused, \(time)", comment: "VoiceOver on the watch while a video recording is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Approved by the maintainer, 2026-12-28.")
         }
         return isOnDrive
             ? String(localized: "Recording to a drive, \(time)", comment: "VoiceOver on the watch while the phone records a video to an external drive. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\".")
@@ -616,12 +616,12 @@ enum WatchText {
 
     /// "Recording paused": announced when the recording on the phone pauses.
     static var recordingPaused: String {
-        String(localized: "Recording paused", comment: "VoiceOver announcement on the watch when a video recording on the phone is paused. Awaiting the maintainer's approval.")
+        String(localized: "Recording paused", comment: "VoiceOver announcement on the watch when a video recording on the phone is paused. Approved by the maintainer, 2026-12-28.")
     }
 
     /// "Recording resumed": announced when a paused recording on the phone goes on.
     static var recordingResumed: String {
-        String(localized: "Recording resumed", comment: "VoiceOver announcement on the watch when a paused video recording on the phone goes on. Awaiting the maintainer's approval.")
+        String(localized: "Recording resumed", comment: "VoiceOver announcement on the watch when a paused video recording on the phone goes on. Approved by the maintainer, 2026-12-28.")
     }
 
     /// What VoiceOver announces when a result arrives: the result's words, or for a burst "Burst
