@@ -43,6 +43,10 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private var recordingError: RecordingError?
     private var onStartRecording: (@Sendable () async -> Void)?
 
+    /// Runs during the next start in Video, and says how that start ends.
+    private var onNextVideoStart: (@Sendable () async -> CaptureError?)?
+    private(set) var stopCount = 0
+
     private(set) var microphoneRequests = 0
     private(set) var photoStarts: [CaptureRequest] = []
     private(set) var videoStarts: [VideoRequest] = []
@@ -87,11 +91,13 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     nonisolated func emit(_ event: CaptureEvent) { continuation.yield(event) }
     func setOnStartRecording(_ hook: @escaping @Sendable () async -> Void) { onStartRecording = hook }
 
+    func setOnNextVideoStart(_ hook: @escaping @Sendable () async -> CaptureError?) { onNextVideoStart = hook }
+
     func currentPermission() async -> CameraPermission { .authorized }
     func requestPermission() async -> CameraPermission { .authorized }
     func deviceCapabilities() async -> DeviceCapabilities { capabilities }
     func startSession(_ request: CaptureRequest) async throws(CaptureError) { photoStarts.append(request) }
-    func stopSession() async {}
+    func stopSession() async { stopCount += 1 }
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .captureFailed }
 
     func videoCapabilities() async -> VideoCapabilities { recordable }
@@ -101,7 +107,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         microphone = answer
         return answer
     }
-    func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { videoStarts.append(request) }
+    func startVideoSession(_ request: VideoRequest) async throws(CaptureError) {
+        videoStarts.append(request)
+        let hook = onNextVideoStart
+        onNextVideoStart = nil
+        if let error = await hook?() { throw error }
+    }
     func startRecording(
         metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
     ) async throws(RecordingError) {

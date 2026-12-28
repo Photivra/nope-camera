@@ -103,3 +103,19 @@ struct ErrorRestarts {
         isOwed = false
     }
 }
+
+/// The start of the camera in progress, and what was asked for while it runs
+/// (``CameraModel/startSession()``).
+struct CameraStarts {
+    /// Whether a start is in progress.
+    var isRunning = false
+
+    /// Whether another was asked for since it began.
+    var isAskedAgain = false
+
+    /// The callers that asked for it, resumed once the last start has ended.
+    var waiting: [CheckedContinuation<Void, Never>] = []
+
+    /// No start in progress.
+    init() {}
+}

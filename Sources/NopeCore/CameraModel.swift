@@ -372,6 +372,9 @@ public final class CameraModel {
     /// The restarts made after runtime errors (`restartAfterError()`, issue #402).
     @ObservationIgnored var errorRestarts = ErrorRestarts()
 
+    /// The start of the camera in progress and the ones asked for meanwhile (`startSession()`).
+    @ObservationIgnored var cameraStarts = CameraStarts()
+
     /// The latest change of the scene phase being applied (``sceneDidChange(isInBackground:)``),
     /// which the next change waits for, so the changes apply in the order they happened.
     @ObservationIgnored var sceneChange: Task<Void, Never>?
@@ -1035,9 +1038,36 @@ public final class CameraModel {
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
+    ///
+    /// One start runs at a time. Asked for while another runs (the lens, the mode and the format
+    /// changed quickly after each other), the camera is started once more when that one ends, with
+    /// what is chosen by then, and every caller returns after the last start. Left to overlap, the
+    /// older start could configure the camera last, or its error could be shown over a camera that
+    /// runs.
     func startSession() async {
         // This start takes the place of a restart that waits after a runtime error.
         errorRestarts.cameraStarts()
+        guard !cameraStarts.isRunning else {
+            cameraStarts.isAskedAgain = true
+            await withCheckedContinuation { cameraStarts.waiting.append($0) }
+            return
+        }
+        cameraStarts.isRunning = true
+        repeat {
+            cameraStarts.isAskedAgain = false
+            await startSessionOnce()
+        } while cameraStarts.isAskedAgain
+        let waiting = cameraStarts.waiting
+        cameraStarts = CameraStarts()
+        for caller in waiting { caller.resume() }
+    }
+
+    /// Makes one start of ``startSession()``. When another was asked for meanwhile, this one's result
+    /// is dropped: the camera's controls and status follow the last.
+    ///
+    /// A camera that couldn't be configured is stopped: it could still run as it was before, with its
+    /// picture behind the message that it couldn't start.
+    private func startSessionOnce() async {
         // An idle pause still stopping the camera ends first; left out, its stop could arrive
         // after this start and leave the camera stopped while the status says it runs.
         if let stop = idlePauseStop { await stop.value }
@@ -1061,6 +1091,7 @@ public final class CameraModel {
         light.lensWillStart(lens)
         do {
             try await startBackend(for: lens)
+            guard !cameraStarts.isAskedAgain else { return }
             // An interruption or heat event may have arrived while starting; it wins.
             if sessionStatus == .starting { sessionStatus = .running }
             // Starting the camera returns its controls to automatic; apply the manual ones again.
@@ -1068,10 +1099,13 @@ public final class CameraModel {
             await light.sessionDidStart()
             followVideoLook()
         } catch {
+            guard !cameraStarts.isAskedAgain else { return }
             sessionStatus = .failed(error)
             // The camera didn't start, so a light waiting for it is turned off rather than left
             // waiting (issue #75).
             await light.cameraDidPause()
+            video.sound.cameraChanges(recordsSound: false)
+            await backend.stopSession()
         }
     }
 
