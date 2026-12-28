@@ -130,7 +130,10 @@ struct ControlsLockPill: View {
         .accessibilityInputLabels([pill.label, pill.text])
         // Said outright rather than left to the style: an activation unlocks, it never shows the hint.
         .accessibilityAction { unlock() }
-        .accessibilityShowsLargeContentViewer()
+        // No Large Content Viewer, unlike the other pills: at the accessibility text sizes iOS shows it for
+        // a touch held on the control, the same touch that unlocks. The pill doesn't need it: its text
+        // and symbol grow with the text size and its text wraps (AGENTS.md asks it of controls that can't grow).
+        // https://developer.apple.com/documentation/swiftui/view/accessibilityshowslargecontentviewer()
         .accessibilityIdentifier("statePill.\(pill.id)")
         .worksWhileControlsAreLocked(true)
         .task(id: taps) {

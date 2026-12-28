@@ -100,6 +100,22 @@ struct ControlsLockViewTests {
         #expect(fitted.height >= 44)
     }
 
+    /// The pill grows at every step up to the largest text size, so it needs no Large Content Viewer,
+    /// which would answer the hold that unlocks.
+    @Test func thePillGrowsWithTheTextSize() async throws {
+        let context = await SettingScopeViewTests.context(suite: "ControlsLockViewTests.growth")
+        await context.model.send(.setControlsLocked(true))
+        let pill = try #require(StatePills.controlsLock(context))
+        let sizes: [DynamicTypeSize] = [.large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5]
+        let widths = sizes.map { size in
+            UIHostingController(rootView: ControlsLockPill(pill: pill).environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 4000, height: 4000)).width
+        }
+        for (smaller, larger) in zip(widths, widths.dropFirst()) {
+            #expect(larger > smaller, "\(widths)")
+        }
+    }
+
     // MARK: - The words
 
     @Test func theWords() {
