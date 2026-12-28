@@ -1,0 +1,207 @@
+{
+  "figures": {
+    "1": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/01-camera.png",
+      "caption": "Unprocessed RAW. One frame.",
+      "alt": "The camera screen of Photivra Nope Camera with a creek in the viewfinder. The status line reads RAW + HEIF.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "camera-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "64e3f093e53a66a8e739eb0e9579c19662de29ea774895fb09cd1227bcca821b"
+        },
+        "camera-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "24307cdfdc2e093803fc59491324372f94f212238846ce4be92c4e0e49cbefdf"
+        },
+        "camera-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "2183aff6bfecbb6eb0e9f7ae47204e4b779bbee49ca4b0c791eb3ab4cb695f9f"
+        },
+        "camera-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "682f4775c58b4cf515d2bc6bc333ef53f326c56734a7479c776a38f2f5142ff3"
+        }
+      }
+    },
+    "2": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/02-no-raw-lens.png",
+      "caption": "No RAW on this lens? It says so.",
+      "alt": "The camera screen on a lens without RAW. The status line reads Processed.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "no-raw-lens-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "b4ff9e045be002dd252c0e161b4919723ed06d8fb7030ba2d1476fd61a698956"
+        },
+        "no-raw-lens-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "3024ff44bca1e440772c7f5c0777b2ccaed1c16c3b060610918906cb78f4f4ad"
+        },
+        "no-raw-lens-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "5a618a8a3d360777d32de607d787af6b97d88da976607723ba0654bfb2da9cbf"
+        },
+        "no-raw-lens-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "e063484e6da9a51152a7752535736d9db407d6256fe299a42245b48c699ac536"
+        }
+      }
+    },
+    "3": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/03-honesty.png",
+      "caption": "No network. No analytics.",
+      "alt": "The Honesty screen in Settings.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "honesty-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "5b93583e057898e40b6e0bf95df121d5a8cf63e5438b2d959b6c49928ba8f66a"
+        },
+        "honesty-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "1422e71da559bbb05e22d891ad0dc2de0262d00057d213297680c9d02f013ed6"
+        },
+        "honesty-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "dfd27692dacbd61e3ca86a75cc70c164f85027c84f87441a5e2d1671b89bd156"
+        },
+        "honesty-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "7f94f7f1b2e028e4f2d5712090f418cfb8f3652cd8a88c75af5a548ffb297421"
+        }
+      }
+    },
+    "4": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/04-details-in-each-photo.png",
+      "caption": "You choose what each file keeps.",
+      "alt": "The Details in Each Photo page in Settings, with a switch for each detail.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "details-in-each-photo-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "80663058a6b55b61f31eb754c91b12d17950d8d895f50021b14f31b01255d372"
+        },
+        "details-in-each-photo-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "52c1eeaaed2486b7b52500822d0127f878b9db0c20a85bfe63fda40b1a13ea7c"
+        },
+        "details-in-each-photo-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "abbe033a54aaca0517e2655909b32dacdeba8c78be842cc4d8cc5506082cfa81"
+        },
+        "details-in-each-photo-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "59d5d010be67b507fe5bce37532984ce0234e0fcbc1101a67f99e6fc0661fd28"
+        }
+      }
+    },
+    "5": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/05-signed-photo.png",
+      "caption": "Cryptographically signed, if you choose.",
+      "alt": "What’s in This Photo, for a signed photo: its summary reads Signed.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "signed-photo-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "70add0917597f4e70c8c089c3d8328386c90f1c9f43ed4b67fcc16b9ff3835cb"
+        },
+        "signed-photo-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "aa1c11d5bb66785429bb29862072c40a48cbb954776923bbd82df046966a4bb1"
+        },
+        "signed-photo-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "88b1d640ac89661e34b9f53ba32e39ee8ebcf8a1495a6a78c1b2a6633a189e26"
+        },
+        "signed-photo-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "05094bf9f6f02d9aa3ace89da640e111ebfad91b21c1b6b3d632f45dcaaab886"
+        }
+      }
+    },
+    "6": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/06-manual-controls.png",
+      "caption": "Manual when you want it.",
+      "alt": "The camera screen with manual controls on and the shutter dial open.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "manual-controls-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "e2e9f304cb6575af81e08f2e2893df92b96893716b6d69ae716d509d61cd60c4"
+        },
+        "manual-controls-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "c4293297dc2b1dfb5c7b01280a728ce232327881d24db012e3811b8be93ebcc2"
+        },
+        "manual-controls-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "e3493e22a0c1d4528f4fcb4ee3a91361f4e91de1c54d29089283a22bbcfb95f5"
+        },
+        "manual-controls-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "cc48f8c38850e3a3a5124441574d607bf9d32052280f5fc2837673ba1e64391a"
+        }
+      }
+    },
+    "7": {
+      "source": "store/screenshots/en-US/IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE/07-picture-styles.png",
+      "caption": "Your own color looks, if you choose.",
+      "alt": "The Picture Styles page in Settings, with three styles in the list.",
+      "width": 480,
+      "height": 1043,
+      "files": {
+        "picture-styles-240.webp": {
+          "type": "webp",
+          "width": 240,
+          "sha256": "3f5430aaa894ef2926e066b773f88ef975a3846f845b3715c18c98ca5d5cd5e8"
+        },
+        "picture-styles-240.png": {
+          "type": "png",
+          "width": 240,
+          "sha256": "adf599ac91ccc75acc15a21bb1c6e5697ae3bb160402a8b10147778824768f74"
+        },
+        "picture-styles-480.webp": {
+          "type": "webp",
+          "width": 480,
+          "sha256": "5dd5763ffafdab2b6f836bf1f8168f75f8fd8bdc627e48c67a6e0236763553b9"
+        },
+        "picture-styles-480.png": {
+          "type": "png",
+          "width": 480,
+          "sha256": "25e275789d69949bc52a6c614483e98ee4e6a77bf74daa85f00c95a6b65936d7"
+        }
+      }
+    }
+  }
+}

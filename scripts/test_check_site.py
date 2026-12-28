@@ -913,6 +913,27 @@ def build_cases(base):
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
 
 
+def figure_row_cases(tree):
+    """A section's pictures: none, one, or a row; a figure without a picture is left out."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    pictures = {2: "<figure>2</figure>", 7: "<figure>7</figure>"}
+    def figure(number):
+        return pictures.get(number, "")
+    row = '<div class="flex flex-wrap gap-x-6"><figure>2</figure><figure>7</figure></div>'
+    for name, numbers, want in [
+        ("no figure", None, ""), ("one figure", 2, "<figure>2</figure>"), ("two figures", [2, 7], row),
+        ("two figures, one without a picture", [2, 9], "<figure>2</figure>"), ("no pictures at all", [8, 9], ""),
+    ]:
+        got = build_site.figure_row(figure, numbers)
+        if got != want:
+            failures.append(f"figure row, {name}: {got!r}, expected {want!r}")
+        else:
+            passed += 1
+
+
 def copyright_cases(tree, good, year):
     """The site's copyright years: 2026 alone in 2026, then 2026 to the build's year (issue #209)."""
     global passed
@@ -1385,6 +1406,7 @@ def main():
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
         copyright_cases(tree, good, BUILD_YEAR)
+        figure_row_cases(tree)
         guard_cases(base)
         build_cases(base)
         preview_cases(base)
