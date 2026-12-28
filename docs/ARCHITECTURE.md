@@ -1502,6 +1502,11 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   step of the shutter's `scale(for:)`, in place of a marked speed within 1% of it, and
   `ManualControlIntent.matchShutterToFrameRate` sets it (`MatchingShutterButton` in the app). VoiceOver
   says the angle at that speed while Show Shutter Angle is off too (`SlotValue.spokenAngle`).
+  Photo and Video each keep their own ISO, shutter speed and aperture
+  (`VideoOptions.keepsExposurePerMode`): `ManualControlsModel` holds the values of the mode in use in
+  `settings` and swaps them with the other mode's when the mode changes. A frame rate changed while in
+  Photo still counts for Video's waiting shutter.
+  `CameraModel.showsTooBrightHint` (`TooBrightRule`) says when only an ND filter or a faster shutter helps.
   The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.

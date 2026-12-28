@@ -20,7 +20,7 @@ struct KeptShutterAngleTests {
 
     /// A camera in Video at 30 frames a second with Manual Controls on, whose wide lens records at
     /// 23.98, 24, 30, 60 and 120 and whose telephoto only at 24.
-    private func model(keeps: Bool = true) async -> CameraModel {
+    private func model(keeps: Bool = true, options: VideoOptions = VideoFixture.app) async -> CameraModel {
         let controls = ManualCapabilities(
             supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
             supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
@@ -39,7 +39,7 @@ struct KeptShutterAngleTests {
             recordable: VideoCapabilities(options: ["wide": [option([.fps23_98, 24, 30, 60, 120])], "tele": [option([24])]]),
             capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
-        model.video.options = VideoFixture.app
+        model.video.options = options
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         await model.send(.video(.setSettings(Self.settings(rate: 30, keeps: keeps))))
@@ -146,9 +146,10 @@ struct KeptShutterAngleTests {
         #expect(reads(model, 1.0 / 240))
     }
 
-    /// A change that isn't the rate's, and a visit to Photo, leave the shutter as it is.
+    /// A change that isn't the rate's leaves the shutter as it is, and so does a visit to Photo in an app
+    /// whose modes share one shutter.
     @Test func otherChangesLeaveTheShutter() async {
-        let model = await model()
+        let model = await model(options: ExposurePerModeTests.sharing)
         await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
         var silent = Self.settings(rate: 30)
         silent.recordsSound = false
