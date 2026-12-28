@@ -432,6 +432,13 @@ struct NameOrNothingLayout: Layout {
     /// The least room a cut name is shown in, in points.
     let least: CGFloat
 
+    /// Creates the layout.
+    ///
+    /// - Parameter least: The least room a cut name is shown in, in points.
+    init(least: CGFloat) {
+        self.least = least
+    }
+
     /// The name's size, or zero where it is left out.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let name = subviews.first else { return .zero }
@@ -452,6 +459,9 @@ struct NameOrNothingLayout: Layout {
 /// `frame(minWidth:)` answers an offer of no width with its minimum, whatever the content needs, so a line that
 /// asks how narrow its parts can be (``VideoStatusRowLayout``) let the clock and the pills cover the format.
 struct MinimumTargetLayout: Layout {
+    /// Creates the layout. It has no choices.
+    init() {}
+
     /// The content's size for the same offer, and at least the target.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let size = subviews.first?.sizeThatFits(proposal) ?? .zero

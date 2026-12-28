@@ -150,7 +150,7 @@ struct FrameGuideShade: Shape {
     }
 }
 
-/// The Frame Guides menu in Manual Tools, under Live Aids, while the camera is in Video (decision
+/// The Frame Guides menu in Manual Tools, first under Live Aids, while the camera is in Video (decision
 /// V21): the same setting as Settings › Video › Frame Guides.
 struct FrameGuidePicker: View {
     /// The camera.

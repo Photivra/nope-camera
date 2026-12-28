@@ -70,9 +70,10 @@ struct ManualToolsSheet: View {
                 }
                 if let settings {
                     Section {
+                        // Video's Frame Guides first (the maintainer's decision of 2026-12-28).
+                        FrameGuidePicker(model: model, settings: settings)
                         LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
                         NormalContrastToggle(model: model, settings: settings)
-                        FrameGuidePicker(model: model, settings: settings)
                     } header: {
                         Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
                     }

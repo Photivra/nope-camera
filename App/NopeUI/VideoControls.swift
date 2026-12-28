@@ -238,6 +238,9 @@ struct VideoStatusRowParts: PreferenceKey {
     /// No part.
     static let defaultValue: [VideoStatusRowPart: Anchor<CGRect>] = [:]
 
+    /// Creates the key; SwiftUI reads it by type.
+    init() {}
+
     /// The parts of both.
     static func reduce(value: inout [VideoStatusRowPart: Anchor<CGRect>], nextValue: () -> [VideoStatusRowPart: Anchor<CGRect>]) {
         value.merge(nextValue()) { _, new in new }
