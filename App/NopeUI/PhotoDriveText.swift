@@ -125,7 +125,7 @@ enum PhotoDriveText {
     /// - Returns: "Photos", the drive's name, or "Drive not connected".
     static func name(ofChoice id: String?, connected: [ExternalDrive]) -> String {
         guard let id else {
-            return String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save To of photos, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
+            return ExternalDriveText.photosApp
         }
         return ExternalDriveText.name(of: connected.first { $0.id == id }.map(RecordingPlace.drive) ?? .missingDrive)
     }
