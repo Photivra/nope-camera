@@ -14,7 +14,8 @@ tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests
 
 A LUT (lookup table) is a color look in a .cube file.
 For video: [LUTs for photos and video](topic:luts-photos-video).
-{ui:Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.}
+{ui:Swipe left or right on the camera to change the LUT.}
+It changes the HEIF and JPEG copies, and video in the format {ui:HEVC · Processed}. The RAW data is never changed.
 
 ## Add LUTs {#import}
 

@@ -120,10 +120,6 @@
       "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo.\nPage number under the Quick Start guide, between Back and Next, such as \"2 of 9\": the page shown, of how many.\nValue of This Frame in the photo details: the frame's number, of how many frames.",
       "extractionState" : "manual"
     },
-    "%lld of %lld LUTs. Turned-off LUTs are skipped when you swipe." : {
-      "comment" : "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does.",
-      "extractionState" : "manual"
-    },
     "%lld photos saved" : {
       "comment" : "Burst card on the camera after a burst: how many photos it saved, at least 2.\nCard on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
@@ -748,10 +744,6 @@
       "comment" : "Title of the alert after the person imports LUT files.",
       "extractionState" : "manual"
     },
-    "Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your LUTs and their names, order and switches." : {
-      "comment" : "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged.",
-      "extractionState" : "manual"
-    },
     "Importing LUTs…" : {
       "comment" : "Shown under Import in LUTs while the picked .cube files are read and checked.",
       "extractionState" : "manual"
@@ -1209,7 +1201,7 @@
       }
     },
     "Photos and Video" : {
-      "comment" : "Section header on the LUTs page in Settings, above a sentence that says which LUTs photos and videos use.",
+      "comment" : "Section header on the LUTs page in Settings, above a list of the kinds of photos and videos and what a LUT does to each.",
       "extractionState" : "manual"
     },
     "Photos Couldn't Be Opened" : {
@@ -2056,16 +2048,8 @@
       "comment" : "Explains the Flicker Hint switch on the Video page in Settings (string VT116). The hour is the app's own (TimingConfig). Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
     },
-    "Shows a hint when you swipe on the camera with no LUT turned on." : {
-      "comment" : "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs.",
-      "extractionState" : "manual"
-    },
     "Shows a red frame around the picture while recording, so you can see it from a distance." : {
       "comment" : "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).",
-      "extractionState" : "manual"
-    },
-    "Shows the active LUT's name beside the photo format at the top of the camera." : {
-      "comment" : "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF.",
       "extractionState" : "manual"
     },
     "Shows the picture's brightness as colors, with a legend. Photos use this setting too." : {
@@ -7848,6 +7832,22 @@
           }
         }
       }
+    },
+    "%lld of %lld LUTs. Swiping skips the ones you turn off." : {
+      "comment" : "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Import .cube files or a backup. A backup is one ZIP of your LUTs." : {
+      "comment" : "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Shows the LUT's name beside the photo format." : {
+      "comment" : "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when you swipe with no LUT turned on." : {
+      "comment" : "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

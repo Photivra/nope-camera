@@ -23,4 +23,9 @@ struct PictureStyleVideoNoteTests {
                 "\(format)")
         }
     }
+
+    @Test func logVideoHasARowOnlyWhereTheDeviceRecordsIt() {
+        #expect(PictureStyleVideoNote.processedVideo.uses == [.copies, .rawPhotos, .processedVideo])
+        #expect(PictureStyleVideoNote.processedVideoAndViewfinderLook.uses == [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo])
+    }
 }

@@ -20,4 +20,24 @@ enum PictureStyleVideoNote: Equatable, Sendable {
         guard formats.contains(where: \.takesPictureStyles) else { return nil }
         self = formats.contains { $0.logCurve != nil } ? .processedVideoAndViewfinderLook : .processedVideo
     }
+
+    /// The rows of Photos and Video on Settings > LUTs, in order.
+    var uses: [PictureStyleUse] {
+        switch self {
+        case .processedVideo: [.copies, .rawPhotos, .processedVideo]
+        case .processedVideoAndViewfinderLook: [.copies, .rawPhotos, .processedVideo, .logAndRAWVideo]
+        }
+    }
+}
+
+/// A kind of file Settings > LUTs has a row for, with what a LUT does to it.
+enum PictureStyleUse: String, Sendable {
+    /// The HEIF and JPEG copies, saved with the LUT.
+    case copies
+    /// RAW photos, whose image data a LUT never changes.
+    case rawPhotos
+    /// Standard video, "HEVC · Processed", recorded with the LUT.
+    case processedVideo
+    /// Log and ProRes RAW video, which never get a LUT; Viewfinder Look previews Log video.
+    case logAndRAWVideo
 }

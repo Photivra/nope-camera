@@ -13,7 +13,7 @@ tests: DNGLookSettingsTests, DNGLookLayoutTests, DNGLookSaveTests, PictureStyleS
 ---
 
 [LUT in RAW Files](settings:settings.pictureStyles.storeInRAW) is off by default.
-{ui:Stores the LUT in the RAW file as settings a RAW editor can apply or turn off. A LUT only you have can link those RAW files to each other and to your device.}
+On, the RAW file holds the LUT as settings. {ui:RAW editors can apply the LUT or turn it off. A LUT only you have can link those RAW files to each other and to your device.}
 
 ## In a RAW editor {#editors}
 

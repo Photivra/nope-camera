@@ -27,7 +27,7 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 - **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
   video through one on the camera, as a preview.
 
-{ui:Video in the format HEVC · Processed is recorded through the LUT, which can't be removed from it afterward. To keep the video without the LUT too, turn on Also Save Unmodified in Settings › Video.}
+The LUT is recorded into the video and can't be removed from it afterward.
 
 Swipe to choose the LUT before you record. The camera shows it as you record, and it can't change until
 you stop. The sound isn't changed.

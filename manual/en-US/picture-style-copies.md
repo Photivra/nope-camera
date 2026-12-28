@@ -23,12 +23,12 @@ tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppCon
 
 ## Tone Curve with LUTs {#tone-curve}
 
-{ui:Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development.}
+{ui:Applies Apple's standard tone curve before the LUT, as most LUTs expect.} Off, the LUT goes on the neutral development.
 It is off by default. If a LUT looks flat or dull, turn it on.
 
 ## Also Save Unmodified {#unmodified}
 
-{ui:With a LUT in use, also saves the copy without the LUT, as a separate photo.}
+With a LUT in use: {ui:Also saves the copy without the LUT, as a separate photo.}
 It is off by default.
 
 ## The LUT's name {#name}
