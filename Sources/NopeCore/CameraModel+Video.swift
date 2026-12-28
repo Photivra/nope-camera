@@ -440,18 +440,29 @@ extension CameraModel {
         while true {
             let settings = video.settings
             guard let request = videoRequest(for: lens) else { throw .configurationFailed }
-            do throws(CaptureError) {
-                try await backend.startVideoSession(request)
-                await readVideoCapabilities(from: backend)
-                return request
-            } catch {
-                refused.insert(request.plan.format)
-                await readVideoCapabilities(from: backend)
-                guard video.settings == settings, let next = video.plan(for: lens), !refused.contains(next.format) else {
-                    throw error
-                }
-                follow(next, insteadOf: request.plan, on: lens)
+            let refusal = await refusal(of: request, by: backend)
+            await readVideoCapabilities(from: backend)
+            guard let refusal else { return request }
+            refused.insert(request.plan.format)
+            guard video.settings == settings, let next = video.plan(for: lens), !refused.contains(next.format) else {
+                throw refusal
             }
+            follow(next, insteadOf: request.plan, on: lens)
+        }
+    }
+
+    /// Asks the camera to run a request.
+    ///
+    /// - Parameters:
+    ///   - request: The request.
+    ///   - backend: The camera.
+    /// - Returns: The camera's error when it refuses the request, or `nil` when it runs it.
+    private func refusal(of request: VideoRequest, by backend: any VideoCaptureBackend) async -> CaptureError? {
+        do throws(CaptureError) {
+            try await backend.startVideoSession(request)
+            return nil
+        } catch {
+            return error
         }
     }
 

@@ -335,7 +335,9 @@ extension View {
 /// The whole status line in Video: the clock or the save's progress, the format with the LUT's name, and
 /// the state pills. The clock and the format are never cut or covered. What gives way, in order: the
 /// LUT's name is cut and the pills fold into "+n"; the format takes two lines, without the LUT's name,
-/// which VoiceOver still hears; the format goes under the clock.
+/// which VoiceOver still hears; the two lines take the system font's condensed width, and up to the
+/// default text size, where the line keeps the height of a control, also a slightly smaller size; the
+/// format goes under the clock, on one line and then on two.
 struct VideoStatusRow<Clock: View>: View {
     /// The recording's clock, or what a save is doing.
     let clock: Clock
@@ -374,7 +376,7 @@ struct VideoStatusRow<Clock: View>: View {
     /// The first form that fits.
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            underEachOther
+            underEachOther()
         } else {
             ViewThatFits(in: .horizontal) {
                 VideoStatusRowLayout(spacing: NopeSpace.xs) {
@@ -385,23 +387,48 @@ struct VideoStatusRow<Clock: View>: View {
                     // In a stack of its own, so the layout always has the two parts, empty or not.
                     HStack(spacing: 0) { StatePillRow(pills: pills).statusRowPart(.pills) }
                 }
-                HStack(spacing: NopeSpace.xs) {
-                    clock.fixedSize().statusRowPart(.clock)
-                    status(takesTwoLines: true)
-                    Spacer(minLength: 0)
-                    StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
+                besideEachOther(.twoLines)
+                ForEach(condensedScales, id: \.self) { besideEachOther(.condensed(scale: $0)) }
+                // In the layout that asks how narrow its parts can be: a long LUT name is cut here, and
+                // doesn't make the format take two lines.
+                VideoStatusRowLayout(spacing: NopeSpace.xs) {
+                    VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                        clock.fixedSize().statusRowPart(.clock)
+                        status()
+                    }
+                    HStack(spacing: 0) { StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills) }
                 }
-                underEachOther
+                underEachOther(.twoLines)
             }
         }
     }
 
+    /// The sizes the condensed name is tried in, the largest first. Larger text isn't made smaller: the
+    /// format goes under the clock instead.
+    private var condensedScales: [CGFloat] {
+        dynamicTypeSize <= .large ? VideoFormatStatus.condensedScales : [1]
+    }
+
+    /// The format after the clock, on two lines, before "+n".
+    ///
+    /// - Parameter form: How the format's name is set.
+    private func besideEachOther(_ form: VideoFormatStatus.Form) -> some View {
+        HStack(spacing: NopeSpace.xs) {
+            clock.fixedSize().statusRowPart(.clock)
+            status(form)
+            Spacer(minLength: 0)
+            StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
+        }
+    }
+
     /// The format under the clock, beside "+n".
-    private var underEachOther: some View {
+    ///
+    /// - Parameter form: How the format's name is set. Defaults to one line.
+    private func underEachOther(_ form: VideoFormatStatus.Form = .oneLine) -> some View {
         HStack(spacing: NopeSpace.xs) {
             VStack(alignment: .leading, spacing: NopeSpace.xs) {
                 clock.statusRowPart(.clock)
-                status()
+                status(form)
             }
             Spacer(minLength: 0)
             StatePillRow(pills: pills, isFolded: true).statusRowPart(.pills)
@@ -410,10 +437,10 @@ struct VideoStatusRow<Clock: View>: View {
 
     /// The format, or nothing in clean view.
     ///
-    /// - Parameter takesTwoLines: Whether it takes two lines.
-    @ViewBuilder private func status(takesTwoLines: Bool = false) -> some View {
+    /// - Parameter form: How its name is set. Defaults to one line.
+    @ViewBuilder private func status(_ form: VideoFormatStatus.Form = .oneLine) -> some View {
         if let format {
-            VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording, takesTwoLines: takesTwoLines)
+            VideoFormatStatus(format: format, styleName: styleName, isRecording: isRecording, form: form)
         }
     }
 }
@@ -435,9 +462,12 @@ struct SidewaysVideoStatusRow<Clock: View, Line: View>: View {
     /// The state pills.
     let pills: [StatePill]
 
-    /// The least width of the format line at the default text size, in points: the longest name of a
-    /// format on two lines ("Apple Log 2 ·", about 90 points), a drive's symbol, and the backing's sides.
-    @ScaledMetric(relativeTo: .subheadline) private var leastLineWidth: CGFloat = 150
+    /// The least width of the format line at the default text size, in points: the widest line of a format's
+    /// name on two lines ("ProRes 422 Proxy ·", about 136 points), and the backing's sides.
+    static var defaultLeastLineWidth: CGFloat { 160 }
+
+    /// The least width of the format line at the text size in use, in points.
+    @ScaledMetric(relativeTo: .subheadline) private var leastLineWidth: CGFloat = Self.defaultLeastLineWidth
 
     /// Creates the line.
     ///
@@ -734,6 +764,20 @@ struct VideoFormatLine: View {
 /// The LUT in use is named after the format, as in Photo (``FormatChip``; the maintainer's decision
 /// of 2026-12-28), and a long name is shown the same way (``StatusLineWithLUT``).
 struct VideoFormatStatus: View {
+    /// How the format's name is set, from the widest to the narrowest. The words are always whole.
+    enum Form: Equatable {
+        /// On one line, with the LUT's name.
+        case oneLine
+        /// On two lines, without the LUT's name.
+        case twoLines
+        /// On two lines in the system font's condensed width, at a part of the text's size, without the LUT's name.
+        case condensed(scale: CGFloat)
+    }
+
+    /// The sizes the condensed name is tried in, as parts of the text's size, the largest first: 12 points
+    /// at least at the default size (15 points, Subheadline).
+    static let condensedScales: [CGFloat] = [1, 0.9, 0.8]
+
     /// The format.
     let format: VideoFormat
 
@@ -743,8 +787,8 @@ struct VideoFormatStatus: View {
     /// Whether a recording is under way.
     let isRecording: Bool
 
-    /// Whether the format takes two lines, its codec on the second, and the LUT's name isn't shown.
-    let takesTwoLines: Bool
+    /// How the format's name is set.
+    let form: Form
 
     /// Whether the status is drawn over the picture, where it gets a backing.
     @Environment(\.isStatusOnPicture) private var isOnPicture
@@ -762,9 +806,9 @@ struct VideoFormatStatus: View {
     ///   - format: The format.
     ///   - styleName: The name of the LUT the video gets, or `nil` to show none.
     ///   - isRecording: Whether a recording is under way.
-    ///   - takesTwoLines: Whether the format takes two lines, without the LUT's name. Defaults to `false`.
-    init(format: VideoFormat, styleName: String? = nil, isRecording: Bool, takesTwoLines: Bool = false) {
-        self.takesTwoLines = takesTwoLines
+    ///   - form: How the format's name is set. Defaults to one line.
+    init(format: VideoFormat, styleName: String? = nil, isRecording: Bool, form: Form = .oneLine) {
+        self.form = form
         self.format = format
         self.styleName = styleName
         self.isRecording = isRecording
@@ -784,18 +828,37 @@ struct VideoFormatStatus: View {
             .joined(separator: ", ")
     }
 
-    /// The format's name on two lines: "Apple Log ·" and "ProRes 422 HQ". ProRes RAW has one part and one line.
+    /// The format's name on two lines: "Apple Log ·" and "ProRes 422 HQ". A name of one part and more than
+    /// two words breaks where its longer line is shortest: "ProRes" and "RAW HQ". ProRes RAW keeps one line.
     ///
     /// - Parameter format: The format.
     /// - Returns: The name.
     static func twoLineName(of format: VideoFormat) -> String {
-        VideoText.name(of: format).replacing("· ", with: "·\n")
+        let name = VideoText.name(of: format)
+        guard !name.contains("· ") else { return name.replacing("· ", with: "·\n") }
+        let words = name.split(separator: " ")
+        guard words.count > 2 else { return name }
+        let breaks = (1..<words.count).map { [words[..<$0], words[$0...]].map { $0.joined(separator: " ") } }
+        let longerLine = { (lines: [String]) in lines.map(\.count).max() ?? 0 }
+        return breaks.min { longerLine($0) < longerLine($1) }?.joined(separator: "\n") ?? name
+    }
+
+    /// The part of the text's size the name is set in.
+    private var scale: CGFloat {
+        if case .condensed(let scale) = form { scale } else { 1 }
+    }
+
+    /// Whether the name takes the system font's condensed width.
+    private var isCondensed: Bool {
+        if case .condensed = form { true } else { false }
     }
 
     /// The format's name and the LUT's.
     private var line: some View {
-        StatusLineWithLUT(lutName: takesTwoLines ? nil : styleName) {
-            Text(verbatim: takesTwoLines ? Self.twoLineName(of: format) : VideoText.name(of: format))
+        StatusLineWithLUT(lutName: form == .oneLine ? styleName : nil) {
+            Text(verbatim: form == .oneLine ? VideoText.name(of: format) : Self.twoLineName(of: format))
+                .font(NopeFont.status.scaled(by: scale))
+                .fontWidth(isCondensed ? .condensed : nil)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
                 // The words themselves: they can be wider than the room their button was given.

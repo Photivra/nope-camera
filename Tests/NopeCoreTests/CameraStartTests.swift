@@ -176,4 +176,15 @@ struct CameraStartTests {
         #expect(other.sessionStatus == .failed(.configurationFailed))
         #expect(await empty.videoStarts.count == 1)
     }
+
+    /// A camera that takes only photos can't be started in Video. The mode is set directly, because a model
+    /// never enters Video with such a camera.
+    @Test func aCameraWithoutVideoCannotStartInVideo() async throws {
+        let model = VideoModelTests.model(ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        await model.send(.start)
+        let lens = try #require(model.selectedLens)
+        model.video.mode = .video
+        await #expect(throws: CaptureError.configurationFailed) { try await model.startBackend(for: lens) }
+        #expect(model.runningVideoRequest == nil)
+    }
 }

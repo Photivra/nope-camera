@@ -3955,6 +3955,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | Record Run chosen, scrolled to the note under it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize` |
+| Settings › Video | Record Run chosen, scrolled to the heading after it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunRowsGrowAtEveryTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Format | the page | largest | left to right | light | iPhone | all | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
 | Settings › Video › Format | the page | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
@@ -8639,6 +8640,8 @@ The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEve
 longer has the Resolution and Frame Rate rows; `testVideoFrameRateTextsGrowAtEveryTextSize` measures
 the Format page's Frame Rate row, and `testVideoFormatPageAtTheLargestTextSize` audits that page at the
 largest text size.
+`testRecordRunRowsGrowAtEveryTextSize` measures "Next video starts at", its timecode, Reset Record Run
+and the next heading on the Video page with Record Run chosen.
 
 ### Video's values beside the picture, held sideways (issue #425, to be run)
 

@@ -946,6 +946,59 @@ extension NopeAppUITests {
         }
     }
 
+    /// The texts under Record Run's explanation on Settings, Video, and the heading after them, from the top
+    /// down: the element's label, the text it draws, its style, and the points its frame has beside the text
+    /// (a row's or a heading's margins). At the default text size the audit reported them as "Dynamic Type
+    /// font sizes are partially unsupported", and the timecode also as "Text clipped".
+    static let measuredRecordRunRows: [(name: String, predicate: String, shown: String, style: UIFont.TextStyle, margins: CGFloat)] = [
+        ("Next video starts at", "label == 'Next video starts at'", "Next video starts at", .body, 0),
+        ("the timecode", "label == '0 seconds, frame 0'", "00:00:00:00", .body, 0),
+        ("Reset Record Run", "label == 'Reset Record Run'", "Reset Record Run", .body, 40),
+        ("Focus and exposure", "label == 'Focus and exposure'", "Focus and exposure", .headline, 0),
+    ]
+
+    /// Each of ``measuredRecordRunRows`` is higher at every one of the nine text sizes than at the size before,
+    /// stays inside the window, and is as high as all its lines, so that none is cut. At the largest size the
+    /// page is audited in full at its end.
+    @MainActor
+    func testRecordRunRowsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var heights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            settingsElement(app, "settings.video.timecode").tap()
+            let choice = app.buttons["Record Run"]
+            XCTAssertTrue(choice.appears(timeout: 5), category)
+            choice.tap()
+            for (name, predicate, shown, style, margins) in Self.measuredRecordRunRows {
+                let text = app.descendants(matching: .any).matching(NSPredicate(format: predicate)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !text.exists { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                let frame = text.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
+                let (whole, textLine) = Self.wholeHeight(
+                    of: shown, style: style, size: "UICTContentSizeCategory" + category, width: frame.width - margins)
+                XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
+                heights[name, default: []].append(frame.height)
+            }
+            if category == Self.textSizeCategories.last { try audit(app, afterScrolling: true) }
+        }
+        for row in Self.measuredRecordRunRows {
+            let grown = heights[row.name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, row.name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(row.name) isn't higher at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
     /// The Video page at the largest text size, audited in full where it opens and again
     /// with each row of ``measuredVideoTexts`` in view. The page's text size is checked
     /// here and not at the default size (the maintainer's decision of 2026-12-23; docs/TESTING.md,
