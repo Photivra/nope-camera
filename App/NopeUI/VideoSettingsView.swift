@@ -87,7 +87,7 @@ enum VideoSettingsText {
     static let photoWhileRecordingExplanation = LocalizedStringResource(
         "Shows a photo button while you record. Without RAW, the photo is saved as HEIF.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). RAW When Available is a choice on the same row; the camera gives no RAW during some recordings. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.")
+        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). RAW When Available is a choice on the same row; the camera gives no RAW during some recordings. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 
     /// Why Photo While Recording changes nothing now, or `nil` when it does.
     ///
