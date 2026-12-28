@@ -125,6 +125,28 @@ struct ComparisonTests {
         #expect(!model.comparison.isOn)
     }
 
+    /// In Video nothing is compared, and the choice is back on returning to Photo.
+    @Test func inVideoNothingIsComparedAndTheChoiceIsKept() async {
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: Self.lenses,
+                recordable: VideoCapabilities(
+                    options: Dictionary(uniqueKeysWithValues: Self.lenses.lenses.map { ($0.id, [VideoFixture.option(.standard)]) })),
+                capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoFixture.app
+        model.video.saver = FakeRecordingSaver()
+        model.comparison.renderer = RecordingRenderer()
+        await model.send(.start)
+        await model.send(.comparison(.setOn(true)))
+        #expect(model.comparisonAppliesToNextPhoto)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.isOn && model.comparison.isOn)
+        #expect(!model.comparisonAppliesToNextPhoto)
+        await model.send(.video(.setMode(.photo)))
+        #expect(model.comparisonAppliesToNextPhoto)
+    }
+
     @Test func staysOffWithABackendThatCantTakeTheSecondPhoto() async {
         let model = await Self.model(ScriptedBackend(capabilities: Self.lenses))
         #expect(!model.comparison.isAvailable)

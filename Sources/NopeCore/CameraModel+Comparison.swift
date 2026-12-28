@@ -5,11 +5,12 @@ extension CameraModel {
     /// Whether the next photo is a comparison shot: the comparison is on, and the shutter takes
     /// one photo (single or self-timer, not a burst, a bracket, an interval series or an astro
     /// run) in one of the package's own formats: the phone's version repeats the package's request,
-    /// which a format the app added (``addedFormat``) has none of. An
+    /// which a format the app added (``addedFormat``) has none of. Never in Video, where the shutter
+    /// records and a photo taken beside the recording is one photo; the choice is kept for Photo. An
     /// interface shows "Hold the camera steady or use a tripod. Two photos are taken, a moment
     /// apart." while it is `true`.
     public var comparisonAppliesToNextPhoto: Bool {
-        comparison.isOn && drive.mode != .burst && drive.mode != .interval && !astro.isOn && manual.intervalProgress == nil
+        comparison.isOn && !video.isOn && drive.mode != .burst && drive.mode != .interval && !astro.isOn && manual.intervalProgress == nil
             && manual.bracketPlan == nil && addedFormat == nil
     }
 

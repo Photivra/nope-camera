@@ -1117,12 +1117,13 @@ enum ComparisonText {
 
 /// The comparison shot's camera controls: the tray switch, the state pill and the hint.
 extension QuickControls {
-    /// Compare: the comparison shot (issue #55). Shown where the device can take it.
+    /// Compare: the comparison shot (issue #55). Shown where the device can take it, and only in Photo:
+    /// nothing is compared in Video, and the choice is still there on returning to Photo.
     ///
     /// - Parameter context: The model and settings.
     static func compare(_ context: CameraControlContext) -> QuickControlItem? {
         let comparison = context.model.comparison
-        guard comparison.isAvailable else { return nil }
+        guard comparison.isAvailable, !context.model.video.isOn else { return nil }
         return QuickControlItem(
             id: "compare", title: ComparisonText.title, systemImage: "rectangle.split.2x1",
             kind: .toggle(isOn: comparison.isOn) { context.send(.comparison(.setOn($0))) })
@@ -1160,9 +1161,9 @@ struct ComparisonHint: View {
         self.model = model
     }
 
-    /// The hint, while the next photo is a comparison shot. In Video nothing is compared.
+    /// The hint, while the next photo is a comparison shot, never in Video.
     var body: some View {
-        if model.comparisonAppliesToNextPhoto, !model.video.isOn {
+        if model.comparisonAppliesToNextPhoto {
             NoticeHint(
                 systemImage: "rectangle.split.2x1",
                 sentence: String(

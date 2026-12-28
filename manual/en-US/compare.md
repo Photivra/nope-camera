@@ -37,6 +37,6 @@ combine several frames.
 
 - Only your photo goes to Photos.
 - Compare works with Single and the self-timer. It doesn't apply to a burst, a bracket,
-  Interval or Astro.
+  Interval or Astro, and isn't offered in [Video](topic:photo-and-video).
 - While Compare is on, the camera shows a **{ui:Compare}** pill. Tap it to turn Compare off.
 - Compare is off each time the app opens, and isn't offered in the Lock Screen camera.

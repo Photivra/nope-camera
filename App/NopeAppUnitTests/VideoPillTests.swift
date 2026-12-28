@@ -154,6 +154,32 @@ struct VideoPillTests {
         #expect(StatePills.cleanView(context).isEmpty)
     }
 
+    /// A comparison renderer that makes nothing: Compare is offered only with one.
+    private struct NoRenderer: PhotoThumbnailing {
+        func thumbnail(of file: PhotoFile) -> PhotoThumbnail? { nil }
+    }
+
+    /// What does nothing in Video isn't there: Flash and Compare have no tile, and a shooting mode
+    /// chosen in Photo has no card. Photo's choices are back on returning to it.
+    @Test func photosTilesAndCardsAreNotInVideo() async {
+        let context = await context("VideoPillTests.tiles")
+        let model = context.model
+        model.comparison.renderer = NoRenderer()
+        await model.send(.comparison(.setOn(true)))
+        await model.send(.drive(.setMode(.timer(.three))))
+        let ids = { QuickControls.current(context).map(\.id) }
+        #expect(ids().contains("compare") && ids().contains("flash"))
+        #expect(!ids().contains("sound") && !ids().contains("videoTimer"))
+        #expect(ModeCardState.isShown(model, showsControls: true))
+        await model.send(.video(.setMode(.video)))
+        #expect(!ids().contains("compare") && !ids().contains("flash"))
+        #expect(ids().contains("sound") && ids().contains("videoTimer"))
+        #expect(!ModeCardState.isShown(model, showsControls: true))
+        await model.send(.video(.setMode(.photo)))
+        #expect(QuickControls.compare(context)?.isOn == true)
+        #expect(ModeCardState.isShown(model, showsControls: true))
+    }
+
     @Test func aPillsActionsChangeOrResetItsSetting() async {
         let context = await context("VideoPillTests.actions")
         await context.model.send(.video(.setMode(.video)))

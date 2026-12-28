@@ -1627,11 +1627,12 @@ struct CameraReadyView: View {
 
     /// Whether a card, dial or hint shows on the picture's lower edge, which takes the guide
     /// card's place while it shows (docs/design/finish-1.0.md, 2.1): a drive mode's card, an open
-    /// dial, or a hint (hold steady, close-up, flicker, comparison, an assistant's action).
+    /// dial, or a hint (hold steady, close-up, flicker, comparison, an assistant's action). Photo's
+    /// shooting modes keep their choice in Video but have no card there (``ModeCardState/isShown(_:showsControls:)``).
     private var showsOtherBottomCard: Bool {
-        ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
+        ModeCardState.isShown(model, showsControls: showsControls)
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
-            || (model.comparisonAppliesToNextPhoto && !model.video.isOn) || assistantSession?.notice != nil || showsPictureStyleHint
+            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
             || showsFlickerHint
     }
 

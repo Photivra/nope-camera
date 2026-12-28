@@ -376,6 +376,17 @@ enum ModeCardState: Equatable {
         }
         return ready
     }
+
+    /// Whether a shooting mode's card is on the camera: never in Video, where the modes chosen in
+    /// Photo are kept and do nothing.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - showsControls: Whether the controls show, so not in clean view.
+    /// - Returns: `true` while a card shows.
+    @MainActor static func isShown(_ model: CameraModel, showsControls: Bool) -> Bool {
+        !model.video.isOn && current(model, endedBurst: nil, showsControls: showsControls) != nil
+    }
 }
 
 /// When an interval series' next photo is due, for the running card's "Next photo in 6s", or that
