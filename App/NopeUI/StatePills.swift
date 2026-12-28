@@ -161,6 +161,7 @@ struct StatePill: Identifiable {
 enum StatePills {
     /// Every pill builder, in display order. Add a feature's builder here.
     static let builders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
         light,
         flash,
         locks,
@@ -176,6 +177,7 @@ enum StatePills {
     /// Compare, which are for photos.
     /// ``VideoStatePills`` adds the pills of Video's own settings.
     static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
         light,
         videoTimer,
         locks,
@@ -186,8 +188,9 @@ enum StatePills {
     ]
 
     /// The builders whose pills stay in clean view: the light, so it can always be turned off
-    /// in one tap (issue #38).
+    /// in one tap (issue #38), and the lock of the controls, which nothing else ends.
     static let cleanViewBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
         light,
     ]
 
@@ -457,6 +460,9 @@ struct StatePillRow: View {
     /// Whether the pills are drawn over the picture.
     @Environment(\.isStatusOnPicture) private var isOnPicture
 
+    /// The text size: at accessibility sizes the Controls Locked pill may wrap.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Creates the row.
     ///
     /// - Parameters:
@@ -469,16 +475,37 @@ struct StatePillRow: View {
 
     /// The row: as many pills as fit, at most three, each on one line; the rest fold into
     /// "+n". With longer words or larger text, fewer pills show before "+n", so no pill's text
-    /// wraps or is cut.
+    /// wraps or is cut. The Controls Locked pill never folds: where even it and "+n" don't fit, it
+    /// shows alone, and wraps at accessibility text sizes.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            ForEach(Array(stride(from: isFolded ? 0 : min(pills.count, Self.maximumVisible), through: 0, by: -1)), id: \.self) { visible in
+            ForEach(Self.visibleCounts(of: pills.map(\.id), isFolded: isFolded), id: \.self) { visible in
                 row(visible: visible)
+            }
+            if let lock = pills.first, lock.id == StatePills.controlsLockID {
+                ControlsLockPill(pill: lock)
+                // Only at these sizes: elsewhere the status line asks for the least width, which a
+                // text that wraps has no useful answer to.
+                if dynamicTypeSize.isAccessibilitySize {
+                    ControlsLockPill(pill: lock, wraps: true)
+                }
             }
         }
         .buttonStyle(NopePillStyle(isOnPicture: isOnPicture))
         // A menu draws its label with the button style above.
         .menuStyle(.button)
+    }
+
+    /// How many pills to try to show before "+n", the most first.
+    ///
+    /// - Parameters:
+    ///   - ids: The pills' identifiers, in display order.
+    ///   - isFolded: Whether every pill that can fold is folded.
+    /// - Returns: The counts, down to 0, or to 1 while the Controls Locked pill is first.
+    static func visibleCounts(of ids: [String], isFolded: Bool) -> [Int] {
+        let least = ids.first == StatePills.controlsLockID ? 1 : 0
+        let most = isFolded ? least : min(ids.count, maximumVisible)
+        return Array((least...most).reversed())
     }
 
     /// The first pills, then "+n" for the rest.
@@ -487,7 +514,11 @@ struct StatePillRow: View {
     private func row(visible: Int) -> some View {
         HStack(spacing: NopeSpace.xs) {
             ForEach(pills.prefix(visible)) { pill in
-                StatePillButton(pill: pill)
+                if pill.id == StatePills.controlsLockID {
+                    ControlsLockPill(pill: pill)
+                } else {
+                    StatePillButton(pill: pill)
+                }
             }
             if pills.count > visible {
                 overflow(Array(pills.dropFirst(visible)))

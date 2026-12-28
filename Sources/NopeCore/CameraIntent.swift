@@ -37,6 +37,11 @@ public enum CameraIntent: Equatable, Sendable {
     /// the viewfinder and the shutter; it never changes a setting.
     case setCleanView(Bool)
 
+    /// Lock or unlock the controls (``CameraModel/areControlsLocked``), so that a touch by accident
+    /// changes nothing while a video is recorded or photos are taken. It never changes a setting,
+    /// and isn't stored.
+    case setControlsLocked(Bool)
+
     /// Change the drive mode, start or cancel the self-timer, stop a burst, or report a hardware
     /// shutter button: see ``DriveIntent``.
     case drive(DriveIntent)
@@ -223,7 +228,7 @@ extension CameraIntent {
             .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false
-        case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison, .video,
+        case .selectLens, .capture, .manual, .setCleanView, .setControlsLocked, .drive, .auto, .light, .astro, .bracket, .comparison, .video,
             .setViewerOpen, .dismissFailure, .resumeCamera, .clearReleasedPhotos:
             true
         }

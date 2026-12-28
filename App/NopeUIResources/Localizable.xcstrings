@@ -3326,6 +3326,10 @@
       "comment" : "Burst card on the camera, before a burst: what the shutter does in burst mode.",
       "extractionState" : "manual"
     },
+    "Hold to Unlock" : {
+      "comment" : "Shown for two seconds in the Controls Locked pill on the camera after a tap: press and hold the pill to unlock the controls. About as long as Controls Locked. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "Keep Screen On" : {
       "comment" : "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review (issue #97).",
       "extractionState" : "manual"
@@ -4218,6 +4222,10 @@
       "comment" : "Timing in the photo details: adding the files to the photo library. Photos is the system photo library app.",
       "extractionState" : "manual"
     },
+    "Adds Lock Controls to Q. While locked, touches do nothing until you hold the Controls Locked pill. The shutter still works." : {
+      "comment" : "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "After %@ · %@ in all · at most %@" : {
       "comment" : "Astro card on the camera, before the frames start: the start delay (a duration such as \"10 seconds\"), the total time of all frames (such as \"20 s\"), and the most storage they can use (such as \"486 MB\"). All three values are formatted by the system.",
       "extractionState" : "manual"
@@ -4961,6 +4969,10 @@
     },
     "Lock" : {
       "comment" : "Button under the focus square on the camera: locks focus and exposure at the tapped point.",
+      "extractionState" : "manual"
+    },
+    "Lock Controls" : {
+      "comment" : "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Lock Focus and Exposure" : {
@@ -5736,6 +5748,18 @@
         }
       }
     },
+    "Search keywords: Lock Controls" : {
+      "comment" : "Settings search keywords for Lock Controls, separated by commas. Not shown on screen: list the words people in your language would type to find how to stop touches by accident on the camera. Q is the name of the camera's quick menu button; keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "touch lock, screen lock, unlock, hold, accidental, touches, Q"
+          }
+        }
+      }
+    },
     "Search keywords: Copyright Line" : {
       "comment" : "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
@@ -5950,6 +5974,14 @@
     },
     "Controls" : {
       "comment" : "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.",
+      "extractionState" : "manual"
+    },
+    "Controls Locked" : {
+      "comment" : "Short text of the pill on the camera while touches on the controls do nothing, and VoiceOver's announcement when that begins. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Controls Unlocked" : {
+      "comment" : "VoiceOver's announcement when touches on the camera's controls work again. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Show Controls" : {
@@ -6422,6 +6454,10 @@
     },
     "Unlock" : {
       "comment" : "Action of the lock pill on the camera: unlocks exposure and focus.",
+      "extractionState" : "manual"
+    },
+    "Unlock Controls" : {
+      "comment" : "VoiceOver and Voice Control name of the Controls Locked pill on the camera. Activating it with VoiceOver, Voice Control or Switch Control unlocks at once, without holding. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Unlock Focus and Exposure" : {

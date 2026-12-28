@@ -935,3 +935,5 @@
 6 - NopeAppUITests/testNightModeMovesNothingAtTheTopOfSettings 160e -
 5 6 NopeAppUITests/testTheMatchingShutterInVideoPassesTheAudit 60e 60e
 7 7 NopeAppUITests/testAGoodTakeIsMarkedOnADrive 90e 90e
+1 2 NopeAppUITests/testLockedControlsDoNothingUntilThePillIsHeld 120e 120e
+2 3 NopeAppUITests/testTheControlsLockAtTheLargestTextSize 60e 60e

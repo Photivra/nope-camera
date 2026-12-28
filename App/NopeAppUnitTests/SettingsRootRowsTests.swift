@@ -41,7 +41,7 @@ struct SettingsRootRowsTests {
     /// shown, each below the one before.
     static let checkedOnTheSimulator: [SettingsID] = [
         .presets, .formats, .allPhotoSettings,
-        .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces,
+        .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .lockControls,
         .startInCleanView, .overlays, .nightMode, .redViewfinder,
         .keepScreenOn, .dimAfter, .howToUse, .accessibility, .honesty, .about,
     ]
@@ -55,7 +55,7 @@ struct SettingsRootRowsTests {
             .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection,
+            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
             .startInCleanView, .lastPhotoOpens, .overlays, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
@@ -78,7 +78,7 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces,
+            .focusOnFaces, .lockControls,
             .startInCleanView, .overlays, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
@@ -171,7 +171,7 @@ struct SettingsRootRowsTests {
     @Test("The Camera group has only the rows photos and videos both use; the rows only photos use are on All Photo Settings")
     func theCameraGroupsRows() {
         let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
-        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .distortionCorrection])
+        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection])
         // Search treats no row of the group as a photo setting in Video Only, and every row of
         // All Photo Settings as one.
         for row in rows {

@@ -685,7 +685,7 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Focus on Faces, Camera Modes, Pinch, Camera Control and Distortion Correction, which photos
+    /// Focus on Faces, Camera Modes, Pinch, Camera Control, Lock Controls and Distortion Correction, which photos
     /// and videos both use: how the camera focuses and exposes, whether it offers both, how it
     /// answers a pinch and a light press, and what the lens does. The rows only photos use are on
     /// All Photo Settings (``allPhotoSettingsPage``).
@@ -744,6 +744,15 @@ public struct SettingsScreen: View {
                 .cameraControl,
                 value: CameraControlText.summary(settings.captureControlItems, offered: CameraControlOffer.items(on: lenses)),
                 note: CameraControlText.rowExplanation)
+        case .lockControls:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.offersControlsLock }, set: { settings.setOffersControlsLock($0) }),
+                title: Text(SettingsText.lockControls),
+                explanation: Text(
+                    "Adds Lock Controls to Q. While locked, touches do nothing until you hold the Controls Locked pill. The shutter still works.",
+                    bundle: .module,
+                    comment: "Explains the Lock Controls switch in Settings › Camera. Q is the camera's quick menu button. Lock Controls is the tile the switch adds; Controls Locked is the pill on the camera; use the same translations. Approved by the maintainer, 2026-12-28."))
+            .settingsRow(.lockControls)
         case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
         case .distortionCorrection:

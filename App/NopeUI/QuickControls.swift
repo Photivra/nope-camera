@@ -144,12 +144,12 @@ struct QuickControlItem: Identifiable {
 /// tile the device can't do or that doesn't apply, such as Far Focus in full auto).
 ///
 /// The order is Flash, Light, Exposure, Close-Up, Far Focus, Fast Shutter, Magnify, Focus
-/// Peaking, Grid, Level, Readout, Night Mode, Light Meter, Compare, Presets, Appearance
+/// Peaking, Grid, Level, Readout, Night Mode, Lock Controls while its setting is on, Light Meter, Compare, Presets, Appearance
 /// (docs/design/BUILD-SPEC.md, 3.6; Appearance is always last: docs/design/release-1.1.md,
 /// 13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
 /// open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
 /// tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
-/// at most five rows of three. Video adds Sound after Light (decision V5). Drive and Astro are on
+/// at most five rows of three. Lock Controls, off by default, adds one. Video adds Sound after Light (decision V5). Drive and Astro are on
 /// the drive strip, and Hide Controls is a
 /// button in the panel's foot.
 @MainActor
@@ -170,6 +170,7 @@ enum QuickControls {
         level,
         liveReadout,
         night,
+        lockControls,
         lightMeter,
         compare,
         presetsWithValue,

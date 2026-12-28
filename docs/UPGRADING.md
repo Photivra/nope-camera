@@ -29,7 +29,7 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
 | 18 enumerations (next table) | 68 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
@@ -181,6 +181,11 @@ Photo then shows a video without its picture).
   shown only while manual controls are on. The full press is not part of this: it stays a capture
   event of your interface. A capture backend of your own adopts `CaptureControlsBackend`; without
   it nothing is shown. Not yet checked on a device (docs/TESTING.md, "Camera Control on a device").
+- **A lock of the controls.** `NopeSettings.offersControlsLock`, off unless an app's factory settings
+  turn it on, says whether your interface offers it. `CameraIntent.setControlsLocked(_:)` sets
+  `CameraModel.areControlsLocked`, which is never stored and ends when the app leaves the foreground.
+  Your interface then ignores touches except on the shutter and on the control that unlocks; the
+  model refuses nothing.
 - **Lens stabilization for photos.** `NopeSettings.stabilizesLens`, off unless an app's factory
   settings turn it on; send it with `CameraIntent.setLensStabilization(_:)`. Each photo's
   `CaptureRequest.stabilizesLens` then asks for it. The package's backend takes such a photo as a

@@ -3074,6 +3074,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | Video, flicker hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheFlickerHint` |
 | Camera | Video, too bright hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheTooBrightHint` |
+| Camera | Video, controls locked | default | left to right | dark | both | all | `NopeAppUITests/testLockedControlsDoNothingUntilThePillIsHeld` |
+| Camera | Video, controls locked, recording | default | left to right | dark | both | all | `NopeAppUITests/testLockedControlsDoNothingUntilThePillIsHeld` |
+| Camera | controls locked | largest | left to right | dark | both | all | `NopeAppUITests/testTheControlsLockAtTheLargestTextSize` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
@@ -8770,6 +8773,26 @@ Camera Control:
     applied. Open the camera from the Lock Screen: note whether the button shows the pickers there.
 11. **Accessibility.** With VoiceOver on, note what iOS reads for a picker and its values. The Settings
     page is checked by `testCameraControlListsItsSettingsOffAndCountsThoseOn`.
+
+### Lock Controls on a device (1.3.0, to be run)
+
+Not run yet. The rules are covered by `ControlsLockTests` and `ControlsLockViewTests`, and touches in the
+Simulator by `ControlsLockUITests`. The hold of one second and the two seconds of the hint are design
+choices, not measured values. On an iPhone, with Settings › Camera › Lock Controls on:
+
+1. **Touches.** Lock from Q in Photo and in Video, also during a recording. Tap, hold, pinch and swipe on
+   the picture, the readouts, the lens row, the pills, Q and Last Photo, upright and sideways: nothing
+   changes. Rest a palm on the screen for several seconds: note whether it unlocks.
+2. **What still works.** The record button, the volume buttons, the Camera Control, the Apple Watch and
+   Siri start and stop a recording, and the shutter takes a photo.
+3. **Unlocking.** A tap on the pill shows Hold to Unlock; holding it for a second unlocks with a haptic.
+   Note whether the haptic is felt during a recording with sound, where iOS may silence it.
+4. **The pill's place.** With REC, a long format name and several changed settings, upright and
+   sideways, on the smallest and the largest iPhone: the pill is whole and covers nothing.
+5. **Assistive technologies.** With VoiceOver, Voice Control, Switch Control and Full Keyboard Access in
+   turn: Unlock Controls unlocks at once, and the other controls read as dimmed and can't be activated.
+6. **Leaving.** Lock, go to the Home Screen and come back: the controls are unlocked. The same in the
+   Lock Screen camera.
 
 ### Smooth autofocus on a device (1.3.0, to be run)
 

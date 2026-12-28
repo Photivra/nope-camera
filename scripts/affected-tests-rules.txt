@@ -241,6 +241,7 @@ tests *FocusAids* Overlay* SteadyHint* ViewfinderStill*
 tests *Focus* Overlay* LensPinch* FocusBracket*
 tests *Level* Level* Overlay*
 tests *SteadyHint* SteadyHint*
+tests *ControlsLock* ControlsLock* QuickMenu*
 tests *CleanView* CleanViewSwipe* CleanViewContrast* SystemBars*
 tests *PrivacyCover* PrivacyCover*
 

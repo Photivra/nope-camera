@@ -9,7 +9,7 @@ extension NopeAppUITests {
     /// The tiles' identifiers in display order (``QuickControls/builders``).
     static let quickTileOrder = [
         "flash", "light", "exposure", "closeUp", "farFocus", "fastShutter", "magnifier", "focusPeaking", "grid", "level",
-        "liveReadout", "night", "lightMeter", "compare", "presets", "appearance",
+        "liveReadout", "night", "lockControls", "lightMeter", "compare", "presets", "appearance",
     ]
 
     /// The launch arguments that turn manual controls on.
