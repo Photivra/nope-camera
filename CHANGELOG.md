@@ -117,6 +117,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - Video in development for 1.3.0 (#22): Apple Log in HEVC is recorded from the camera's own frames, after it never started on an iPhone 18 Pro; not yet checked there. Changes made while the camera starts no longer start it twice, and a start that fails stops it. After a failed start, coming back from another app starts the camera again; before, the screen said it was ready although nothing was set up to record.
+- A video the app writes itself (a time-lapse, one with a LUT, Apple Log in HEVC), in development for 1.3.0 (#22), is turned by the angle its frames' connection hasn't already applied, as Apple's documentation asks for on every device. Before, it took the whole angle, which would turn a video wrongly on a camera whose connection turns the frames itself. Found by reading; not checked on a device.
 - The camera's picture with a LUT, or in Night Mode with Red Viewfinder on, in development for 1.3.0: frames that arrived slightly early were left out, so the picture was less smooth than without a LUT. Every frame up to 60 a second is now drawn, or up to 30 in Low Power Mode or when the device is hot. Not yet checked on an iPhone.
 - HEVC video with a LUT, in development for 1.3.0 (#362): the LUT's data is made once for a recording, not again for every frame. Not yet checked on an iPhone.
 - Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.

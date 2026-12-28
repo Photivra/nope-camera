@@ -1320,6 +1320,14 @@ which encodes it in 10-bit HEVC with the sound of `SystemSound`. Where the syste
 for it, `VideoEncoding.hevcSettings` has the app's. Every other video without a LUT goes through the movie
 output. Not yet checked on a device: that such a recording works, and that its file is marked as Log.
 
+**Which way a video lies.** The bottom of a video is the bottom of the device as it is held when the
+recording starts, and no pixel is turned or cropped for it. The movie output gets the rotation
+coordinator's capture angle on its connection, which it writes as the track's matrix. A video the app
+writes itself (a time-lapse, one with a LUT, Apple Log in HEVC) gets the angle as its writer input's
+transform, less the angle its frames' connection already applied (`FrameTurn`). The file keeps that
+orientation when the device is turned during the recording (`RecordedOrientation`). Not yet checked on a
+device (docs/TESTING.md, "Which way a video lies on a device").
+
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
 rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
