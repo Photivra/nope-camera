@@ -31,7 +31,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device, from its own folder, with plain imports of the package's six products (`docs/PACKAGE.md`; issue #202). No Simulator | `package-consumer` |
 | `example-app` | `Examples/ExampleCamera` built for a generic iOS device, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app` (issue #206). No Simulator. | `example-app` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
-| `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
+| `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/8` … `8/8`, `ui-tests` |
 | `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/7` … `7/7`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests, every shard in one run (`scripts/run-watch-ui-tests.sh`) | `ui-build-watch` and the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
@@ -4066,7 +4066,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `release-checks` | The Release builds of `Tools/NopeSigningLinkCheck` and the app for a device, checked for networking code, Debug-only tools and the bundled notices, and the normal build that fetches the published C2PA library; beside the tests, not before them (issue #280) |
 | `unit-tests` | Passes when `unit-tests-run` and `release-checks` passed, or when the scope said the change doesn't need them; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
-| `ui-tests 1/9` … `9/9` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
+| `ui-tests 1/8` … `8/8` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/7` … `7/7` | The same tests in seven shards on the iPad Air 11-inch (M4) Simulator |
 | `ui-tests planned <device> <part>` | On a draft, or when some UI tests already passed on the same app and tests, in place of the shards: the tests that are left, in parts of at most about a shard ("Draft pull requests and tests that already passed") |
 | `ui-tests hot <device> <part>` | Only for a hot release, in place of the shards: the smoke tests and the tests the change can affect, in parts of about an hour ("Hot release runs", issue #384) |
@@ -4232,7 +4232,7 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `release-checks` | the app, the package, `Tools/NopeSigningLinkCheck`, `Config/`, `Vendor/` | about 15 (the moved steps took 14.5 in run 49658178288) |
 | `unit-tests-run` | `Sources/`, `Tests/`, the package, `Vendor/`, `Tools/StorePage`, the coverage scripts | 20 to 23 |
 | `ui-build` | the app, the package, `Config/`, `Vendor/` | 7 to 8 |
-| `ui-tests 1/9` … `9/9`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each (listed times) |
+| `ui-tests 1/8` … `8/8`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each in nine and seven shards (listed times); eight and seven since 1.3.0 |
 | `ui-build-watch` | the watch app and its tests | 11 to 18 (the build step in runs 49959345634 and 49976211729) |
 | `ui-tests-watch 1/2`, `2/2` | the watch build and `App/NopeWatchUITests` | about 11 minutes of tests each (listed times) and setup |
 | `docs-run` | `Sources/`, `App/NopeUI`, the `.docc` catalogs, `docs/api/` | 9 (2026-12-24, since `check-docs.sh` leaves out inherited members; 36 to 45 before) |
@@ -4573,8 +4573,9 @@ Mac, so CI limits are sized from runner times, never from local ones). The times
 build run 49976211729 (2026-12-17) measured on the runner; a test that failed there, or passed
 only on its second try, keeps an estimate (`e`): twice its local time, or, for
 `testMeterScaleIsNotMirroredAndNightMode` on iPad, its time per try in that run. The setup
-before the first test took 8 to 26 minutes in that run, so the table counts 26. CI runs it in nine iPhone shards and seven
-iPad shards, each its own job:
+before the first test took 8 to 26 minutes in that run, so the table counts 26. Until 1.3.0 CI ran it in nine iPhone shards and seven
+iPad shards, each its own job; since 1.3.0 in eight and seven ("Fifteen jobs for five runners",
+below, which has the current times and limits):
 
 | Job | Tests (listed times) | With up to 26 minutes of setup | Limit |
 |---|---|---|---|
@@ -4725,6 +4726,39 @@ passed. In the second sharded run
 the app showed no crash report, and the spindump XCTest took at a failed launch shows the app's
 main thread idle in its run loop with 0.014 s of CPU in 75 s while its threads waited to run: the
 runner, not the app, was stalled.
+
+#### Fifteen jobs for five runners
+
+GitHub starts at most five macOS jobs of the organization at once. With nine iPhone and seven iPad
+shards, sixteen jobs, the sixteenth ran while four runners stood idle: in build run 52073323885
+(1.2.0, `e910a343`, 2026-12-26 to 27) `ui-tests 6/9` started 6 h 23 min after the run began and ran
+alone for its last 66 minutes, the sixteen jobs took 94 to 157 minutes each (34.4 hours in all), and
+the run ended after 8 h 31 min. Since 1.3.0 the list is balanced into eight iPhone and seven iPad
+shards, fifteen jobs, which fill three rounds of five:
+
+```sh
+scripts/shard_times.py balance scripts/ui-test-shards.txt 8 7
+```
+
+| Job | Tests (listed times at `ac9aab41`) | With up to 26 minutes of setup | Limit |
+|---|---|---|---|
+| `ui-tests 1/8` … `8/8` | 125 minutes each | 151 minutes | 210 minutes |
+| `ui-tests-ipad 1/7` … `7/7` | 130 minutes each | 156 minutes | 210 minutes |
+
+The limits are sized for these longer shards, not raised over a failure: the listed time, the
+longest setup seen, and a fifth more, because a run's shards have measured up to 1.21 times apart
+on a list that had them equal (build run 50552561171), and 18% of the listed time at `ac9aab41` is
+estimates.
+
+**Calculated, not yet measured.** By the job times of run 52073323885, fifteen equal jobs would
+have ended that run about an hour sooner; for the longer list of 1.3.0, about an hour and a half
+sooner than sixteen. The first full run with fifteen jobs gives the real figure, to be recorded
+here. No test changed: each runs as before, in a job with other neighbors. A test that passes or
+fails only because of the test before it would show up as a new failure, and is fixed as a fault
+in that test.
+
+Whenever tests are added or removed, balance again with the same two numbers; `build.yml`'s two
+shard jobs name them, and `scripts/ui-test-shards.sh check` fails when they differ.
 
 #### Where the UI test time went in 1.0.0 (R14)
 
