@@ -3955,6 +3955,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
+| Settings › Video | Record Run chosen, scrolled to the note under it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Save To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |

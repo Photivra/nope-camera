@@ -23,7 +23,7 @@ enum VideoStatePills {
         return VideoPill.besideFormatLine(
             VideoPill.current(plan: video.plan, referencePlan: reference, settings: settings, defaults: defaults,
                 canSmoothFocus: StatePills.canSmoothFocus(context)))
-            .map { pill($0, context) }
+            .compactMap { pill($0, context) }
     }
 
     /// One pill.
@@ -31,7 +31,8 @@ enum VideoStatePills {
     /// - Parameters:
     ///   - item: The setting.
     ///   - context: The model and settings.
-    private static func pill(_ item: VideoPill, _ context: CameraControlContext) -> StatePill {
+    /// - Returns: The pill, or `nil` for a setting the format line names.
+    private static func pill(_ item: VideoPill, _ context: CameraControlContext) -> StatePill? {
         let settings = context.settings
         let defaults = settings.factoryVideo
         let isBlocked = context.model.video.state.isActive && !item.canChangeWhileRecording
@@ -47,24 +48,10 @@ enum VideoStatePills {
         func action(_ id: String, _ title: Text, _ change: @escaping (inout VideoSettings) -> Void) -> StatePill.Action {
             StatePill.Action(id: id, title: title) { settings.changeVideo(change) }
         }
-        let choices = context.model.videoChoices(settings.video)
         switch item {
-        case .frameRate(let rate):
-            return make(
-                "videoFrameRate", "speedometer", text: Text(verbatim: VideoText.frameRate(rate)),
-                label: Text(SettingsText.videoFrameRate),
-                actions: (choices?.frameRates ?? []).filter { $0 != rate }.map { other in
-                    action("\(other)", Text(verbatim: VideoText.frameRate(other))) { $0.frameRate = other }
-                })
-        case .stabilization(let level):
-            return make(
-                "videoStabilization", "gyroscope", text: Text(verbatim: VideoText.stabilized(level) ?? VideoText.name(of: level)),
-                label: Text(SettingsText.videoStabilization),
-                actions: [
-                    action("off", Text("Turn Off Stabilization", bundle: .module, comment: "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).")) {
-                        $0.stabilization = .off
-                    }
-                ])
+        case .frameRate, .stabilization:
+            // The format line names both (``VideoPill/besideFormatLine(_:)``).
+            return nil
         case .smoothFocus(let isOn):
             return make(
                 "videoSmoothFocus", StatePills.smoothFocusSymbol, text: isOn ? SmoothFocusText.on : SmoothFocusText.off,

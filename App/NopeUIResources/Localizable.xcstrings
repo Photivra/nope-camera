@@ -2982,10 +2982,6 @@
       "comment" : "Action of the Keeps Shutter Speed pill on the camera in Video: a shutter speed set by hand changes with the frame rate again (issue #22). Keep Shutter Angle is the name of the switch in Settings.",
       "extractionState" : "manual"
     },
-    "Turn Off Stabilization" : {
-      "comment" : "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).",
-      "extractionState" : "manual"
-    },
     "Use the Microphone's Own Gain" : {
       "comment" : "Button under Input Gain in Settings › Video › Microphone: removes the person's gain, so the microphone's own applies.",
       "extractionState" : "manual"
