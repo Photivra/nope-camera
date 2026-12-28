@@ -334,28 +334,6 @@ struct VideoSettingsView: View {
     /// - Parameter id: The row, one of ``VideoSettingsRows/all(in:)``.
     @ViewBuilder private func row(_ id: SettingsID) -> some View {
         switch id {
-        case .videoResolution:
-            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
-                SettingsChoiceRow(
-                    title: SettingsText.videoResolution,
-                    selection: Binding(get: { plan.option.resolution }, set: { size in settings.changeVideo { $0.resolution = size } }),
-                    choices: [choices.resolutions], menuName: { VideoText.name(of: $0) })
-                .settingsContainerRow(id)
-            }
-        case .videoFrameRate:
-            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
-                // A time-lapse plays at its own rate, on its page.
-                let isTimeLapse = plan.timeLapse != nil
-                SettingsChoiceRow(
-                    title: SettingsText.videoFrameRate,
-                    selection: Binding(
-                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
-                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates], details: isTimeLapse ? [TimeLapseText.frameRateNote] : [],
-                    menuName: { VideoText.frameRate($0) })
-                .disabled(isTimeLapse)
-                .settingsContainerRow(id)
-            }
         case .videoKeepShutterAngle:
             toggle(id, explanation: VideoSettingsText.keepShutterAngleExplanation)
         case .videoStabilization:
@@ -491,7 +469,8 @@ struct VideoSettingsView: View {
 }
 
 /// Settings › Video › Format: every format the lens has, the least processed first, each with a
-/// line that says what it is for. One that needs an external drive while none is
+/// line that says what it is for, then Frame Rate (the maintainer's decision of 2026-12-28), whose
+/// choices are the format's. One that needs an external drive while none is
 /// connected stays in the list, dimmed, with the reason (decision V35).
 struct VideoFormatSettingsView: View {
     /// The settings to show and change.
@@ -500,18 +479,26 @@ struct VideoFormatSettingsView: View {
     /// The camera, for the formats of its lens.
     let camera: CameraModel
 
+    /// What this device and screen offer, which decides the rows under the formats.
+    let availability: SettingsSearch.Availability
+
+    /// The Settings navigation, so that a search result scrolls to Frame Rate; `nil` outside Settings.
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+
     /// Creates the page.
     ///
     /// - Parameters:
     ///   - settings: The settings to show and change.
     ///   - camera: The camera.
-    init(settings: NopeSettings, camera: CameraModel) {
+    ///   - availability: What this device and screen offer.
+    init(settings: NopeSettings, camera: CameraModel, availability: SettingsSearch.Availability) {
         self.settings = settings
         self.camera = camera
+        self.availability = availability
     }
 
-    /// The list. The checkmark is on the format that is recorded, which is another than the person
-    /// chose while the lens can't record that one.
+    /// The list, then Frame Rate. The checkmark is on the format that is recorded, which is another
+    /// than the person chose while the lens can't record that one.
     var body: some View {
         let choices = camera.videoChoices(settings.video)
         NopeForm {
@@ -520,8 +507,39 @@ struct VideoFormatSettingsView: View {
                     row(choice, isSelected: choice.format == choices?.plan?.format)
                 }
             }
+            let rows = VideoSettingsRows.formatPageRows(availability: availability)
+            if !rows.isEmpty {
+                Section {
+                    ForEach(rows, id: \.self) { settingRow($0) }
+                }
+            }
         }
         .navigationTitle(Text(SettingsText.videoFormat))
+        .modifier(SettingsScrollTarget(navigation: navigation, page: .videoFormat))
+    }
+
+    /// One row under the formats.
+    ///
+    /// - Parameter id: The row, one of ``VideoSettingsRows/formatPageRows``.
+    @ViewBuilder private func settingRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .videoFrameRate:
+            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                // A time-lapse plays at its own rate, on its page.
+                let isTimeLapse = plan.timeLapse != nil
+                SettingsChoiceRow(
+                    title: SettingsText.videoFrameRate,
+                    selection: Binding(
+                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
+                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
+                    choices: [choices.frameRates], details: isTimeLapse ? [TimeLapseText.frameRateNote] : [],
+                    menuName: { VideoText.frameRate($0) })
+                .disabled(isTimeLapse)
+                .settingsContainerRow(id)
+            }
+        default:
+            EmptyView()
+        }
     }
 
     /// One format's row.

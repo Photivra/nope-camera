@@ -24,11 +24,11 @@ import NopeCore
 ///
 /// Format and Record To aren't here: they are rows of the Settings list, above All Video Settings,
 /// the row that opens this page (``SettingsRootRows``; the maintainer's decision of 2026-12-28).
+/// Frame Rate isn't either: it is on the Format page, under the formats (``formatPageRows``).
 enum VideoSettingsRows {
     /// A group of the page, named for what its rows decide (string VT85).
     enum Group: CaseIterable {
-        /// What is recorded: Resolution, Frame Rate, Stabilization, Also Save Unmodified,
-        /// Timecode.
+        /// What is recorded: Resolution, Stabilization, Also Save Unmodified, Timecode.
         case whatIsRecorded
         /// Focus and exposure (decision V44): Smooth Autofocus, Keep Shutter Angle, Lock Exposure and
         /// White Balance.
@@ -52,7 +52,7 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
+        case .whatIsRecorded: [.videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
@@ -61,6 +61,19 @@ enum VideoSettingsRows {
             [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor]
         case .appleWatch: [.videoWatchHaptics]
         }
+    }
+
+    /// The rows of Settings › Video › Format under the list of formats, in order: Frame Rate (the
+    /// maintainer's decision of 2026-12-28). The camera's format status and format line open that
+    /// page, so the frame rate is one tap from the camera.
+    static let formatPageRows: [SettingsID] = [.videoFrameRate]
+
+    /// The rows under the formats this device shows, in order.
+    ///
+    /// - Parameter availability: What this device and screen offer.
+    /// - Returns: The rows; none where the camera can't record video.
+    static func formatPageRows(availability: SettingsSearch.Availability) -> [SettingsID] {
+        formatPageRows.filter(availability.offers)
     }
 
     /// The setting a row turns on and off, for a row that is a plain switch.

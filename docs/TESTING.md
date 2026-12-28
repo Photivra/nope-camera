@@ -3952,7 +3952,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
-| Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
+| Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
@@ -8576,6 +8576,32 @@ transform (`FrameTurn`). Only a device shows that each file opens the right way 
    the viewfinder with the edges of the video, with Stabilization off and on.
 7. **iPad and a foldable iPhone,** closed and open, in each orientation of the window: as 1.
 8. **Started from the Apple Watch and from Siri,** upright and on its side: as 1.
+
+### Frame Rate on the Format page, and the largest size (issue #22, to be run)
+
+Written without a compiler for Apple's platforms. The rule is unit tested in the package
+(`LargestSizeTests`) and the rows in the app (`VideoSettingsRowsTests`, `VideoPillTests`,
+`AppConfigurationTests`); none of them has run yet. On an iPhone, in Video:
+
+1. Settings › Video › Format lists the formats, then Frame Rate. All Video Settings has neither
+   Frame Rate nor Resolution. A search for "fps" or "4K" finds Frame Rate, "Video › Format", and
+   opens the page at that row.
+2. A tap on the camera's format line opens that page; a frame rate chosen there shows on the line.
+3. For each format of each lens, at each frame rate listed: the line names the largest size the
+   camera has for it (compare with `AVCaptureDevice.formats`, device check VS1), and the file has
+   that size. Note which rates open gate has, and whether a rate is listed that a recording
+   then refuses.
+4. With Stabilization at a level: the size is the largest that has the level at that rate, and the
+   line says "Stabilized" with the level. Note whether open gate has any level.
+5. ProRes without a drive records the largest size the device's own storage takes; with a drive
+   connected, the larger one.
+6. A preset or settings saved by an earlier build with 1080p records the largest size.
+7. Time-lapse on: Frame Rate is dimmed with its note, and the file has the largest size of the
+   playback rate.
+
+The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEveryTextSize`) no
+longer has the Resolution and Frame Rate rows; the Format page's Frame Rate row is not measured by
+a test yet.
 
 ### Video's values beside the picture, held sideways (issue #425, to be run)
 

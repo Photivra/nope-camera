@@ -49,13 +49,6 @@ enum VideoStatePills {
         }
         let choices = context.model.videoChoices(settings.video)
         switch item {
-        case .resolution(let size):
-            return make(
-                "videoResolution", "aspectratio", text: Text(verbatim: VideoText.name(of: size)),
-                label: Text(SettingsText.videoResolution),
-                actions: (choices?.resolutions ?? []).filter { $0 != size }.map { other in
-                    action(other.rawValue, Text(verbatim: VideoText.name(of: other))) { $0.resolution = other }
-                })
         case .frameRate(let rate):
             return make(
                 "videoFrameRate", "speedometer", text: Text(verbatim: VideoText.frameRate(rate)),

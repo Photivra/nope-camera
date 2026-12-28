@@ -8,7 +8,7 @@ index: Optical stabilization, video = settings.video.stabilization
 settings: settings.video.stabilization
 needs: offersVideo
 since: 1.3.0
-related: video-settings, photo-and-video, whats-in-this-video, honesty-screen
+related: video-settings, video-size, photo-and-video, whats-in-this-video, honesty-screen
 tests: VideoSettingsRowsTests, VideoControlsTests
 ---
 
@@ -24,9 +24,9 @@ The levels are iOS's own, from the weakest to the strongest:
 
 ## Good to know {#notes}
 
-- Only the levels your iPhone or iPad has for the lens, format, resolution and frame rate are listed.
+- Only the levels your iPhone or iPad has for the lens, format and frame rate are listed.
   With none, the setting isn't shown. If you change one of those and your level isn't there, the
-  strongest weaker one is used.
+  strongest weaker one is used. A level can mean a smaller [size](topic:video-size).
 - The camera's line names the level in use, such as **{ui:Stabilized: Cinematic}**.
 - The Cinematic levels don't blur the background: they aren't Apple's Cinematic mode.
 - Every level uses digital stabilization, which crops and warps each frame. It also uses optical

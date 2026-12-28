@@ -787,10 +787,6 @@ extension NopeAppUITests {
     /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
     /// font sizes are partially unsupported", with the row that holds each, from the top down.
     static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [
-        ("Resolution", "settings.video.resolution", "label == 'Resolution'"),
-        ("4K", "settings.video.resolution", "label == '4K'"),
-        ("Frame Rate", "settings.video.frameRate", "label == 'Frame Rate'"),
-        ("30 fps", "settings.video.frameRate", "label == '30 fps'"),
         ("Timecode", "settings.video.timecode", "label == 'Timecode'"),
         ("Time of Day", "settings.video.timecode", "label == 'Time of Day'"),
         ("the Timecode explanation", "settings.video.timecode", "label BEGINSWITH 'Time of Day writes the time'"),

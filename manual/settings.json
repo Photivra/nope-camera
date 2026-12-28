@@ -343,13 +343,9 @@
     "title": "Format",
     "place": "Video"
   },
-  "settings.video.resolution": {
-    "title": "Resolution",
-    "place": "Video › All Video Settings"
-  },
   "settings.video.frameRate": {
     "title": "Frame Rate",
-    "place": "Video › All Video Settings"
+    "place": "Video › Format"
   },
   "settings.video.keepShutterAngle": {
     "title": "Keep Shutter Angle",

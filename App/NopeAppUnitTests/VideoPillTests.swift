@@ -32,7 +32,7 @@ struct VideoPillTests {
     @Test func theDefaultsShowNoPill() {
         #expect(Self.pills { _ in }.isEmpty)
         #expect(Self.pills { $0.format = .standard }.isEmpty, "the format has the line's first place")
-        #expect(Self.pills { $0.resolution = .uhd4K }.isEmpty, "the largest size is the default")
+        #expect(Self.pills { $0.resolution = .hd1080 }.isEmpty, "a stored size is not read: the largest is recorded")
     }
 
     @Test func eachChangedSettingHasAPillInOrder() {
@@ -52,13 +52,13 @@ struct VideoPillTests {
         }
         #expect(
             pills == [
-                .resolution(.hd1080), .frameRate(60), .stabilization(.cinematic), .lock, .timecode(.fromZero),
+                .frameRate(60), .stabilization(.cinematic), .lock, .timecode(.fromZero),
                 .keepsShutterSpeed, .frameGuide(.scope), .safeArea, .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
             ])
-        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, true, false, false, true, true])
+        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, true, true, false, false, true, true])
         // Beside the format line each value shows once: what the line names has no pill (issue #425).
-        #expect(pills.map(\.isNamedOnFormatLine) == [true, true, true, false, false, false, false, false, false, false, false, false])
-        #expect(VideoPill.besideFormatLine(pills) == Array(pills.dropFirst(3)))
+        #expect(pills.map(\.isNamedOnFormatLine) == [true, true, false, false, false, false, false, false, false, false, false])
+        #expect(VideoPill.besideFormatLine(pills) == Array(pills.dropFirst(2)))
         #expect(!VideoPill.smoothFocus(true).isNamedOnFormatLine)
     }
 
