@@ -263,10 +263,12 @@ final class SystemVideo: @unchecked Sendable {
     /// The codec the frames the app writes itself are encoded in.
     ///
     /// - Parameter format: The format.
-    /// - Returns: `nil` when the system has no settings for it from the camera's format.
+    /// - Returns: `nil` when the system has no settings for it from the camera's format. HEVC is always
+    ///   possible: the app has settings of its own for it (``VideoEncoding/hevcSettings(_:dimensions:frameRate:)``).
     private func frameCodec(for format: VideoFormat) -> AVVideoCodecType? {
         Self.codecs(for: format.codec).first(
             where: frames.output.availableVideoCodecTypesForAssetWriter(writingTo: .mov).contains)
+            ?? (format.codec == .hevc ? .hevc : nil)
     }
 
     /// Removes both outputs and the microphone, before the camera is configured for photos. A recording
@@ -420,7 +422,7 @@ final class SystemVideo: @unchecked Sendable {
             return
         }
         // Made first: without it nothing starts, so there is nothing to stop.
-        guard let writer = lookWriter(url, configuration: configuration, metadata: metadata, render: renderer) else {
+        guard let writer = frameWriter(url, configuration: configuration, metadata: metadata, render: renderer) else {
             TemporaryFiles.app.release(url)
             didStart(.startFailed)
             return
@@ -444,17 +446,17 @@ final class SystemVideo: @unchecked Sendable {
         frames.start(url, writer: writer, started: { both.started(.look, $0) }, ended: { both.ended(.look, $0) })
     }
 
-    /// Makes the writer of a video or time-lapse with a look, and has the sound sent to it. Call only
-    /// on `queue`.
+    /// Makes the writer of a video or time-lapse the app writes itself, and has a video's sound sent to
+    /// it. Call only on `queue`.
     ///
     /// - Parameters:
     ///   - url: Where it writes.
     ///   - configuration: What the camera is configured to record.
     ///   - metadata: The items to write into the file.
-    ///   - render: Draws a frame through the look.
+    ///   - render: Draws a frame through a look, or `nil` for the unmodified frames.
     /// - Returns: `nil` when it is refused, or when the video should have sound and can't.
-    private func lookWriter(
-        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer
+    private func frameWriter(
+        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
         let rotation = Double(self.rotation.captureAngle ?? 0)
         if let lapse = configuration.timeLapse {
@@ -471,11 +473,12 @@ final class SystemVideo: @unchecked Sendable {
             guard settings != nil else { return nil }
             sound.forward { [frames] in frames.append(sound: $0) }
         }
-        return frames.lookWriter(
+        return frames.videoWriter(
             url, configuration: configuration, soundSettings: settings, rotation: rotation, metadata: metadata, render: render)
     }
 
-    /// Records the unmodified picture: a time-lapse's frames, or everything through the movie output.
+    /// Records the unmodified picture: the frames of a time-lapse or of Log in HEVC, or everything
+    /// through the movie output.
     /// Call only on `queue`.
     ///
     /// - Parameters:
@@ -490,12 +493,8 @@ final class SystemVideo: @unchecked Sendable {
         started: @escaping @Sendable (RecordingError?) -> Void,
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
-        if let lapse = configuration.timeLapse {
-            let writer = frameCodec(for: configuration.format).flatMap {
-                frames.timeLapseWriter(
-                    url, configuration: configuration, timeLapse: lapse, codec: $0, rotation: Double(rotation.captureAngle ?? 0),
-                    metadata: metadata, render: nil)
-            }
+        guard configuration.usesMovieOutput else {
+            let writer = frameWriter(url, configuration: configuration, metadata: metadata, render: nil)
             frames.start(url, writer: writer, started: started, ended: ended)
             return
         }

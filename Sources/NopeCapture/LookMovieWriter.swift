@@ -3,7 +3,8 @@ import AVFoundation
 
 /// Writes a video with a look while the camera records it: draws each of the camera's frames through
 /// the look (``MovieFrameDrawer``), encodes it in HEVC, and writes the microphone's sound beside it
-/// (the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md).
+/// (the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md). Without a look it writes
+/// the camera's own frames, for Log in HEVC (``VideoSessionConfiguration/writesUnmodifiedFrames``).
 ///
 /// The picture is encoded once, from the camera's own frame, so the look costs no second compression.
 /// A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
@@ -26,8 +27,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private let picture: AVAssetWriterInput
     /// Encodes the sound, or `nil` for a video without sound.
     private let sound: AVAssetWriterInput?
-    /// Draws the frames.
-    private let drawer: MovieFrameDrawer
+    /// Draws the frames, or `nil` to write them as they are.
+    private let drawer: MovieFrameDrawer?
     /// The frames the camera gives each second.
     private let frameRate: Int
     /// Reads the free space, in bytes; `nil` when unknown.
@@ -47,7 +48,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - url: Where to write it; no file may be there.
-    ///   - render: Draws a frame through the look.
+    ///   - render: Draws a frame through the look, or `nil` to write the frames as they are.
     ///   - settings: The picture's encoder settings
     ///     (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
     ///   - soundSettings: The sound's encoder settings, or `nil` for a video without sound.
@@ -57,7 +58,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
-        _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [String: Any]?,
+        _ url: URL, render: MovieFrameRenderer?, settings: [String: Any], soundSettings: [String: Any]?,
         frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
@@ -83,7 +84,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         self.sound = sound
         self.frameRate = frameRate
         self.freeBytes = freeBytes
-        drawer = MovieFrameDrawer(render: render)
+        drawer = render.map(MovieFrameDrawer.init(render:))
     }
 
     /// Makes an input for the camera or the microphone.
@@ -102,7 +103,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         return input
     }
 
-    /// Draws a frame of the camera and writes it.
+    /// Draws a frame of the camera, where there is a look, and writes it.
     ///
     /// The recording ends when there is little room left, as a time-lapse does
     /// (``TimeLapseWriter/reservedBytes``), and when no frame could be drawn for a second: what was
@@ -120,7 +121,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
         let length = CMTime(value: 1, timescale: CMTimeScale(frameRate))
         // One pool per frame: a 4K frame is about 25 MB.
-        guard let drawn = autoreleasepool(invoking: { try? drawer.drawn(frame).lasting(length) }) else {
+        guard let drawn = autoreleasepool(invoking: { try? (drawer?.drawn(frame) ?? frame).lasting(length) }) else {
             failures += 1
             return failures < frameRate ? .skipped : .full(.cameraStopped)
         }

@@ -8,6 +8,8 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let deviceID: String
     /// The camera format's place in `AVCaptureDevice.formats`.
     let formatIndex: Int
+    /// The size of the camera format's picture.
+    let dimensions: PhotoDimensions
     /// What is recorded.
     let format: VideoFormat
     /// The frame rate, in frames per second: every frame lasts the same time.
@@ -31,11 +33,20 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// What a photo taken during a recording is to be, or `off` for no photo output.
     let photos: VideoSettings.PhotoWhileRecording
 
-    /// Whether the movie output records: every video but a time-lapse and one with a look alone.
-    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone }
+    /// Whether the app encodes the camera's unmodified frames itself, in HEVC: Log only.
+    ///
+    /// The codecs of the movie output depend on the camera's format
+    /// (<https://developer.apple.com/documentation/technotes/tn3104-recording-video-in-apple-prores>).
+    /// On an iPhone 18 Pro it recorded Apple Log in ProRes and refused it in HEVC every time
+    /// (2026-12-28), so Log never asks it for HEVC, on any device.
+    var writesUnmodifiedFrames: Bool { timeLapse == nil && format.codec == .hevc && format.logCurve != nil }
+
+    /// Whether the movie output records: every video but a time-lapse, one with a look alone and Log in
+    /// HEVC.
+    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone && !writesUnmodifiedFrames }
 
     /// Whether the app gets the camera's frames and writes them itself.
-    var usesFrames: Bool { timeLapse != nil || lookUse != .off }
+    var usesFrames: Bool { timeLapse != nil || lookUse != .off || writesUnmodifiedFrames }
 
     /// Whether a camera configured so can record with a look.
     ///
@@ -57,6 +68,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         guard let format = VideoCatalog.format(for: request.plan, from: formats) else { return nil }
         deviceID = request.lens.id
         formatIndex = format.index
+        dimensions = format.dimensions
         self.format = request.plan.format
         frameRate = request.plan.frameRate
         bitsPerSecond = request.plan.bitsPerSecond

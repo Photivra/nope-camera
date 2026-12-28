@@ -1313,6 +1313,13 @@ otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sen
 `PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
 again. Apple Log 2 and Video Only have none.
 
+**Apple Log in HEVC.** The movie output refuses HEVC while the camera gives Log (seen on an iPhone 18 Pro,
+2026-12-28), so the app writes those videos itself (`VideoSessionConfiguration.writesUnmodifiedFrames`):
+`SystemFrameRecorder` hands each frame, as the camera made it, to `LookMovieWriter` without a renderer,
+which encodes it in 10-bit HEVC with the sound of `SystemSound`. Where the system has no encoder settings
+for it, `VideoEncoding.hevcSettings` has the app's. Every other video without a LUT goes through the movie
+output. Not yet checked on a device: that such a recording works, and that its file is marked as Log.
+
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
 rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an

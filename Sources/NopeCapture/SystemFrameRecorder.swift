@@ -87,8 +87,7 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
         _ url: URL, configuration: VideoSessionConfiguration, timeLapse: TimeLapse, codec: AVVideoCodecType, rotation: Double,
         metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
-        guard let recommended = output.recommendedVideoSettings(forVideoCodecType: codec, assetWriterOutputFileType: .mov)
-        else { return nil }
+        guard let recommended = recommendedSettings(codec, configuration: configuration) else { return nil }
         let settings = TimeLapseWriter.videoSettings(
             recommended, codec: configuration.format.codec, timeLapse: timeLapse, bitsPerSecond: configuration.bitsPerSecond)
         return TimeLapseWriter(
@@ -97,7 +96,23 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             rotation: rotation, metadata: metadata, render: render, freeBytes: { Self.freeBytes(at: url) })
     }
 
-    /// Makes the writer of a video with a look. Call only on the session queue.
+    /// The encoder's settings the system recommends for the camera's frames. Call only on the session
+    /// queue.
+    ///
+    /// - Parameters:
+    ///   - codec: The codec.
+    ///   - configuration: What the camera is configured to record.
+    /// - Returns: `nil` when the system has none, except for HEVC, which the app has its own for.
+    private func recommendedSettings(_ codec: AVVideoCodecType, configuration: VideoSessionConfiguration) -> [String: Any]? {
+        // Asking for a codec that isn't in this list raises an exception (AVCaptureVideoDataOutput.h).
+        let isListed = output.availableVideoCodecTypesForAssetWriter(writingTo: .mov).contains(codec)
+        let recommended =
+            isListed ? output.recommendedVideoSettings(forVideoCodecType: codec, assetWriterOutputFileType: .mov) : nil
+        guard codec == .hevc else { return recommended }
+        return VideoEncoding.hevcSettings(recommended, dimensions: configuration.dimensions, frameRate: configuration.frameRate)
+    }
+
+    /// Makes the writer of a video with a look, or of Log in HEVC. Call only on the session queue.
     ///
     /// - Parameters:
     ///   - url: Where to write it.
@@ -105,17 +120,17 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     ///   - soundSettings: The sound's encoder settings, or `nil` for none.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
-    ///   - render: Draws a frame through the look.
+    ///   - render: Draws a frame through the look, or `nil` to write the camera's own.
     /// - Returns: `nil` when AVFoundation refuses it.
-    func lookWriter(
+    func videoWriter(
         _ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String: Any]?, rotation: Double,
-        metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer
+        metadata: [MovieMetadataItem], render: MovieFrameRenderer?
     ) -> (any FrameWriting)? {
-        guard let recommended = output.recommendedVideoSettings(forVideoCodecType: .hevc, assetWriterOutputFileType: .mov)
-        else { return nil }
+        guard let recommended = recommendedSettings(.hevc, configuration: configuration) else { return nil }
+        let settings = MovieFrameDrawer.videoSettings(recommended, bitsPerSecond: configuration.bitsPerSecond)
         return LookMovieWriter(
             url, render: render,
-            settings: MovieFrameDrawer.videoSettings(recommended, bitsPerSecond: configuration.bitsPerSecond),
+            settings: render == nil ? VideoEncoding.withoutReordering(settings) : settings,
             soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
             freeBytes: { Self.freeBytes(at: url) })
     }

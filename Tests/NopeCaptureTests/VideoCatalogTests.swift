@@ -408,6 +408,26 @@ struct VideoBackendTests {
         }
     }
 
+    /// The movie output refuses HEVC from the camera's Log formats, so the app writes Log in HEVC
+    /// itself, and nothing else without a look.
+    @Test(arguments: [VideoFormat.appleLogProRes, .appleLogHEVC, .standard])
+    func logInHEVCIsWrittenByTheApp(format: VideoFormat) throws {
+        let formats = [videoFormat()]
+        var settings = VideoSettings.neutral
+        settings.format = format
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil)
+        let video = try #require(
+            VideoSessionConfiguration(Self.request(lens, plan: try videoPlan(formats, settings: settings)), formats: formats))
+        #expect(video.format == format && video.dimensions == formats[0].dimensions)
+        #expect(video.writesUnmodifiedFrames == (format == .appleLogHEVC))
+        #expect(video.usesFrames == (format == .appleLogHEVC) && video.usesMovieOutput == (format != .appleLogHEVC))
+        #expect(video.canRecord(nil))
+        settings.isTimeLapse = true
+        let timeLapse = try #require(
+            VideoSessionConfiguration(Self.request(lens, plan: try videoPlan(formats, settings: settings)), formats: formats))
+        #expect(!timeLapse.writesUnmodifiedFrames && timeLapse.usesFrames && !timeLapse.usesMovieOutput)
+    }
+
     /// The plan's data rate reaches the time-lapse's encoder, which takes it (V43).
     @Test func aTimeLapseIsEncodedAtThePlansDataRate() async throws {
         let formats = [videoFormat(curves: [])]
