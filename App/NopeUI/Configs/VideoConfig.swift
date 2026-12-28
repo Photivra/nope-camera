@@ -22,6 +22,9 @@ enum VideoConfig {
     /// doesn't reach a photo (the maintainer's decision of 2026-12-28).
     /// Every video has the largest size the lens has in its format and at its frame rate, open gate
     /// included, so there is no Resolution setting (the maintainer's decisions of 2026-12-28).
+    /// The largest size wins over the format to start with: a preferred format that would record a
+    /// smaller size than another is passed over until the person chooses it (the maintainer's
+    /// decision of 2026-12-28).
     /// For another app: any formats, any to start with, one set of values for both modes, and the
     /// size left to the person (`recordsLargestSize: false`).
     static let options = VideoOptions(

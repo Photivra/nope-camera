@@ -206,10 +206,13 @@ public struct VideoPlan: Equatable, Sendable {
             app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty && (hasDrive || $0.storageNeed == .any)
         }
         let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
-        let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
-        let sizes = usable.filter { $0.format == format }
         let timeLapse = TimeLapse(settings), playbackRate = timeLapse.map { VideoFrameRate($0.playbackRate) }
         let wanted = playbackRate ?? settings.frameRate
+        let largest = Self.formatsOfTheLargestSize(in: usable, at: wanted, stabilized: settings.stabilization)
+        let format = Self.format(
+            chosen: settings.format, from: app.recordsLargestSize ? formats.filter(largest.contains) : formats,
+            orChosenFrom: formats, preferred: app.preferredFormats)
+        let sizes = usable.filter { $0.format == format }
         guard
             let option = app.recordsLargestSize
                 ? Self.largest(
@@ -252,12 +255,47 @@ public struct VideoPlan: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - chosen: The person's choice, or `nil`.
+    ///   - starting: The formats the app may start in without a choice, least processed first.
     ///   - formats: The formats that can be recorded, least processed first.
     ///   - preferred: The app's own choices, best first.
     /// - Returns: The format, or `nil` when there is none.
-    static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat? {
-        guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
+    static func format(
+        chosen: VideoFormat?, from starting: [VideoFormat], orChosenFrom formats: [VideoFormat], preferred: [VideoFormat]
+    ) -> VideoFormat? {
+        guard let chosen else { return preferred.first(where: starting.contains) ?? starting.first }
         return ([chosen] + chosen.substitutes).first(where: formats.contains) ?? formats.first
+    }
+
+    /// The formats that give up nothing in size: those whose frame rate is as near to the one asked
+    /// for as any format's, that steady the picture as nearly as asked as any of those, and whose
+    /// largest size at that rate has as many pixels as any of them. A stabilization level comes
+    /// before the size here as it does within one format (``largest(of:at:stabilized:)``).
+    ///
+    /// An app that always records the largest size starts only in one of these, so that its
+    /// preferred format never costs the person a size another format would have given.
+    ///
+    /// - Parameters:
+    ///   - sizes: Every size that can be recorded, of every format.
+    ///   - rate: The frame rate asked for.
+    ///   - level: The stabilization asked for.
+    /// - Returns: The formats; empty when nothing can be recorded.
+    static func formatsOfTheLargestSize(
+        in sizes: [VideoFormatOption], at rate: VideoFrameRate, stabilized level: VideoStabilization
+    ) -> Set<VideoFormat> {
+        typealias Pick = (format: VideoFormat, distance: Double, steadied: VideoStabilization, pixels: Int)
+        let picks = Dictionary(grouping: sizes, by: \.format).compactMap { format, sizes -> Pick? in
+            guard
+                let nearestRate = Self.nearest(to: rate, in: Self.frameRates(of: sizes)),
+                let size = Self.largest(of: sizes, at: nearestRate, stabilized: level)
+            else { return nil }
+            return (
+                format, abs(nearestRate.framesPerSecond - rate.framesPerSecond),
+                level.nearest(in: size.stabilizationLevels(at: nearestRate)), size.dimensions.pixelCount
+            )
+        }
+        let atTheRate = picks.filter { pick in picks.allSatisfy { pick.distance <= $0.distance } }
+        let steadiest = atTheRate.filter { pick in atTheRate.allSatisfy { pick.steadied >= $0.steadied } }
+        return Set(steadiest.filter { pick in steadiest.allSatisfy { pick.pixels >= $0.pixels } }.map(\.format))
     }
 
     /// Every frame rate some size has.
