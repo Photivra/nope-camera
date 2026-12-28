@@ -188,9 +188,10 @@ struct VideoSettingsRowsTests {
     /// Normal Contrast LUT is for Log video only (issue #393, decision V33), first in its group.
     @Test func normalContrastIsOfferedForLog() {
         for format in VideoFormat.formats(with: .appleLog) + VideoFormat.formats(with: .appleLog2) {
-            #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoNormalContrast, "\(format)")
+            let group = Self.shown(Self.choices(format)).first { $0.contains(.videoFrameGuides) }
+            #expect(group?.first == .videoNormalContrast, "\(format)")
         }
-        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last?.first == .videoFrameGuides)
+        #expect(Self.shown(Self.choices(.proResRAW)).first { $0.contains(.videoFrameGuides) }?.first == .videoFrameGuides)
         #expect(SettingsID.videoNormalContrast.navigationPath == [.video])
         #expect(SettingsID.videoNormalContrast.scrollTarget == .videoNormalContrast)
         let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)

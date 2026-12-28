@@ -15,6 +15,16 @@ struct VideoFormatSection: Equatable, Identifiable {
 
     /// The picture, which no two groups share.
     var id: VideoFormat.Picture { picture }
+
+    /// Creates a group.
+    ///
+    /// - Parameters:
+    ///   - picture: See ``picture``.
+    ///   - choices: See ``choices``.
+    init(picture: VideoFormat.Picture, choices: [VideoChoices.FormatChoice]) {
+        self.picture = picture
+        self.choices = choices
+    }
 }
 
 /// The groups of the list of formats, and what a row says about its files' size.
