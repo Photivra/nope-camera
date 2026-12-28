@@ -560,7 +560,7 @@ struct NopeSettingsSnapshotTests {
         // `appValues` holds the settings of an app built on the package, which keeps them small itself
         // (docs/STORED-DATA.md); Photivra Nope Camera has none.
         let notSettings: Set<String> = [
-            "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "factoryVideo", "appValues",
+            "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "factoryVideo", "appValues",
         ]
         let properties = Mirror(reflecting: settings).children.compactMap { child in
             child.label.map { (name: $0.hasPrefix("_") ? String($0.dropFirst()) : $0, type: type(of: child.value)) }
@@ -593,7 +593,7 @@ struct NopeSettingsSnapshotTests {
         video.resolution = Self.longest(VideoResolution.self)
         video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
-        video.stabilizes.toggle()
+        video.stabilization = Self.longest(VideoStabilization.self)
         video.smoothsFocus.toggle()
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
@@ -605,7 +605,7 @@ struct NopeSettingsSnapshotTests {
         video.inputGain = 0.123456789012
         video.monitorsSound.toggle()
         video.monitorVolume = 0.987654321098
-        video.timecode = .fromZero
+        video.timecode = .recordRun
         video.showsTimecode.toggle()
         video.showsShutterAngle.toggle()
         video.showsCleanMonitorPicture.toggle()

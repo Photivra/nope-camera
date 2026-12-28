@@ -8,12 +8,12 @@ import Testing
 func videoFormat(
     _ index: Int = 0, width: Int = 3840, height: Int = 2160, pixels: String = VideoCatalog.tenBit422,
     rates: [ClosedRange<Double>] = [1...60], curves: Set<VideoFormat.LogCurve> = [.appleLog], standard: Bool = true,
-    stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
+    stabilization: Set<VideoStabilization> = [.standard], binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
     exposure: ClosedRange<Double> = 0.0001...1, support: FormatExposureSupport = exposureSupport()
 ) -> CameraVideoFormat {
     CameraVideoFormat(
         index: index, dimensions: PhotoDimensions(width: width, height: height), pixelFormat: pixels,
-        frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsStabilization: stabilization,
+        frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, stabilization: stabilization,
         isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure,
         exposureSupport: support)
 }
@@ -50,7 +50,7 @@ struct VideoCatalogTests {
         let options = VideoCatalog.options(from: [videoFormat()])
         // HEVC falls back to the 4:2:2 format; Apple Log 2 and RAW aren't there.
         #expect(options.map(\.format) == [.appleLogProRes, .appleLogProRes, .appleLogHEVC, .standard])
-        #expect(options.allSatisfy { $0.resolution == .uhd4K && $0.supportsStabilization })
+        #expect(options.allSatisfy { $0.resolution == .uhd4K && $0.stabilization == [.standard: $0.frameRates] })
         #expect(options.allSatisfy { $0.isoRange == 50...3000 && $0.exposureDurationRange == 0.0001...1 })
     }
 
@@ -108,10 +108,10 @@ struct VideoCatalogTests {
     /// formats of that size take, and every rate it offers has a format to record with.
     @Test func anOpenGateOptionOffersOnlyItsOwnSize() throws {
         let small = videoFormat(0, width: 4032, height: 3024, rates: [1...30], iso: 50...3000)
-        let large = videoFormat(1, width: 5712, height: 4284, rates: [1...60], stabilization: false, iso: 100...2000)
+        let large = videoFormat(1, width: 5712, height: 4284, rates: [1...60], stabilization: [], iso: 100...2000)
         let option = try #require(VideoCatalog.options(from: [small, large]).first { $0.format == .appleLogHEVC })
         #expect(option.dimensions == small.dimensions && option.frameRates == [.fps23_98, 24, 25, .fps29_97, 30])
-        #expect(option.supportsStabilization && option.isoRange == 50...3000)
+        #expect(option.stabilization == [.standard: option.frameRates] && option.isoRange == 50...3000)
         for rate in option.frameRates {
             var settings = VideoSettings.neutral
             settings.format = .appleLogHEVC
@@ -126,13 +126,13 @@ struct VideoCatalogTests {
         let formats = [
             videoFormat(0, pixels: "x420", rates: [1...30], curves: [], iso: 30...2000, exposure: 0.001...1),
             videoFormat(
-                1, pixels: "x420", rates: [1...60], curves: [], stabilization: false, iso: 50...3000, exposure: 0.0001...0.5),
+                1, pixels: "x420", rates: [1...60], curves: [], stabilization: [], iso: 50...3000, exposure: 0.0001...0.5),
         ]
         let options = VideoCatalog.options(from: formats)
         #expect(options.map(\.frameRates) == [[.fps23_98, 24, 25, .fps29_97, 30, 48, 50, .fps59_94, 60]])
         #expect(options[0].isoRange == 50...2000)
         #expect(options[0].exposureDurationRange == 0.001...0.5)
-        #expect(!options[0].supportsStabilization)
+        #expect(options[0].stabilization == [.standard: [.fps23_98, 24, 25, .fps29_97, 30]], "the rates of the format that has it")
     }
 
     /// The aperture and the priority modes come from the format, as ISO and the exposure times do.
@@ -191,16 +191,47 @@ struct VideoCatalogTests {
         var settings = VideoSettings.neutral
         settings.format = .standard
         settings.frameRate = 60
-        settings.stabilizes = true
+        settings.stabilization = .standard
         let formats = [
             videoFormat(0, pixels: "x420", rates: [1...30]), videoFormat(1, width: 1920, height: 1080, pixels: "x420"),
             videoFormat(2, pixels: "x420"),
         ]
         let plan = try videoPlan(formats, settings: settings)
         #expect(VideoCatalog.format(for: plan, from: formats)?.index == 2)
-        let unsteady = [videoFormat(0, pixels: "x420", stabilization: false)]
+        let unsteady = [videoFormat(0, pixels: "x420", stabilization: [])]
         #expect(VideoCatalog.format(for: plan, from: unsteady) == nil)
         #expect(VideoCatalog.format(for: plan, from: []) == nil)
+    }
+
+    /// Each rate has the levels of the formats that record it, and the level picks the one that has it.
+    @Test func eachRateOffersItsFormatsLevels() throws {
+        let formats = [
+            videoFormat(0, pixels: "x420", rates: [1...60], view: 70),
+            videoFormat(1, pixels: "x420", rates: [1...30], stabilization: [.standard, .cinematic, .cinematicExtended], view: 60),
+        ]
+        let option = try #require(VideoCatalog.options(from: formats).first { $0.format == .appleLogHEVC })
+        #expect(option.stabilizationLevels(at: 30) == [.standard, .cinematic, .cinematicExtended])
+        #expect(option.stabilizationLevels(at: 60) == [.standard])
+        let index = { (level: VideoStabilization) in
+            var settings = VideoSettings.neutral
+            settings.format = .appleLogHEVC
+            settings.stabilization = level
+            return VideoCatalog.format(for: try videoPlan(formats, settings: settings), from: formats)?.index
+        }
+        #expect(try index(.off) == 0 && index(.standard) == 0, "the widest view")
+        #expect(try index(.cinematicExtended) == 1)
+    }
+
+    /// Stabilization never costs bits or joined pixels: a level that only such a format has isn't offered.
+    @Test func aLevelOfALesserFormatIsNotOffered() throws {
+        let formats = [
+            videoFormat(0, pixels: "x420", curves: [], stabilization: []),
+            videoFormat(1, pixels: "x420", curves: [], stabilization: [.cinematic], binned: true),
+            videoFormat(2, pixels: "420v", curves: [], stabilization: [.cinematicExtended]),
+        ]
+        #expect(VideoCatalog.options(from: formats).allSatisfy { $0.stabilization.isEmpty })
+        #expect(VideoCatalog.candidates(for: .standard, rate: 30, from: formats).map(\.index) == [0])
+        #expect(VideoCatalog.candidates(for: .standard, rate: 30, from: [formats[1]]).map(\.index) == [1])
     }
 }
 
@@ -356,7 +387,7 @@ struct VideoBackendTests {
         let backend = Self.backend(hardware)
         let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
         var settings = VideoSettings.neutral
-        settings.stabilizes = true
+        settings.stabilization = .standard
         settings.recordsUncompressedSound = true
         settings.frameRate = 24
         try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
@@ -366,7 +397,7 @@ struct VideoBackendTests {
         #expect(configuration.format == .appleLogProRes)
         #expect(configuration.frameRate == 24)
         #expect(configuration.timeLapse == nil)
-        #expect(configuration.stabilizes)
+        #expect(configuration.stabilization == .standard)
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
         #expect(configuration.recordsUncompressedSound)

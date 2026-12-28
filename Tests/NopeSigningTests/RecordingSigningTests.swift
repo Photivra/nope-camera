@@ -29,11 +29,11 @@ struct RecordingSigningTests {
     }
 
     static func sign(
-        _ bytes: [UInt8] = FixtureMovie.movie(), _ format: VideoFormat = .appleLogHEVC, stabilizes: Bool = false,
+        _ bytes: [UInt8] = FixtureMovie.movie(), _ format: VideoFormat = .appleLogHEVC, stabilization: VideoStabilization = .off,
         pictureStyle: AppliedPictureStyle? = nil, with signer: ContentCredentialsSigner = signer()
     ) async throws -> Data {
         try await withRecording(bytes) { movie, copy in
-            try await signer.sign(movie, to: copy, plan: FixtureMovie.plan(format, stabilizes: stabilizes), pictureStyle: pictureStyle) { _ in }
+            try await signer.sign(movie, to: copy, plan: FixtureMovie.plan(format, stabilization: stabilization), pictureStyle: pictureStyle) { _ in }
             #expect(try Data(contentsOf: movie) == Data(bytes), "the recording isn't changed")
             #expect(try FileManager.default.contentsOfDirectory(atPath: movie.deletingLastPathComponent().path).count == 2)
             return try Data(contentsOf: copy)
@@ -177,12 +177,16 @@ struct RecordingSigningTests {
         #expect(report.codes("failure").allSatisfy { $0 == "signingCredential.untrusted" })
     }
 
-    @Test func stabilizationIsStatedOnlyWhenItWasOn() {
-        let sentence = " Stabilization was on: the camera cropped and warped each frame."
+    @Test(arguments: [
+        (VideoStabilization.standard, "Standard"), (.cinematic, "Cinematic"), (.cinematicExtended, "Cinematic Extended"),
+        (.cinematicExtendedEnhanced, "Cinematic Extended Enhanced"),
+    ])
+    func stabilizationIsStatedOnlyWhenItWasOn(level: VideoStabilization, name: String) {
+        let sentence = " Stabilization was on (\(name)): the camera cropped and warped each frame."
         for format in VideoFormat.allCases {
             let off = ContentCredentialsManifest.description(of: FixtureMovie.plan(format), by: "App")
             #expect(!off.contains("Stabilization"))
-            #expect(ContentCredentialsManifest.description(of: FixtureMovie.plan(format, stabilizes: true), by: "App") == off + sentence)
+            #expect(ContentCredentialsManifest.description(of: FixtureMovie.plan(format, stabilization: level), by: "App") == off + sentence)
         }
     }
 

@@ -340,13 +340,15 @@ so the app and its Control Center and Lock Screen controls read the same values 
 
 - **What is shared:** only the settings listed above, under keys that start with
   `NopeSettings.`: Booleans, the names of choices (formats, flash mode, look) and numbers (torch
-  brightness). No photo, thumbnail, metadata value, location, file name, date of use, counter or
-  identifier is stored or shared. Four markers sit beside the settings under other keys:
+  brightness). No photo, thumbnail, metadata value, location, file name, date of use or
+  identifier is stored or shared. Four markers and one count sit beside the settings under other keys:
   `NopeAstro.isNightModeFromAstro` (whether the astro helper turned night mode on),
   `NopeSharedSettings.migratedFromAppDefaults` and `NopeSharedSettings.keptEarlierFormats`
   (whether a one-time move of older settings has run), all three yes or no, and the assistant
   tip's counter `NopeAssistant.confirmedCount`, a number that stops at six ("Siri, Shortcuts
-  and assistants").
+  and assistants"). The count is `NopeRecordRun.end`, where the next video's timecode starts with
+  Record Run ("Timecode" under "Videos"): a frame number and its frame rate, zero until Record Run
+  is used and after Reset Record Run, with no date or time of day.
 - **Who can read it:** the app and its own extensions signed by the same team: today the
   controls extension (`NopeControls`), which reads and writes night mode. Another app can't read
   an App Group it doesn't belong to.
@@ -615,8 +617,9 @@ Descriptions (written into the file in English; owner-approved wording pending):
 
 - A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
-  noise and developed each frame." With stabilization on, it ends with "Stabilization was on: the
-  camera cropped and warped each frame." The format is named because it says how much was processed;
+  noise and developed each frame." With stabilization on, it ends with the level, for
+  example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
+  reported it when the recording started; that wording awaits the maintainer's approval. The format is named because it says how much was processed;
   the size, frame rate, length and sound are not.
 
 The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
@@ -1025,8 +1028,12 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
 - **Timecode.** Each video has a timecode track with one value, its first frame's hours, minutes,
   seconds and frames. With Settings › Video › Timecode on Time of Day, that is the time the
   recording started, so it is written only while Date and Time Taken is on; otherwise the timecode
-  starts at zero. The read-back checks the value. A video whose timecode can't be added, for
-  example because there is no room for the copy, is saved without one, and the camera says so.
+  starts at zero. Record Run, which the person chooses, starts each video where the last one ended.
+  It holds no date or time of day, but it shows how much was recorded since it was last reset, and
+  lets someone put a person's videos in order. It goes on whether Date and Time Taken is on or off
+  (the maintainer's decision of 2026-12-28). The read-back checks the value. A video whose timecode
+  can't be added, for example because there is no room for the copy, is saved without one, and the
+  camera says so.
 - **File names.** A video saved to Photos is named like a photo: by its date only when the file
   holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
   external drive, puts the scene and take the person typed in the file's name, never inside the

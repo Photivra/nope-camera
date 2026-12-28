@@ -31,6 +31,9 @@ public struct VideoSettings: Equatable, Sendable {
         case timeOfDay
         /// 00:00:00:00 at the start of each recording.
         case fromZero
+        /// Where the last saved recording ended (``RecordRun``), so no two recordings share a number until
+        /// the counter is reset.
+        case recordRun
         /// Timecode from a MIDI source, where the device offers one.
         case midi
     }
@@ -106,9 +109,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// same (``ShutterAngle``): 1/60 s at 30 frames a second becomes 1/120 s at 60. While `false`, the
     /// shutter speed stays, up to the length of a frame.
     public var keepsShutterAngle = false
-    /// Whether the device's standard stabilization is on, where the format supports it. It crops
-    /// and warps each frame, so it is processing (decision V4).
-    public var stabilizes = false
+    /// How strongly the camera steadies the picture. Every level but ``VideoStabilization/off`` crops
+    /// and warps each frame, so it is processing (decision V4). Where the format doesn't have the level,
+    /// a weaker one is used (``VideoPlan/stabilization``).
+    public var stabilization = VideoStabilization.off
     /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
     /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
     /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
@@ -294,6 +298,15 @@ public struct WatchRecordingHaptics: Codable, Equatable, Sendable {
     }
 }
 
+extension VideoSettings {
+    /// Whether the picture is steadied, at any level. Turning it on where it is off gives
+    /// ``VideoStabilization/standard``, the weakest level; a level already chosen stays.
+    public var stabilizes: Bool {
+        get { stabilization != .off }
+        set { if newValue != stabilizes { stabilization = newValue ? .standard : .off } }
+    }
+}
+
 extension VideoSettings: Codable {
     /// The stored names. They never change.
     enum CodingKeys: String, CodingKey, CaseIterable {
@@ -305,8 +318,9 @@ extension VideoSettings: Codable {
         case frameRate
         /// ``VideoSettings/keepsShutterAngle``.
         case keepsShutterAngle
-        /// ``VideoSettings/stabilizes``.
-        case stabilizes
+        /// ``VideoSettings/stabilization``. Named for the switch it was in 1.3's test builds, which stored
+        /// a Boolean: `true` reads as ``VideoStabilization/standard``.
+        case stabilization = "stabilizes"
         /// ``VideoSettings/smoothsFocus``.
         case smoothsFocus
         /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
@@ -455,7 +469,9 @@ extension VideoSettings: Codable {
         resolution = value(.resolution, base.resolution)
         frameRate = value(.frameRate, base.frameRate)
         keepsShutterAngle = value(.keepsShutterAngle, base.keepsShutterAngle)
-        stabilizes = value(.stabilizes, base.stabilizes)
+        // A Boolean is what 1.3's test builds stored.
+        let wasStabilized = try? values.decode(Bool.self, forKey: .stabilization)
+        stabilization = wasStabilized.map { $0 ? .standard : .off } ?? value(.stabilization, base.stabilization)
         smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
         locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
@@ -502,7 +518,7 @@ extension VideoSettings: Codable {
         try values.encode(resolution, forKey: .resolution)
         try values.encode(frameRate, forKey: .frameRate)
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
-        try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(stabilization, forKey: .stabilization)
         try values.encode(smoothsFocus, forKey: .smoothsFocus)
         try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)

@@ -150,6 +150,10 @@ public struct RecordedMovie: Equatable, Sendable {
     /// camera can say it; for any other recording leave it `nil`.
     public let missedFrames: Int?
 
+    /// The stabilization the camera reported while it recorded, or `nil` when it reported none that has a
+    /// name here: the file is then described with the level that was asked for.
+    public var stabilization: VideoStabilization?
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -161,9 +165,11 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
     ///   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
     ///   - missedFrames: The frames missing from a time-lapse. Defaults to `nil`, unknown.
+    ///   - stabilization: The stabilization the camera reported. Defaults to `nil`, unknown.
     public init(
         url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil,
-        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil
+        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none, missedFrames: Int? = nil,
+        stabilization: VideoStabilization? = nil
     ) {
         self.url = url
         self.duration = RecordingLength.limited(duration)
@@ -173,6 +179,7 @@ public struct RecordedMovie: Equatable, Sendable {
         self.hasLook = hasLook
         self.unmodified = unmodified
         self.missedFrames = missedFrames
+        self.stabilization = stabilization
     }
 
     /// Every file of the recording, which whoever takes it deletes or moves.

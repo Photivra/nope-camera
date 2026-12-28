@@ -9,8 +9,8 @@ struct VideoPlanTests {
     static let options = [
         VideoFixture.option(.proResRAW, storage: .externalDrive), VideoFixture.option(.appleLogProRes, storage: .externalDrive),
         VideoFixture.option(.appleLogProRes, .hd1080, rates: [24, 30]),
-        VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120], stabilizes: true),
-        VideoFixture.option(.appleLogHEVC, .hd1080), VideoFixture.option(.standard, stabilizes: true),
+        VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120], levels: [.standard: [24, 30, 60, 120], .cinematicExtended: [24, 30]]),
+        VideoFixture.option(.appleLogHEVC, .hd1080), VideoFixture.option(.standard, levels: [.standard: [24, 30, 60]]),
     ]
 
     static func plan(

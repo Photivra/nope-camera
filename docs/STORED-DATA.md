@@ -334,6 +334,7 @@ Factory Defaults applied in the app clears the assistant tip's counter; the rest
 | --- | --- | --- |
 | `NopePresets.saved` | JSON | The saved presets |
 | `NopeAstro.isNightModeFromAstro` | Boolean | The astro helper turned night mode on |
+| `NopeRecordRun.end` | JSON | Where the next video's timecode starts with Record Run (`RecordRun`): a frame number and its frame rate |
 | `NopeGuide.invitationAnswered` | Boolean | The guide's invitation was answered (`GuideInvitation`) |
 | `NopeAssistant.confirmedCount` | Whole number, up to 6 | The assistant tip's counter (`AssistantSession`) |
 | `NopeSharedSettings.migratedFromAppDefaults` | Boolean | `migrate(from:domainName:to:)` has run |

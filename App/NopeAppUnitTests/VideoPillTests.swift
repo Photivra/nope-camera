@@ -14,7 +14,7 @@ struct VideoPillTests {
         let options = [(VideoResolution.uhd4K, 3840, 2160), (.hd1080, 1920, 1080)].map { size, width, height in
             VideoFormatOption(
                 format: .standard, resolution: size, dimensions: PhotoDimensions(width: width, height: height),
-                frameRates: [24, 30, 60], supportsStabilization: true)
+                frameRates: [24, 30, 60], stabilization: [.standard: [24, 30, 60], .cinematic: [24, 30, 60]])
         }
         func plan(_ settings: VideoSettings) -> VideoPlan? {
             VideoPlan(
@@ -39,7 +39,7 @@ struct VideoPillTests {
         let pills = Self.pills {
             $0.resolution = .hd1080
             $0.frameRate = 60
-            $0.stabilizes = true
+            $0.stabilization = .cinematic
             $0.locksExposureAndWhiteBalance = true
             $0.timecode = .fromZero
             $0.keepsShutterAngle = false
@@ -51,7 +51,7 @@ struct VideoPillTests {
         }
         #expect(
             pills == [
-                .resolution(.hd1080), .frameRate(60), .stabilization, .lock, .timecode(.fromZero),
+                .resolution(.hd1080), .frameRate(60), .stabilization(.cinematic), .lock, .timecode(.fromZero),
                 .keepsShutterSpeed, .frameGuide(.scope), .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
             ])
         #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, false, false, true, true])
@@ -60,6 +60,12 @@ struct VideoPillTests {
     @Test func aRateTheLensCannotRecordShowsNoPill() {
         // 32 fps isn't offered; the nearest is the default, 30.
         #expect(Self.pills { $0.frameRate = 32 }.isEmpty)
+    }
+
+    /// The pill names the level in use, which is a weaker one where the lens doesn't have the person's.
+    @Test func theStabilizationPillHasTheLevelInUse() {
+        #expect(Self.pills { $0.stabilization = .cinematicExtendedEnhanced } == [.stabilization(.cinematic)])
+        #expect(Self.pills { $0.stabilization = .standard } == [.stabilization(.standard)])
     }
 
     @Test func theSoundsPillsNeedSound() {
@@ -105,7 +111,7 @@ struct VideoPillTests {
             $0.format = .standard
             $0.resolution = .hd1080
             $0.frameRate = 60
-            $0.stabilizes = true
+            $0.stabilization = .cinematic
             $0.smoothsFocus.toggle()
             $0.locksExposureAndWhiteBalance = true
             $0.timecode = .fromZero
@@ -120,7 +126,7 @@ struct VideoPillTests {
         let options = sizes.map { size, width, height in
             VideoFormatOption(
                 format: .standard, resolution: size, dimensions: PhotoDimensions(width: width, height: height),
-                frameRates: [24, 30, 60], supportsStabilization: true)
+                frameRates: [24, 30, 60], stabilization: [.standard: [24, 30, 60], .cinematic: [24, 30, 60]])
         }
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4",
             manualControls: ManualCapabilities(

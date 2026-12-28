@@ -907,7 +907,7 @@ enum SettingsText {
     /// "Smooth Autofocus".
     static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
     /// "Stabilization".
-    static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
+    static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Setting on the Video page in Settings and its Voice Control name: how strongly the recorded picture is steadied, Off by default (issue #22).")
     /// "Lock Exposure and White Balance".
     static let videoLockExposureAndWhiteBalance = LocalizedStringResource("Lock Exposure and White Balance", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name, and the name of its pill on the camera: exposure and white balance stay as they are while a video is recorded (issue #22, string VT108).")
     /// "Sound".
@@ -1244,7 +1244,7 @@ enum SettingsText {
         case .videoKeepShutterAngle:
             LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
-            LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
+            LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation, cinematic, action mode, gimbal", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoLockExposureAndWhiteBalance:
             LocalizedStringResource("Search keywords: Lock Exposure and White Balance", defaultValue: "video, AE lock, AWB, AEL, hold, constant, flicker, color shift, colour", bundle: bundle, comment: "Settings search keywords for Lock Exposure and White Balance on the Video page, separated by commas. Not shown on screen: include other spellings and the short names photographers use for these locks (issue #22).")
         case .videoAlsoSaveUnmodified:
@@ -1254,7 +1254,7 @@ enum SettingsText {
         case .videoCleanMonitor:
             LocalizedStringResource("Search keywords: Clean Picture on Monitor", defaultValue: "video, external display, screen, TV, television, HDMI, USB-C, clean feed, clean HDMI, mirror, mirroring, output, field monitor", bundle: bundle, comment: "Settings search keywords for Clean Picture on Monitor, separated by commas. Not shown on screen: list the words people in your language would type to show only the camera's picture on a connected monitor. HDMI and USB-C are names.")
         case .videoTimecode, .videoShowTimecode:
-            LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
+            LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync, record run, rec run", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoUncompressedSound:

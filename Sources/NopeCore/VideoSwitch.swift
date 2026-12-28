@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Stability: stable since 1.3.
 public enum VideoSwitch: CaseIterable, Sendable {
-    /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it.
+    /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it. On gives the
+    /// Standard level, unless a level is already chosen.
     case stabilization
     /// Smooth Autofocus (``VideoSettings/smoothsFocus``), used where the lens can.
     case smoothFocus

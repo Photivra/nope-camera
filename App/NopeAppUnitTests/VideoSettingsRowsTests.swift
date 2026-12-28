@@ -11,11 +11,11 @@ import Testing
 struct VideoSettingsRowsTests {
     /// The choices of a lens with one format.
     static func choices(
-        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true, rates: [VideoFrameRate] = [30]
+        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, levels: [VideoStabilization] = [.standard], rates: [VideoFrameRate] = [30]
     ) -> VideoChoices {
         let option = VideoFormatOption(
             format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: rates,
-            supportsStabilization: stabilizes, storageNeed: storage)
+            stabilization: Dictionary(uniqueKeysWithValues: levels.map { ($0, rates) }), storageNeed: storage)
         return VideoChoices(
             settings: .neutral, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
     }
@@ -43,10 +43,20 @@ struct VideoSettingsRowsTests {
 
     @Test func aRowTheFormatDoesNotHaveIsHidden() {
         #expect(
-            Self.shown(Self.choices(stabilizes: false)).first
+            Self.shown(Self.choices(levels: [])).first
                 == [.videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoTimecode])
+    }
+
+    /// The line under Stabilization speaks of the Cinematic levels only where one can be chosen.
+    @Test func theStabilizationLineFollowsTheLevels() {
+        let only = VideoSettingsText.stabilizationExplanation(for: Self.choices().stabilizationLevels)
+        let more = VideoSettingsText.stabilizationExplanation(for: Self.choices(levels: [.standard, .cinematicExtended]).stabilizationLevels)
+        #expect(String(localized: only) == "Crops and steadies each frame. This is processing.")
+        #expect(
+            String(localized: more)
+                == "Crops and steadies each frame. This is processing. The Cinematic levels crop more than Standard.")
     }
 
     /// Keep Shutter Angle is on the Video page, and search opens it there.
@@ -178,6 +188,21 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoFlickerHint.navigationPath == [.video])
         #expect(SettingsID.videoFlickerHint.scrollTarget == .videoFlickerHint)
         #expect(String(localized: SettingsText.title(of: .videoFlickerHint)) == "Flicker Hint")
+    }
+
+    /// Record Run's next start is on the page only while videos count from it, at the rate they record.
+    @Test func recordRunShowsWhereTheNextVideoStarts() throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        let options = VideoConfig.metadata(appVersion: "1.3.0"), plan = Self.choices().plan
+        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan) == nil, "Time of Day")
+        settings.changeVideo { $0.timecode = .recordRun }
+        let start = try #require(VideoSettingsRows.recordRunStart(settings, options: options, plan: plan))
+        #expect(start.text == "00:00:00:00" && start.frameRate == 30)
+        #expect(VideoSettingsRows.recordRunStart(settings, options: options, plan: nil) == nil)
+        // Another app's choice: set aside while the date detail is off, as it is at first.
+        let strict = MovieMetadataOptions(policy: .documented, softwareName: "", appVersion: "", timecodeWithoutDate: .fromZero)
+        #expect(!settings.metadata.isOn(.dateAndTime))
+        #expect(VideoSettingsRows.recordRunStart(settings, options: strict, plan: plan) == nil, "every video starts at zero")
     }
 
     @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
@@ -325,9 +350,9 @@ struct VideoSettingsRowsTests {
     @Test func aChangeLeavesTheOtherVideoSettings() {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.changeVideo { $0.frameRate = 24 }
-        settings.changeVideo { $0.stabilizes = true }
+        settings.changeVideo { $0.stabilization = .cinematic }
         #expect(settings.video.frameRate == 24)
-        #expect(settings.video.stabilizes)
+        #expect(settings.video.stabilization == .cinematic)
         #expect(settings.video.recordsSound)
     }
 
@@ -337,7 +362,6 @@ struct VideoSettingsRowsTests {
     @Test func eachSwitchChangesItsOwnSettingOnly() throws {
         let switches: [(SettingsID, WritableKeyPath<VideoSettings, Bool>)] = [
             (.videoKeepShutterAngle, \.keepsShutterAngle),
-            (.videoStabilization, \.stabilizes),
             (.videoSmoothFocus, \.smoothsFocus),
             (.videoLockExposureAndWhiteBalance, \.locksExposureAndWhiteBalance),
             (.videoAlsoSaveUnmodified, \.alsoSavesUnmodified),

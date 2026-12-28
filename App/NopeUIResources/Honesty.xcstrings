@@ -417,6 +417,10 @@
       "comment" : "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Crops and steadies each frame. This is processing. The Cinematic levels crop more than Standard." : {
+      "comment" : "Explains the Stabilization setting on the Video page in Settings (issue #22, decision V4). Cinematic and Standard are names of its choices; use their translations. It is said only where a Cinematic level is offered. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Custom" : {
       "comment" : "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1244,8 +1248,8 @@
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized. It also uses optical stabilization on a lens that has it." : {
-      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last sentence rests on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-27.",
+    "Photivra Nope Camera doesn't ask the camera to steady a video unless you choose a level in Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized and names the level. The Cinematic levels crop more than Standard. Every level also uses optical stabilization on a lens that has it." : {
+      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own setting, Standard and Cinematic are names of its levels, and Stabilized is the word on the camera screen; use their translations. Optical stabilization is the phone's own steadying of the lens or sensor; the last two sentences rest on Apple's documentation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
@@ -1930,12 +1934,24 @@
       "comment" : "Honesty heading: the app steadies a video only when the person turns Stabilization on (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Stabilized" : {
-      "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a). Approved by the maintainer, 2026-12-23.",
+    "Stabilized: Standard" : {
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Standard is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
-    "Stabilized: the camera cropped and warped each frame." : {
-      "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). Honesty wording: this is processing. Approved by the maintainer, 2026-12-23.",
+    "Stabilized: Cinematic" : {
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Stabilized: Cinematic Extended" : {
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Stabilized: Cinematic Extended Enhanced" : {
+      "comment" : "Last value on the camera's video format line, and the Stabilization pill, while a video is steadied at this level: the camera crops and warps each frame (issue #22, string VT15a). Cinematic Extended Enhanced is iOS's name for the level. Honesty wording: a fluent speaker must review every translation before release. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Stabilized (%@): the camera cropped and warped each frame." : {
+      "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Standard File Tags" : {
@@ -2268,6 +2284,10 @@
       "comment" : "In What's in This Video, under Timecode, when it is the time of day (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "The timecode goes on from the video before. It shows how much was recorded since Record Run was last reset, not when." : {
+      "comment" : "In What's in This Video, under Timecode, when it is Record Run (issue #22). Record Run is a choice of the Timecode row in the video settings; use its translation. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "The timecode starts at zero, so it doesn't show when you recorded." : {
       "comment" : "In What's in This Video, under Timecode, when it counts from zero (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
@@ -2352,8 +2372,8 @@
       "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead." : {
-      "comment" : "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Time of Day writes the time you recorded into the video. While Date and Time Taken is off, it starts at zero instead." : {
+      "comment" : "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Time Zone" : {

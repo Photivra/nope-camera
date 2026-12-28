@@ -216,6 +216,8 @@ extension CameraModel {
             video.settings = settings.clamped
             await applyWaitingVideoChanges()
             await applySoundControls()
+        case .setRecordRun(let recordRun):
+            video.recordRun = recordRun
         case .setStartDelay(let delay):
             guard !drive.countdown.isRunning, !video.state.isActive else { return }
             video.startDelay = delay

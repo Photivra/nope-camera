@@ -1267,6 +1267,17 @@ which keeps Time of Day with the clock. No frame is dropped. It is shown with a 
 (`01:30:15;07`), the timecode track has the drop-frame flag (Apple's Technical Note TN2310), and the
 read-back refuses a file whose flag differs.
 
+**Record Run.** `RecordRun` is where the last saved recording ended, as a `MovieTimecode`.
+`VideoModel.recordRun` gives a recording its first timecode, and moves on by the frames in the file (its
+length times `VideoPlan.fileFrameRate`) once the recording has been saved; one that wasn't saved, or that
+started before a reset, doesn't move it. At another frame rate the next recording starts at the next whole
+second with no number used. `NopeSettings.recordRun` keeps it on the device, under a key outside the
+settings' prefix, so presets, Factory Defaults and the Lock Screen camera's copy hold the choice but not the
+count: the Lock Screen camera starts at zero each time it opens, and the app never sees its count.
+`FollowsVideoSettings` passes it both ways. While Date and Time Taken is off,
+`MovieMetadataOptions.keepsRecordRunWithoutDate` says whether it goes on; in Photivra Nope Camera it
+does.
+
 **Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
 times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a
 half frames or more at the camera's fixed rate. A time-lapse's file has no gaps, so its

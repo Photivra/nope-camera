@@ -21,7 +21,16 @@ enum VideoTimecodeText {
 
     /// What the timecode says, and what happens while the date detail is off. It describes
     /// `VideoConfig.metadata(appVersion:)`'s `timecodeWithoutDate`; change both together.
-    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, it starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+
+    /// What Record Run does, also over the Lock Screen.
+    static let recordRunExplanation = Text("Each video starts where the last one ended. The Lock Screen camera counts on its own, from zero each time it opens.", bundle: .module, comment: "Explains Record Run under the Timecode row in the video settings, while it is chosen: what starts is the video's timecode (issue #22). Approved by the maintainer, 2026-12-28.")
+
+    /// "Next video starts at", before a timecode.
+    static let recordRunStart = Text("Next video starts at", bundle: .module, comment: "Row in the video settings, under Timecode while Record Run is chosen: the timecode the next video starts at stands beside it, such as 00:12:05:10 (issue #22). Approved by the maintainer, 2026-12-28.")
+
+    /// "Reset Record Run".
+    static let resetRecordRun = Text("Reset Record Run", bundle: .module, comment: "Button in the video settings, under Timecode while Record Run is chosen: the next video's timecode starts at 00:00:00:00 again (issue #22). Record Run is a choice of the Timecode row. Approved by the maintainer, 2026-12-28.")
 
     /// What Show Timecode changes.
     static let showTimecodeExplanation = Text("In place of the elapsed time, while recording.", bundle: .module, comment: "Explains the Show Timecode switch in the video settings (issue #22).")
@@ -39,6 +48,8 @@ enum VideoTimecodeText {
             String(localized: "Time of Day", bundle: .module, comment: "Choice of the Timecode row in the video settings: each video's timecode is the time it was recorded (issue #22).")
         case .fromZero:
             String(localized: "From Zero", bundle: .module, comment: "Choice of the Timecode row in the video settings: each video's timecode starts at 00:00:00:00 (issue #22).")
+        case .recordRun:
+            String(localized: "Record Run", bundle: .module, comment: "Choice of the Timecode row in the video settings, beside Time of Day and From Zero: each video's timecode starts where the last one ended (issue #22). The usual term in film making. Approved by the maintainer, 2026-12-28.")
         case .midi:
             String(localized: "MIDI Timecode", bundle: .module, comment: "Choice of the Timecode row in the video settings: the timecode comes from a connected MIDI device (issue #22). MIDI is a name; don't translate it.")
         }
@@ -81,6 +92,44 @@ struct TimecodeSettingRow: View {
         SettingsChoiceRow(
             title: VideoTimecodeText.timecode, selection: $video.timecode, choices: [VideoSettings.offeredTimecodeSources],
             details: [VideoTimecodeText.timecodeExplanation], menuName: VideoTimecodeText.name(of:))
+    }
+}
+
+/// Under Settings › Video › Timecode while videos count on with Record Run: what that does, where the next
+/// one starts, and the button that starts again at zero.
+struct RecordRunRows: View {
+    /// The first timecode of the next video.
+    let start: MovieTimecode
+
+    /// Starts again at zero.
+    let reset: () -> Void
+
+    /// Creates the rows.
+    ///
+    /// - Parameters:
+    ///   - start: See ``start``.
+    ///   - reset: See ``reset``.
+    init(start: MovieTimecode, reset: @escaping () -> Void) {
+        self.start = start
+        self.reset = reset
+    }
+
+    /// The rows.
+    var body: some View {
+        VideoTimecodeText.recordRunExplanation
+            .font(.footnote)
+            .foregroundStyle(CameraStyle.secondaryText)
+        LabeledContent {
+            Text(verbatim: start.text)
+                .monospacedDigit()
+                .accessibilityLabel(Text(verbatim: VideoTimecodeText.spoken(start)))
+        } label: {
+            VideoTimecodeText.recordRunStart
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.video.recordRunStart")
+        NopeRowActionButton(isEnabled: start.frameNumber != 0, action: reset) { VideoTimecodeText.resetRecordRun }
+            .accessibilityIdentifier("settings.video.resetRecordRun")
     }
 }
 

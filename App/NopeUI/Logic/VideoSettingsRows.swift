@@ -71,7 +71,6 @@ enum VideoSettingsRows {
     static func switchedSetting(of id: SettingsID) -> WritableKeyPath<VideoSettings, Bool>? {
         switch id {
         case .videoKeepShutterAngle: \.keepsShutterAngle
-        case .videoStabilization: \.stabilizes
         case .videoSmoothFocus: \.smoothsFocus
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .videoUncompressedSound: \.recordsUncompressedSound
@@ -86,6 +85,20 @@ enum VideoSettingsRows {
         case .videoThemeColor: \.recordsInThemeColor
         default: nil
         }
+    }
+
+    /// The first timecode of the next video while videos count on with Record Run: the page then shows it
+    /// under Timecode, with the button that resets it.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's settings.
+    ///   - options: What the app's recordings may say about themselves.
+    ///   - plan: What the camera would record, or `nil` while it can record nothing.
+    /// - Returns: The timecode; `nil` with another timecode, while a detail that is off sets Record Run
+    ///   aside, and without a plan, whose frame rate it is counted at.
+    static func recordRunStart(_ settings: NopeSettings, options: MovieMetadataOptions, plan: VideoPlan?) -> MovieTimecode? {
+        guard let plan, options.countsRecordRun(settings.video.timecode, settings: settings.metadata) else { return nil }
+        return settings.recordRun.start(at: plan.fileFrameRate)
     }
 
     /// The rows of a group this device shows, in order.
@@ -136,7 +149,7 @@ extension SettingsSearch.Availability {
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.recordsVideoSound = choices?.plan?.recordsSound ?? false
-        result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.offersVideoStabilization = choices.map { !$0.stabilizationLevels.isEmpty } ?? false
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The app's tables are made for a Log signal, so there is nothing to show for another format.

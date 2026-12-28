@@ -20,7 +20,7 @@ struct VideoFactsTests {
         change(&settings)
         let option = VideoFormatOption(
             format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [24, 30, 120, 240],
-            supportsStabilization: true)
+            stabilization: [.standard: [24, 30, 120, 240]])
         return try #require(
             VideoPlan(
                 settings: settings, options: [option],
@@ -246,8 +246,19 @@ struct VideoFactsTests {
     /// The approved words (texts 76 to 85; docs/design/release-1.3-ux.md, section 7).
     @Test func theApprovedWordsAreInTheApp() throws {
         #expect(VideoDetailsText.playInPhotos == "Play it in Photos. The app keeps no copy of the video.")
-        let zero = VideoDetailsText.explanation(of: MovieTimecode(frameNumber: 0, frameRate: 30))
-        let timeOfDay = VideoDetailsText.explanation(of: MovieTimecode(frameNumber: 1, frameRate: 30))
+        let zero = VideoDetailsText.explanation(of: MovieTimecode(frameNumber: 0, frameRate: 30), countsRecordRun: false)
+        let timeOfDay = VideoDetailsText.explanation(of: MovieTimecode(frameNumber: 1, frameRate: 30), countsRecordRun: false)
         #expect(zero != timeOfDay)
+    }
+
+    /// Record Run's timecode is never called the time of day, and its first one is zero like any other.
+    @Test func recordRunHasASentenceOfItsOwn() {
+        let zero = MovieTimecode(frameNumber: 0, frameRate: 30), later = MovieTimecode(frameNumber: 1, frameRate: 30)
+        let words = VideoDetailsText.explanation(of: later, countsRecordRun: true)
+        #expect(words != VideoDetailsText.explanation(of: later, countsRecordRun: false))
+        #expect(words != VideoDetailsText.explanation(of: zero, countsRecordRun: true))
+        #expect(
+            VideoDetailsText.explanation(of: zero, countsRecordRun: true)
+                == VideoDetailsText.explanation(of: zero, countsRecordRun: false))
     }
 }

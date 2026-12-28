@@ -17,8 +17,8 @@ enum VideoPill: Equatable {
     case resolution(VideoResolution)
     /// Another frame rate, in frames per second.
     case frameRate(VideoFrameRate)
-    /// Stabilization is on.
-    case stabilization
+    /// Stabilization is on, at a level.
+    case stabilization(VideoStabilization)
     /// Smooth Autofocus was turned on or off, whichever isn't the default.
     case smoothFocus(Bool)
     /// Exposure and white balance are locked when a recording starts.
@@ -80,7 +80,7 @@ enum VideoPill: Equatable {
         var pills: [VideoPill] = []
         if plan.option.resolution != referencePlan.option.resolution { pills.append(.resolution(plan.option.resolution)) }
         if plan.frameRate != referencePlan.frameRate { pills.append(.frameRate(plan.frameRate)) }
-        if plan.stabilizes, !referencePlan.stabilizes { pills.append(.stabilization) }
+        if plan.stabilizes, plan.stabilization != referencePlan.stabilization { pills.append(.stabilization(plan.stabilization)) }
         if canSmoothFocus, settings.smoothsFocus != defaults.smoothsFocus { pills.append(.smoothFocus(settings.smoothsFocus)) }
         if settings.locksExposureAndWhiteBalance, !defaults.locksExposureAndWhiteBalance { pills.append(.lock) }
         if settings.timecode != defaults.timecode { pills.append(.timecode(settings.timecode)) }

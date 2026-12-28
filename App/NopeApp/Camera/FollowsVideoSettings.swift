@@ -2,9 +2,9 @@ import NopeCore
 import SwiftUI
 
 /// Gives the camera the person's Photo or Video mode and their video settings, keeps the mode the
-/// camera was left in, counts the takes of clips saved to a drive (issue #251), and asks iOS for time to
-/// finish a recording when the app leaves the foreground (issue #22). In the app and in the Lock Screen
-/// camera.
+/// camera was left in, counts the takes of clips saved to a drive (issue #251) and Record Run's timecode,
+/// and asks iOS for time to finish a recording when the app leaves the foreground (issue #22). In the app
+/// and in the Lock Screen camera.
 ///
 /// The camera waits for a photo, series or recording in progress before it applies a change
 /// (`VideoIntent`).
@@ -57,6 +57,12 @@ struct FollowsVideoSettings: ViewModifier {
             .task(id: settings.cameraMode) { await model.send(.video(.setMode(settings.cameraMode))) }
             .onChange(of: model.video.mode) { _, mode in
                 if storesMode, settings.cameraMode != mode { settings.setCameraMode(mode) }
+            }
+            // Record Run: the settings keep the count, and the camera moves it on once a video is saved. The
+            // Lock Screen camera counts for as long as it runs; the app never sees its count.
+            .task(id: settings.recordRun) { await model.send(.video(.setRecordRun(settings.recordRun))) }
+            .onChange(of: model.video.recordRun) { _, recordRun in
+                if settings.recordRun != recordRun { settings.setRecordRun(recordRun) }
             }
             // The next take, once a clip is saved to a drive under its name.
             .onChange(of: model.video.state) { _, state in

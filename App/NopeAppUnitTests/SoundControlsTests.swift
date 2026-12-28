@@ -20,8 +20,7 @@ struct SoundControlsTests {
         microphone: MicrophoneAccess = .allowed, status: (any DeviceStatusReading)? = nil, change: (inout VideoSettings) -> Void = { _ in }
     ) async -> CameraControlContext {
         let option = VideoFormatOption(
-            format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
-            supportsStabilization: false)
+            format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
         let backend = SimulatedCaptureBackend(
             permission: .authorized,
             capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
