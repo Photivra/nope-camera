@@ -78,6 +78,16 @@ struct SoundSource: Equatable, Sendable {
     /// Whether it can record stereo: `stereo` is among its polar patterns.
     let supportsStereo: Bool
 
+    /// Creates a data source.
+    ///
+    /// - Parameters:
+    ///   - orientation: The way it points, or `nil` when iOS doesn't say.
+    ///   - supportsStereo: Whether it can record stereo.
+    init(orientation: AVAudioSession.Orientation?, supportsStereo: Bool) {
+        self.orientation = orientation
+        self.supportsStereo = supportsStereo
+    }
+
     /// The direction a person can choose it by, or `nil` for one the app has no name for.
     var direction: MicrophoneDirection? {
         switch orientation {

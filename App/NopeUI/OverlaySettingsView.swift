@@ -173,6 +173,9 @@ struct LiveAidPages {
 
     /// Whether the Zebra Level page is shown.
     var zebraLevel = false
+
+    /// Creates the pages, none of them shown.
+    init() {}
 }
 
 /// The focus peaking switch with its color and strength, the histogram and live camera readout
