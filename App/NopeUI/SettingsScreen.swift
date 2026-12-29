@@ -670,9 +670,9 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.signsPhotos }, set: { settings.setSignsPhotos($0) }),
                 title: Text(SettingsText.signEachPhoto),
                 explanation: Text(
-                    "Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.",
+                    "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-23."))
+                    comment: "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.signEachPhoto, learnMore: nil)
         case .whenSharing:
             pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))

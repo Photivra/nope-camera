@@ -1589,7 +1589,7 @@ final class NopeAppUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertEqual(sign.value as? String, "0")
-        XCTAssertTrue(sign.label.contains("The signature names Photivra Nope Camera and its version as the maker."), sign.label)
+        XCTAssertTrue(sign.label.contains("The signature names the app and its version"), sign.label)
         open(app, row: "Details in Each File")
         let detailMaster = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove All Optional Details")).firstMatch
         XCTAssertTrue(detailMaster.appears(timeout: 5))

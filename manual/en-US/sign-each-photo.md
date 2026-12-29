@@ -17,7 +17,7 @@ tests: ContentCredentialsSignerTests, ReadBackTests, KeyAndManifestTests, Metada
 It is {fact:signing.default} until you turn it on in
 [Settings](settings:settings.signEachPhoto).
 
-{ui:Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.}
+{ui:Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same.}
 
 {ui:The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.}
 
