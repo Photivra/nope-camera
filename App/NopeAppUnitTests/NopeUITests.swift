@@ -260,6 +260,7 @@ struct CameraLayoutTests {
         #expect(CameraLayout.arrangement(for: iPadPortrait, isAccessibilitySize: true, isRegularSize: true) == .scrolling)
         // A side strip wide enough for the shutter holds the controls: the column, beside the
         // picture, except at accessibility text sizes. 84 points is the iPhone Duo's outer display.
+        let phone = CGSize(width: 402, height: 778)
         #expect(CameraLayout.hasSideStrip(trailingInset: 84))
         #expect(CameraLayout.hasSideStrip(trailingInset: 83.9) == false)
         #expect(CameraLayout.hasSideStrip(trailingInset: 0) == false)
