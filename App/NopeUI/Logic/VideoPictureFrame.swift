@@ -189,15 +189,19 @@ enum VideoPictureFrame {
     ///     (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
     ///   - sideButton: The height of the buttons beside the shutter, in points.
     ///   - lensRowInset: The space the lens row already has under its buttons, in points.
+    ///   - smallestGap: The least the lens buttons keep from the picture's end, in points: what
+    ///     every control on the picture keeps from its edges, so the red frame of a recording, drawn
+    ///     inside that edge, has clear picture between itself and the buttons (the maintainer's
+    ///     decision of 2026-12-29: "a little breathing room from tally border").
     /// - Returns: The lift; zero where the lens row's own space is already as much or more.
     static func lensRowLift(
         pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, shutterRowDrop: CGFloat, sideButton: CGFloat,
-        lensRowInset: CGFloat
+        lensRowInset: CGFloat, smallestGap: CGFloat
     ) -> CGFloat {
         // How far under the picture's end the shutter row starts.
         let under = max(spaceHeight + shutterRowDrop - shutterRowHeight - pictureHeight, 0)
         let sideButtonGap = under + (shutterRowHeight - sideButton) / 2
-        return max(sideButtonGap - (lensRowInset - under), 0)
+        return max(max(sideButtonGap, smallestGap) - (lensRowInset - under), 0)
     }
 
     /// How far the rows at the foot of the camera's space reach up over the picture, in points: the

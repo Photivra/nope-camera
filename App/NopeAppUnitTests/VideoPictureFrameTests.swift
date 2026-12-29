@@ -160,14 +160,18 @@ struct VideoPictureFrameTests {
     @Test func theLensRowIsAsFarFromThePicturesEndAsTheButtonsBesideTheShutter() {
         // 375 × 812: the shutter row (78.3) starts at the picture's end; Q (52) is 13.2 under it.
         let mini = VideoPictureFrame.lensRowLift(
-            pictureHeight: 666.67, spaceHeight: 728, shutterRowHeight: 78.33, shutterRowDrop: 17, sideButton: 52, lensRowInset: 6)
+            pictureHeight: 666.67, spaceHeight: 728, shutterRowHeight: 78.33, shutterRowDrop: 17, sideButton: 52, lensRowInset: 6, smallestGap: 8)
         #expect(abs(mini - 7.17) < 0.01)
         // 440 × 956: the row starts 3.4 under the picture's end; Q is 21.4 under it, the lens buttons were 2.6 over it.
         let large = VideoPictureFrame.lensRowLift(
-            pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, shutterRowDrop: 13.61, sideButton: 52, lensRowInset: 6)
+            pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, shutterRowDrop: 13.61, sideButton: 52, lensRowInset: 6, smallestGap: 8)
         #expect(abs(large - 18.78) < 0.01)
-        // 375 × 667: the smallest row leaves Q 2.5 points; the lens row keeps its own 6.
+        // 375 × 667: the smallest row leaves Q 2.5 points; the lens buttons keep 8 from the picture's
+        // end, so a recording's red frame has clear picture between itself and them.
         #expect(VideoPictureFrame.lensRowLift(
-            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 6) == 0)
+            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 6, smallestGap: 8) == 2)
+        // A row with more space of its own than either gap is not lifted.
+        #expect(VideoPictureFrame.lensRowLift(
+            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 12, smallestGap: 8) == 0)
     }
 }

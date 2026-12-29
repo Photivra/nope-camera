@@ -819,7 +819,7 @@ struct CameraReadyView: View {
         return VideoPictureFrame.lensRowLift(
             pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
             shutterRowDrop: wideVideoShutterRowDrop, sideButton: NopeSize.quick,
-            lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2)
+            lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2, smallestGap: NopeSpace.xs)
     }
 
     /// The lens row's margin at each side in the wide video's layout, in points: the row's usual one,

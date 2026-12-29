@@ -205,7 +205,9 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **The two rows are balanced around the picture's end** (the maintainer's decision of 2026-12-29). The
   lens buttons are as far above it as Last Photo and Q are below it (`VideoPictureFrame.lensRowLift`):
   13 points each at 375 × 812, where the lens buttons had 6; 21 points each at 440 × 956, where they
-  had 3. Worked out, not measured.
+  had 3. Worked out, not measured. They are never nearer than 8 points, as every control on the picture
+  is from its edges, so a recording's red frame (4 points, inside the edge) has clear picture between
+  itself and them: 8 points at 375 × 667, where they had 6.
 - **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
   maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
   video. The format and the pills stay at the top. Upright, they stay under the format.
