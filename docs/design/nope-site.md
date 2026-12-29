@@ -166,6 +166,8 @@ Figures: `site-privacy`, `site-privacy-dark`, `site-privacy-print`.
 - **Layout:** one column, at most 44rem wide (about 70 characters a line), body text 17 px, headings two steps larger, lists as lists. No decoration.
 - **Print:** black on white, the header links, the contents list and the footer links removed, the page address and the three dates in a line under the title, link addresses printed after the link text, headings kept with the paragraph that follows. Checked in the browser's print preview at Letter and A4.
 
+**Since 2026-12-29 the policy is shorter** (the maintainer's request): its statements are the same, in fewer words. "The short version" is part of "What we collect", and the wording quoted in 5.1 is the 1.0.0 text, kept for the record. The support and accessibility pages were shortened with it; the draft copy in 6.2 and 7.1 is also kept for the record.
+
 ### 5.1 Approved changes to the policy text
 
 The maintainer approved these changes on 2026-11-19. The pull request that builds the site makes them in `docs/store/privacy-policy-draft.md`, **word for word**, together with the related lines of `docs/PRIVACY.md` and `docs/research/privacy-claims.md` that say there is no contact email.
