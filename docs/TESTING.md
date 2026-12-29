@@ -1717,6 +1717,10 @@ screen, under the clock, and not in the navigation bar (iOS 27.2 Simulator, 2026
 back uses `backButton` (`UITestSupport.swift`), which finds the button in either place, not
 `navigationBars.buttons`.
 
+The time and the signal are in that strip too, so the camera is centered beside it, not across the
+window: `testVideoAtTheLargestTextSize` checks the format line against the Record button on every
+device, and against the middle of the window on every device but the iPhone Duo Simulator.
+
 A UI test that waits for something to change uses `waitUntil(timeout:poll:_:)`
 (`UITestSupport.swift`, issue #124), which checks a condition every 0.2 seconds against a
 deadline on the monotonic clock (`ContinuousClock`), never a `Date()` deadline: a change of the

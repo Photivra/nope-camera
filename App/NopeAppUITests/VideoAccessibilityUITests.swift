@@ -57,7 +57,12 @@ extension NopeAppUITests {
             // On iPad it is in the column, beside the picture.
             let line = app.buttons["videoFormatLine"]
             XCTAssertTrue(line.appears(timeout: 5))
-            XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+            XCTAssertEqual(line.frame.midX, record.frame.midX, accuracy: 1, "the format line isn't centered over Record")
+            // On the closed iPhone Duo iOS keeps a strip at the trailing edge for the time and the
+            // signal, so the camera is centered beside it, not across the window (iOS 27.2 Simulator).
+            if !isIPhoneDuoSimulator {
+                XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+            }
         }
         try auditScrollingVideoCamera(app)
 
