@@ -1081,17 +1081,28 @@ struct CameraReadyView: View {
                     // decision of 2026-12-29: an iPad held upright has the room).
                     .overlay(alignment: .topLeading) {
                         if columnStatusLiesOutside {
+                            // A frame without height at the picture's edge, with the row standing
+                            // on it: an alignment guide had no effect here (seen in the Simulator).
                             columnOuterStatus
                                 .padding(.horizontal, NopeSpace.xs)
-                                .alignmentGuide(.top) { $0[.bottom] + NopeSpace.xs }
+                                .padding(.bottom, NopeSpace.xs)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(height: 0, alignment: .bottom)
                         }
                     }
                     .overlay(alignment: .bottom) {
                         if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
+                            // The same at the lower edge, with the line hanging from it.
                             columnFormatLine
-                                .alignmentGuide(.bottom) { $0[.top] - NopeSpace.xs }
+                                .padding(.top, NopeSpace.xs)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(height: 0, alignment: .top)
                         }
                     }
+                    // The row above the picture is measured only while it is there: after a
+                    // change of text size it is tried there again, so a height from a larger
+                    // size doesn't keep it on the picture.
+                    .onChange(of: dynamicTypeSize) { columnStatusHeight = 0 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
