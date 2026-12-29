@@ -84,11 +84,32 @@ enum VideoSettingsText {
         bundle: .module,
         comment: "Explains Pro Video Storage on the Video page in Settings (issue #22), a row that opens iOS Settings. It applies to videos recorded on the device, not to an external drive. ProRes is a name.")
 
-    /// How much of Pro Video Storage is left.
+    /// The second line under Pro Video Storage while it couldn't be filled up again
+    /// (`VideoModel.reservedStorageWasNotFilled`).
+    static let reservedStorageNotFilled = Text(
+        "It couldn't be filled up again: there is too little free space.",
+        bundle: .module,
+        comment: "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above.")
+
+    /// The lines under Pro Video Storage.
+    ///
+    /// - Parameter wasNotFilled: Whether it couldn't be filled up again after the last video.
+    /// - Returns: What it is, then that it is short.
+    static func reservedStorageDetails(wasNotFilled: Bool) -> [Text] {
+        wasNotFilled ? [reservedStorageExplanation, reservedStorageNotFilled] : [reservedStorageExplanation]
+    }
+
+    /// How much of Pro Video Storage is left, or what iOS is doing with it.
     ///
     /// - Parameter storage: The reading.
     /// - Returns: The value of its row.
     static func value(of storage: ReservedVideoStorage) -> String {
+        if storage.activities.contains(.resizing) {
+            return String(localized: "Pro Video Storage: Changing Size", defaultValue: "Changing Size…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress.")
+        }
+        if storage.activities.contains(.filling) {
+            return String(localized: "Pro Video Storage: Filling Up", defaultValue: "Filling Up…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress.")
+        }
         guard storage.isSetUp else {
             return String(localized: "Pro Video Storage: Not Set Up", defaultValue: "Not Set Up", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).")
         }
@@ -410,18 +431,7 @@ struct VideoSettingsView: View {
                 video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }),
                 pattern: camera.video.options?.clipNames)
         case .videoReservedStorage:
-            if let storage = camera.video.reservedStorage {
-                Button {
-                    Task { await camera.send(.video(.openReservedStorageSettings)) }
-                } label: {
-                    SettingsValueRow(
-                        title: SettingsText.videoReservedStorage, value: Text(verbatim: VideoSettingsText.value(of: storage)),
-                        mark: .chevron, details: [VideoSettingsText.reservedStorageExplanation])
-                }
-                .foregroundStyle(.primary)
-                .modifier(SettingsRowButtonStyling())
-                .settingsRow(id)
-            }
+            ReservedStorageRow(camera: camera)
         case .videoFinishSavingWhileLocked:
             toggle(id, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
@@ -524,6 +534,9 @@ struct VideoFormatSettingsView: View {
     /// The Settings navigation, so that a search result scrolls to Frame Rate; `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
+    /// Whether the app is in front: the person may have been to iOS Settings meanwhile.
+    @Environment(\.sceneActivity) private var sceneActivity
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -541,7 +554,8 @@ struct VideoFormatSettingsView: View {
     var body: some View {
         let choices = camera.videoChoices(settings.video)
         NopeForm {
-            let rows = VideoSettingsRows.formatPageRows(availability: availability)
+            let rows = VideoSettingsRows.formatPageRows(
+                availability: availability, waitsForStorage: choices?.formats.contains(where: \.needsReservedStorage) ?? false)
             if !rows.isEmpty {
                 Section {
                     ForEach(rows, id: \.self) { settingRow($0) }
@@ -560,6 +574,10 @@ struct VideoFormatSettingsView: View {
             }
         }
         .navigationTitle(Text(SettingsText.videoFormat))
+        // The person may have set Pro Video Storage up in iOS Settings meanwhile.
+        .task(id: sceneActivity) {
+            if sceneActivity == .active { await camera.send(.video(.readReservedStorage)) }
+        }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .videoFormat))
     }
 
@@ -583,6 +601,8 @@ struct VideoFormatSettingsView: View {
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
+        case .videoReservedStorage:
+            ReservedStorageRow(camera: camera)
         default:
             EmptyView()
         }
@@ -631,6 +651,31 @@ struct VideoFormatSettingsView: View {
         return choice.needsDrive
             ? VideoSettingsText.needsDrive(choice.format)
             : VideoFormatSections.bytesPerMinute(of: choice).map { VideoSettingsText.size(bytesPerMinute: $0) }
+    }
+}
+
+/// The Pro Video Storage row: what is left of the space iOS keeps free for ProRes, or what iOS is
+/// doing with it, and a tap opens its page in iOS Settings. Shown on the Video page, and on the Format
+/// page while a format waits for the space. Nothing on a device without it.
+struct ReservedStorageRow: View {
+    /// The camera, which reads the space.
+    let camera: CameraModel
+
+    /// The row, or nothing where the device has no such space.
+    var body: some View {
+        if let storage = camera.video.reservedStorage {
+            Button {
+                Task { await camera.send(.video(.openReservedStorageSettings)) }
+            } label: {
+                SettingsValueRow(
+                    title: SettingsText.videoReservedStorage, value: Text(verbatim: VideoSettingsText.value(of: storage)),
+                    mark: .chevron,
+                    details: VideoSettingsText.reservedStorageDetails(wasNotFilled: camera.video.reservedStorageWasNotFilled))
+            }
+            .foregroundStyle(.primary)
+            .modifier(SettingsRowButtonStyling())
+            .settingsRow(.videoReservedStorage)
+        }
     }
 }
 

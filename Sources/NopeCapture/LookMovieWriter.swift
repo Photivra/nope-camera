@@ -72,10 +72,13 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
+    ///   - prepare: Called once with the writer, set up and not yet started, to set what only the
+    ///     device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [[String: Any]],
-        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
+        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?,
+        prepare: (AVAssetWriter) -> Void = { _ in }
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
             let picture = Self.input(.video, settings: settings, for: writer)
@@ -95,6 +98,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
             sound = input
         }
         writer.metadata = MovieMetadataMapping.items(metadata)
+        prepare(writer)
         guard writer.startWriting() else { return nil }
         self.url = url
         self.writer = writer

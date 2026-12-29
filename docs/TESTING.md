@@ -9368,8 +9368,23 @@ HEVC. To check:
   times. Each time the app must stay open, the camera must go on in HEVC, and an HEVC recording made right
   after must be saved and play. **Assumption** until then: that the movie output and the session can be
   used again after the exception.
-- **The files the app writes itself** (a LUT, a time-lapse) in ProRes, with the space set up: `AVAssetWriter`
-  writes them to the ordinary storage, and whether iOS takes that on this iPhone isn't known.
+- **A ProRes video with a LUT,** with the space set up: the app's own writer asks for the space
+  (`AVAssetWriter.usesProVideoStorage`). Not run: that the video is saved and plays, that what is left
+  goes down by about its size, and that nothing is left out. If iOS refuses the writer with the space, the
+  log says "the look's file didn't start in Pro Video Storage" and the file is written to the ordinary
+  storage, where an iPhone 18 Pro wrote 30 frames of ProRes 422 HQ in 4K in a probe (2026-12-29).
+- **A time-lapse** in ProRes: `AVAssetWriter` writes it to the ordinary storage. A long one on an iPhone
+  18 Pro isn't tried.
+- **What the row says.** Change the size in iOS Settings and return at once: "Changing Size…" until iOS is
+  done. Right after a ProRes video: "Filling Up…". With the device's storage nearly full, after a ProRes
+  video: the second line "It couldn't be filled up again: there is too little free space.", gone once
+  space is freed and the app is opened again. Whether iOS reports each of the three states long enough to
+  be seen isn't known.
+- **The row on the Format page:** there while a ProRes format is dimmed with "needs at least 10 GB of Pro
+  Video Storage", gone once the space is set up.
+- **An iPad:** ProRes above 30 frames a second is offered to a drive only, at every size
+  (`VideoCatalog.fastestInternalProResOnIPad`, from Apple's iPad Pro specifications, which name nothing
+  faster). **Assumption:** no iPad was tried (issue #438).
 - **Record again at once** after a video: the record button waits while iOS fills the space up. How long
   that takes isn't known.
 

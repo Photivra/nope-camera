@@ -46,6 +46,8 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private let answer: MicrophoneAccess
     private var recordingError: RecordingError?
     private var onStartRecording: (@Sendable () async -> Void)?
+    /// Whether a fill restores the space. `false` is a device with too little free space for it.
+    private var fillsUp = true
 
     /// Runs during the next start in Video, and says how that start ends.
     private var onNextVideoStart: (@Sendable () async -> CaptureError?)?
@@ -148,14 +150,16 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     }
     func setWhilePausing(_ hook: @escaping @Sendable () async -> Void) { whilePausing = hook }
     func setWhileResuming(_ hook: @escaping @Sendable () async -> Void) { whileResuming = hook }
-    func setReserved(_ storage: ReservedVideoStorage?, whileFilling: (@Sendable () async -> Void)? = nil) {
+    func setReserved(_ storage: ReservedVideoStorage?, fillsUp: Bool = true, whileFilling: (@Sendable () async -> Void)? = nil) {
         reserved = storage
+        self.fillsUp = fillsUp
         self.whileFilling = whileFilling
     }
     func reservedVideoStorage() async -> ReservedVideoStorage? { reserved }
     func fillReservedVideoStorage() async {
         reservedFills += 1
         await whileFilling?()
+        guard fillsUp else { return }
         reserved = reserved.map {
             ReservedVideoStorage(capacityBytes: $0.capacityBytes, remainingBytes: $0.capacityBytes, isRequired: $0.isRequired)
         }

@@ -1359,6 +1359,12 @@ Swift can't catch the exception iOS raises), and a ProRes recording to the devic
 its start instead of ending the app, and makes the device count as needing the space for the rest of the
 run. The camera model then reads the space again and goes on in a format the device records. Whether the
 movie output can be used again after such an exception is an assumption until the device check.
+A reading also says what iOS is doing with the space (`activities`, from `AVProVideoStorage.busyReasons`),
+which Settings shows in place of the size, and `VideoModel.reservedStorageWasNotFilled` says that the last
+fill left it short (`isShort`), by the app's own rule or by iOS. A ProRes video with a LUT, which the app
+writes itself, goes there too (`AVAssetWriter.usesProVideoStorage`, set in `SystemFrameRecorder.videoWriter`);
+a writer iOS refuses with it is taken without it, an assumption until the device check. The storage's row is
+on the Format page as well while a format is dimmed for want of it (`VideoSettingsRows.formatPageRows`).
 Without it `VideoPlan` chooses a format the device records, and `VideoChoices` says what is missing
 (`needsReservedStorage`). `SystemVideo` asks it as a recording starts, and
 `CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera

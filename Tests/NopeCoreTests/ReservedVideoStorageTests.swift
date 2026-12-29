@@ -204,7 +204,54 @@ struct ReservedVideoStorageTests {
         backend.emit(.recordingFinished(VideoModelTests.movie()))
         await waitUntil { model.video.reservedStorage == Self.storage(100, 100) }
         #expect(await backend.reservedFills == 1)
-        #expect(seen.storage == Self.storage(100, 40, isBusy: true))
+        #expect(seen.storage == ReservedVideoStorage(capacityBytes: 100_000_000_000, remainingBytes: 40_000_000_000, activities: [.filling]))
+        #expect(!model.video.reservedStorageWasNotFilled)
+    }
+
+    /// What iOS does with the space makes it busy, and an interface can say which it is.
+    @Test func whatIOSDoesWithItMakesItBusy() {
+        for activity in ReservedVideoStorage.Activity.allCases {
+            let storage = ReservedVideoStorage(capacityBytes: 50_000_000_000, remainingBytes: 50_000_000_000, activities: [activity])
+            #expect(storage.isBusy && storage.activities == [activity] && !storage.isUsed(for: .proRes422HQ))
+        }
+        #expect(Self.storage(50, 50).activities.isEmpty && !Self.storage(50, 50).isBusy)
+        #expect(Self.storage(50, 50, isBusy: true).activities.isEmpty, "busy for a reason iOS didn't name")
+    }
+
+    /// Short: some was used and iOS isn't filling it.
+    @Test func itIsShortWhileSomeIsMissing() {
+        #expect(Self.storage(50, 20).isShort)
+        #expect(!Self.storage(50, 50).isShort)
+        #expect(!Self.storage(50, 20, isBusy: true).isShort)
+        #expect(!Self.storage(0, 0).isShort)
+    }
+
+    /// iOS couldn't fill it up again: the model says so, until a later reading finds it full.
+    @Test func aFillThatFallsShortIsReported() async {
+        let (model, backend, _) = await VideoChoicesTests.model(bytes: 1_000_000_000_000)
+        await backend.setReserved(Self.storage(100, 40), fillsUp: false)
+        model.fillReservedStorage()
+        await model.reservedStorageFill?.value
+        #expect(await backend.reservedFills == 1)
+        #expect(model.video.reservedStorageWasNotFilled)
+        #expect(model.video.reservedStorage == Self.storage(100, 40))
+        await backend.setReserved(Self.storage(100, 100))
+        await model.send(.video(.readReservedStorage))
+        #expect(!model.video.reservedStorageWasNotFilled)
+    }
+
+    /// Filling it would leave too little for photos: it isn't asked for, and the model says that it is short.
+    @Test func aFillThatWouldCrowdOutPhotosIsReported() async {
+        let (model, backend, reader) = await VideoChoicesTests.model(bytes: 1_000_000_000_000)
+        reader.bytes = 20_000_000_000
+        await backend.setReserved(Self.storage(100, 40))
+        model.fillReservedStorage()
+        await model.reservedStorageFill?.value
+        #expect(await backend.reservedFills == 0)
+        #expect(model.video.reservedStorageWasNotFilled)
+        await backend.setReserved(nil)
+        await model.send(.video(.readReservedStorage))
+        #expect(!model.video.reservedStorageWasNotFilled, "the space is gone")
     }
 
     /// Nothing to fill: no device space, or it is full.

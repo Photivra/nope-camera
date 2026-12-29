@@ -115,6 +115,29 @@ struct VideoCatalogTests {
         #expect(!log4K.isEmpty)
     }
 
+    /// Apple names no ProRes above 30 fps for an iPad's own storage, so none is offered there, at any
+    /// size; HEVC is as on an iPhone, and a drive takes the faster rates.
+    @Test(arguments: [
+        (.appleLogProRes, .hd1080, 30, true), (.appleLogProRes, .hd1080, 60, false), (.standardProResProxy, .hd1080, 120, false),
+        (.appleLogProRes, .uhd4K, 30, true), (.appleLogProRes, .uhd4K, 60, false), (.standard, .uhd4K, 60, true),
+        (.proResRAW, .hd1080, 24, false),
+    ] as [(VideoFormat, VideoResolution, VideoFrameRate, Bool)])
+    func anIPadRecordsProResInsideUpTo30(_ format: VideoFormat, _ size: VideoResolution, _ rate: VideoFrameRate, _ inside: Bool) {
+        #expect(VideoCatalog.canRecordInside(format, at: size, rate: rate, isIPad: true) == inside)
+    }
+
+    /// The hardware model decides it in the options: 1080p ProRes at 60 fps is inside an iPhone and on a
+    /// drive only for an iPad.
+    @Test func anIPadsFasterProResIsOfferedToADrive() {
+        let formats = [videoFormat(0, width: 1920, height: 1080)]
+        let log = { (model: String) in
+            VideoCatalog.options(from: formats, storageBytes: 1_000_000_000_000, model: model).filter { $0.format == .appleLogProRes }
+        }
+        #expect(log("iPhone19,2").map(\.storageNeed) == [.any])
+        #expect(log("iPad17,3").map(\.storageNeed) == [.externalDrive, .any])
+        #expect(log("iPad17,3").last?.frameRates.max() == 30)
+    }
+
     @Test func proResRAWIsOnlyOnADrive() {
         let raw = videoFormat(width: 4224, height: 3024, pixels: "btp2", curves: [], standard: false)
         let options = VideoCatalog.options(from: [raw])

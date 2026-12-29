@@ -87,10 +87,17 @@ enum VideoSettingsRows {
 
     /// The rows over the formats this device shows, in order.
     ///
-    /// - Parameter availability: What this device and screen offer.
+    /// Pro Video Storage follows them while a format is dimmed for want of it, so that the way to set it
+    /// up is beside the reason (`VideoChoices.FormatChoice.needsReservedStorage`); its own place stays the
+    /// Video page.
+    ///
+    /// - Parameters:
+    ///   - availability: What this device and screen offer.
+    ///   - waitsForStorage: Whether a format on the page is dimmed for want of Pro Video Storage.
+    ///     Defaults to `false`.
     /// - Returns: The rows; none where the camera can't record video.
-    static func formatPageRows(availability: SettingsSearch.Availability) -> [SettingsID] {
-        formatPageRows.filter(availability.offers)
+    static func formatPageRows(availability: SettingsSearch.Availability, waitsForStorage: Bool = false) -> [SettingsID] {
+        (formatPageRows + (waitsForStorage ? [.videoReservedStorage] : [])).filter(availability.offers)
     }
 
     /// The setting a row turns on and off, for a row that is a plain switch.

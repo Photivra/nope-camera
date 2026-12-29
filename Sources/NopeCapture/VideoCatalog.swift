@@ -112,6 +112,14 @@ enum VideoCatalog {
     /// next size iPhones are sold with, 256 GB.
     static let smallStorageBytes: Int64 = 200_000_000_000
 
+    /// The fastest ProRes 422 an iPad is offered for its own storage, in frames per second, at every
+    /// size. Apple's iPad Pro technical specifications name nothing faster: "ProRes video recording up
+    /// to 4K at 30 fps (1080p at 30 fps for 256GB storage)" (read 2026-12-29).
+    ///
+    /// **Assumption** until an iPad Pro is tried (issue #438): that 1080p ProRes above it is refused
+    /// inside an iPad. It is offered to a drive.
+    static let fastestInternalProResOnIPad: VideoFrameRate = 30
+
     /// The storage below which an iPad counts as a small model, in bytes: between 256 GB and the next
     /// size iPad Pro is sold with, 512 GB. "ProRes video recording up to 4K at 30 fps (1080p at 30 fps
     /// for 256GB storage)" (Apple, iPad Pro technical specifications, read 2026-12-29).
@@ -188,11 +196,12 @@ enum VideoCatalog {
         from formats: [CameraVideoFormat], storageBytes: Int64? = nil, model: String = ReservedStorageRequirement.deviceModel
     ) -> [VideoFormatOption] {
         let hasSmallStorage = storageBytes.map { $0 < smallStorageBytes(for: model) } ?? false
+        let isIPad = model.hasPrefix("iPad")
         return VideoFormat.allCases.flatMap { format in
             VideoResolution.allCases.flatMap { resolution in
                 options(
                     for: format, at: resolution, from: formats.filter { canRecord($0, as: format) },
-                    hasSmallStorage: hasSmallStorage)
+                    hasSmallStorage: hasSmallStorage, isIPad: isIPad)
             }
         }
     }
@@ -233,9 +242,11 @@ enum VideoCatalog {
     ///   - resolution: The size.
     ///   - formats: The camera's formats that can record it.
     ///   - hasSmallStorage: Whether the device is a small model: a 128 GB iPhone or a 256 GB iPad.
+    ///   - isIPad: Whether the device is an iPad.
     /// - Returns: None, one, or two when some rates need a drive.
     private static func options(
-        for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat], hasSmallStorage: Bool
+        for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat], hasSmallStorage: Bool,
+        isIPad: Bool
     ) -> [VideoFormatOption] {
         guard let first = formats.first(where: { VideoResolution(dimensions: $0.dimensions) == resolution }) else { return [] }
         // Only the formats of the size the option names: open gate covers several sizes, and
@@ -261,7 +272,9 @@ enum VideoCatalog {
                 isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)),
                 exposureSupport: common(sized.map(\.exposureSupport)))
         }
-        let inside = rates.filter { canRecordInside(format, at: resolution, rate: $0, hasSmallStorage: hasSmallStorage) }
+        let inside = rates.filter {
+            canRecordInside(format, at: resolution, rate: $0, hasSmallStorage: hasSmallStorage, isIPad: isIPad)
+        }
         var options: [VideoFormatOption] = []
         if inside.count < rates.count { options.append(option(rates, .externalDrive)) }
         if !inside.isEmpty { options.append(option(inside, .any)) }
@@ -279,12 +292,16 @@ enum VideoCatalog {
     ///   - resolution: The size.
     ///   - rate: The frame rate.
     ///   - hasSmallStorage: Whether the device is a 128 GB model. Defaults to `false`.
+    ///   - isIPad: Whether the device is an iPad, which records ProRes inside up to
+    ///     ``fastestInternalProResOnIPad`` at every size. Defaults to `false`.
     /// - Returns: `false` when only a drive is offered.
     static func canRecordInside(
-        _ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false
+        _ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false,
+        isIPad: Bool = false
     ) -> Bool {
         if format.codec == .hevc { return true }
         if format.isRAW { return false }
+        if isIPad, rate > fastestInternalProResOnIPad { return false }
         switch resolution {
         case .openGate: return false
         case .uhd4K: return !hasSmallStorage && rate <= fastestInternal4KProRes

@@ -105,6 +105,8 @@ extension CameraModel {
     func readReservedStorage() async {
         let allowed = video.reservedStorage?.allowsProRes
         video.reservedStorage = await video.backend?.reservedVideoStorage()
+        // Full again, or gone: nothing is missing any more.
+        if video.reservedStorage?.isShort != true { video.reservedStorageWasNotFilled = false }
         if (video.reservedStorage?.allowsProRes ?? true) != (allowed ?? true) { await applyWaitingVideoChanges() }
     }
 
@@ -132,13 +134,18 @@ extension CameraModel {
             guard let reserved = await video.backend?.reservedVideoStorage() else { return }
             deviceStatus.refresh()
             guard reserved.canBeFilled(freeBytes: deviceStatus.availableStorageBytes) else {
+                // Not asked for, so that photos keep their room: the space stays short, and says so.
+                video.reservedStorageWasNotFilled = reserved.isShort
                 await readReservedStorage()
                 return
             }
             video.reservedStorage = ReservedVideoStorage(
-                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, isBusy: true,
+                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, activities: [.filling],
                 isRequired: reserved.isRequired)
             await video.backend?.fillReservedVideoStorage()
+            // iOS fills it as far as the free space allows, and reports nothing else to the app here
+            // (`AVError.notEnoughSpaceForProVideoStorageReplenishment`), so what is left tells.
+            video.reservedStorageWasNotFilled = await video.backend?.reservedVideoStorage()?.isShort == true
             await readReservedStorage()
         }
     }

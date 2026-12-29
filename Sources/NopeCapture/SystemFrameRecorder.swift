@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 @_spi(NopeInternals) import NopeCore
 
 // Hardware adapter: every call here needs a camera, so this file is listed in
@@ -125,18 +126,54 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - render: Draws a frame through the look.
+    ///   - usesReservedStorage: Whether the file goes to Pro Video Storage, as the movie output's ProRes
+    ///     does, where the writer supports it. Defaults to `false`.
     /// - Returns: `nil` when AVFoundation refuses it.
     func videoWriter(
         _ url: URL, configuration: VideoSessionConfiguration, codec: AVVideoCodecType, soundSettings: [[String: Any]],
-        rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer
+        rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer, usesReservedStorage: Bool = false
     ) -> (any FrameWriting)? {
         guard let recommended = recommendedSettings(codec, configuration: configuration) else { return nil }
         let settings = MovieFrameDrawer.videoSettings(
             recommended, codec: configuration.format.codec, bitsPerSecond: configuration.bitsPerSecond)
-        return LookMovieWriter(
-            url, render: render, settings: settings,
-            soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
-            freeBytes: { Self.freeBytes(at: url) })
+        let writer = { (inStorage: Bool) in
+            // Whether the writer took the space: the room left is read where the file really goes.
+            let isInStorage = OSAllocatedUnfairLock(initialState: false)
+            return LookMovieWriter(
+                url, render: render, settings: settings,
+                soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
+                freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : Self.freeBytes(at: url) },
+                prepare: { writer in
+                    let took = inStorage && Self.useReservedStorage(writer)
+                    isInStorage.withLock { $0 = took }
+                })
+        }
+        guard usesReservedStorage else { return writer(false) }
+        if let inStorage = writer(true) { return inStorage }
+        // **Assumption** until it is tried on a device (docs/TESTING.md, "Pro Video Storage on a device"):
+        // a writer that iOS refuses with the space is taken without it, where an iPhone 18 Pro wrote
+        // ProRes before. What the refused start left is removed first: no file may be there.
+        logger.error("Video: the look's file didn't start in Pro Video Storage")
+        try? FileManager.default.removeItem(at: url)
+        return writer(false)
+    }
+
+    /// Has a writer put its file in Pro Video Storage, where it can (`AVAssetWriter.usesProVideoStorage`).
+    /// Turning it on where the writer doesn't support it raises an exception (`AVAssetWriter.h`).
+    ///
+    /// - Parameter writer: The writer, not yet started.
+    /// - Returns: Whether the file goes there.
+    private static func useReservedStorage(_ writer: AVAssetWriter) -> Bool {
+        guard #available(iOS 27.0, *), writer.isProVideoStorageSupported else { return false }
+        writer.usesProVideoStorage = true
+        return true
+    }
+
+    /// What is left of Pro Video Storage, for a file written there.
+    ///
+    /// - Returns: The bytes left, or `nil` where the device has no such space.
+    private static func reservedFreeBytes() -> Int64? {
+        SystemVideo.reservedStorage()?.remainingBytes
     }
 
     /// Starts a file with the next frame.
