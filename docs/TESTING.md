@@ -3586,6 +3586,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings | Dim After row in view, Never with its note | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Dim After row in view, Never with its note | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | subject too close, Too Close Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheTooCloseHintSwitch` |
+| Settings | subject too close, Lens Buttons in mm row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheLensButtonsInMillimetersSwitch` |
 | Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls on | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
@@ -8819,7 +8820,12 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 1. **What iOS lists.** For each lens, picture (RAW, Apple Log 2, Apple Log, standard), size and frame
    rate: the movie output's `availableVideoCodecTypes` and the frames' `availableVideoCodecTypesForAssetWriter`.
    Note whether the list changes with the size, the rate or the color space. The app keeps one finding
-   for each lens and picture (`VideoCatalog.unwrittenFormats`), which is right only if it doesn't.
+   for each lens, picture and kind of pixels (`VideoCatalog.unwrittenFormats`), which is right only if it
+   doesn't. On an iPhone 16 Pro Max (iOS 27.3.1, 2026-12-29) a 4:2:2 format lists the four ProRes 422 codecs
+   and no HEVC, and the 8-bit 4:2:0 format lists no ProRes. An earlier test build took HEVC above 30 frames a
+   second from 4:2:2, so the camera didn't start, and stopped offering standard ProRes once HEVC had run.
+   **HEVC at every rate:** choose each frame rate on each lens; the camera is ready at every one offered,
+   and standard ProRes is still in the list afterwards.
 2. **A format iOS doesn't list.** Choose one in Settings › Video › Format. The camera must start in the
    nearest format, the format line must name that one, and the format must be gone from the list. No
    error may show.

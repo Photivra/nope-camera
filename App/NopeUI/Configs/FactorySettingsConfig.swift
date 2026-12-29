@@ -75,6 +75,9 @@ enum FactorySettingsConfig {
             neutralFileNames: false,
             showsProcessedMarker: true,
             showsNoRAWOnLensButtons: true,
+            // Lens buttons read 0.5×, 1×, 5× until the person asks for millimeters (the
+            // maintainer's decision of 2026-12-29).
+            showsFocalLengths: false,
             photoSizes: [:],
             assistantAccess: false,
             assistantAsk: .everyAction,

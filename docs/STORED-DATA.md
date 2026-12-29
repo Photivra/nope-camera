@@ -301,6 +301,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.showsCloseUpHint` | Boolean | Close-up hint | Yes |
 | `NopeSettings.showsProcessedMarker` | Boolean | Processed marker | Yes |
 | `NopeSettings.showsNoRAWOnLensButtons` | Boolean | "No RAW" on lens buttons | Yes |
+| `NopeSettings.showsFocalLengths` | Boolean | Focal lengths in millimeters on lens buttons | Yes |
 | `NopeSettings.shutterSound` | Boolean | Shutter sound | No |
 | `NopeSettings.meterMatch` | Whole number, thirds of a stop | Calibration of the light meter | No |
 | `NopeSettings.appearance` | Text the app chooses | The appearance (`AppearanceIdentifier`) | Yes |

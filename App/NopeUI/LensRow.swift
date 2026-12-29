@@ -169,6 +169,10 @@ struct LensButton: View {
     /// Whether the camera is in Video, where VoiceOver reads no reason for "No RAW".
     @Environment(\.lensesAreInVideo) private var inVideo
 
+    /// Whether Lens Buttons in mm is on: the button shows the lens's 35 mm equivalent focal
+    /// length, such as "24", in place of its magnification (``LensFocalLength``).
+    @Environment(\.showsLensFocalLengths) private var showsFocalLengths
+
     /// Creates a lens button.
     ///
     /// - Parameters:
@@ -185,7 +189,8 @@ struct LensButton: View {
     var body: some View {
         styledButton
             .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
-            .accessibilityValue(title)
+            // In millimeters VoiceOver reads the unit, which the button has no room for.
+            .accessibilityValue(LensFocalLength.spoken(for: lens, isOn: showsFocalLengths).map { Text(verbatim: $0) } ?? title)
             // Disabled while the lens can't be changed, unless it is the lens in use (issue #96).
             .lensBusyControl(isSelected: isSelected, hint: LensNoRAWLabel.hasHint(for: lens, inVideo: inVideo) ? Self.noRAWHint : nil)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -232,12 +237,15 @@ struct LensButton: View {
         }
     }
 
-    /// The visible title: "0.5×", "1×", "5×", or the lens's name.
+    /// The visible title: "0.5×", "1×", "5×", or the lens's name; with Lens Buttons in mm on,
+    /// "13", "24", "120" for a lens whose focal length is known.
     ///
     /// The number uses the person's locale (`FormatStyle`); the multiplication sign is a symbol
     /// used the same way in every launch language, so it isn't in the string catalog.
     private var title: Text {
-        if let magnification = lens.magnification {
+        if let millimeters = LensFocalLength.buttonLabel(for: lens, isOn: showsFocalLengths) {
+            Text(verbatim: millimeters)
+        } else if let magnification = lens.magnification {
             Text(verbatim: magnification.formatted(.number.precision(.fractionLength(0...1))) + "×")
         } else {
             Text(verbatim: LensName.string(for: lens))
@@ -558,6 +566,10 @@ struct LensRows: View {
     /// Whether the camera is in Video, where VoiceOver reads no reason for "No RAW".
     @Environment(\.lensesAreInVideo) private var inVideo
 
+    /// Whether Lens Buttons in mm is on: a row's value is the lens's focal length, such as
+    /// "24 mm" (``LensFocalLength``).
+    @Environment(\.showsLensFocalLengths) private var showsFocalLengths
+
     /// Creates the rows.
     ///
     /// - Parameters:
@@ -595,11 +607,12 @@ struct LensRows: View {
         .sensoryFeedback(NopeHaptic.lensChanged, trigger: selectedID)
     }
 
-    /// "1×", or nothing for a lens without a magnification.
+    /// "1×", or "24 mm" with Lens Buttons in mm on, or nothing for a lens without a magnification.
     ///
     /// - Parameter lens: The lens.
     private func value(of lens: Lens) -> Text? {
-        lens.magnification.map { Text(verbatim: $0.formatted(.number.precision(.fractionLength(0...1))) + "×") }
+        if let millimeters = LensFocalLength.label(for: lens, isOn: showsFocalLengths) { return Text(verbatim: millimeters) }
+        return lens.magnification.map { Text(verbatim: $0.formatted(.number.precision(.fractionLength(0...1))) + "×") }
     }
 
     /// "No RAW" under a lens that can't save RAW while Show No RAW on Lens Buttons is on (issue
@@ -664,4 +677,9 @@ extension EnvironmentValues {
     /// Whether the camera the lens views belong to is in Video, where they read no reason for
     /// "No RAW" (``LensNoRAWLabel/hasHint(for:inVideo:)``). `false` where no camera sets it.
     @Entry var lensesAreInVideo = false
+
+    /// Whether Lens Buttons in mm is on (the maintainer's decision of 2026-12-29): the camera
+    /// sets it from `NopeSettings.showsFocalLengths`, and the lens buttons, the lens rows and the
+    /// pinch label read it (``LensFocalLength``). Off where no camera sets it.
+    @Entry var showsLensFocalLengths = false
 }

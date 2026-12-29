@@ -143,10 +143,12 @@ enum VideoCatalog {
     /// lists them only once the camera runs in that format (Apple, TN3104, "Configuring the output").
     /// So every ProRes 422 codec is offered where the lens has a 4:2:2 format, and both ProRes RAW
     /// codecs where it has the RAW one; the hardware asks the output before recording and reports
-    /// what it doesn't list (``unwrittenFormats(with:listed:)``).
+    /// what it doesn't list (``unwrittenFormats(with:from:listed:)``).
     ///
     /// HEVC is standard video only, and also takes 8-bit pixels, last: a camera without 10-bit
-    /// formats, or whose 10-bit formats don't have standard colors, still records it.
+    /// formats, or whose 10-bit formats don't have standard colors, still records it. It is never taken
+    /// from a 4:2:2 format: there the movie output lists only the ProRes 422 codecs, and the camera
+    /// refused HEVC in 4K at every rate above 30 frames a second (iPhone 16 Pro Max, iOS 27.3.1, 2026-12-29).
     ///
     /// - Parameter format: The format.
     /// - Returns: The pixel formats.
@@ -155,7 +157,7 @@ enum VideoCatalog {
         case .proResRAWHQ, .proResRAW: [rawPixelFormat]
         // Every ProRes 422 codec needs a 10-bit source, and the camera's is 4:2:2 (Apple, TN3104).
         case .proRes422HQ, .proRes422, .proRes422LT, .proRes422Proxy: [tenBit422]
-        case .hevc: [tenBit420, tenBit422, eightBit420]
+        case .hevc: [tenBit420, eightBit420]
         }
     }
 
@@ -209,30 +211,51 @@ enum VideoCatalog {
     /// The formats of one picture a camera was found not to write, from the codecs its output lists
     /// while the camera runs in a format for that picture.
     ///
-    /// HEVC is never among them: it is recorded from other pixels, whose list this isn't.
+    /// The list says something only of what is recorded from the pixels the camera runs in: in 8-bit
+    /// 4:2:0, for standard video in HEVC, the output lists no ProRes, which the same camera writes from
+    /// 4:2:2 (iPhone 16 Pro Max, iOS 27.3.1, 2026-12-29). HEVC is never among the formats returned:
+    /// standard video has nothing else to fall back to.
     ///
     /// - Parameters:
     ///   - picture: The picture the camera is configured for.
+    ///   - pixelFormat: The pixel format the camera runs in (``CameraVideoFormat/pixelFormat``).
     ///   - listed: The codecs the output lists.
     /// - Returns: The formats to offer no longer.
-    static func unwrittenFormats(with picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat> {
-        Set(VideoFormat.formats(with: picture).filter { $0.codec != .hevc && !listed.contains($0.codec) })
+    static func unwrittenFormats(
+        with picture: VideoFormat.Picture, from pixelFormat: String, listed: Set<VideoFormat.Codec>
+    ) -> Set<VideoFormat> {
+        formatsJudged(with: picture, from: pixelFormat).filter { !listed.contains($0.codec) }
+    }
+
+    /// The formats of a picture an output's list says something of: those recorded from the pixels the
+    /// camera runs in, without HEVC.
+    ///
+    /// - Parameters:
+    ///   - picture: The picture.
+    ///   - pixelFormat: The pixel format the camera runs in.
+    /// - Returns: The formats.
+    private static func formatsJudged(with picture: VideoFormat.Picture, from pixelFormat: String) -> Set<VideoFormat> {
+        Set(VideoFormat.formats(with: picture).filter { $0.codec != .hevc && pixelFormats(for: $0).contains(pixelFormat) })
     }
 
     /// What a camera was found not to write, after it was configured once more.
     ///
-    /// The newest finding replaces the earlier one for the same picture, because the output's list
-    /// depends on the camera's format: a codec missing at one size may be there at another.
+    /// The newest finding replaces the earlier one for the same picture and pixels, because the output's
+    /// list depends on the camera's format: a codec missing at one size may be there at another. A camera
+    /// configured with other pixels changes nothing.
     ///
     /// - Parameters:
     ///   - known: The formats found so far.
     ///   - picture: The picture the camera is configured for.
+    ///   - pixelFormat: The pixel format the camera runs in.
     ///   - listed: The codecs the output lists now.
     /// - Returns: The formats to offer no longer.
     static func unwrittenFormats(
-        _ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>
+        _ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, from pixelFormat: String,
+        listed: Set<VideoFormat.Codec>
     ) -> Set<VideoFormat> {
-        known.filter { $0.picture != picture }.union(unwrittenFormats(with: picture, listed: listed))
+        known.subtracting(formatsJudged(with: picture, from: pixelFormat))
+            .union(unwrittenFormats(with: picture, from: pixelFormat, listed: listed))
     }
 
     /// The options of one format at one size.

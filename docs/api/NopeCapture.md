@@ -12404,10 +12404,12 @@ Which ProRes codecs the camera writes from a format can't be read here: the movi
 lists them only once the camera runs in that format (Apple, TN3104, "Configuring the output").
 So every ProRes 422 codec is offered where the lens has a 4:2:2 format, and both ProRes RAW
 codecs where it has the RAW one; the hardware asks the output before recording and reports
-what it doesn't list (``unwrittenFormats(with:listed:)``).
+what it doesn't list (``unwrittenFormats(with:from:listed:)``).
 
 HEVC is standard video only, and also takes 8-bit pixels, last: a camera without 10-bit
-formats, or whose 10-bit formats don't have standard colors, still records it.
+formats, or whose 10-bit formats don't have standard colors, still records it. It is never taken
+from a 4:2:2 format: there the movie output lists only the ProRes 422 codecs, and the camera
+refused HEVC in 4K at every rate above 30 frames a second (iPhone 16 Pro Max, iOS 27.3.1, 2026-12-29).
 
 - Parameter format: The format.
 - Returns: The pixel formats.
@@ -12498,40 +12500,46 @@ static let tenBit422: String
 10-bit 4:2:2, `kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange`: the picture ProRes 422
 holds.
 
-## `VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)`
+## `VideoCatalog/unwrittenFormats(_:afterConfiguring:from:listed:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func unwrittenFormats(_ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
+static func unwrittenFormats(_ known: Set<VideoFormat>, afterConfiguring picture: VideoFormat.Picture, from pixelFormat: String, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
 ```
 
 What a camera was found not to write, after it was configured once more.
 
-The newest finding replaces the earlier one for the same picture, because the output's list
-depends on the camera's format: a codec missing at one size may be there at another.
+The newest finding replaces the earlier one for the same picture and pixels, because the output's
+list depends on the camera's format: a codec missing at one size may be there at another. A camera
+configured with other pixels changes nothing.
 
 - Parameters:
   - known: The formats found so far.
   - picture: The picture the camera is configured for.
+  - pixelFormat: The pixel format the camera runs in.
   - listed: The codecs the output lists now.
 - Returns: The formats to offer no longer.
 
-## `VideoCatalog/unwrittenFormats(with:listed:)`
+## `VideoCatalog/unwrittenFormats(with:from:listed:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func unwrittenFormats(with picture: VideoFormat.Picture, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
+static func unwrittenFormats(with picture: VideoFormat.Picture, from pixelFormat: String, listed: Set<VideoFormat.Codec>) -> Set<VideoFormat>
 ```
 
 The formats of one picture a camera was found not to write, from the codecs its output lists
 while the camera runs in a format for that picture.
 
-HEVC is never among them: it is recorded from other pixels, whose list this isn't.
+The list says something only of what is recorded from the pixels the camera runs in: in 8-bit
+4:2:0, for standard video in HEVC, the output lists no ProRes, which the same camera writes from
+4:2:2 (iPhone 16 Pro Max, iOS 27.3.1, 2026-12-29). HEVC is never among the formats returned:
+standard video has nothing else to fall back to.
 
 - Parameters:
   - picture: The picture the camera is configured for.
+  - pixelFormat: The pixel format the camera runs in (``CameraVideoFormat/pixelFormat``).
   - listed: The codecs the output lists.
 - Returns: The formats to offer no longer.
 
@@ -12751,7 +12759,7 @@ func unwrittenVideoFormats() async -> [String : Set<VideoFormat>]
 
 The formats each camera was found not to write, by the camera's `uniqueID`: those whose codec
 its output didn't list when ``configureVideo(_:photoSwitches:)`` last configured it for their
-picture (``VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)``). Empty before a camera
+picture and pixels (``VideoCatalog/unwrittenFormats(_:afterConfiguring:from:listed:)``). Empty before a camera
 was configured for video.
 
 - Returns: The formats.
@@ -12979,6 +12987,17 @@ let photos: VideoSettings.PhotoWhileRecording
 ```
 
 What a photo taken during a recording is to be, or `off` for no photo output.
+
+## `VideoSessionConfiguration/pixelFormat`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let pixelFormat: String
+```
+
+The camera format's pixel format (``CameraVideoFormat/pixelFormat``), which decides the codecs
+the output can write.
 
 ## `VideoSessionConfiguration/recordsUncompressedSound`
 

@@ -208,6 +208,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Shutter sound (`shutterSound`) | On |
 | Processed marker (`showsProcessedMarker`) | On |
 | "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
+| Focal lengths on lens buttons (`showsFocalLengths`) | Off |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 | Calibration (`meterMatch`) | `MeterMatch.off` |

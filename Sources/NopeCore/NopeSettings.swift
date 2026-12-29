@@ -300,6 +300,16 @@ public final class NopeSettings {
     /// reads "No RAW" with the lens.
     public private(set) var showsNoRAWOnLensButtons: Bool
 
+    /// Whether the lens buttons name each lens by its 35 mm equivalent focal length in
+    /// millimeters (``Lens/equivalentFocalLength``), such as 24, in place of its magnification,
+    /// such as 1× (the maintainer's decision of 2026-12-29). Off by default, also for people who
+    /// update from a version without the setting, which stored no value. It changes only what is
+    /// drawn: the lenses, and what a photo or a video holds, stay as they are. Stored and in
+    /// presets, as ``showsNoRAWOnLensButtons`` is.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var showsFocalLengths: Bool
+
     /// The photo size chosen for each lens that offers a choice (``Lens/photoSizeChoices``,
     /// issue #57). Empty by default: every lens at its default size. The app passes it to the
     /// camera with ``CameraIntent/setPhotoSizes(_:)``. Lens identifiers are the app's own and
@@ -484,6 +494,8 @@ public final class NopeSettings {
             reader.object(forKey: Key.showsProcessedMarker) == nil || reader.bool(forKey: Key.showsProcessedMarker)
         showsNoRAWOnLensButtons =
             reader.object(forKey: Key.showsNoRAWOnLensButtons) == nil || reader.bool(forKey: Key.showsNoRAWOnLensButtons)
+        // A missing value (a store or a preset from before 1.3.0) is the default, off.
+        showsFocalLengths = reader.bool(forKey: Key.showsFocalLengths)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
         photoSizes = reader.data(forKey: Key.photoSizes).flatMap {
             try? JSONDecoder().decode([Lens.ID: PhotoDimensions].self, from: $0)
@@ -988,6 +1000,7 @@ public final class NopeSettings {
             update(\.neutralFileNames, from: stored),
             update(\.showsProcessedMarker, from: stored),
             update(\.showsNoRAWOnLensButtons, from: stored),
+            update(\.showsFocalLengths, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
@@ -1320,6 +1333,15 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsNoRAWOnLensButtons)
     }
 
+    /// Names the lens buttons by focal length or by magnification, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the lens buttons show each lens's 35 mm equivalent focal length
+    ///   in millimeters in place of its magnification.
+    public func setShowsFocalLengths(_ isOn: Bool) {
+        showsFocalLengths = isOn
+        store.set(isOn, forKey: Key.showsFocalLengths)
+    }
+
     /// Turns Distortion Correction on or off, and saves the change. The camera applies it from
     /// its next start (``CameraIntent/setDistortionCorrection(_:)``).
     ///
@@ -1575,6 +1597,8 @@ public final class NopeSettings {
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
         /// Whether the lens buttons say "No RAW", a Boolean (issue #267).
         static let showsNoRAWOnLensButtons = "NopeSettings.showsNoRAWOnLensButtons"
+        /// Whether the lens buttons show focal lengths in millimeters, a Boolean. In presets.
+        static let showsFocalLengths = "NopeSettings.showsFocalLengths"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
         static let photoSizes = "NopeSettings.photoSizes"
         /// Whether Assistant Access is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``,

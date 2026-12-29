@@ -379,4 +379,24 @@ struct NopeSettingsTests {
         scratch.defaults.set("NO", forKey: NopeSettings.Key.showsNoRAWOnLensButtons)
         #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
     }
+
+    /// Lens Buttons in mm (the maintainer's decision of 2026-12-29): off by default, saved,
+    /// reloaded, and separate from the "No RAW" switch.
+    @Test func theFocalLengthsSwitchIsOffByDefaultAndStored() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(!settings.showsFocalLengths)
+        settings.setShowsFocalLengths(true)
+        #expect(settings.showsFocalLengths)
+        #expect(settings.showsNoRAWOnLensButtons, "the No RAW switch is its own")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.showsFocalLengths) as? Bool == true)
+        #expect(NopeSettings(defaults: scratch.defaults).showsFocalLengths)
+        let other = NopeSettings(defaults: scratch.defaults)
+        settings.setShowsFocalLengths(false)
+        #expect(!settings.showsFocalLengths)
+        // Another process's change is picked up by reload.
+        #expect(other.reload())
+        #expect(!other.showsFocalLengths)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsFocalLengths)
+    }
 }

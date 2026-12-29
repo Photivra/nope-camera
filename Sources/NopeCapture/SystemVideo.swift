@@ -226,7 +226,7 @@ final class SystemVideo: @unchecked Sendable {
         // Kept before anything is refused, so that the format isn't offered again.
         unwrittenFormats[configuration.deviceID] = VideoCatalog.unwrittenFormats(
             unwrittenFormats[configuration.deviceID] ?? [], afterConfiguring: configuration.format.picture,
-            listed: listedCodecs(for: configuration))
+            from: configuration.pixelFormat, listed: listedCodecs(for: configuration))
         if configuration.usesFrames {
             guard frameCodec(for: configuration.format) != nil else { throw refused(.codec) }
             // More than 1 and the session can't run (AVCaptureSession.hardwareCost).

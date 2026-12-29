@@ -40,6 +40,7 @@ struct SettingsPresetsTests {
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsNoRAWOnLensButtons": { $0.setShowsNoRAWOnLensButtons(false) },
+        "showsFocalLengths": { $0.setShowsFocalLengths(true) },
         "correctsDistortion": { $0.setCorrectsDistortion(true) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },

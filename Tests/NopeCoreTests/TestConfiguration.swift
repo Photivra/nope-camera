@@ -135,7 +135,7 @@ enum TestConfiguration {
             showsSteadyHint: true, showsCloseUpHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
-            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, photoSizes: [:],
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, showsFocalLengths: false, photoSizes: [:],
             assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false,
             meterMatch: .off, video: .neutral, cameraMode: .photo, cameraModeOffer: .photoAndVideo)
     }
