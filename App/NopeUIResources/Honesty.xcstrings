@@ -133,6 +133,10 @@
       "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same." : {
+      "comment" : "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you." : {
       "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -3058,10 +3062,6 @@
     },
     "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
       "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
-      "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The burst ended because the watch lost its connection." : {
