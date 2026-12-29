@@ -89,7 +89,7 @@ enum VideoSettingsText {
     static let reservedStorageNotFilled = Text(
         "It couldn't be filled up again: there is too little free space.",
         bundle: .module,
-        comment: "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above.")
+        comment: "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above. Approved by the maintainer, 2026-12-29.")
 
     /// The lines under Pro Video Storage.
     ///
@@ -105,10 +105,10 @@ enum VideoSettingsText {
     /// - Returns: The value of its row.
     static func value(of storage: ReservedVideoStorage) -> String {
         if storage.activities.contains(.resizing) {
-            return String(localized: "Pro Video Storage: Changing Size", defaultValue: "Changing Size…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress.")
+            return String(localized: "Pro Video Storage: Changing Size", defaultValue: "Changing Size…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress. Approved by the maintainer, 2026-12-29.")
         }
         if storage.activities.contains(.filling) {
-            return String(localized: "Pro Video Storage: Filling Up", defaultValue: "Filling Up…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress.")
+            return String(localized: "Pro Video Storage: Filling Up", defaultValue: "Filling Up…", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress. Approved by the maintainer, 2026-12-29.")
         }
         guard storage.isSetUp else {
             return String(localized: "Pro Video Storage: Not Set Up", defaultValue: "Not Set Up", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).")
