@@ -20,7 +20,7 @@ tests: PhotoDriveTests, PhotoDriveTextTests, SettingsRootRowsTests, VideoUITests
 3. The first time, tap **{ui:Save to a Drive…}** and allow access.
 4. Choose the drive.
 
-{ui:Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.}
+{ui:New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app.}
 Each photo is checked, and signed if signing is on.
 
 While photos go there, the top of the camera shows **{ui:Video: Drive}** after the format.

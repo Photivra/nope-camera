@@ -417,6 +417,10 @@
       "comment" : "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app." : {
+      "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "The app doesn't sync or send presets. Device backups include them." : {
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -1218,10 +1222,6 @@
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos and on the drive." : {
       "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
-      "extractionState" : "manual"
-    },
-    "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
-      "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
