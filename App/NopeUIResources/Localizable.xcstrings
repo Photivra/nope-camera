@@ -1160,6 +1160,10 @@
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
       "extractionState" : "manual"
     },
+    "Night Mode stays on when you leave Astro, even if Astro turned it on." : {
+      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "No LUT" : {
       "comment" : "VoiceOver announcement after a swipe chooses no LUT: the copies are saved without one.",
       "extractionState" : "manual"
@@ -1238,6 +1242,10 @@
     },
     "Opens the video formats in Settings." : {
       "comment" : "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Opens with only the viewfinder and shutter. Photo warnings always show." : {
+      "comment" : "Explains the clean view switch. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Other devices" : {
@@ -1384,8 +1392,8 @@
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
       "extractionState" : "manual"
     },
-    "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
-      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
+    "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing." : {
+      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Presets tile, spoken: %lld saved" : {
@@ -1698,6 +1706,10 @@
     },
     "Waveform Style" : {
       "comment" : "Name of the choice under the Waveform switch: one brightness graph, or three graphs for red, green and blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording." : {
+      "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Writing to the Drive" : {
@@ -4188,10 +4200,6 @@
       "comment" : "Heading on the Video page in Settings, over where a recording is saved and how its file is named (issue #22, string VT85).",
       "extractionState" : "manual"
     },
-    "With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records." : {
-      "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Approved by the maintainer, 2026-12-28: the second sentence is new (issue #119).",
-      "extractionState" : "manual"
-    },
     "Without Optional Details" : {
       "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
@@ -6341,10 +6349,6 @@
       "comment" : "Shown over the viewfinder when the camera runs but every picture it delivers is blank, even after the app restarted the camera.",
       "extractionState" : "manual"
     },
-    "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show." : {
-      "comment" : "Explains the clean view switch.",
-      "extractionState" : "manual"
-    },
     "The camera works only when Photivra Nope Camera fills the screen." : {
       "comment" : "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
@@ -6549,10 +6553,6 @@
     },
     "What's in This Photo" : {
       "comment" : "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed.",
-      "extractionState" : "manual"
-    },
-    "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again." : {
-      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations.",
       "extractionState" : "manual"
     },
     "White Balance" : {

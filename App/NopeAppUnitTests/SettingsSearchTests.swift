@@ -295,7 +295,7 @@ struct SettingsSearchTests {
         #expect(LastPhotoOpens.allCases.map(LastPhotoOpensText.string) == ["Photos", "Viewer"])
         #expect(
             String(localized: LastPhotoOpensText.explanation)
-                == "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….")
+                == "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing.")
     }
 
     /// Rate or Review is found by its keywords on About, only where the app has an App Store ID

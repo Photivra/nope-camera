@@ -19,7 +19,7 @@ struct NightModeLayoutTests {
     private func drawing(isNightMode: Bool, width: CGFloat, size: DynamicTypeSize) throws -> UIImage {
         let row = ExplainedToggle(
             isOn: .constant(false), title: Text(verbatim: "Keep Night Mode After Astro"),
-            explanation: Text(verbatim: "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again."))
+            explanation: Text(verbatim: "Night Mode stays on when you leave Astro, even if Astro turned it on."))
             .toggleStyle(NopeSwitchRowStyle())
             .nightModeStyle(isNightMode)
         return try #require(ImageRenderer(content: row.frame(width: width).dynamicTypeSize(size)).uiImage)

@@ -32,15 +32,17 @@ You can also use the switch in [Settings](settings:settings.nightMode), or the
 
 The live picture keeps its colors unless you turn on
 [Red Viewfinder](settings:settings.redViewfinder).
-{ui:In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors.}
+{ui:In Night Mode, shows the live picture in red too. Photos and videos keep their colors.}
 It shows brightness in red, so lights of every color stay visible. Turn the screen's brightness
 down too.
 
 ## With Astro {#astro}
 
-[Astro](topic:astro) turns Night Mode on, and off again when you leave Astro. {ui:When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.}
-That is [Keep Night Mode After Astro](settings:settings.keepNightModeAfterAstro). A Night Mode
+[Astro](topic:astro) turns Night Mode on, and off again when you leave Astro. A Night Mode
 you turned on yourself stays on.
+
+With [Keep Night Mode After Astro](settings:settings.keepNightModeAfterAstro) on:
+{ui:Night Mode stays on when you leave Astro, even if Astro turned it on.}
 
 ## The time and battery {#time}
 

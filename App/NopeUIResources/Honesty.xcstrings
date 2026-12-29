@@ -421,6 +421,14 @@
       "comment" : "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "In Night Mode, shows the live picture in red too. Photos and videos keep their colors." : {
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows." : {
+      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app." : {
       "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -431,6 +439,10 @@
     },
     "Rear cameras only. Not in Astro, while shooting, or at the largest text sizes." : {
       "comment" : "Note under the Pinch setting: when a pinch switches lenses. Shooting is taking photos and recording video. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Red on black, to keep your eyes used to the dark. Doesn't change the brightness." : {
+      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture." : {
@@ -444,6 +456,36 @@
     "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT." : {
       "comment" : "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
+    },
+    "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot." : {
+      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uses more battery and can warm the iPad. Still dims in Low Power Mode and when the iPad is hot."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uses more battery and can warm the device. Still dims in Low Power Mode and when the device is hot."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Version Numbers (HEIF and JPEG)" : {
       "comment" : "Always saved: the version numbers of the photo file standard (Exif) in HEIF and JPEG files. HEIF and JPEG are file format names. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.",
@@ -726,10 +768,6 @@
     },
     "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost." : {
       "comment" : "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
-    "In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In the file" : {
@@ -1077,36 +1115,6 @@
     "Neutral File Names" : {
       "comment" : "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
-    },
-    "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot." : {
-      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Never uses more battery and can warm the iPad. The screen still dims in Low Power Mode and when the iPad is hot."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Never uses more battery and can warm the device. The screen still dims in Low Power Mode and when the device is hot."
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "New photos and videos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each File in Settings." : {
       "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
@@ -1816,10 +1824,6 @@
     },
     "Records single frames, one at each interval, into one video that plays faster than life. It records no sound." : {
       "comment" : "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
-    "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
-      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Remove All Optional Details" : {
@@ -2552,10 +2556,6 @@
     },
     "Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames." : {
       "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual"
-    },
-    "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
-      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Wireless headphones play the sound late." : {

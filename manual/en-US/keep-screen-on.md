@@ -20,11 +20,11 @@ example on a tripod. It is {fact:keepScreenOn.default} until you turn it on.
 [Keep Screen On](settings:settings.keepScreenOn), with
 [Dim After](settings:settings.dimAfter) under it.
 
-{ui:While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows.}
+{ui:Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows.}
 
 ## Dim After {#dim-after}
 
-{ui:With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records.}
+{ui:With Keep Screen On, the screen dims after this long without a touch or photo, except while recording.}
 Until then the camera stays live. When the screen dims, the
 [camera pauses](topic:camera-paused) too; a touch brightens the screen and resumes it.
 

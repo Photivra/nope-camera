@@ -916,9 +916,9 @@ enum LastPhotoOpensText {
 
     /// The explanation under the row (string 520).
     static let explanation = LocalizedStringResource(
-        "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….",
+        "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing.",
         bundle: SettingsText.bundle,
-        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.")
+        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Draft wording for the Honesty review.")
 
     /// Last Photo's VoiceOver hint with Photos chosen (string 521).
     static var photosHint: Text {
