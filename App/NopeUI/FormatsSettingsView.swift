@@ -55,7 +55,7 @@ struct FormatsSettingsView: View {
                 Text("Save Each Photo As", bundle: .module, comment: "Section header above the list of file formats.")
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Text("At least one format is required.", bundle: .module, comment: "Explains why the last selected format can't be turned off.")
+                    Text("Choose at least one.", bundle: .module, comment: "Explains why the last selected format can't be turned off.")
                     let notes = Self.rawNotes(deviceSupportsBayerRAW: deviceSupportsBayerRAW)
                     ForEach(notes.indices, id: \.self) { notes[$0] }
                 }
@@ -96,13 +96,13 @@ struct FormatsSettingsView: View {
         }
         return [
             Text(
-                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
+                "A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."),
+                comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review."),
             Text(
-                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT.",
+                "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."),
+                comment: "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review."),
         ]
     }
 
@@ -131,7 +131,7 @@ struct FormatsSettingsView: View {
     /// What each choice puts in Photos.
     static var pairingExplanation: Text {
         Text(
-            "None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy.",
+            "None: each file is a separate photo. HEIF or JPEG: one photo with the RAW, shown as that copy.",
             bundle: .module,
             comment: "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.")
     }

@@ -201,8 +201,8 @@ struct SettingsTextTests {
     @Test func formatsNotesSayWhyARAWLooksBrighterOrThatThereIsNone() throws {
         #expect(
             try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: true).map(FactWords.english(_:)) == [
-                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
-                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT.",
+                "A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same.",
+                "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT.",
             ])
         #expect(
             try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: false).map(FactWords.english(_:)) == [

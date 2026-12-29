@@ -528,6 +528,10 @@
       "comment" : "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).",
       "extractionState" : "manual"
     },
+    "Choose at least one." : {
+      "comment" : "Explains why the last selected format can't be turned off.",
+      "extractionState" : "manual"
+    },
     "Choose one to continue." : {
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
@@ -1166,6 +1170,10 @@
     },
     "No LUTs yet. Import .cube files to add some below." : {
       "comment" : "Shown in LUTs while the person has imported none. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "None: each file is a separate photo. HEIF or JPEG: one photo with the RAW, shown as that copy." : {
+      "comment" : "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Not .cube files: %lld." : {
@@ -4384,10 +4392,6 @@
       "comment" : "VoiceOver value of the shutter while the night sky helper is on: one press starts the self-timer, then the series of frames.",
       "extractionState" : "manual"
     },
-    "At least one format is required." : {
-      "comment" : "Explains why the last selected format can't be turned off.",
-      "extractionState" : "manual"
-    },
     "Auto" : {
       "comment" : "A control set automatically by the camera.",
       "extractionState" : "manual"
@@ -5184,10 +5188,6 @@
     },
     "None" : {
       "comment" : "Live readout value: no processing feature is off.",
-      "extractionState" : "manual"
-    },
-    "None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy." : {
-      "comment" : "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "None Saved" : {
