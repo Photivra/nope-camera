@@ -387,6 +387,19 @@ enum ModeCardState: Equatable {
     @MainActor static func isShown(_ model: CameraModel, showsControls: Bool) -> Bool {
         !model.video.isOn && current(model, endedBurst: nil, showsControls: showsControls) != nil
     }
+
+    /// Whether the scrolling layout moves to a mode's card when the mode is chosen (issue #423):
+    /// when there is a card, and VoiceOver is off. With VoiceOver on the page stays, because its
+    /// focus is on the mode's row, which moving the page would take out of view.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model, after the choice.
+    ///   - showsControls: Whether the controls show, so not in clean view.
+    ///   - isVoiceOverOn: Whether VoiceOver is on.
+    /// - Returns: `true` when the page moves to the card.
+    @MainActor static func comesIntoView(_ model: CameraModel, showsControls: Bool, isVoiceOverOn: Bool) -> Bool {
+        !isVoiceOverOn && isShown(model, showsControls: showsControls)
+    }
 }
 
 /// When an interval series' next photo is due, for the running card's "Next photo in 6s", or that

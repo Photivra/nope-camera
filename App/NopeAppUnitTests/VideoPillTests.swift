@@ -196,6 +196,20 @@ struct VideoPillTests {
         #expect(ModeCardState.isShown(model, showsControls: true))
     }
 
+    /// Choosing a mode moves the scrolling layout to its card (issue #423), but not for a mode
+    /// without one, in clean view, in Video, or while VoiceOver's focus is on the mode's row.
+    @Test func aChosenModesCardComesIntoView() async {
+        let model = await context("VideoPillTests.cardIntoView").model
+        let comes = { ModeCardState.comesIntoView(model, showsControls: $0, isVoiceOverOn: $1) }
+        #expect(!comes(true, false), "Single has no card")
+        await model.send(.drive(.setMode(.timer(.threeSeconds))))
+        #expect(comes(true, false))
+        #expect(!comes(true, true), "VoiceOver")
+        #expect(!comes(false, false), "clean view")
+        await model.send(.video(.setMode(.video)))
+        #expect(!comes(true, false), "Video")
+    }
+
     @Test func aPillsActionsChangeOrResetItsSetting() async {
         let context = await context("VideoPillTests.actions")
         await context.model.send(.video(.setMode(.video)))

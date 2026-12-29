@@ -806,14 +806,25 @@ struct CameraReadyView: View {
         }
     }
 
+    /// The mode card's place in the scrolling layout, for bringing it into view.
+    private static let modeCardRow = "modeCardRow"
+
     /// Everything but the shutter row, scrolling.
     private var scrollingContent: some View {
-        ScrollView {
-            scrollingStack
-                .disabled(model.areControlsLocked)
-                // Hidden here too, inside the scroll view: hidden only outside it, the rows were
-                // still found by UI tests during the first start (LAUNCH-SCREEN.md, 13.2).
-                .accessibilityHidden(showsStartIndicator)
+        ScrollViewReader { proxy in
+            ScrollView {
+                scrollingStack
+                    .disabled(model.areControlsLocked)
+                    // Hidden here too, inside the scroll view: hidden only outside it, the rows were
+                    // still found by UI tests during the first start (LAUNCH-SCREEN.md, 13.2).
+                    .accessibilityHidden(showsStartIndicator)
+            }
+            // A mode's row is far below its card, which came in out of view, above what the person
+            // saw (issue #423). The shutter is outside the scroll view and stays where it is.
+            .onChange(of: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn)) {
+                guard ModeCardState.comesIntoView(model, showsControls: showsControls, isVoiceOverOn: isVoiceOverOn) else { return }
+                withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.modeCardRow) }
+            }
         }
         // While the controls are locked (``ControlsLockGate``) the rows inside are disabled, not the scroll
         // view: a disabled one passes no touch on to the Controls Locked pill inside it, so holding the
@@ -847,7 +858,7 @@ struct CameraReadyView: View {
             if LiveAidsPanel.isShown(model) {
                 LiveAidsPanel(model: model, settings: settings)
             }
-            if !model.video.isOn { modeCards }
+            if !model.video.isOn { modeCards.id(Self.modeCardRow) }
             CameraHints(
                 model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
                 showsTooBrightHint: $showsTooBrightHint)

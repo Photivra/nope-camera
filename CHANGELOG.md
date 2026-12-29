@@ -185,6 +185,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HEVC video with a LUT, in development for 1.3.0 (#362): the LUT's data is made once for a recording, not again for every frame. Not yet checked on an iPhone.
 - Switching Night Mode or the theme in Settings, in development for 1.3.0: the rows, their line breaks, the search field and the scroll position stay where they are, and only the colors and the switches change. The list was built again at its top and scrolled back, and texts broke into other lines, because the switch the app draws took less room than the system's. Help's lists and the Every Tag pages do the same.
 - Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
+- At the accessibility text sizes, choosing a shooting mode with a card, such as Timer, brings its card into view (#423). The card opened above the part of the camera screen that was visible.
 - At the accessibility text sizes, in development for 1.3.0 (#22): "Play it in Photos." is under a video's picture in the Last Photo viewer, where it covered nearly all of it.
 - Quick Start at the accessibility text sizes, in development for 1.3.0 (#22): the video button's symbol stays inside its circle, clear of the shutter.
 - Lines such as "Apple Log · ProRes 422 HQ · 4K · 30 fps" and "1× · 2:41 PM" break after a dot, never before it.

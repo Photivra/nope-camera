@@ -374,6 +374,8 @@ The scrolling layout is the same in every window. It has no Settings button; Set
 
 Order: format status; pills; warnings; the 280 pt picture; mode card; a "Manual Controls" row (toggle); one row per lens; one row per drive mode (selected filled); the manual controls list when manual is on. Pinned below: Last Photo, shutter, Q (Q and Last Photo at 64 pt).
 
+Choosing a mode that has a card moves the page so the whole card is in view (#423); the pinned row stays. With VoiceOver on the page stays, because its focus is on the mode's row.
+
 AC: `auditScrollingScreen` passes; nothing essential is truncated at the largest size in any launch language. Not specified: the scrolling layout on an iPhone held sideways; check it on a device and record the result before release.
 
 ### 3.13 Live Activity, controls and Apple Watch

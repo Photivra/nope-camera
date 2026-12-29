@@ -268,6 +268,22 @@ extension NopeAppUITests {
         XCTAssertTrue(card.appears(timeout: 10))
     }
 
+    /// The mode's card is whole between the top of the screen and the shutter, without the test
+    /// scrolling (issue #423). A UI test, because only the running app scrolls; when it does is
+    /// unit-tested (`VideoPillTests/aChosenModesCardComesIntoView`).
+    ///
+    /// - Parameters:
+    ///   - app: The app, right after a mode was chosen.
+    ///   - card: The mode's card.
+    @MainActor
+    private func assertCardCameIntoView(_ app: XCUIApplication, _ card: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(card.appears(timeout: 5), file: file, line: line)
+        settle()
+        let frame = card.frame, shutter = app.buttons["Take Photo"].frame
+        XCTAssertGreaterThanOrEqual(frame.minY, 0, "the card is above the screen: \(frame)", file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxY, shutter.minY, "the card is behind the shutter row: \(frame)", file: file, line: line)
+    }
+
     /// At the largest text size the camera scrolls; the cards are full width under the picture.
     @MainActor
     func testDriveCardsAtTheLargestTextSize() throws {
@@ -275,12 +291,12 @@ extension NopeAppUITests {
         let interval = app.buttons["Interval"]
         XCTAssertTrue(interval.appears(timeout: 20))
         interval.tap()
-        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+        assertCardCameIntoView(app, app.buttons["Interval Settings"])
         try auditScrollingScreen(app)
         // Ten seconds, so the countdown is still running after the audit; chosen in the
         // Self-Timer sheet the selected word opens.
         app.buttons["Timer"].tap()
-        XCTAssertTrue(app.buttons["Timer Settings"].appears(timeout: 5))
+        assertCardCameIntoView(app, app.buttons["Timer Settings"])
         try auditScrollingScreen(app)
         app.buttons["Timer"].tap()
         let ten = app.buttons["10 seconds"]
