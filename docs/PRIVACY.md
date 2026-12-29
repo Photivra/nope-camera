@@ -349,7 +349,7 @@ so the app and its Control Center and Lock Screen controls read the same values 
   tip's counter `NopeAssistant.confirmedCount`, a number that stops at six ("Siri, Shortcuts
   and assistants"). The count is `NopeRecordRun.end`, where the next video's timecode starts with
   Record Run ("Timecode" under "Videos"): a frame number and its frame rate, zero until Record Run
-  is used and after Reset Record Run, with no date or time of day.
+  is used and after Reset Record Run or Factory Defaults, with no date or time of day.
 - **Who can read it:** the app and its own extensions signed by the same team: today the
   controls extension (`NopeControls`), which reads and writes night mode. Another app can't read
   an App Group it doesn't belong to.
