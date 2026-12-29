@@ -342,8 +342,9 @@ struct VideoSettingsView: View {
                     Text(VideoSettingsText.heading(of: group))
                 }
             }
+            // Details in Each File has one place, under Privacy on the Settings list (the maintainer's
+            // decision of 2026-12-29): a link here read as a second set of details for videos.
             Section {
-                SettingsPageRow(page: .details, value: nil)
                 Button {
                     navigation?.pushHonestyVideoSection()
                 } label: {
