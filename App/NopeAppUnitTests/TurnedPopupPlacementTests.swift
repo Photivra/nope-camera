@@ -53,6 +53,15 @@ struct TurnedPopupPlacementTests {
         #expect(popups.isEmpty)
     }
 
+    /// VoiceOver goes back to the button when the app's own popup closes, however it closed, and is left
+    /// to the system for a system menu or popover.
+    @Test func voiceOverReturnsToTheButtonWhenTheAppsPopupCloses() {
+        #expect(TurnedPopupPlacement.returnsFocusToButton(isOpen: false, isDrawnByApp: true))
+        #expect(!TurnedPopupPlacement.returnsFocusToButton(isOpen: true, isDrawnByApp: true))
+        #expect(!TurnedPopupPlacement.returnsFocusToButton(isOpen: false, isDrawnByApp: false))
+        #expect(!TurnedPopupPlacement.returnsFocusToButton(isOpen: true, isDrawnByApp: false))
+    }
+
     @Test func aMenusRowsAreDrawnAtLeast44PointsHigh() throws {
         let options = [true, false].map { QuickControlItem.Option(id: "\($0)", title: Text(verbatim: "Value"), isSelected: $0) {} }
         let item = QuickControlItem(id: "test", title: Text(verbatim: "Test"), systemImage: "grid", kind: .menu(options))
