@@ -918,7 +918,7 @@ enum LastPhotoOpensText {
     static let explanation = LocalizedStringResource(
         "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing.",
         bundle: SettingsText.bundle,
-        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Draft wording for the Honesty review.")
+        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Approved by the maintainer, 2026-12-28.")
 
     /// Last Photo's VoiceOver hint with Photos chosen (string 521).
     static var photosHint: Text {

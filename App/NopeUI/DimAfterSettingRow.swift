@@ -55,13 +55,13 @@ enum DimAfterText {
     /// The note under the row, for every choice.
     static let note = LocalizedStringResource(
         "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording.", bundle: SettingsText.bundle,
-        comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Draft wording for the Honesty review.")
+        comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Approved by the maintainer, 2026-12-28.")
 
     /// The note's addition with Never chosen: what Never costs, and when the screen still dims.
     static let neverNote = LocalizedStringResource(
         "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review.")
+        comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
 }
 
 /// The Dim After menu in Settings › Screen, under Keep Screen On (issues #119 and #260): 1 Minute,

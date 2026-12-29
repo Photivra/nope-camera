@@ -422,11 +422,11 @@
       "extractionState" : "manual"
     },
     "In Night Mode, shows the live picture in red too. Photos and videos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.",
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows." : {
-      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Draft wording for the Honesty review.",
+      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app." : {
@@ -442,11 +442,11 @@
       "extractionState" : "manual"
     },
     "Red on black, to keep your eyes used to the dark. Doesn't change the brightness." : {
-      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.",
+      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Shifts Light Meter readings to match your own meter. Exposure and photos don't change." : {
-      "comment" : "Settings › Light Meter, explains Calibration: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "Settings › Light Meter, explains Calibration: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture." : {
@@ -462,7 +462,7 @@
       "extractionState" : "manual"
     },
     "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot." : {
-      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

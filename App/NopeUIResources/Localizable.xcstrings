@@ -1161,7 +1161,7 @@
       "extractionState" : "manual"
     },
     "Night Mode stays on when you leave Astro, even if Astro turned it on." : {
-      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations. Draft wording for the Honesty review.",
+      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "No LUT" : {
@@ -1245,7 +1245,7 @@
       "extractionState" : "manual"
     },
     "Opens with only the viewfinder and shutter. Photo warnings always show." : {
-      "comment" : "Explains the clean view switch. Draft wording for the Honesty review.",
+      "comment" : "Explains the clean view switch. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Other devices" : {
@@ -1393,7 +1393,7 @@
       "extractionState" : "manual"
     },
     "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing." : {
-      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Draft wording for the Honesty review.",
+      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Presets tile, spoken: %lld saved" : {
@@ -1709,7 +1709,7 @@
       "extractionState" : "manual"
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording." : {
-      "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Draft wording for the Honesty review.",
+      "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). While a video is recorded the screen stays on at its brightness, whatever the menu says. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Writing to the Drive" : {
