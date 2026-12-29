@@ -1349,7 +1349,8 @@ which measures and sets in one step.
 **Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
 the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
 it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
-busy with it and at least 10 GB is left. Where `isRequired`, ProRes is recorded to the device only there:
+busy with it and at least 10 GB is left. Where `isRequired`, ProRes is recorded to the device only there
+(`ReservedStorageRequirement`: by the hardware model, from the iPhone 18 Pro on, because iOS has no value for it):
 without it `VideoPlan` chooses a format the device records, and `VideoChoices` says what is missing
 (`needsReservedStorage`). `SystemVideo` asks it as a recording starts, and
 `CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera

@@ -642,11 +642,7 @@ final class SystemVideo: @unchecked Sendable {
         return ReservedVideoStorage(
             capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
             isBusy: !storage.busyReasons.isEmpty,
-            // An iPhone 18 Pro on iOS 27 raises "Capturing ProRes on this device requires Pro Video Storage"
-            // (2026-12-29), and iOS has no value that says so beforehand. Published reports name the space for
-            // the iPhone 18 Pro models only, so having it is taken as needing it: the one rule that never
-            // starts a recording iOS refuses that way. **Assumption** for any other device.
-            isRequired: true)
+            isRequired: ReservedStorageRequirement.applies(to: ReservedStorageRequirement.deviceModel))
     }
 
     /// Asks the recording to end. Call only on `queue`.

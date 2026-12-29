@@ -9296,14 +9296,17 @@ Not run yet: every line is an open question or an assumption until it is. Use an
 has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
 
 **It is required on an iPhone 18 Pro** (2026-12-29): without it, starting a ProRes recording to the device
-raises an exception and ends the app. No value of iOS says so beforehand, so the app takes every device that
-has the space (`AVProVideoStorage.isSupported`) as one that needs it (`ReservedVideoStorage.isRequired`).
-Without at least 10 GB of it, ProRes is offered to a drive only and Video starts in HEVC. To check:
+raises an exception and ends the app. **It isn't on an iPhone 16 Pro Max** (2026-12-29): `isSupported` is
+`true` there, none was set up, and ProRes was saved inside. No value of iOS tells the two apart, so the app
+goes by the hardware model (`ReservedStorageRequirement`): `iPhone19` and later, and unknown models, need
+it. Where it is needed, without at least 10 GB of it ProRes is offered to a drive only and Video starts in
+HEVC. To check:
 
 - **Not set up:** Video starts in HEVC, the ProRes formats are dimmed with the reason, and a recording is
   saved. Set the space up and return: the camera changes to ProRes 422 HQ, and a recording is saved.
-- **Other iPhones on iOS 27** that record ProRes inside, such as an iPhone 16 Pro Max: `isSupported` must be
-  `false` there, or they lose ProRes inside without the space.
+- **An iPhone 16 Pro Max, not set up:** ProRes is still offered and saved inside.
+- **An iPhone 15 Pro or 17 Pro:** the same is assumed, from published reports that name the iPhone 18 Pro
+  models only. Starting ProRes there without the space would show it.
 - **The files the app writes itself** (a LUT, a time-lapse) in ProRes, with the space set up: `AVAssetWriter`
   writes them to the ordinary storage, and whether iOS takes that on this iPhone isn't known.
 - **Record again at once** after a video: the record button waits while iOS fills the space up. How long
