@@ -10,6 +10,7 @@
     "navAccessibility": {"md": "Accessibility", "claims": ["none"]},
     "navSource": {"md": "Source code", "claims": ["none"]},
     "navAppStore": {"md": "App Store", "claims": ["none"]},
+    "newTab": {"md": "(opens in a new tab)", "claims": ["none"]},
     "footHome": {"md": "Home", "claims": ["none"]},
     "footPrivacy": {"md": "Privacy policy", "claims": ["none"]},
     "footSupport": {"md": "Help and support", "claims": ["none"]},

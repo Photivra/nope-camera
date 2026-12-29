@@ -326,8 +326,13 @@ class Checks:
     # -- links ------------------------------------------------------------------------------
 
     def links(self):
+        # The repository's and the App Store page's exact addresses open in a new tab (the
+        # maintainer's request of 2026-12-29).
+        new_tab = {self.config["repository"], f"https://apps.apple.com/us/app/id{self.config.get('appStoreId')}"}
         for address, (file, page) in self.pages.items():
             for tag, attrs, line in page.elements:
+                if tag == "a" and attrs.get("href") in new_tab and (attrs.get("target"), attrs.get("rel")) != ("_blank", "noopener"):
+                    self.fail("links", f"{attrs['href']} doesn't open in a new tab ({address} line {line})")
                 for name in ("href", "src", "content"):
                     value = attrs.get(name, "")
                     if value.startswith("http:"):
