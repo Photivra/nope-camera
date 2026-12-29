@@ -499,8 +499,8 @@ HOME_CASES = [
      '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never many frames stacked into one. No network connections. Optional signing. Free and open source.">', "the same meta description"),
     ("home: og:title", "support/index.html", '<meta property="og:title" content="Help and support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
      "og:title and og:description must equal"),
-    ("home: skipped heading", "index.html", '<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">No AI Image Processing</h3>',
-     '<h4 id="h-no-ai">No AI Image Processing</h4>', "a heading level is skipped"),
+    ("home: skipped heading", "index.html", '<h3 class="mb-2 font-semibold text-h3 tracking-[-0.01em]">Devices</h3>',
+     '<h4>Devices</h4>', "a heading level is skipped"),
     ("home: tagline item as a flex box", "index.html", '<li><strong>Processing? Nope.</strong>',
      '<li class="flex"><strong>Processing? Nope.</strong>', "split into columns"),
     ("home: tagline link as a flex box", "index.html", '<li><strong>Tracking? Nope.</strong>',
@@ -535,6 +535,9 @@ def home_cases(tree, good):
     home = (good / "index.html").read_text(encoding="utf-8")
     if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in home:
         failures.append("home: the line about the pictures isn't under More ways to shoot")
+    # A group shows only the statements "show" names in home.json; a group without it shows all.
+    if "Picture styles are optional." in home or "Want a HEIF or JPEG?" not in home or "The volume buttons work as a shutter." not in home:
+        failures.append("home: the statements shown aren't those site/content/home.json names")
     for name, file, old, new, needle in HOME_CASES:
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "site"
@@ -668,8 +671,6 @@ def build_cases(base):
         ("home: long title", "site/content/support.json", '"md": "Help and support · Photivra Nope Camera"',
          '"md": "Help and support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),
         ("pronunciation without IPA", "site/content/common.json", ", /foʊˈtɪvɹə/)", ")", "has no /IPA/ part"),
-        ("Honesty entry on the site", "site/content/home.json", "no generated pixels.", "no generated images.", "isn't a string of"),
-        ("Honesty heading on the site", "site/content/home.json", '"md": "No AI Image Processing"', '"md": "No AI Processing"', "noAiHeading isn't a string of"),
         ("App Store totals in the policy", "docs/store/privacy-policy-draft.md", "was viewed in the store and downloaded.",
          "was viewed in the store.", "the privacy policy doesn't say"),
         ("tagline without its sentence", "site/content/home.json",
@@ -678,6 +679,8 @@ def build_cases(base):
         ("claim not recorded", "site/content/home.json", '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C1"]',
          '"md": "One frame. Bayer DNG. Nothing merged.", "claims": ["C14"]', "unknown claims"),
         ("no section for a group", "site/content/home.json", '"MORE WAYS TO SHOOT"', '"MORE WAYS"', "has no section in"),
+        ("shown statement missing", "site/content/home.json", '"show": ["RAW is on from the start"', '"show": ["RAW is off"',
+         "starts with 'RAW is off' to show"),
         ("set-apart statement missing", "site/content/home.json", '"starts": "Check it yourself"', '"starts": "Check it later"',
          "no statement starts with"),
         ("No AI unscoped in the listing", "store/metadata/en-US/description.txt", "• No AI image processing in your RAW photos.",
