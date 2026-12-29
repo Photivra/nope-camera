@@ -268,6 +268,13 @@ public final class SettingsPresets {
     /// as they are now, as the apply did.
     private var undoRestoresShutterSound = false
 
+    /// Where Record Run stood before the last apply set it to zero, which ``undo(camera:location:)``
+    /// puts back, or `nil` when the apply left it alone: only Factory Defaults sets it to zero.
+    ///
+    /// Privacy rule (docs/PRIVACY.md, "Settings"): the count says how much was recorded since it was
+    /// last at zero, so Factory Defaults doesn't keep it.
+    private var recordRunBeforeLastApply: RecordRun?
+
     /// Whether the last apply changed When Sharing, so ``undo(camera:location:)`` puts it back:
     /// only Factory Defaults applied in the app does (docs/plans/1.1.0.md, 3.9).
     private var undoRestoresWhenSharing = false
@@ -509,6 +516,9 @@ public final class SettingsPresets {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
         beforeLastApply = before
+        // Record Run's count is no setting, so no preset holds it; Factory Defaults starts it again.
+        recordRunBeforeLastApply = choice == .factoryDefaults ? settings.recordRun : nil
+        if choice == .factoryDefaults { settings.setRecordRun(.zero) }
         undoRestoresShutterSound = !keepsShutterSound
         undoRestoresWhenSharing = !keepsWhenSharing
         return finish(
@@ -539,6 +549,9 @@ public final class SettingsPresets {
                 keepsShutterSound: !undoRestoresShutterSound, keepsWhenSharing: !undoRestoresWhenSharing)
                 != nil
         else { return false }
+        // A video recorded with Record Run since the apply has moved the count on: it stays.
+        if let recordRun = recordRunBeforeLastApply, settings.recordRun == .zero { settings.setRecordRun(recordRun) }
+        recordRunBeforeLastApply = nil
         lastResult = nil
         return true
     }

@@ -255,6 +255,32 @@ struct SettingsPresetsTests {
         #expect(!settings.shutterSound)
     }
 
+    @Test func factoryDefaultsStartRecordRunAgainAndUndoPutsItBack() async throws {
+        // The count says how much was recorded, so Factory Defaults doesn't keep it. No preset
+        // holds it, so applying one leaves it as it is.
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let presets = SettingsPresets(settings: settings)
+        let counted = RecordRun(end: MovieTimecode(frameNumber: 720, frameRate: 24))
+        let later = RecordRun(end: MovieTimecode(frameNumber: 48, frameRate: 24))
+        settings.setRecordRun(counted)
+        let preset = try presets.saveCurrent(named: "Saved", camera: nil)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.recordRun == counted)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == counted)
+
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.recordRun == .zero)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == counted)
+
+        // A video recorded since the apply moved the count on, and Undo leaves it there.
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        settings.setRecordRun(later)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == later)
+    }
+
     @Test func aPresetSavedBeforeTheNewDefaultsDecodesAndKeepsItsChoices() throws {
         // Saved by 0.x before issue #80: RAW plus HEIF and signing stored as the person left
         // them; Face Detection and the Processed marker never stored.

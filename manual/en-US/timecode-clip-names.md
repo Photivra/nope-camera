@@ -26,8 +26,8 @@ If the timecode can't be added, the video is saved without it, and the camera sa
 
 ## Record Run {#record-run}
 
-The page shows where the next video starts. **{ui:Reset Record Run}** goes back to zero. After a change of
-frame rate, the next video starts at the next whole second. A video that isn't saved doesn't count. The Lock
+The page shows where the next video starts. **{ui:Reset Record Run}** goes back to zero, and so
+does **{ui:Factory Defaults}**. After a change of frame rate, the next video starts at the next whole second. A video that isn't saved doesn't count. The Lock
 Screen camera counts on its own, from zero each time it opens.
 
 It never holds the time, but it shows how much you recorded since the last reset.
