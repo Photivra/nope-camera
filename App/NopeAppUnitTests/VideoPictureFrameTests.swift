@@ -174,4 +174,14 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.lensRowLift(
             pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 12, smallestGap: 8) == 0)
     }
+
+    /// An iPad held upright has about 100 points above and under the picture; held sideways none.
+    @Test func theStatusLiesBesideThePictureOnlyWhereTheSpaceHoldsIt() {
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 80, space: 100, margin: 8))
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 92, space: 100, margin: 8))
+        #expect(!VideoPictureFrame.liesOutsidePicture(height: 93, space: 100, margin: 8))
+        // Before it is measured, in any space at all; never without space.
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 0, space: 8, margin: 8))
+        #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
+    }
 }

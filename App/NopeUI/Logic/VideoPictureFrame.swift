@@ -176,6 +176,21 @@ enum VideoPictureFrame {
         return missing + (reach - missing) / 2
     }
 
+    /// Whether a part of Video's status lies beside the picture and not on it: where the space
+    /// between the picture and the edge of the camera's safe space holds it with a margin from the
+    /// picture, as above and under the picture of an iPad held upright (the maintainer's decision of
+    /// 2026-12-29). A rule about the room, so the part goes back onto the picture in a smaller
+    /// window or where it is taller.
+    ///
+    /// - Parameters:
+    ///   - height: The part's measured height, in points; zero before it is measured.
+    ///   - space: The space beside the picture, in points.
+    ///   - margin: The space kept between the part and the picture.
+    /// - Returns: `false` where there is no such space, or it is too small.
+    static func liesOutsidePicture(height: CGFloat, space: CGFloat, margin: CGFloat) -> Bool {
+        space > 0 && space >= height + margin
+    }
+
     /// How far the lens row is lifted on a wide video's picture, in points, so that its buttons
     /// are as far above the picture's end as the buttons beside the shutter (Last Photo and Q) are
     /// below it, and the two rows look balanced around that edge (the maintainer's decision of

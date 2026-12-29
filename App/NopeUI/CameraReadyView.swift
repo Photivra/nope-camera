@@ -123,6 +123,10 @@ struct CameraReadyView: View {
     /// The picture's frame in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
+    /// The measured height of the column layout's status, in points (``columnStatus``).
+    @State private var columnStatusHeight: CGFloat = 0
+    /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
+    @State private var columnFormatLineHeight: CGFloat = 0
 
     /// Q's panel's frame in the camera's space while it is open, or `nil`.
     @State private var quickPanelFrame: CGRect?
@@ -1055,6 +1059,23 @@ struct CameraReadyView: View {
             ZStack {
                 pictureArea(isColumn: true)
                     .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
+                    // In Video, where the space above and below the picture holds them, the status
+                    // with the sound meter is above the picture and the format line under it, 8
+                    // points from its edge, and nothing of them lies on it (the maintainer's
+                    // decision of 2026-12-29: an iPad held upright has the room).
+                    .overlay(alignment: .topLeading) {
+                        if columnStatusLiesOutside {
+                            columnOuterStatus
+                                .padding(.horizontal, NopeSpace.xs)
+                                .alignmentGuide(.top) { $0[.bottom] + NopeSpace.xs }
+                        }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
+                            columnFormatLine
+                                .alignmentGuide(.bottom) { $0[.top] - NopeSpace.xs }
+                        }
+                    }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
@@ -1065,6 +1086,59 @@ struct CameraReadyView: View {
             controlColumn
         }
     }
+
+    /// The column layout's status on the picture: the format with the pills, and in Video the
+    /// sound meter under it.
+    private var columnStatus: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            // The format is a button until a recording starts, with a target of 44
+            // points; its row keeps that height, so nothing moves then.
+            pictureStatus
+                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
+            if model.video.isOn, showsControls { soundStatus }
+        }
+    }
+
+    /// Video's status above the picture in the column layout: one row, the format with the sound
+    /// meter beside it and the pills at the other end, so it needs little height. Its height is
+    /// measured here and kept while it is on the picture.
+    private var columnOuterStatus: some View {
+        LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
+            HStack(spacing: NopeSpace.xs) {
+                formatChip
+                if showsControls { soundStatus }
+            }
+            pillsAndDriveMode
+        }
+        .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnStatusHeight = $0 }
+    }
+
+    /// The column layout's format line in Video: size, frame rate and time left. Its height is
+    /// measured where it is shown, on the picture or under it; it is the same in both.
+    private var columnFormatLine: some View {
+        VideoFormatLine(model: model, isOnPicture: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnFormatLineHeight = $0 }
+    }
+
+    /// The space above the picture in the column layout, and the same under it, in points: the
+    /// picture is centered in the camera's height. Zero before the picture is measured.
+    private var columnSpaceBesidePicture: CGFloat {
+        guard layout == .column, model.video.isOn, pictureFrame.height > 0 else { return 0 }
+        return max((size.height - pictureFrame.height) / 2, 0)
+    }
+
+    /// Whether Video's status lies above the picture and its format line under it in the column
+    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:)``): both or neither,
+    /// by the taller of the two.
+    private var columnStatusLiesOutside: Bool {
+        VideoPictureFrame.liesOutsidePicture(
+            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xs)
+    }
+
+    /// Whether Video's format line lies under the picture in the column layout: where the status
+    /// lies above it.
+    private var columnFormatLineLiesOutside: Bool { columnStatusLiesOutside }
 
     /// The trailing column (BUILD-SPEC.md, 3.11): Settings, the lenses and Manual Controls at the
     /// top; Q, the shutter and the last photo centered on the shutter; Switch Camera at the
@@ -1651,15 +1725,8 @@ struct CameraReadyView: View {
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
                     if isColumn {
-                        // The status has the picture's upper corner here, so the sound meter goes
-                        // under it.
-                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                            // The format is a button until a recording starts, with a target of 44
-                            // points; its row keeps that height, so nothing moves then.
-                            pictureStatus
-                                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
-                            if model.video.isOn, showsControls { soundStatus }
-                        }
+                        // Above the picture where the space there holds it (``columnStatusLiesOutside``).
+                        if !columnStatusLiesOutside { columnStatus }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
                         // it. Upright, the sound meter and the format line are under it as one row;
@@ -1715,7 +1782,8 @@ struct CameraReadyView: View {
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
-                                    VideoFormatLine(model: model, isOnPicture: true)
+                                    // Under the picture where the space there holds it.
+                                    if !columnFormatLineLiesOutside { columnFormatLine }
                                 } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)

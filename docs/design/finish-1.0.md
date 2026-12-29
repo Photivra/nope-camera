@@ -211,6 +211,12 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
   maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
   video. The format and the pills stay at the top. Upright, they stay under the format.
+- **iPad and the column layout: beside the picture where there is room** (the maintainer's decision of
+  2026-12-29). In Video, where the space above and under the picture holds the status and the format line
+  with 8 points from the picture, the status is above the picture as one row (format, sound meter,
+  pills) and the format line under it (`VideoPictureFrame.liesOutsidePicture`); both or neither. An iPad held upright has that space; held sideways, in a
+  small window or with a taller status, they stay on the picture. Notices, hints and the manual
+  readouts stay on the picture. Not measured.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
