@@ -1,10 +1,14 @@
 <div class="band"><div class="{{wrap}} pt-6 pb-12 md:pt-12 md:pb-16">
+<div class="grid md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_1fr] md:gap-x-12 lg:gap-x-20">
+<div>
 <h1 class="leading-none">{{wordmark}}<span class="sr-only">{{fullName}}</span></h1>
 <p class="mt-6 font-semibold text-tagline tracking-[-0.01em]">{{promise}}</p>
 <p class="mt-4 max-w-[34rem] text-muted text-lead">{{lead}}</p>
 {{get}}
-{{heroFigure}}
+</div>
+<div class="empty:hidden mt-8 md:mt-0 md:col-start-2 md:row-span-2">{{heroFigure}}</div>
 <ul class="mt-8 grid gap-4 max-w-[42rem]">{{tagline}}</ul>
+</div>
 </div></div>
 {{sections}}
 <section class="py-12 md:py-16 border-t border-rule" aria-labelledby="h-site"><div class="{{wrap}}">
