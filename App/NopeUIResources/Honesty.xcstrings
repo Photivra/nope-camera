@@ -418,7 +418,7 @@
       "extractionState" : "manual"
     },
     "The app doesn't sync or send presets. Device backups include them." : {
-      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.",
+      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Version Numbers (HEIF and JPEG)" : {

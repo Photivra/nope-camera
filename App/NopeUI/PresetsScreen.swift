@@ -80,7 +80,7 @@ struct PresetsScreen: View {
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     Text("A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access.", bundle: .module, comment: "Explains what a settings preset contains. The theme is the app's colors, chosen in Appearance. Location is the name of the privacy switch.")
-                    Text("The app doesn't sync or send presets. Device backups include them.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.")
+                    Text("The app doesn't sync or send presets. Device backups include them.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.")
                 }
             }
         }
