@@ -43,9 +43,11 @@ enum ReservedStorageRequirement {
     ///   - model: The hardware model, such as `iPhone19,2`.
     ///   - refusals: What iOS refused. Defaults to this run's.
     /// - Returns: `true` when the model list says so (``applies(to:)``), or iOS refused a ProRes
-    ///   recording to the device.
+    ///   recording to an iPhone. An iPad's refusal changes nothing (the maintainer's decision of
+    ///   2026-12-29): the camera says that the recording didn't start and keeps the chosen format,
+    ///   since nothing shows that the space is what an iPad is missing (issue #438).
     static func isRequired(on model: String, refusals: Refusals = .shared) -> Bool {
-        refusals.wasNoted || applies(to: model)
+        applies(to: model) || (refusals.wasNoted && !model.hasPrefix("iPad"))
     }
 
     /// The last hardware generation of each family that records ProRes without the space: the number after

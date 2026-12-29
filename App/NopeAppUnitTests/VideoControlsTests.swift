@@ -398,9 +398,14 @@ struct VideoControlsTests {
         }
         for error in [
             RecordingError.notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .driveFull, .startFailed,
+            .formatRefused,
         ] {
             #expect(RecordingNotice(.failed(error, nil))?.title == "Nothing Recorded")
         }
+        // A refused format says what the person can do; the format is theirs to change.
+        #expect(
+            VideoText.sentence(for: .formatRefused)
+                == "The recording didn't start in this format. Choose another format, or record to an external drive.")
     }
 
     @Test func aRecordingThePersonStoppedNeedsNoBanner() throws {

@@ -538,7 +538,7 @@ enum VideoText {
     /// - Returns: The title.
     static func title(for error: RecordingError, hasStarted: Bool) -> String {
         switch error {
-        case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .startFailed,
+        case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .startFailed, .formatRefused,
             .storageFull where !hasStarted, .driveFull where !hasStarted:
             String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded. Approved by the maintainer, 2026-12-23.")
         case .storageFull, .driveFull, .recordingFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
@@ -559,6 +559,8 @@ enum VideoText {
         switch error {
         case .notRunning: CaptureMessages.sentence(for: .notRunning)
         case .startFailed: CaptureMessages.sentence(for: .captureFailed)
+        case .formatRefused:
+            String(localized: "The recording didn't start in this format. Choose another format, or record to an external drive.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": iOS refused to start a ProRes recording to the device's own storage, as an iPad can (issue #22). The app keeps the format the person chose. Honesty wording: says only that the recording didn't start in this format, not why. Approved by the maintainer, 2026-12-29.")
         case .noFormat:
             String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22). Approved by the maintainer, 2026-12-23.")
         case .driveNotConnected:

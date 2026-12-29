@@ -1360,8 +1360,10 @@ busy with it and at least 10 GB is left. Where `isRequired`, ProRes is recorded 
 The model list is a guess for every model that wasn't tried, so iOS's own answer corrects it: `SystemVideo`
 starts a recording through `NopeCatchException` (the target `NopeExceptionCatcher`, Objective-C, because
 Swift can't catch the exception iOS raises), and a ProRes recording to the device that iOS refuses fails
-its start instead of ending the app, and makes the device count as needing the space for the rest of the
-run. The camera model then reads the space again and goes on in a format the device records. Whether the
+its start instead of ending the app, with `RecordingError.formatRefused`, and the camera says that the recording didn't start in this format.
+An iPhone then counts as needing the space for the rest of the run: the camera model reads the space
+again and goes on in a format the device records. An iPad keeps the chosen format (the maintainer's
+decision of 2026-12-29): nothing shows that the space is what it is missing, so the person chooses. Whether the
 movie output can be used again after such an exception is an assumption until the device check.
 A reading also says what iOS is doing with the space (`activities`, from `AVProVideoStorage.busyReasons`),
 which Settings shows in place of the size, and `VideoModel.reservedStorageWasNotFilled` says that the last
