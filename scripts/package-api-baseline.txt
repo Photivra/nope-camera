@@ -5546,8 +5546,18 @@ NopeCore	ReservedVideoStorage	: Equatable
 NopeCore	ReservedVideoStorage	: Sendable
 NopeCore	ReservedVideoStorage	: SendableMetatype
 NopeCore	ReservedVideoStorage	struct ReservedVideoStorage
+NopeCore	ReservedVideoStorage/Activity	: CaseIterable
+NopeCore	ReservedVideoStorage/Activity	: Equatable
+NopeCore	ReservedVideoStorage/Activity	: Hashable
+NopeCore	ReservedVideoStorage/Activity	: Sendable
+NopeCore	ReservedVideoStorage/Activity	: SendableMetatype
+NopeCore	ReservedVideoStorage/Activity	enum Activity
+NopeCore	ReservedVideoStorage/Activity/filling	case filling
+NopeCore	ReservedVideoStorage/Activity/recording	case recording
+NopeCore	ReservedVideoStorage/Activity/resizing	case resizing
+NopeCore	ReservedVideoStorage/activities	let activities: Set<Activity>
 NopeCore	ReservedVideoStorage/capacityBytes	let capacityBytes: Int64
-NopeCore	ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:isRequired:)	init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false)
+NopeCore	ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:activities:isRequired:)	init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, activities: Set<Activity> = [], isRequired: Bool = false)
 NopeCore	ReservedVideoStorage/isBusy	let isBusy: Bool
 NopeCore	ReservedVideoStorage/isRequired	let isRequired: Bool
 NopeCore	ReservedVideoStorage/isSetUp	var isSetUp: Bool { get }
@@ -6827,6 +6837,7 @@ NopeCore	VideoModel/plan(for:)	@MainActor func plan(for lens: Lens) -> VideoPlan
 NopeCore	VideoModel/recordRun	@MainActor var recordRun: RecordRun { get set }
 NopeCore	VideoModel/recordsSound	@MainActor var recordsSound: Bool { get }
 NopeCore	VideoModel/reservedStorage	@MainActor var reservedStorage: ReservedVideoStorage? { get set }
+NopeCore	VideoModel/reservedStorageWasNotFilled	@MainActor var reservedStorageWasNotFilled: Bool { get set }
 NopeCore	VideoModel/runsOverLockScreen	@MainActor var runsOverLockScreen: Bool
 NopeCore	VideoModel/saveStep	@MainActor var saveStep: RecordingSaveStep { get set }
 NopeCore	VideoModel/saver	@MainActor var saver: (any RecordingSaving)?
