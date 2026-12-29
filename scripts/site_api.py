@@ -14,6 +14,9 @@ What is written:
 - /developers/api/<module>/<declaration>/: the declaration, its documentation and its members;
 - /developers/api/<guide>/: a guide, its links to repository files pointing at the release's tag.
 
+Every code block is colored by build-site's `color_code` (highlight.js, run once at build time): the
+page holds spans that site/styles/site.css colors, and no script.
+
 A guide's license paragraph that still waits for its review (AWAITING_REVIEW) is left out, and the
 build says so; it appears once the guide holds the real text.
 """
@@ -146,7 +149,7 @@ INLINE = re.compile(
 
 
 def blocks(lines):
-    """[(kind, value)]: heading (level, text), code text, table rows, list (ordered, items as
+    """[(kind, value)]: heading (level, text), code (language, text), table rows, list (ordered, items as
     blocks) and paragraph text."""
     result, n = [], 0
     while n < len(lines):
@@ -157,7 +160,7 @@ def blocks(lines):
             end = next((m for m in range(n + 1, len(lines)) if lines[m].startswith("```")), None)
             if end is None:
                 raise ApiError(f"a code block that doesn't end: {line!r}")
-            result.append(("code", "\n".join(lines[n + 1:end])))
+            result.append(("code", (line[3:].strip(), "\n".join(lines[n + 1:end]))))
             n = end + 1
         elif re.match(r"#{1,4} ", line):
             marks, text = line.split(" ", 1)
@@ -211,6 +214,29 @@ def esc(text):
     return html.escape(text, quote=True)
 
 
+def code_block(language, text, kind=""):
+    """A code block before its colors: `color_blocks` fills it in."""
+    return f'<pre{kind}><code data-language="{esc(language)}">{esc(text)}</code></pre>'
+
+
+CODE_BLOCK = re.compile(r'<code data-language="([^"]*)">([^<]*)</code>')
+
+
+def color_blocks(pages, color_code):
+    """Fills every code block of the pages with its colored HTML. `color_code([(language, text)])`
+    gives each sample's HTML, in order; it is called once, since it starts a program."""
+    samples = list(dict.fromkeys(
+        (html.unescape(language), html.unescape(text))
+        for page in pages.values() for language, text in CODE_BLOCK.findall(page["main"])))
+    colored = dict(zip(samples, color_code(samples), strict=True))
+    for (_, text), markup in colored.items():
+        if html.unescape(re.sub(r"</?span[^>]*>", "", markup)) != text:
+            raise ApiError(f"coloring changed the text of a code block: {text[:60]!r}")
+    for page in pages.values():
+        page["main"] = CODE_BLOCK.sub(
+            lambda match: f"<code>{colored[html.unescape(match[1]), html.unescape(match[2])]}</code>", page["main"])
+
+
 class Renderer:
     """Blocks as HTML. `symbol(name)` gives a DocC link's address or None, `link(href)` a link's
     address, and `image(src, alt)` an image's markup."""
@@ -254,7 +280,7 @@ class Renderer:
             level, text = value
             return f'<h{level} id="{slug(text)}">{self.inline(text)}</h{level}>'
         if kind == "code":
-            return f"<pre><code>{esc(value)}</code></pre>"
+            return code_block(*value)
         if kind == "paragraph":
             return f"<p>{self.inline(value)}</p>"
         if kind == "table":
@@ -512,7 +538,7 @@ class Reference:
 
     def entry(self, module, item):
         renderer = Renderer(lambda symbol: self.resolve(module, item["name"], symbol), lambda href: href)
-        parts = [f'<pre class="declaration"><code>{esc(item["declaration"])}</code></pre>']
+        parts = [code_block("swift", item["declaration"], ' class="declaration"')]
         if item["conforms"]:
             parts.append(f'<p class="text-small text-muted">{esc(conformance(item))}</p>')
         try:
@@ -531,6 +557,7 @@ class Reference:
             for name in types:
                 pages[type_path(module, name)] = self.type(module, name)
             pages[module_path(module)] = self.module(module)
+        color_blocks(pages, self.site.color_code)
         return pages, waiting
 
 

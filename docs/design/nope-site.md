@@ -367,7 +367,7 @@ guides are the only sources; the site adds titles, descriptions and one line per
 
 ### 8.1 The look
 
-The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The site has one theme, dark, whatever the reader's setting (1.1.0); the hero is black, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color, no gradient, no illustration, no animation.
+The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The site has one theme, dark, whatever the reader's setting (1.1.0); the hero is black, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color (but in code samples, 8.2), no gradient, no illustration, no animation.
 
 ### 8.2 Tokens
 
@@ -386,6 +386,7 @@ One set of names, defined once in the site's Tailwind theme (section 14.2) and u
 | `band` | `#000000` | The hero's ground | `NopeColor.launchBackground` |
 
 - **Teal has one use on the site: the period of the wordmark and the mark** (and the focus outline). In the app teal marks verified facts; the site makes no such marks, so there are no teal check marks, links or headings.
+- **Code samples are the one place with other colors** (the maintainer's request of 2026-12-28; `/developers/api/` only). Four tokens, the hues of the app's false color bands ([tokens.md](tokens.md)) lightened to at least 7:1 on `surface`: `code-keyword` `#D9A8FA`, `code-type` `#8CC4FF`, `code-string` `#8FE3A6` and `code-number` `#F5DC7A`. A function's name is `ink` at weight 600, a comment `muted`, everything else `ink`. The color adds nothing that the text doesn't say, and print is black.
 - Amber and Night Mode red are not site colors. They appear only inside a screenshot that shows them, and they are not defined in the theme.
 - Links are the text color, underlined; they never depend on color.
 - The mark is drawn from the icon's three paths with the period as sRGB `#40C8E0`. [`launch-mark.svg`](launch-mark.svg) must not be copied as is: its period is `#6AC5DD`, a value that only suits Xcode's asset compiler.
@@ -571,7 +572,8 @@ site/
   templates/           page templates (header, footer, each page)
   styles/site.css      Tailwind input: the theme (tokens) and a few base rules
   assets/              fonts (with OFL.txt), icons, the social image, the badge (Apple's file)
-  package.json         Tailwind CLI and the check tools, exact versions
+  tools/               code-colors.mjs, which colors the code samples in the build, and the maintainer's image tools
+  package.json         Tailwind CLI, highlight.js and the check tools, exact versions
   package-lock.json
 scripts/build-site.py  builds _site/ (Python standard library only)
 scripts/check-site.sh  the checks of 14.3; scripts/test-check-site.sh tests them
@@ -583,7 +585,7 @@ scripts/site_style_chart.py  the picture styles' identity chart (release 1.2.0),
 .github/workflows/pages.yml
 ```
 
-`_site/` and `site/node_modules/` are not committed. The build script follows the repository's existing Python scripts and adds no Python dependency: it converts the policy's small set of Markdown (headings, paragraphs, lists, bold, links, code), fills the templates, writes the sitemap, `robots.txt` and the manifest, resizes images, hashes asset names and runs the Tailwind CLI.
+`_site/` and `site/node_modules/` are not committed. The build script follows the repository's existing Python scripts and adds no Python dependency: it converts the policy's small set of Markdown (headings, paragraphs, lists, bold, links, code), fills the templates, writes the sitemap, `robots.txt` and the manifest, resizes images, hashes asset names, runs the Tailwind CLI, and colors the code samples with highlight.js (`site/tools/color-code.mjs`, run by Node). The colors are spans in the HTML, so the site still serves no JavaScript.
 
 ### 14.2 Tailwind CSS
 

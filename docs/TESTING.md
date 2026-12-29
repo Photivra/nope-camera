@@ -202,6 +202,10 @@ sample of the declarations, the two largest and the longest-named of each module
 node site/checks/browser-checks.mjs _site --all
 ```
 
+Their code samples are colored in the build by highlight.js (`site/tools/code-colors.mjs`, tested by
+`site/tools/code-colors.test.mjs`). The build stops when coloring changes a sample's text or a fence
+names a language the site doesn't color; axe checks the colors' contrast on the sampled pages.
+
 The support page's identity chart for picture styles (issue #362) is written by
 `scripts/site_style_chart.py`; `scripts/test_site_style_chart.py` checks each of its 262,144 pixels.
 

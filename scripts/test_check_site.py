@@ -34,7 +34,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # The files the build reads, the site's checks and January 1 guard, and the pinned tools' files.
 COPY = [
     "scripts/build-site.py", "scripts/site_checks.py", "scripts/site_release_guard.py",
-    "site/site.json", "site/content", "site/templates", "site/styles", "site/assets",
+    "site/site.json", "site/content", "site/templates", "site/styles", "site/assets", "site/tools",
     "site/package.json", "site/package-lock.json", "site/.nvmrc",
     "docs/store/privacy-policy-draft.md", "docs/store/accessibility-label.md", "docs/store/README.md",
     "docs/design/tokens.md", "store/metadata/en-US", "store/accessibility-status.json",
