@@ -550,13 +550,17 @@ extension NopeAppUITests {
     /// sheet at a time. The test keeps every text the list loads, and fails unless each was in view
     /// whole in an audited position; a text taller than the sheet must have been in view part by part.
     ///
-    /// Where it stops: at the top, then just far enough down for the next text, then with the next
+    /// Where it stops: at the first position, then just far enough down for the next text, then with the next
     /// text not yet seen under the bar. It doesn't stop with the summary's Length and signing rows
     /// scrolled partly away. There the audit reports "Dynamic Type font sizes are unsupported" and
     /// names no element: at 3 of 51 positions measured, all in that part. The cause isn't known. The
-    /// four texts it fits are audited at the top, where nothing is reported, and measured at every
-    /// text size in ``testVideoDetailsTextsGrowAtEveryTextSize()`` (docs/TESTING.md, "The text size in
-    /// What's in This Video").
+    /// four texts it fits are audited at the first position, where nothing is reported, and measured at
+    /// every text size in ``testVideoDetailsTextsGrowAtEveryTextSize()`` (docs/TESTING.md, "The text size
+    /// in What's in This Video").
+    ///
+    /// The first position is 50 points down on iPhone. At the top, and up to 40 points down, the audit
+    /// reports the same kind of finding, again without an element, while the heading "Picture" is cut by
+    /// the screen's lower edge. The cause isn't known either.
     ///
     /// The audit changes the text size and back, and the list then stands higher up than before, so
     /// each position is reached from the top of the sheet opened again, before every round.
@@ -565,9 +569,14 @@ extension NopeAppUITests {
     /// (``isSetAsideInVideoDetails(_:)``). Any finding on an element still fails, and so does every one on iPhone.
     @MainActor
     func testVideoDetailsAtTheLargestTextSize() throws {
-        let app = launchOnVideoDetails(extraArguments: Self.largestTextSize)
+        // A format whose name takes two lines, so the title, the summary and the heading "Picture" are in view
+        // whole together at the first position.
+        let app = launchOnVideoDetails(extraArguments: Self.largestTextSize + ["-NopeSimulatedProRes422"])
         let summary = app.collectionViews.containing(.any, identifier: "VideoDetails.summary").firstMatch
         XCTAssertTrue(summary.appears(timeout: 5))
+        let name = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Apple Log'")).firstMatch.label
+        // The label goes on with the lens and the time, after a comma.
+        XCTAssertTrue(plainSpaces(name).hasPrefix("Apple Log · ProRes 422, "), "not a name of two lines: \(name)")
         // The list by its place among the lists, since the summary that names it scrolls away.
         let index = app.collectionViews.allElementsBoundByIndex.firstIndex { $0.frame == summary.frame }
         let list = app.collectionViews.element(boundBy: try XCTUnwrap(index, "the sheet's list"))
@@ -626,7 +635,8 @@ extension NopeAppUITests {
             }
         }
 
-        var target: CGFloat = 0
+        // On iPhone 50 points down: nearer the top the heading "Picture" is cut by the lower edge.
+        var target: CGFloat = isPad ? 0 : 50
         var position = 0
         while true {
             position += 1

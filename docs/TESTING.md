@@ -2126,6 +2126,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | Scenario | Test |
 |---|---|
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedProRes422` | The rear lenses record Apple Log in ProRes 422 alone (`VideoUITests.swift`, `testVideoDetailsAtTheLargestTextSize`) |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Save To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
@@ -5429,9 +5430,28 @@ value, Not signed and Signing is off in Settings. The cause isn't known.
 `testVideoDetailsAtTheLargestTextSize` audits the whole sheet with every check on and doesn't stop at
 that part of the scroll. It keeps every text the sheet's list loads, and fails unless each was in
 view whole in an audited position; a text taller than the sheet's visible part must have been in
-view part by part, with nothing left out. The four texts are audited at the sheet's top, where the
-audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of them taller than
+view part by part, with nothing left out. The four texts are audited at the first position, where
+the audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of them taller than
 the sheet.
+
+On iPhone the first position is 50 points down, and the video is recorded in Apple Log · ProRes 422,
+whose name takes two lines. The text size check alone was measured there on the iPhone 18 Pro Simulator
+(iOS 27.2, 2026-12-29):
+
+| Format and sheet | Scrolled, in points | The heading "Picture" | Finding, never with an element |
+| --- | --- | --- | --- |
+| ProRes 422 | 0, 10, 20, 30 | cut by the screen's lower edge | "partially unsupported" |
+| ProRes 422 | 40 | cut by 4 points | "unsupported" |
+| ProRes 422 | 50, 60, 80, 120 | whole | none |
+| ProRes 422, without the Picture group | 0 | not there; "Sound" is cut at the same place | none |
+| ProRes 422, with 120 points of room above the Picture group | 0 | far below the screen | none |
+| ProRes 422, without the Length row | 0 | whole | none |
+| ProRes 422, without the signing row | 0 | whole | none |
+| ProRes 422 HQ, whose name takes three lines | 0 | just below the screen | "partially unsupported" |
+
+So the finding goes with the heading "Picture" cut by the lower edge or just below it, but a cut heading
+alone doesn't cause it. The cause isn't known. At 50 points down the title, the four texts and the
+heading are all in view whole. On iPad the test starts at the top, where the audit reports nothing.
 
 `testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, the two signing texts again
 under Content Credentials, the note under Sound, and the text under Processing, at each of the nine
