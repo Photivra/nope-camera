@@ -44,6 +44,16 @@ struct SystemBarsModifier: ViewModifier {
     /// screens before it measured with the bar to borrow (``MeasuredStatusBarInsets``).
     @State private var keptTopInset = KeptTopInset(borrowableInsets: MeasuredStatusBarInsets.last)
 
+    /// The leading inset kept while the status bar is hidden: the same rule as the top inset's,
+    /// for a window whose status bar stands beside the content. On the iPhone Duo's inner display
+    /// held like a book the clock's strip is a side inset, measured at 84 points in the
+    /// Simulator, and iOS frees it when the bar hides: the picture grew and the shutter moved.
+    /// Never borrowed: a window not measured with the bar keeps the inset it has.
+    @State private var keptLeadingInset = KeptTopInset()
+
+    /// The trailing inset kept while the status bar is hidden (``keptLeadingInset``).
+    @State private var keptTrailingInset = KeptTopInset()
+
     /// The horizontal size class, to tell a phone's window from an iPad's for the night status.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -62,6 +72,8 @@ struct SystemBarsModifier: ViewModifier {
         content
             // The kept inset: what the hidden bar took from the safe area, given back.
             .safeAreaPadding(.top, CGFloat(keptTopInset.extraInset(borrowing: borrowsInset)))
+            .safeAreaPadding(.leading, CGFloat(keptLeadingInset.extraInset))
+            .safeAreaPadding(.trailing, CGFloat(keptTrailingInset.extraInset))
             .overlay(alignment: .top) {
                 // Only once the bar is hidden, so the time is never shown twice: while the bar
                 // stays for the layout that measures its inset, the band is still the system's.
@@ -81,8 +93,15 @@ struct SystemBarsModifier: ViewModifier {
                     size: KeptTopInset.Size(
                         width: Double(proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing),
                         height: Double(proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)),
-                    top: Double(proxy.safeAreaInsets.top))
+                    top: Double(proxy.safeAreaInsets.top),
+                    leading: Double(proxy.safeAreaInsets.leading),
+                    trailing: Double(proxy.safeAreaInsets.trailing))
             } action: { measured in
+                // Before the top inset's update, so that all three read the same state of the bar.
+                keptLeadingInset.update(
+                    windowSize: measured.size, inset: measured.leading, isStatusBarHidden: hidesStatusBar)
+                keptTrailingInset.update(
+                    windowSize: measured.size, inset: measured.trailing, isStatusBarHidden: hidesStatusBar)
                 keptTopInset.update(
                     windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar,
                     isCompactHeight: Self.hasNoTopBar(
@@ -167,6 +186,12 @@ private struct WindowInsets: Equatable {
 
     /// The safe area's top inset, in points.
     let top: Double
+
+    /// The safe area's leading inset, in points.
+    let leading: Double
+
+    /// The safe area's trailing inset, in points.
+    let trailing: Double
 }
 
 extension View {
