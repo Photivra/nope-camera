@@ -83,9 +83,30 @@ enum CameraLayout: Equatable {
 
     /// The height at the top of the side strip that the system keeps for itself, in points, with
     /// 8 points under it: on the iPhone Duo's outer display iOS reports that area as 174 points
-    /// tall (read in the Simulator, 2026-12-29). A measured constant until the camera reads the
-    /// area from the system itself.
-    static var sideStripStatusHeight: CGFloat { 174 + NopeSpace.xs }
+    /// tall (read in the Simulator, 2026-12-29). The camera reads the area from the system
+    /// (`GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)`, iOS 27.1); without a
+    /// region in the strip it is the measured 174 points.
+    ///
+    /// - Parameters:
+    ///   - regions: The areas the system keeps for itself, in the safe area's coordinates.
+    ///   - width: The safe area's width, in points: the strip starts there.
+    /// - Returns: The height, in points.
+    static func sideStripStatusHeight(regions: [CGRect], width: CGFloat) -> CGFloat {
+        // Half a point for rounding: the strip's region starts where the safe area ends.
+        let inStrip = regions.filter { $0.minX >= width - 0.5 }
+        return (inStrip.map(\.maxY).max() ?? 174) + NopeSpace.xs
+    }
+
+    /// The areas the system keeps for itself over a view, in the view's coordinates: the camera, and
+    /// beside it the clock and the Wi-Fi sign of a closed iPhone Duo. Also those not in use at the
+    /// moment, so that the controls stay where they are while the status bar is hidden.
+    ///
+    /// - Parameter proxy: The view's geometry.
+    /// - Returns: The areas; none before iOS 27.1, which has no such list.
+    static func reservedRegions(of proxy: GeometryProxy) -> [CGRect] {
+        guard #available(iOS 27.1, *) else { return [] }
+        return proxy.reservedRegions(kind: .occlusion, options: .includeInactive).map(\.frame)
+    }
 
     /// The shutter's diameter in a side strip, in points: 60, so that it has 12 points to the
     /// picture and to the screen's edge in a strip of 84, and the column's controls fit the

@@ -115,6 +115,10 @@ struct CameraReadyView: View {
     /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
     @State private var trailingInset: CGFloat = 0
 
+    /// The height the system's clock takes at the top of the side strip, in points
+    /// (``CameraLayout/sideStripStatusHeight(regions:width:)``).
+    @State private var sideStripStatusHeight = CameraLayout.sideStripStatusHeight(regions: [], width: 0)
+
     /// The height of the lens row's controls, measured without the row's insets.
     @State private var lensControlsHeight: CGFloat = NopeSize.minTarget
 
@@ -501,6 +505,9 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            CameraLayout.sideStripStatusHeight(regions: CameraLayout.reservedRegions(of: $0), width: $0.size.width)
+        } action: { sideStripStatusHeight = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
@@ -1132,7 +1139,7 @@ struct CameraReadyView: View {
                 // strip, so the picture keeps the whole safe area.
                 controlColumn
                     .frame(width: trailingInset)
-                    .padding(.top, CameraLayout.sideStripStatusHeight)
+                    .padding(.top, sideStripStatusHeight)
             } else {
                 controlColumn
             }

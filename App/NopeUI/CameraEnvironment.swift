@@ -302,13 +302,14 @@ extension View {
 
 extension View {
     /// Wraps the camera in something that takes only the touches inside its own frame, without the
-    /// camera losing those below the safe area.
+    /// camera losing those below and beside the safe area.
     ///
     /// `onCameraCaptureEvent` puts what it is applied to in a view of its own, which ends at the safe
     /// area: a control drawn below, such as the record button under a wide video's picture, was seen
-    /// there but took no touch (measured on iOS 27.2, 2026-12-29; issue #439). Here that view reaches
-    /// the screen's lower edge, and the camera inside keeps its size and its place. The keyboard
-    /// doesn't change it.
+    /// there but took no touch (measured on iOS 27.2, 2026-12-29; issue #439). The same held for the
+    /// controls in the strip beside the safe area of a closed iPhone Duo. Here that view reaches the
+    /// screen's lower edge and both its sides, and the camera inside keeps its size and its place. The
+    /// keyboard doesn't change it.
     ///
     /// - Parameter wrap: Applies the wrapping modifier to the camera it is given.
     /// - Returns: The wrapped camera.
@@ -316,13 +317,15 @@ extension View {
         @ViewBuilder wrap: @escaping (LowerEdgeContent<Self>) -> Wrapped
     ) -> some View {
         GeometryReader { proxy in
-            wrap(LowerEdgeContent(content: self, size: proxy.size, bottomInset: proxy.safeAreaInsets.bottom))
+            wrap(LowerEdgeContent(content: self, size: proxy.size, insets: proxy.safeAreaInsets))
+                // The wider frame starts at the screen's leading edge, not at the safe area's.
+                .padding(.leading, -proxy.safeAreaInsets.leading)
         }
         .ignoresSafeArea(.keyboard)
     }
 }
 
-/// A view that keeps its size and place in a frame that reaches the screen's lower edge
+/// A view that keeps its size and place in a frame that reaches the screen's lower edge and sides
 /// (`reachingLowerEdge(wrap:)`).
 public struct LowerEdgeContent<Content: View>: View {
     /// The view.
@@ -331,25 +334,27 @@ public struct LowerEdgeContent<Content: View>: View {
     /// The view's own size, in points: the safe area's.
     let size: CGSize
 
-    /// The height between the safe area and the screen's lower edge, in points.
-    let bottomInset: CGFloat
+    /// The safe area's insets, in points; the top one is not used.
+    let insets: EdgeInsets
 
-    /// Creates the view in its taller frame.
+    /// Creates the view in its larger frame.
     ///
     /// - Parameters:
     ///   - content: The view.
     ///   - size: The view's own size, in points: the safe area's.
-    ///   - bottomInset: The height between the safe area and the screen's lower edge, in points.
-    init(content: Content, size: CGSize, bottomInset: CGFloat) {
+    ///   - insets: The safe area's insets, in points; the top one is not used.
+    init(content: Content, size: CGSize, insets: EdgeInsets) {
         self.content = content
         self.size = size
-        self.bottomInset = bottomInset
+        self.insets = insets
     }
 
-    /// The view in the taller frame.
+    /// The view in the larger frame.
     public var body: some View {
         content
-            .padding(.bottom, bottomInset)
-            .frame(width: size.width, height: size.height + bottomInset)
+            .padding(.leading, insets.leading)
+            .padding(.trailing, insets.trailing)
+            .padding(.bottom, insets.bottom)
+            .frame(width: size.width + insets.leading + insets.trailing, height: size.height + insets.bottom)
     }
 }
