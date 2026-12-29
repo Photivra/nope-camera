@@ -1606,7 +1606,7 @@ struct CameraReadyView: View {
                             pictureStatus
                                 .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
                             if showsControls {
-                                SidewaysVideoBottomRow {
+                                SidewaysVideoBottomRow(isAtTop: true) {
                                     soundStatus
                                 } line: {
                                     VideoFormatLine(model: model, isBesideMeter: true)
