@@ -25,8 +25,22 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     /// What is left of it, in bytes. A recording uses it up until it is filled again.
     public let remainingBytes: Int64
 
+    /// What iOS is doing with the space, which keeps a recording from starting in it.
+    public enum Activity: Hashable, Sendable, CaseIterable {
+        /// It is being created or its size changed, after the person changed it in iOS Settings.
+        case resizing
+        /// A recording is being written to it, by this app or another.
+        case recording
+        /// It is being filled up again after recordings used some.
+        case filling
+    }
+
     /// Whether iOS is changing or using it now. No recording can start in it then.
     public let isBusy: Bool
+
+    /// What iOS is doing with it now, for an interface to say; empty when ``isBusy`` is `false` or the
+    /// reason isn't known.
+    public let activities: Set<Activity>
 
     /// Whether the device records ProRes to its own storage only in this space, so that without it ProRes
     /// needs an external drive.
@@ -38,12 +52,16 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     ///   - capacityBytes: The space the person set up, in bytes. A negative number, which is how iOS
     ///     reports that it couldn't read it, counts as none.
     ///   - remainingBytes: What is left, in bytes; a negative number counts as nothing.
-    ///   - isBusy: Whether iOS is changing or using it.
+    ///   - isBusy: Whether iOS is changing or using it. Defaults to `false`.
+    ///   - activities: What iOS is doing with it. Any makes it busy. Defaults to none.
     ///   - isRequired: Whether the device records ProRes to its own storage only there. Defaults to `false`.
-    public init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false) {
+    public init(
+        capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, activities: Set<Activity> = [], isRequired: Bool = false
+    ) {
         self.capacityBytes = max(capacityBytes, 0)
         self.remainingBytes = max(remainingBytes, 0)
-        self.isBusy = isBusy
+        self.isBusy = isBusy || !activities.isEmpty
+        self.activities = activities
         self.isRequired = isRequired
     }
 
@@ -64,6 +82,12 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     /// size counts, so that the camera doesn't change its format for that time.
     var allowsProRes: Bool {
         !isRequired || (isBusy ? capacityBytes : remainingBytes) >= Self.leastBytes
+    }
+
+    /// Whether some of the space was used and iOS isn't filling it: after a fill was due, it is what an
+    /// interface says when the space couldn't be filled up again.
+    var isShort: Bool {
+        isSetUp && !isBusy && remainingBytes < capacityBytes
     }
 
     /// Whether iOS is to be asked to fill the space up again.

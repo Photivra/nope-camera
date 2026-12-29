@@ -23,11 +23,11 @@ struct LookMovieWriterTests {
     static func writer(
         _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [[String: Any]] = [soundSettings],
         rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
-        freeBytes: @escaping () -> Int64? = { nil }
+        freeBytes: @escaping () -> Int64? = { nil }, prepare: (AVAssetWriter) -> Void = { _ in }
     ) -> LookMovieWriter? {
         LookMovieWriter(
             url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
-            metadata: metadata, freeBytes: freeBytes)
+            metadata: metadata, freeBytes: freeBytes, prepare: prepare)
     }
 
     static func finish(_ writer: LookMovieWriter, end: RecordingEnd? = nil) async -> Result<RecordedMovie, RecordingError> {
@@ -91,6 +91,18 @@ struct LookMovieWriterTests {
         #expect(inventory.problems.isEmpty && inventory.tracks.map(\.handler) == ["vide"])
         #expect(!inventory.boxes.contains { $0.contains("moof") || $0.contains("mvex") }, "no movie fragments")
         Movies.expectListedNames(in: inventory)
+    }
+
+    /// What only the device knows (whether the file goes to Pro Video Storage) is set on the writer
+    /// once, after its tracks and before it starts: AVFoundation takes no such change later.
+    @Test func theWriterIsPreparedBeforeItStarts() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        var seen: [(status: AVAssetWriter.Status, inputs: Int)] = []
+        let writer = try #require(Self.writer(url, hasSound: true, prepare: { seen.append(($0.status, $0.inputs.count)) }))
+        #expect(seen.count == 1 && seen.first?.status == .unknown && seen.first?.inputs == 2)
+        try await Self.record(3, from: 0, hasSound: true, to: writer)
+        _ = try await Self.finish(writer).get()
     }
 
     /// The sound starts and ends with the picture; what was heard before the first frame or after the

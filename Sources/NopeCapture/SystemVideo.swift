@@ -524,7 +524,13 @@ final class SystemVideo: @unchecked Sendable {
             return
         }
         // Made first: without it nothing starts, so there is nothing to stop.
-        guard let writer = frameWriter(url, configuration: configuration, metadata: metadata, render: renderer) else {
+        // A ProRes video with a look goes to Pro Video Storage like one without, so that other use of
+        // the device's storage doesn't slow it down.
+        let inStorage = file == nil && Self.reservedStorage()?.isUsed(for: configuration.format.codec) == true
+        guard
+            let writer = frameWriter(
+                url, configuration: configuration, metadata: metadata, render: renderer, usesReservedStorage: inStorage)
+        else {
             TemporaryFiles.app.release(url)
             didStart(.startFailed)
             return
@@ -559,7 +565,8 @@ final class SystemVideo: @unchecked Sendable {
     /// - Returns: `nil` when it is refused, when the camera's format has no settings for the codec, or
     ///   when the video should have sound and can't.
     private func frameWriter(
-        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: MovieFrameRenderer?
+        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem], render: MovieFrameRenderer?,
+        usesReservedStorage: Bool = false
     ) -> (any FrameWriting)? {
         // The frames' connection may already turn them, so the file is turned by the rest (FrameTurn).
         let rotation = FrameTurn.angle(
@@ -583,7 +590,7 @@ final class SystemVideo: @unchecked Sendable {
         }
         return frames.videoWriter(
             url, configuration: configuration, codec: codec, soundSettings: settings, rotation: rotation, metadata: metadata,
-            render: render)
+            render: render, usesReservedStorage: usesReservedStorage)
     }
 
     /// Records the unmodified picture: the frames of a time-lapse, or everything through the movie
@@ -657,8 +664,22 @@ final class SystemVideo: @unchecked Sendable {
         guard #available(iOS 27.0, *), AVProVideoStorage.isSupported, let storage = AVProVideoStorage.shared else { return nil }
         return ReservedVideoStorage(
             capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
-            isBusy: !storage.busyReasons.isEmpty,
+            isBusy: !storage.busyReasons.isEmpty, activities: activities(of: storage.busyReasons),
             isRequired: ReservedStorageRequirement.isRequired(on: ReservedStorageRequirement.deviceModel))
+    }
+
+    /// What iOS is doing with Pro Video Storage, from its busy reasons (`AVProVideoStorage.BusyReason`).
+    ///
+    /// - Parameter reasons: The reasons iOS gives.
+    /// - Returns: The same as the package's values. A reason a later iOS adds is left out: the reading
+    ///   is still busy.
+    @available(iOS 27.0, *)
+    static func activities(of reasons: AVProVideoStorage.BusyReason) -> Set<ReservedVideoStorage.Activity> {
+        var activities: Set<ReservedVideoStorage.Activity> = []
+        if reasons.contains(.adjustingCapacity) { activities.insert(.resizing) }
+        if reasons.contains(.capturing) { activities.insert(.recording) }
+        if reasons.contains(.replenishing) { activities.insert(.filling) }
+        return activities
     }
 
     /// Asks the recording to end. Call only on `queue`.

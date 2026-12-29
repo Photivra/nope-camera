@@ -372,6 +372,38 @@ struct VideoSettingsRowsTests {
         #expect(value(100_000_000_000, 64_000_000_000) == "64 GB of 100 GB left")
     }
 
+    /// While iOS fills the space or changes its size, the row says so instead of a size that is about
+    /// to change. Another recording to it leaves the size.
+    @Test func proVideoStorageSaysWhatIOSIsDoing() {
+        let value = { (activities: Set<ReservedVideoStorage.Activity>, capacity: Int64) in
+            VideoSettingsText.value(
+                of: ReservedVideoStorage(capacityBytes: capacity, remainingBytes: capacity / 2, activities: activities))
+        }
+        #expect(value([.filling], 100_000_000_000) == "Filling Up…")
+        #expect(value([.resizing], 0) == "Changing Size…")
+        #expect(value([.resizing, .filling], 100_000_000_000) == "Changing Size…")
+        #expect(value([.recording], 100_000_000_000) == "50 GB of 100 GB left")
+        #expect(value([.recording], 0) == "Not Set Up")
+    }
+
+    /// The row says that the space couldn't be filled up again only while that is so.
+    @Test func proVideoStorageSaysWhenItCouldNotBeFilled() {
+        #expect(VideoSettingsText.reservedStorageDetails(wasNotFilled: false).count == 1)
+        #expect(VideoSettingsText.reservedStorageDetails(wasNotFilled: true).count == 2)
+    }
+
+    /// While a format is dimmed for want of Pro Video Storage, its row is on the Format page too, beside
+    /// the reason; never on a device without it.
+    @Test func theFormatPageOffersProVideoStorageWhileAFormatWaitsForIt() {
+        let choices = Self.choices()
+        let with = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: false, hasReservedStorage: true)
+        let without = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: false)
+        #expect(VideoSettingsRows.formatPageRows(availability: with, waitsForStorage: true) == [.videoFrameRate, .videoReservedStorage])
+        #expect(VideoSettingsRows.formatPageRows(availability: with, waitsForStorage: false) == [.videoFrameRate])
+        #expect(VideoSettingsRows.formatPageRows(availability: with) == [.videoFrameRate])
+        #expect(VideoSettingsRows.formatPageRows(availability: without, waitsForStorage: true) == [.videoFrameRate])
+    }
+
     /// Save To, on the Settings list, and Clip Names are only for a device that can record to a
     /// drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {

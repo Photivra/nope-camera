@@ -155,6 +155,11 @@ public final class VideoModel {
     /// ``VideoIntent/readReservedStorage``.
     public internal(set) var reservedStorage: ReservedVideoStorage?
 
+    /// Whether the space kept free for recordings couldn't be filled up again after the last recording:
+    /// the device has too little free space, or filling it would have left too little for photos. An
+    /// interface says so beside ``reservedStorage``. `false` again once the space is full.
+    public internal(set) var reservedStorageWasNotFilled = false
+
     /// The level meter, the microphones and the headphones.
     public let sound = SoundModel()
 

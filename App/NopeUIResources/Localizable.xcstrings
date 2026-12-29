@@ -1484,6 +1484,30 @@
       "comment" : "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.",
       "extractionState" : "manual"
     },
+    "Pro Video Storage: Changing Size" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing Size…"
+          }
+        }
+      }
+    },
+    "Pro Video Storage: Filling Up" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filling Up…"
+          }
+        }
+      }
+    },
     "Pro Video Storage: Not Set Up" : {
       "comment" : "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).",
       "extractionState" : "manual",
@@ -8339,6 +8363,10 @@
     },
     "Resume Recording" : {
       "comment" : "VoiceOver and Voice Control name of the round button beside the shutter button while a video recording is paused: a press goes on recording in the same video (issue #22). Starts with a verb. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "It couldn't be filled up again: there is too little free space." : {
+      "comment" : "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above.",
       "extractionState" : "manual"
     }
   },
