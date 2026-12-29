@@ -24,13 +24,13 @@ extension NopeAppUITests {
     ]
 
     /// The Dim After note, under every choice.
-    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo. It doesn't dim while a video records."
+    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording."
 
     /// The Dim After note's addition with Never chosen. The string has device variants: it
     /// names the iPad on an iPad and the phone on an iPhone.
     @MainActor var dimAfterNeverNote: String {
         let device = isPad ? "iPad" : "phone"
-        return "Never uses more battery and can warm the \(device). The screen still dims in Low Power Mode and when the \(device) is hot."
+        return "Uses more battery and can warm the \(device). Still dims in Low Power Mode and when the \(device) is hot."
     }
 
     /// The cover of the dimmed screen.
@@ -51,7 +51,7 @@ extension NopeAppUITests {
             let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
             XCTAssertTrue(row.label.hasPrefix("Keep Screen On"), row.label)
-            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on, and the camera stays live until the screen dims."), row.label)
+            XCTAssertTrue(row.label.contains("Keeps the screen on in the camera, and the picture live until it dims."), row.label)
             XCTAssertTrue(row.label.contains("Not used while Battery Low shows."), row.label)
             // The dimming moved to Dim After (issue #119).
             XCTAssertFalse(row.label.contains("dims after"), row.label)
@@ -71,7 +71,7 @@ extension NopeAppUITests {
         try audit(night, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         // Night Mode's explanation no longer says the app never changes the brightness.
         let nightMode = settingsElement(night, "settings.nightMode")
-        XCTAssertTrue(nightMode.label.contains("Night Mode doesn't change the screen's brightness."), nightMode.label)
+        XCTAssertTrue(nightMode.label.contains("Doesn't change the brightness."), nightMode.label)
     }
 
     @MainActor
@@ -253,7 +253,7 @@ extension NopeAppUITests {
         try inLightAndDark(navigationBar: "Settings", { launch("denied", extraArguments: Self.dimAfterRowAtLaunch) }) { app in
             let row = checkDimAfterRow(app)
             XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
-            XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
+            XCTAssertFalse(self.row(row, shows: "Uses more battery and can warm"), "no Never note by default")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             // Usable with Keep Screen On off; each choice shows, and Never adds its cost.
             for choice in ["1 Minute", "5 Minutes", "1 Hour", "Never", "2 Minutes"] {
@@ -305,7 +305,7 @@ extension NopeAppUITests {
         }
         let otherTexts = [
             "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote,
-            "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
+            "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot.",
             "Keep Screen On", "Dim After, 2 Minutes", "Live Activity, Off", "With Keep Screen On",
             "Pinching to switch lenses is optional. The lens buttons do the same.", "2 Minutes", "Never", "", "Shows a series",
         ]

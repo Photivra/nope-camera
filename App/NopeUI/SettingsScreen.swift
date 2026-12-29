@@ -819,8 +819,8 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.startsInCleanView }, set: { settings.setStartsInCleanView($0) }),
                 title: Text(SettingsText.startInCleanView),
                 explanation: Text(
-                    "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.",
-                    bundle: .module, comment: "Explains the clean view switch."))
+                    "Opens with only the viewfinder and shutter. Photo warnings always show.",
+                    bundle: .module, comment: "Explains the clean view switch. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.startInCleanView, learnMore: nil)
         case .lastPhotoOpens:
             LastPhotoOpensSettingRow(settings: settings)
@@ -856,9 +856,9 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),
                 title: Text(SettingsText.nightMode),
                 explanation: Text(
-                    "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
+                    "Red on black, to keep your eyes used to the dark. Doesn't change the brightness.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.nightMode)
         case .keepNightModeAfterAstro:
             ExplainedToggle(
@@ -866,27 +866,27 @@ public struct SettingsScreen: View {
                     get: { settings.keepsNightModeAfterAstro }, set: { settings.setKeepsNightModeAfterAstro($0) }),
                 title: Text(SettingsText.keepNightModeAfterAstro),
                 explanation: Text(
-                    "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.",
+                    "Night Mode stays on when you leave Astro, even if Astro turned it on.",
                     bundle: .module,
-                    comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations."))
+                    comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.keepNightModeAfterAstro)
         case .redViewfinder:
             ExplainedToggle(
                 isOn: Binding(get: { settings.tintsViewfinderInNightMode }, set: { settings.setTintsViewfinderInNightMode($0) }),
                 title: Text(SettingsText.redViewfinder),
                 explanation: Text(
-                    "In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors.",
+                    "In Night Mode, shows the live picture in red too. Photos and videos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
         case .keepScreenOn:
             ExplainedToggle(
                 isOn: Binding(get: { settings.keepsScreenOn }, set: { settings.setKeepsScreenOn($0) }),
                 title: Text(SettingsText.keepScreenOn),
                 explanation: Text(
-                    "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows.",
+                    "Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21."))
+                    comment: "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-28."))
             .settingsRow(.keepScreenOn)
         case .dimAfter:
             DimAfterSettingRow(settings: settings)

@@ -35,7 +35,7 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
 
 ## Good to know {#notes}
 
-- {ui:The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.}
+- {ui:Opens with only the viewfinder and shutter. Photo warnings always show.}
 - **{ui:Processed}** stays when the lens can't save RAW, while Show Processed Marker is on. See
   [When a lens says Processed](topic:processed-marker).
 - The {ui:Light} pill stays while the light is on, so you can still turn it off: tap it, then
