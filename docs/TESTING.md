@@ -9193,12 +9193,18 @@ second in the picture and an editor that reads timecode.
 
 **Untested until this is run.** The app counts missing frames from the gaps in the finished file's frame
 times (`MovieFrameTimes`), because `AVCaptureMovieFileOutput` reports no dropped frame. That iOS leaves a
-gap for each dropped frame, and none otherwise, is an assumption. Use an iPhone, and a clock with
+gap for each dropped frame, and none otherwise, is an assumption. One real case agrees with it: on
+2026-12-29 an iPhone 18 Pro recorded Apple Log in ProRes 422 HQ, 4K at 30 fps, to an external drive that
+couldn't keep up. The picture track of the file has 156 frames, one gap of 17 frame times (16 frames missing), and
+a last frame of 25 frame times, over which the picture stands still while the sound goes on (24 missing). The
+system's log named 24 dropped frames at the end, because the queue to the drive was full. Frames missing
+at the end count from a tenth of a second on (`MovieFrameTimes.shortestFreezeAtTheEnd`), a choice: how
+long the last frame of a good recording lasts isn't measured, so step 1 checks it. Use an iPhone, and a clock with
 hundredths of a second in the picture. Compare the app's count with the frame times from `ffprobe`.
 
 1. **No false notice.** Two minutes in every format at each rate it offers, on a cool device, with a slow
    shutter and with a fast one, in full auto in low light, with stabilization on, and while the lens
-   focuses: when the clock shows no jump, the app says nothing.
+   focuses: when the clock shows no jump, the app says nothing. Note the length of the last frame.
 2. **A real drop.** Record until frames are lost: ProRes in 4K at the highest rate to a slow drive, or on
    a hot device. The banner says "Video Saved With Dropped Frames", and the count equals the jumps of the
    clock. If the clock jumps and the file has no gap, the count can't be trusted for that format.

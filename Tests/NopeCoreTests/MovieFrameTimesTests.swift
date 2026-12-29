@@ -25,11 +25,32 @@ struct MovieFrameTimesTests {
         #expect(Self.times([Run(count: 90, value: 5)]).droppedFrames(frameRate: 120) == 0)
     }
 
-    /// The camera's times vary a little, and the last frame's length is no gap.
-    @Test func smallVariationsAndTheLastFrameAreNoGaps() {
-        let varied = Self.times([Run(count: 1, value: 29), Run(count: 1, value: 11), Run(count: 1, value: 20), Run(count: 1, value: 200)])
+    /// The camera's times vary a little, and the last frame may last a little longer.
+    @Test func smallVariationsAreNoGaps() {
+        let varied = Self.times([Run(count: 1, value: 29), Run(count: 1, value: 11), Run(count: 1, value: 20), Run(count: 1, value: 69)])
         #expect(varied.droppedFrames(frameRate: 30) == 0)
         #expect(Self.times([Run(count: 1, value: 30), Run(count: 1, value: 20)]).droppedFrames(frameRate: 30) == 1)
+    }
+
+    /// A last frame that lasts much too long stands in for the frames that never came. The first case is
+    /// the picture of an iPhone 18 Pro's ProRes video on a slow drive: 16 frames are missing in it, and
+    /// 24 at its end, over which its picture stands still.
+    @Test func framesMissingAtTheEndCount() {
+        let measured = [Run(count: 145, value: 20), Run(count: 1, value: 340), Run(count: 9, value: 20), Run(count: 1, value: 499)]
+        #expect(Self.times(measured).droppedFrames(frameRate: 30) == 16 + 24)
+        // From a tenth of a second on, at every rate: 3 frames at 30 a second, 24 at 240.
+        func end(_ value: Int, _ rate: VideoFrameRate, frame: Int) -> Int? {
+            Self.times([Run(count: 9, value: frame), Run(count: 1, value: value)], timescale: 2400).droppedFrames(frameRate: rate)
+        }
+        #expect(end(240, 30, frame: 80) == 0 && end(320, 30, frame: 80) == 3)
+        #expect(end(240, 240, frame: 10) == 0 && end(250, 240, frame: 10) == 24)
+        // Frames shown in another order: at 0, 20, 40 and 60, the last for 200.
+        let reordered = Self.times(
+            [Run(count: 3, value: 20), Run(count: 1, value: 200)],
+            offsets: [Run(count: 1, value: 0), Run(count: 1, value: 40), Run(count: 2, value: -20)])
+        #expect(reordered.droppedFrames(frameRate: 30) == 9)
+        // A pause just before the end leaves its gap there too.
+        #expect(Self.times([Run(count: 9, value: 20), Run(count: 1, value: 200)]).droppedFrames(frameRate: 30, pauses: [0.4]) == 0)
     }
 
     /// Frames stored in another order than they are shown in are put in order first. Shown at 0, 20, 40
