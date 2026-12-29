@@ -184,7 +184,7 @@ enum ExternalDriveText {
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        Text("New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing or full, you can't record. The Lock Screen camera always saves to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Draft wording for the Honesty review.")
     }
 }
 

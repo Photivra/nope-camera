@@ -19,7 +19,7 @@ tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSet
 3. The first time, tap **{ui:Record to a Drive…}** and allow access.
 4. Choose the drive.
 
-{ui:Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved.}
+{ui:New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing or full, you can't record. The Lock Screen camera always saves to the Photos app.}
 Each video is checked, and signed if signing is on, as every video is.
 
 In Video, the line on the camera starts with **{ui:Video: Drive}**. While you record, it names the
