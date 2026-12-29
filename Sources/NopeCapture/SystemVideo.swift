@@ -153,7 +153,7 @@ final class SystemVideo: @unchecked Sendable {
             session.removeOutput(output)
         }
         for output in outputs where !session.outputs.contains(output) {
-            guard session.canAddOutput(output) else { throw refused("the movie output was refused") }
+            guard session.canAddOutput(output) else { throw refused(.movieOutput) }
             session.addOutput(output)
         }
         // An app built for iOS 26 or later starts file outputs only after the preview shows, and a
@@ -162,12 +162,12 @@ final class SystemVideo: @unchecked Sendable {
         for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
         try setMicrophone(configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection)
         guard device.formats.indices.contains(configuration.formatIndex) else {
-            throw refused("the video format is gone")
+            throw refused(.format)
         }
         do {
             try device.lockForConfiguration()
         } catch {
-            throw refused("the camera could not be locked for video")
+            throw refused(.lock)
         }
         defer { device.unlockForConfiguration() }
         let format = device.formats[configuration.formatIndex]
@@ -177,7 +177,7 @@ final class SystemVideo: @unchecked Sendable {
         device.automaticallyAdjustsVideoHDREnabled = false
         if format.isVideoHDRSupported { device.isVideoHDREnabled = false }
         guard let color = Self.colorSpace(for: configuration.format, format: format) else {
-            throw refused("the color space is not supported")
+            throw refused(.colorSpace)
         }
         device.activeColorSpace = color
         // A fixed rate: the shortest and the longest frame are the same. The automatic frame rate
@@ -219,7 +219,7 @@ final class SystemVideo: @unchecked Sendable {
     ///   the camera can't give two outputs their frames at this rate.
     func prepareOutput(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
         let connections = outputs(of: configuration).compactMap { $0.connection(with: .video) }
-        guard let connection = connections.first else { throw refused("the movie has no picture") }
+        guard let connection = connections.first else { throw refused(.picture) }
         if configuration.usesFrames { frames.prepare(isTimeLapse: configuration.timeLapse != nil) }
         // Known only now that the session runs in this format (Apple, TN3104): which codecs it writes.
         // Kept before anything is refused, so that the format isn't offered again.
@@ -227,14 +227,14 @@ final class SystemVideo: @unchecked Sendable {
             unwrittenFormats[configuration.deviceID] ?? [], afterConfiguring: configuration.format.picture,
             listed: listedCodecs(for: configuration))
         if configuration.usesFrames {
-            guard frameCodec(for: configuration.format) != nil else { throw refused("the codec is not available") }
+            guard frameCodec(for: configuration.format) != nil else { throw refused(.codec) }
             // More than 1 and the session can't run (AVCaptureSession.hardwareCost).
-            guard session.hardwareCost <= 1 else { throw refused("the outputs are too much for the camera") }
+            guard session.hardwareCost <= 1 else { throw refused(.cost) }
         }
         // Known only now that the session runs in this format: iOS has no list of it by device.
         var offersUncompressed = configuration.usesFrames && sound.writesUncompressed()
         if configuration.usesMovieOutput {
-            guard let codec = movieCodec(for: configuration.format) else { throw refused("the codec is not available") }
+            guard let codec = movieCodec(for: configuration.format) else { throw refused(.codec) }
             movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
             // The settings iOS filled in for this codec are read back, then only the rate is changed.
             // A key iOS doesn't list raises an exception, so it is asked first.
@@ -388,7 +388,7 @@ final class SystemVideo: @unchecked Sendable {
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
-            else { throw refused("the microphone was refused") }
+            else { throw refused(.microphone) }
             session.addInput(input)
             microphone = input
         }
@@ -435,13 +435,29 @@ final class SystemVideo: @unchecked Sendable {
         }
     }
 
-    /// Logs a refusal.
+    /// What the camera refused.
+    private enum Refusal {
+        /// An output of the recording, the camera's format, its lock, its color space, the picture's
+        /// connection, the codec, the outputs together, or the microphone.
+        case movieOutput, format, lock, colorSpace, picture, codec, cost, microphone
+    }
+
+    /// Logs a refusal, each as a fixed text without a value, so that a device's log can be read: a
+    /// private value hid the reason when a camera didn't start (2026-12-29).
     ///
-    /// - Parameter reason: What was refused: a fixed text, never a value.
+    /// - Parameter refusal: What was refused.
     /// - Returns: The error to throw.
-    private func refused(_ reason: StaticString) -> CaptureError {
-        let text = reason.description
-        logger.error("Video: \(text, privacy: .private)")
+    private func refused(_ refusal: Refusal) -> CaptureError {
+        switch refusal {
+        case .movieOutput: logger.error("Video: the movie output was refused")
+        case .format: logger.error("Video: the video format is gone")
+        case .lock: logger.error("Video: the camera could not be locked for video")
+        case .colorSpace: logger.error("Video: the color space is not supported")
+        case .picture: logger.error("Video: the movie has no picture")
+        case .codec: logger.error("Video: the codec is not available")
+        case .cost: logger.error("Video: the outputs are too much for the camera")
+        case .microphone: logger.error("Video: the microphone was refused")
+        }
         return .configurationFailed
     }
 
@@ -598,9 +614,18 @@ final class SystemVideo: @unchecked Sendable {
         if #available(iOS 27.0, *) {
             // Turning it on where the output doesn't support it raises an exception, and a start fails
             // while iOS is busy with the space (AVCaptureFileOutput.h, AVProVideoStorage.h).
-            movieOutput.usesProVideoStorage =
-                isOnDevice && movieOutput.isProVideoStorageSupported
-                && Self.reservedStorage()?.isUsed(for: configuration.format.codec) == true
+            let storage = Self.reservedStorage()
+            let isUsed =
+                isOnDevice && movieOutput.isProVideoStorageSupported && storage?.isUsed(for: configuration.format.codec) == true
+            // Where iOS records ProRes to the device only there, starting without it raises an exception
+            // and ends the app, so nothing is started (``ReservedVideoStorage/isRequired``).
+            guard isUsed || !isOnDevice || configuration.format.codec == .hevc || storage?.isRequired != true else {
+                logger.error("Video: Pro Video Storage can't be used, which ProRes needs here")
+                TemporaryFiles.app.release(url)
+                started(.startFailed)
+                return
+            }
+            movieOutput.usesProVideoStorage = isUsed
         }
         let recording = FileRecording(url, started: started, ended: ended)
         self.recording = recording
@@ -616,7 +641,12 @@ final class SystemVideo: @unchecked Sendable {
         guard #available(iOS 27.0, *), AVProVideoStorage.isSupported, let storage = AVProVideoStorage.shared else { return nil }
         return ReservedVideoStorage(
             capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
-            isBusy: !storage.busyReasons.isEmpty)
+            isBusy: !storage.busyReasons.isEmpty,
+            // An iPhone 18 Pro on iOS 27 raises "Capturing ProRes on this device requires Pro Video Storage"
+            // (2026-12-29), and iOS has no value that says so beforehand. Published reports name the space for
+            // the iPhone 18 Pro models only, so having it is taken as needing it: the one rule that never
+            // starts a recording iOS refuses that way. **Assumption** for any other device.
+            isRequired: true)
     }
 
     /// Asks the recording to end. Call only on `queue`.

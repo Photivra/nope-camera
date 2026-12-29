@@ -8719,11 +8719,18 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 **Found on an iPhone 18 Pro, 2026-12-29** (a test build, 4K at 30 fps, a USB drive on a cable that is
 probably slow):
 
-- **ProRes RAW HQ and ProRes RAW don't start the camera:** "The camera couldn't start". The cause is
-  open. While the camera had no picture its exposure read 0, and the buttons showed "ISO 0", "1/NaN" and
+- **ProRes RAW HQ and ProRes RAW didn't start the camera:** "The camera couldn't start". A diagnostic build
+  found why: the live frames were asked for at 2112 × 1512, and iOS scales none of the RAW format's 4224 ×
+  3024 (error -11800, `scalingNeeded`). Without the live frames, or with them at full size, the
+  camera ran. The app now asks for iOS's preview size in RAW, and leaves the frames out when the camera
+  doesn't run beside them (`LiveVideoDelivery`). To check: the camera starts in both formats; whether the
+  histogram and the color table get frames; whether focus changes too fast in the video, which Apple
+  names as an effect of the preview size; and that a RAW file is recorded and saved. While the camera had no picture its exposure read 0, and the buttons showed "ISO 0", "1/NaN" and
   "f/0". Such values are no reading now (`ExposureReading.isMeasured`), so the buttons show none.
 - **Apple Log · ProRes 422 HQ records,** but iOS estimated about 15 MB/s to the drive, where the format
   needs about 110 MB/s, and dropped frames ("Dropped frames on a device").
+- **ProRes to the iPhone itself ended the app.** Without Pro Video Storage set up, `startRecording` raises
+  "Capturing ProRes on this device requires Pro Video Storage". See "Pro Video Storage on a device".
 - **After Stop** iOS needed 29 seconds to empty its queue to the drive, and the app 48 more to check the
   file and write its copy: 78 seconds for a 7 second video. The app takes no new recording in that time, and
   only the small line "Saving video…" said so. The shutter now shows a spinner in its ring until the
@@ -9296,6 +9303,20 @@ plan). Use an iPhone with the app in Video.
 Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
 has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
 
+**It is required on an iPhone 18 Pro** (2026-12-29): without it, starting a ProRes recording to the device
+raises an exception and ends the app. No value of iOS says so beforehand, so the app takes every device that
+has the space (`AVProVideoStorage.isSupported`) as one that needs it (`ReservedVideoStorage.isRequired`).
+Without at least 10 GB of it, ProRes is offered to a drive only and Video starts in HEVC. To check:
+
+- **Not set up:** Video starts in HEVC, the ProRes formats are dimmed with the reason, and a recording is
+  saved. Set the space up and return: the camera changes to ProRes 422 HQ, and a recording is saved.
+- **Other iPhones on iOS 27** that record ProRes inside, such as an iPhone 16 Pro Max: `isSupported` must be
+  `false` there, or they lose ProRes inside without the space.
+- **The files the app writes itself** (a LUT, a time-lapse) in ProRes, with the space set up: `AVAssetWriter`
+  writes them to the ordinary storage, and whether iOS takes that on this iPhone isn't known.
+- **Record again at once** after a video: the record button waits while iOS fills the space up. How long
+  that takes isn't known.
+
 1. **The row.** Settings › Video shows Pro Video Storage only on such a device, "Not Set Up" before any
    space is set aside. A tap opens its page in iOS Settings, and coming back shows the new size.
 2. **It is used.** What is left goes down by about a recording's size, and the time left on the camera
@@ -9304,8 +9325,8 @@ has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the 
    the recording goes on in the ordinary storage or ends, and whether what there is is saved. Apple's
    documentation doesn't say. The least space a recording starts in (`ReservedVideoStorage.leastBytes`)
    rests on this.
-4. **It is filled again.** After the save, what is left goes back up. A recording started at once goes to
-   the ordinary storage and is saved.
+4. **It is filled again.** After the save, what is left goes back up. A recording started at once waits
+   for that and is saved.
 5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
    saved.
 6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the

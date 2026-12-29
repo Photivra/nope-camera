@@ -26,6 +26,92 @@ struct ReservedVideoStorageTests {
         #expect(!Self.storage(20, 20, isBusy: true).isUsed(for: .proRes422HQ))
     }
 
+    /// A device that records ProRes inside only in this space, such as an iPhone 18 Pro.
+    nonisolated static func required(_ capacity: Int64, _ remaining: Int64, isBusy: Bool = false) -> ReservedVideoStorage {
+        ReservedVideoStorage(
+            capacityBytes: capacity * 1_000_000_000, remainingBytes: remaining * 1_000_000_000, isBusy: isBusy, isRequired: true)
+    }
+
+    @Test func whereItIsRequiredProResNeedsEnoughOfIt() {
+        #expect(Self.storage(0, 0).allowsProRes)
+        #expect(!Self.required(0, 0).allowsProRes && !Self.required(50, 9).allowsProRes && Self.required(50, 10).allowsProRes)
+        #expect(Self.required(50, 0, isBusy: true).allowsProRes, "it is being filled up")
+        #expect(!Self.required(0, 0, isBusy: true).allowsProRes)
+    }
+
+    /// Without the space ProRes is a drive's; HEVC isn't touched. The interface can say which would do.
+    @Test func withoutTheRequiredSpaceProResNeedsADrive() {
+        let options = [VideoFixture.option(.proResRAW, storage: .externalDrive), VideoFixture.option(.appleLogProRes), VideoFixture.option(.standard)]
+        func choices(hasDrive: Bool = false, inside: Bool) -> VideoChoices {
+            VideoChoices(
+                settings: .neutral, options: options, app: VideoFixture.app, hasDrive: hasDrive, microphoneIsAllowed: true,
+                recordsProResInside: inside)
+        }
+        let without = choices(inside: false)
+        #expect(without.plan?.format == .standard)
+        #expect(without.formats.map(\.needsDrive) == [true, true, false])
+        #expect(without.formats.map(\.needsReservedStorage) == [false, true, false])
+        #expect(choices(inside: true).plan?.format == .appleLogProRes)
+        #expect(choices(inside: true).formats.allSatisfy { !$0.needsReservedStorage })
+        #expect(choices(hasDrive: true, inside: false).plan?.format == .appleLogProRes)
+        #expect(choices(hasDrive: true, inside: false).formats.allSatisfy { !$0.needsDrive && !$0.needsReservedStorage })
+    }
+
+    /// A camera that needs the space for ProRes, in Video.
+    static func modelThatNeedsIt(_ storage: ReservedVideoStorage) async -> (CameraModel, ScriptedVideoBackend) {
+        let backend = ScriptedVideoBackend(
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogProRes), VideoFixture.option(.standard)]]))
+        await backend.setReserved(storage)
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: nil, now: { .now },
+            deviceStatusReader: FakeStatusReader(bytes: 1_000_000_000_000))
+        model.video.options = VideoFixture.app
+        model.video.saver = FakeRecordingSaver()
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        return (model, backend)
+    }
+
+    /// The space isn't set up: Video starts in a format that records, never in ProRes, and in ProRes once
+    /// the person has set it up. An iPhone 18 Pro ended the app at the first recording (2026-12-29).
+    @Test func theCameraStartsInAFormatTheDeviceRecords() async {
+        let (model, backend) = await Self.modelThatNeedsIt(Self.required(0, 0))
+        #expect(await backend.videoStarts.map(\.plan.format) == [.standard])
+        await model.send(.video(.startRecording))
+        #expect(await backend.recordingStarts == 1, "HEVC needs none of it")
+        await model.send(.video(.stopRecording))
+        model.video.state = .idle
+        await backend.setReserved(Self.required(50, 50))
+        await model.send(.video(.readReservedStorage))
+        #expect(await backend.videoStarts.last?.plan.format == .appleLogProRes && model.video.plan?.format == .appleLogProRes)
+        await backend.setReserved(Self.required(50, 5))
+        await model.send(.video(.readReservedStorage))
+        #expect(model.video.plan?.format == .standard)
+    }
+
+    /// The space went away, or iOS is busy with it, since it was read: the camera isn't asked to record.
+    @Test(arguments: [required(0, 0), required(50, 50, isBusy: true)])
+    func aRecordingItCantTakeIsNotStarted(_ storage: ReservedVideoStorage) async {
+        let (model, backend) = await Self.modelThatNeedsIt(Self.required(50, 50))
+        await backend.setReserved(storage)
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.startFailed, nil))
+        #expect(await backend.recordingStarts == 0)
+    }
+
+    /// The record button waits for the space to be filled up, and the camera keeps ProRes meanwhile.
+    @Test func aRecordingWaitsForTheFill() async {
+        let (model, backend) = await Self.modelThatNeedsIt(Self.required(50, 50))
+        let starts = await backend.videoStarts.count
+        await backend.setReserved(Self.required(50, 5))
+        model.fillReservedStorage()
+        await model.send(.video(.startRecording))
+        #expect(await backend.reservedFills == 1)
+        #expect(await backend.recordingStarts == 1)
+        #expect(await backend.videoStarts.count == starts)
+        #expect(model.video.reservedStorage == Self.required(50, 50))
+    }
+
     @Test func itIsFilledOnlyWithRoomLeftForPhotos() {
         let used = Self.storage(50, 20)
         #expect(used.canBeFilled(freeBytes: 35_000_000_000))

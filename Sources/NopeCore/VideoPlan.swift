@@ -198,12 +198,16 @@ public struct VideoPlan: Equatable, Sendable {
     ///   - app: The app's own choices.
     ///   - hasDrive: Whether the recording will be written to a connected external drive.
     ///   - microphoneIsAllowed: Whether the app may use the microphone.
+    ///   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
+    ///     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
     /// - Returns: `nil` when the lens can record nothing the app offers on this storage.
     public init?(
-        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool
+        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool,
+        recordsProResInside: Bool = true
     ) {
         let usable = options.filter {
-            app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty && (hasDrive || $0.storageNeed == .any)
+            app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty
+                && $0.fits(hasDrive: hasDrive, recordsProResInside: recordsProResInside)
         }
         let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
         let timeLapse = TimeLapse(settings), playbackRate = timeLapse.map { VideoFrameRate($0.playbackRate) }
@@ -374,6 +378,18 @@ public struct VideoPlan: Equatable, Sendable {
     }
 }
 
+extension VideoFormatOption {
+    /// Whether the storage in use takes a recording of this option.
+    ///
+    /// - Parameters:
+    ///   - hasDrive: Whether it will be written to a connected external drive.
+    ///   - recordsProResInside: Whether the device's own storage takes ProRes now.
+    /// - Returns: `false` when it needs a drive, or space on the device that isn't set aside.
+    func fits(hasDrive: Bool, recordsProResInside: Bool) -> Bool {
+        hasDrive || (storageNeed == .any && (format.codec == .hevc || recordsProResInside))
+    }
+}
+
 extension Lens {
     /// A copy of the lens with other exposure limits.
     ///
@@ -431,6 +447,11 @@ public struct VideoChoices: Equatable, Sendable {
         /// interface shows it dimmed, with the reason (decision V35).
         public let needsDrive: Bool
 
+        /// Whether, instead of a drive, space set aside on the device would do
+        /// (``ReservedVideoStorage/isRequired``). Only while ``needsDrive`` is `true`. An interface then
+        /// names both.
+        public let needsReservedStorage: Bool
+
         /// About how many bytes a second a recording in this format uses, with the person's other
         /// choices (``VideoPlan/estimatedBytesPerSecond``), so an interface can say how the formats'
         /// files differ in size. `nil` where it can't be recorded now and where nothing says.
@@ -441,10 +462,14 @@ public struct VideoChoices: Equatable, Sendable {
         /// - Parameters:
         ///   - format: The format.
         ///   - needsDrive: Whether it needs an external drive and none is connected.
+        ///   - needsReservedStorage: Whether space set aside on the device would do too. Defaults to `false`.
         ///   - estimatedBytesPerSecond: About how many bytes a second it uses. Defaults to unknown.
-        init(format: VideoFormat, needsDrive: Bool, estimatedBytesPerSecond: Double? = nil) {
+        init(
+            format: VideoFormat, needsDrive: Bool, needsReservedStorage: Bool = false, estimatedBytesPerSecond: Double? = nil
+        ) {
             self.format = format
             self.needsDrive = needsDrive
+            self.needsReservedStorage = needsReservedStorage
             self.estimatedBytesPerSecond = estimatedBytesPerSecond
         }
     }
@@ -514,22 +539,29 @@ public struct VideoChoices: Equatable, Sendable {
     ///   - app: The app's own choices.
     ///   - hasDrive: Whether the recording will be written to a connected external drive.
     ///   - microphoneIsAllowed: Whether the app may use the microphone.
+    ///   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
+    ///     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
     public init(
-        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool
+        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool,
+        recordsProResInside: Bool = true
     ) {
         let offered = options.filter { app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty }
-        let usable = offered.filter { hasDrive || $0.storageNeed == .any }
+        let usable = offered.filter { $0.fits(hasDrive: hasDrive, recordsProResInside: recordsProResInside) }
         let plan = VideoPlan(
-            settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed)
+            settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed,
+            recordsProResInside: recordsProResInside)
         self.plan = plan
         formats = VideoFormat.allCases.filter { format in offered.contains { $0.format == format } }.map { format in
             // What this format would record with the person's other choices.
             var chosen = settings
             chosen.format = format
             let own = VideoPlan(
-                settings: chosen, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed)
+                settings: chosen, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed,
+                recordsProResInside: recordsProResInside)
             return FormatChoice(
                 format: format, needsDrive: !usable.contains { $0.format == format },
+                needsReservedStorage: !usable.contains { $0.format == format }
+                    && offered.contains { $0.format == format && $0.storageNeed == .any },
                 estimatedBytesPerSecond: own?.format == format ? own?.estimatedBytesPerSecond : nil)
         }
         let sizes = usable.filter { $0.format == plan?.format }

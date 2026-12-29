@@ -306,7 +306,8 @@ public final class VideoModel {
         guard let options else { return nil }
         return VideoChoices(
             settings: settings, options: capabilities.options(for: lens.id), app: options,
-            hasDrive: drives.place(for: settings).drive != nil, microphoneIsAllowed: microphoneAccess == .allowed)
+            hasDrive: drives.place(for: settings).drive != nil, microphoneIsAllowed: microphoneAccess == .allowed,
+            recordsProResInside: reservedStorage?.allowsProRes ?? true)
     }
 
     /// Records that the camera confirmed the start.

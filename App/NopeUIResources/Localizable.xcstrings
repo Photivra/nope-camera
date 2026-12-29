@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ needs at least 10 GB of Pro Video Storage, set up in iOS Settings, or an external drive." : {
+      "comment" : "Under a dimmed ProRes format in Settings, on an iPhone that records ProRes only to Pro Video Storage or to an external drive, while neither is there (issue #22). The value is the format's name, such as Apple Log · ProRes 422 HQ. Pro Video Storage is Apple's name: use the words of iOS Settings in your language. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
     "%@\n%@" : {
       "comment" : "A choice in the Burst sheet: the speed's name, such as Fast, over its explanation, such as \"As fast as the camera is ready\", on the next line. Keep the line break."
     },

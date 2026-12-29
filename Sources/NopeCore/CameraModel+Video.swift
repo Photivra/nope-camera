@@ -104,9 +104,27 @@ extension CameraModel {
             isSigned: isSigned)
     }
 
-    /// Reads the space the device keeps free for ProRes recordings.
+    /// Reads the space the device keeps free for ProRes recordings, and restarts the camera in another
+    /// format when ProRes can, or can no longer, be recorded to the device.
     func readReservedStorage() async {
+        let allowed = video.reservedStorage?.allowsProRes
         video.reservedStorage = await video.backend?.reservedVideoStorage()
+        if (video.reservedStorage?.allowsProRes ?? true) != (allowed ?? true) { await applyWaitingVideoChanges() }
+    }
+
+    /// Checks, before a recording to the device starts, that iOS takes it: where ProRes needs the space
+    /// kept free for it, iOS must have filled it up again, and enough must be left.
+    ///
+    /// **Assumption** until a device check: that filling it takes a moment only, so the record button
+    /// waits for it.
+    ///
+    /// - Parameter plan: What is recorded.
+    /// - Throws: ``RecordingError/startFailed`` when iOS wouldn't take it.
+    private func checkReservedStorage(for plan: VideoPlan) async throws(RecordingError) {
+        guard plan.format.codec != .hevc, video.reservedStorage?.isRequired == true else { return }
+        await reservedStorageFill?.value
+        await readReservedStorage()
+        guard video.reservedStorage?.isUsed(for: plan.format.codec) == true else { throw .startFailed }
     }
 
     /// Asks the system to fill that space up again after a recording used some, unless too little free
@@ -114,12 +132,16 @@ extension CameraModel {
     /// that starts meanwhile is written to the ordinary storage.
     func fillReservedStorage() {
         reservedStorageFill = Task {
-            await readReservedStorage()
-            guard let reserved = video.reservedStorage else { return }
+            // Not kept yet: with little left, the camera would change its format only until it is filled.
+            guard let reserved = await video.backend?.reservedVideoStorage() else { return }
             deviceStatus.refresh()
-            guard reserved.canBeFilled(freeBytes: deviceStatus.availableStorageBytes) else { return }
+            guard reserved.canBeFilled(freeBytes: deviceStatus.availableStorageBytes) else {
+                await readReservedStorage()
+                return
+            }
             video.reservedStorage = ReservedVideoStorage(
-                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, isBusy: true)
+                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, isBusy: true,
+                isRequired: reserved.isRequired)
             await video.backend?.fillReservedVideoStorage()
             await readReservedStorage()
         }
@@ -353,8 +375,8 @@ extension CameraModel {
         await video.readDrives()
         guard video.options != nil, let backend = video.backend else { return }
         await readVideoCapabilities(from: backend)
-        // Not waited for: neither the camera's start nor a recording depends on it.
-        Task { await readReservedStorage() }
+        // Before the first plan: without the space, some devices record no ProRes.
+        video.reservedStorage = await backend.reservedVideoStorage()
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
         enterCameraMode(video.isAvailable ? video.offer.mode(for: video.mode) : .photo)
@@ -537,6 +559,7 @@ extension CameraModel {
         }
         do throws(RecordingError) {
             let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
+            if files.isEmpty { try await checkReservedStorage(for: plan) }
             video.secondsLeftAtStart = estimatedRecordingSeconds
             try await backend.startRecording(
                 metadata: details.items, to: files.first,

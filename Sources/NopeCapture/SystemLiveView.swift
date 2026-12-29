@@ -91,9 +91,13 @@ final class SystemLiveView: @unchecked Sendable {
     /// The attached camera, or `nil`. Queue-confined.
     private var device: AVCaptureDevice?
 
-    /// The size of the frames asked for while the camera is configured for video, or `nil` in Photo,
+    /// How the frames are asked for while the camera is configured for video, or `nil` in Photo,
     /// where iOS chooses a preview size. Queue-confined.
-    private var videoFrameSize: PhotoDimensions?
+    private var videoDelivery: LiveVideoDelivery?
+
+    /// `false` once the camera didn't run in ProRes RAW beside the frames; they are then left out in RAW
+    /// until the app is started again. Queue-confined.
+    private var rawRunsWithFrames = true
 
     /// What the frames hold, which decides their pixel format. Queue-confined.
     private var signal = HistogramSignal.preview
@@ -150,7 +154,7 @@ final class SystemLiveView: @unchecked Sendable {
     /// (``LiveVideoOutputRule/belongsInSession(isNeeded:hasCamera:isVideo:)``). Call only on `queue`.
     private func needsDidChange() {
         guard device != nil else { return }
-        guard videoFrameSize == nil else {
+        guard videoDelivery == nil else {
             updateConnection()
             return
         }
@@ -189,15 +193,16 @@ final class SystemLiveView: @unchecked Sendable {
         connection.isEnabled = needsFrames
     }
 
-    /// Asks for the frames' pixel format (``LiveFrameFormat``) and, in Video, for ``videoFrameSize``.
+    /// Asks for the frames' pixel format (``LiveFrameFormat``) and, in Video, for their size
+    /// (``videoDelivery``).
     private func applyFrameSettings() {
         var settings: [String: Any] = [:]
         if let format = LiveFrameFormat.wanted(for: signal, offered: videoOutput.availableVideoPixelFormatTypes) {
             settings[kCVPixelBufferPixelFormatTypeKey as String] = format
         }
-        if let videoFrameSize {
-            settings[kCVPixelBufferWidthKey as String] = videoFrameSize.width
-            settings[kCVPixelBufferHeightKey as String] = videoFrameSize.height
+        if case .sized(let size) = videoDelivery {
+            settings[kCVPixelBufferWidthKey as String] = size.width
+            settings[kCVPixelBufferHeightKey as String] = size.height
         }
         videoOutput.videoSettings = settings
     }
@@ -209,23 +214,44 @@ final class SystemLiveView: @unchecked Sendable {
     /// - Parameters:
     ///   - device: The attached camera.
     ///   - signal: What the frames hold (`VideoFormat.liveSignal`), which false color's bands follow.
-    func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal) {
+    ///   - isRAW: Whether the camera records ProRes RAW, beside which iOS scales no frame
+    ///     (``LiveVideoDelivery``).
+    func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal, isRAW: Bool) {
         self.signal = signal
         delegate.update(signal: signal)
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         let size = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
-        videoFrameSize = LiveVideoFrameSize.size(for: PhotoDimensions(width: Int(size.width), height: Int(size.height)))
+        videoDelivery = .delivery(
+            isRAW: isRAW, size: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
+            rawRunsWithFrames: rawRunsWithFrames)
         videoOutput.automaticallyConfiguresOutputBufferDimensions = false
-        videoOutput.deliversPreviewSizedOutputBuffers = false
+        videoOutput.deliversPreviewSizedOutputBuffers = videoDelivery == .previewSized
+        // RAW must not be asked for the last format's size as the output is added.
+        if isRAW { videoOutput.videoSettings = [:] }
+    }
+
+    /// Takes the video output out of the session when the camera doesn't run in ProRes RAW beside it, so
+    /// that the recording comes first. The histogram, focus peaking, zebras, false color and a color
+    /// table then get no frames. Call only on `queue`, outside a configuration transaction.
+    ///
+    /// - Returns: Whether the output was taken out: only then is starting again worth a try.
+    func leaveOutOfRAW() -> Bool {
+        guard videoDelivery == .previewSized else { return false }
+        rawRunsWithFrames = false
+        videoDelivery = .leftOut
+        session.beginConfiguration()
+        updateVideoOutput()
+        session.commitConfiguration()
+        return true
     }
 
     /// Returns the video output to iOS's preview size, before the camera or its format changes; the
     /// output is out of the session until ``updateVideoOutput()``. Does nothing in Photo. Call only on
     /// `queue`, inside a configuration transaction.
     func leaveVideo() {
-        guard videoFrameSize != nil else { return }
+        guard videoDelivery != nil else { return }
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
-        videoFrameSize = nil
+        videoDelivery = nil
         signal = .preview
         delegate.update(signal: signal)
         applyFrameSettings()
@@ -238,7 +264,7 @@ final class SystemLiveView: @unchecked Sendable {
     func updateVideoOutput() {
         let isAttached = session.outputs.contains(videoOutput)
         let belongs = LiveVideoOutputRule.belongsInSession(
-            isNeeded: needsFrames, hasCamera: device != nil, isVideo: videoFrameSize != nil)
+            isNeeded: needsFrames, hasCamera: device != nil, delivery: videoDelivery)
         if belongs && !isAttached {
             guard session.canAddOutput(videoOutput) else { return }
             session.addOutput(videoOutput)
@@ -249,7 +275,7 @@ final class SystemLiveView: @unchecked Sendable {
                 connection.isVideoMirrored = false
             }
             // The formats offered depend on the camera's format, so they are read again.
-            if videoFrameSize != nil { applyFrameSettings() }
+            if videoDelivery != nil { applyFrameSettings() }
         } else if !belongs && isAttached {
             session.removeOutput(videoOutput)
         }
