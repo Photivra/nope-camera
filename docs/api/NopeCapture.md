@@ -3436,6 +3436,23 @@ iOS count as denied: the app must not assume access it can't confirm.
 
 - Parameter status: `AVExternalStorageDevice.authorizationStatus`.
 
+## `DriveConcern/init(_:)`
+
+internal, declared in `Sources/NopeCapture/DriveConcern+AVFoundation.swift`
+
+```swift
+init?(_ reason: AVExternalStorageDevice.ReasonNotRecommendedForCaptureUse)
+```
+
+Converts one of the system's reasons for not recommending a drive
+(https://developer.apple.com/documentation/avfoundation/avexternalstoragedevice/reasonnotrecommendedforcaptureuse).
+A reason added in a later iOS has no case, so it becomes `nil`: the interface then says only
+that the drive isn't recommended.
+
+Requires iOS 27, where the system first names its reasons.
+
+- Parameter reason: An element of `AVExternalStorageDevice.reasonsNotRecommendedForCaptureUse`.
+
 ## `FileRecording`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
@@ -12239,12 +12256,12 @@ static let frameRates: [VideoFrameRate]
 The frame rates offered, in frames per second, where a format has them
 (docs/design/release-1.3.md, section 5).
 
-## `VideoCatalog/options(from:storageBytes:)`
+## `VideoCatalog/options(from:storageBytes:model:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil) -> [VideoFormatOption]
+static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil, model: String = ReservedStorageRequirement.deviceModel) -> [VideoFormatOption]
 ```
 
 Everything a camera can record.
@@ -12257,6 +12274,8 @@ that with a drive the whole range is offered (`VideoPlan` takes the first that f
   - formats: The camera's formats.
   - storageBytes: The size of the device's own storage, in bytes, or `nil` when unknown, which
     counts as large.
+  - model: The hardware model, which decides what counts as little storage
+    (``smallStorageBytes(for:)``). Defaults to this device's.
 - Returns: The options, the least processed format first.
 
 ## `VideoCatalog/pixelFormats(for:)`
@@ -12315,6 +12334,35 @@ static let smallStorageBytes: Int64
 
 The storage below which a device counts as a 128 GB model, in bytes: between 128 GB and the
 next size iPhones are sold with, 256 GB.
+
+## `VideoCatalog/smallStorageBytes(for:)`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static func smallStorageBytes(for model: String) -> Int64
+```
+
+The storage below which a device records ProRes inside in 1080p only.
+
+- Parameter model: The hardware model, such as `iPad17,3`.
+- Returns: ``smallStorageBytesOnIPad`` for an iPad and ``smallStorageBytes`` for every other
+  model, in bytes.
+
+## `VideoCatalog/smallStorageBytesOnIPad`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let smallStorageBytesOnIPad: Int64
+```
+
+The storage below which an iPad counts as a small model, in bytes: between 256 GB and the next
+size iPad Pro is sold with, 512 GB. "ProRes video recording up to 4K at 30 fps (1080p at 30 fps
+for 256GB storage)" (Apple, iPad Pro technical specifications, read 2026-12-29).
+
+**Assumption** until an iPad Pro is tried: that iOS refuses 4K ProRes inside a 256 GB iPad as
+it does inside a 128 GB iPhone.
 
 ## `VideoCatalog/tenBit420`
 

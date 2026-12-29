@@ -1697,6 +1697,16 @@ NopeCore	DriveAccess	enum DriveAccess
 NopeCore	DriveAccess/allowed	case allowed
 NopeCore	DriveAccess/denied	case denied
 NopeCore	DriveAccess/notDetermined	case notDetermined
+NopeCore	DriveConcern	: CaseIterable
+NopeCore	DriveConcern	: Equatable
+NopeCore	DriveConcern	: Hashable
+NopeCore	DriveConcern	: Sendable
+NopeCore	DriveConcern	: SendableMetatype
+NopeCore	DriveConcern	enum DriveConcern
+NopeCore	DriveConcern/encrypted	case encrypted
+NopeCore	DriveConcern/slow	case slow
+NopeCore	DriveConcern/speedUnknown	case speedUnknown
+NopeCore	DriveConcern/unsupportedFormat	case unsupportedFormat
 NopeCore	DriveIntent	: Equatable
 NopeCore	DriveIntent	: Sendable
 NopeCore	DriveIntent	: SendableMetatype
@@ -1826,10 +1836,12 @@ NopeCore	ExternalDrive	: Identifiable
 NopeCore	ExternalDrive	: Sendable
 NopeCore	ExternalDrive	: SendableMetatype
 NopeCore	ExternalDrive	struct ExternalDrive
+NopeCore	ExternalDrive/concerns	let concerns: Set<DriveConcern>
 NopeCore	ExternalDrive/freeBytes	let freeBytes: Int64?
 NopeCore	ExternalDrive/id	let id: String
-NopeCore	ExternalDrive/init(id:name:freeBytes:isRecommended:)	init(id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true)
+NopeCore	ExternalDrive/init(id:name:freeBytes:isRecommended:concerns:)	init(id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true, concerns: Set<DriveConcern> = [])
 NopeCore	ExternalDrive/isRecommended	let isRecommended: Bool
+NopeCore	ExternalDrive/mainConcern	var mainConcern: DriveConcern? { get }
 NopeCore	ExternalDrive/name	let name: String
 NopeCore	ExternalDrivesModel	: Copyable
 NopeCore	ExternalDrivesModel	: Escapable
