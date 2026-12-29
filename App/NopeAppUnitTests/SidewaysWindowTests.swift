@@ -20,12 +20,14 @@ struct SidewaysWindowTests {
             .environment(\.hidesCameraInSidewaysWindow, hides)
             .environment(\.verticalSizeClass, height)
         let image = try #require(ImageRenderer(content: square).cgImage)
-        var alpha: [UInt8] = [0]
-        let context = try #require(CGContext(
-            data: &alpha, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: nil,
-            bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue))
+        // One pixel: red, green, blue and alpha.
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = try #require(
+            CGContext(
+                data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return alpha[0] > 0
+        return pixel[3] > 0
     }
 
     /// Only the sideways window of an app that keeps its camera in portrait leaves it out.
