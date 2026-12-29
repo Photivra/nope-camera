@@ -92,7 +92,9 @@ jobs:
     # The January 1 run publishes this repository's site; a fork's scheduled run skips it all.
     if: github.event_name != 'schedule' || github.repository == 'Photivra/nope-camera'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The job takes 16 to 20 minutes: 9 for the tests of the checks, 7 to 8 for the browser checks of every
+    # kind of page, 3 for Lighthouse (measured 2026-12-29).
+    timeout-minutes: 30
     permissions:
       contents: read
       # The January 1 guard reads the github-pages deployments to find the live site's commit.
