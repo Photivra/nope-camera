@@ -187,6 +187,17 @@ struct AppConfigurationTests {
         let plan = VideoPlan(
             settings: .neutral, options: small, app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
         #expect(plan?.option.format == .standard, "the largest size wins")
+        let large = [
+            VideoFormatOption(
+                format: .appleLog2ProRes, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160),
+                frameRates: [24, 30]),
+            VideoFormatOption(
+                format: .standard, resolution: .openGate, dimensions: PhotoDimensions(width: 4032, height: 3024),
+                frameRates: [24, 30]),
+        ]
+        let openGate = VideoPlan(
+            settings: .neutral, options: large, app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
+        #expect(openGate?.option.format == .appleLog2ProRes, "open gate in HEVC doesn't pass over ProRes in 4K")
         #expect(VideoConfig.options.hevcDataRate == .high)
         #expect(VideoConfig.options.keepsExposurePerMode)
         #expect(VideoConfig.options.recordsLargestSize, "no Resolution setting: Help and the store text say so")

@@ -174,7 +174,7 @@ enum ControlText {
     }
 
     /// The relative focus position as a word alone: Near, Middle or Far, the names Help quotes. A
-    /// readout too narrow for the word shows ``focusNumber(_:)`` alone.
+    /// readout shows ``focusNumber(_:)`` alone.
     ///
     /// - Parameter position: The lens position, 0 (closest) to 1 (far).
     static func focusWord(_ position: Double) -> String {

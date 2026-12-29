@@ -192,6 +192,53 @@ struct TurnedPopupLayout: Layout {
     }
 }
 
+/// The button of a popup the app draws: reports the popup to the turned block's host while it is open,
+/// and takes VoiceOver back when the popup closes.
+///
+/// A system menu or popover returns VoiceOver to the button that opened it. A popup the app draws
+/// has to do that itself, however it closes: by a choice, a tap outside, the escape gesture or the
+/// Escape key. Otherwise VoiceOver is left wherever the system puts it once the popup is gone.
+struct TurnedPopupAnchor<Popup: View>: ViewModifier {
+    /// Whether the popup is open.
+    @Binding var isPresented: Bool
+
+    /// What the popup shows.
+    let popup: () -> Popup
+
+    /// Whether the app draws the popup here.
+    @Environment(\.isInTurnedPopupHost) private var isInTurnedPopupHost
+
+    /// Whether VoiceOver is on the button.
+    @AccessibilityFocusState private var isFocused: Bool
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - isPresented: Whether the popup is open.
+    ///   - popup: What the popup shows.
+    init(isPresented: Binding<Bool>, popup: @escaping () -> Popup) {
+        _isPresented = isPresented
+        self.popup = popup
+    }
+
+    /// The button.
+    ///
+    /// - Parameter content: The button.
+    func body(content: Content) -> some View {
+        content
+            .accessibilityFocused($isFocused)
+            .anchorPreference(key: TurnedPopups.self, value: .bounds) { anchor in
+                guard isPresented else { return [] }
+                return [TurnedPopup(anchor: anchor, content: AnyView(popup())) { isPresented = false }]
+            }
+            .onChange(of: isPresented) { _, isOpen in
+                if TurnedPopupPlacement.returnsFocusToButton(isOpen: isOpen, isDrawnByApp: isInTurnedPopupHost) {
+                    isFocused = true
+                }
+            }
+    }
+}
+
 /// A menu that reads upright however the iPhone is held: the system's `Menu`, or, in a part of the
 /// camera the app turned (``TurnedPopupHost``), the same choices drawn by the app.
 ///
@@ -209,9 +256,6 @@ struct UprightMenu<Items: View, MenuLabel: View>: View {
 
     /// Whether the drawn menu is open.
     @State private var isOpen = false
-
-    /// Whether VoiceOver is on the button, where it returns when the drawn menu closes.
-    @AccessibilityFocusState private var isFocused: Bool
 
     /// Creates a menu.
     ///
@@ -231,9 +275,9 @@ struct UprightMenu<Items: View, MenuLabel: View>: View {
             } label: {
                 label
             }
-            .accessibilityFocused($isFocused)
+            // VoiceOver returns to the button however the menu closes (``TurnedPopupAnchor``).
             .turnedPopup(isPresented: $isOpen) {
-                TurnedMenuItems(close: close) { items }
+                TurnedMenuItems(close: { isOpen = false }) { items }
             }
             // Turned back, the system's menu takes over, closed.
             .onDisappear { isOpen = false }
@@ -244,12 +288,6 @@ struct UprightMenu<Items: View, MenuLabel: View>: View {
                 label
             }
         }
-    }
-
-    /// Closes the drawn menu.
-    private func close() {
-        isOpen = false
-        isFocused = true
     }
 }
 
@@ -354,14 +392,12 @@ extension View {
     }
 
     /// Reports a popup to the turned block's host while it is open. It shows nothing outside one.
+    /// When it closes there, VoiceOver returns to this view, its button (``TurnedPopupAnchor``).
     ///
     /// - Parameters:
     ///   - isPresented: Whether it is open.
     ///   - content: What it shows.
     func turnedPopup(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
-        anchorPreference(key: TurnedPopups.self, value: .bounds) { anchor in
-            guard isPresented.wrappedValue else { return [] }
-            return [TurnedPopup(anchor: anchor, content: AnyView(content())) { isPresented.wrappedValue = false }]
-        }
+        modifier(TurnedPopupAnchor(isPresented: isPresented, popup: content))
     }
 }

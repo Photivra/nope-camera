@@ -1383,7 +1383,8 @@ again, each format once. A 128 GB device records ProRes inside in 1080p up to 30
 chooses a format, an app that always records the largest size (`VideoOptions.recordsLargestSize`) starts
 in the first of its preferred formats that gives up neither the frame rate nor the size another format has
 (`VideoPlan.formatsOfTheLargestSize`; the maintainer's decision of 2026-12-28): Photivra Nope Camera
-starts such a device in HEVC in 4K, not in ProRes 422 HQ in 1080p. A chosen format is kept. Not yet checked on a
+starts such a device in HEVC in 4K, not in ProRes 422 HQ in 1080p. Open gate counts as 4K there, so a lens
+with open gate only in HEVC still starts in ProRes in 4K (the maintainer's decision of 2026-12-29). A chosen format is kept. Not yet checked on a
 device: which codecs each iPhone lists, and that the start with the next format works
 (docs/TESTING.md, "Every ProRes codec on a device").
 

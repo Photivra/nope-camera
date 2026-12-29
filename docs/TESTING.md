@@ -8695,8 +8695,9 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
    Apple Log, else as standard video, else HEVC; ProRes RAW HQ with a drive that takes it. The largest
    size wins (the maintainer's decision of 2026-12-28): where ProRes inside the device is smaller than
    HEVC (a 128 GB model; 60 fps on any model), the first format is HEVC in 4K, and ProRes 422 HQ again
-   once a drive is in use. Open gate counts as a larger size: note which formats have it inside the
-   device, since a lens with open gate in HEVC only would start in HEVC. Apple Log 2 takes no photo
+   once a drive is in use. Open gate counts as 4K (the maintainer's decision of 2026-12-29): build 32
+   started an iPhone 18 Pro in HEVC in open gate, and the next build must start it in ProRes 422 HQ in
+   4K at 30 fps, with HEVC, once chosen, still in open gate. Apple Log 2 takes no photo
    while recording.
 7. **A LUT in ProRes.** Standard video in each ProRes 422 codec with a 65-point LUT, as in "A LUT in a
    video on a device": the app encodes the drawn frames in that codec itself. No frame may be missing in
@@ -8799,9 +8800,11 @@ Not run yet. In Video, record each of these and look at the file frame by frame:
    with it.
 2. **The first step** after that goes to the next marked value, and back to Auto works.
 3. **Finer focus.** Move the slider and tap Decrease and Increase from 0 to 100: the number changes by one
-   each time ("Near 32", "Middle 33"), the readout keeps its width, and VoiceOver reads the word and the
-   number. On an iPhone 390 or 393 points wide the readouts are in one row, and focus shows its number alone
-   there; its dial has the word. Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
+   each time ("Near 32", "Middle 34" two steps later), and VoiceOver reads the word and the number. The
+   readouts keep their widths and are in one row on an iPhone 390 or 393 points wide. Each shows A or M
+   over its value alone: ISO without "ISO", and focus its number without the word. VoiceOver still
+   says "ISO"; how the narrower ISO and focus readouts change the row on each iPhone is not measured yet.
+   Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
 4. **A value for each mode.** In Photo set 1/1000 s and ISO 100. In Video the shutter and ISO start on Auto;
    set 1/50 s. Back in Photo the shutter is 1/1000 s and ISO 100; in Video again it is 1/50 s and ISO is on Auto.
    Focus, white balance and exposure compensation are the same in both. Set All Controls to Auto and

@@ -69,6 +69,21 @@ struct PhotoDriveTextTests {
         #expect(width(Self.drive, size: .accessibility1) > width(nil, size: .accessibility1))
     }
 
+    /// At accessibility text sizes the LUT's name is shown with a drive too: it stands under the format,
+    /// so the status is taller with a name than without. The word "Drive" is only tried below those sizes.
+    @Test func theFormatStatusShowsTheLUTsNameWithADriveAtTheLargestTextSizes() {
+        #expect(FormatChip.fitsDriveWord(hasDrive: true, isAccessibilitySize: false))
+        #expect(!FormatChip.fitsDriveWord(hasDrive: true, isAccessibilitySize: true))
+        #expect(!FormatChip.fitsDriveWord(hasDrive: false, isAccessibilitySize: false))
+        #expect(!FormatChip.fitsDriveWord(hasDrive: false, isAccessibilitySize: true))
+        func height(styleName: String?) -> CGFloat {
+            let chip = FormatChip(format: .bayerRAW(pixelFormat: "bggr"), savedFormats: [.raw], styleName: styleName, drive: Self.drive) {}
+            return UIHostingController(rootView: chip.environment(\.dynamicTypeSize, .accessibility3))
+                .sizeThatFits(in: CGSize(width: 402, height: 852)).height
+        }
+        #expect(height(styleName: "Warm") > height(styleName: nil))
+    }
+
     /// Where the line is short, the LUT's name and then "Drive" go before the format's name wraps.
     @Test func theFormatStatusKeepsOneLineWhereItIsShort() {
         func size(_ drive: ExternalDrive?, style: String?, width: CGFloat) -> CGSize {

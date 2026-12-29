@@ -27,4 +27,16 @@ enum TurnedPopupPlacement {
             y: min(max(y, bounds.minY), bounds.maxY - height),
             width: width, height: height)
     }
+
+    /// Whether VoiceOver goes back to a popup's button now: when a popup the app draws closes. A system
+    /// menu or popover does that by itself, so the app does it only for its own, and however the popup
+    /// closed (a choice, a tap outside, the escape gesture).
+    ///
+    /// - Parameters:
+    ///   - isOpen: Whether the popup is open, after the change.
+    ///   - isDrawnByApp: Whether the app draws the popup: its button is in a turned part of the camera.
+    /// - Returns: `true` when the app's own popup has just closed.
+    static func returnsFocusToButton(isOpen: Bool, isDrawnByApp: Bool) -> Bool {
+        !isOpen && isDrawnByApp
+    }
 }
