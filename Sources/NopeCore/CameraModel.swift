@@ -183,7 +183,9 @@ public final class CameraModel {
     ///
     /// While it is `true` the interface ignores touches, except on the shutter and on the control
     /// that unlocks. The model refuses no intent for it: the shutter, the hardware buttons, the Apple
-    /// Watch, Siri and Shortcuts go on working. Offer it while ``NopeSettings/offersControlsLock``.
+    /// Watch, Siri and Shortcuts go on working. The one exception is the light press of the capture
+    /// button: its pickers are disabled and a pick changes nothing (``captureControlPickers()``), as it
+    /// is as easily pressed by accident as the screen. Offer it while ``NopeSettings/offersControlsLock``.
     public internal(set) var areControlsLocked = false
 
     /// Whether the app is in the foreground, as the interface last said with

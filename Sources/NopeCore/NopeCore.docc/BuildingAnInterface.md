@@ -125,7 +125,8 @@ as the no-RAW badge;
 - where the person's ``NopeSettings/offersControlsLock`` is on, offer a control that sends
   ``CameraIntent/setControlsLocked(_:)``. While ``CameraModel/areControlsLocked``, ignore touches
   except on the shutter and on the control that unlocks, which a touch must hold and VoiceOver,
-  Voice Control and Switch Control activate as any button. Unlock when the person turns the setting
+  Voice Control and Switch Control activate as any button. The model disables the capture button's
+  pickers meanwhile (``CameraModel/captureControlPickers()``); its full press still works. Unlock when the person turns the setting
   off.
 
 ### Test against a simulated backend

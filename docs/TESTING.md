@@ -8956,8 +8956,12 @@ choices, not measured values. On an iPhone, with Settings › Camera › Lock Co
 1. **Touches.** Lock from Q in Photo and in Video, also during a recording. Tap, hold, pinch and swipe on
    the picture, the readouts, the lens row, the pills, Q and Last Photo, upright and sideways: nothing
    changes. Rest a palm on the screen for several seconds: note whether it unlocks.
-2. **What still works.** The record button, the volume buttons, the Camera Control, the Apple Watch and
-   Siri start and stop a recording, and the shutter takes a photo.
+2. **What still works.** The record button, the volume buttons, a full press of the Camera Control, the
+   Apple Watch and Siri start and stop a recording, and the shutter takes a photo.
+   **The light press.** With all settings of Settings › Camera › Camera Control on, lock, then press
+   the Camera Control lightly and slide, in Photo, in Video and during a recording: exposure, lens and
+   the other values don't change. Lock while a picker is open too. Note what iOS shows for the disabled
+   pickers, and that a full press works from there. After unlocking, the light press works again.
 3. **Unlocking.** A tap on the pill shows Hold to Unlock; holding it for a second unlocks with a haptic.
    Note whether the haptic is felt during a recording with sound, where iOS may silence it.
    Do the same at the largest text size, where the controls scroll: the pill has no Large Content Viewer

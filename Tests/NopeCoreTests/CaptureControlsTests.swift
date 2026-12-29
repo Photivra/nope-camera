@@ -225,6 +225,20 @@ struct CaptureControlsTests {
         #expect(pickers[1].isEnabled)
     }
 
+    /// Locked controls keep the pickers and their values, disabled, and unlocking enables them again.
+    @Test func everyPickerIsDisabledWhileTheControlsAreLocked() async {
+        let (model, _) = await Self.camera(manual: true)
+        let unlocked = model.captureControlPickers()
+        await model.send(.setControlsLocked(true))
+        let locked = model.captureControlPickers()
+        #expect(locked.map(\.item) == [.exposureCompensation, .iso, .shutter, .lens])
+        #expect(locked.allSatisfy { !$0.isEnabled })
+        // Updated, not replaced: replacing them would reconfigure the session during a recording.
+        #expect(CaptureControlsModel.change(from: unlocked, to: locked) == .update(locked))
+        await model.send(.setControlsLocked(false))
+        #expect(model.captureControlPickers() == unlocked)
+    }
+
     @Test func theLensPickerIsDisabledWhileTheLensCannotBeChanged() async {
         let (model, _) = await Self.camera(items: [.lens])
         model.captureStatus = .capturing
@@ -353,6 +367,27 @@ struct CaptureControlsTests {
         #expect(await backend.updates == [ButtonBackend.Update(item: .iso, selectedIndex: inUse, isEnabled: true)])
     }
 
+    /// A pick that still arrives while the controls are locked changes nothing, and its picker goes
+    /// back to the value in use; once unlocked, the same pick works.
+    @Test func aPickWhileTheControlsAreLockedChangesNothing() async {
+        let (model, backend) = await Self.camera(items: [.exposureCompensation, .lens])
+        await model.send(.setControlsLocked(true))
+        await model.showCaptureControls(model.captureControlPickers(), on: backend)
+        await model.performCaptureControlPick(CaptureControlPick(item: .lens, index: 1), on: backend)
+        await model.performCaptureControlPick(CaptureControlPick(item: .exposureCompensation, index: 0), on: backend)
+        #expect(model.selectedLensID == Self.wide.id)
+        let zero = Self.step(.exposureCompensation, nearest: 0)
+        #expect(model.captureControlPickers().map(\.selectedIndex) == [zero, 0])
+        #expect(
+            await backend.updates == [
+                ButtonBackend.Update(item: .lens, selectedIndex: 0, isEnabled: false),
+                ButtonBackend.Update(item: .exposureCompensation, selectedIndex: zero, isEnabled: false),
+            ])
+        await model.send(.setControlsLocked(false))
+        await model.performCaptureControlPick(CaptureControlPick(item: .lens, index: 1), on: backend)
+        #expect(model.selectedLensID == Self.ultraWide.id)
+    }
+
     // MARK: - The two loops
 
     /// The loop shows the pickers, follows the camera's state and the person's choice, and ends
@@ -365,6 +400,11 @@ struct CaptureControlsTests {
         #expect(model.captureControls.isSupported)
         await model.send(.auto(.setExposureCompensation(1)))
         #expect(await waitUntilAsync { await !backend.updates.isEmpty })
+        await model.send(.setControlsLocked(true))
+        await waitOrFail("locking disables them") { model.captureControls.shown.allSatisfy { !$0.isEnabled } }
+        await model.send(.setControlsLocked(false))
+        await waitOrFail("unlocking enables them") { model.captureControls.shown.allSatisfy(\.isEnabled) }
+        #expect(await backend.sets.count == 1, "the session wasn't reconfigured")
         await model.send(.setCaptureControlItems([]))
         await waitOrFail("the pickers are removed") { model.captureControls.shown.isEmpty }
         #expect(await backend.sets.last == [])

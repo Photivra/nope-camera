@@ -49,7 +49,7 @@ When each picker exists (`CameraModel.captureControlPickers()`):
 | ISO, Shutter, Aperture | Manual Controls are on and the control can be set on this lens | The camera runs |
 | Lens | Two or more lenses in the group, and the lens in use is one of them | The camera runs and the lens may change (no series, no recording that keeps it) |
 
-A picker that exists but can't be changed is turned off, not removed. Pickers are replaced only when the set or their options change (a lens change, Manual Controls on or off, Photo to Video); otherwise only the selection and the enabled state are updated.
+While the controls are locked (Lock Controls), no picker can be changed; a full press still works (the maintainer's decision of 2026-12-28). A picker that exists but can't be changed is turned off, not removed. Pickers are replaced only when the set or their options change (a lens change, Manual Controls on or off, Photo to Video); otherwise only the selection and the enabled state are updated.
 
 A pick is performed with the intents the screen uses (`ManualControlIntent.setValue`, `AutoControlIntent.setExposureCompensation`, `CameraIntent.selectLens`), so every rule of those applies. A pick of the option the picker already shows is ignored.
 
