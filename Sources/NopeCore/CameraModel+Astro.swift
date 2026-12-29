@@ -19,12 +19,13 @@ extension CameraModel {
     /// while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, issue #178).
     /// Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
     /// tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
+    /// Never in Video, from the moment the mode changes: the hint is about a sharp photo.
     /// The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
     /// show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
     /// hides it for at least ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast
     /// enough again (issue #258).
     public var showsSteadyHint: Bool {
-        saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn
+        saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn && !video.isOn
     }
 
     /// Whether the helper can be turned on: the selected lens suits it, and the storage and

@@ -700,7 +700,7 @@ struct CameraHints: View {
 
     /// The hints that apply, or nothing.
     var body: some View {
-        SteadyHint(isShown: showsSteadyHint) {
+        SteadyHint(isShown: SteadyHint.hasPlace(isShown: showsSteadyHint, isVideoOn: model.video.isOn)) {
             // Hidden at once, without the minimum time shown, which is for a hint that leaves on
             // its own; the model then keeps it away for the app's quiet time
             // (`TimingConfig`, issue #258).
@@ -786,6 +786,18 @@ struct SteadyHint: View {
     init(isShown: Bool, close: @escaping @MainActor () -> Void) {
         self.isShown = isShown
         self.close = close
+    }
+
+    /// Whether the hint has its place: in Photo only. A change to Video hides it at once, also
+    /// within ``SteadyHintTiming/minimumShown``: there it would lie higher on an iPhone held
+    /// sideways, above the sound meter, and Video never asks for it.
+    ///
+    /// - Parameters:
+    ///   - isShown: Whether ``SteadyHintPresence`` shows it.
+    ///   - isVideoOn: Whether the camera is in Video.
+    /// - Returns: `true` to show it.
+    static func hasPlace(isShown: Bool, isVideoOn: Bool) -> Bool {
+        isShown && !isVideoOn
     }
 
     /// "Close Hint", the close button's spoken name (string 534).

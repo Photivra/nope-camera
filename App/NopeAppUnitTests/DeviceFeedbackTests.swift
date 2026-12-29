@@ -54,6 +54,13 @@ struct DeviceFeedbackTests {
         #expect(SteadyHintTiming.minimumShown == .seconds(2))
     }
 
+    @Test func theSteadyHintHasItsPlaceInPhotoOnly() {
+        #expect(SteadyHint.hasPlace(isShown: true, isVideoOn: false))
+        #expect(!SteadyHint.hasPlace(isShown: true, isVideoOn: true), "gone at once, within its two seconds too")
+        #expect(!SteadyHint.hasPlace(isShown: false, isVideoOn: false))
+        #expect(!SteadyHint.hasPlace(isShown: false, isVideoOn: true))
+    }
+
     @Test func theSteadyHintIsAnnouncedAtMostOnceInTenSeconds() {
         let start = ContinuousClock.now
         var timing = SteadyHintTiming()

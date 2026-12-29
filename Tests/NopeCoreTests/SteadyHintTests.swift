@@ -75,6 +75,19 @@ struct SteadyHintTests {
         #expect(model.showsSteadyHint)
     }
 
+    /// Video never shows it, also in the moment between the change of mode and the camera's new
+    /// start, when the readings are still Photo's.
+    @Test func aChangeToVideoHidesItBeforeTheCameraRestarts() async {
+        let (model, _) = await makeModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+        model.enterCameraMode(.video)
+        #expect(model.manual.showsSteadyHint, "the camera hasn't restarted yet")
+        #expect(!model.showsSteadyHint)
+        model.enterCameraMode(.photo)
+        #expect(model.showsSteadyHint)
+    }
+
     /// Show Steady Hint (issue #178): off hides the hint only; the shutter and the readings
     /// that decide it are unchanged, so turning it on again shows it at once.
     @Test func theShowSteadyHintSwitchHidesTheHintOnly() async {
