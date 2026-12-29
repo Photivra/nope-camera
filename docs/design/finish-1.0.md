@@ -196,6 +196,33 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
      their 52 points.
   3. The picture gets narrower: only on an iPhone with a Home button, which has no inset, where it is
      332 points of 375 (88%) over a 45 point shutter, against 75% in the 4:3 area.
+- **The lens row is wholly on the picture or wholly under it.** Where the room under the picture holds
+  the lens row and the row of the smallest shutter, the lens row lies under the picture and the shutter
+  row has what is left (`VideoPictureFrame.lensRowLiesUnderPicture`): open gate on 375 × 667 leaves 123
+  points, so the lens row is under the picture over a 55 point shutter, where the picture's edge cut
+  through the lens buttons. Elsewhere the lens row lies on the picture's end, and where the picture is
+  narrower than the screen its end buttons are 8 points inside the picture.
+- **The two rows are balanced around the picture's end** (the maintainer's decision of 2026-12-29). The
+  lens buttons are as far above it as Last Photo and Q are below it (`VideoPictureFrame.lensRowLift`):
+  13 points each at 375 × 812, where the lens buttons had 6; 21 points each at 440 × 956, where they
+  had 3. Worked out, not measured. They are never nearer than 8 points, as every control on the picture
+  is from its edges, so a recording's red frame (4 points, inside the edge) has clear picture between
+  itself and them: 8 points at 375 × 667, where they had 6.
+- **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
+  maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
+  video, as far from that edge as the lens buttons are from the picture's end. The format and the pills
+  stay at the top. Upright, they stay under the format.
+- **iPad and the column layout: beside the picture where there is room** (the maintainer's decision of
+  2026-12-29). In Video, where the space above and under the picture holds the status and the format line
+  with 8 points from the picture, the status is above the picture as one row (format, sound meter,
+  pills) and the format line under it (`VideoPictureFrame.liesOutsidePicture`); both or neither. An iPad held upright has that space; held sideways, in a
+  small window or with a taller status, they stay on the picture. Notices, hints and the manual
+  readouts stay on the picture. Not measured.
+- **Show Controls is a round "C" in Video held sideways** (the maintainer's decision of 2026-12-29), on
+  every iPhone, always. Turned upright there, the word's capsule is 85 points long: 5 points from the
+  picture in the 88-point shutter row (measured at 440 points), onto the picture under a lower row and,
+  at 375 × 667, past the screen's edge. Upright, in Photo and in the column layout it is the word.
+  VoiceOver and Voice Control names don't change.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".

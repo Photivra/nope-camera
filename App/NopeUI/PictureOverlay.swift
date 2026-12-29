@@ -601,11 +601,14 @@ struct LeadingTrailingRowLayout: Layout {
         for (index, subview) in subviews.enumerated() {
             let size = sizes[index]
             let x = index == 0 ? bounds.minX : bounds.maxX - size.width
+            // On one line the parts are level at their middles: a format status with a 44-point
+            // target and a 28-point pill beside it were 8 points apart at their tops.
+            let top = oneLine ? bounds.minY + (bounds.height - size.height) / 2 : y
             // On one line each part is offered no size, so it takes its natural one: offered its
             // measured width, the pills could round a fraction of a point short and fold a pill
             // into +n. On a line of its own a part is offered the whole width.
             subview.place(
-                at: CGPoint(x: x, y: y), proposal: oneLine ? .unspecified : ProposedViewSize(width: bounds.width, height: nil))
+                at: CGPoint(x: x, y: top), proposal: oneLine ? .unspecified : ProposedViewSize(width: bounds.width, height: nil))
             if !oneLine, size.height > 0 { y += size.height + spacing }
         }
     }

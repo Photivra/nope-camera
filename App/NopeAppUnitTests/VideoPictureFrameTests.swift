@@ -38,7 +38,8 @@ struct VideoPictureFrameTests {
         (CGSize(width: 375, height: 647), 0.0, CGSize(width: 331.88, height: 590), 45.0),
     ])
     func theShutterGetsSmallerBeforeThePictureGetsNarrower(space: CGSize, bottomInset: Double, expected: CGSize, diameter: Double) {
-        let rowHeight = VideoPictureFrame.shutterRowHeight(under: wide, in: space, bottomInset: bottomInset, largest: 88, smallest: 57)
+        let rowHeight = VideoPictureFrame.shutterRowHeight(
+            under: wide, in: space, bottomInset: bottomInset, lensRowHeight: 56, largest: 88, smallest: 57)
         let size = VideoPictureFrame.size(of: wide, in: space, shutterRowHeight: rowHeight, bottomInset: bottomInset)
         #expect(abs(size.width - expected.width) < 0.01)
         #expect(abs(size.height - expected.height) < 0.01)
@@ -51,7 +52,9 @@ struct VideoPictureFrameTests {
 
     @Test func theShutterRowKeepsItsFullHeightForASizeWithoutAnArea() {
         let none = PhotoDimensions(width: 0, height: 0)
-        #expect(VideoPictureFrame.shutterRowHeight(under: none, in: CGSize(width: 440, height: 860), bottomInset: 34, largest: 88, smallest: 57) == 88)
+        #expect(VideoPictureFrame.shutterRowHeight(
+            under: none, in: CGSize(width: 440, height: 860), bottomInset: 34, lensRowHeight: 56, largest: 88, smallest: 57) == 88)
+        #expect(!VideoPictureFrame.lensRowLiesUnderPicture(none, in: CGSize(width: 440, height: 860), bottomInset: 34, lensRowHeight: 56, smallest: 57))
     }
 
     @Test func theShutterIsNeverUnderItsSmallestOrOverItsFullSize() {
@@ -117,5 +120,81 @@ struct VideoPictureFrameTests {
         #expect(abs(size.height - 614.6) < 0.1)
         // It ends above the lens row and the shutter row.
         #expect(VideoPictureFrame.rowsOverPicture(pictureHeight: size.height, spaceHeight: 860, rowsHeight: 56, shutterRowHeight: 88) == 0)
+    }
+
+    /// Open gate on a 375 × 667 screen: the picture leaves 123.5 points, which hold the lens row and a
+    /// smaller shutter's row, so the picture's edge doesn't cut through the lens buttons.
+    @Test func theLensRowGoesUnderThePictureWhereASmallerShutterMakesRoom() {
+        let space = CGSize(width: 375, height: 647)
+        #expect(VideoPictureFrame.lensRowLiesUnderPicture(iPhoneOpenGate, in: space, bottomInset: 0, lensRowHeight: 56, smallest: 57))
+        let rowHeight = VideoPictureFrame.shutterRowHeight(
+            under: iPhoneOpenGate, in: space, bottomInset: 0, lensRowHeight: 56, largest: 88, smallest: 57)
+        #expect(abs(rowHeight - 67.2) < 0.1)
+        #expect(abs(VideoPictureFrame.shutterDiameter(rowHeight: rowHeight, largestRowHeight: 88, fullDiameter: 76) - 55.2) < 0.1)
+        let size = VideoPictureFrame.size(of: iPhoneOpenGate, in: space, shutterRowHeight: rowHeight, bottomInset: 0)
+        #expect(size.width == 375)
+        // Nothing lies on the picture's end.
+        #expect(VideoPictureFrame.rowsOverPicture(pictureHeight: size.height, spaceHeight: 647, rowsHeight: 56, shutterRowHeight: rowHeight) < 0.01)
+    }
+
+    /// 16:9 on the same screen leaves no room for both: the lens row stays on the picture's end.
+    @Test func theLensRowStaysOnThePictureWhereThereIsNoRoomUnderIt() {
+        let space = CGSize(width: 375, height: 647)
+        #expect(!VideoPictureFrame.lensRowLiesUnderPicture(wide, in: space, bottomInset: 0, lensRowHeight: 56, smallest: 57))
+        // With much room under it, as open gate on a large iPhone has, the shutter keeps its full row.
+        let large = CGSize(width: 440, height: 860)
+        #expect(VideoPictureFrame.lensRowLiesUnderPicture(iPhoneOpenGate, in: large, bottomInset: 34, lensRowHeight: 56, smallest: 57))
+        #expect(VideoPictureFrame.shutterRowHeight(under: iPhoneOpenGate, in: large, bottomInset: 34, lensRowHeight: 56, largest: 88, smallest: 57) == 88)
+    }
+
+    @Test func theRowsGoDownTogetherWhereTheLensRowIsUnderThePicture() {
+        // The picture leaves 130 points inside the space for a 56-point lens row and an 88-point shutter row.
+        let drop = VideoPictureFrame.shutterRowDrop(
+            pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, lensRowUnderPicture: 56, bottomInset: 34)
+        #expect(abs(drop - 15.5) < 0.01)
+        // The same picture with the lens row on its end: the shutter row has room.
+        #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
+    }
+
+    /// The lens buttons are as far above the picture's end as Last Photo and Q are below it.
+    @Test func theLensRowIsAsFarFromThePicturesEndAsTheButtonsBesideTheShutter() {
+        // 375 × 812: the shutter row (78.3) starts at the picture's end; Q (52) is 13.2 under it.
+        let mini = VideoPictureFrame.lensRowLift(
+            pictureHeight: 666.67, spaceHeight: 728, shutterRowHeight: 78.33, shutterRowDrop: 17, sideButton: 52, lensRowInset: 6, smallestGap: 8)
+        #expect(abs(mini - 7.17) < 0.01)
+        // 440 × 956: the row starts 3.4 under the picture's end; Q is 21.4 under it, the lens buttons were 2.6 over it.
+        let large = VideoPictureFrame.lensRowLift(
+            pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, shutterRowDrop: 13.61, sideButton: 52, lensRowInset: 6, smallestGap: 8)
+        #expect(abs(large - 18.78) < 0.01)
+        // 375 × 667: the smallest row leaves Q 2.5 points; the lens buttons keep 8 from the picture's
+        // end, so a recording's red frame has clear picture between itself and them.
+        #expect(VideoPictureFrame.lensRowLift(
+            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 6, smallestGap: 8) == 2)
+        // A row with more space of its own than either gap is not lifted.
+        #expect(VideoPictureFrame.lensRowLift(
+            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 12, smallestGap: 8) == 0)
+    }
+
+    /// An iPad held upright has about 100 points above and under the picture; held sideways none.
+    @Test func theStatusLiesBesideThePictureOnlyWhereTheSpaceHoldsIt() {
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 80, space: 100, margin: 8))
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 92, space: 100, margin: 8))
+        #expect(!VideoPictureFrame.liesOutsidePicture(height: 93, space: 100, margin: 8))
+        // Before it is measured, in any space at all; never without space.
+        #expect(VideoPictureFrame.liesOutsidePicture(height: 0, space: 8, margin: 8))
+        #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
+    }
+
+    @Test func showControlsIsALetterInVideoHeldSideways() {
+        #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: false, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: false))
+    }
+
+    @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {
+        #expect(abs(VideoPictureFrame.meterRowLift(lensButtonGap: 21.4, overlayMargin: 8) - 13.4) < 0.01)
+        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 8, overlayMargin: 8) == 0)
+        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 0, overlayMargin: 8) == 0)
     }
 }

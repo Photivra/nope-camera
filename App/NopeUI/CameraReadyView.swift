@@ -123,6 +123,10 @@ struct CameraReadyView: View {
     /// The picture's frame in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
+    /// The measured height of the column layout's status, in points (``columnStatus``).
+    @State private var columnStatusHeight: CGFloat = 0
+    /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
+    @State private var columnFormatLineHeight: CGFloat = 0
 
     /// Q's panel's frame in the camera's space while it is open, or `nil`.
     @State private var quickPanelFrame: CGRect?
@@ -764,7 +768,26 @@ struct CameraReadyView: View {
     private var wideVideoShutterRowDrop: CGFloat {
         VideoPictureFrame.shutterRowDrop(
             pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
-            bottomInset: bottomInset)
+            lensRowUnderPicture: wideVideoLensRowLiesUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+    }
+
+    /// The shutter row's height with the smallest shutter, in points.
+    private var smallestShutterRowHeight: CGFloat {
+        CameraLayout.shutterRowHeight - ShutterButton.diameter + VideoPictureFrame.smallestShutter
+    }
+
+    /// The lens row's height in the wide video's layout, in points, shown or hidden: the shutter's
+    /// size and place follow from it, and stay as they are in clean view.
+    private var wideVideoLensRowHeight: CGFloat {
+        max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow)
+    }
+
+    /// Whether the lens row lies under the wide video's picture, not on its end
+    /// (``VideoPictureFrame/lensRowLiesUnderPicture(_:in:bottomInset:lensRowHeight:smallest:)``).
+    private var wideVideoLensRowLiesUnderPicture: Bool {
+        guard let dimensions = layoutVideoDimensions else { return false }
+        return VideoPictureFrame.lensRowLiesUnderPicture(
+            dimensions, in: size, bottomInset: bottomInset, lensRowHeight: wideVideoLensRowHeight, smallest: smallestShutterRowHeight)
     }
 
     /// The shutter row's height under a wide video's picture: its smallest height in Photo, or
@@ -774,8 +797,8 @@ struct CameraReadyView: View {
         let largest = CameraLayout.shutterRowHeight
         guard let dimensions = layoutVideoDimensions else { return largest }
         return VideoPictureFrame.shutterRowHeight(
-            under: dimensions, in: size, bottomInset: bottomInset, largest: largest,
-            smallest: largest - ShutterButton.diameter + VideoPictureFrame.smallestShutter)
+            under: dimensions, in: size, bottomInset: bottomInset, lensRowHeight: wideVideoLensRowHeight, largest: largest,
+            smallest: smallestShutterRowHeight)
     }
 
     /// The shutter's diameter in the layout in use: smaller under a wide video's picture where the
@@ -789,10 +812,44 @@ struct CameraReadyView: View {
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
     /// is hidden.
     private var wideVideoRowsHeight: CGFloat {
-        showsControls ? max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow) : 0
+        showsControls ? wideVideoLensRowHeight + wideVideoLensRowLift : 0
     }
 
-    /// The stacked layout for a video wider than a photo (issue #439; the maintainer's decision of
+    /// How far the lens row is lifted on the wide video's picture, in points
+    /// (``VideoPictureFrame/lensRowLift(pictureHeight:spaceHeight:shutterRowHeight:shutterRowDrop:sideButton:lensRowInset:)``);
+    /// zero where the row lies under the picture.
+    private var wideVideoLensRowLift: CGFloat {
+        guard !wideVideoLensRowLiesUnderPicture else { return 0 }
+        return VideoPictureFrame.lensRowLift(
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
+            shutterRowDrop: wideVideoShutterRowDrop, sideButton: NopeSize.quick,
+            lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2, smallestGap: NopeSpace.xs)
+    }
+
+    /// How much further than the rows' own 8 points the sound meter's row is from the picture's
+    /// lower edge as held sideways, on a wide video, in points
+    /// (``VideoPictureFrame/meterRowLift(lensButtonGap:overlayMargin:)``).
+    private var wideVideoMeterRowLift: CGFloat {
+        guard fillsWidthWithVideo else { return 0 }
+        let lensRowInset = (wideVideoLensRowHeight - lensControlsHeight) / 2
+        return VideoPictureFrame.meterRowLift(
+            lensButtonGap: wideVideoLensRowLiesUnderPicture ? 0 : lensRowInset + wideVideoLensRowLift - wideVideoShutterRowUnderPicture,
+            overlayMargin: NopeSpace.xs)
+    }
+
+    /// How far under the wide video's picture the shutter row starts, in points.
+    private var wideVideoShutterRowUnderPicture: CGFloat {
+        max(size.height + wideVideoShutterRowDrop - wideVideoShutterRowHeight - wideVideoPictureSize.height, 0)
+    }
+
+    /// The lens row's margin at each side in the wide video's layout, in points: the row's usual one,
+    /// or more where the picture is narrower than the screen and the row lies on it, so the row's
+    /// end buttons are 8 points inside the picture and not beside it (seen on a 375 x 667 screen).
+    private var wideVideoLensRowMargin: CGFloat {
+        guard !wideVideoLensRowLiesUnderPicture else { return NopeSpace.m }
+        return max(NopeSpace.m, (size.width - wideVideoPictureSize.width) / 2 + NopeSpace.xs)
+    }
+
     /// 2026-12-29): the picture from the top of the space, as wide as the screen, with the lens row
     /// over its end and the shutter row under it, at its smallest height. The shutter is never on
     /// the picture: where the picture leaves the row too little of the space, the row is moved down
@@ -817,7 +874,8 @@ struct CameraReadyView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
-                            .padding(.horizontal, NopeSpace.m)
+                            .padding(.bottom, wideVideoLensRowLift)
+                            .padding(.horizontal, wideVideoLensRowMargin)
                     }
                 }
                 // Q's panel covers the lens row, never the shutter row.
@@ -1017,6 +1075,34 @@ struct CameraReadyView: View {
             ZStack {
                 pictureArea(isColumn: true)
                     .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
+                    // In Video, where the space above and below the picture holds them, the status
+                    // with the sound meter is above the picture and the format line under it, 8
+                    // points from its edge, and nothing of them lies on it (the maintainer's
+                    // decision of 2026-12-29: an iPad held upright has the room).
+                    .overlay(alignment: .topLeading) {
+                        if columnStatusLiesOutside {
+                            // A frame without height at the picture's edge, with the row standing
+                            // on it: an alignment guide had no effect here (seen in the Simulator).
+                            columnOuterStatus
+                                .padding(.horizontal, NopeSpace.xs)
+                                .padding(.bottom, NopeSpace.xs)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(height: 0, alignment: .bottom)
+                        }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
+                            // The same at the lower edge, with the line hanging from it.
+                            columnFormatLine
+                                .padding(.top, NopeSpace.xs)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(height: 0, alignment: .top)
+                        }
+                    }
+                    // The row above the picture is measured only while it is there: after a
+                    // change of text size it is tried there again, so a height from a larger
+                    // size doesn't keep it on the picture.
+                    .onChange(of: dynamicTypeSize) { columnStatusHeight = 0 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
@@ -1027,6 +1113,59 @@ struct CameraReadyView: View {
             controlColumn
         }
     }
+
+    /// The column layout's status on the picture: the format with the pills, and in Video the
+    /// sound meter under it.
+    private var columnStatus: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            // The format is a button until a recording starts, with a target of 44
+            // points; its row keeps that height, so nothing moves then.
+            pictureStatus
+                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
+            if model.video.isOn, showsControls { soundStatus }
+        }
+    }
+
+    /// Video's status above the picture in the column layout: one row, the format with the sound
+    /// meter beside it and the pills at the other end, so it needs little height. Its height is
+    /// measured here and kept while it is on the picture.
+    private var columnOuterStatus: some View {
+        LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
+            HStack(spacing: NopeSpace.xs) {
+                formatChip
+                if showsControls { soundStatus }
+            }
+            pillsAndDriveMode
+        }
+        .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnStatusHeight = $0 }
+    }
+
+    /// The column layout's format line in Video: size, frame rate and time left. Its height is
+    /// measured where it is shown, on the picture or under it; it is the same in both.
+    private var columnFormatLine: some View {
+        VideoFormatLine(model: model, isOnPicture: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnFormatLineHeight = $0 }
+    }
+
+    /// The space above the picture in the column layout, and the same under it, in points: the
+    /// picture is centered in the camera's height. Zero before the picture is measured.
+    private var columnSpaceBesidePicture: CGFloat {
+        guard layout == .column, model.video.isOn, pictureFrame.height > 0 else { return 0 }
+        return max((size.height - pictureFrame.height) / 2, 0)
+    }
+
+    /// Whether Video's status lies above the picture and its format line under it in the column
+    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:)``): both or neither,
+    /// by the taller of the two.
+    private var columnStatusLiesOutside: Bool {
+        VideoPictureFrame.liesOutsidePicture(
+            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xs)
+    }
+
+    /// Whether Video's format line lies under the picture in the column layout: where the status
+    /// lies above it.
+    private var columnFormatLineLiesOutside: Bool { columnStatusLiesOutside }
 
     /// The trailing column (BUILD-SPEC.md, 3.11): Settings, the lenses and Manual Controls at the
     /// top; Q, the shutter and the last photo centered on the shutter; Switch Camera at the
@@ -1456,11 +1595,19 @@ struct CameraReadyView: View {
         }
     }
 
+    /// Whether Show Controls is the round "C": in Video on an iPhone held sideways, always (the
+    /// maintainer's decision of 2026-12-29). Turned upright there, the word's capsule is 85 points
+    /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
+    /// or past the screen's edge in a lower one (measured in the Simulator).
+    private var showsControlsLetter: Bool {
+        VideoPictureFrame.showsControlsLetter(isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
+    }
+
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
     /// the photo button.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
-            ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
+            ShowControlsButton(isLetter: showsControlsLetter) { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
@@ -1613,23 +1760,18 @@ struct CameraReadyView: View {
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
                     if isColumn {
-                        // The status has the picture's upper corner here, so the sound meter goes
-                        // under it.
-                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                            // The format is a button until a recording starts, with a target of 44
-                            // points; its row keeps that height, so nothing moves then.
-                            pictureStatus
-                                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
-                            if model.video.isOn, showsControls { soundStatus }
-                        }
+                        // Above the picture where the space there holds it (``columnStatusLiesOutside``).
+                        if !columnStatusLiesOutside { columnStatus }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
-                        // it, with the sound meter and the format line under it as one row, upright
-                        // and held sideways alike (issue #439). The lens row has the picture's other end.
+                        // it. Upright, the sound meter and the format line are under it as one row;
+                        // held sideways they are at the picture's lower edge as held, in the bottom
+                        // stack (the maintainer's decision of 2026-12-29: "Move audio and fps overlays
+                        // to bottom of screen"; issue #439). The lens row has the picture's other end.
                         VStack(alignment: .leading, spacing: NopeSpace.xs) {
                             wideVideoStatus
                                 .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-                            if showsControls {
+                            if showsControls, !showsMeterInBottomStack {
                                 SidewaysVideoBottomRow(isAtTop: true) {
                                     soundStatus
                                 } line: {
@@ -1675,7 +1817,8 @@ struct CameraReadyView: View {
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
-                                    VideoFormatLine(model: model, isOnPicture: true)
+                                    // Under the picture where the space there holds it.
+                                    if !columnFormatLineLiesOutside { columnFormatLine }
                                 } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)
@@ -1769,11 +1912,11 @@ struct CameraReadyView: View {
 
     /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
     /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
-    /// its upright corner the meter lay on the status, which is on the picture then. A video as wide
-    /// as the screen keeps the meter under the status at the picture's top, since the lens row lies
-    /// on its end (issue #439).
+    /// its upright corner the meter lay on the status, which is on the picture then. So it is with a
+    /// video as wide as the screen too (the maintainer's decision of 2026-12-29; issue #439): held
+    /// upright, that video has the meter under the status at the picture's top.
     private var showsMeterInBottomStack: Bool {
-        rotation.isSideways && layout == .stacked && !fillsWidthWithVideo
+        rotation.isSideways && layout == .stacked
     }
 
     /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
@@ -1842,6 +1985,9 @@ struct CameraReadyView: View {
                         // Only text while a recording is under way: a tap there focuses, as beside it.
                         .allowsHitTesting(!model.video.state.isActive)
                 }
+                // On a wide video as far from the picture's edge as the lens buttons are from
+                // its end, so both keep the same room from the red frame of a recording.
+                .padding(.bottom, wideVideoMeterRowLift)
             }
         }
     }
@@ -2667,6 +2813,10 @@ struct SettingsGear: View {
 /// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
 /// layouts.
 struct ShowControlsButton: View {
+    /// Whether the button is the round "C" and not the word: in Video on an iPhone held sideways
+    /// (the maintainer's decision of 2026-12-29). VoiceOver and Voice Control names stay the same.
+    let isLetter: Bool
+
     /// Turns clean view off.
     let action: () -> Void
 
@@ -2675,8 +2825,11 @@ struct ShowControlsButton: View {
 
     /// Creates the button.
     ///
-    /// - Parameter action: Turns clean view off.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isLetter: Whether the button is the round "C". Defaults to the word.
+    ///   - action: Turns clean view off.
+    init(isLetter: Bool = false, action: @escaping () -> Void) {
+        self.isLetter = isLetter
         self.action = action
     }
 
@@ -2689,20 +2842,36 @@ struct ShowControlsButton: View {
 
     /// The button.
     var body: some View {
-        Button(action: action) {
-            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
-        .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
-        .accessibilityShowsLargeContentViewer()
+        styled
+            .accessibilityShowsLargeContentViewer {
+                Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
+            }
         .accessibilityLabel(
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."))
         .accessibilityInputLabels([
             Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls."),
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."),
         ])
+    }
+
+    /// The word's capsule, or the round letter.
+    @ViewBuilder private var styled: some View {
+        if isLetter {
+            Button(action: action) {
+                // The first letter of "Controls", as Q and the A and M of Manual Controls are
+                // letters; the same in every language.
+                Text(verbatim: "C").font(NopeFont.status)
+            }
+            .buttonStyle(NopeIconButtonStyle(prominence: .filled))
+        } else {
+            Button(action: action) {
+                Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
+            .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
+        }
     }
 }
 
