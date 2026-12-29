@@ -14,7 +14,8 @@
 #    security/dependency-floors.txt, which keeps each dependency at or above the version that
 #    fixes its published advisories (issue #409);
 # 3. THIRD_PARTY.md doesn't name a pinned package with its tested version;
-# 4. the quick start in README.md differs from the copy the outside-consumer project compiles
+# 4. the quick start in docs/BUILDING-YOUR-OWN-CAMERA.md differs from the copy the
+#    outside-consumer project compiles
 #    (Tools/PackageConsumer/Sources/PackageConsumer/QuickStart.swift);
 # 5. .spi.yml is larger than the Swift Package Index reads (1,500 bytes) or its documentation
 #    targets aren't the package's library products;
@@ -112,7 +113,7 @@ for identity, (_, _, tested_version) in sorted(tested.items()):
     if not row or not re.match(rf"{re.escape(tested_version)}(\s|$)", row.group(1).strip()):
         failures.append(f"THIRD_PARTY.md doesn't list {identity} at {tested_version} (Package.resolved)")
 
-# 4. The README's quick start is the compiled copy.
+# 4. The guide's quick start is the compiled copy.
 def between(text, start, end, name):
     match = re.search(rf"(?ms)^{re.escape(start)}[ \t]*\n(.*?)^{re.escape(end)}[ \t]*$", text)
     if not match:
@@ -122,10 +123,15 @@ def between(text, start, end, name):
 
 compiled_path = "Tools/PackageConsumer/Sources/PackageConsumer/QuickStart.swift"
 compiled = between(read(compiled_path), "// quick-start:begin", "// quick-start:end", compiled_path)
-shown = between(read("README.md"), "<!-- quick-start:begin -->", "<!-- quick-start:end -->", "README.md")
-fence = re.fullmatch(r"(?s)\s*```swift\n(.*?)```\s*", shown)
-if compiled and shown and (not fence or fence.group(1) != compiled):
-    failures.append(f"README.md's quick start differs from {compiled_path}: copy the lines between its markers into the README")
+guide_path = "docs/BUILDING-YOUR-OWN-CAMERA.md"
+# The guide is also a page of the site, whose build refuses HTML comments, so the code is found by its
+# heading: the first Swift block under "## Quick start".
+shown = re.search(r"(?ms)^## Quick start\n(.*?)(?=^## |\Z)", read(guide_path))
+fence = re.search(r"(?ms)^```swift\n(.*?)^```$", shown.group(1)) if shown else None
+if not shown:
+    failures.append(f"{guide_path} has no 'Quick start' section")
+elif compiled and (not fence or fence.group(1) != compiled):
+    failures.append(f"{guide_path}'s quick start differs from {compiled_path}: copy the lines between its markers into the guide's section")
 
 # 5. .spi.yml: within the Swift Package Index's size limit, documenting every library product.
 spi = read(".spi.yml")
