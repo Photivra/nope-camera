@@ -31,7 +31,7 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…showsSteadyHint:showsCloseUpHint:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, the close-up hint on, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…showsSteadyHint:showsCloseUpHint:…showsNoRAWOnLensButtons:showsFocalLengths:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, the close-up hint on, focal lengths on the lens buttons off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
 | `MetadataSettings.writesStandardFileTags`, `NopeSettings.setWritesStandardFileTags(_:)`, `PhotoDetails.writesStandardFileTags` and the `PhotoDetails` initializer that takes it | Deprecated. `writesColorSpaceTags` and `setWritesColorSpaceTags(_:)` replace them. The old names read and set the same choice. | Nothing, unless your app treats warnings as errors. Rename them, and change the text beside your switch: it no longer decides the version numbers ("Changes in what the package does"). |
 | 19 enumerations (next table) | 69 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
@@ -224,6 +224,9 @@ Photo then shows a video without its picture).
 - **The close-up hint.** `NopeSettings.showsCloseUpHint`, on by default, turns off the suggestion of
   `CameraModel.closeUpLens`, and `TimingOptions.closeUpHintQuietTime` keeps a closed one away for a
   time, through lens changes too.
+- **Focal lengths on lens buttons.** `NopeSettings.showsFocalLengths`, off by default, stores
+  whether an interface names its lenses by `Lens.equivalentFocalLength` in millimeters in place
+  of `Lens.magnification`. The package only stores it; drawing the label is the interface's.
 - **Flicker.** `CameraModel.showsFlickerHint` and `evenShutters` say when lights may flicker in a
   video and which shutter speeds avoid it (`LightFlicker`), where the camera reports flicker
   (`Lens.reportsFlicker`, iOS 27).

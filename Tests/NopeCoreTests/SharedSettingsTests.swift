@@ -515,6 +515,7 @@ struct NopeSettingsSnapshotTests {
         settings.setWhenSharing(Self.longest(WhenSharing.self))
         settings.setNeutralFileNames(true)
         settings.setShowsNoRAWOnLensButtons(false)
+        settings.setShowsFocalLengths(true)
         settings.setCorrectsDistortion(true)
         settings.setMeterMatch(MeterMatch(thirds: -6))
         settings.setLastPhotoOpens(Self.longest(LastPhotoOpens.self))

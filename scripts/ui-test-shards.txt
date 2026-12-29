@@ -948,3 +948,4 @@
 1 6 NopeAppUITests/testPagesOpenSidewaysOnAnIPhoneHeldSideways 180e 2e
 8 1 NopeAppUITests/testPagesOpenSidewaysOnAnIPhoneTippedFlat 120e 2e
 6 2 NopeAppUITests/testOtherPagesOpenSidewaysOnAnIPhoneHeldSideways 120e 2e
+5 1 NopeAppUITests/testTheLensButtonsInMillimetersSwitch 80e 80e

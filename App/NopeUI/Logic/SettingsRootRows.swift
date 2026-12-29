@@ -64,10 +64,11 @@ enum SettingsRootRows {
             header: .screen,
             // What the screen shows for photos only (the Processed marker, "No RAW", the steady
             // hint, the Live Activity of a photo series) is on All Photo Settings. Too Close Hint is
-            // here because that hint shows in Photo and in Video. Keep
+            // here because that hint shows in Photo and in Video, and so is Lens Buttons in mm: the lens buttons are the same
+            // in both. Keep
             // Night Mode After Astro stays under Night Mode, which it belongs to.
             rows: [
-                .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .nightMode, .keepNightModeAfterAstro,
+                .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
                 .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports

@@ -240,7 +240,8 @@ public struct SettingsScreen: View {
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
             offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses),
             offersCameraControl: camera?.captureControls.isSupported ?? false,
-            offersTooCloseHint: SettingsSearch.Availability.offersTooCloseHint(on: lenses)
+            offersTooCloseHint: SettingsSearch.Availability.offersTooCloseHint(on: lenses),
+            offersLensFocalLengths: LensFocalLength.isOffered(on: lenses)
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
@@ -859,6 +860,14 @@ public struct SettingsScreen: View {
                     "Suggests Ultra Wide when the subject may be too close to focus.", bundle: .module,
                     comment: "Explains the Too Close Hint switch in Settings › Screen. Ultra Wide is a lens; use the same translation as the lens's name."))
             .settingsRow(.tooCloseHint)
+        case .lensButtonsInMillimeters:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsFocalLengths }, set: { settings.setShowsFocalLengths($0) }),
+                title: Text(SettingsText.lensButtonsInMillimeters),
+                explanation: Text(
+                    "Shows each lens as its 35 mm equivalent focal length, such as 24, in place of 1×.", bundle: .module,
+                    comment: "Explains the Lens Buttons in mm switch in Settings › Screen. 24 is a focal length in millimeters and 1× is what the lens button shows with the switch off; keep both as written."))
+            .settingsRow(.lensButtonsInMillimeters)
         case .nightMode:
             ExplainedToggle(
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),

@@ -42,7 +42,8 @@ To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The
 ## Good to know {#notes}
 
 - While photos are taken, other lenses and **{ui:Switch Camera}** can't be chosen.
-- Lens numbers are the iPhone Camera app's names, not measurements.
+- Lens numbers are the iPhone Camera app's names, not measurements. To show focal lengths
+  instead, see [Lens Buttons in mm](topic:lens-buttons-in-mm).
 - A lens marked **{ui:No RAW}** can't save RAW. See
   [When a lens says Processed](topic:processed-marker).
 - Why the app never switches lenses by itself, not even for a close-up, is in

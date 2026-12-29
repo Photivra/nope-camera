@@ -19,6 +19,10 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
+  "lensButtonsInMillimeters.default": {
+    "text": "off",
+    "compare": "FactorySettingsConfig.values.showsFocalLengths (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
   "noRAWOnLensButtons.default": {
     "text": "on",
     "compare": "A new NopeSettings()'s showsNoRAWOnLensButtons (true when never set, NopeSettings.swift)"

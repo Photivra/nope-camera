@@ -94,6 +94,9 @@ public struct FactorySettings: Equatable, Sendable {
     public var showsProcessedMarker: Bool
     /// Whether the lens buttons say "No RAW" (``NopeSettings/showsNoRAWOnLensButtons``).
     public var showsNoRAWOnLensButtons: Bool
+    /// Whether the lens buttons show focal lengths in millimeters
+    /// (``NopeSettings/showsFocalLengths``).
+    public var showsFocalLengths: Bool
     /// The photo size chosen per lens; an empty dictionary is every lens at its default size
     /// (``NopeSettings/photoSizes``).
     public var photoSizes: [Lens.ID: PhotoDimensions]
@@ -153,6 +156,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - neutralFileNames: See ``neutralFileNames``.
     ///   - showsProcessedMarker: See ``showsProcessedMarker``.
     ///   - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
+    ///   - showsFocalLengths: See ``showsFocalLengths``.
     ///   - photoSizes: See ``photoSizes``.
     ///   - assistantAccess: See ``assistantAccess``.
     ///   - assistantAsk: See ``assistantAsk``.
@@ -171,7 +175,7 @@ public struct FactorySettings: Equatable, Sendable {
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
         showsSteadyHint: Bool, showsCloseUpHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
-        neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool,
+        neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool,
         photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel,
         correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode,
         cameraModeOffer: CameraModeOffer
@@ -210,6 +214,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.neutralFileNames = neutralFileNames
         self.showsProcessedMarker = showsProcessedMarker
         self.showsNoRAWOnLensButtons = showsNoRAWOnLensButtons
+        self.showsFocalLengths = showsFocalLengths
         self.photoSizes = photoSizes
         self.assistantAccess = assistantAccess
         self.assistantAsk = assistantAsk
@@ -222,9 +227,10 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
-    /// Creates the values as 1.2 did, without the eight that 1.3 added. They get the package's
+    /// Creates the values as 1.2 did, without the nine that 1.3 added. They get the package's
     /// built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
-    /// ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``VideoSettings/neutral``,
+    /// ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``showsFocalLengths`` off,
+    /// ``VideoSettings/neutral``,
     /// ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
     ///
     /// - Parameters:
@@ -264,7 +270,7 @@ extension FactorySettings {
     ///   - meterMatch: See ``meterMatch``.
     @available(
         *, deprecated,
-        message: "Pass smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, showsCloseUpHint, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+        message: "Pass smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, showsCloseUpHint, showsFocalLengths, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
     )
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
@@ -289,7 +295,7 @@ extension FactorySettings {
             showsSteadyHint: showsSteadyHint, showsCloseUpHint: true, appearance: appearance, customColors: customColors,
             shutterSound: shutterSound, whenSharing: whenSharing, neutralFileNames: neutralFileNames,
             showsProcessedMarker: showsProcessedMarker, showsNoRAWOnLensButtons: showsNoRAWOnLensButtons,
-            photoSizes: photoSizes, assistantAccess: assistantAccess, assistantAsk: assistantAsk,
+            showsFocalLengths: false, photoSizes: photoSizes, assistantAccess: assistantAccess, assistantAsk: assistantAsk,
             correctsDistortion: correctsDistortion, meterMatch: meterMatch, video: .neutral, cameraMode: .photo,
             cameraModeOffer: .photoAndVideo)
     }
@@ -321,7 +327,8 @@ extension FactorySettings {
             customColors: settings.customColors, shutterSound: settings.shutterSound,
             whenSharing: settings.whenSharing, neutralFileNames: settings.neutralFileNames,
             showsProcessedMarker: settings.showsProcessedMarker,
-            showsNoRAWOnLensButtons: settings.showsNoRAWOnLensButtons, photoSizes: settings.photoSizes,
+            showsNoRAWOnLensButtons: settings.showsNoRAWOnLensButtons,
+            showsFocalLengths: settings.showsFocalLengths, photoSizes: settings.photoSizes,
             assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk,
             correctsDistortion: settings.correctsDistortion, meterMatch: settings.meterMatch, video: settings.video,
             cameraMode: settings.cameraMode, cameraModeOffer: settings.cameraModeOffer)
@@ -385,6 +392,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.neutralFileNames, forKey: Key.neutralFileNames)
         store.set(factory.showsProcessedMarker, forKey: Key.showsProcessedMarker)
         store.set(factory.showsNoRAWOnLensButtons, forKey: Key.showsNoRAWOnLensButtons)
+        store.set(factory.showsFocalLengths, forKey: Key.showsFocalLengths)
         // Encoding a dictionary of strings to pairs of integers can't fail.
         store.set(try? JSONEncoder().encode(factory.photoSizes), forKey: Key.photoSizes)
         store.set(factory.assistantAccess, forKey: Key.assistantAccess)
