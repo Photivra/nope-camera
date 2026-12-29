@@ -66,6 +66,8 @@ APP_VERSION = re.search(r"^MARKETING_VERSION = (\S+)$", (ROOT / "Config/Base.xcc
 NEXT_VERSION = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), APP_VERSION)
 # The year the tests' builds are made in (UTC), for the footer's copyright years.
 BUILD_YEAR = int(TODAY[:4])
+# The end of a link that opens in a new tab, from its address on.
+NEW_TAB = ' target="_blank" rel="noopener">{}<span class="sr-only"> (opens in a new tab)</span></a>'
 # The test tree's first commit is dated before every "Last updated" in the repository, so the
 # staleness rules pass on the unchanged files whatever day the tests run.
 TREE_DATE = "2026-01-01T12:00:00+0000"
@@ -298,6 +300,7 @@ PAGE_CASES = [
     ("broken link", "support/index.html", "</main>", "<a href=\"/nowhere/\">x</a></main>", "broken link"),
     ("broken anchor", "support/index.html", "</main>", "<a href=\"/privacy/#nowhere\">x</a></main>", "broken anchor"),
     ("http link", "support/index.html", "</main>", "<a href=\"http://photivra.com/\">x</a></main>", "http: address"),
+    ("source link in the same tab", "support/index.html", "</main>", "<a href=\"https://github.com/Photivra/nope-camera\">x</a></main>", "doesn't open in a new tab"),
     ("two h1", "support/index.html", "</main>", "<h1>x</h1></main>", "h1 elements"),
     ("same title", "support/index.html", "<title>Help and support · Photivra Nope Camera</title>", "<title>Privacy policy · Photivra Nope Camera</title>", "the same title"),
     ("no description", "support/index.html", "<meta name=\"description\"", "<meta name=\"x-description\"", "no meta description"),
@@ -824,15 +827,22 @@ def build_cases(base):
     if review_link not in ((out / "support/index.html").read_text() if (out / "support/index.html").exists() else ""):
         failures.append("on the App Store: the support page has no write-review link")
     store_link = ('<a class="inline-flex items-center min-h-11 px-2 font-semibold text-nav" '
-                  'href="https://apps.apple.com/us/app/id6838151647">App Store</a></li></ul></nav>')
+                  'href="https://apps.apple.com/us/app/id6838151647"' + NEW_TAB.format("App Store") + '</li></ul></nav>')
     foot_link = ('<a class="inline-flex items-center min-h-11 text-ink font-semibold text-small" '
-                 'href="https://apps.apple.com/us/app/id6838151647">App Store</a></li></ul>\n<p')
+                 'href="https://apps.apple.com/us/app/id6838151647"' + NEW_TAB.format("App Store") + '</li></ul>\n<p')
     for page in ("index.html", "support/index.html", "help/shoot-raw/index.html"):
         text = (out / page).read_text() if (out / page).exists() else ""
         if store_link not in text:
             failures.append(f"on the App Store: {page}'s header has no App Store link, last")
         if foot_link not in text:
             failures.append(f"on the App Store: {page}'s footer has no App Store link, last")
+        # Every link to the repository or the App Store page opens in a new tab and says so; no other
+        # link does (the maintainer's request of 2026-12-29).
+        for link in re.findall(r"<a\b.*?</a>", text, re.S):
+            named = re.search(r'href="https://(github\.com/Photivra/nope-camera|apps\.apple\.com/us/app/id6838151647)"', link)
+            says = 'target="_blank" rel="noopener">' in link and link.endswith('<span class="sr-only"> (opens in a new tab)</span></a>')
+            if says if not named else not says:
+                failures.append(f"on the App Store: {page}: which links open in a new tab: {link}")
 
     tree, out = fresh("support-stale")
     set_last_updated(tree, "site/content/support.json", "2026-01-01")
