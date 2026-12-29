@@ -8798,7 +8798,13 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
    camera has started in Video. The same with the iPhone held sideways, and with Reduce Motion on.
 10. Frame guides, the safe area, the grid and the level follow the picture's new frame; Lock Controls,
     the focus square and pinch work over the whole picture.
-11. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
+11. The record button takes a tap on every part of it, also its lowest points, which lie under the safe
+    area on an iPhone with a Home indicator, in the app and in the Lock Screen camera. The camera's own
+    view reaches the screen's lower edge for that (`reachingLowerEdge(wrap:)`), which is measured in the
+    Simulator only. On an iPhone: the volume buttons and the Camera Control still take a photo and start
+    and stop a recording; with the keyboard open, as while a preset is named, and with a sheet over the
+    camera, the camera keeps its size and place; a swipe up from the lower edge still goes Home.
+12. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
     row, the shutter row. At the largest text size below the accessibility sizes nothing is cut.
 
 ### Every ProRes codec on a device (issue #22, to be run)

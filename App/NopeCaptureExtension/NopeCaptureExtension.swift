@@ -114,17 +114,20 @@ struct LockedCameraView: View {
         // Every screen is dark, as in the app.
         .modifier(SetsWindowAppearance())
         // The volume buttons and the Camera Control are the shutter while the camera runs, as in
-        // the app (AVKit, `onCameraCaptureEvent`).
-        .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
-            let phase: ShutterPhase =
-                switch event.phase {
-                case .began: .pressed
-                case .ended: .released
-                default: .cancelled
-                }
-            // Straight to the model, with no task in between: the events arrive on the main
-            // actor in the order the system made them (issue #100).
-            model.shutter(phase, from: .hardware)
+        // the app (AVKit, `onCameraCaptureEvent`). The view they put the camera in reaches the
+        // screen's lower edge, as in the app (issue #439).
+        .reachingLowerEdge { camera in
+            camera.onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
+                let phase: ShutterPhase =
+                    switch event.phase {
+                    case .began: .pressed
+                    case .ended: .released
+                    default: .cancelled
+                    }
+                // Straight to the model, with no task in between: the events arrive on the main
+                // actor in the order the system made them (issue #100).
+                model.shutter(phase, from: .hardware)
+            }
         }
         // A press that is down as the buttons are given back may never report its end (S6).
         .onChange(of: model.handlesHardwareButtons) { _, isOn in

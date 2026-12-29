@@ -497,16 +497,20 @@ struct NopeApp: App {
     /// simulated events.
     private var cameraWithControls: some View {
         cameraWithEnvironment
-            .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
-                let phase: ShutterPhase =
-                    switch event.phase {
-                    case .began: .pressed
-                    case .ended: .released
-                    default: .cancelled
-                    }
-                // Straight to the model, with no task in between: the events arrive on the main
-                // actor in the order the system made them (issue #100).
-                model.shutter(phase, from: .hardware)
+            // The view the capture events put the camera in reaches the screen's lower edge, so the
+            // record button under a wide video's picture takes its touches there (issue #439).
+            .reachingLowerEdge { camera in
+                camera.onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
+                    let phase: ShutterPhase =
+                        switch event.phase {
+                        case .began: .pressed
+                        case .ended: .released
+                        default: .cancelled
+                        }
+                    // Straight to the model, with no task in between: the events arrive on the main
+                    // actor in the order the system made them (issue #100).
+                    model.shutter(phase, from: .hardware)
+                }
             }
             // A press that is down as the buttons are given back may never report its end (S6).
             .onChange(of: model.handlesHardwareButtons) { _, isOn in
