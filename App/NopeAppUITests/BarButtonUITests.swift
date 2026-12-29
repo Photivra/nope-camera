@@ -25,8 +25,7 @@ extension NopeAppUITests {
 
     /// The appearances measured: a name, the system's setting and the launch arguments.
     static let barAppearances: [(name: String, appearance: XCUIDevice.Appearance, arguments: [String])] = [
-        ("light", .light, []),
-        ("dark", .dark, []),
+        ("Standard", .light, []),
         ("Hot Pink", .light, theme("hotPink")),
         ("White", .dark, theme("white")),
         ("Night Mode", .light, nightModeOn),
@@ -251,12 +250,8 @@ extension NopeAppUITests {
         let app = launchOnSettingsPage(
             "manual", page: "settings.formats", title: "Format",
             extraArguments: arguments + Self.manualControlsOnForShots)
-        // The marks are only measured in the named appearance if the app is in it: a Simulator can
-        // stop passing the setting on (``StuckAppearance``). A theme and Night Mode set their own
-        // light or dark look in every setting.
         if arguments.isEmpty {
-            assertAppearance(
-                app, isLight: appearance == .light, in: presentedSample(app, navigationBar: "Format"), "\(name): Format")
+            assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Format"), "\(name): Format")
         }
         var problems = measureBar(app, title: "Format", expected: ["help.button.settings.formats"], in: name)
         if arguments.contains(Self.nightModeOn[0]) {
@@ -317,8 +312,8 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testBarButtonsLightAndDark() throws {
-        measureBars(Self.barAppearances.prefix(2))
+    func testBarButtonsWithStandard() throws {
+        measureBars(Self.barAppearances.prefix(1))
     }
 
     @MainActor

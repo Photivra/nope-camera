@@ -1516,6 +1516,18 @@
         }
       }
     },
+    "Video: Save To, spoken" : {
+      "comment" : "Voice Control name of the Save To row of the Video group on the Settings list, never shown: the row says \"Save To\", as the Photos group's row does, so each also answers to a name of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Videos To"
+          }
+        }
+      }
+    },
     "Record to a Drive…" : {
       "comment" : "Button under Save To of the Video settings: iOS then asks whether the app may use external drives (issue #251).",
       "extractionState" : "manual"
@@ -1540,6 +1552,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save To"
+          }
+        }
+      }
+    },
+    "Photos: Save To, spoken" : {
+      "comment" : "Voice Control name of the Save To row of the Photos group on the Settings list, never shown: the row says \"Save To\", as the Video group's row does, so each also answers to a name of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Photos To"
           }
         }
       }
@@ -3148,6 +3172,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Video: Format, spoken" : {
+      "comment" : "Voice Control name of the Format row of the Video group on the Settings list, never shown: the row says \"Format\", as the Photos group's row does, so each also answers to a name of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video Format"
           }
         }
       }
@@ -4849,6 +4885,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Photos: Format, spoken" : {
+      "comment" : "Voice Control name of the Format row of the Photos group on the Settings list, never shown: the row says \"Format\", as the Video group's row does, so each also answers to a name of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo Format"
           }
         }
       }

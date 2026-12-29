@@ -25,7 +25,7 @@ Read from the code at `3f4f74e`; nothing here was measured on a device.
 | The app target sets `INFOPLIST_KEY_UILaunchScreen_Generation = YES` and nothing else for the launch screen. The built Info.plist holds an empty `UILaunchScreen` dictionary: no color, no image. | `App/NopeCamera.xcodeproj/project.pbxproj`, both configurations of the app target; `App/NopeApp-Info.plist` holds only the App Group key |
 | With no color, iOS uses the system background, which follows the light or dark appearance. | Apple, `UIColorName` (section 3) |
 | The app target has no asset catalog. The icon is `App/NopeApp/AppIcon.icon`. | `App/NopeApp/` |
-| The camera screen is always dark; first run, camera access declined and no camera follow the system appearance. | `App/NopeUI/ScreenAppearance.swift` |
+| The camera screen is always dark; first run, camera access declined and no camera follow the system appearance (until 1.3.0, where every screen is dark). | `App/NopeUI/ScreenAppearance.swift` |
 | The camera screen's background is the semantic `.background`. The window's dark style is set by a bridging view, on the next turn of the main actor after the view is updated. | `App/NopeUI/CameraScreen.swift` (`.background(.background)`); `App/NopeApp/Camera/SystemAppearance.swift` (`WindowAppearanceView.scheduleApply()`) |
 | The model starts in `.starting` and leaves it when the camera permission has been read: to `.ready`, where the session then starts (`sessionStatus == .starting`), or to `.needsPermission`, `.permissionDenied` or `.unavailable`. | `Sources/NopeCore/CameraModel.swift` |
 | In `.starting` the screen shows a spinner with "Starting the camera…" and the Settings button. With the session starting, the spinner and the same words are in the middle of the picture. | `CameraScreen.swift` (`content`, and the `if !isReady` row); `SessionStatusView.swift` |
@@ -142,7 +142,7 @@ The icon stays in `AppIcon.icon`; `ASSETCATALOG_COMPILER_APPICON_NAME` is unchan
 
 **Status bar.** In the light appearance the default status bar has dark content, which can't be seen on black; the clock would then appear when the app's dark window takes over. `UIStatusBarStyle` is the documented key for the status bar during launch. Expected to be enough; check 1 confirms it.
 
-**The first frame is black.** In `CameraScreen`, replace `.background(.background)` so that the background is `NopeColor.launchBackground` whenever `ScreenAppearance.of(model.state) == .camera` or Night Mode is on, and the semantic background otherwise. The color no longer depends on the window's style having been applied. The screens that follow the system keep the system background.
+**The first frame is black.** In `CameraScreen`, replace `.background(.background)` so that the background is `NopeColor.launchBackground` whenever `ScreenAppearance.of(model.state) == .camera` or Night Mode is on, and the semantic background otherwise. The color no longer depends on the window's style having been applied. The screens that follow the system keep the system background. (Since 1.3.0 every screen is dark, and the background is `NopeColor.cameraBackground` in every state.)
 
 **Nothing in the first frame is drawn and then removed.** In the `.starting` state, draw no Settings button and no spinner: only the background. The state lasts as long as reading the camera permission; a spinner there appears and is gone within a frame or two. VoiceOver still gets one element with the existing label "Starting the camera…". The Settings button stays on first run, camera access declined and no camera, as BUILD-SPEC.md 3.8 says. With step 1 alone, the spinner in the picture while the session starts stays as it is (figure `handoff-a`).
 
@@ -238,7 +238,7 @@ The app's first frame, in every case of the table, compared with the launch scre
 | iPad, iPhone Duo | The same | The same point in the window | The picture | `pair-ipad-*`, `pair-duo-*` |
 | Lock Screen camera | None | Black; then as the first row | The picture | `handoff-lock` |
 
-On first run in the light appearance the screen changes once from black to white (decision 5). It is one change, not a flash between two like screens, and it stops when camera access is granted.
+On first run in the light appearance the screen changes once from black to white (decision 5). It is one change, not a flash between two like screens, and it stops when camera access is granted. Since 1.3.0 first run is dark too, and there is no such change.
 
 ## 8. Acceptance criteria and automated checks
 
@@ -302,7 +302,7 @@ One chunk, after chunk A of BUILD-SPEC.md section 8 (it edits `CameraScreen.swif
 | 2 | The mark's colors | The icon's: `#EDEDEE` with the teal period. In the app teal means a verified fact; the period is the icon's, as decided for the icon, and is not a status. The alternatives are one color, or the whole mark at half brightness to light less at night. |
 | 3 | The mark's size | 96 pt on every device. |
 | 4 | The mark takes the spinner's place for the first start | Yes. This changes one thing that 0.3.0 does. Later starts keep the spinner; the words are the same. |
-| 5 | First run in the light appearance changes from black to white | Accept it. A launch screen that follows the system would bring the white screen back before the camera on every launch; making first run always dark would undo the rule that it follows the system. |
+| 5 | First run in the light appearance changes from black to white | Accept it. A launch screen that follows the system would bring the white screen back before the camera on every launch; making first run always dark would undo the rule that it follows the system. Replaced by the maintainer's decision of 2026-12-29: every screen is dark. |
 | 6 | No Settings button while the camera state is not yet known | Yes, as the figure `camera-starting` already draws it. It stays on first run, access declined and no camera. |
 | 7 | The indicator on the Lock Screen camera's first start | Yes. It is the same screen. |
 | 8 | A slow start | The mark and the words stay until the camera starts or fails. No timer. |

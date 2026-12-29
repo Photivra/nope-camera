@@ -432,8 +432,8 @@ struct NopeApp: App {
         // bug list).
         .environment(\.manualImages, .app)
         .modifier(FollowsWindowSizeClasses())
-        // Settings and the screens that aren't the camera follow the system's light or dark setting.
-        .modifier(ProvidesSystemAppearance())
+        // Every screen is dark, whatever the device's light or dark setting.
+        .modifier(SetsWindowAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
         .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
         .environment(\.safeAreaShare, ViewfinderConfig.safeAreaShare)

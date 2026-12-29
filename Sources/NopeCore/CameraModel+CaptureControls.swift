@@ -23,18 +23,20 @@ extension CameraModel {
     /// - Each value picker's options are the control's steps on the lens in use
     ///   (``ManualControlsModel/scale(for:)``), and its selection is the step nearest to the
     ///   value in use.
-    /// - Every picker is disabled while the camera isn't running.
+    /// - Every picker is disabled while the camera isn't running, and while the person locked the
+    ///   controls (``areControlsLocked``), so that a light press by accident changes nothing. They are
+    ///   disabled, not removed: removing them reconfigures the capture session, also during a recording.
     ///
     /// - Returns: The pickers, in the order of `CaptureControlItem.allCases`. None without
     ///   labels (``CaptureControlsModel/labels``) or before the camera is ready.
     public func captureControlPickers() -> [CaptureControlPicker] {
         guard let labels = captureControls.labels, let capabilities, let lens = selectedLens else { return [] }
-        let isRunning = sessionStatus.canCapture
+        let isUsable = sessionStatus.canCapture && !areControlsLocked
         return captureControls.items.compactMap { item in
             if let control = item.manualControl {
-                return valuePicker(for: item, control: control, labels: labels, isRunning: isRunning)
+                return valuePicker(for: item, control: control, labels: labels, isUsable: isUsable)
             }
-            return lensPicker(lenses: capabilities.lenses, selected: lens, labels: labels, isRunning: isRunning)
+            return lensPicker(lenses: capabilities.lenses, selected: lens, labels: labels, isUsable: isUsable)
         }
     }
 
@@ -44,10 +46,10 @@ extension CameraModel {
     ///   - item: The item.
     ///   - control: The item's manual control.
     ///   - labels: The app's words and symbols.
-    ///   - isRunning: Whether the camera is running.
+    ///   - isUsable: Whether the camera is running and the controls aren't locked.
     /// - Returns: The picker, or `nil`.
     private func valuePicker(
-        for item: CaptureControlItem, control: ManualControl, labels: CaptureControlLabels, isRunning: Bool
+        for item: CaptureControlItem, control: ManualControl, labels: CaptureControlLabels, isUsable: Bool
     ) -> CaptureControlPicker? {
         guard let scale = manual.scale(for: control) else { return nil }
         let availability = manual.availability(of: control)
@@ -58,7 +60,7 @@ extension CameraModel {
         return CaptureControlPicker(
             item: item, title: labels.title(item), symbolName: labels.symbolName(item),
             optionTitles: scale.values.map { labels.value(control, $0) }, selectedIndex: selected,
-            isEnabled: isRunning && availability.isAdjustable)
+            isEnabled: isUsable && availability.isAdjustable)
     }
 
     /// The lens picker, or `nil` where the lens buttons offer no choice, or show lenses the one in
@@ -69,16 +71,16 @@ extension CameraModel {
     ///   - lenses: The device's lenses.
     ///   - selected: The lens in use.
     ///   - labels: The app's words and symbols.
-    ///   - isRunning: Whether the camera is running.
+    ///   - isUsable: Whether the camera is running and the controls aren't locked.
     /// - Returns: The picker, or `nil`.
-    private func lensPicker(lenses: [Lens], selected: Lens, labels: CaptureControlLabels, isRunning: Bool)
+    private func lensPicker(lenses: [Lens], selected: Lens, labels: CaptureControlLabels, isUsable: Bool)
         -> CaptureControlPicker?
     {
         let group = CameraSwitch.lensGroup(lenses: lenses, selected: selected)
         guard group.count > 1, let index = group.firstIndex(where: { $0.id == selected.id }) else { return nil }
         return CaptureControlPicker(
             item: .lens, title: labels.title(.lens), symbolName: labels.symbolName(.lens),
-            optionTitles: group.map { labels.lens($0) }, selectedIndex: index, isEnabled: isRunning && canChangeLens)
+            optionTitles: group.map { labels.lens($0) }, selectedIndex: index, isEnabled: isUsable && canChangeLens)
     }
 
     /// The intent a pick stands for, or `nil` when the picker has no such option any more, as
@@ -172,6 +174,9 @@ extension CameraModel {
     /// and a picker whose selection the package itself moved (as an automatic ISO changes) must
     /// never count as the person's choice, which would switch the control to Manual.
     ///
+    /// While the controls are locked (``areControlsLocked``) a pick changes nothing, whatever the
+    /// button still reports: the picker goes back to the value in use.
+    ///
     /// - Parameters:
     ///   - pick: The option chosen.
     ///   - backend: The backend.
@@ -181,7 +186,7 @@ extension CameraModel {
             let intent = captureControlIntent(for: pick)
         else { return }
         captureControls.requested[position].selectedIndex = pick.index
-        await send(intent)
+        if !areControlsLocked { await send(intent) }
         await showCaptureControls(captureControlPickers(), on: backend)
     }
 }

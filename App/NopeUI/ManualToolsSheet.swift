@@ -11,7 +11,7 @@ import SwiftUI
 /// their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
 /// decision 8; docs/design/BRACKETING.md, decision 1). Each section
 /// appears only when the selected lens supports it. Like the camera it covers, the sheet is dark
-/// in either system setting (``ScreenAppearance/camera``), and it covers the whole window on
+/// (``ScreenAppearance``), and it covers the whole window on
 /// every device. Done is the check mark in the top bar, after the "?", as on every other sheet
 /// (design 19, decision 128).
 ///

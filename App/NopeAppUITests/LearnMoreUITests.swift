@@ -98,9 +98,8 @@ extension NopeAppUITests {
             return
         }
         // iPad: the summary, the one text in the secondary color, is measured every time, with
-        // a margin over WCAG's 4.5:1 so that a lighter gray fails here before the audit's floor
-        // (#66666B on the light Settings popover's #F0F0F0 is 5.01:1; the earlier #6D6D72
-        // measured 4.52:1).
+        // a margin over WCAG's 4.5:1 so that a dimmer gray fails here before the audit's floor
+        // (the system's secondary label on the dark popover's #2C2C2E is 5.3:1).
         if isPad {
             let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
             assertThemeContrast(app, summary, atLeast: 4.9, "the topic's summary, with a margin", file: file, line: line)
@@ -223,10 +222,10 @@ extension NopeAppUITests {
             // as `audit` treats it.
             if issue.element == nil, issue.auditType == .contrast || (isPad && issue.auditType == .textClipped) { continue }
             if isPad, issue.auditType == .textClipped, let element, element.label == title, element.identifier != "help.title" { continue }
-            // iPad: in some runs the contrast check reports every text of the topic, black text on
-            // the light Settings popover's #F0F0F0 included (the title measured 18.43:1 and was
-            // set aside); the cause is not known (docs/TESTING.md describes it). The summary is
-            // the one text in the secondary color, #66666B, 5.01:1 on #F0F0F0, under the 7:1
+            // iPad: in some runs the contrast check reported every text of the topic, before 1.3.0
+            // black text on the light Settings popover's #F0F0F0 included (the title measured
+            // 18.43:1 and was set aside); the cause is not known (docs/TESTING.md describes it).
+            // The summary is the one text in the secondary color, 5.3:1 on #2C2C2E, under the 7:1
             // that sets a finding aside and over WCAG's 4.5:1 for its size. A finding on it is
             // measured against 4.5:1 instead (docs/TESTING.md, "UI tests and accessibility
             // audits"; the iPhone audit checks it); `auditHelpTopic` measures it against 4.9:1

@@ -246,27 +246,18 @@ struct DesignTokensTests {
     }
 
     /// A theme other than Standard sets the appearance of every screen, light when its text is
-    /// the darker color; Standard and Night Mode keep the 1.0.0 rule.
+    /// the darker color; Standard and Night Mode are dark.
     @Test func themesSetTheScreensAppearance() {
-        for appearance in [ScreenAppearance.camera, .system] {
-            for system in [ColorScheme.light, .dark, nil] {
-                for theme in [NopeTheme.hotPink, .orange, .white] {
-                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .light)
-                    #expect(appearance.colorScheme(isNightMode: true, system: system, theme: theme) == .dark)
-                }
-                for theme in [
-                    NopeTheme.green, .red, .blue, .purpleAndYellow, .gray, .darkHotPink, .darkGreen, .darkRed, .darkBlue,
-                    .darkOrange, .darkPurpleAndYellow, .darkGray,
-                ] {
-                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .dark)
-                }
-                #expect(
-                    appearance.colorScheme(isNightMode: false, system: system, theme: .standard)
-                        == appearance.colorScheme(isNightMode: false, system: system))
-            }
+        for theme in [NopeTheme.hotPink, .orange, .white] {
+            #expect(ScreenAppearance.colorScheme(isNightMode: false, theme: theme) == .light)
+            #expect(ScreenAppearance.colorScheme(isNightMode: true, theme: theme) == .dark)
         }
-        #expect(ScreenAppearance.system.colorScheme(isNightMode: false, system: .light, theme: .standard) == .light)
-        #expect(ScreenAppearance.camera.colorScheme(isNightMode: false, system: .light, theme: .standard) == .dark)
+        for theme in [
+            NopeTheme.standard, .green, .red, .blue, .purpleAndYellow, .gray, .darkHotPink, .darkGreen, .darkRed, .darkBlue,
+            .darkOrange, .darkPurpleAndYellow, .darkGray,
+        ] {
+            #expect(ScreenAppearance.colorScheme(isNightMode: false, theme: theme) == .dark)
+        }
     }
 
     /// The switch (owner's decision, issue #138): the system's with Standard; Night Mode's drawing

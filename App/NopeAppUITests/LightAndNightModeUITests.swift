@@ -248,11 +248,10 @@ extension NopeAppUITests {
 
     /// The master switch's title and the Location switch's explanation on Details in Each File
     /// (``NopeAppUITests/measuredLightDetailsLabels``; issue #340), which the audit's Dynamic Type
-    /// check is not asked about, are measured here instead, in the light setting where the audit
-    /// reported them: each is larger at every one of the nine text sizes than at the size before.
+    /// check is not asked about, are measured here instead: each is larger at every one of the nine
+    /// text sizes than at the size before.
     @MainActor
     func testDetailsSwitchTextsGrowAtEveryTextSize() throws {
-        useAppearance(.light)
         var areas: [String: [CGFloat]] = [:]
         try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the Settings audit tests.

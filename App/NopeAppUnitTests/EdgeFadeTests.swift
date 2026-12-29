@@ -99,17 +99,14 @@ struct EdgeFadeTests {
     }
 }
 
-/// The manual readout's three forms, in the design's order (25.2), and the row's tries before it
+/// The manual readout's two forms, in the design's order (25.2), and the row's tries before it
 /// takes two rows.
 @MainActor
 struct ReadoutValueLayoutTests {
-    /// Sample widths, in points, of the full form of three values at about the default text
-    /// size: "ISO 800", "1/60" and "ISO 12,096"; and of the unit-beside-mode form of the two ISO
-    /// values, which is as wide as the number. The rule is tested on these numbers; the UI tests
-    /// measure the drawn readouts.
-    static let shortISO: (full: CGFloat, unit: CGFloat) = (44, 22)
-    static let shutter: CGFloat = 26
-    static let fiveDigitISO: (full: CGFloat, unit: CGFloat) = (62, 38)
+    /// Sample widths, in points, of a short and a long value at about the default text size. The rule is
+    /// tested on these numbers; the UI tests measure the drawn readouts.
+    static let shortValue: CGFloat = 26
+    static let longValue: CGFloat = 62
 
     @Test func theInsetsAreTheDesigns() {
         #expect(ReadoutValueLayout.preferredInset == 8)
@@ -120,47 +117,34 @@ struct ReadoutValueLayoutTests {
     }
 
     @Test func aShortValueIsShownInFull() {
-        #expect(ReadoutValueLayout.form(fullWidth: Self.shortISO.full, unitBesideModeWidth: Self.shortISO.unit, tileWidth: 60) == .full)
-        #expect(ReadoutValueLayout.form(fullWidth: Self.shutter, unitBesideModeWidth: nil, tileWidth: 52) == .full)
+        #expect(ReadoutValueLayout.form(fullWidth: Self.shortValue, tileWidth: 52) == .full)
         // Its ideal tile keeps 8 points on each side.
-        #expect(ReadoutValueLayout.idealWidth(fullWidth: Self.shortISO.full) == Self.shortISO.full + 16)
+        #expect(ReadoutValueLayout.idealWidth(fullWidth: Self.shortValue) == Self.shortValue + 16)
     }
 
     @Test func aFullValueMayComeToFourPointsFromTheSides() {
         // 62 + 2 × 4 = 70: whole, at the smallest inset.
-        #expect(ReadoutValueLayout.form(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit, tileWidth: 70) == .full)
+        #expect(ReadoutValueLayout.form(fullWidth: Self.longValue, tileWidth: 70) == .full)
     }
 
     @Test func aLongValueIsScaledToEightyFivePercentAtMost() {
         // Chosen where it fits at 88%: 62 × 0.88 = 54.56, + 8 = 62.56.
-        #expect(ReadoutValueLayout.form(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit, tileWidth: 69) == .scaled)
-        #expect(ReadoutValueLayout.form(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit, tileWidth: 63) == .scaled)
+        #expect(ReadoutValueLayout.form(fullWidth: Self.longValue, tileWidth: 69) == .scaled)
+        #expect(ReadoutValueLayout.form(fullWidth: Self.longValue, tileWidth: 63) == .scaled)
     }
 
-    @Test func aFiveDigitISOMovesItsUnitUpRatherThanBeingCut() {
-        #expect(ReadoutValueLayout.form(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit, tileWidth: 62) == .unitBesideMode)
-        #expect(ReadoutValueLayout.form(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit, tileWidth: 46) == .unitBesideMode)
-    }
-
-    @Test func aValueWithoutAUnitWordStaysScaled() {
-        #expect(ReadoutValueLayout.form(fullWidth: 60, unitBesideModeWidth: nil, tileWidth: 40) == .scaled)
-        #expect(ReadoutValueLayout.form(fullWidth: 62, unitBesideModeWidth: 80, tileWidth: 50) == .scaled)
-    }
-
-    @Test func theNarrowestTileHoldsTheNarrowestForm() {
-        let fiveDigits = ReadoutValueLayout.minimumWidth(fullWidth: Self.fiveDigitISO.full, unitBesideModeWidth: Self.fiveDigitISO.unit)
-        #expect(abs(fiveDigits - (Self.fiveDigitISO.unit + 8)) < 0.001)
-        let scaled: CGFloat = 40 * 0.88 + 8
-        #expect(abs(ReadoutValueLayout.minimumWidth(fullWidth: 40, unitBesideModeWidth: nil) - scaled) < 0.001)
-        #expect(abs(ReadoutValueLayout.minimumWidth(fullWidth: 40, unitBesideModeWidth: 60) - scaled) < 0.001)
+    @Test func theNarrowestTileHoldsTheScaledValue() {
+        #expect(abs(ReadoutValueLayout.minimumWidth(fullWidth: 40) - (40 * 0.88 + 8)) < 0.001)
+        // Narrower still, the value stays scaled.
+        #expect(ReadoutValueLayout.form(fullWidth: 60, tileWidth: 40) == .scaled)
     }
 
     /// The values draw digits at one width (design 2A), so the plain text is measured with
     /// monospaced digits too.
     @Test func theIdealTileKeepsEightPointsBesideTheValue() throws {
-        let text = try #require(ImageRenderer(content: Text(verbatim: "ISO 12,096").font(NopeFont.tileName).monospacedDigit().fixedSize()).uiImage)
+        let text = try #require(ImageRenderer(content: Text(verbatim: "10,000 K").font(NopeFont.tileName).monospacedDigit().fixedSize()).uiImage)
         let value = try #require(
-            ImageRenderer(content: ReadoutValue(isManual: true, value: "ISO 12,096", unitAndNumber: ("ISO", "12,096")).fixedSize()).uiImage)
+            ImageRenderer(content: ReadoutValue(isManual: true, value: "10,000 K").fixedSize()).uiImage)
         #expect(abs(value.size.width - (text.size.width + 16)) <= 1)
         // The label takes back the tile style's 8 points, so a tile's ideal is the same.
         let label = try #require(ImageRenderer(content: ReadoutLabel(isManual: false, value: "1/60").fixedSize()).uiImage)
@@ -170,7 +154,7 @@ struct ReadoutValueLayoutTests {
 
     @Test func everyFormDrawsInATileOfAnyWidth() {
         for width: CGFloat in [30, 50, 61, 70, 90] {
-            let value = ReadoutLabel(isManual: true, value: "ISO 12,096", unitAndNumber: ("ISO", "12,096"))
+            let value = ReadoutLabel(isManual: true, value: "10,000 K")
                 .frame(width: width, height: 48)
             #expect(ImageRenderer(content: value).uiImage != nil)
             let plain = ReadoutLabel(isManual: false, value: "1/60").frame(width: width, height: 48)
@@ -178,7 +162,7 @@ struct ReadoutValueLayoutTests {
         }
     }
 
-    /// Six readouts and More: five short values and one "ISO 12,096" (78 points at its ideal).
+    /// Six readouts and More: five short values and one long one, 62 points wide (78 at its ideal).
     static func ideals(longest: CGFloat) -> [CGSize] {
         [CGSize(width: 42, height: 48), CGSize(width: longest, height: 48)] + Array(repeating: CGSize(width: 44, height: 48), count: 4)
             + [CGSize(width: 44, height: 48)]
@@ -190,21 +174,21 @@ struct ReadoutValueLayoutTests {
     }
 
     @Test func theRowTriesTheIdealWidthsFirst() {
-        let ideals = Self.ideals(longest: Self.fiveDigitISO.full + 16)
+        let ideals = Self.ideals(longest: Self.longValue + 16)
         // The ideal widths with their margin and More and the gaps: 388 points.
         let arrangement = ReadoutRowLayout.arrangement(ideals: ideals, minimums: Self.minimums(ideals), width: 400, spacing: NopeSpace.xxs)
         #expect(arrangement.isOneRow)
-        #expect(arrangement.cellWidths[1] >= Self.fiveDigitISO.full + 16)
+        #expect(arrangement.cellWidths[1] >= Self.longValue + 16)
     }
 
     @Test func aTightRowGivesUpTheInsetThenTheFullValueBeforeTakingTwoRows() {
-        let ideals = Self.ideals(longest: Self.fiveDigitISO.full + 16)
+        let ideals = Self.ideals(longest: Self.longValue + 16)
         let minimums = Self.minimums(ideals)
-        // 360 points: the ideal widths don't fit, and no equal share (48.7) holds "ISO 12,096"
+        // 360 points: the ideal widths don't fit, and no equal share (48.7) holds the long value
         // even at 4 points: it is whole at 4 points (70) and the others share the rest.
         let whole = ReadoutRowLayout.arrangement(ideals: ideals, minimums: minimums, width: 360, spacing: NopeSpace.xxs)
         #expect(whole.isOneRow)
-        #expect(abs(whole.cellWidths[1] - (Self.fiveDigitISO.full + 8)) < 0.001)
+        #expect(abs(whole.cellWidths[1] - (Self.longValue + 8)) < 0.001)
         // 350 points: the values whole at 4 points don't fit; only the narrowest forms do (342
         // points in all).
         let tight = ReadoutRowLayout.arrangement(ideals: ideals, minimums: minimums, width: 350, spacing: NopeSpace.xxs)
@@ -331,30 +315,8 @@ struct ReadoutValueDrawingTests {
     }
 
     @Test(arguments: [(true, 2), (false, 2), (true, 3), (false, 3)] as [(Bool, CGFloat)])
-    func aFiveDigitISOIsWholeAtEveryWidth(isManual: Bool, scale: CGFloat) throws {
-        let value = { (number: String, full: String) in
-            ReadoutValue(isManual: isManual, value: full, unitAndNumber: ("ISO", number))
-        }
-        let widths = Self.sweep(value("12,096", "ISO 12,096"), scale: scale)
-        #expect((widths.last ?? 0) - (widths.first ?? 0) > 20, "the sweep crosses every form")
-        for width in widths {
-            let drawn = try #require(Self.draw(value("12,096", "ISO 12,096"), width: width, scale: scale))
-            // The last digit is drawn: a cut value ends in "…" whatever its last digit.
-            let otherLast = try #require(Self.draw(value("12,097", "ISO 12,097"), width: width, scale: scale))
-            #expect(drawn != otherLast, "the last digit isn't drawn at \(width) points")
-            let insets = try #require(drawn.inkInsets)
-            #expect(min(insets.leading, insets.trailing) >= 4, "the ink is \(insets) from the sides at \(width) points, \(scale)×")
-            // One form draws: with the unit form chosen, the full value's text changes nothing;
-            // otherwise the unit form's number changes nothing.
-            let fullChanged = try #require(Self.draw(value("12,096", "ISO 12,069"), width: width, scale: scale))
-            let numberChanged = try #require(Self.draw(value("12,069", "ISO 12,096"), width: width, scale: scale))
-            #expect(drawn == fullChanged || drawn == numberChanged, "both forms draw at \(width) points")
-        }
-    }
-
-    @Test(arguments: [2, 3] as [CGFloat])
-    func aValueWithoutAUnitIsWholeAtEveryWidth(scale: CGFloat) throws {
-        let value = { (text: String) in ReadoutValue(isManual: true, value: text) }
+    func aLongValueIsWholeAtEveryWidth(isManual: Bool, scale: CGFloat) throws {
+        let value = { (text: String) in ReadoutValue(isManual: isManual, value: text) }
         for width in Self.sweep(value("1/16000"), scale: scale) {
             let drawn = try #require(Self.draw(value("1/16000"), width: width, scale: scale))
             let otherLast = try #require(Self.draw(value("1/16001"), width: width, scale: scale))

@@ -586,8 +586,7 @@ struct CameraReadyView: View {
             if let presets {
                 PresetsSheet(presets: presets, settings: settings, camera: model)
                     .nightSheetStyle(isNightMode)
-                    // Presets follows the system's light or dark setting, as in Settings.
-                    .screenAppearance(.system, isNightMode: isNightMode)
+                    .screenAppearance(isNightMode: isNightMode)
                     .presentationBackground(NopeColor.pageStyle)
                     .presentationDetents([.large])
                     .presentationSizing(.page)
@@ -597,7 +596,7 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsAppearance) {
             AppearanceSheet(settings: settings)
                 .nightSheetStyle(isNightMode)
-                .screenAppearance(.system, isNightMode: isNightMode)
+                .screenAppearance(isNightMode: isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)

@@ -50,29 +50,26 @@ extension NopeAppUITests {
     /// the scenario's lenses can use them (`CameraControlOffer`, unit-tested).
     @MainActor
     func testCameraControlListsItsSettingsOffAndCountsThoseOn() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("manual")
-            openCameraControl(app)
-            // Before any scroll, which turns the contrast check off.
-            try audit(app, checksDynamicType: false)
-            var previous = -CGFloat.infinity
-            for item in ["exposureCompensation", "iso", "shutter", "aperture", "lens"] {
-                let toggle = cameraControlSwitch(app, item)
-                if ["aperture", "lens"].contains(item), !toggle.exists { continue }
-                XCTAssertTrue(toggle.exists, item)
-                XCTAssertEqual(switchValue(toggle), "0", "\(item) is off by default")
-                XCTAssertGreaterThan(toggle.frame.minY, previous, "\(item) is in order")
-                previous = toggle.frame.minY
-            }
-            XCTAssertTrue(element(app, containing: "A full press still takes the photo").exists)
-
-            flipSwitch(cameraControlSwitch(app, "iso"))
-            XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
-            app.navigationBars.buttons["BackButton"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-            XCTAssertTrue(row(settingsElement(app, "settings.cameraControl"), shows: "1 of "))
+        let app = launch("manual")
+        openCameraControl(app)
+        // Before any scroll, which turns the contrast check off.
+        try audit(app, checksDynamicType: false)
+        var previous = -CGFloat.infinity
+        for item in ["exposureCompensation", "iso", "shutter", "aperture", "lens"] {
+            let toggle = cameraControlSwitch(app, item)
+            if ["aperture", "lens"].contains(item), !toggle.exists { continue }
+            XCTAssertTrue(toggle.exists, item)
+            XCTAssertEqual(switchValue(toggle), "0", "\(item) is off by default")
+            XCTAssertGreaterThan(toggle.frame.minY, previous, "\(item) is in order")
+            previous = toggle.frame.minY
         }
+        XCTAssertTrue(element(app, containing: "A full press still takes the photo").exists)
+
+        flipSwitch(cameraControlSwitch(app, "iso"))
+        XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        XCTAssertTrue(row(settingsElement(app, "settings.cameraControl"), shows: "1 of "))
     }
 
     /// The page at the largest text size and right to left: every description wraps, nothing is

@@ -222,7 +222,7 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     }
 
     /// Whether this is Standard, which the interface draws with the 1.0.0 colors and the
-    /// system's own rows, pages and light or dark setting, exactly as before themes.
+    /// system's own rows and pages in the dark appearance.
     public var isStandard: Bool { identifier == .standard }
 
     /// Whether system surfaces (sheets, the keyboard, menus) take the light appearance: when the

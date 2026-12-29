@@ -562,7 +562,7 @@ extension NopeAppUITests {
     private static let reduceTransparency = ["-NopeSimulatedReduceTransparency", "YES"]
 
     /// Launches the camera in Astro, which turns the Manual bar on with the lens's highest ISO,
-    /// "ISO 12,096" on the simulated wide lens: the five-digit value of the design (25.2).
+    /// "12,096" on the simulated wide lens: the five-digit value of the design (25.2).
     @MainActor
     private func launchInAstro(_ arguments: [String]) -> XCUIApplication {
         let app = launch("manual", extraArguments: arguments)

@@ -46,7 +46,7 @@ extension NopeAppUITests {
     /// the rows instead.
     ///
     /// - Parameter app: The app, showing About and Licenses at the default text size.
-    /// - Returns: The measured texts, without a row that is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``.
+    /// - Returns: The measured texts, without a row that is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``.
     @MainActor
     func measuredSendFeedback(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> [String] {
         guard !isPad, ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 else { return [] }

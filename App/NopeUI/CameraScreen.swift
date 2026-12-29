@@ -4,11 +4,9 @@ import SwiftUI
 /// The camera screen: renders a `CameraModel` and sends it intents.
 ///
 /// The screen holds no rules: it shows the model's state and sends `CameraIntent` values
-/// (AGENTS.md, "One direction of flow"). The camera and its own sheets use the dark appearance,
-/// because a camera is used in every light and a dark frame doesn't change how a scene looks;
-/// Settings, first run and the other screens that aren't the camera follow the system's light or
-/// dark setting, read from ``SwiftUICore/EnvironmentValues/systemColorScheme``
-/// (`ScreenAppearance`). Night mode is red on black on every screen.
+/// (AGENTS.md, "One direction of flow"). Every screen uses the dark appearance, whatever the
+/// device's light or dark setting (`ScreenAppearance`): a camera is used in every light, and a dark
+/// frame doesn't change how a scene looks. Night mode is red on black on every screen.
 ///
 /// The live viewfinder comes from the app target: `NopeUI` can't show camera video, so the app
 /// passes a closure that turns the model's `CameraPreviewSource` into a view (for example one
@@ -24,8 +22,7 @@ import SwiftUI
 ///
 /// The app target can set ``SwiftUICore/EnvironmentValues/openAppSettings`` (Open Settings buttons),
 /// ``SwiftUICore/EnvironmentValues/cameraUprightRotation`` (upright icons on a turned iPhone),
-/// ``SwiftUICore/EnvironmentValues/cameraPresentsSheet`` (rotation while a sheet is open),
-/// ``SwiftUICore/EnvironmentValues/systemColorScheme`` (the appearance Settings follows) and
+/// ``SwiftUICore/EnvironmentValues/cameraPresentsSheet`` (rotation while a sheet is open) and
 /// ``SwiftUICore/EnvironmentValues/windowAppearance`` (the window's appearance).
 ///
 /// ```swift
@@ -220,11 +217,10 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .accessibilityHidden(true)
             }
         }
-        // Black whenever the camera's appearance applies, without waiting for the window's dark
-        // style, so the first frame is the launch screen's black in the light appearance too
-        // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background. The
-        // screens that follow the system keep its background with Standard.
-        .background(usesLaunchBackground ? AnyShapeStyle(NopeColor.cameraBackground) : NopeColor.pageStyle)
+        // Black in every state, without waiting for the window's dark style, so the first frame
+        // is the launch screen's black with the device's light setting too
+        // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background.
+        .background(NopeColor.cameraBackground)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         // A popover on iPad (a sheet in night mode, see AdaptivePresentation); a sheet on iPhone.
         // Night mode turned on in the popover moves Settings to the sheet at once, on the same page.
@@ -234,8 +230,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 deviceHasFrontCamera: model.capabilities?.hasFrontCamera ?? true, location: model.location,
                 lenses: model.capabilities?.lenses ?? [], presets: presets, camera: model, navigation: settingsNavigation)
                 .nightSheetStyle(settings.isNightModeOn)
-                // The system's light or dark setting, not the camera's dark appearance.
-                .screenAppearance(.system, isNightMode: settings.isNightModeOn)
+                .screenAppearance(isNightMode: settings.isNightModeOn)
                 // 480 × 720, or at the accessibility text sizes the window less 64 points on
                 // each side (issue #220, finding 3.7).
                 .frame(
@@ -315,8 +310,8 @@ public struct CameraScreen<Viewfinder: View>: View {
             // Applied in order: a quick return can't be overtaken by the older change (S4).
             Task { await model.sceneDidChange(isInBackground: phase == .background) }
         }
-        // Dark for the camera; first run, camera access declined and no camera follow the system.
-        .windowAppearance(ScreenAppearance.of(model.state), isNightMode: settings.isNightModeOn)
+        // Dark in every state, or the theme's appearance.
+        .windowAppearance(isNightMode: settings.isNightModeOn)
         // The theme every screen draws (issue #138): the chosen one, or Standard in night mode.
         // The Lock Screen camera shows this screen, so its settings copy's theme applies there.
         .onChange(of: NopeTheme.resolved(chosen: settings.theme, isNightMode: settings.isNightModeOn), initial: true) {
@@ -389,12 +384,6 @@ public struct CameraScreen<Viewfinder: View>: View {
         case .starting, .ready: false
         case .needsPermission, .permissionDenied, .unavailable: true
         }
-    }
-
-    /// Whether the screen's background is the launch screen's black: whenever the camera's
-    /// appearance applies, or night mode is on.
-    private var usesLaunchBackground: Bool {
-        ScreenAppearance.of(model.state) == .camera || settings.isNightModeOn
     }
 
     /// The view for the model's current state.

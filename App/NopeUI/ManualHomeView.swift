@@ -598,11 +598,11 @@ public struct ManualReader: View {
                 deviceHasFrontCamera: camera?.capabilities?.hasFrontCamera ?? true, location: camera?.location,
                 lenses: camera?.capabilities?.lenses ?? [], presets: presets, camera: camera, navigation: settingsNavigation)
                 .nightSheetStyle(settings.isNightModeOn)
-                .screenAppearance(.system, isNightMode: settings.isNightModeOn)
+                .screenAppearance(isNightMode: settings.isNightModeOn)
                 .presentationBackground(NopeColor.pageStyle)
         }
         .nightModeStyle(settings.isNightModeOn)
-        .screenAppearance(.system, isNightMode: settings.isNightModeOn)
+        .screenAppearance(isNightMode: settings.isNightModeOn)
         .presentationBackground(NopeColor.pageStyle)
     }
 

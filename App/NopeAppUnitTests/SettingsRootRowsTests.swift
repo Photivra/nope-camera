@@ -121,6 +121,25 @@ struct SettingsRootRowsTests {
         #expect(!SettingsRootRows.groups(availability: withoutVideo).contains { $0.header == .video })
     }
 
+    @Test("Voice Control tells the two Format rows and the two Save To rows apart")
+    func rowsWithTheSameTitleHaveASpokenNameOfTheirOwn() {
+        /// The names Voice Control knows a page's row by.
+        func names(_ page: SettingsPage) -> [String] {
+            SettingsText.voiceControlNames(of: page).map { String(localized: $0) }
+        }
+        #expect(names(.formats) == ["Photo Format", "Format"])
+        #expect(names(.videoFormat) == ["Video Format", "Format"])
+        #expect(names(.savePhotosTo) == ["Save Photos To", "Save To"])
+        #expect(names(.videoRecordTo) == ["Save Videos To", "Save To"])
+        // Every other row is known by its title alone, and no two rows of the list that open a page share their first name.
+        let others = SettingsPage.allCases.filter { ![.formats, .videoFormat, .savePhotosTo, .videoRecordTo].contains($0) }
+        for page in others {
+            #expect(names(page) == [String(localized: SettingsText.rowTitle(of: page))], "\(page)")
+        }
+        let listed = SettingsRootRows.all.flatMap(\.rows).compactMap { SettingsPage(rawValue: $0.rawValue) }.compactMap { names($0).first }
+        #expect(Set(listed).count == listed.count, "\(listed)")
+    }
+
     @Test("The heading and the page say Video, and the last row under the heading says All Video Settings")
     func theVideoRowSaysWhatItOpens() {
         #expect(String(localized: SettingsText.title(of: .video)) == "Video")

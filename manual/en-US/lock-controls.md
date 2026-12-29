@@ -30,7 +30,7 @@ With VoiceOver, Voice Control or Switch Control, activate **{ui:Unlock Controls}
 ## What still works {#works}
 
 - The shutter, which is the record button in Video, [Pause Recording](topic:pause-recording), the volume
-  buttons and the Camera Control.
+  buttons and a full press of the Camera Control.
 - The Apple Watch, Siri and Shortcuts.
 
 ## Good to know {#notes}

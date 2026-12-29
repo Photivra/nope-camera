@@ -1820,53 +1820,33 @@ Simulator (docs/TESTING.md). Release builds always use `AVFoundationCaptureBacke
 
 ## Appearance
 
-The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and a
-dark frame doesn't change how a scene looks. Settings and its pages, Presets (from Settings or
-Q), Honesty, About and Licenses, first run and the camera access screens
-follow the system's light or dark setting, as a sheet on iPhone and a popover on iPad (owner
-decision for 0.3.0). A sheet changes with the setting while it is open; the iPad popover keeps
-the setting it opened with until it closes, because a popover whose scheme changed while open
-kept its glass half in the old appearance, a mid gray behind white text. The brief state before
-the camera state is known is black, like the camera it leads to and the launch screen before it
-(below). Night mode is red on black everywhere: `NightModeStyle` on
-the dark appearance. Settings pages and sheets use `NopeForm` and `NopeList`, the system's `Form`
-and `List` with night mode rows: `#1C0000` rows on a black page, where the night red is 5.0:1
-(docs/design/tokens.md, "Night mode rows").
+Every screen is dark, whatever the device's light or dark setting (the maintainer's decision of
+2026-12-29): a camera is used in every light, a dark frame doesn't change how a scene looks, and no
+screen opened from the camera glares after it. Before 1.3.0, Settings and its pages, Presets,
+first run and the camera access screens followed the setting. A theme with dark text on a light
+background (White, for example) is light on every screen. Night mode is red on black everywhere:
+`NightModeStyle` on the dark appearance. Settings pages and sheets use `NopeForm` and `NopeList`,
+the system's `Form` and `List` with night mode rows: `#1C0000` rows on a black page, where the
+night red is 5.0:1 (docs/design/tokens.md, "Night mode rows").
 
-`ScreenAppearance` holds the rule: `.camera` is always dark, `.system` is the system's scheme,
-and night mode is dark for both; `ScreenAppearance.of(_:)` picks it from the camera state.
-SwiftUI applies a window's `preferredColorScheme(_:)` to the whole window scene, after which
-nothing in the scene (and not `UIScreen`) shows the system's setting, and a sheet presented
-from the dark camera inherits dark unless it names a scheme. So the app target sets the
-appearance itself (`ProvidesSystemAppearance` in `App/NopeApp/Camera/SystemAppearance.swift`,
-also in the Lock Screen camera), on requests from `CameraScreen` through
-`EnvironmentValues.windowAppearance` (`WindowAppearanceRequest`):
-- the window's `overrideUserInterfaceStyle` is dark while the camera shows (`.camera(.dark)`),
-  so the camera stays dark under any sheet, and unspecified on first run and the access screens;
-- the window scene's `traitOverrides` are dark too while no screen that follows the system is
-  open, so the camera's own sheets sit in a dark scene, as they did with
-  `preferredColorScheme(_:)`: with a light scene the accessibility audit measured their
-  navigation titles (What's in This Photo, Astro Settings) as low contrast;
-- while Settings or Presets is open (`.showsSystemScreen(true)`, sent by
-  `screenAppearance(.system, isNightMode:)`, not in night mode), the scene isn't overridden: it
-  shows the system's setting, which the app reads, follows with `registerForTraitChanges`, and
-  passes as `EnvironmentValues.systemColorScheme`. Settings and Presets ask their sheet or
-  popover for that scheme by name. The value read before may be stale (the setting can change
-  while the scene shows the camera's dark), so on `.showsSystemScreen(true)` the app removes the
-  scene's override at once, reads the scene's style and returns it; the screen opens with it.
-
-The bridge applies the styles and reports the system's setting on the next turn of the main
-actor, never while SwiftUI updates its views (which SwiftUI warned about as "Modifying state
-during view update"), and doesn't report an unchanged setting again.
+`ScreenAppearance.colorScheme(isNightMode:theme:)` holds the rule. `CameraScreen` asks for the
+scheme through `EnvironmentValues.windowAppearance`, and the app target sets it
+(`SetsWindowAppearance` in `App/NopeApp/Camera/WindowAppearance.swift`, also in the Lock Screen
+camera): the window's `overrideUserInterfaceStyle`, which covers what the window presents, and the
+window scene's `traitOverrides`, so sheets sit in a scene of the same appearance: with a light scene
+the accessibility audit measured the camera sheets' navigation titles (What's in This Photo, Astro
+Settings) as low contrast. The bridge applies the style on the next turn of the main actor, never
+while SwiftUI updates its views (which SwiftUI warned about as "Modifying state during view
+update"). Settings, Presets, Appearance and Help also ask their sheet or popover for the scheme
+(`screenAppearance(isNightMode:)`).
 
 Without the app's action (tests, previews) `CameraScreen` falls back to
-`preferredColorScheme(_:)` and Settings stays dark. The status bar, system menus and alerts over
-the camera follow the window and stay dark.
+`preferredColorScheme(_:)`. The status bar, system menus and alerts over the app follow the window.
+What iOS draws outside it, such as the permission prompts, follows the device.
 
-`AppearanceUITests` checks light and dark Settings, Presets and first run by sampling the
-screen, a change of the setting while Settings is open and while only the camera shows, and
-that the camera's sheets stay dark in the light setting; the Settings screens are audited in both settings (docs/TESTING.md).
+`ScreenAppearanceTests` checks the rule, and `AppearanceUITests` samples the screen in the device's
+light setting: first run, the camera and its sheets, Settings, Presets, Camera Access Is Off and
+Help (docs/TESTING.md).
 
 ### Launch screen
 
@@ -1880,7 +1860,7 @@ in `App/NopeApp/Assets.xcassets`. The generated empty dictionary
 status bar's content white on the black in the light appearance.
 
 The app's first frames match it. `CameraScreen`'s background is `NopeColor.launchBackground`
-(black) whenever the camera's appearance applies or night mode is on, so it doesn't depend on
+(black) in every camera state with Standard, so it doesn't depend on
 the window's dark style, which the app applies a turn of the main actor later. Before the
 camera state is known (`.starting`) it draws only that background: no spinner and no Settings
 button. While `CameraModel.isFirstStart` is `true` it shows `StartIndicator` over the whole

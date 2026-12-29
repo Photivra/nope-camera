@@ -623,11 +623,10 @@ struct GuideFigure: View {
             .padding(.vertical, NopeSpace.m)
             .padding(.horizontal, NopeSpace.s)
             .background(NopeColor.background, in: RoundedRectangle(cornerRadius: NopeRadius.large))
-            // The camera's controls in the camera's colors, in both appearances.
+            // The camera's controls in the camera's colors.
             .environment(
                 \.colorScheme,
-                ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
-                    ?? .dark)
+                ScreenAppearance.colorScheme(isNightMode: false, theme: NopeThemeState.drawn.theme))
             .foregroundStyle(NopeColor.label)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

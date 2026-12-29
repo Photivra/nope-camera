@@ -453,29 +453,19 @@ extension NopeAppUITests {
 
     @MainActor
     func testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine() throws {
-        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
-        inLightAndDark(navigationBar: "Settings", {
-            let app = launch("denied")
-            openSettingsScreen(app)
-            return app
-        }) { app in
-            assertSettingsRowsAligned(app)
-            assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        }
+        let app = launch("denied")
+        openSettingsScreen(app)
+        assertSettingsRowsAligned(app)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app)
     }
 
     /// At the largest standard text size, below the accessibility sizes, every switch is still on
     /// its title's first line, on Settings' root and the Privacy page (issue #261).
     @MainActor
     func testSettingsSwitchesAlignAtTheLargestStandardTextSize() throws {
-        // Light, then dark in the same run on iPhone.
-        inLightAndDark(navigationBar: "Settings", {
-            let app = launch("denied", extraArguments: Self.largestStandardTextSize)
-            openSettingsScreen(app)
-            return app
-        }) { app in
-            assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        }
+        let app = launch("denied", extraArguments: Self.largestStandardTextSize)
+        openSettingsScreen(app)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app)
     }
 
     /// In Night Mode, where the app draws the switch (NightModeSwitch), every switch is on its

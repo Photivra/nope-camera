@@ -1,7 +1,7 @@
 ---
 id: larger-text
 title: Larger text and display settings
-summary: How the app follows the text size, contrast, motion, transparency and light or dark settings of your device.
+summary: How the app follows the text size, contrast, motion and transparency settings of your device.
 kind: reference
 keywords: text size, dynamic type, larger text, bold text, contrast, reduce motion, reduce transparency, smart invert, dark mode, light mode, large content viewer
 index: Text size; Dynamic Type (see); Increase Contrast; Reduce Motion; Reduce Transparency; Smart Invert; Large Content Viewer; Dark mode (see); Light mode (see)
@@ -32,7 +32,7 @@ Accessibility and Display & Brightness. It has no text size of its own.
 
 ## Light and dark {#appearance}
 
-- The camera is always dark.
-- Settings and the screens that aren't the camera follow your light or dark setting.
+- Every screen is dark, whether your device is set to light or dark.
+- A theme with dark text, such as **{ui:Theme: White}**, is light. See [Appearance](topic:appearance).
 - With [Night Mode](topic:night-mode) on, every screen is red on black.
 - Smart Invert leaves the picture and your photos as they are.

@@ -141,7 +141,6 @@ extension NopeAppUITests {
         XCTAssertTrue(firstRow.appears(timeout: 10), "the lens rows didn't appear after the first start")
         large.terminate()
 
-        useAppearance(.dark)
         let rightToLeft = launchSlowStart(Self.rightToLeft)
         assertFirstStart(rightToLeft)
         assertPictureIsBlack(rightToLeft)

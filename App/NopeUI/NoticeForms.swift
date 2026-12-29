@@ -732,8 +732,7 @@ public struct NopeNoticeGallery: View {
         .background(NopeColor.background)
         .environment(
             \.colorScheme,
-            ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
-                ?? .dark)
+            ScreenAppearance.colorScheme(isNightMode: false, theme: NopeThemeState.drawn.theme))
     }
 
     /// The forms on a Settings page.

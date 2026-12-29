@@ -1038,6 +1038,38 @@ enum SettingsText {
         page == .video ? allVideoSettings : title(of: page.id)
     }
 
+    /// "Photo Format": what Voice Control also calls the Photos group's Format row, which shows the same
+    /// word as the Video group's.
+    static let photoFormatSpoken = LocalizedStringResource("Photos: Format, spoken", defaultValue: "Photo Format", bundle: bundle, comment: "Voice Control name of the Format row of the Photos group on the Settings list, never shown: the row says \"Format\", as the Video group's row does, so each also answers to a name of its own.")
+
+    /// "Video Format": what Voice Control also calls the Video group's Format row.
+    static let videoFormatSpoken = LocalizedStringResource("Video: Format, spoken", defaultValue: "Video Format", bundle: bundle, comment: "Voice Control name of the Format row of the Video group on the Settings list, never shown: the row says \"Format\", as the Photos group's row does, so each also answers to a name of its own.")
+
+    /// "Save Photos To": what Voice Control also calls the Photos group's Save To row.
+    static let savePhotosToSpoken = LocalizedStringResource("Photos: Save To, spoken", defaultValue: "Save Photos To", bundle: bundle, comment: "Voice Control name of the Save To row of the Photos group on the Settings list, never shown: the row says \"Save To\", as the Video group's row does, so each also answers to a name of its own.")
+
+    /// "Save Videos To": what Voice Control also calls the Video group's Save To row.
+    static let saveVideosToSpoken = LocalizedStringResource("Video: Save To, spoken", defaultValue: "Save Videos To", bundle: bundle, comment: "Voice Control name of the Save To row of the Video group on the Settings list, never shown: the row says \"Save To\", as the Photos group's row does, so each also answers to a name of its own.")
+
+    /// The names Voice Control knows a page's row by: a name of its own first, for the rows whose
+    /// title another row on the Settings list shows too (Format and Save To, under Photos and under
+    /// Video), then the title the row shows. "Tap Format" alone has to ask which of the two is meant;
+    /// "Tap Photo Format" doesn't. The row's text and what VoiceOver reads don't change.
+    ///
+    /// - Parameter page: The page the row opens.
+    /// - Returns: The localized names, the one to prefer first; the title alone for every other row.
+    static func voiceControlNames(of page: SettingsPage) -> [LocalizedStringResource] {
+        let own: LocalizedStringResource? =
+            switch page {
+            case .formats: photoFormatSpoken
+            case .videoFormat: videoFormatSpoken
+            case .savePhotosTo: savePhotosToSpoken
+            case .videoRecordTo: saveVideosToSpoken
+            default: nil
+            }
+        return [own, rowTitle(of: page)].compactMap(\.self)
+    }
+
     /// An item's name, as its row shows it; for Video, the name of its heading and its page.
     ///
     /// - Parameter id: The item.

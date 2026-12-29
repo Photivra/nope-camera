@@ -193,7 +193,7 @@
 			membershipExceptions = (
 				Camera/FollowsVideoSettings.swift,
 				Camera/RedViewfinder.swift,
-				Camera/SystemAppearance.swift,
+				Camera/WindowAppearance.swift,
 				InfoPlist.xcstrings,
 			);
 			target = A10000000000000000000403 /* NopeCaptureExtension */;

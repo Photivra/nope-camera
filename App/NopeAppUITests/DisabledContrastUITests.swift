@@ -315,18 +315,14 @@ extension NopeAppUITests {
     }
 
     /// Settings, Format on a device without RAW: RAW can't be chosen and the one format left can't be
-    /// turned off. Each row's name is measured at 3:1 or more in the light and dark appearances
-    /// (the pair worked out on the system's rows) and in Night Mode; the caption under RAW is the
-    /// reason and keeps its own color. On iPad Settings is a popover; in the dark appearance its
+    /// turned off. Each row's name is measured at 3:1 or more on the system's
+    /// dark rows and in Night Mode; the caption under RAW is the
+    /// reason and keeps its own color. On iPad Settings is a popover; its
     /// page and rows are drawn opaque in the system's grouped colors, as in the iPhone's sheet
     /// (`CameraScreen`, `NightModeRowBackground`), so the same floor holds there.
     @MainActor
     func testDisabledPhotoFormatRowsMeetTheFloor() throws {
-        defer { useAppearance(.light) }
-        for (arguments, isNight, appearance) in [
-            ([String](), false, XCUIDevice.Appearance.light), ([String](), false, .dark), (Self.nightModeOn, true, .light),
-        ] {
-            useAppearance(appearance)
+        for (arguments, isNight) in [([String](), false), (Self.nightModeOn, true)] {
             let app = launch("noRAW", extraArguments: arguments)
             // Settings, Format: the page that chooses the formats.
             openSettings(app)

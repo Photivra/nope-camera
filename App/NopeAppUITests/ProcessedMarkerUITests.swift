@@ -151,17 +151,7 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testProcessedMarkerAndNoteInTheDarkSettingAndNightMode() throws {
-        useAppearance(.dark)
-        let dark = launch("noRAW")
-        XCTAssertTrue(formatChipValue(dark, contains: Self.processedValue))
-        try audit(dark)
-        openProcessingNote(dark)
-        dark.buttons["Done"].tap()
-        let swipes = openMarkerSwitch(dark)
-        try audit(dark, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
-        dark.terminate()
-
+    func testProcessedMarkerAndNoteInNightMode() throws {
         let night = launch("noRAW", extraArguments: Self.nightModeOn)
         XCTAssertTrue(formatChipValue(night, contains: Self.processedValue))
         try audit(night)

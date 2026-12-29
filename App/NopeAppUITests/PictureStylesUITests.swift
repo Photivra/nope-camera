@@ -84,21 +84,17 @@ extension NopeAppUITests {
         XCTAssertTrue(heif.waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
-    /// The row in Settings shows Add and opens the page, which is audited with no style in it, in
-    /// light and dark.
+    /// The row in Settings shows Add and opens the page, which is audited with no style in it.
     @MainActor
     func testPictureStylesPageWithNoStyles() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied", extraArguments: Self.rawOnly)
-            openSettingsScreen(app)
-            let row = settingsElement(app, "settings.pictureStyles")
-            XCTAssertTrue(row.exists, "LUTs is in Settings")
-            XCTAssertTrue(self.row(row, shows: "LUTs"), row.debugDescription)
-            XCTAssertTrue(self.row(row, shows: "Add"), row.debugDescription)
-            row.tap()
-            try checkEmptyPictureStyles(app)
-        }
+        let app = launch("denied", extraArguments: Self.rawOnly)
+        openSettingsScreen(app)
+        let row = settingsElement(app, "settings.pictureStyles")
+        XCTAssertTrue(row.exists, "LUTs is in Settings")
+        XCTAssertTrue(self.row(row, shows: "LUTs"), row.debugDescription)
+        XCTAssertTrue(self.row(row, shows: "Add"), row.debugDescription)
+        row.tap()
+        try checkEmptyPictureStyles(app)
     }
 
     /// The page with no style at the largest text size and right to left.
@@ -141,8 +137,7 @@ extension NopeAppUITests {
     /// Delete's wasn't red. A UI test, because the system colors a menu's icons.
     @MainActor
     func testTheIconsOfAStylesMenuHaveTheirWordsColors() throws {
-        for (appearance, look) in [(XCUIDevice.Appearance.dark, []), (.light, Self.theme("white"))] {
-            useAppearance(appearance)
+        for look in [[], Self.theme("white")] {
             let app = launchOnSettingsPage(
                 "denied", page: "settings.pictureStyles", title: "LUTs",
                 extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"] + look)

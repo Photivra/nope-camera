@@ -51,8 +51,7 @@ public enum PrivacyCoverRule {
         case settings
 
         /// The camera screen's pages that show no picture: first run, camera access declined and
-        /// no camera. Never covered (owner decision on the review of #136): they hold no photo,
-        /// and they follow the system's appearance, not the camera's black.
+        /// no camera. Never covered (owner decision on the review of #136): they hold no photo.
         case cameraAccess
     }
 

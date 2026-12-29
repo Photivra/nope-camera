@@ -85,48 +85,45 @@ struct ReadoutWidthTests {
     @Test func theWidestTextOfEachControl() {
         let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
         // The maximum of the range: the highest ISO across the rear lenses (the wide lens's).
-        #expect(SlotValue.widestText(for: .iso, in: lenses) == "ISO " + ControlText.value(12_096, of: .iso))
+        #expect(SlotValue.widestText(for: .iso, in: lenses) == ControlText.value(12_096, of: .iso))
         // The minimum: the shortest exposure as a fraction is wider than "30 s" and "29.5 s".
         #expect(SlotValue.widestText(for: .shutter, in: lenses) == ControlText.shutter(0.000_014))
         #expect(SlotValue.widestText(for: .whiteBalance, in: lenses) == ControlText.value(10_000, of: .whiteBalance))
         // "+3.0": the plus sign is drawn wider than the hyphen-minus of "-3.0".
         #expect(SlotValue.widestText(for: .exposureCompensation, in: lenses) == ControlText.value(3, of: .exposureCompensation))
         #expect(SlotValue.widestText(for: .aperture, in: lenses) == "f/1.48")
-        // A word and a number: the focus position.
-        #expect(SlotValue.widestText(for: .focus, in: lenses) == ControlText.focus(SlotValue.widestFocus))
-        #expect(SlotValue.widestText(for: .focus, in: lenses) == "Middle 50")
+        // The focus position's number, without its word.
+        #expect(SlotValue.widestText(for: .focus, in: lenses) == "100")
     }
 
-    /// ISO can put its word beside the mode letter and focus can show its number alone; the other
-    /// controls have no such form.
-    @Test func theWidestWordAndNumber() throws {
-        let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
-        let iso = try #require(SlotValue.widestUnitAndNumber(for: .iso, in: lenses))
-        #expect(iso.unit == "ISO" && iso.number == SlotValue.widestValue(for: .iso, in: lenses))
-        let focus = try #require(SlotValue.widestUnitAndNumber(for: .focus, in: lenses))
-        #expect(focus.unit == nil && focus.number == "100")
-        for control in [ManualControl.shutter, .aperture, .exposureCompensation, .whiteBalance] {
-            #expect(SlotValue.widestUnitAndNumber(for: control, in: lenses) == nil)
-            #expect(SlotValue.unitAndNumber(for: control, in: ManualControlsModel(driveOptions: DriveConfig.options, backend: nil)) == nil)
+    /// No readout draws its control's name or focus's word; VoiceOver and Voice Control keep the name.
+    @Test func noReadoutsTextNamesItsControl() {
+        for device in Self.devices {
+            for control in ManualControl.allCases {
+                let text = SlotValue.widestText(for: control, in: device.lenses)
+                let words = [ControlText.name(control), ControlText.shortName(control)] + [0.1, 0.5, 0.9].map(ControlText.focusWord)
+                #expect(!words.contains { text.contains($0) }, "\(control): \(text)")
+            }
         }
+        #expect(ControlText.name(.iso) == "ISO")
     }
 
-    /// The number of a focus set by hand, and the text shown before there is a position.
+    /// A focus set by hand shows its number alone, and VoiceOver its word too; before there is a position
+    /// it shows the text.
     @Test func theNumberOfAFocus() async throws {
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: [Self.wide]),
                 capturePreference: .bayerRAWWhereAvailable))
-        let none = try #require(SlotValue.unitAndNumber(for: .focus, in: model.manual))
-        #expect(none.unit == nil && none.number == SlotValue.text(for: .focus, in: model.manual))
+        #expect(SlotValue.visible(for: .focus, in: model.manual) == SlotValue.text(for: .focus, in: model.manual))
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.focus, 0.82)))
-        let far = try #require(SlotValue.unitAndNumber(for: .focus, in: model.manual))
-        #expect(far.unit == nil && far.number == "82")
+        #expect(SlotValue.visible(for: .focus, in: model.manual) == "82")
         #expect(SlotValue.text(for: .focus, in: model.manual) == "Far 82")
-        #expect(SlotValue.unitAndNumber(for: .iso, in: model.manual)?.unit == "ISO")
+        #expect(SlotValue.spoken(for: .focus, in: model.manual) == "Manual, Far 82")
+        #expect(SlotValue.visible(for: .iso, in: model.manual) == SlotValue.text(for: .iso, in: model.manual))
     }
 
     /// The word follows the number shown, at each end and on both sides of each third.
@@ -163,9 +160,9 @@ struct ReadoutWidthTests {
 
     @Test func aLensWithoutRangesShowsAWord() {
         let notAvailable = SlotValue.text(for: .iso, in: ManualControlsModel(driveOptions: DriveConfig.options, backend: nil))
-        #expect(SlotValue.widestText(for: .iso, in: [Self.bare]) == "ISO " + notAvailable)
-        #expect(SlotValue.widestValue(for: .shutter, in: [Self.bare]) == notAvailable)
-        #expect(SlotValue.widestValue(for: .aperture, in: []) == notAvailable)
+        #expect(SlotValue.widestText(for: .iso, in: [Self.bare]) == notAvailable)
+        #expect(SlotValue.widestText(for: .shutter, in: [Self.bare]) == notAvailable)
+        #expect(SlotValue.widestText(for: .aperture, in: []) == notAvailable)
         #expect(SlotValue.lensCandidates(for: .focus, on: Self.wide).isEmpty)
     }
 
@@ -175,6 +172,11 @@ struct ReadoutWidthTests {
         #expect(SlotValue.estimatedWidth("Middle") > SlotValue.estimatedWidth("Near"))
         #expect(SlotValue.estimatedWidth("M") == 1.5)
         #expect(SlotValue.estimatedWidth("f") == 0.5)
+    }
+
+    /// A value as a readout draws it: focus as its number alone.
+    static func visible(_ value: Double, of control: ManualControl) -> String {
+        control == .focus ? ControlText.focusNumber(value).formatted() : ControlText.value(value, of: control)
     }
 
     /// The width a value is drawn at in a readout, with monospaced digits.
@@ -196,10 +198,10 @@ struct ReadoutWidthTests {
     @Test func noRealValueIsDrawnWiderThanTheWidestText() throws {
         for device in Self.devices {
             for control in ManualControl.allCases {
-                let widest = try Self.drawnWidth(SlotValue.widestValue(for: control, in: device.lenses))
+                let widest = try Self.drawnWidth(SlotValue.widestText(for: control, in: device.lenses))
                 for lens in device.lenses {
                     for value in Self.realValues(for: control, on: lens) {
-                        let text = ControlText.value(value, of: control)
+                        let text = Self.visible(value, of: control)
                         let width = try Self.drawnWidth(text)
                         #expect(width <= widest + 0.5, "\(device.name): \(control) \(text) is wider than its widest text")
                     }
@@ -215,29 +217,18 @@ struct ReadoutWidthTests {
     /// 44-point target.
     static func readoutSizes(
         control: ManualControl, value: String, in lenses: [Lens]
-    ) throws -> (ideal: CGSize, narrowest: CGSize, withWord: CGSize) {
-        let widest = ReadoutText(
-            value: SlotValue.widestText(for: control, in: lenses), unitAndNumber: SlotValue.widestUnitAndNumber(for: control, in: lenses))
-        let visible = SlotValue.visible(value, of: control)
-        let unit: (unit: String?, number: String)? =
-            switch control {
-            case .iso: ("ISO", value)
-            // A focus text is its word and number, "Far 82", or the dash.
-            case .focus: (nil, value.split(separator: " ").last.map(String.init) ?? value)
-            default: nil
-            }
-        let readout = ReadoutValue(isManual: false, value: visible, unitAndNumber: unit, widest: widest)
+    ) throws -> (ideal: CGSize, narrowest: CGSize) {
+        let widest = ReadoutText(value: SlotValue.widestText(for: control, in: lenses))
+        let readout = ReadoutValue(isManual: false, value: value, widest: widest)
         let ideal = try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size
         let narrowest = try #require(ImageRenderer(content: NarrowestWidthProbe { readout }.fixedSize()).uiImage).size
         let tile = { (size: CGSize) in CGSize(width: max(size.width, NopeSize.minTarget), height: NopeSize.readout) }
-        let withWord = try #require(
-            ImageRenderer(content: NarrowestWidthProbe { readout.keepingWord ?? readout }.fixedSize()).uiImage).size
-        return (tile(ideal), tile(narrowest), tile(withWord))
+        return (tile(ideal), tile(narrowest))
     }
 
     /// The shortest, a middle and the longest value text of a control on a lens.
     static func sampleValues(for control: ManualControl, on lens: Lens) -> [String] {
-        let texts = realValues(for: control, on: lens).map { ControlText.value($0, of: control) }
+        let texts = realValues(for: control, on: lens).map { visible($0, of: control) }
         let sorted = texts.sorted { SlotValue.estimatedWidth($0) < SlotValue.estimatedWidth($1) }
         guard let first = sorted.first, let last = sorted.last else { return ["–"] }
         return [first, sorted[sorted.count / 2], last]
@@ -299,73 +290,12 @@ struct ReadoutWidthTests {
         }
     }
 
-    /// Focus gives up its word only where the row is too narrow for it: a 402-point iPhone keeps it,
-    /// scaled, and a 390-point one shows the number alone rather than two rows.
-    @Test func focusKeepsItsWordWhereTheRowHasRoom() throws {
-        let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
-        let sizes = try ManualControl.allCases.map {
-            try Self.readoutSizes(control: $0, value: Self.sampleValues(for: $0, on: Self.wide)[1], in: lenses)
-        }
-        let focus = try #require(ManualControl.allCases.firstIndex(of: .focus))
-        #expect(sizes[focus].withWord.width > sizes[focus].narrowest.width)
-        for index in sizes.indices where index != focus {
-            #expect(sizes[index].withWord == sizes[index].narrowest, "\(ManualControl.allCases[index])")
-        }
-        let button = CGSize(width: NopeSize.minTarget, height: NopeSize.readout)
-        for (screen, keepsWord) in [(390, false), (402, true), (440, true)] as [(CGFloat, Bool)] {
-            let arrangement = ReadoutRowLayout.arrangement(
-                ideals: sizes.map(\.ideal) + [button], minimums: sizes.map(\.narrowest) + [button],
-                withWords: sizes.map(\.withWord) + [button], width: screen - 2 * NopeSpace.xs, spacing: NopeSpace.xxs)
-            #expect(arrangement.isOneRow)
-            #expect((arrangement.cellWidths[focus] >= sizes[focus].withWord.width) == keepsWord, "a \(Int(screen))-point iPhone")
-        }
-    }
-
-    /// Only a value that can lose its word has a copy that keeps it, and it draws at every width.
-    @Test func onlyFocusHasACopyThatKeepsItsWord() throws {
-        let widest = ReadoutText(value: "Middle 50", unitAndNumber: (nil, "100"))
-        let focus = ReadoutValue(isManual: true, value: "Far 82", unitAndNumber: (nil, "82"), widest: widest)
-        let copy = try #require(focus.keepingWord)
-        #expect(copy.unitAndNumber == nil && copy.value == "Far 82")
-        #expect(copy.widest?.value == "Middle 50" && copy.widest?.unitAndNumber == nil)
-        #expect(ReadoutValue(isManual: true, value: "ISO 54", unitAndNumber: ("ISO", "54")).keepingWord == nil)
-        #expect(ReadoutValue(isManual: true, value: "1/60").keepingWord == nil)
-        #expect(ReadoutValue(isManual: true, value: "Far 82", unitAndNumber: (nil, "82")).keepingWord?.widest == nil)
-        for width: CGFloat in [44, 50, 60, 80] {
-            for value in [focus, copy] {
-                #expect(ImageRenderer(content: value.frame(width: width, height: 48)).uiImage != nil)
-            }
-        }
-    }
-
-    /// The row's tries: the narrowest forms with their words come before those without.
-    @Test func theRowTriesTheWordsBeforeTheNumberAlone() {
-        let sizes = { (widths: [CGFloat]) in widths.map { CGSize(width: $0, height: 48) } }
-        let ideals = sizes([60, 80, 44]), minimums = sizes([44, 44, 44]), withWords = sizes([0, 56, 0])
-        let row = { (width: CGFloat) in
-            ReadoutRowLayout.arrangement(ideals: ideals, minimums: minimums, withWords: withWords, width: width, spacing: 4)
-        }
-        // The button and two gaps take 52 points; the words need 44 + 56.
-        #expect(row(152).cellWidths == [44, 56])
-        #expect(row(151).cellWidths == [49.5, 49.5])
-        #expect(row(140).cellWidths == [44, 44])
-        #expect(!row(139).isOneRow)
-        #expect(ReadoutRowLayout.tiers(needs: [64, 84], ideals: ideals, minimums: minimums, total: 100).count == 3)
-        #expect(ReadoutRowLayout.tiers(needs: [64, 84], ideals: ideals, minimums: minimums, withWords: withWords, total: 100).count == 4)
-    }
-
-    @Test func theSizesAreTheWiderOfTheValueAndTheWidest() {
-        let current = (full: CGSize(width: 30, height: 10), unitBesideMode: CGSize?.some(CGSize(width: 20, height: 12)))
-        let measured = ReadoutValueLayout.measures(
-            current: current, widestFull: CGSize(width: 50, height: 9), widestUnitBesideMode: CGSize(width: 25, height: 11))
-        #expect(measured.full == CGSize(width: 50, height: 10))
-        #expect(measured.unitBesideMode == CGSize(width: 25, height: 12))
+    @Test func theSizeIsTheWiderOfTheValueAndTheWidest() {
+        let current = CGSize(width: 30, height: 10)
+        #expect(ReadoutValueLayout.measure(current: current, widest: CGSize(width: 50, height: 9)) == CGSize(width: 50, height: 10))
         // A value wider than the widest text by mistake is still measured whole.
-        let wider = ReadoutValueLayout.measures(current: (CGSize(width: 60, height: 10), nil), widestFull: CGSize(width: 50, height: 10), widestUnitBesideMode: nil)
-        #expect(wider.full.width == 60)
-        #expect(wider.unitBesideMode == nil)
-        let alone = ReadoutValueLayout.measures(current: current, widestFull: nil, widestUnitBesideMode: nil)
-        #expect(alone.full == current.full)
+        #expect(ReadoutValueLayout.measure(current: CGSize(width: 60, height: 10), widest: CGSize(width: 50, height: 10)).width == 60)
+        #expect(ReadoutValueLayout.measure(current: current, widest: nil) == current)
     }
 
     @Test func theScaledFormDrawsEveryValueAtTheWidestValuesScale() {
@@ -383,13 +313,13 @@ struct ReadoutWidthTests {
     }
 
     @Test func aShortValueBesideALongWidestDrawsInEveryTile() {
-        let widest = ReadoutText(value: "ISO 12,096", unitAndNumber: ("ISO", "12,096"))
+        let widest = ReadoutText(value: "1/71,429")
         for width: CGFloat in [30, 50, 61, 70, 90] {
-            let short = ReadoutLabel(isManual: false, value: "ISO 54", unitAndNumber: ("ISO", "54"), widest: widest)
+            let short = ReadoutLabel(isManual: false, value: "1/60", widest: widest)
                 .frame(width: width, height: 48)
             #expect(ImageRenderer(content: short).uiImage != nil)
-            let noUnit = ReadoutLabel(isManual: true, value: "n/a", widest: widest).frame(width: width, height: 48)
-            #expect(ImageRenderer(content: noUnit).uiImage != nil)
+            let notAvailable = ReadoutLabel(isManual: true, value: "n/a", widest: widest).frame(width: width, height: 48)
+            #expect(ImageRenderer(content: notAvailable).uiImage != nil)
         }
     }
 
