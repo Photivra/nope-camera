@@ -185,6 +185,26 @@ struct VideoPictureFrameTests {
         #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
     }
 
+    /// A 16:9 video in a 4:3 area of 747 x 560 (the open iPhone Duo held like a book) is 420
+    /// tall, with 70 points at each end; turned, in 3:4, it has its bars at the sides.
+    @Test func aWideVideoLeavesBarsInAPhotoShapedArea() {
+        #expect(abs(VideoPictureFrame.barHeight(of: wide, in: CGSize(width: 747, height: 560.25)) - 70.03) < 0.01)
+        #expect(VideoPictureFrame.barHeight(of: wide, in: CGSize(width: 549, height: 732)) == 0)
+        #expect(VideoPictureFrame.barHeight(of: openGate, in: CGSize(width: 800, height: 600)) == 0)
+        #expect(VideoPictureFrame.barHeight(of: nil, in: CGSize(width: 800, height: 600)) == 0)
+        #expect(VideoPictureFrame.barHeight(of: wide, in: .zero) == 0)
+        #expect(VideoPictureFrame.barHeight(of: wide, in: CGSize(width: 800, height: 0)) == 0)
+        #expect(VideoPictureFrame.longToShortRatio(wide) == 16.0 / 9.0)
+        #expect(VideoPictureFrame.longToShortRatio(nil) == nil)
+    }
+
+    /// The open iPhone Duo, turned: 51.5 points above the picture and a 44 point row.
+    @Test func theGapBesideThePictureIsWhatTheSpaceLeavesUpToTheMargin() {
+        #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 51.5, largest: 8) == 7.5)
+        #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 100, largest: 8) == 8)
+        #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 40, largest: 8) == 0)
+    }
+
     @Test func showControlsIsALetterInVideoHeldSideways() {
         #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
         #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))

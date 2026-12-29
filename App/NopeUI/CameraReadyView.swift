@@ -1086,7 +1086,7 @@ struct CameraReadyView: View {
         HStack(spacing: 0) {
             ZStack {
                 pictureArea(isColumn: true)
-                    .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
+                    .aspectRatio(columnPictureAspectRatio, contentMode: .fit)
                     // In Video, where the space above and below the picture holds them, the status
                     // with the sound meter is above the picture and the format line under it, 8
                     // points from its edge, and nothing of them lies on it (the maintainer's
@@ -1097,18 +1097,21 @@ struct CameraReadyView: View {
                             // on it: an alignment guide had no effect here (seen in the Simulator).
                             columnOuterStatus
                                 .padding(.horizontal, NopeSpace.xs)
-                                .padding(.bottom, NopeSpace.xs)
+                                .padding(.bottom, columnOutsideGap)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(height: 0, alignment: .bottom)
+                                // At the video's own edge, where it leaves a bar in the area.
+                                .offset(y: columnVideoBar)
                         }
                     }
                     .overlay(alignment: .bottom) {
                         if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
                             // The same at the lower edge, with the line hanging from it.
                             columnFormatLine
-                                .padding(.top, NopeSpace.xs)
+                                .padding(.top, columnOutsideGap)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(height: 0, alignment: .top)
+                                .offset(y: -columnVideoBar)
                         }
                     }
                     // The row above the picture is measured only while it is there: after a
@@ -1174,7 +1177,33 @@ struct CameraReadyView: View {
     /// picture is centered in the camera's height. Zero before the picture is measured.
     private var columnSpaceBesidePicture: CGFloat {
         guard layout == .column, model.video.isOn, pictureFrame.height > 0 else { return 0 }
-        return max((size.height - pictureFrame.height) / 2, 0)
+        return max((size.height - pictureFrame.height) / 2, 0) + columnVideoBar
+    }
+
+    /// The bar above and under a video fitted in the column layout's picture area, in points
+    /// (``VideoPictureFrame/barHeight(of:in:)``): room for Video's status as well. Zero outside
+    /// Video.
+    private var columnVideoBar: CGFloat {
+        guard layout == .column, model.video.isOn else { return 0 }
+        return VideoPictureFrame.barHeight(of: layoutVideoDimensions, in: pictureFrame.size)
+    }
+
+    /// The gap between the picture and Video's status beside it
+    /// (``VideoPictureFrame/gapOutsidePicture(height:space:largest:)``): 8 points, or what a
+    /// tighter space leaves, at least 4.
+    private var columnOutsideGap: CGFloat {
+        VideoPictureFrame.gapOutsidePicture(
+            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, largest: NopeSpace.xs)
+    }
+
+    /// The column layout's picture area, width to height: a photo's shape as the space lies
+    /// (``CameraLayout/pictureAspectRatio(in:)``). With the controls in a side strip a video has
+    /// its own shape, upright, so it fills the space beside the strip.
+    private var columnPictureAspectRatio: CGFloat {
+        guard hasSideStrip, model.video.isOn, let ratio = VideoPictureFrame.longToShortRatio(layoutVideoDimensions) else {
+            return CameraLayout.pictureAspectRatio(in: size)
+        }
+        return 1 / ratio
     }
 
     /// Whether Video's status lies above the picture and its format line under it in the column
@@ -1182,7 +1211,7 @@ struct CameraReadyView: View {
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
         VideoPictureFrame.liesOutsidePicture(
-            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xs)
+            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xxs)
     }
 
     /// Whether Video's format line lies under the picture in the column layout: where the status

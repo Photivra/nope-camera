@@ -227,6 +227,14 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
 
+### 1.11 Video's status off the picture wherever there is room (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-29 ("when space allows move the overlayed items off the screen"): in
+the column layout the room for Video's status counts the space above the picture's area and the black bar a
+video leaves inside it, and the rows stand at the video's own edge. The gap is 8 pt, or what the space
+leaves down to 4 pt. With the controls in a side strip (1.10) a video has its own shape and fills the
+height, so there the status stays on the picture. Photo is unchanged. Not compiled or run.
+
 ### 1.10 Controls in the strip beside the picture (1.3.0, issue 439)
 
 The maintainer's decision of 2026-12-29, for the outer display of an iPhone Duo: where the safe area leaves

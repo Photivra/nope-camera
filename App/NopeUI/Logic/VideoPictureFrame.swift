@@ -204,6 +204,35 @@ enum VideoPictureFrame {
         space > 0 && space >= height + margin
     }
 
+    /// The height of each black bar above and under a video fitted in the picture's area, in
+    /// points: the area keeps a photo's shape in the column layout, so a 16:9 video shown in a
+    /// 4:3 area leaves a bar at both ends, which counts as room for Video's status (the
+    /// maintainer's decision of 2026-12-29: "when space allows move the overlayed items off the
+    /// screen"). The video is as wide as tall the same way round as the area.
+    ///
+    /// - Parameters:
+    ///   - dimensions: The video's size, or `nil` when it isn't known.
+    ///   - area: The picture's area, in points.
+    /// - Returns: The bar's height; zero for a video that fills the area's height, an unknown
+    ///   size or an area without one.
+    static func barHeight(of dimensions: PhotoDimensions?, in area: CGSize) -> CGFloat {
+        guard let ratio = longToShort(dimensions), area.width > 0, area.height > 0 else { return 0 }
+        let widthToHeight = area.width >= area.height ? ratio : 1 / ratio
+        return max((area.height - min(area.height, area.width / widthToHeight)) / 2, 0)
+    }
+
+    /// The gap between the picture and a part of Video's status that lies beside it, in points:
+    /// what the space leaves after the part, at most the usual margin.
+    ///
+    /// - Parameters:
+    ///   - height: The part's measured height, in points.
+    ///   - space: The space beside the picture, in points.
+    ///   - largest: The usual margin, in points.
+    /// - Returns: The gap, from zero to `largest`.
+    static func gapOutsidePicture(height: CGFloat, space: CGFloat, largest: CGFloat) -> CGFloat {
+        min(max(space - height, 0), largest)
+    }
+
     /// Whether Show Controls is the round "C" and not its word: in Video, in the stacked layout of
     /// an iPhone held sideways, always (the maintainer's decision of 2026-12-29). The column layout
     /// of an iPad turns with the device and keeps the word.
@@ -263,6 +292,14 @@ enum VideoPictureFrame {
     /// A size's longer side divided by its shorter one, or `nil` for no size or one without an area.
     ///
     /// - Parameter dimensions: The size, in pixels.
+    /// A video's long side divided by its short side, as a length in the layout.
+    ///
+    /// - Parameter dimensions: The video's size, or `nil` when it isn't known.
+    /// - Returns: The ratio, or `nil` for an unknown size or one without an area.
+    static func longToShortRatio(_ dimensions: PhotoDimensions?) -> CGFloat? {
+        longToShort(dimensions).map { CGFloat($0) }
+    }
+
     private static func longToShort(_ dimensions: PhotoDimensions?) -> Double? {
         guard let dimensions, dimensions.width > 0, dimensions.height > 0 else { return nil }
         return Double(max(dimensions.width, dimensions.height)) / Double(min(dimensions.width, dimensions.height))
