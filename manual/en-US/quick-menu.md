@@ -21,6 +21,7 @@ Q's tiles, with its foot below them.
 Q shows only the tiles that work on this lens and in this mode. In order:
 
 - **{ui:Flash}** and **{ui:Light}**. See [Flash and Light](topic:flash-and-light).
+- **{ui:Video: Sound}** and **{ui:Drive strip: Timer}**, in [Video](topic:video-sound).
 - **{ui:Exposure}**, while Manual Controls are off.
 - **{ui:Close-Up}**, where the lens can use it, and **{ui:Far Focus}**, where the lens can
   use it and Manual Controls are on. See [Close-Up, Far Focus and Magnify](topic:focus-aids).
@@ -28,11 +29,10 @@ Q shows only the tiles that work on this lens and in this mode. In order:
 - **{ui:Magnify}**, **{ui:Focus Peaking}**, **{ui:Grid}**, **{ui:Level}** and **{ui:Readout}**.
 - **{ui:Night Mode}**. See [Night Mode](topic:night-mode).
 - **{ui:Lock Controls}**, if turned on. See [Lock Controls](topic:lock-controls).
-- **{ui:Video: Sound}**, only in [Video](topic:video-sound).
 - **{ui:Light Meter}**. See [Light Meter](topic:light-meter).
 - **{ui:Compare}**, only in Photo. See [Compare](topic:compare).
 - **{ui:Presets}**. See [Presets](topic:presets).
-- **{ui:Appearance}**, always last. See [Appearance](topic:appearance).
+- **{ui:Appearance}**, last. See [Appearance](topic:appearance).
 
 A tile that is a switch or a menu leaves Q open.
 **{ui:Exposure}**, **{ui:Light Meter}**, **{ui:Presets}** and **{ui:Appearance}** open their own

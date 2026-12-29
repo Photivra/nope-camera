@@ -12,13 +12,13 @@ related: manual-controls, manual-exposure
 tests: ManualControlsUITests/testManualToolsOpensInOneTap, ManualControlsUITests/testSetAllControlsToAuto, ManualControlsUITests/testManualToolsHasNoIntervalSection, ReadoutWidthTests, ManualControlsModelTests
 ---
 
-Manual Tools holds the settings that go with [Manual Controls](topic:manual-controls), the
-switch that shows the readouts. It shows only what this lens supports.
+Manual Tools holds the settings that go with [Manual Controls](topic:manual-controls). It shows
+only what this lens supports.
 
 ## Where it is {#where}
 
-With Manual Controls on, tap **{ui:Manual Tools}**, the last button of the readouts, with the
-sliders on it. Tap **{ui:Done}** at the top to close it.
+With Manual Controls on, tap **{ui:Manual Tools}**, the last button of the readouts.
+Tap **{ui:Done}** to close it.
 
 ## Set All Controls to Auto {#auto}
 
@@ -48,8 +48,10 @@ Setting the value of a locked control by hand turns its lock off.
 ## Live Aids {#aids}
 
 Switches for [Focus Peaking](topic:focus-peaking), the
-[histogram and the Live Camera Readout](topic:histogram-and-readout). They are the same
-switches as in Settings.
+[histogram and the Live Camera Readout](topic:histogram-and-readout), and the
+[waveform and vectorscope](topic:waveform-and-vectorscope). Video adds
+[Frame Guides](topic:frame-guides-false-color), and Log
+[Normal Contrast LUT](topic:normal-contrast-lut). They are the same switches as in Settings.
 
 ::: gate exposure-aids
 Also the switches for [Zebras and False Color](topic:zebras-and-false-color).
