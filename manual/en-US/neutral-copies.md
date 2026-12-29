@@ -27,11 +27,11 @@ You can read this in [Settings](settings:settings.copies.development), under
 
 ## Why the RAW can look brighter {#brighter}
 
-{ui:A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.}
+{ui:A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same.}
 With [Lens Correction Instructions](settings:settings.details.lensCorrections) on, apps can also
 correct a RAW's darker corners.
 
-{ui:For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT.}
+{ui:The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT.}
 
 ## Good to know {#notes}
 

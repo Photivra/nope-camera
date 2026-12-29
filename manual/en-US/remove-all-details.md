@@ -8,7 +8,7 @@ index: Remove All Optional Details = settings.details.removeAll; Fewest Details;
 settings: settings.details.removeAll
 since: 1.0.0
 claims: C6
-related: standard-file-tags
+related: color-space-tags
 tests: MetadataSettingsTests, MetadataPlanTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
@@ -36,4 +36,4 @@ It is {fact:details.removeAllDefault} until you change it.
   [Choose the details in each file](topic:details-in-each-photo#always).
 - This switch doesn't change {ui:Lens Correction Instructions}, off until you turn it on,
   {ui:Noise Data} or {ui:Preview in RAW Files}, on until you turn them off,
-  [Standard File Tags](topic:standard-file-tags) or [Sign Each File](topic:sign-each-photo).
+  [Color Space Tags](topic:color-space-tags) or [Sign Each File](topic:sign-each-photo).

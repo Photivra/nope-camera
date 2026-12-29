@@ -129,8 +129,12 @@
       "comment" : "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-24. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
-      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same." : {
+      "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you." : {
+      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "%lld optional details in the files" : {
@@ -183,10 +187,6 @@
     },
     "A photo cut short by a call, or by leaving the app, is taken again when the series continues. Off: it is skipped and counted as missed." : {
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
-    "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it." : {
-      "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "A RAW editor can apply them or turn them off. The RAW data is not changed." : {
@@ -286,7 +286,7 @@
       "extractionState" : "manual"
     },
     "Always Saved" : {
-      "comment" : "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.\nSection header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Disclosure row in the photo details: the details every file keeps. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.\nSection header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Analysis in Photos" : {
@@ -417,6 +417,30 @@
       "comment" : "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app." : {
+      "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "The app doesn't sync or send presets. Device backups include them." : {
+      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT." : {
+      "comment" : "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Version Numbers (HEIF and JPEG)" : {
+      "comment" : "Always saved: the version numbers of the photo file standard (Exif) in HEIF and JPEG files. HEIF and JPEG are file format names. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Two numbers the photo file standard asks for. A photo opens without them." : {
+      "comment" : "Why the version numbers are always saved. Must not claim that a photo needs them to open. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Color Space Tags" : {
+      "comment" : "In the photo details: whether the HEIF and JPEG files carry the tags that name their color space and the order of their color channels.\nSwitch: HEIF and JPEG copies carry the tags that name their color space and the order of their color channels. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Content Credentials" : {
       "comment" : "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
@@ -508,35 +532,9 @@
       "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Drive not connected. Connect it, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Drive not connected. Connect it, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "Drive not connected. Connect it, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
       "comment" : "Explains exposure bracketing. Must not claim more than the English: the photos are never combined.",
@@ -647,7 +645,7 @@
       "extractionState" : "manual"
     },
     "Fewest Details" : {
-      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
+      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Color Space Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "File name" : {
@@ -662,46 +660,12 @@
       "comment" : "VoiceOver label of the file name row when the name holds the photo's date and time (issue #133, string 242).",
       "extractionState" : "manual"
     },
-    "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone." : {
-      "comment" : "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your iPad."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your device."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Focus is a position on this lens’s own scale from 0 to 1, not a distance. Kept by Photivra Nope Camera until it closes; not written to the files." : {
       "comment" : "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is known, and the values are in memory only.",
       "extractionState" : "manual"
     },
-    "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a LUT." : {
-      "comment" : "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "For color grading. ProRes 422 HQ keeps the most detail. Each one after it makes smaller files and keeps less." : {
-      "comment" : "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422, ProRes 422 LT and ProRes 422 Proxy in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "comment" : "Under the Apple Log and the Apple Log 2 formats in the list of video formats in Settings, which are ProRes 422 HQ, ProRes 422 and ProRes 422 LT in that order (issue #22). Color grading is adjusting a video's colors in an editing app; ProRes 422 HQ is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Guide picture: Processed" : {
@@ -814,6 +778,10 @@
     },
     "Standard Video · Processed" : {
       "comment" : "Heading over the codecs of standard video in the list of video formats in Settings: video the camera processes with noise reduction, sharpening and tone (issue #22). Never leave out \"Processed\". Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "The tags that name the color space and the order of the color channels in HEIF and JPEG copies. Off: the app doesn't add them, though the photo file standard asks for them. The color profile is always saved." : {
+      "comment" : "Explains the Color Space Tags switch. Approved by the maintainer, 2026-12-28. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Too bright for this shutter. Use an ND filter or a faster shutter." : {
@@ -1256,12 +1224,8 @@
       "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
-    "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
-      "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
-      "extractionState" : "manual"
-    },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
       "extractionState" : "manual"
     },
     "Only for videos recorded since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {
@@ -1494,10 +1458,6 @@
     },
     "Off: the file doesn't name the lens." : {
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual"
-    },
-    "Video marked Processed" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".",
       "extractionState" : "manual"
     },
     "Video Saved With Dropped Frames" : {
@@ -1737,10 +1697,6 @@
           }
         }
       }
-    },
-    "Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings." : {
-      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual"
     },
     "Preview for file browsers" : {
       "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
@@ -2030,10 +1986,6 @@
       "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). The placeholder is the level's name, such as Cinematic. Honesty wording: this is processing. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "Standard File Tags" : {
-      "comment" : "Settings switch, on by default: whether files carry the tags the Exif standard requires that say nothing about the photo, the device or the person (version numbers and the color space).\nSwitch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.",
-      "extractionState" : "manual"
-    },
     "Stops the series before a photo that might not fit. Off: a photo that doesn't fit isn't saved, and the series ends there." : {
       "comment" : "Explanation of the Check Storage Before Each Photo switch in Interval Shooting (issue #213). \"Might\": the test uses an upper estimate of a photo's size. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -2158,69 +2110,17 @@
       "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive is full. Free up space on it, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive is full. Free up space on it, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "The drive is full. Free up space on it, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "The drive is full. What was recorded is saved. Free up space on it to record again." : {
       "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPad in Save To."
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This Device in Save To."
-                }
-              }
-            }
-          }
-        }
-      }
+    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose Photos in Save To." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "extractionState" : "manual"
     },
     "The drive was removed. What was recorded is on the drive." : {
       "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23). Approved by the maintainer, 2026-12-23.",
@@ -2556,8 +2456,8 @@
       "comment" : "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
-      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
+      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
@@ -3460,36 +3360,8 @@
       "comment" : "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "HEIF and JPEG copies" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Saved with the LUT." : {
-      "comment" : "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "RAW photos" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "The RAW data is never changed." : {
-      "comment" : "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Recorded with the LUT. It can't be removed." : {
-      "comment" : "On the LUTs page in Settings, under \"Video marked Processed\": what a LUT does to it. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Log and ProRes RAW video" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
     "Shows Log like ordinary video, on the camera only. The recording isn't changed." : {
       "comment" : "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by camera, reel, scene and take. These are only in the file's name, never inside the file." : {

@@ -23,7 +23,7 @@ a copy are on, on a device that can save RAW. See
 
 ## Choices {#choices}
 
-{ui:None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy.}
+{ui:None: each file is a separate photo. HEIF or JPEG: one photo with the RAW, shown as that copy.}
 
 - The default is {fact:pairedWithRAW.default}.
 - HEIF and JPEG are listed only while that format is on.

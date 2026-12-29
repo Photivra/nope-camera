@@ -13,7 +13,7 @@ extension ImageIOTests {
         static func encoded(_ format: PhotoFormat, space: OutputColorSpace, standardTags: Bool) throws -> Data {
             var metadata = MetadataSettings()
             metadata.set(.location, isOn: true)
-            metadata.writesStandardFileTags = standardTags
+            metadata.writesColorSpaceTags = standardTags
             var plan = MetadataPlan(settings: metadata, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             plan.location = PhotoLocation(latitude: -33.5, longitude: -70.25, altitude: nil)
             var options = DevelopedFileOptions()
@@ -49,8 +49,10 @@ extension ImageIOTests {
             if format == .jpeg, space == .displayP3 { expected.remove(0xA001) }
             #expect(on == expected, "\(format) \(space): \(on.sorted())")
             let off = try Self.tags(Self.encoded(format, space: space, standardTags: false))
-            #expect(off.isSubset(of: [0x9101, 0xA000, 0xA001]), "\(format) \(space): \(off.sorted())")
-            #expect(!off.contains(0x0000))
+            // The GPS version belongs to the location and the FlashPix version has no switch, so
+            // both are there with the color space tags off too.
+            #expect(off.isSubset(of: [0x9101, 0xA000, 0xA001, 0x0000]), "\(format) \(space): \(off.sorted())")
+            #expect(off.isSuperset(of: [0xA000, 0x0000]))
         }
 
         @Test(arguments: [PhotoFormat.heif, .jpeg])

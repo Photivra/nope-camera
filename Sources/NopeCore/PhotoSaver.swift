@@ -396,7 +396,7 @@ public struct PhotoSaver: Sendable {
     ///
     /// - Parameters:
     ///   - files: The saved files, as they were added to Photos.
-    ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
+    ///   - metadata: The person's metadata choices now; only the choice about the color space tags is taken.
     /// - Returns: The copies, or why there are none.
     @_spi(NopeInternals) public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
         // The package can't check a copy of a file in a format it doesn't know, so there is none.

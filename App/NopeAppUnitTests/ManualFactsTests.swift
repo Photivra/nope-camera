@@ -166,7 +166,7 @@ struct ManualFactsTests {
         "location.default": .compare {
             FactWords.onOff(MetadataSettings().isOn(.location) || NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
         },
-        "standardFileTags.default": .compare { FactWords.onOff(MetadataSettings().writesStandardFileTags) },
+        "colorSpaceTags.default": .compare { FactWords.onOff(MetadataSettings().writesColorSpaceTags) },
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },
         "assistantAccess.default": .compare { FactWords.onOff(FactWords.newSettings().assistantAccess) },
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },

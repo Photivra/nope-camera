@@ -123,6 +123,8 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 .padding(NopeSpace.xs)
                 .frame(width: upright.width, height: upright.height)
                 .coordinateSpace(.named(pictureRowsSpace))
+                // The system opens menus and popovers in the window's portrait.
+                .hostsTurnedPopups(rotation.isSideways)
                 // Turned once here, so its parts don't turn again.
                 .environment(\.cameraUprightRotation, .portrait)
                 .environment(\.liveReadoutRoom, Self.readoutRoom(inWidth: upright.width))

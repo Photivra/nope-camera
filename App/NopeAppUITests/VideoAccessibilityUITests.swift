@@ -254,6 +254,43 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
     }
 
+    /// Whether an issue is the audit's Dynamic Type finding on one measured note, an exception the
+    /// maintainer approved on 2026-12-28 (docs/TESTING.md, "The note under Sound in What's in This Video"):
+    /// on iPad ``measuredVideoMicrophoneText`` in `testVideoInLastPhotoAndItsDetails`. Another test measures
+    /// it at each of the nine text sizes. Every other finding on it, and every finding on another text or
+    /// with no element, still fails.
+    ///
+    /// - Parameters:
+    ///   - issue: The audit's finding.
+    ///   - note: The start of the measured note.
+    @MainActor
+    static func isMeasuredVideoNoteFinding(_ issue: XCUIAccessibilityAuditIssue, on note: String) -> Bool {
+        isMeasuredVideoNote(issue.auditType, label: issue.currentElement?.label, note: note)
+    }
+
+    /// The rule of ``isMeasuredVideoNoteFinding(_:on:)``, apart from the audit so that it can be tested.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The label of the element it names, or `nil` if it names none.
+    ///   - note: The start of the measured note.
+    static func isMeasuredVideoNote(_ type: XCUIAccessibilityAuditType, label: String?, note: String) -> Bool {
+        type == .dynamicType && label?.hasPrefix(note) == true
+    }
+
+    /// Whether a finding is the audit's "Text clipped" on the timecode the next video starts at, such as "3
+    /// seconds, frame 0", which the maintainer approved on 2026-12-28 (docs/TESTING.md, "The texts of the
+    /// Format page and under Record Run"): `testRecordRunRowsGrowAtEveryTextSize` measures that text and finds
+    /// it whole at each of the nine text sizes. Every other finding on it, and every finding on another
+    /// text or with no element, still fails.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The label of the element it names, or `nil` if it names none.
+    static func isMeasuredTimecodeClipping(_ type: XCUIAccessibilityAuditType, label: String?) -> Bool {
+        type == .textClipped && label?.range(of: #"^[0-9]+ .*, frame [0-9]+$"#, options: .regularExpression) != nil
+    }
+
     /// Record Run, wired end to end (issue #22): chosen on the Video page, it shows where the next video
     /// starts; a saved video moves that on; and Reset Record Run returns it to zero. The counting is unit
     /// tested (`RecordRunTests`); that the camera's count reaches Settings and back needs the running app.
@@ -287,7 +324,12 @@ extension NopeAppUITests {
         XCTAssertNotEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)
         _ = settingsElement(app, "settings.video.resetRecordRun")
         XCTAssertTrue(reset.isEnabled)
-        try audit(app, afterScrolling: true)
+        // The page's text size is checked at the largest size instead (`testRecordRunRowsGrowAtEveryTextSize`
+        // and `testRecordRunNoteGrowsAtEveryTextSize`; docs/TESTING.md, "The texts of the Format page and under
+        // Record Run"). The first of them also measures the timecode, on which "Text clipped" is set aside.
+        try audit(app, afterScrolling: true, checksDynamicType: false, alsoIgnoring: {
+            Self.isMeasuredTimecodeClipping($0.auditType, label: $0.currentElement?.label)
+        })
         reset.tap()
         waitUntil(timeout: .seconds(5)) { !reset.isEnabled }
         XCTAssertEqual(settingsElement(app, "settings.video.recordRunStart").label, zero)

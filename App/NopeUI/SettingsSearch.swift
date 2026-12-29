@@ -207,8 +207,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsCopyrightLine = "settings.details.copyrightLine"
     /// App Name and Version.
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
-    /// Standard File Tags.
-    case detailsStandardFileTags = "settings.details.standardFileTags"
+    /// Color Space Tags.
+    case detailsColorSpaceTags = "settings.details.colorSpaceTags"
     /// The Neutral File Names switch (issue #133), last under Date and Time (decision 40).
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
@@ -390,7 +390,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
+            .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
@@ -421,7 +421,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection:
@@ -861,8 +861,8 @@ enum SettingsText {
     static let details = LocalizedStringResource("Details in Each File", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Approved by the maintainer, 2026-12-19. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Remove All Optional Details".
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
-    /// "Standard File Tags".
-    static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
+    /// "Color Space Tags".
+    static let colorSpaceTags = LocalizedStringResource("Color Space Tags", table: "Honesty", bundle: bundle, comment: "Switch: HEIF and JPEG copies carry the tags that name their color space and the order of their color channels. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Preview in RAW Files".
     static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Always Saved".
@@ -1094,7 +1094,7 @@ enum SettingsText {
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
         case .detailsCopyrightLine: PrivacySettingsView.title(of: .nameAndCopyright)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
-        case .detailsStandardFileTags: standardFileTags
+        case .detailsColorSpaceTags: colorSpaceTags
         case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
         case .detailsPictureStyleName: pictureStyleName
@@ -1195,7 +1195,7 @@ enum SettingsText {
         case .copiesRestoreDefaults:
             LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
-            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+            LocalizedStringResource("Search keywords: Formats", defaultValue: "formats, RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Format of photos: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .savePhotosTo:
             LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save To of photos, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
@@ -1253,7 +1253,7 @@ enum SettingsText {
         case .video:
             LocalizedStringResource("Search keywords: Video", defaultValue: "video, record, recording, movie, film, clip", bundle: bundle, comment: "Settings search keywords for the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how videos are recorded (issue #22).")
         case .videoFormat:
-            LocalizedStringResource("Search keywords: Video Format", defaultValue: "video, codec, Apple Log, ProRes, ProRes RAW, HEVC", bundle: bundle, comment: "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.")
+            LocalizedStringResource("Search keywords: Video Format", defaultValue: "formats, video, codec, Apple Log, ProRes, ProRes RAW, HEVC", bundle: bundle, comment: "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.")
         case .videoFrameRate:
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo, size, resolution, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion, and for a video's size, which follows the frame rate (issue #22).")
         case .videoSmoothFocus:

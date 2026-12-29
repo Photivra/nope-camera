@@ -390,6 +390,29 @@ struct MovieReaderTests {
         #expect(entryViolations(uncounted) == [.unexpectedName("\u{0}A")])
     }
 
+    /// A Log recording's picture names its curve in a box of its own. Only the curve recorded passes, with
+    /// nothing beside its name, and a file of another recording may have no such box.
+    @Test func onlyTheRecordedLogCurveIsNamed() {
+        func violations(_ list: MovieAllowlist, _ boxes: [UInt8]...) -> [MovieViolation] {
+            let entry = B.videoEntry("apch", compressor: "Apple ProRes 422 HQ", boxes.flatMap { $0 })
+            return list.violations(in: Self.read(B.movie(B.header("mvhd"), B.track("vide", entry: entry))))
+        }
+        func box(_ text: String) -> [UInt8] { B.box("logs", Array(text.utf8)) }
+        var list = MovieAllowlist.playable(.proRes422HQ)
+        let appleLog = VideoFormat.LogCurve.appleLog.movieName, appleLog2 = VideoFormat.LogCurve.appleLog2.movieName
+        #expect(violations(list).isEmpty)
+        #expect(violations(list, box(appleLog)) == [.unexpectedBox("logs")])
+        list.allowLogCurve(.appleLog)
+        #expect(violations(list, box(appleLog)).isEmpty)
+        #expect(violations(list).isEmpty, "a file that isn't marked is the same recording")
+        #expect(violations(list, box(appleLog2)) == [.unexpectedName(appleLog2)])
+        #expect(violations(list, box(appleLog + "\u{0}A")) == [.unexpectedName(appleLog + "\u{0}A")])
+        #expect(violations(list, box("")) == [.unexpectedName("")])
+        #expect(violations(list, box(appleLog), box("A")) == [.unexpectedName("\(appleLog), A")])
+        let large = MovieReader.maximumPayload + 1
+        #expect(violations(list, B.box("logs", Array(repeating: 65, count: large))).contains(.unexpectedName("")))
+    }
+
     /// Bytes left in free space are listed: nothing else would show them.
     @Test func leftoversInFreeSpaceAreFound() {
         let clean = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("free", [0, 0, 0])))

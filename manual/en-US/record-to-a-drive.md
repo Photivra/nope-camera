@@ -19,7 +19,7 @@ tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSet
 3. The first time, tap **{ui:Record to a Drive…}** and allow access.
 4. Choose the drive.
 
-{ui:Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.}
+{ui:Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved.}
 Each video is checked, and signed if signing is on, as every video is.
 
 In Video, the line on the camera starts with **{ui:Video: Drive}**. While you record, it names the

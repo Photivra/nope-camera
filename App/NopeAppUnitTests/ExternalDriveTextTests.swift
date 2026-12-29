@@ -23,10 +23,18 @@ struct ExternalDriveTextTests {
     }
 
     @Test func aPlaceHasAName() {
-        #expect(["This iPhone", "This iPad"].contains(ExternalDriveText.name(of: .device)))
+        #expect(ExternalDriveText.name(of: .device) == "Photos")
+        #expect(ExternalDriveText.name(of: .device) == PhotoDriveText.name(ofChoice: nil, connected: []), "both Save To pages name it the same")
         #expect(ExternalDriveText.name(of: .drive(Self.drive)) == "T7")
         #expect(ExternalDriveText.name(of: ExternalDrive(id: "a", name: "", freeBytes: nil)) == "External Drive")
         #expect(ExternalDriveText.name(of: .missingDrive) == "Drive not connected")
+    }
+
+    /// The sentences about a drive send the person to the choice by its name in Save To.
+    @Test func theSentencesNameTheChoiceForPhotos() {
+        for error: RecordingError in [.driveNotConnected, .driveFull, .driveDisconnected] {
+            #expect(VideoText.sentence(for: error).hasSuffix("or choose \(ExternalDriveText.photosApp) in Save To."))
+        }
     }
 
     /// The drive is the format line's first value, in words, and nothing shows for the device.

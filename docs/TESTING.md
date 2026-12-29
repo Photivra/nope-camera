@@ -1611,33 +1611,35 @@ c2patool 0.29.0 (installed on the Mac by hand) reported every signed file `Valid
 on macOS opened every file as its type (62 DNG, 99 HEIC, 99 JPEG). exiftool and `dng_validate`
 weren't installed, so they haven't been run on these files.
 
-### Standard File Tags
+### Fixed tags and Color Space Tags
 
-The matrix saves every case with Standard File Tags on (the default) except `standardTagsOff`:
+The matrix saves every case with Color Space Tags on (the default) except `standardTagsOff`:
 first launch and every item on, signed and unsigned, as RAW, HEIF and JPEG and as each processed
 fallback, with the minimal set (`theMatrixCoversEveryOption` requires both states, for every
 format and each fallback). `StandardFileTagsEncodingTests` encodes HEIF and JPEG in each color
 space and checks what ImageIO keeps: every tag, except `ColorSpace` in a Display P3 JPEG, which
 ImageIO drops; the read-back passes either way.
 
-`exiftool -validate` on the 300 fixtures (iOS 27.2 Simulator, exiftool 13.55, 2026-11-16; no
-errors in any file). **With them on:** HEIF and DNG files report no warnings; a DNG without its date
+`exiftool -validate` on the 300 fixtures (iOS 27.2 Simulator, exiftool 13.55, 2026-11-16, when one
+switch, Standard File Tags, covered every fixed tag; no errors in any file). **With them on:** HEIF and DNG files report no warnings; a DNG without its date
 no longer reports "Invalid date/time format for EXIF:ModifyDate" (exiftool accepts the standard's
 blank form, `    :  :     :  :  `, and reports the empty text); the GPS version, `ExifVersion` and
 `ComponentsConfiguration` warnings are gone. Two remain on JPEGs, because ImageIO can't write
-those tags (`docs/PRIVACY.md`, "Standard File Tags"): "Missing required JPEG IFD0 tag 0x0213
+those tags (`docs/PRIVACY.md`, "Fixed tags and Color Space Tags"): "Missing required JPEG IFD0 tag 0x0213
 YCbCrPositioning" (106 JPEGs, all of them) and "Missing required JPEG ExifIFD tag 0xa001
 ColorSpace" (90, the Display P3 ones). **With them off** (the `standardTagsOff` cases): the
 minimal set's warnings, on JPEGs `YCbCrPositioning`, `ColorSpace`, `ComponentsConfiguration`,
 `ExifVersion` (processed fallback) and `GPSVersionID` (with a location), and on DNGs the
-`ModifyDate` format.
+`ModifyDate` format. Since 1.3 (maintainer's decisions of 2026-12-28) the app always writes
+`ExifVersion`, `FlashpixVersion`, `GPSVersionID` with a location, and a DNG's blank `DateTime`, so
+those warnings should be gone from the `standardTagsOff` cases, and `ColorSpace` and
+`ComponentsConfiguration` should remain; exiftool hasn't been run on them since.
 
-**Device checks:** with Standard File Tags on (the default) and the date off, a RAW is saved on
-each lens and its `DateTime` is the 19-character blank date or empty (both pass the read-back;
-note which); with it on and Location on, the HEIF, JPEG and DNG carry `GPSVersionID` 2.3.0.0; an
-exiftool dump of a JPEG and a HEIF shows `ComponentsConfiguration`, `FlashpixVersion` and
-`ColorSpace` as in `docs/PRIVACY.md`; the processed fallback keeps the system's own values where
-it has them. With it off, the files match the earlier minimal set.
+**Device checks:** with the date off, a RAW is saved on each lens and its `DateTime` is the
+19-character blank date; with Location on, the HEIF, JPEG and DNG carry `GPSVersionID` 2.3.0.0;
+an exiftool dump of a JPEG and a HEIF shows `ExifVersion` and `FlashpixVersion` with Color Space
+Tags on and off, and `ComponentsConfiguration` and `ColorSpace` as in `docs/PRIVACY.md` with it on
+only; the processed fallback keeps the system's own values where it has them.
 
 ### Manual checks in other apps
 
@@ -2977,6 +2979,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedApertureDial` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
+| Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |
 | Camera | manual controls, White Balance dial, gray card box shown | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
 | Camera | manual controls, White Balance dial, measured from a gray card | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
 | Camera | manual-capable camera, manual controls off | default | right to left | dark | both | all | `NopeAppUITests/testCameraShellRightToLeft` |
@@ -3350,7 +3353,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details | RAW and HEIF, signed, scrolled to In the Files | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDetailsRightToLeft` |
 | Photo Details | RAW and HEIF, signing failed | largest | left to right | dark | both | all | `NopeAppUITests/testDetailsLargestText` |
 | Photo Details | RAW and HEIF, signing failed, scrolled to Open in Photos | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsLargestText` |
-| Photo Details | RAW and HEIF, signing failed, scrolled to Standard File Tags | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsLargestText` |
+| Photo Details | RAW and HEIF, signing failed, scrolled to Color Space Tags | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsLargestText` |
 | Photo Details | RAW photo, scrolled to the preview explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPreviewRowForARAW` |
 | Photo Details | RAW photo, scrolled to the preview explanation | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPreviewRowRightToLeft` |
 | Photo Details | RAW photo, scrolled to the preview row | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPreviewRowInNightModeIsAllRed` |
@@ -3766,9 +3769,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each File | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Details in Each File | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Details in Each File | Copyright Line on, scrolled to its empty text field | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheCopyrightLineIsTypedAndKept` |
-| Settings › Details in Each File | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
+| Settings › Details in Each File | scrolled to Color Space Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
 | Settings › Details in Each File | Noise Data and Preview in RAW Files turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoiseDataAndRAWPreviewCanBeTurnedOff` |
-| Settings › Details in Each File | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
+| Settings › Details in Each File | scrolled to Color Space Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testColorSpaceTagsAreOnByDefaultAndCanBeTurnedOff` |
 | Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
 | Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
 | Settings › Details in Each File | scrolled to Location's Learn More (Help controls) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
@@ -3953,9 +3956,13 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
-| Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
+| Settings › Video | Record Run chosen, scrolled to Reset Record Run | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testRecordRunGoesOnFromTheLastVideo` |
 | Settings › Video | Record Run chosen, scrolled to the note under it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunNoteGrowsAtEveryTextSize` |
-| Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | Record Run chosen, scrolled to the heading after it | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testRecordRunRowsGrowAtEveryTextSize` |
+| Settings › Video | the format choices | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video › Format | the page | largest | left to right | light | iPhone | all | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
+| Settings › Video › Format | the page | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
+| Settings › Video › Format | scrolled to Frame Rate | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testVideoFormatPageAtTheLargestTextSize` |
 | Settings › Video › Save To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
 | Settings › Video › Microphone | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
@@ -5510,6 +5517,78 @@ Dynamic Type check of the sheet scrolled to Every Tag, at the default size, and,
 scroll, the contrast check. Every other check runs there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
 the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
 decision).
+
+#### The note under Sound in What's in This Video
+
+On iPad the audit reported "Dynamic Type font sizes are partially unsupported" on the note under Sound in What's
+in This Video ("Only the kind of microphone is shown here…", at (20, 828.5), 780 × 30 points) at the default
+text size (iOS 27.2 Simulator, Xcode 27.3, 2026-12-28). The note grows at every text size, so the finding is
+false. By the maintainer's decision of 2026-12-28 this one finding, on this text only, is set aside on iPad in
+`testVideoInLastPhotoAndItsDetails`, at the sheet's top (`isMeasuredVideoNoteFinding`, tested by
+`VideoNoteAuditRuleTests`). The finding is matched by the text of the element it names. Every other finding
+still fails, on this text too, on the condition that `testVideoDetailsTextsGrowAtEveryTextSize` measures the
+note at each of the nine text sizes and `testVideoDetailsAtTheLargestTextSize` audits the whole sheet at the
+largest. Its width and height in points, from the default size (Large) to AccessibilityXXXL:
+
+| Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| under Sound (its row) | iPad Air 11-inch (M4) | 780 × 30 | 780 × 32 | 780 × 34.5 | 780 × 37 | 780 × 68.5 | 780 × 77.5 | 780 × 91.5 | 780 × 103.5 | 780 × 167 |
+
+If a measuring test fails, the exception is withdrawn.
+
+#### The texts of the Format page and under Record Run
+
+At the default text size the audit reported texts of Settings › Video › Format, and of Settings › Video with
+Record Run chosen, as "Dynamic Type font sizes are partially unsupported" (iOS 27.2 Simulators, Xcode 27.3,
+2026-12-28), and not the same ones in each run: on the Format page "Frame Rate", its value, the line under
+them about slow motion, the notes under Apple Log and Standard Video and the heading "Standard Video ·
+Processed"; under Record Run its explanation, the privacy note, "Next video starts at", its timecode, "Reset
+Record Run" and, on iPad, the heading "Focus and exposure". The cause wasn't found. By the maintainer's decision
+of 2026-12-28 the text size of these two pages is checked at the largest size, as on the Video page: the Dynamic
+Type check alone is left out of the Format page's audit in `testVideoRecordsAndReturnsToPhoto` and of the Video
+page's in `testRecordRunGoesOnFromTheLastVideo`. Every other check runs there as before, on these conditions:
+
+- `testVideoFrameRateTextsGrowAtEveryTextSize` measures the three texts of the Frame Rate row and
+  `testVideoFormatNotesGrowAtEveryTextSize` the notes under Apple Log and Standard Video at each of the nine
+  text sizes, and `testVideoFormatPageAtTheLargestTextSize` audits the page at the largest.
+- `testRecordRunRowsGrowAtEveryTextSize` measures Record Run's explanation, the three texts below it and the
+  heading after them, and `testRecordRunNoteGrowsAtEveryTextSize` the privacy note, at each of the nine
+  text sizes. Both audit the page at the largest.
+
+Each measured text is larger at every size than at the one before, and no line is cut. In a text of several lines the
+height of a line is compared, because the iPad's page is wider at the accessibility sizes, or for the privacy
+note its area.
+
+On iPhone the audit also reported "Text clipped" on the timecode the next video starts at. It is whole at every
+size (`testRecordRunRowsGrowAtEveryTextSize`), so by the same day's decision this finding, on this text only,
+is set aside in `testRecordRunGoesOnFromTheLastVideo` (`isMeasuredTimecodeClipping`, tested by
+`VideoNoteAuditRuleTests`).
+
+The texts' width and height in points, from the default size (Large) to AccessibilityXXXL; on iPhone "Frame Rate"
+grows from 87 × 20.3 to 254.3 × 63.3 and "30 fps" from 49 × 20.3 to 146.3 × 63.3, each on one line:
+
+| Text | Device | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| under Apple Log (its row) | iPhone 18 Pro | 370 × 61.7 | 370 × 68 | 370 × 74.3 | 370 × 81 | 370 × 122.7 | 370 × 170.3 | 370 × 243.7 | 370 × 323.7 | 370 × 366.7 |
+| under Apple Log (its row) | iPad Air 11-inch (M4) | 440 × 46 | 440 × 50 | 440 × 74.5 | 440 × 81 | 652 × 68.5 | 652 × 108.5 | 652 × 129.5 | 652 × 147.5 | 652 × 217 |
+| under Standard Video (its row) | iPhone 18 Pro | 370 × 45.7 | 370 × 50 | 370 × 54.3 | 370 × 59 | 370 × 68.7 | 370 × 108.3 | 370 × 129.7 | 370 × 147.7 | 370 × 266.7 |
+| under Standard Video (its row) | iPad Air 11-inch (M4) | 440 × 30 | 440 × 32 | 440 × 54.5 | 440 × 59 | 652 × 41.5 | 652 × 77.5 | 652 × 91.5 | 652 × 103.5 | 652 × 117 |
+| Record Run's explanation (its row) | iPhone 18 Pro | 370 × 81.7 | 370 × 88 | 370 × 94.3 | 370 × 125 | 370 × 144.7 | 370 × 194.3 | 370 × 269.7 | 370 × 351.7 | 370 × 446.7 |
+| Record Run's explanation (its row) | iPad Air 11-inch (M4) | 440 × 64 | 440 × 88 | 440 × 94.5 | 440 × 101 | 652 × 86.5 | 652 × 128.5 | 652 × 149.5 | 652 × 213.5 | 652 × 239 |
+| the privacy note (its row) | iPhone 18 Pro | 370 × 81.7 | 370 × 108 | 370 × 116.3 | 370 × 125 | 370 × 173.7 | 370 × 227.3 | 370 × 309.7 | 370 × 397.7 | 370 × 550.7 |
+| the privacy note (its row) | iPad Air 11-inch (M4) | 440 × 82 | 440 × 88 | 440 × 94.5 | 440 × 125 | 652 × 115.5 | 652 × 128.5 | 652 × 189.5 | 652 × 213.5 | 652 × 291 |
+| the slow motion line | iPhone 18 Pro | 315 × 15.7 | 269.7 × 38 | 298.7 × 42.3 | 330 × 47 | 317.7 × 56.7 | 330 × 65.3 | 311 × 119.7 | 310 × 137.7 | 309.3 × 208.7 |
+| the slow motion line | iPad Air 11-inch (M4) | 315 × 16 | 356 × 18 | 395 × 20.5 | 331.5 × 47 | 510.5 × 27.5 | 596.5 × 32.5 | 548.5 × 79.5 | 578 × 91.5 | 598.5 × 105 |
+| Next video starts at | iPhone 18 Pro | 148 × 20.3 | 164.3 × 23 | 177 × 25.3 | 191.7 × 27.7 | 232.7 × 33.7 | 273 × 39.7 | 329 × 48 | 223.3 × 112.3 | 251 × 125.3 |
+| Next video starts at | iPad Air 11-inch (M4) | 148 × 20.5 | 164.5 × 23 | 177 × 25.5 | 192 × 27.5 | 233 × 33.5 | 273 × 39.5 | 329 × 48 | 384.5 × 56.5 | 432 × 63.5 |
+| the timecode | iPhone 18 Pro | 96.3 × 20.3 | 107 × 23 | 117 × 25.3 | 128.3 × 27.7 | 157.7 × 33.7 | 185.3 × 39.7 | 223.3 × 48 | 261.7 × 56.3 | 294 × 63.3 |
+| the timecode | iPad Air 11-inch (M4) | 96.5 × 20.5 | 107 × 23 | 117 × 25.5 | 128.5 × 27.5 | 158 × 33.5 | 185.5 × 39.5 | 223.5 × 48 | 261.5 × 56.5 | 294 × 63.5 |
+| Reset Record Run (its row) | iPhone 18 Pro | 370 × 52 | 370 × 54 | 370 × 56 | 370 × 59 | 370 × 63.7 | 370 × 69.7 | 370 × 78 | 370 × 142.3 | 370 × 155.3 |
+| Reset Record Run (its row) | iPad Air 11-inch (M4) | 440 × 52 | 440 × 54 | 440 × 56 | 440 × 59 | 652 × 63.5 | 652 × 69.5 | 652 × 78 | 652 × 86.5 | 652 × 93.5 |
+| Focus and exposure (its row) | iPhone 18 Pro | 370 × 40.3 | 370 × 43 | 370 × 45.3 | 370 × 47.7 | 370 × 53.7 | 370 × 59.7 | 370 × 116 | 370 × 132.3 | 370 × 145.3 |
+| Focus and exposure (its row) | iPad Air 11-inch (M4) | 440 × 40.5 | 440 × 43 | 440 × 45.5 | 440 × 47.5 | 652 × 53.5 | 652 × 59.5 | 652 × 68 | 652 × 76.5 | 652 × 83.5 |
+
+If a measuring test fails, the exception is withdrawn.
 
 #### Help pages in the iPad sheet
 
@@ -8605,41 +8684,48 @@ Written without a compiler for Apple's platforms. The rule is unit tested in the
    playback rate.
 
 The Dynamic Type measurement of the Video page (`testVideoSettingsTextsGrowAtEveryTextSize`) no
-longer has the Resolution and Frame Rate rows; the Format page's Frame Rate row is not measured by
-a test yet.
+longer has the Resolution and Frame Rate rows; `testVideoFrameRateTextsGrowAtEveryTextSize` measures
+the Format page's Frame Rate row, `testVideoFormatNotesGrowAtEveryTextSize` the notes under its formats,
+and `testVideoFormatPageAtTheLargestTextSize` audits that page at the largest text size.
+`testRecordRunRowsGrowAtEveryTextSize` measures Record Run's explanation, "Next video starts at", its
+timecode, Reset Record Run and the next heading on the Video page with Record Run chosen.
 
-### Video's values beside the picture, held sideways (issue #425, to be run)
+### Video's values beside the sound meter, held sideways (issue #425, to be run)
 
-The column was written without a compiler for Apple's platforms; its width and where it lies are unit
-tested (`SidewaysVideoColumnTests`), and what it looks like is not. On an iPhone, in Video, held
-sideways both ways round, at the default text size and at the largest:
+The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies in is UI tested
+(`testVideoHeldSidewaysKeepsThePictureClear`). On an iPhone, in Video, held sideways both ways round:
 
-1. The size, the frame rate and the time left are under each other between the lens buttons and the
-   record button, upright as the iPhone is held, and touch neither. None of them is on the picture.
-   On an iPhone whose lens row already lies over the picture's lower edge (4.7-inch), the column does too.
-2. The format, with "Processed", and the LUT's name are at the picture's top, once. With a 16:9
-   video, they are in the bar above the picture.
-3. No word is broken inside: a long one, such as "Stabilized:", is drawn smaller instead. This
-   rests on how the system shrinks text (`minimumScaleFactor`), which is an assumption until seen.
-4. The longest case: record to a drive in ProRes RAW with Lens Correction Instructions on, a frame
-   guide, Stabilization at its highest level in another format, and take a photo while recording.
-   The column stays between the row's ends, and Pause, beside Last Photo, is not covered.
-5. A tap on the column before a recording opens Format; while recording it does nothing. VoiceOver
-   reads the whole line, and holding the column shows it in the Large Content Viewer at the
-   accessibility text sizes.
-6. Turning the iPhone moves neither the picture nor the shutter.
-7. With another size, frame rate or Stabilization than the defaults, no pill names them; the other
-   pills are as before.
+1. With an open gate video, the size, the frame rate and the time left are on one line in a pill beside
+   the sound meter, along the picture's lower edge, level with the meter. Nothing is between the lens
+   buttons and the record button.
+2. With a 16:9 video, the meter and the line are in the bar below the picture, and don't cover it at the
+   default text size.
+3. With Record Sound off, the line is beside "No sound".
+4. The longest case: record to a drive with a frame guide and Stabilization at its highest level, and take
+   a photo while recording. The line wraps beside the meter, no value is cut, and the row grows upwards.
+   The same at the largest text size below the accessibility sizes, also on a small iPhone.
+5. A tap on the line before a recording opens Format. While recording, a tap there focuses. VoiceOver
+   reads the whole line.
+6. Clip the sound: "Clipped" shows, the meter keeps its place, and the line moves aside. A tap on the
+   meter clears it.
+7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
+8. With another frame rate or Stabilization than the defaults, no pill names them.
 
 ### Every ProRes codec on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. The app offers ProRes RAW HQ and
-ProRes RAW, and ProRes 422 HQ, 422, 422 LT and 422 Proxy in Apple Log 2, in Apple Log and as standard
-video, wherever a lens has the pixels for them, and finds out only when the camera is configured which
+ProRes RAW, and ProRes 422 HQ, 422 and 422 LT in Apple Log 2, in Apple Log and as standard
+video (not ProRes 422 Proxy, which the package records but the app leaves out; the maintainer's decision
+of 2026-12-29), wherever a lens has the pixels for them, and finds out only when the camera is configured which
 of them iOS writes (Apple, TN3104: the movie output's codecs depend on the camera's format). Run it on
 each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 Pro or later), on a
 128 GB model if there is one, and with and without a drive.
 
+0. **Every format saves.** Record five seconds in each format the iPhone offers, with sound: each video is
+   in Photos, and none ends with "Video Not Saved". An iPhone 16 Pro Max with an earlier test build refused
+   two videos in Apple Log · ProRes. The likely cause, reproduced on a Mac with movies `AVAssetWriter`
+   wrote (2026-12-28) but not confirmed on an iPhone: the read-back didn't know the `logs` box that names
+   the curve. Which boxes ProRes RAW has isn't known yet.
 1. **What iOS lists.** For each lens, picture (RAW, Apple Log 2, Apple Log, standard), size and frame
    rate: the movie output's `availableVideoCodecTypes` and the frames' `availableVideoCodecTypesForAssetWriter`.
    Note whether the list changes with the size, the rate or the color space. The app keeps one finding
@@ -8651,8 +8737,8 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
    the one named (`ffprobe`: `apch`, `apcn`, `apcs`, `apco`, `aprh`, `aprn`, `hvc1`), and the encoder's name is
    on the list (`MovieAllowlist.compressorNames`). An unlisted name means the video is **not saved**.
 4. **Sizes.** Each file's bytes a minute against the line under its format in Settings, which is Apple's
-   target rate: about 6.6 GB a minute for ProRes 422 HQ in 4K at 30 fps, 4.4 GB for 422, 3.1 GB for 422
-   LT and 1.4 GB for 422 Proxy. ProRes RAW HQ and ProRes RAW have no published rate; the app takes
+   target rate: about 6.6 GB a minute for ProRes 422 HQ in 4K at 30 fps, 4.4 GB for 422 and 3.1 GB for 422
+   LT. ProRes RAW HQ and ProRes RAW have no published rate; the app takes
    ProRes 4444's and ProRes 422 HQ's.
 5. **Inside the device.** Which sizes and rates each codec records without a drive. The app assumes one
    rule for the four ProRes 422 codecs (4K up to 30 fps, 1080p at every rate, open gate on a drive only)
@@ -8669,7 +8755,7 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 7. **A LUT in ProRes.** Standard video in each ProRes 422 codec with a 65-point LUT, as in "A LUT in a
    video on a device": the app encodes the drawn frames in that codec itself. No frame may be missing in
    4K at 30 fps; a size and rate that loses frames isn't offered with a LUT.
-8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 Proxy" and "ProRes 422 Proxy ·
+8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 HQ" and "ProRes 422 HQ ·
    Processed", in the format status at the top, upright and sideways, at the default and the largest
    text size: nothing is cut off.
 

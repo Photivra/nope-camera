@@ -172,7 +172,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Optional details turned on (`metadata.enabledItems`) | None |
 | Sign each photo (`signsPhotos`) | Off |
 | Owner name and copyright notice | Empty |
-| Standard file tags (`metadata.writesStandardFileTags`) | On |
+| Color space tags (`metadata.writesColorSpaceTags`) | On |
 | Preview in RAW files (`metadata.writesRAWPreview`) | On, where the app's `dngPreview` asks for one |
 | RAW pairing in Photos (`save.rawPairing`) | `separate`: each file is its own photo |
 | Mirror front camera photos (`save.mirrorsFrontCamera`) | Off |

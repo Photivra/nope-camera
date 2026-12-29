@@ -38,4 +38,7 @@ public enum LockedMetadataItem: String, CaseIterable, Sendable, Hashable {
     case orientation
     /// The color profile of HEIF and JPEG files.
     case colorProfile
+    /// The version numbers of HEIF and JPEG files, `ExifVersion` and `FlashpixVersion`: fixed
+    /// values the photo file standard asks for. The one item a photo opens without.
+    case versionNumbers
 }

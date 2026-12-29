@@ -3163,6 +3163,7 @@ NopeCore	LockedMetadataItem/colorProfile	case colorProfile
 NopeCore	LockedMetadataItem/dngVersion	case dngVersion
 NopeCore	LockedMetadataItem/imageLayout	case imageLayout
 NopeCore	LockedMetadataItem/orientation	case orientation
+NopeCore	LockedMetadataItem/versionNumbers	case versionNumbers
 NopeCore	LookInputError	: Equatable
 NopeCore	LookInputError	: Error
 NopeCore	LookInputError	: Sendable
@@ -3760,6 +3761,7 @@ NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetail
 NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
+NopeCore	MetadataSettings/writesColorSpaceTags	var writesColorSpaceTags: Bool { get set }
 NopeCore	MetadataSettings/writesRAWPreview	var writesRAWPreview: Bool { get set }
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
@@ -3931,7 +3933,7 @@ NopeCore	MovieMetadataField/Group	: Sendable
 NopeCore	MovieMetadataField/Group	: SendableMetatype
 NopeCore	MovieMetadataField/Group	enum Group
 NopeCore	MovieMetadataField/Group/highFrameRate	case highFrameRate
-NopeCore	MovieMetadataField/Group/needed(_:)	case needed(VideoFormat.Codec)
+NopeCore	MovieMetadataField/Group/needed(_:)	case needed(Set<VideoFormat.Codec>)
 NopeCore	MovieMetadataField/Group/optional(_:)	case optional(Set<MetadataItem>)
 NopeCore	MovieMetadataField/author	static let author: MovieMetadataField
 NopeCore	MovieMetadataField/catalog	static let catalog: [MovieMetadataField]
@@ -3985,10 +3987,11 @@ NopeCore	MovieMetadataPlan	: SendableMetatype
 NopeCore	MovieMetadataPlan	struct MovieMetadataPlan
 NopeCore	MovieMetadataPlan/codec	let codec: VideoFormat.Codec
 NopeCore	MovieMetadataPlan/countsRecordRun	var countsRecordRun: Bool { get }
-NopeCore	MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:)	init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil)
+NopeCore	MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:logCurve:)	init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil, logCurve: VideoFormat.LogCurve? = nil)
 NopeCore	MovieMetadataPlan/items	var items: [MovieMetadataItem] { get }
 NopeCore	MovieMetadataPlan/keptKeys	var keptKeys: Set<String> { get }
 NopeCore	MovieMetadataPlan/location	let location: PhotoLocation?
+NopeCore	MovieMetadataPlan/logCurve	let logCurve: VideoFormat.LogCurve?
 NopeCore	MovieMetadataPlan/options	let options: MovieMetadataOptions
 NopeCore	MovieMetadataPlan/playback	let playback: VideoSettings.SlowMotionPlayback?
 NopeCore	MovieMetadataPlan/settings	let settings: MetadataSettings
@@ -4263,6 +4266,7 @@ NopeCore	NopeSettings/setVideo(_:)	@MainActor func setVideo(_ video: VideoSettin
 NopeCore	NopeSettings/setVideoSwitch(_:isOn:)	@MainActor func setVideoSwitch(_ videoSwitch: VideoSwitch, isOn: Bool)
 NopeCore	NopeSettings/setWaveformStyle(_:)	@MainActor func setWaveformStyle(_ style: WaveformStyle)
 NopeCore	NopeSettings/setWhenSharing(_:)	@MainActor func setWhenSharing(_ choice: WhenSharing)
+NopeCore	NopeSettings/setWritesColorSpaceTags(_:)	@MainActor func setWritesColorSpaceTags(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesRAWPreview(_:)	@MainActor func setWritesRAWPreview(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesStandardFileTags(_ isOn: Bool)
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
@@ -4718,9 +4722,11 @@ NopeCore	PhotoDetails/exposure	let exposure: Exposure?
 NopeCore	PhotoDetails/exposureNotInFiles	var exposureNotInFiles: CaptureReport? { get }
 NopeCore	PhotoDetails/files	let files: [File]
 NopeCore	PhotoDetails/genericCameraModel	let genericCameraModel: String
+NopeCore	PhotoDetails/hasHEIFOrJPEG	var hasHEIFOrJPEG: Bool { get }
 NopeCore	PhotoDetails/holdsLocation	var holdsLocation: Bool { get }
 NopeCore	PhotoDetails/inPhotos	let inPhotos: PhotosPairing?
-NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "", genericCameraModel: String)
+NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesColorSpaceTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String)
+NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool, appName: String = "", genericCameraModel: String)
 NopeCore	PhotoDetails/items	let items: [ItemReceipt]
 NopeCore	PhotoDetails/leftOutItems	var leftOutItems: [ItemReceipt] { get }
 NopeCore	PhotoDetails/lensAndCamera	let lensAndCamera: LensAndCamera?
@@ -4732,7 +4738,8 @@ NopeCore	PhotoDetails/rawClipping	let rawClipping: RAWClippingResult?
 NopeCore	PhotoDetails/rawFile	var rawFile: File? { get }
 NopeCore	PhotoDetails/signature	let signature: SignatureStatus
 NopeCore	PhotoDetails/timings	let timings: SaveTimings
-NopeCore	PhotoDetails/writesStandardFileTags	let writesStandardFileTags: Bool
+NopeCore	PhotoDetails/writesColorSpaceTags	let writesColorSpaceTags: Bool
+NopeCore	PhotoDetails/writesStandardFileTags	var writesStandardFileTags: Bool { get }
 NopeCore	PhotoDetails/writtenItems	var writtenItems: [MetadataItem] { get }
 NopeCore	PhotoDetails/writtenReceipts	var writtenReceipts: [ItemReceipt] { get }
 NopeCore	PhotoDeveloping	: Sendable
@@ -6563,6 +6570,7 @@ NopeCore	VideoChoices/FormatChoice	: Equatable
 NopeCore	VideoChoices/FormatChoice	: Sendable
 NopeCore	VideoChoices/FormatChoice	: SendableMetatype
 NopeCore	VideoChoices/FormatChoice	struct FormatChoice
+NopeCore	VideoChoices/FormatChoice/estimatedBytesPerSecond	let estimatedBytesPerSecond: Double?
 NopeCore	VideoChoices/FormatChoice/format	let format: VideoFormat
 NopeCore	VideoChoices/FormatChoice/needsDrive	let needsDrive: Bool
 NopeCore	VideoChoices/SlowMotion	: Equatable
@@ -6650,8 +6658,14 @@ NopeCore	VideoFormat/Codec	: Sendable
 NopeCore	VideoFormat/Codec	: SendableMetatype
 NopeCore	VideoFormat/Codec	enum Codec
 NopeCore	VideoFormat/Codec/hevc	case hevc
+NopeCore	VideoFormat/Codec/isProRes422	var isProRes422: Bool { get }
+NopeCore	VideoFormat/Codec/isRAW	var isRAW: Bool { get }
+NopeCore	VideoFormat/Codec/proRes422	case proRes422
 NopeCore	VideoFormat/Codec/proRes422HQ	case proRes422HQ
+NopeCore	VideoFormat/Codec/proRes422LT	case proRes422LT
+NopeCore	VideoFormat/Codec/proRes422Proxy	case proRes422Proxy
 NopeCore	VideoFormat/Codec/proResRAW	case proResRAW
+NopeCore	VideoFormat/Codec/proResRAWHQ	case proResRAWHQ
 NopeCore	VideoFormat/LogCurve	: CaseIterable
 NopeCore	VideoFormat/LogCurve	: Equatable
 NopeCore	VideoFormat/LogCurve	: Hashable
@@ -6660,15 +6674,38 @@ NopeCore	VideoFormat/LogCurve	: SendableMetatype
 NopeCore	VideoFormat/LogCurve	enum LogCurve
 NopeCore	VideoFormat/LogCurve/appleLog	case appleLog
 NopeCore	VideoFormat/LogCurve/appleLog2	case appleLog2
-NopeCore	VideoFormat/appleLog2HEVC	case appleLog2HEVC
+NopeCore	VideoFormat/Picture	: CaseIterable
+NopeCore	VideoFormat/Picture	: Equatable
+NopeCore	VideoFormat/Picture	: Hashable
+NopeCore	VideoFormat/Picture	: Sendable
+NopeCore	VideoFormat/Picture	: SendableMetatype
+NopeCore	VideoFormat/Picture	enum Picture
+NopeCore	VideoFormat/Picture/appleLog	case appleLog
+NopeCore	VideoFormat/Picture/appleLog2	case appleLog2
+NopeCore	VideoFormat/Picture/raw	case raw
+NopeCore	VideoFormat/Picture/standard	case standard
 NopeCore	VideoFormat/appleLog2ProRes	case appleLog2ProRes
-NopeCore	VideoFormat/appleLogHEVC	case appleLogHEVC
+NopeCore	VideoFormat/appleLog2ProRes422	case appleLog2ProRes422
+NopeCore	VideoFormat/appleLog2ProResLT	case appleLog2ProResLT
+NopeCore	VideoFormat/appleLog2ProResProxy	case appleLog2ProResProxy
 NopeCore	VideoFormat/appleLogProRes	case appleLogProRes
+NopeCore	VideoFormat/appleLogProRes422	case appleLogProRes422
+NopeCore	VideoFormat/appleLogProResLT	case appleLogProResLT
+NopeCore	VideoFormat/appleLogProResProxy	case appleLogProResProxy
 NopeCore	VideoFormat/codec	var codec: Codec { get }
+NopeCore	VideoFormat/formats(with:)	static func formats(with picture: Picture) -> [VideoFormat]
+NopeCore	VideoFormat/isRAW	var isRAW: Bool { get }
 NopeCore	VideoFormat/liveSignal	var liveSignal: HistogramSignal { get }
 NopeCore	VideoFormat/logCurve	var logCurve: LogCurve? { get }
+NopeCore	VideoFormat/picture	var picture: Picture { get }
 NopeCore	VideoFormat/proResRAW	case proResRAW
+NopeCore	VideoFormat/proResRAWHQ	case proResRAWHQ
 NopeCore	VideoFormat/standard	case standard
+NopeCore	VideoFormat/standardProRes	case standardProRes
+NopeCore	VideoFormat/standardProRes422	case standardProRes422
+NopeCore	VideoFormat/standardProResLT	case standardProResLT
+NopeCore	VideoFormat/standardProResProxy	case standardProResProxy
+NopeCore	VideoFormat/substitutes	var substitutes: [VideoFormat] { get }
 NopeCore	VideoFormat/takesPictureStyles	var takesPictureStyles: Bool { get }
 NopeCore	VideoFormatOption	: Equatable
 NopeCore	VideoFormatOption	: Sendable

@@ -295,7 +295,10 @@ struct VideoPillTests {
 
     /// Each state a clock can be in, on the smallest iPhone's line, with a long LUT name and more pills than
     /// fit: no part of the line covers another or leaves the line, in the frames the row draws.
-    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes], [343.0, 370, 408])
+    @Test(
+        arguments: [
+            VideoFormat.standard, .appleLog2ProRes, .appleLog2ProResProxy, .appleLogProResProxy, .standardProResProxy, .proResRAWHQ,
+        ], [343.0, 370, 408])
     func noPartOfTheStatusRowCoversAnother(format: VideoFormat, width: Double) async {
         let context = await context("VideoPillTests.frames.\(format).\(width)")
         await context.model.send(.video(.setMode(.video)))
@@ -327,10 +330,48 @@ struct VideoPillTests {
         }
     }
 
+    /// Under the clock a format keeps one line where it fits, also with a long LUT name, which is cut. Only a
+    /// name wider than the line takes two.
+    @Test(arguments: [(VideoFormat.standard, 1), (.proResRAW, 1), (.proResRAWHQ, 1), (.appleLog2ProResProxy, 2)])
+    func theFormatUnderTheClockKeepsOneLineWhereItFits(format: VideoFormat, lines: Int) async {
+        let context = await context("VideoPillTests.under.\(format)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        let line = UIHostingController(rootView: Text(verbatim: "ProRes").font(NopeFont.status).dynamicTypeSize(.xxxLarge))
+            .sizeThatFits(in: CGSize(width: 2000, height: 2000)).height
+        for styleName in [nil, "Presetpro - Golden Hour Portrait Film Warm.jpg"] {
+            let parts = Self.frames(
+                of: VideoStatusRow(format: format, styleName: styleName, isRecording: true, pills: pills) {
+                    RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))
+                }
+                .environment(\.dynamicTypeSize, .xxxLarge), width: 343)
+            let height = parts[.format]?.height ?? 0
+            #expect(Int((height / line).rounded()) == lines, "\(String(describing: styleName)): \(parts), a line is \(line)")
+        }
+    }
+
+    /// Under the clock the format starts where the line does, whatever room is left for a LUT's name.
+    @Test(arguments: VideoFormat.allCases, [343.0, 370, 408])
+    func theFormatUnderTheClockStartsWithTheLine(format: VideoFormat, width: Double) async throws {
+        let context = await context("VideoPillTests.edge.\(format).\(width)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        for textSize in [DynamicTypeSize.xLarge, .xxLarge, .xxxLarge] {
+            let parts = Self.frames(
+                of: VideoStatusRow(format: format, styleName: "Presetpro - Golden Hour", isRecording: true, pills: pills) {
+                    RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))
+                }
+                .environment(\.dynamicTypeSize, textSize), width: width)
+            let clock = try #require(parts[.clock])
+            let name = try #require(parts[.format])
+            if name.minY >= clock.midY { #expect(name.minX <= 0.5, "\(textSize): \(parts)") }
+        }
+    }
+
     /// On an iPhone held sideways, at the smallest one's bar and at a large one's: no part covers another or
     /// leaves the line, and at the default text size the line keeps to the bar's 44 points, with every
     /// value a recording can have.
-    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes], [399.0, 640])
+    @Test(arguments: VideoControlsTests.offeredFormats, [399.0, 640])
     func theSidewaysStatusRowStaysInItsBar(format: VideoFormat, width: Double) async throws {
         let context = await context("VideoPillTests.sideways.\(format).\(width)")
         await context.model.send(.video(.setMode(.video)))
@@ -356,6 +397,16 @@ struct VideoPillTests {
             let size = UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: 2000))
             if textSize == .large { #expect(size.height <= NopeSize.minTarget + 0.5) }
         }
+    }
+
+    /// The least width the format line gets sideways holds every format's name on two lines, inside its backing.
+    @Test(arguments: VideoFormat.allCases) func theSidewaysLineHoldsEveryNameOnTwoLines(format: VideoFormat) {
+        let width = SidewaysVideoStatusRow<Text, Text>.defaultLeastLineWidth - 2 * NopeSpace.s
+        func height(_ text: String) -> CGFloat {
+            UIHostingController(rootView: Text(verbatim: text).font(NopeFont.status).dynamicTypeSize(.large))
+                .sizeThatFits(in: CGSize(width: width, height: 2000)).height
+        }
+        #expect(height(VideoText.name(of: format)) <= height("Two\nlines") + 0.5)
     }
 
     /// The longest form that fits two lines is shown; the last one wraps rather than being cut. In clean view
@@ -444,7 +495,8 @@ struct VideoPillTests {
         }
         #expect(height(.standard, .large) >= height(nil, .large))
         #expect(height(.standard, .accessibility3) > height(nil, .accessibility3))
-        #expect(VideoFormatStatus.twoLineName(of: .appleLogProRes) == "Apple Log\u{A0}·\nProRes")
+        #expect(VideoFormatStatus.twoLineName(of: .appleLogProRes) == "Apple Log\u{A0}·\nProRes 422 HQ")
+        #expect(VideoFormatStatus.twoLineName(of: .proResRAWHQ) == "ProRes\nRAW HQ")
         #expect(VideoFormatStatus.twoLineName(of: .proResRAW) == VideoText.name(of: VideoFormat.proResRAW))
     }
 

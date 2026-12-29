@@ -25,7 +25,7 @@ struct FactLineTests {
 
     /// Wrapped at any width, no line of a format's text starts with the dot, and the frame rate
     /// stays whole.
-    @Test(arguments: VideoFormat.allCases)
+    @Test(arguments: VideoControlsTests.offeredFormats)
     func noLineStartsWithADot(format: VideoFormat) throws {
         let line = VideoText.formatLine(try #require(VideoControlsTests.plan(format)))
         for text in [VideoText.name(of: format), line] {

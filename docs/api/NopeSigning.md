@@ -434,6 +434,21 @@ let claimVersion: Int
 
 The claim version: 2, the current version (C2PA 2.2, §10.2).
 
+## `ContentCredentialsManifest/codecName(_:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func codecName(_ codec: VideoFormat.Codec) -> String
+```
+
+A codec under Apple's name for it, or HEVC. The maintainer approved the ProRes
+names in the sentences (2026-12-28): before, every ProRes 422 recording was ProRes 422 HQ and the
+sentence said "ProRes".
+
+- Parameter codec: The codec.
+- Returns: The name, not localized.
+
 ## `ContentCredentialsManifest/colorAdjustmentsAction`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -1467,7 +1482,7 @@ init(_ format: VideoFormat)
 
 The source type of a recording (docs/plans/1.3.0.md, 3.5).
 
-ProRes RAW holds each frame as the sensor read it. In every other format the device's camera
+ProRes RAW and ProRes RAW HQ hold each frame as the sensor read it. In every other format the device's camera
 reduces noise and develops each frame.
 
 **Assumption:** that noise reduction uses neighbouring frames, which makes a frame a merge of

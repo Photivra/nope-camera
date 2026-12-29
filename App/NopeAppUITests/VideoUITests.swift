@@ -17,6 +17,37 @@ extension NopeAppUITests {
         XCTAssertTrue(label.hasPrefix(format + " · ") && label.hasSuffix(" left"), label, file: file, line: lineNumber)
     }
 
+    /// Checks the lens row beside the Photo and Video button at the default text size: a row with
+    /// room shows Manual Controls' word, and wherever the word shows, the controls beside it are
+    /// at least 12 points apart (`VideoLensRow.widthForWord(manual:lenses:flip:mode:)`, unit tested
+    /// with given widths; only the running app has the real ones).
+    @MainActor
+    private func assertLensRowIsUncrowded(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard UIDevice.current.userInterfaceIdiom != .pad else { return }
+        let manual = app.buttons["ManualControlsButton"].frame
+        // The letter's circle is 44 points wide, the word's capsule about 90 or more.
+        let showsWord = manual.width > 60
+        let lenses = ["Ultra Wide", "Wide", "Telephoto"].map { app.buttons[$0] }.filter(\.exists)
+            .map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        // The room on each side of the centered lens group, in the row's 16-point margins. The
+        // simulated telephoto's "No RAW" makes the group wider than most iPhones' own.
+        let room = (app.windows.firstMatch.frame.width - 2 * 16 - lenses.width - 2 * 4) / 2
+        if room >= 126 {
+            XCTAssertTrue(showsWord, "\(context): the row has room for the word", file: file, line: line)
+        }
+        guard showsWord else { return }
+        let row = ["ManualControlsButton", "Ultra Wide", "Wide", "Telephoto", "Switch Camera", "cameraModeButton"]
+            .map { app.buttons[$0] }.filter(\.exists).map(\.frame)
+        for frame in [row.dropFirst().first, row.last].compactMap({ $0 }) {
+            XCTAssertEqual(frame.midY, manual.midY, accuracy: 2, "\(context): not one row", file: file, line: line)
+        }
+        let flip = app.buttons["Switch Camera"].frame
+        if row.count > 1 {
+            XCTAssertGreaterThanOrEqual(row[1].minX - manual.maxX, 11.5, "\(context): the lens buttons crowd the word", file: file, line: line)
+        }
+        XCTAssertGreaterThanOrEqual(app.buttons["cameraModeButton"].frame.minX - flip.maxX, 7.5, "\(context): the last two buttons are crowded", file: file, line: line)
+    }
+
     /// Camera Modes, a menu on its row in Settings › Camera, reaches the camera: with Photo Only the
     /// button that changes to Video is gone.
     @MainActor
@@ -46,11 +77,13 @@ extension NopeAppUITests {
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 20))
         XCTAssertEqual(mode.label, "Switch to Video")
+        assertLensRowIsUncrowded(app, "Photo")
         mode.tap()
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
         XCTAssertEqual(mode.label, "Switch to Photo")
+        assertLensRowIsUncrowded(app, "Video")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
         assertFormatLine(line, "4K · 30 fps")
@@ -63,7 +96,10 @@ extension NopeAppUITests {
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogProRes"]
         XCTAssertTrue(format.appears(timeout: 5))
-        try audit(app)
+        // This page's text size is checked at the largest size instead
+        // (`testVideoFormatPageAtTheLargestTextSize`; docs/TESTING.md, "The texts of the Format page and under
+        // Record Run").
+        try audit(app, checksDynamicType: false)
         app.navigationBars["Format"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, "settings.video.format").exists, "Format is a row of the Settings list")
@@ -100,9 +136,9 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
-    /// Held sideways, "REC" and the format line lie in one bar beside a 16:9 picture and the sound
-    /// meter in the other, so none of them covers it. The rule is unit tested
-    /// (`SidewaysVideoBarsTests`); only the running app has the turned frames.
+    /// Held sideways, "REC" and the format lie in one bar beside a 16:9 picture, and the sound
+    /// meter and the format line's other values in the other, so none of them
+    /// covers it. The rule is unit tested (`SidewaysVideoBarsTests`); only the running app has the turned frames.
     @MainActor
     func testVideoHeldSidewaysKeepsThePictureClear() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera turns with the window")
@@ -144,11 +180,13 @@ extension NopeAppUITests {
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
             XCTAssertEqual(bar("videoFormatStatus"), up, "the format, \(orientation.rawValue)")
             XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
-            // The size, the frame rate and the time left are in the column beside the picture (issue
-            // #425); where it lies is unit tested (`SidewaysVideoColumnTests`).
-            XCTAssertTrue(app.descendants(matching: .any)["videoFormatLine"].firstMatch.exists, "the column, \(orientation.rawValue)")
+            // The size, the frame rate and the time left are beside the meter (issue #425).
+            XCTAssertEqual(bar("videoFormatLine"), down, "the line, \(orientation.rawValue)")
+            let meter = app.descendants(matching: .any)["soundMeter"].firstMatch.frame
+            let line = app.descendants(matching: .any)["videoFormatLine"].firstMatch.frame
+            XCTAssertFalse(meter.intersects(line), "the line covers the meter, \(orientation.rawValue): \(meter), \(line)")
             settle()
-            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down)] {
+            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down), ("videoFormatLine", down)] {
                 XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
             }
         }
@@ -340,7 +378,13 @@ extension NopeAppUITests {
 
         app.buttons["Video Details"].tap()
         XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
-        try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) })
+        // On iPad the Dynamic Type finding on the note under Sound is set aside too:
+        // `testVideoDetailsTextsGrowAtEveryTextSize` measures that text instead.
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        try audit(app, alsoIgnoring: {
+            self.isSetAsideInVideoDetails($0)
+                || (isPad && Self.isMeasuredVideoNoteFinding($0, on: Self.measuredVideoMicrophoneText))
+        })
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
@@ -838,6 +882,133 @@ extension NopeAppUITests {
         }
     }
 
+    /// The texts of the Frame Rate row on Settings, Video, Format, with their text styles, from the top
+    /// down. At the default text size the audit reported them as "Dynamic Type font sizes are partially
+    /// unsupported".
+    static let measuredFrameRateTexts: [(name: String, style: UIFont.TextStyle, predicate: String)] = [
+        ("Frame Rate", .body, "label == 'Frame Rate'"),
+        ("30 fps", .body, "label == '30 fps'"),
+        ("the slow motion line", .footnote, "label BEGINSWITH 'This lens has no rates above 60 fps'"),
+    ]
+
+    /// Each of ``measuredFrameRateTexts`` is larger at every one of the nine text sizes than at the size
+    /// before, stays inside its row, and is as high as all its lines, so that none is cut. What is compared
+    /// is the height of a line: on iPad the page is wider at the accessibility sizes, so a text of two
+    /// lines becomes one, and its frame smaller, while its letters grow.
+    @MainActor
+    func testVideoFrameRateTextsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var lineHeights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            let row = settingsElement(app, "settings.video.frameRate")
+            for (name, style, predicate) in Self.measuredFrameRateTexts {
+                let text = row.descendants(matching: .staticText).matching(NSPredicate(format: predicate)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !text.exists { app.swipeUp() }
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                let frame = text.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of its row at \(category)")
+                let (whole, textLine) = Self.wholeHeight(
+                    of: text.label, style: style, size: "UICTContentSizeCategory" + category, width: frame.width)
+                XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
+                lineHeights[name, default: []].append(frame.height / max(1, (whole / textLine).rounded()))
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Frame Rate \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        for (name, _, _) in Self.measuredFrameRateTexts {
+            let grown = lineHeights[name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
+    /// The height of a text's lines, when none is cut, and how large one line is.
+    ///
+    /// - Parameters:
+    ///   - frame: The element's frame.
+    ///   - text: The text it draws.
+    ///   - style: Its style.
+    ///   - category: The text size's category, without its prefix.
+    ///   - margins: The points beside and above and below the text in the frame.
+    /// - Returns: The height one line has in the frame, and whether every line fits it.
+    static func lineHeight(
+        in frame: CGRect, of text: String, style: UIFont.TextStyle, at category: String, margins: CGSize
+    ) -> (line: CGFloat, isWhole: Bool) {
+        let size = "UICTContentSizeCategory" + category
+        let (whole, textLine) = wholeHeight(of: text, style: style, size: size, width: frame.width - margins.width)
+        let oneLine = wholeHeight(of: "A", style: style, size: size, width: frame.width).height
+        let height = frame.height - margins.height
+        return (height / max(1, (whole / oneLine).rounded()), height > whole - textLine / 2)
+    }
+
+    /// The texts around the formats on the Format page, from the top down, which the audit reported at the
+    /// default text size as "Dynamic Type font sizes are partially unsupported": the start of each, its
+    /// style, and its row's margins in points.
+    static let measuredFormatNotes: [(start: String, style: UIFont.TextStyle, margins: CGSize)] = [
+        ("For color grading. ProRes 422 HQ keeps the most detail.", .footnote, CGSize(width: 40, height: 10)),
+        ("The least processed standard video this device records.", .footnote, CGSize(width: 40, height: 10)),
+    ]
+
+    /// Each of ``measuredFormatNotes`` is larger at every one of the nine text sizes than at the size before,
+    /// stays inside the window, and is as high as all its lines, so that none is cut. As for the Frame Rate
+    /// row, what is compared is the height of a line, because the iPad's page is wider at the accessibility sizes.
+    @MainActor
+    func testVideoFormatNotesGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var lineHeights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            for (start, style, margins) in Self.measuredFormatNotes {
+                let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+                // The list makes a row only as it scrolls near. The size before may have left it further
+                // down; swiping down only while the note is missing never reaches the top and closes the sheet.
+                for _ in 0..<6 where !note.exists { app.swipeUp(velocity: .slow) }
+                for _ in 0..<12 where !note.exists { app.swipeDown(velocity: .slow) }
+                XCTAssertTrue(note.exists, "\(start) at \(category)")
+                guard note.exists else { continue }
+                let frame = note.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, start, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(start) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(start) at \(category)")
+                let (line, isWhole) = Self.lineHeight(in: frame, of: note.label, style: style, at: category, margins: margins)
+                XCTAssertTrue(isWhole, "\(start) is cut off at \(category)")
+                TextSizeRun.record(start, at: category, frame.size)
+                lineHeights[start, default: []].append(line)
+            }
+        }
+        for (start, _, _) in Self.measuredFormatNotes {
+            let grown = lineHeights[start] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, start)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(start) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
+    /// Settings, Video, Format at the largest text size, audited where it opens and again with the
+    /// Frame Rate row in view. As on the other Video pages, contrast isn't checked in the iPad's popover.
+    @MainActor
+    func testVideoFormatPageAtTheLargestTextSize() throws {
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.video.format", title: "Format", extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+        XCTAssertTrue(settingsElement(app, "settings.video.frameRate").exists)
+        try audit(app, afterScrolling: true)
+    }
+
     /// The privacy note under Record Run is larger at every one of the nine text sizes than at the size
     /// before, stays inside the window, and is as high as all its lines, so that none is cut. At the
     /// largest size the page is audited in full with the note in view.
@@ -875,6 +1046,84 @@ extension NopeAppUITests {
         XCTAssertEqual(areas.count, Self.textSizeCategories.count)
         if let index = Self.firstSizeNotLarger(areas) {
             XCTFail("the note isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(areas))")
+        }
+    }
+
+    /// The start of Record Run's explanation, under the Timecode row on Settings, Video. The audit reported it
+    /// at the default text size as "Dynamic Type font sizes are partially unsupported".
+    static let measuredRecordRunExplanation = "Each video starts where the last one ended."
+
+    /// The texts under Record Run's explanation on Settings, Video, and the heading after them, from the top
+    /// down: the element's label, the text it draws, its style, and the points its frame has beside the text
+    /// (a row's or a heading's margins). At the default text size the audit reported them as "Dynamic Type
+    /// font sizes are partially unsupported", and the timecode also as "Text clipped".
+    static let measuredRecordRunRows: [(name: String, predicate: String, shown: String, style: UIFont.TextStyle, margins: CGFloat)] = [
+        ("Next video starts at", "label == 'Next video starts at'", "Next video starts at", .body, 0),
+        ("the timecode", "label == '0 seconds, frame 0'", "00:00:00:00", .body, 0),
+        ("Reset Record Run", "label == 'Reset Record Run'", "Reset Record Run", .body, 40),
+        ("Focus and exposure", "label == 'Focus and exposure'", "Focus and exposure", .headline, 0),
+    ]
+
+    /// Each of ``measuredRecordRunRows`` is higher at every one of the nine text sizes than at the size before,
+    /// stays inside the window, and is as high as all its lines, so that none is cut. So is Record Run's
+    /// explanation above them, whose lines are compared instead: the iPad's page is wider at the accessibility
+    /// sizes. At the largest size the page is audited in full at its end.
+    @MainActor
+    func testRecordRunRowsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var heights: [String: [CGFloat]] = [:]
+        var explanationLines: [CGFloat] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage("manual", page: "settings.video", title: "Video", extraArguments: ["-NopeSimulatedVideo"] + size)
+        } measure: { app, category in
+            settingsElement(app, "settings.video.timecode").tap()
+            let choice = app.buttons["Record Run"]
+            XCTAssertTrue(choice.appears(timeout: 5), category)
+            choice.tap()
+            let explanation = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", Self.measuredRecordRunExplanation)).firstMatch
+            for _ in 0..<12 where !explanation.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(explanation.exists, "Record Run's explanation at \(category)")
+            if explanation.exists {
+                let frame = explanation.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, "Record Run's explanation", frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "Record Run's explanation at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "Record Run's explanation at \(category)")
+                let (line, isWhole) = Self.lineHeight(
+                    in: frame, of: explanation.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 28))
+                XCTAssertTrue(isWhole, "Record Run's explanation is cut off at \(category)")
+                TextSizeRun.record("Record Run's explanation", at: category, frame.size)
+                explanationLines.append(line)
+            }
+            for (name, predicate, shown, style, margins) in Self.measuredRecordRunRows {
+                let text = app.descendants(matching: .any).matching(NSPredicate(format: predicate)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !text.exists { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                let frame = text.frame
+                NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
+                let (whole, textLine) = Self.wholeHeight(
+                    of: shown, style: style, size: "UICTContentSizeCategory" + category, width: frame.width - margins)
+                XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
+                TextSizeRun.record(name, at: category, frame.size)
+                heights[name, default: []].append(frame.height)
+            }
+            if category == Self.textSizeCategories.last { try audit(app, afterScrolling: true) }
+        }
+        XCTAssertEqual(explanationLines.count, Self.textSizeCategories.count, "Record Run's explanation")
+        if let index = Self.firstSizeNotLarger(explanationLines) {
+            XCTFail("Record Run's explanation isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(explanationLines))")
+        }
+        for row in Self.measuredRecordRunRows {
+            let grown = heights[row.name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, row.name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(row.name) isn't higher at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
         }
     }
 

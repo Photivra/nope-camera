@@ -251,11 +251,12 @@ struct PhotoDetailsValuesTests {
         #expect(PhotoDetails.CaptureReport(photo) == PhotoDetails.CaptureReport(exposureDuration: 0.5, iso: 64, lensID: "tele"))
     }
 
-    @Test func standardFileTagsFollowTheSettings() {
+    @Test func colorSpaceTagsFollowTheSettings() {
         var off = Self.everything
-        off.writesStandardFileTags = false
-        #expect(!Self.build([Self.checked(.raw, Self.dng)], settings: off).writesStandardFileTags)
-        #expect(Self.build([Self.checked(.raw, Self.dng)]).writesStandardFileTags)
+        off.writesColorSpaceTags = false
+        #expect(!Self.build([Self.checked(.raw, Self.dng)], settings: off).writesColorSpaceTags)
+        #expect(Self.build([Self.checked(.raw, Self.dng)]).writesColorSpaceTags)
+        #expect(!Self.build([Self.checked(.raw, Self.dng)]).hasHEIFOrJPEG)
     }
 
     @Test func photosPairsTheRAWWithTheChosenCopy() {

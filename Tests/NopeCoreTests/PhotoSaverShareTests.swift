@@ -187,14 +187,14 @@ struct PhotoSaverShareTests {
     @Test(arguments: [false, true])
     func standardFileTagsFollowThePersonsChoice(isOn: Bool) {
         var settings = MetadataSettings()
-        settings.writesStandardFileTags = isOn
+        settings.writesColorSpaceTags = isOn
         guard case .copies(let copies) = Self.saver().detailFreeCopies(of: Self.savedFiles([.heif]), metadata: settings) else {
             Issue.record("no copies")
             return
         }
         let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(copies.count == 1)
-        #expect(plan.settings.writesStandardFileTags == isOn)
+        #expect(plan.settings.writesColorSpaceTags == isOn)
     }
 
     @Test func imageDataMustMatchInFormatAndBytes() {

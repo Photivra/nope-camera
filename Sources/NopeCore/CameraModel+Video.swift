@@ -436,23 +436,35 @@ extension CameraModel {
     private func startVideoSession(
         for lens: Lens, on backend: any VideoCaptureBackend
     ) async throws(CaptureError) -> VideoRequest {
+        guard var request = videoRequest(for: lens) else { throw .configurationFailed }
         var refused: Set<VideoFormat> = []
-        while true {
-            let settings = video.settings
-            guard let request = videoRequest(for: lens) else { throw .configurationFailed }
-            do throws(CaptureError) {
-                try await backend.startVideoSession(request)
-                await readVideoCapabilities(from: backend)
-                return request
-            } catch {
-                refused.insert(request.plan.format)
-                await readVideoCapabilities(from: backend)
-                guard video.settings == settings, let next = video.plan(for: lens), !refused.contains(next.format) else {
-                    throw error
-                }
-                follow(next, insteadOf: request.plan, on: lens)
+        let settings = video.settings
+        while let refusal = await refusal(of: request, by: backend) {
+            refused.insert(request.plan.format)
+            guard video.settings == settings, let next = videoRequest(for: lens), !refused.contains(next.plan.format) else {
+                throw refusal
             }
+            follow(next.plan, insteadOf: request.plan, on: lens)
+            request = next
         }
+        return request
+    }
+
+    /// Asks the camera to run a request, and reads again what each lens can record.
+    ///
+    /// - Parameters:
+    ///   - request: The request.
+    ///   - backend: The camera.
+    /// - Returns: The camera's error when it refuses the request, or `nil` when it runs it.
+    private func refusal(of request: VideoRequest, by backend: any VideoCaptureBackend) async -> CaptureError? {
+        var refusal: CaptureError?
+        do throws(CaptureError) {
+            try await backend.startVideoSession(request)
+        } catch {
+            refusal = error
+        }
+        await readVideoCapabilities(from: backend)
+        return refusal
     }
 
     /// Makes the plan and the manual controls those of the format the camera is started with next,
@@ -507,7 +519,7 @@ extension CameraModel {
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
             timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)),
-            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil)
+            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil, logCurve: plan.format.logCurve)
         video.details = details
         video.setTimecode(at: startedAt)
         let sound = video.sound.status

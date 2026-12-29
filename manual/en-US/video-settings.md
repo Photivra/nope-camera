@@ -21,7 +21,7 @@ Under Video, Settings lists [Format](settings:settings.video.format) and
 
 In Video, the format is named at the top. The line under the lens row says size, frame rate
 and about how much time is left. Tap either to choose another format. Held sideways, the
-line's values are stacked beside the record button.
+line is beside the sound meter.
 
 ## Format and frame rate {#format}
 

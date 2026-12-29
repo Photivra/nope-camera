@@ -125,7 +125,7 @@ enum PhotoDriveText {
     /// - Returns: "Photos", the drive's name, or "Drive not connected".
     static func name(ofChoice id: String?, connected: [ExternalDrive]) -> String {
         guard let id else {
-            return String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save To of photos, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
+            return ExternalDriveText.photosApp
         }
         return ExternalDriveText.name(of: connected.first { $0.id == id }.map(RecordingPlace.drive) ?? .missingDrive)
     }
@@ -137,7 +137,7 @@ enum PhotoDriveText {
 
     /// Where photos for a drive are kept, and when they go to Photos after all.
     static var explanation: Text {
-        Text("Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.")
+        Text("New photos are saved in the Photos app. If you choose a drive, they are saved only there. If the drive is missing or full, or you use the Lock Screen camera, they still go to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 }
 

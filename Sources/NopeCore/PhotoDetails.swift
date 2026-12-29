@@ -312,8 +312,8 @@ public struct PhotoDetails: Equatable, Sendable {
     /// How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
     /// as its own.
     public let inPhotos: PhotosPairing?
-    /// Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
-    public let writesStandardFileTags: Bool
+    /// Whether the files were written with the Color Space Tags (``MetadataSettings/writesColorSpaceTags``).
+    public let writesColorSpaceTags: Bool
     /// The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
     /// part of `Software` from the system's; empty when the plan named no app.
     public let appName: String
@@ -337,7 +337,7 @@ public struct PhotoDetails: Equatable, Sendable {
     ///   - lensAndCamera: The lens and camera names in the files, or `nil`.
     ///   - capture: What the camera reported, or `nil`.
     ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
-    ///   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+    ///   - writesColorSpaceTags: Whether the Color Space Tags were written. Defaults to `true`.
     ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
     ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
     ///     package has no default.
@@ -345,8 +345,7 @@ public struct PhotoDetails: Equatable, Sendable {
         files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
         signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
         distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
-        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true,
-        appName: String = "", genericCameraModel: String
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String
     ) {
         self.rawClipping = rawClipping
         self.distortionCorrection = distortionCorrection
@@ -359,10 +358,50 @@ public struct PhotoDetails: Equatable, Sendable {
         self.lensAndCamera = lensAndCamera
         self.capture = capture
         self.inPhotos = inPhotos
-        self.writesStandardFileTags = writesStandardFileTags
+        self.writesColorSpaceTags = writesColorSpaceTags
         self.appName = appName
         self.genericCameraModel = genericCameraModel
     }
+
+    /// Creates details as 1.2 did, with the Color Space Tags' earlier name.
+    ///
+    /// - Parameters:
+    ///   - files: Each file's details.
+    ///   - exposure: The exposure as written.
+    ///   - items: What happened to each optional item.
+    ///   - lockedItems: The locked items kept.
+    ///   - signature: The signature status.
+    ///   - timings: The timings.
+    ///   - rawClipping: The RAW clipping, or `nil`.
+    ///   - distortionCorrection: The lens's distortion correction, or `nil`.
+    ///   - lensAndCamera: The lens and camera names in the files, or `nil`.
+    ///   - capture: What the camera reported, or `nil`.
+    ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
+    ///   - writesStandardFileTags: See ``writesColorSpaceTags``.
+    ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+    @available(*, deprecated, message: "Pass writesColorSpaceTags instead of writesStandardFileTags.")
+    public init(
+        files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
+        signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
+        distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool,
+        appName: String = "", genericCameraModel: String
+    ) {
+        self.init(
+            files: files, exposure: exposure, items: items, lockedItems: lockedItems, signature: signature,
+            timings: timings, rawClipping: rawClipping, distortionCorrection: distortionCorrection,
+            lensAndCamera: lensAndCamera, capture: capture, inPhotos: inPhotos,
+            writesColorSpaceTags: writesStandardFileTags, appName: appName, genericCameraModel: genericCameraModel)
+    }
+
+    /// The name of ``writesColorSpaceTags`` in 1.2, when the choice covered more tags.
+    @available(*, deprecated, renamed: "writesColorSpaceTags")
+    public var writesStandardFileTags: Bool { writesColorSpaceTags }
+
+    /// Whether a HEIF or JPEG is among the files: the only formats the Color Space Tags are
+    /// written into, so an interface shows their state only for a photo with one.
+    public var hasHEIFOrJPEG: Bool { files.contains { $0.format != .raw } }
 
     /// The optional items that were written.
     public var writtenItems: [MetadataItem] { items.filter { $0.state == .written }.map(\.item) }
@@ -572,7 +611,7 @@ extension PhotoDetails {
             lockedItems: lockedItems(for: formats), signature: signature, timings: timings, rawClipping: rawClipping,
             distortionCorrection: distortionCorrection, lensAndCamera: lensAndCamera(in: inventories),
             capture: capture, inPhotos: PhotosPairing(files: files.map(\.file), pairing: pairing),
-            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName,
+            writesColorSpaceTags: plan.settings.writesColorSpaceTags, appName: plan.softwareName,
             genericCameraModel: plan.metadataText.genericCameraModel)
     }
 
@@ -792,7 +831,7 @@ extension PhotoDetails {
             switch item {
             case .imageLayout, .orientation: true
             case .colorFilterPattern, .blackAndWhiteLevels, .colorCalibration, .dngVersion: hasRAW
-            case .colorProfile: hasProcessed
+            case .colorProfile, .versionNumbers: hasProcessed
             }
         }
     }

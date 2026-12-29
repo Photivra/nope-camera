@@ -33,9 +33,6 @@ struct PictureStylesSettingsView: View {
     /// Where the backup ZIP is made, or `nil` when export isn't offered.
     let staging: URL?
 
-    /// What the page says about video, or `nil` where the camera offers none.
-    let videoNote: PictureStyleVideoNote?
-
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
     /// Whether the app shows the swipe hint at all (its configuration, PS19): Show Swipe Hint is
@@ -76,12 +73,10 @@ struct PictureStylesSettingsView: View {
     ///   - settings: The settings to show and change.
     ///   - styles: The person's styles.
     ///   - staging: Where the backup ZIP is made, or `nil`.
-    ///   - videoNote: What the page says about video, or `nil`.
-    init(settings: NopeSettings, styles: PictureStyles, staging: URL?, videoNote: PictureStyleVideoNote?) {
+    init(settings: NopeSettings, styles: PictureStyles, staging: URL?) {
         self.settings = settings
         self.styles = styles
         self.staging = staging
-        self.videoNote = videoNote
     }
 
     /// The form.
@@ -99,7 +94,6 @@ struct PictureStylesSettingsView: View {
             if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
             filesSection
-            if let videoNote { videoSection(videoNote) }
             optionsSection
         }
         .navigationTitle(Text(SettingsText.pictureStyles))
@@ -228,61 +222,6 @@ struct PictureStylesSettingsView: View {
             Text("Your LUTs", bundle: .module, comment: "Section header above the person's LUTs.")
         } footer: {
             Text("\(styles.library.styles.count) of \(styles.library.capacity) LUTs. Swiping skips the ones you turn off.", bundle: .module, comment: "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does: a swipe on the camera passes over it. Approved by the maintainer, 2026-12-28.")
-        }
-    }
-
-    /// Which photos and videos get the LUT, one short row each (``PictureStyleUse``).
-    ///
-    /// - Parameter note: What to say on this device.
-    private func videoSection(_ note: PictureStyleVideoNote) -> some View {
-        Section {
-            ForEach(note.uses, id: \.self) { use in
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Self.title(of: use).nopeRowLabel()
-                    Self.explanation(of: use)
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("settings.pictureStyles.use.\(use.rawValue)")
-            }
-        } header: {
-            Text("Photos and Video", bundle: .module, comment: "Section header on the LUTs page in Settings, above a list of the kinds of photos and videos and what a LUT does to each.")
-        }
-    }
-
-    /// The name of a kind of file in Photos and Video.
-    ///
-    /// - Parameter use: The kind of file.
-    /// - Returns: The text.
-    private static func title(of use: PictureStyleUse) -> Text {
-        switch use {
-        case .copies:
-            Text("HEIF and JPEG copies", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Approved by the maintainer, 2026-12-28.")
-        case .rawPhotos:
-            Text("RAW photos", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.")
-        case .processedVideo:
-            Text("Video marked Processed", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".")
-        case .logAndRAWVideo:
-            Text("Log and ProRes RAW video", tableName: "Honesty", bundle: .module, comment: "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Approved by the maintainer, 2026-12-28.")
-        }
-    }
-
-    /// What a LUT does to a kind of file, under its name.
-    ///
-    /// - Parameter use: The kind of file.
-    /// - Returns: The text.
-    private static func explanation(of use: PictureStyleUse) -> Text {
-        switch use {
-        case .copies:
-            Text("Saved with the LUT.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
-        case .rawPhotos:
-            Text("The RAW data is never changed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
-        case .processedVideo:
-            Text("Recorded with the LUT. It can't be removed.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Video marked Processed\": what a LUT does to it. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
-        case .logAndRAWVideo:
-            Text("Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
         }
     }
 

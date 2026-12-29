@@ -8,7 +8,7 @@ index: Video, LUTs for > #video; Photos, LUTs for > #photos; Also Save Unmodifie
 settings: settings.video.alsoSaveUnmodified
 since: 1.3.0
 related: picture-styles, picture-style-copies, normal-contrast-lut, video-settings
-tests: PictureStyleVideoNoteTests, LogPreviewTests, PhotoSaverStyleTests
+tests: VideoFormatTests, LogPreviewTests, PhotoSaverStyleTests
 ---
 
 ## Photos {#photos}

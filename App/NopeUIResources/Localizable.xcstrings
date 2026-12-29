@@ -140,8 +140,8 @@
       "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
       "extractionState" : "manual"
     },
-    "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
-      "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
+    "A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access." : {
+      "comment" : "Explains what a settings preset contains. The theme is the app's colors, chosen in Appearance. Location is the name of the privacy switch.",
       "extractionState" : "manual"
     },
     "A short tour of the camera" : {
@@ -528,6 +528,10 @@
       "comment" : "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).",
       "extractionState" : "manual"
     },
+    "Choose at least one." : {
+      "comment" : "Explains why the last selected format can't be turned off.",
+      "extractionState" : "manual"
+    },
     "Choose one to continue." : {
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
@@ -566,6 +570,10 @@
     },
     "Color Curve" : {
       "comment" : "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Connect a drive to choose it here." : {
+      "comment" : "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "Connect an external drive to record %@." : {
@@ -1152,10 +1160,6 @@
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
       "extractionState" : "manual"
     },
-    "No drive is connected." : {
-      "comment" : "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).",
-      "extractionState" : "manual"
-    },
     "No LUT" : {
       "comment" : "VoiceOver announcement after a swipe chooses no LUT: the copies are saved without one.",
       "extractionState" : "manual"
@@ -1166,6 +1170,10 @@
     },
     "No LUTs yet. Import .cube files to add some below." : {
       "comment" : "Shown in LUTs while the person has imported none. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "None: each file is a separate photo. HEIF or JPEG: one photo with the RAW, shown as that copy." : {
+      "comment" : "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Not .cube files: %lld." : {
@@ -1372,10 +1380,6 @@
         }
       }
     },
-    "Photos and Video" : {
-      "comment" : "Section header on the LUTs page in Settings, above a list of the kinds of photos and videos and what a LUT does to each.",
-      "extractionState" : "manual"
-    },
     "Photos Couldn't Be Opened" : {
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
       "extractionState" : "manual"
@@ -1486,6 +1490,10 @@
     },
     "Record a video" : {
       "comment" : "Title of the Quick Start guide's page about video, shown on a device that records it (issue #22). A heading.",
+      "extractionState" : "manual"
+    },
+    "Resets your settings. Keeps saved presets." : {
+      "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
     "Video: Save To" : {
@@ -1601,7 +1609,7 @@
       }
     },
     "Save Photos To: Photos" : {
-      "comment" : "Choice of Save To of photos, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
+      "comment" : "Choice of Save To of photos and of videos, and the row's value: they are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2159,7 +2167,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, codec, Apple Log, ProRes, ProRes RAW, HEVC"
+            "value" : "formats, video, codec, Apple Log, ProRes, ProRes RAW, HEVC"
           }
         }
       }
@@ -2847,36 +2855,6 @@
     "Themes" : {
       "comment" : "Heading in the Appearance sheet, above the rows of color themes to choose from.",
       "extractionState" : "manual"
-    },
-    "This iPhone" : {
-      "comment" : "Choice of Save To of the Video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "ipad" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This iPad"
-                }
-              },
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This iPhone"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This Device"
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "This preset's LUT was deleted or is turned off, so no LUT is in use." : {
       "comment" : "Shown after applying a settings preset whose LUT (a .cube color look the person imported) was deleted or is turned off in LUTs; the copies are then saved without a LUT.",
@@ -4410,10 +4388,6 @@
       "comment" : "VoiceOver value of the shutter while the night sky helper is on: one press starts the self-timer, then the series of frames.",
       "extractionState" : "manual"
     },
-    "At least one format is required." : {
-      "comment" : "Explains why the last selected format can't be turned off.",
-      "extractionState" : "manual"
-    },
     "Auto" : {
       "comment" : "A control set automatically by the camera.",
       "extractionState" : "manual"
@@ -4683,10 +4657,6 @@
     },
     "Every %@, %lld photos" : {
       "comment" : "Interval card on the camera, before a series starts: the time between photos, then how many photos the series takes. The first placeholder is a duration formatted by the system, such as \"10 seconds\"; the number is at least 2.",
-      "extractionState" : "manual"
-    },
-    "Every setting as on a fresh install. Saved presets are kept." : {
-      "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
     "Exposure" : {
@@ -5204,7 +5174,7 @@
       "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Format is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
-    "No saved presets yet. Save your current settings to come back to them with one tap." : {
+    "No saved presets yet." : {
       "comment" : "Shown under the presets list before any preset is saved.",
       "extractionState" : "manual"
     },
@@ -5214,10 +5184,6 @@
     },
     "None" : {
       "comment" : "Live readout value: no processing feature is off.",
-      "extractionState" : "manual"
-    },
-    "None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy." : {
-      "comment" : "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "None Saved" : {
@@ -5743,7 +5709,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RAW, DNG, HEIF, HEIC, JPEG, file type"
+            "value" : "formats, RAW, DNG, HEIF, HEIC, JPEG, file type"
           }
         }
       }

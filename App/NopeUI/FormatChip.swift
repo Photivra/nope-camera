@@ -439,12 +439,17 @@ struct NameOrNothingLayout: Layout {
         self.least = least
     }
 
-    /// The name's size, or zero where it is left out.
+    /// The name's size, the whole room where the name is cut, or zero where it is left out.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let name = subviews.first else { return .zero }
         // Room a fraction of a point short, from rounding to pixels, still holds the whole name.
-        if let width = proposal.width, width < least, name.sizeThatFits(.unspecified).width > width + 0.5 { return .zero }
-        return name.sizeThatFits(proposal)
+        guard let width = proposal.width, name.sizeThatFits(.unspecified).width > width + 0.5 else {
+            return name.sizeThatFits(proposal)
+        }
+        guard width >= least else { return .zero }
+        // A cut name is a little narrower than its room. It takes all of the room, or the line would offer it
+        // the narrower width next, leave the name out, and stand in the middle of the room it asked for.
+        return CGSize(width: width, height: name.sizeThatFits(proposal).height)
     }
 
     /// Places the name in its room.

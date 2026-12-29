@@ -99,6 +99,19 @@ struct ManualControlsButton: View {
         }
     }
 
+    /// The size of the capsule with the wider of its two words, drawn hidden and out of
+    /// VoiceOver's reach: the lens row measures it, so that a tap on the button never changes
+    /// between the word and the letter.
+    static var wordRoom: some View {
+        ZStack {
+            Self(isOn: false) {}
+            Self(isOn: true) {}
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
     /// "Auto" or "Manual", the visible word.
     private var stateWord: Text {
         isOn

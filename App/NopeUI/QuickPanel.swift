@@ -308,7 +308,7 @@ struct QuickTile: View {
             .buttonStyle(NopeTileStyle(isOn: item.isOn))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         case .menu(let options):
-            Menu {
+            UprightMenu {
                 QuickMenuPicker(item: item, options: options)
             } label: {
                 QuickTileLabel(item: item)
@@ -318,7 +318,8 @@ struct QuickTile: View {
     }
 }
 
-/// A menu item's values as a native picker, with a checkmark on the one in use.
+/// A menu item's values as a native picker, with a checkmark on the one in use; in a menu the app
+/// draws (``UprightMenu``), where a picker would be a wheel, as rows with the same checkmark.
 struct QuickMenuPicker: View {
     /// The item, for the picker's name.
     let item: QuickControlItem
@@ -336,8 +337,37 @@ struct QuickMenuPicker: View {
         self.options = options
     }
 
-    /// The picker.
+    /// Whether the app draws the menu.
+    @Environment(\.isInTurnedMenu) private var isInTurnedMenu
+
+    /// The picker, or its rows.
     var body: some View {
+        if isInTurnedMenu {
+            ForEach(options) { option in row(option) }
+        } else {
+            picker
+        }
+    }
+
+    /// One value as a row, with room for the checkmark in every row.
+    ///
+    /// - Parameter option: The value.
+    private func row(_ option: QuickControlItem.Option) -> some View {
+        Button {
+            option.select()
+        } label: {
+            HStack(spacing: NopeSpace.xs) {
+                Image(systemName: "checkmark")
+                    .opacity(option.isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+                option.title
+            }
+        }
+        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
+    }
+
+    /// The native picker.
+    private var picker: some View {
         Picker(
             selection: Binding(
                 get: { options.first(where: \.isSelected)?.id ?? "" },
@@ -769,7 +799,7 @@ struct QuickListRow: View {
             .buttonStyle(NopeTileStyle(isOn: item.isOn))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         case .menu(let options):
-            Menu {
+            UprightMenu {
                 QuickMenuPicker(item: item, options: options)
             } label: {
                 QuickListRowLabel(item: item)

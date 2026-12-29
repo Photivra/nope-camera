@@ -376,8 +376,19 @@ struct MovieReader {
                     timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) },
                     sound: handler == "soun"
                         ? bytes(at: entry.payload.lowerBound, count: fixed, in: entry)
-                            .flatMap { Self.sound(fixedPart: $0, codec: entry.type) } : nil))
+                            .flatMap { Self.sound(fixedPart: $0, codec: entry.type) } : nil,
+                    logCurveName: logCurveName(in: children)))
         }
+    }
+
+    /// The name of the log curve a picture entry's `logs` box holds: text that fills the box.
+    ///
+    /// - Parameter children: The boxes inside the entry.
+    /// - Returns: The text of every such box, so that a second one goes no more unseen than the first, or
+    ///   `nil` without one.
+    private mutating func logCurveName(in children: [Box]) -> String? {
+        let names = children.filter { $0.type == "logs" }.map { String(decoding: payload($0) ?? [], as: UTF8.self) }
+        return names.isEmpty ? nil : names.joined(separator: ", ")
     }
 
     /// The bit of a timecode sample description's flags for drop-frame timecode (Apple's QuickTime File

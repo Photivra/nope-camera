@@ -384,7 +384,7 @@ struct TintAndPresets: View {
                 .accessibilityHint(Text("Shows a box to fill with a gray card.", bundle: .module, comment: "VoiceOver hint of the Measure button in the White Balance dial (issue #418)."))
                 .accessibilityIdentifier("whiteBalanceMeasure")
             }
-            Menu {
+            UprightMenu {
                 ForEach(WhiteBalancePreset.allCases, id: \.self) { preset in
                     Button(ControlText.name(preset)) {
                         Task { await model.send(.manual(.setWhiteBalancePreset(preset))) }

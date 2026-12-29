@@ -18484,8 +18484,8 @@ A copy of a saved file with only the plan's details.
 
 - Parameters:
   - file: The saved file, as it was added to Photos.
-  - plan: The plan of the copy: every optional detail removed, with the person's Standard
-    File Tags choice (``ShareWithoutDetails/settings(from:)``).
+  - plan: The plan of the copy: every optional detail removed, with the person's Color
+    Space Tags choice (``ShareWithoutDetails/settings(from:)``).
 - Returns: The copy, unsigned, or `nil` when it can't be made for this file.
 
 ## `DevelopedFileOptions`
@@ -35612,6 +35612,17 @@ case orientation
 
 Orientation.
 
+## `LockedMetadataItem/versionNumbers`
+
+public, declared in `Sources/NopeCore/MetadataSettingsPresentation.swift`
+
+```swift
+case versionNumbers
+```
+
+The version numbers of HEIF and JPEG files, `ExifVersion` and `FlashpixVersion`: fixed
+values the photo file standard asks for. The one item a photo opens without.
+
 ## `LookInputError`
 
 public, declared in `Sources/NopeCore/LookInputs.swift`
@@ -41805,29 +41816,26 @@ starts from an empty dictionary and copies in only the values of fields in the a
 future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 built from the same policy.
 
-## `MetadataPlan/addStandardFileTags(for:to:)`
+## `MetadataPlan/addFixedEXIFTags(to:)`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-func addStandardFileTags(for format: PhotoFormat, to result: inout [String : Any])
+func addFixedEXIFTags(to result: inout [String : Any])
 ```
 
-Adds the standard file tags (``MetadataSettings/writesStandardFileTags``) a file doesn't
-have yet: in a HEIF or JPEG the EXIF `ExifVersion`, `ComponentsConfiguration`,
-`FlashpixVersion` and `ColorSpace`, and in any file with a GPS directory its `GPSVersionID`. Each is a fixed
-value from the Exif standard on the allowlist (locked image structure, or the location
-item's GPS fields), so nothing identifying is added; a value the source already has is
-kept.
+Adds the fixed EXIF tags a HEIF or JPEG doesn't have yet: `ExifVersion` and
+`FlashpixVersion`, always (the maintainer's decision of 2026-12-28), and `ColorSpace` and
+`ComponentsConfiguration` with the color space tags on
+(``MetadataSettings/writesColorSpaceTags``). Each is a fixed value from the Exif standard on the allowlist (locked image
+structure), so nothing identifying is added; a value the source already has is kept.
 
 ImageIO writes no `YCbCrPositioning` (IFD0 `0x0213`): `CGImageProperties.h` has no key for
 it, and neither the `{TIFF}` dictionary nor an XMP `tiff:YCbCrPositioning` tag puts it in
 a JPEG's EXIF (macOS 27.2, 2026-11-16). It also drops `ColorSpace` from a Display P3
 JPEG; a Display P3 HEIF keeps it (`docs/TESTING.md`, "External validators").
 
-- Parameters:
-  - format: The file's format.
-  - result: The property dictionary being built.
+- Parameter result: The property dictionary being built.
 
 ## `MetadataPlan/allowlist(for:signed:developSettings:)`
 
@@ -42169,8 +42177,9 @@ Builds the ImageIO property dictionary to write a file with, from the system's m
 Privacy rule: the result starts empty, and only allowlisted values are copied in
 (AGENTS.md, "Build metadata from the allowlist"). The app's name, the generic camera model,
 the person's name and copyright, the ``location`` and a mirrored orientation
-(``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``, with an empty
-string for each one whose switch is off.
+(``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``: with their
+switch off, ``unknownDateTime`` for the date and an empty string for the others. A GPS
+directory always has its ``gpsVersion``, which the Exif standard requires there.
 
 - Parameters:
   - format: The file's format.
@@ -42222,9 +42231,9 @@ Measured on an iPhone 16 Pro Max with iOS 27.2.1 (issue #65):
 the replacement metadata's `{TIFF}` dictionary has all four keys. Leaving out any one of
 them fails; an empty string for each works; `NSNull` doesn't. Apple doesn't document the
 requirement. Privacy rule: when a field's switch is off, the app writes an empty string, never
-a made-up value, so the DNG still says nothing about the date, camera or software; with the
-standard file tags on, the date is the Exif standard's all-blank "unknown" form instead
-(``unknownDateTime``), which holds no date either.
+a made-up value, so the DNG still says nothing about the date, camera or software; the date is
+the Exif standard's all-blank "unknown" form instead (``unknownDateTime``), which holds no
+date either.
 
 ## `MetadataPlan/settings`
 
@@ -42313,8 +42322,7 @@ public, declared in `Sources/NopeCore/MetadataPlan.swift`
 static let unknownDateTime: String
 ```
 
-The `DateTime` a DNG carries when its date switch is off and the standard file tags are
-on: the Exif standard's form for an unknown date, "all the character spaces except colons
+The `DateTime` a DNG carries when its date switch is off: the Exif standard's form for an unknown date, "all the character spaces except colons
 filled with blank characters" (Exif 2.32 and 3.0, `DateTime`). It says nothing about when
 the photo was taken, and `exiftool -validate` accepts it, where it reports an empty string
 as an invalid date. It is still a value, so AVFoundation's need for the key (issue #65)
@@ -42758,6 +42766,28 @@ default (owner decision, issue #80): a signed photo names the app and its versio
 maker (the manifest's claim generator, `docs/PRIVACY.md`, "Content Credentials"), so
 signing is the person's choice. A stored value is kept as saved.
 
+## `MetadataSettings/writesColorSpaceTags`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var writesColorSpaceTags: Bool { get set }
+```
+
+Whether HEIF and JPEG files carry the EXIF tags that describe their colors: `ColorSpace`
+(sRGB, or uncalibrated for Display P3) and `ComponentsConfiguration` (Y, Cb, Cr). On by
+default, and outside the master switch, like ``signsPhotos`` (the maintainer's decision of
+2026-12-28). None of the values identifies anything.
+
+The Exif standard requires both tags in a JPEG; a picture opens without them. The color
+profile is not part of the choice: every file keeps its profile, because its colors are
+wrong without it. A DNG gets neither tag.
+
+In 1.2 the choice was `writesStandardFileTags` and covered four more values, which are now
+always written where they apply: `ExifVersion` and `FlashpixVersion` in every HEIF and
+JPEG, `GPSVersionID` with every location, and a DNG's blank date
+(``MetadataPlan/unknownDateTime``) whenever ``MetadataItem/dateAndTime`` is off.
+
 ## `MetadataSettings/writesRAWPreview`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -42781,16 +42811,7 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var writesStandardFileTags: Bool { get set }
 ```
 
-Whether files carry the tags the Exif standard requires that say nothing about the photo,
-the device or the person ("Standard File Tags", owner decision 2026-11-16): on by default,
-and outside the master switch, like ``signsPhotos``.
-
-When on, ``MetadataPlan`` writes into HEIF and JPEG files the EXIF `ExifVersion` (2.32),
-`ComponentsConfiguration` (Y, Cb, Cr), `FlashpixVersion` (1.0) and `ColorSpace` (sRGB, or
-uncalibrated for Display P3), into every file with a location the GPS `GPSVersionID`
-(2.3.0.0), and into a DNG whose date switch is off a `DateTime` of blanks and colons,
-the Exif standard's "unknown" form, instead of an empty string. Off writes the minimal set
-the app wrote before. None of the values identifies anything.
+The name of ``writesColorSpaceTags`` in 1.2, when it covered more tags.
 
 ## `MetadataTextOptions`
 
@@ -43995,6 +44016,19 @@ What one recording may carry, and the check of a read-back movie against it (AGE
 ``playable(_:)`` is what a file needs to play. Everything else, such as a location or a device
 model, is added only for the details the person turned on.
 
+## `MovieAllowlist/allowLogCurve(_:)`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+mutating func allowLogCurve(_ curve: VideoFormat.LogCurve)
+```
+
+Allows the box that marks the picture as Log, holding this curve's name and nothing else. A file
+without the box passes too: it is the same recording, only not marked.
+
+- Parameter curve: The curve recorded.
+
 ## `MovieAllowlist/allowMetadata(_:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
@@ -44064,9 +44098,12 @@ static func codecs(of codec: VideoFormat.Codec) -> Set<String>
 The sample entry codes of a codec.
 
 - Parameter codec: The codec.
-- Returns: The codes: `hvc1` and `hev1` for HEVC (ISO/IEC 14496-15, 8.4.1), `apch` for ProRes
-  422 HQ and `aprn`/`aprh` for ProRes RAW and ProRes RAW HQ (Apple's ProRes sample types,
-  `kCMVideoCodecType_AppleProResRAW` and `...RAWHQ`).
+- Returns: The codes: `hvc1` and `hev1` for HEVC (ISO/IEC 14496-15, 8.4.1); `apch`, `apcn`,
+  `apcs` and `apco` for ProRes 422 HQ, 422, 422 LT and 422 Proxy
+  (`kCMVideoCodecType_AppleProRes422HQ`, `...422`, `...422LT` and `...422Proxy`); `aprh` and
+  `aprn` for ProRes RAW HQ and ProRes RAW (`kCMVideoCodecType_AppleProResRAWHQ` and
+  `...RAW`). A file holds the one codec it was recorded in, so one of another ProRes type
+  fails the check.
 
 ## `MovieAllowlist/compressorNames`
 
@@ -44145,6 +44182,18 @@ var items: Set<String>
 ```
 
 The metadata items, by key (``MovieInventory/Item/key``), wherever they are.
+
+## `MovieAllowlist/logCurveName`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var logCurveName: String? { get }
+```
+
+The name of the log curve the picture's `logs` box must hold (``MovieInventory/SampleEntry/logCurveName``),
+or `nil` for a recording that isn't Log, which may have no such box. The text is compared, because
+the box could hold any.
 
 ## `MovieAllowlist/playable(_:)`
 
@@ -44798,12 +44847,12 @@ let extensions: [String]
 
 The four-character types of the boxes inside, in file order, such as `hvcC` and `colr`.
 
-## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:)`
+## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:logCurveName:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
 
 ```swift
-init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil)
+init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil, logCurveName: String? = nil)
 ```
 
 Creates an entry.
@@ -44814,6 +44863,17 @@ Creates an entry.
   - extensions: See ``extensions``.
   - timedKeys: See ``timedKeys``.
   - sound: See ``sound``.
+  - logCurveName: See ``logCurveName``.
+
+## `MovieInventory/SampleEntry/logCurveName`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
+
+```swift
+let logCurveName: String?
+```
+
+What the entry's `logs` box says, the name of the picture's log curve, or `nil` without one.
 
 ## `MovieInventory/SampleEntry/sound`
 
@@ -45095,10 +45155,10 @@ player has to be told whether to slow it down.
 public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
 
 ```swift
-case needed(VideoFormat.Codec)
+case needed(Set<VideoFormat.Codec>)
 ```
 
-Always kept in a recording of this codec, which can't be developed without it.
+Always kept in a recording of one of these codecs, which can't be developed without it.
 
 ## `MovieMetadataField/Group/optional(_:)`
 
@@ -45620,12 +45680,12 @@ var fields: [MovieMetadataField] { get }
 
 The fields this recording may carry.
 
-## `MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:)`
+## `MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:logCurve:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
 
 ```swift
-init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil)
+init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil, logCurve: VideoFormat.LogCurve? = nil)
 ```
 
 Creates a plan without a timecode.
@@ -45638,6 +45698,7 @@ Creates a plan without a timecode.
   - timeZone: See ``timeZone``.
   - location: See ``location``. Written only while its switch is on.
   - playback: See ``playback``.
+  - logCurve: See ``logCurve``. A Log recording needs it to be saved.
 
 ## `MovieMetadataPlan/iso6709(_:)`
 
@@ -45684,6 +45745,17 @@ let location: PhotoLocation?
 ```
 
 Where it started, or `nil` when unknown.
+
+## `MovieMetadataPlan/logCurve`
+
+public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
+
+```swift
+let logCurve: VideoFormat.LogCurve?
+```
+
+The log curve recorded, or `nil` for RAW and standard video. The file names it
+(``MovieInventory/SampleEntry/logCurveName``), and is refused when it names one the recording doesn't have.
 
 ## `MovieMetadataPlan/options`
 
@@ -46637,7 +46709,7 @@ public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
 case unexpectedName(String)
 ```
 
-A handler or an encoder carries a name that isn't on the list, by that name.
+A handler, an encoder or a log curve carries a name that isn't on the list, by that name.
 
 ## `MovieViolation/unexpectedText(_:)`
 
@@ -50182,6 +50254,18 @@ Factory Defaults change it.
 
 - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
 
+## `NopeSettings/setWritesColorSpaceTags(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setWritesColorSpaceTags(_ isOn: Bool)
+```
+
+Turns the color space tags on or off, and saves the change.
+
+- Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+
 ## `NopeSettings/setWritesRAWPreview(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50202,9 +50286,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setWritesStandardFileTags(_ isOn: Bool)
 ```
 
-Turns the standard file tags on or off, and saves the change.
+The name of ``setWritesColorSpaceTags(_:)`` in 1.2, when the choice covered more tags.
 
-- Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
+- Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
 
 ## `NopeSettings/setZebraLevel(_:)`
 
@@ -55257,6 +55341,17 @@ The generic camera model the files were written with
 (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from the
 exact one.
 
+## `PhotoDetails/hasHEIFOrJPEG`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+var hasHEIFOrJPEG: Bool { get }
+```
+
+Whether a HEIF or JPEG is among the files: the only formats the Color Space Tags are
+written into, so an interface shows their state only for a photo with one.
+
 ## `PhotoDetails/holds(_:_:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
@@ -55299,12 +55394,12 @@ let inPhotos: PhotosPairing?
 How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
 as its own.
 
-## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesColorSpaceTags:appName:genericCameraModel:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "", genericCameraModel: String)
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String)
 ```
 
 Creates details.
@@ -55322,10 +55417,36 @@ Creates details.
   - lensAndCamera: The lens and camera names in the files, or `nil`.
   - capture: What the camera reported, or `nil`.
   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
-  - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+  - writesColorSpaceTags: Whether the Color Space Tags were written. Defaults to `true`.
   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
     package has no default.
+
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool, appName: String = "", genericCameraModel: String)
+```
+
+Creates details as 1.2 did, with the Color Space Tags' earlier name.
+
+- Parameters:
+  - files: Each file's details.
+  - exposure: The exposure as written.
+  - items: What happened to each optional item.
+  - lockedItems: The locked items kept.
+  - signature: The signature status.
+  - timings: The timings.
+  - rawClipping: The RAW clipping, or `nil`.
+  - distortionCorrection: The lens's distortion correction, or `nil`.
+  - lensAndCamera: The lens and camera names in the files, or `nil`.
+  - capture: What the camera reported, or `nil`.
+  - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
+  - writesStandardFileTags: See ``writesColorSpaceTags``.
+  - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 
 ## `PhotoDetails/integer(_:in:directory:)`
 
@@ -55658,15 +55779,25 @@ The values of a tag in a directory, or none if the file doesn't have it.
   - directory: The directory. Defaults to IFD0.
 - Returns: The values.
 
+## `PhotoDetails/writesColorSpaceTags`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let writesColorSpaceTags: Bool
+```
+
+Whether the files were written with the Color Space Tags (``MetadataSettings/writesColorSpaceTags``).
+
 ## `PhotoDetails/writesStandardFileTags`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-let writesStandardFileTags: Bool
+var writesStandardFileTags: Bool { get }
 ```
 
-Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
+The name of ``writesColorSpaceTags`` in 1.2, when the choice covered more tags.
 
 ## `PhotoDetails/writtenItems`
 
@@ -56816,7 +56947,7 @@ actor.
 
 - Parameters:
   - files: The saved files, as they were added to Photos.
-  - metadata: The person's metadata choices now; only Standard File Tags is taken.
+  - metadata: The person's metadata choices now; only the choice about the color space tags is taken.
 - Returns: The copies, or why there are none.
 
 ## `PhotoSaver/dngLook`
@@ -68582,8 +68713,8 @@ static func settings(from current: MetadataSettings) -> MetadataSettings
 ```
 
 The metadata choices of a copy without optional details: exactly those of "Remove All
-Optional Details", with the person's Standard File Tags choice, and no signature (a
-signature doesn't survive a change to the file; string 32).
+Optional Details", with the person's Color Space Tags choice, and no
+signature (a signature doesn't survive a change to the file; string 32).
 
 A copy of a DNG keeps the preview the saved file has, whatever
 ``MetadataSettings/writesRAWPreview`` says now: it is part of the image data the copy must
@@ -76199,6 +76330,11 @@ func videoCapabilities() async -> VideoCapabilities
 
 Reads what each lens can record. Call it only after camera access is allowed.
 
+A camera may only find out that it can't write a format when it is started for it
+(``startVideoSession(_:)``). A backend then leaves that format out from the next call on, and
+``CameraModel`` calls this again after every start in Video, so the format is no longer
+offered and the nearest one is recorded instead.
+
 - Returns: The options, or ``VideoCapabilities/none``.
 
 ## `VideoCaptureBackend/videoPhotoFormat()`
@@ -76240,6 +76376,18 @@ struct FormatChoice
 
 One format the lens has and the app offers.
 
+## `VideoChoices/FormatChoice/estimatedBytesPerSecond`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let estimatedBytesPerSecond: Double?
+```
+
+About how many bytes a second a recording in this format uses, with the person's other
+choices (``VideoPlan/estimatedBytesPerSecond``), so an interface can say how the formats'
+files differ in size. `nil` where it can't be recorded now and where nothing says.
+
 ## `VideoChoices/FormatChoice/format`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -76250,12 +76398,12 @@ let format: VideoFormat
 
 The format.
 
-## `VideoChoices/FormatChoice/init(format:needsDrive:)`
+## `VideoChoices/FormatChoice/init(format:needsDrive:estimatedBytesPerSecond:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(format: VideoFormat, needsDrive: Bool)
+init(format: VideoFormat, needsDrive: Bool, estimatedBytesPerSecond: Double? = nil)
 ```
 
 Creates a choice.
@@ -76263,6 +76411,7 @@ Creates a choice.
 - Parameters:
   - format: The format.
   - needsDrive: Whether it needs an external drive and none is connected.
+  - estimatedBytesPerSecond: About how many bytes a second it uses. Defaults to unknown.
 
 ## `VideoChoices/FormatChoice/needsDrive`
 
@@ -76901,10 +77050,18 @@ What a recording is written as: how much the device processes it, and the codec 
 
 Stability: stable since 1.3.
 
-The cases are in order from the least processed to the most, which is the order an interface
-lists them in. A device offers only some of them, by lens (``VideoFormatOption``).
+The cases are in order from the least processed to the most, and within one picture from the
+codec that keeps the most to the one that keeps the least, which is the order an interface lists
+them in. A device offers only some of them, by lens (``VideoFormatOption``).
 
-The raw values are stored in settings and presets, so they never change.
+Every Apple ProRes codec an iPhone's camera can be a source for is here: ProRes RAW HQ, ProRes
+RAW and the four ProRes 422 codecs. ProRes 4444 and 4444 XQ are not: they need a 4:4:4 source or
+more than 10 bits a channel, and no capture format has either (Apple, TN3104, "Selecting a
+capture format"). Apple Log is recorded in ProRes only (the maintainer's decision of 2026-12-28):
+on an iPhone 18 Pro the movie output refused it in HEVC every time.
+
+The raw values are stored in settings and presets, so they never change. A stored value that is
+no longer a case, such as the Log formats in HEVC of 1.3's test builds, reads as no choice.
 
 ## `VideoFormat/Codec`
 
@@ -76916,7 +77073,8 @@ Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetat
 enum Codec
 ```
 
-The codecs a recording is written with.
+The codecs a recording is written with, from the one that keeps the most to the one that
+keeps the least.
 
 ## `VideoFormat/Codec/hevc`
 
@@ -76928,6 +77086,36 @@ case hevc
 
 HEVC.
 
+## `VideoFormat/Codec/isProRes422`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var isProRes422: Bool { get }
+```
+
+Whether it is one of the four ProRes 422 codecs.
+
+## `VideoFormat/Codec/isRAW`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var isRAW: Bool { get }
+```
+
+Whether it holds the sensor's data: ProRes RAW HQ and ProRes RAW.
+
+## `VideoFormat/Codec/proRes422`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case proRes422
+```
+
+ProRes 422.
+
 ## `VideoFormat/Codec/proRes422HQ`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -76936,7 +77124,27 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case proRes422HQ
 ```
 
-ProRes 422 HQ, the ProRes 422 variant an iPhone's camera records.
+ProRes 422 HQ.
+
+## `VideoFormat/Codec/proRes422LT`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case proRes422LT
+```
+
+ProRes 422 LT.
+
+## `VideoFormat/Codec/proRes422Proxy`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case proRes422Proxy
+```
+
+ProRes 422 Proxy.
 
 ## `VideoFormat/Codec/proResRAW`
 
@@ -76947,6 +77155,16 @@ case proResRAW
 ```
 
 ProRes RAW.
+
+## `VideoFormat/Codec/proResRAWHQ`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case proResRAWHQ
+```
+
+ProRes RAW HQ.
 
 ## `VideoFormat/LogCurve`
 
@@ -76981,15 +77199,69 @@ case appleLog2
 
 Apple Log 2, in Apple Gamut.
 
-## `VideoFormat/appleLog2HEVC`
+## `VideoFormat/LogCurve/movieName`
+
+internal, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var movieName: String { get }
+```
+
+The curve's name in a movie, which the system writes into the picture's `logs` box so that an
+editor knows how to show it (`kCVImageBufferLogTransferFunction_AppleLog` and `..._AppleLog2`,
+CVImageBuffer.h).
+
+## `VideoFormat/Picture`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum Picture
+```
+
+What the picture is before it is compressed, from the least processed to the most.
+
+## `VideoFormat/Picture/appleLog`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
 
 ```swift
-case appleLog2HEVC
+case appleLog
 ```
 
-Apple Log 2 in 10-bit HEVC: as ``appleLog2ProRes``, compressed into a much smaller file.
+The Apple Log curve, in BT.2020 primaries.
+
+## `VideoFormat/Picture/appleLog2`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLog2
+```
+
+The Apple Log 2 curve, in Apple Gamut.
+
+## `VideoFormat/Picture/raw`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case raw
+```
+
+The sensor's data.
+
+## `VideoFormat/Picture/standard`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case standard
+```
+
+Standard video, which the device processes.
 
 ## `VideoFormat/appleLog2ProRes`
 
@@ -76999,18 +77271,38 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case appleLog2ProRes
 ```
 
-Apple Log 2 in ProRes 422: no tone mapping; noise reduction and demosaicing are the
+Apple Log 2 in ProRes 422 HQ: no tone mapping; noise reduction and demosaicing are the
 device's.
 
-## `VideoFormat/appleLogHEVC`
+## `VideoFormat/appleLog2ProRes422`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
 
 ```swift
-case appleLogHEVC
+case appleLog2ProRes422
 ```
 
-Apple Log in 10-bit HEVC.
+Apple Log 2 in ProRes 422.
+
+## `VideoFormat/appleLog2ProResLT`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLog2ProResLT
+```
+
+Apple Log 2 in ProRes 422 LT.
+
+## `VideoFormat/appleLog2ProResProxy`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLog2ProResProxy
+```
+
+Apple Log 2 in ProRes 422 Proxy.
 
 ## `VideoFormat/appleLogProRes`
 
@@ -77020,7 +77312,37 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case appleLogProRes
 ```
 
+Apple Log in ProRes 422 HQ.
+
+## `VideoFormat/appleLogProRes422`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLogProRes422
+```
+
 Apple Log in ProRes 422.
+
+## `VideoFormat/appleLogProResLT`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLogProResLT
+```
+
+Apple Log in ProRes 422 LT.
+
+## `VideoFormat/appleLogProResProxy`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case appleLogProResProxy
+```
+
+Apple Log in ProRes 422 Proxy.
 
 ## `VideoFormat/codec`
 
@@ -77031,6 +77353,29 @@ var codec: Codec { get }
 ```
 
 The codec.
+
+## `VideoFormat/formats(with:)`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+static func formats(with picture: Picture) -> [VideoFormat]
+```
+
+The formats with one picture, in the order of the cases.
+
+- Parameter picture: The picture.
+- Returns: The formats.
+
+## `VideoFormat/isRAW`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var isRAW: Bool { get }
+```
+
+Whether the file holds the sensor's data: ProRes RAW HQ and ProRes RAW.
 
 ## `VideoFormat/liveSignal`
 
@@ -77053,6 +77398,16 @@ var logCurve: LogCurve? { get }
 
 The log curve the picture is recorded through, or `nil` for RAW and standard video.
 
+## `VideoFormat/picture`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var picture: Picture { get }
+```
+
+What the picture is.
+
 ## `VideoFormat/proResRAW`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -77061,7 +77416,17 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case proResRAW
 ```
 
-ProRes RAW: demosaicing, white balance and tone are left to the editor.
+ProRes RAW: as ``proResRAWHQ``, compressed more.
+
+## `VideoFormat/proResRAWHQ`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case proResRAWHQ
+```
+
+ProRes RAW HQ: demosaicing, white balance and tone are left to the editor.
 
 ## `VideoFormat/standard`
 
@@ -77073,7 +77438,63 @@ case standard
 
 Standard video: HEVC with HDR off, which the device still denoises, sharpens and tone maps.
 It has 10 bits a channel where the camera has such a format, else 8. An interface labels it
-"HEVC · Processed" (V39).
+"HEVC · Processed" (V39). Every lens that records has it.
+
+## `VideoFormat/standardProRes`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case standardProRes
+```
+
+Standard video in ProRes 422 HQ: HDR off, and the device still denoises, sharpens and tone
+maps it. An interface labels it as processed, as ``standard``.
+
+## `VideoFormat/standardProRes422`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case standardProRes422
+```
+
+Standard video in ProRes 422.
+
+## `VideoFormat/standardProResLT`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case standardProResLT
+```
+
+Standard video in ProRes 422 LT.
+
+## `VideoFormat/standardProResProxy`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+case standardProResProxy
+```
+
+Standard video in ProRes 422 Proxy.
+
+## `VideoFormat/substitutes`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+var substitutes: [VideoFormat] { get }
+```
+
+The formats to record instead of this one where it can't be recorded, the nearest first: the
+same picture in the next codec that keeps less, then in the next that keeps more, then every
+more processed format in the order of the cases.
+
+So a lens without ProRes 422 LT records ProRes 422 Proxy before it records another picture, and
+never a less processed picture than the person chose.
 
 ## `VideoFormat/takesPictureStyles`
 
@@ -77083,8 +77504,9 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 var takesPictureStyles: Bool { get }
 ```
 
-Whether a picture style may be recorded into the file: standard video only. Log and RAW
-video never take one (decisions V9 and V10).
+Whether a picture style may be recorded into the file: standard video, in HEVC and in ProRes
+422 (the maintainer's decision of 2026-12-28). Log and RAW video never take one (decisions V9
+and V10).
 
 ## `VideoFormatOption`
 
@@ -78417,7 +78839,7 @@ never turned on, and a format is offered only where the camera has it.
 
 ```swift
 let options = VideoOptions(
-    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLog2ProRes, .appleLogProRes, .standardProRes, .standard],
     hevcDataRate: .high, clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
 ```
 
@@ -78538,6 +78960,19 @@ var allowsPhotos: Bool { get }
 Whether a photo can be taken while this is recorded. Not in Apple Log 2: the photo output is
 inactive while a camera records it (Apple, `AVCaptureColorSpace.appleLog2`).
 
+## `VideoPlan/bitsPerPixel(of:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func bitsPerPixel(of codec: VideoFormat.Codec) -> Double?
+```
+
+The bits a ProRes codec aims to use for each pixel of a frame.
+
+- Parameter codec: The codec.
+- Returns: The bits, or `nil` for HEVC.
+
 ## `VideoPlan/bitsPerSecond`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -78596,12 +79031,9 @@ About how many bytes a second one file of the recording uses, or `nil` where not
 
 An estimate, which device check VS1 compares with real recordings:
 
-- **ProRes 422 HQ:** the rate the encoder aims for. A frame can use up to about 10% more (the
-  same paper).
-- **ProRes RAW:** ProRes 4444's rate. Apple publishes no figure: ProRes RAW HQ "generally" lies
-  between ProRes 422 HQ and ProRes 4444, and it follows the picture more than ProRes does
-  (Apple ProRes RAW White Paper, "Data Rate"). The upper end is taken, so that the time left
-  is rather too short than too long.
+- **ProRes 422 HQ, 422, 422 LT and 422 Proxy:** the rate the encoder aims for
+  (``tableMegabitsPerSecond(of:)``). A frame can use up to about 10% more (the same paper).
+- **ProRes RAW HQ and ProRes RAW:** the upper end of the range Apple gives for each.
 - **HEVC:** the rate the encoder is asked for (``bitsPerSecond``). A plan that leaves the rate
   to iOS has no estimate.
 
@@ -78644,21 +79076,44 @@ var format: VideoFormat { get }
 
 The format.
 
-## `VideoPlan/format(chosen:from:preferred:)`
+## `VideoPlan/format(chosen:from:orChosenFrom:preferred:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat?
+static func format(chosen: VideoFormat?, from starting: [VideoFormat], orChosenFrom formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat?
 ```
 
 Chooses the format.
 
 - Parameters:
   - chosen: The person's choice, or `nil`.
+  - starting: The formats the app may start in without a choice, least processed first.
   - formats: The formats that can be recorded, least processed first.
   - preferred: The app's own choices, best first.
 - Returns: The format, or `nil` when there is none.
+
+## `VideoPlan/formatsOfTheLargestSize(in:at:stabilized:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func formatsOfTheLargestSize(in sizes: [VideoFormatOption], at rate: VideoFrameRate, stabilized level: VideoStabilization) -> Set<VideoFormat>
+```
+
+The formats that give up nothing in size: those whose frame rate is as near to the one asked
+for as any format's, that steady the picture as nearly as asked as any of those, and whose
+largest size at that rate has as many pixels as any of them. A stabilization level comes
+before the size here as it does within one format (``largest(of:at:stabilized:)``).
+
+An app that always records the largest size starts only in one of these, so that its
+preferred format never costs the person a size another format would have given.
+
+- Parameters:
+  - sizes: Every size that can be recorded, of every format.
+  - rate: The frame rate asked for.
+  - level: The stabilization asked for.
+- Returns: The formats; empty when nothing can be recorded.
 
 ## `VideoPlan/frameRate`
 
@@ -78706,7 +79161,8 @@ init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, 
 Works out the next recording.
 
 The format is the person's where the lens has it and the storage can take it. Otherwise it
-is the next more processed one that can be recorded, and failing that the least processed.
+is the nearest that can be recorded (``VideoFormat/substitutes``): the same picture in another
+codec, then the next more processed one, and failing that the least processed.
 Without a choice it is the first of the app's
 ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
 is the person's, else the format's largest; the frame rate the person's, else the format's
@@ -78806,29 +79262,6 @@ let option: VideoFormatOption
 
 The camera's option: format, size and ranges.
 
-## `VideoPlan/proRes422HQBitsPerPixel`
-
-internal, declared in `Sources/NopeCore/VideoPlan.swift`
-
-```swift
-static let proRes422HQBitsPerPixel: Double
-```
-
-The bits ProRes 422 HQ aims to use for each pixel of a frame: 884 megabits a second at
-3840 × 2160 and 29.97 frames a second (Apple ProRes White Paper, April 2022, "Target Data
-Rates"). The same table's other sizes and rates give the same number within 1%.
-
-## `VideoPlan/proRes4444BitsPerPixel`
-
-internal, declared in `Sources/NopeCore/VideoPlan.swift`
-
-```swift
-static let proRes4444BitsPerPixel: Double
-```
-
-The bits ProRes 4444 aims to use for each pixel of a frame: 1,326 megabits a second at
-3840 × 2160 and 29.97 frames a second (the same table).
-
 ## `VideoPlan/recordsSound`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -78892,6 +79325,27 @@ var stabilizes: Bool { get }
 ```
 
 Whether the picture is steadied, at any level.
+
+## `VideoPlan/tableMegabitsPerSecond(of:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func tableMegabitsPerSecond(of codec: VideoFormat.Codec) -> Double?
+```
+
+The megabits a second each ProRes codec aims to use at 3840 × 2160 and 29.97 frames a second
+(Apple ProRes White Paper, April 2022, "Target Data Rates"): 884 for ProRes 422 HQ, 589 for
+ProRes 422, 410 for ProRes 422 LT, 182 for ProRes 422 Proxy and 1,326 for ProRes 4444. The same
+table's other sizes and rates give the same number for each pixel within 1%.
+
+Apple publishes no figure for ProRes RAW: its data rates "generally" lie between those of
+ProRes 422 and ProRes 422 HQ, and ProRes RAW HQ's between ProRes 422 HQ's and ProRes 4444's,
+and they follow the picture more than ProRes does (Apple ProRes RAW White Paper, "Data Rate").
+The upper end is taken for both, so that the time left is rather too short than too long.
+
+- Parameter codec: The codec.
+- Returns: The megabits a second, or `nil` for HEVC, whose rate the app asks for.
 
 ## `VideoPlan/timeLapse`
 

@@ -23,7 +23,7 @@ struct MovieMetadataPlanTests {
     static func plan(
         _ items: Set<MetadataItem>, options: MovieMetadataOptions = options(), codec: VideoFormat.Codec = .hevc,
         location: PhotoLocation? = place, owner: String = "Ann", copyright: String = "© Ann", zone: TimeZone = newYork,
-        playback: VideoSettings.SlowMotionPlayback? = nil
+        playback: VideoSettings.SlowMotionPlayback? = nil, logCurve: VideoFormat.LogCurve? = nil
     ) -> MovieMetadataPlan {
         var settings = MetadataSettings()
         for item in MetadataItem.allCases { settings.set(item, isOn: items.contains(item)) }
@@ -31,7 +31,7 @@ struct MovieMetadataPlanTests {
         settings.copyrightNotice = copyright
         return MovieMetadataPlan(
             settings: settings, options: options, codec: codec, startedAt: date, timeZone: zone, location: location,
-            playback: playback)
+            playback: playback, logCurve: logCurve)
     }
 
     static func texts(_ plan: MovieMetadataPlan) -> [String: String] {
@@ -171,6 +171,13 @@ struct MovieMetadataPlanTests {
         #expect(text(.timeOfDay, [], .omitted) == nil)
         #expect(text(.timeOfDay, [], .timeOfDay) == "14:03:07:15")
         #expect(text(.midi, [.dateAndTime], .fromZero) == "14:03:07:15")
+    }
+
+    /// A Log recording's file may name its own curve, and no other recording's file may name any.
+    @Test(arguments: VideoFormat.allCases) func theAllowlistTakesTheRecordingsLogCurve(format: VideoFormat) {
+        let list = Self.plan([], codec: format.codec, logCurve: format.logCurve).allowlist()
+        #expect(list.logCurveName == format.logCurve?.movieName)
+        #expect(list.entryExtensions.contains("logs") == (format.logCurve != nil))
     }
 
     @Test func theAllowlistAsksForTheTimecode() {

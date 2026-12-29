@@ -127,12 +127,12 @@ struct VideoSettingsRowsTests {
         ).formats
     }
 
-    /// One group for each picture the lens records, the least processed first, with its codecs in order.
+    /// One group for each picture the lens records, the least processed first, with the codecs the app offers in order.
     @Test func theFormatsAreGroupedByPicture() {
         let sections = VideoFormatSections.sections(of: Self.formatChoices(VideoFormat.allCases))
         #expect(sections.map(\.picture) == [.raw, .appleLog2, .appleLog, .standard])
         #expect(sections.map(\.id) == sections.map(\.picture))
-        #expect(sections.map { $0.choices.map(\.format) } == VideoFormat.Picture.allCases.map(VideoFormat.formats(with:)))
+        #expect(sections.map { $0.choices.map(\.format) } == VideoFormat.Picture.allCases.map { VideoFormat.formats(with: $0).filter(VideoControlsTests.offeredFormats.contains) })
         let some = VideoFormatSections.sections(of: Self.formatChoices([.standard, .appleLogProResLT, .appleLogProRes]))
         #expect(some.map(\.picture) == [.appleLog, .standard])
         #expect(some.first?.choices.map(\.format) == [.appleLogProRes, .appleLogProResLT])
@@ -142,10 +142,10 @@ struct VideoSettingsRowsTests {
     /// A minute of each ProRes codec in 4K at 30 fps, from Apple's table; a format that can't be
     /// recorded now has no size.
     @Test func eachFormatHasItsBytesAMinute() throws {
-        let choices = Self.formatChoices([.appleLogProRes, .appleLogProRes422, .appleLogProResLT, .appleLogProResProxy, .standard])
+        let choices = Self.formatChoices([.appleLogProRes, .appleLogProRes422, .appleLogProResLT, .standard])
         let megabytes = choices.map { VideoFormatSections.bytesPerMinute(of: $0).map { ($0 + 500_000) / 1_000_000 } }
-        // 884, 589, 410 and 182 Mbit/s at 29.97 fps, at 30 fps, for 60 seconds; HEVC at the app's 100 Mbit/s.
-        #expect(megabytes == [6_637, 4_422, 3_078, 1_366, 750])
+        // 884, 589 and 410 Mbit/s at 29.97 fps, at 30 fps, for 60 seconds; HEVC at the app's 100 Mbit/s.
+        #expect(megabytes == [6_637, 4_422, 3_078, 750])
         let raw = try #require(Self.formatChoices([.proResRAW, .standard], hasDrive: false).first)
         #expect(raw.needsDrive && VideoFormatSections.bytesPerMinute(of: raw) == nil)
         #expect(VideoFormatSections.secondsPerMinute == 60)
@@ -187,10 +187,11 @@ struct VideoSettingsRowsTests {
 
     /// Normal Contrast LUT is for Log video only (issue #393, decision V33), first in its group.
     @Test func normalContrastIsOfferedForLog() {
-        for format in VideoFormat.formats(with: .appleLog) + VideoFormat.formats(with: .appleLog2) {
-            #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoNormalContrast, "\(format)")
+        for format in VideoControlsTests.offeredFormats where [.appleLog, .appleLog2].contains(format.picture) {
+            let group = Self.shown(Self.choices(format)).first { $0.contains(.videoFrameGuides) }
+            #expect(group?.first == .videoNormalContrast, "\(format)")
         }
-        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last?.first == .videoFrameGuides)
+        #expect(Self.shown(Self.choices(.proResRAW)).first { $0.contains(.videoFrameGuides) }?.first == .videoFrameGuides)
         #expect(SettingsID.videoNormalContrast.navigationPath == [.video])
         #expect(SettingsID.videoNormalContrast.scrollTarget == .videoNormalContrast)
         let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)

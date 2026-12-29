@@ -144,6 +144,12 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.settings(matching: "metadata", availability: .init()).contains(.detailsLocation))
     }
 
+    /// The plural finds both rows named "Format".
+    @Test func formatsFindsBothFormatRows() {
+        let found = SettingsSearch.settings(matching: "formats", availability: .init(offersVideo: true, hasVideoFormat: true))
+        #expect(found.contains(.formats) && found.contains(.videoFormat))
+    }
+
     /// Fast Shutter's keywords (`docs/design/SETTING-SCOPE.md`, decision 7).
     @Test func motionWordsFindFastShutter() {
         for word in ["blur", "motion", "freeze", "action", "sports"] {

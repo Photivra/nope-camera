@@ -145,10 +145,21 @@ The four spaces are picture to lens controls · lens group to drive words · dri
 
 - **The large iPhones get the room.** The lens controls are 13 to 16 pt below the picture instead of 6, and the four spaces come out close to each other.
 - **Every other iPhone is unchanged:** the 6.1 to 6.3-inch iPhones, which have 3 to 11 pt to spare, and the smallest ones, where the rows overlay the picture.
-- **Photo and Video** use the same rows, so nothing moves when the camera changes between them. Held sideways in Video, the column of the line's values (`SidewaysVideoColumn`, issue 425) is the format line's row and the gap above it: 63 pt wide on a 440 × 956 pt iPhone (67 before), and unchanged on a screen without that room.
+- **Photo and Video** use the same rows, so nothing moves when the camera changes between them. Held sideways in Video, the format line is beside the sound meter on the picture's lower edge (`SidewaysVideoBottomRow`, issue 425), and its row beside the shutter stays empty at the same height.
 - The space under the shutter is at most 4 pt smaller than before; with the home indicator's 34 pt the shutter is still at least 39 pt from the screen's edge.
 - The other layouts of 1.4 (largest text, the column, Q, clean view) are unchanged: clean view still gives the shutter row all the spare height.
 - `CameraLayout.lensRowTopGap(spareHeight:)`, `rowShare(spareHeight:)` and `roomyStackedSpareHeight` hold the rule, with unit tests for each row of the table and the cap; `CameraSpacingUITests` checks the space above the lens row beside the gap. The design figures `camera-*` and `spacing-*` still show 6 pt above the lens row.
+
+### 1.8 Auto and Manual beside the Photo and Video button (1.3.0)
+
+The maintainer's decision of 2026-12-29: on wider iPhones held upright, Manual Controls shows its word ("Auto" or "Manual") in Photo and in Video, as it does with Photo Only, as long as the row doesn't look crowded. Before, it was always the letter while the Photo and Video button was in the row (decision V28).
+
+- **The rule is the room, not a list of devices.** The word shows where the lens buttons can stay centered with at least 12 pt (`NopeSpace.s`) between them and the word, and 12 pt on each side of Switch Camera. Otherwise the letter shows. With one rear lens, 12 pt between the word and Switch Camera is enough.
+- **The wider word decides,** so a tap never changes between the word and the letter.
+- **The lens buttons, Switch Camera and the Photo and Video button keep their places** where the word appears. Held sideways, the letter stays.
+- Larger text needs more room, so the letter comes back there.
+
+With three rear lenses (a 148 pt group, measured on a 440 pt screen) and "Manual" about 108 pt wide (an estimate), the row needs 388 pt and a screen of 420 pt: the 428, 430 and 440 pt iPhones show the word, the 375 to 402 pt ones the letter. On a 440 pt iPhone the gaps are then about 22, 21 and 21 pt. `VideoLensRow.widthForWord(manual:lenses:flip:mode:)` holds the rule, with unit tests; `testVideoRecordsAndReturnsToPhoto` checks the drawn row.
 
 ## 2. The how-to-use guide (issue 117)
 

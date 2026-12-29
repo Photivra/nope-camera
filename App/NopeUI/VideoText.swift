@@ -434,33 +434,10 @@ enum VideoText {
         return before + formatValues(plan, namesFormat: namesFormat) + after
     }
 
-    /// The format line's values for the column beside the picture of an iPhone held sideways
-    /// (``SidewaysVideoColumn``; issue #425): every value of the line under ``VideoFormatStatus``, each
-    /// on lines of its own, so none is left out and the format is named once, by the status.
-    ///
-    /// - Parameters:
-    ///   - plan: What the camera is configured to record.
-    ///   - place: Where the recording goes.
-    ///   - isRecording: Whether it is being recorded.
-    ///   - keepsLensData: Whether the file keeps the lens's correction data.
-    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
-    ///   - guide: The frame guide drawn on the picture.
-    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
-    /// - Returns: The values, from the top; their words may wrap.
-    static func columnValues(
-        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, keepsLensData: Bool = false,
-        photo: CaptureFormat? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
-    ) -> [String] {
-        SidewaysVideoColumn.values(
-            lineValues(
-                plan, namesFormat: false, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo,
-                style: nil, guide: guide, secondsLeft: secondsLeft))
-    }
-
     /// The format with the LUT's name, and the format alone, for the bar above the picture of an iPhone
     /// held sideways, which has room for two lines only: the LUT's name gives way where both don't
-    /// fit. The other values are in the column beside the picture (``columnValues(_:place:isRecording:keepsLensData:photo:guide:secondsLeft:)``;
-    /// issue #425), so each shows once. VoiceOver reads the first form.
+    /// fit. The other values are beside the sound meter (``SidewaysVideoBottomRow``; issue #425), so each
+    /// shows once. VoiceOver reads the first form.
     ///
     /// Honesty: every form names the format, and with it that standard video is processed.
     ///
@@ -585,12 +562,12 @@ enum VideoText {
         case .noFormat:
             String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22). Approved by the maintainer, 2026-12-23.")
         case .driveNotConnected:
-            String(localized: "Drive not connected. Connect it, or choose This iPhone in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.")
+            String(localized: "Drive not connected. Connect it, or choose Photos in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.")
         case .driveAccessDenied: ExternalDriveText.accessDenied
         case .driveFull:
-            String(localized: "The drive is full. Free up space on it, or choose This iPhone in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.")
+            String(localized: "The drive is full. Free up space on it, or choose Photos in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.")
         case .driveDisconnected:
-            String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Save To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the setting's new name, 2026-12-28.")
+            String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose Photos in Save To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.")
         case .storageFull where hasStarted:
             String(localized: "Storage filled up while recording, and the video can't be played. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the device's storage became full during a recording, and the camera left no file that can be played (issue #22). Honesty wording: says only that the video can't be played and wasn't saved. Approved by the maintainer, 2026-12-23.")
         case .storageFull:

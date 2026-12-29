@@ -773,6 +773,13 @@ def build_cases(base):
     if HOME_ACCESSIBILITY_LINK + "</div></section>" not in page or "Screens of Photivra Nope Camera" in page or "<figure" in page:
         failures.append("home: More ways to shoot doesn't end with the accessibility link, or a page without pictures describes them")
 
+    # The committed pictures alternate: the hero's is on the right, so the sections start on the left.
+    tree, out = fresh("home-sides")
+    expect("home: the committed pictures build", build(tree, out), True)
+    page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
+    if picture_sides(page) != ["left", "right", "left", "right", "left"]:
+        failures.append(f"home: the pictures don't alternate from the left after the hero's: {picture_sides(page)}")
+
     # The home page's pictures: a figure needs a store capture and
     # a store caption, and its picture (the page's first, so eager) is WebP and PNG, in the structured data with its caption.
     tree, out = fresh("home-figure")
@@ -780,11 +787,13 @@ def build_cases(base):
     expect("home: a figure builds", build(tree, out), True)
     expect("home: a figure passes the checks", check(tree, out), True)
     page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
-    if '<figcaption class="mt-2 text-small text-muted">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
+    if '<figcaption class="mt-2 text-small text-muted max-md:text-center">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
             or '"screenshot":[{"@type":"ImageObject"' not in page or '<source type="image/webp"' not in page:
         failures.append("home: a figure: no <picture> with WebP, eager as the first, with its caption and its structured data")
     if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in page:
         failures.append("home: a figure: the line about the pictures isn't under More ways to shoot")
+    if picture_sides(page) != ["right"]:
+        failures.append(f"home: a figure: the page's first picture isn't on the right: {picture_sides(page)}")
     tree, out = fresh("home-figure-caption")
     add_home_figure(tree, captions_hold=False)
     expect("home: a figure whose caption isn't the store's", build(tree, out), False, "isn't a caption of")
@@ -979,7 +988,7 @@ def figure_row_cases(tree):
     pictures = {2: "<figure>2</figure>", 7: "<figure>7</figure>"}
     def figure(number):
         return pictures.get(number, "")
-    row = '<div class="flex flex-wrap gap-x-6"><figure>2</figure><figure>7</figure></div>'
+    row = '<div class="flex flex-wrap gap-x-6 gap-y-8 max-md:justify-center md:flex-nowrap md:*:w-40 lg:*:w-56"><figure>2</figure><figure>7</figure></div>'
     for name, numbers, want in [
         ("no figure", None, ""), ("one figure", 2, "<figure>2</figure>"), ("two figures", [2, 7], row),
         ("two figures, one without a picture", [2, 9], "<figure>2</figure>"), ("no pictures at all", [8, 9], ""),
@@ -989,6 +998,25 @@ def figure_row_cases(tree):
             failures.append(f"figure row, {name}: {got!r}, expected {want!r}")
         else:
             passed += 1
+    grid = '<div class="grid gap-y-8 md:items-center md:gap-x-12 lg:gap-x-20 md:grid-cols-'
+    for name, pictures, left, want in [
+        ("no pictures", "", True, "<p>Text</p>"),
+        ("on the right", "<figure>2</figure>", False,
+         grid + '[minmax(0,1fr)_auto]"><div><p>Text</p></div><div class="max-md:flex max-md:justify-center"><figure>2</figure></div></div>'),
+        ("on the left, after the text in the page", "<figure>2</figure>", True,
+         grid + '[auto_minmax(0,1fr)]"><div><p>Text</p></div><div class="max-md:flex max-md:justify-center md:order-first"><figure>2</figure></div></div>'),
+    ]:
+        got = build_site.beside("<p>Text</p>", pictures, left)
+        if got != want:
+            failures.append(f"pictures beside text, {name}: {got!r}, expected {want!r}")
+        else:
+            passed += 1
+
+
+def picture_sides(page):
+    """The side of each section's pictures on the home page, in page order."""
+    return ["left" if "md:order-first" in part else "right"
+            for part in page.split("<section ")[1:] if "<figure" in part]
 
 
 def copyright_cases(tree, good, year):

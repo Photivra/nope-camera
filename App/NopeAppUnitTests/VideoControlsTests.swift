@@ -9,7 +9,10 @@ import Testing
 /// (issue #22; docs/design/release-1.3.md, sections 1 to 3 and 8).
 @MainActor
 struct VideoControlsTests {
-    /// A plan for a format at 4K and 30 frames a second.
+    /// Every format the app offers, in the package's order: all but ProRes 422 Proxy (`VideoConfig`).
+    nonisolated static let offeredFormats = VideoFormat.allCases.filter(VideoConfig.options.offeredFormats.contains)
+
+    /// A plan for a format at 4K and 30 frames a second, or `nil` for one the app doesn't offer.
     static func plan(
         _ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilization: VideoStabilization = .off, timeLapse: TimeLapse? = nil
     ) -> VideoPlan? {
@@ -94,6 +97,32 @@ struct VideoControlsTests {
         #expect(origins[1] > 54 && origins[1] < 55, "three gaps of 10.7 points")
     }
 
+    @Test func theWordNeedsRoomOnBothSidesOfTheCenteredLensButtons() {
+        // The word decides: 12 points between it and the lens buttons, the same room mirrored after them.
+        let wide = VideoLensRow.widthForWord(manual: 108, lenses: 148, flip: 0, mode: 44)
+        #expect(wide == CGFloat(148 + 2 * 120))
+        #expect(VideoLensRow.origins(manual: 108, lenses: 148, flip: 0, mode: 44, width: wide)[1] == 120)
+        // The two buttons after the lens buttons decide: 12 points on each side of Switch Camera.
+        let trailing = VideoLensRow.widthForWord(manual: 90, lenses: 148, flip: 44, mode: 44)
+        #expect(trailing == CGFloat(148 + 2 * 112))
+        #expect(VideoLensRow.origins(manual: 90, lenses: 148, flip: 44, mode: 44, width: trailing) == [0, 112, 272, 328])
+    }
+
+    @Test func theWordShowsOnTheWidestIPhonesOnly() {
+        // Three rear lenses in a 148-point group and a 108-point "Manual"; the row is the
+        // screen's width less 16 points each side.
+        let needed = VideoLensRow.widthForWord(manual: 108, lenses: 148, flip: 44, mode: 44)
+        for screen in [428, 430, 440] as [CGFloat] { #expect(screen - 32 >= needed, "\(screen)") }
+        for screen in [375, 390, 393, 402] as [CGFloat] { #expect(screen - 32 < needed, "\(screen)") }
+    }
+
+    @Test func withoutLensButtonsTheWordNeedsRoomBeforeSwitchCameraOnly() {
+        let needed = VideoLensRow.widthForWord(manual: 108, lenses: 0, flip: 44, mode: 44)
+        #expect(needed == 216)
+        let origins = VideoLensRow.origins(manual: 108, lenses: 0, flip: 44, mode: 44, width: needed)
+        #expect(origins[2] - 108 == VideoLensRow.roomyGap)
+    }
+
     @Test func aRowThatIsTooNarrowHasNoGaps() {
         #expect(VideoLensRow.origins(manual: 44, lenses: 200, flip: 44, mode: 44, width: 300) == [0, 44, 244, 288])
     }
@@ -150,7 +179,7 @@ struct VideoControlsTests {
     @Test(arguments: [
         (VideoFormat.proResRAWHQ, "ProRes RAW HQ · 4K · 30 fps"), (.proResRAW, "ProRes RAW · 4K · 30 fps"),
         (.appleLog2ProRes, "Apple Log 2 · ProRes 422 HQ · 4K · 30 fps"), (.appleLog2ProResLT, "Apple Log 2 · ProRes 422 LT · 4K · 30 fps"),
-        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResProxy, "Apple Log · ProRes 422 Proxy · 4K · 30 fps"),
+        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResLT, "Apple Log · ProRes 422 LT · 4K · 30 fps"),
         (.standardProRes, "ProRes 422 HQ · Processed · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
@@ -276,35 +305,17 @@ struct VideoControlsTests {
         }
         #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
         let plan = try #require(Self.plan(.appleLogProRes))
-        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes · 4K · 30 fps · Less")))
+        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes 422 HQ · 4K · 30 fps · Less")))
     }
 
     /// In the bar above the picture of an iPhone held sideways the status has two lines: the LUT's name
-    /// gives way, never the format. The other values are in the column beside the picture (issue #425).
+    /// gives way, never the format. The other values are beside the sound meter (issue #425).
     @Test func theStatusLineNamesTheFormatAndTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
         let format = VideoText.name(of: VideoFormat.standard)
         #expect(VideoText.statusLines(plan, style: "Warm") == [FactLine.joined([format, "Warm"]), format])
         // Nothing to leave out: one form.
         #expect(VideoText.statusLines(plan) == [format])
-    }
-
-    /// Beside the picture of an iPhone held sideways the line's values stack, each on lines of its own:
-    /// every value of the line under the format status, in its order, with spaces that may break, and
-    /// without the format, which the status names (issue #425).
-    @Test func theColumnHasEveryValueOfTheLine() throws {
-        let plan = try #require(Self.plan(.standard))
-        let heif = CaptureFormat.processedFallback(.heif)
-        let values = VideoText.columnValues(plan, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
-        let line = VideoText.formatLine(
-            plan, namesFormat: false, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
-        #expect(values == line.components(separatedBy: FactLine.separator).map { $0.replacing("\u{A0}", with: " ") })
-        #expect(values.first == VideoText.name(of: plan.option.resolution))
-        #expect(values.last == VideoText.timeLeft(1560).replacing("\u{A0}", with: " "))
-        #expect(values.contains("Photos HEIF"))
-        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: VideoFormat.standard)) })
-        // Before a recording, with nothing else to say: the size and the frame rate.
-        #expect(VideoText.columnValues(plan).count == 2)
     }
 
     /// VoiceOver hears that the room is running out when the line says "Less than 1 min left", and

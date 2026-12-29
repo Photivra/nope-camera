@@ -1177,7 +1177,7 @@ camera names (`LensAndCamera`), a DNG's structure (`RAWStructure`), each written
 (`ItemReceipt.value`: text, a `Date`, or a `PhotoLocation`), every entry of each file grouped by
 where it lives (`File.entries`, `TagEntry`, built as `MetadataComparison` builds its items),
 the developed copies' color space and quality, how Photos pairs a RAW and a copy
-(`PhotosPairing`), whether the Standard File Tags were written, and what the camera reported
+(`PhotosPairing`), whether the Color Space Tags were written, and what the camera reported
 (`CaptureReport`: shutter, ISO and lens, shown only where the files don't hold them).
 `NopeUI` decodes nothing; it formats these values and hides identifying ones until asked.
 
@@ -1364,7 +1364,9 @@ again. Apple Log 2 and Video Only have none.
 **Every ProRes codec the device has** (the maintainer's decisions of 2026-12-28). `VideoFormat` is one
 list: ProRes RAW HQ and ProRes RAW; Apple Log 2, Apple Log and standard video, each in ProRes 422 HQ, 422,
 422 LT and 422 Proxy; and standard video in HEVC, which every lens that records has. `VideoFormat.picture`
-and `VideoFormat.codec` say what a format is made of. Apple Log is recorded in ProRes only: on an iPhone
+and `VideoFormat.codec` say what a format is made of. Which of them an app offers is its own choice
+(`VideoOptions.offeredFormats`): Photivra Nope Camera leaves out ProRes 422 Proxy, which keeps the least
+(the maintainer's decision of 2026-12-29), and records a stored choice of it in ProRes 422 LT. Apple Log is recorded in ProRes only: on an iPhone
 18 Pro the movie output refused it in HEVC every time (2026-12-28). ProRes 4444 and 4444 XQ are left out,
 because they need a 4:4:4 source or more than 10 bits a channel and no capture format has either (Apple,
 TN3104).

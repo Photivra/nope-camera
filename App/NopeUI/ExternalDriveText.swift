@@ -17,14 +17,19 @@ enum ExternalDriveText {
             : drive.name
     }
 
+    /// "Photos": the choice of both Save To pages that saves to the Photos app.
+    static var photosApp: String {
+        String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save To of photos and of videos, and the row's value: they are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
+    }
+
     /// The value of Save To of videos in Settings: where videos are recorded to.
     ///
     /// - Parameter place: The place.
-    /// - Returns: "This iPhone", the drive's name, or "Drive not connected".
+    /// - Returns: "Photos", the drive's name, or "Drive not connected".
     static func name(of place: RecordingPlace) -> String {
         switch place {
         case .device:
-            String(localized: "This iPhone", bundle: .module, comment: "Choice of Save To of the Video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.")
+            photosApp
         case .drive(let drive): name(of: drive)
         case .missingDrive:
             String(localized: "Drive not connected", bundle: .module, comment: "First value on the camera's video format line, and the value of Save To of videos in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).")
@@ -169,7 +174,7 @@ enum ExternalDriveText {
 
     /// That no drive is connected.
     static var noDrive: Text {
-        Text("No drive is connected.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
+        Text("Connect a drive to choose it here.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
     }
 
     /// Under a drive the system finds unsuitable.
@@ -179,7 +184,7 @@ enum ExternalDriveText {
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+        Text("Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 }
 

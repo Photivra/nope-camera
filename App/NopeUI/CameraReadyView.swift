@@ -1070,20 +1070,13 @@ struct CameraReadyView: View {
     }
 
     /// The drive strip, or in Video the format line in its place. While the iPhone is on its side
-    /// the line's values stack in a column there, turned upright, between the lens buttons and the
-    /// record button (``SidewaysVideoColumn``; issue #425): nothing of them is on the picture. The
-    /// column lies over the row and the gap above it and takes no room of its own, so the row keeps
-    /// its height and nothing moves when the iPhone is turned.
+    /// the line is on the picture, beside the sound meter (``SidewaysVideoBottomRow``; issue #425). Its
+    /// row stays empty then and keeps its height, so nothing moves when the iPhone is turned.
     @ViewBuilder private var driveStripOrFormatLine: some View {
         if !model.video.isOn {
             driveStrip(rotation.isSideways ? .symbols : .words)
-        } else if SidewaysVideoColumn.isShown(isVideoOn: true, isSideways: rotation.isSideways, isStacked: layout == .stacked) {
+        } else if showsMeterInBottomStack {
             Color.clear.frame(height: 1)
-                .overlay {
-                    VideoFormatLine(model: model, columnWidth: SidewaysVideoColumn.width(rowGap: stackedRowGap))
-                        .uprightUnit()
-                        .offset(y: -SidewaysVideoColumn.lift(rowGap: stackedRowGap))
-                }
         } else {
             VideoFormatLine(model: model)
         }
@@ -1093,17 +1086,17 @@ struct CameraReadyView: View {
     /// Camera at the trailing end. When the words don't fit, as with larger text, Manual Controls
     /// shows its letter instead (A or M), as it does sideways.
     ///
-    /// While the camera offers Photo and Video, Manual Controls always shows its letter
-    /// (decision V28), and the Photo and Video button ends the row (decision V27).
+    /// While the camera offers Photo and Video, the Photo and Video button ends the row (decision
+    /// V27), and Manual Controls shows its word only where the row stays uncrowded with it, as on
+    /// the widest iPhones (``VideoLensRow/widthForWord(manual:lenses:flip:mode:)``; the
+    /// maintainer's decision of 2026-12-29, which replaces V28's letter on every screen).
     @ViewBuilder private var lensRow: some View {
         if model.video.offersModeButton {
-            VideoLensRowLayout {
-                manualControlsButton(.letter)
-                lensButtons
-                flipButtonOrNothing
-                CameraModeButton(model: model)
-                    .uprightUnit()
-                    .excludedFromCleanViewSwipe(in: swipeEdges)
+            ViewThatFits(in: .horizontal) {
+                if !rotation.isSideways {
+                    videoLensRow(manualPresentation: .capsule)
+                }
+                videoLensRow(manualPresentation: .letter)
             }
         } else {
             ViewThatFits(in: .horizontal) {
@@ -1142,6 +1135,23 @@ struct CameraReadyView: View {
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
             Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    /// The lens row with the Photo and Video button, with Manual Controls drawn one way.
+    ///
+    /// - Parameter manualPresentation: How Manual Controls is drawn.
+    private func videoLensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
+        VideoLensRowLayout {
+            manualControlsButton(manualPresentation)
+            lensButtons
+            flipButtonOrNothing
+            CameraModeButton(model: model)
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+            if manualPresentation == .capsule {
+                ManualControlsButton.wordRoom
+            }
         }
     }
 
@@ -1408,6 +1418,7 @@ struct CameraReadyView: View {
                     underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
                     maxLength: sidewaysQuickPanelMaxLength)
                 QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: beside.form)
+                    .hostsTurnedPopups(true)
                     // Within the window's width, less the padding on both sides; the tiles
                     // scroll where they are taller than that.
                     .uprightUnit(
@@ -1562,7 +1573,7 @@ struct CameraReadyView: View {
     /// with the LUT's name and the pills are one line in that bar (``SidewaysVideoBars``). It takes at
     /// most two lines, without the LUT's name where both don't fit, and the pills that don't fit fold
     /// into +n (``SidewaysVideoStatusRow``). The size, the frame rate, the time left and the line's
-    /// other values are beside the picture, never on it (``SidewaysVideoColumn``; issue #425).
+    /// other values are beside the sound meter (``SidewaysVideoBottomRow``; issue #425).
     @ViewBuilder private var pictureStatus: some View {
         if usesSidewaysBars {
             SidewaysVideoStatusRow(showsLine: showsControls, pills: showsStatePillsBesideQ ? shownPills : []) {
@@ -1584,16 +1595,17 @@ struct CameraReadyView: View {
         rotation.isSideways && layout == .stacked && SidewaysVideoBars.holdStatus(for: model.videoDimensions, in: pictureFrame.size)
     }
 
-    /// Whether the sound meter is at the end of the picture's bottom stack: on an iPhone held
-    /// sideways, where that is the bar below the picture, or its lower edge. In its upright corner it
-    /// lay on the status, which is on the picture then.
+    /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
+    /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
+    /// its upright corner the meter lay on the status, which is on the picture then.
     private var showsMeterInBottomStack: Bool {
         rotation.isSideways && layout == .stacked
     }
 
-    /// The sound meter, or "No sound".
+    /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
+    /// upwards, so the meter stays level with the format line beside it.
     private var soundStatus: some View {
-        SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
+        SoundStatusView(video: model.video, isAtLowerEdge: showsMeterInBottomStack) { Task { await model.send(.video(.clearClipping)) } }
     }
 
     /// As many state pills as fit the width the status row offers (StatePillRow folds the rest into
@@ -1610,7 +1622,7 @@ struct CameraReadyView: View {
     }
 
     /// The pills and, while the iPhone is on its side in Photo, the drive mode's name. Video's line
-    /// is beside the picture then (``SidewaysVideoColumn``).
+    /// is beside the sound meter then (``SidewaysVideoBottomRow``).
     private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
             statePills
@@ -1650,8 +1662,13 @@ struct CameraReadyView: View {
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
             if model.video.isOn, showsControls, showsMeterInBottomStack {
-                soundStatus
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                SidewaysVideoBottomRow {
+                    soundStatus
+                } line: {
+                    VideoFormatLine(model: model, isBesideMeter: true)
+                        // Only text while a recording is under way: a tap there focuses, as beside it.
+                        .allowsHitTesting(!model.video.state.isActive)
+                }
             }
         }
     }
