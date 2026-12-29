@@ -1,6 +1,7 @@
-// The README's quick start, compiled (docs/PACKAGE.md, "The checks"): the lines between the two
-// markers are the code block in README.md, and scripts/check-package-adoption.sh fails when they
-// differ. Plain imports only, like the rest of this project.
+// The guide's quick start, compiled (docs/PACKAGE.md, "The checks"): the lines between the two
+// markers are the code block of docs/BUILDING-YOUR-OWN-CAMERA.md, "Quick start", and
+// scripts/check-package-adoption.sh fails when they differ. Plain imports only, like the
+// rest of this project.
 
 // quick-start:begin
 import NopeCapture

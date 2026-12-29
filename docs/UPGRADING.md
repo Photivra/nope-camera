@@ -248,4 +248,4 @@ Photo then shows a video without its picture).
   records video sets `heldExposure` in place of `exposure`, and locks white balance while
   `holdsWhiteBalance` is `true`; one that ignores them records with everything automatic.
 - `DeviceControls.exposurePoint`: where auto exposure meters while Metering is Center.
-- The README's quick start, compiled in `Tools/PackageConsumer`.
+- The quick start in [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md), compiled in `Tools/PackageConsumer`.

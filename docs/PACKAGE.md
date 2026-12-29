@@ -139,7 +139,7 @@ in this repository pins the same versions, and that `THIRD_PARTY.md` names them.
 - **`scripts/check-package-adoption.sh`** checks what an outside project relies on: that every
   `Package.resolved` in the repository pins the same versions, that `Package.swift` requires each
   dependency by a range at or above its floor, that `THIRD_PARTY.md` names the pinned versions,
-  that the README's quick start is the copy `Tools/PackageConsumer/` compiles (`QuickStart.swift`),
+  that the guide's quick start (`BUILDING-YOUR-OWN-CAMERA.md`) is the copy `Tools/PackageConsumer/` compiles (`QuickStart.swift`),
   that `.spi.yml` documents every product, and that `UPGRADING.md` has a section for the version
   being built. Its cases are in `scripts/test-check-package-adoption.sh`. Both run in `repo-checks`.
 - **`Tools/PackageConsumer/`** is an outside project that depends on the package by its path and

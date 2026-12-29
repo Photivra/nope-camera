@@ -8,6 +8,7 @@ check="$here/scripts/check-package-adoption.sh"
 failures=0
 project=App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
 consumer=Tools/PackageConsumer
+guide=docs/BUILDING-YOUR-OWN-CAMERA.md
 quick_start=$consumer/Sources/PackageConsumer/QuickStart.swift
 
 # resolved <originHash>: a Package.resolved with the two pins every case starts from.
@@ -42,7 +43,7 @@ SWIFT
   printf '# Floors\nswift-asn1 1.7.4\nswift-crypto 5.4.0\n' >"$d/security/dependency-floors.txt"
   printf '| Item | Version | License |\n|---|---|---|\n| swift-asn1 (`SwiftASN1`) | 1.7.4 (tested) | Apache-2.0 |\n| swift-crypto (`Crypto`) | 5.4.0 (tested) | Apache-2.0 |\n' >"$d/THIRD_PARTY.md"
   printf '// A header.\n\n// quick-start:begin\nimport NopeCore\n\nlet camera = 1\n// quick-start:end\n' >"$d/$quick_start"
-  printf '# Name\n\n<!-- quick-start:begin -->\n```swift\nimport NopeCore\n\nlet camera = 1\n```\n<!-- quick-start:end -->\n\nMore.\n' >"$d/README.md"
+  printf '# Name\n\n## Quick start\n\nText.\n\n```swift\nimport NopeCore\n\nlet camera = 1\n```\n\n## More\n\n```swift\nother\n```\n' >"$d/$guide"
   printf 'version: 1\nbuilder:\n  configs:\n    - platform: ios\n      documentation_targets: [NopeCore, NopeSigning]\n' >"$d/.spi.yml"
   printf '# Upgrading\n\n## 1.2 to 1.3\n\nText.\n' >"$d/docs/UPGRADING.md"
   printf 'MARKETING_VERSION = 1.3.0\n' >"$d/Config/Base.xcconfig"
@@ -125,16 +126,16 @@ d=$(tree); change "$d" THIRD_PARTY.md 's/5\.4\.0 \(tested\)/5.4.01/'
 expect fail "a longer version isn't the tested one" "$d" "doesn't list swift-crypto at 5.4.0"
 
 # 4. The quick start.
-d=$(tree); change "$d" README.md 's/camera = 1/camera = 2/'
-expect fail "the README's code differs" "$d" "quick start differs"
+d=$(tree); change "$d" "$guide" 's/camera = 1/camera = 2/'
+expect fail "the guide's code differs" "$d" "quick start differs"
 d=$(tree); change "$d" "$quick_start" 's/camera = 1/camera = 2/'
 expect fail "the compiled copy differs" "$d" "quick start differs"
-d=$(tree); change "$d" README.md 's/```swift\n/```swift\n\n/'
-expect fail "the README adds a blank line" "$d" "quick start differs"
-d=$(tree); change "$d" README.md 's/```swift/```/'
-expect fail "the README's block isn't marked as Swift" "$d" "quick start differs"
-d=$(tree); change "$d" README.md 's/<!-- quick-start:end -->\n//'
-expect fail "the README has no end marker" "$d" "README.md has no"
+d=$(tree); change "$d" "$guide" 's/```swift\n/```swift\n\n/'
+expect fail "the guide adds a blank line" "$d" "quick start differs"
+d=$(tree); change "$d" "$guide" 's/```swift/```/'
+expect fail "the guide's block isn't marked as Swift" "$d" "quick start differs"
+d=$(tree); change "$d" "$guide" 's/## Quick start\n//'
+expect fail "the guide has no quick start section" "$d" "BUILDING-YOUR-OWN-CAMERA.md has no"
 d=$(tree); change "$d" "$quick_start" 's/\/\/ quick-start:begin\n//'
 expect fail "the compiled copy has no start marker" "$d" "QuickStart.swift has no"
 d=$(tree); remove "$d" "$quick_start"
