@@ -2382,6 +2382,35 @@ unlabeled or cut text, and for the camera and Compare it is taken to be the audi
 two Simulators' scaled drawing causes it is still an assumption. Not checked: VoiceOver on an
 iPhone 12 mini or 13 mini.
 
+### The main thread's stack
+
+An iPhone's main thread has 1,008 KB of stack, and an app that needs more ends. SwiftUI's modifiers wrap
+the view before them as a value, so a long chain of modifiers in one `body` holds a copy of its content for
+each of them on the stack. `CameraReadyView` is such a chain, and its controls now come one level later, in
+`OwnBody`. Measured on the iPhone SE Simulator (iOS 27.2, 2026-12-29) with the simulated camera in Photo:
+
+| Version | Deepest point | At the largest text size |
+| --- | --- | --- |
+| 1.2.0 | 578 KB | 574 KB |
+| 1.3.0 before `OwnBody` | 954 KB | 938 KB |
+| 1.3.0 with `OwnBody` | 341 KB | 340 KB |
+
+Before it, `CameraReadyView.body` alone took 638 KB and `arrangedControls` 130 KB; in 1.2.0 the body took
+415 KB. These are a Simulator's numbers. **Not measured yet:** an iPhone's.
+
+How to measure it again:
+
+1. Build the app for the Simulator in the Debug configuration, optimized: `SWIFT_OPTIMIZATION_LEVEL=-O`,
+   `SWIFT_COMPILATION_MODE=wholemodule` and `GCC_OPTIMIZATION_LEVEL=s`. Without optimization it goes
+   deeper: 1,115 KB before `OwnBody`. A Simulator's main thread has 8 MB, so nothing ends there.
+2. Start it with `xcrun simctl launch --wait-for-debugger` and `-NopeSimulatedCamera manual`, attach LLDB and
+   stop in `main`.
+3. Fill the 3 MB below the stack pointer with a pattern, let the app run for 12 seconds and stop it. The
+   lowest address that changed is the deepest point.
+4. To see which functions take the space, start again, take the write permission (`mprotect`) from the page a
+   little above that point, and let the app run into it. The frame pointers from there to the top give each
+   function's bytes.
+
 ### The watch tests at the largest text size (issue #198)
 
 Every watch UI test that claims the largest text size sets it with one launch argument,

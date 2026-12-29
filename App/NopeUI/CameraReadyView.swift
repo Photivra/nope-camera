@@ -425,7 +425,7 @@ struct CameraReadyView: View {
     /// The controls in their layout, with what the screen keeps for them. Apart from ``body``, which
     /// the compiler otherwise can't type-check in reasonable time.
     private var arrangedControls: some View {
-        Group {
+        OwnBody {
             switch layout {
             case .stacked: stacked
             case .scrolling: scrolling
@@ -468,8 +468,12 @@ struct CameraReadyView: View {
     }
 
     /// The screen.
+    ///
+    /// The controls come one level later (``OwnBody``): held in this chain, they took 638 KB of the main
+    /// thread's stack, which is about 1 MB on an iPhone (measured on the iPhone SE Simulator, iOS 27.2,
+    /// 2026-12-29; docs/TESTING.md, "The main thread's stack").
     var body: some View {
-        arrangedControls
+        OwnBody { arrangedControls }
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
