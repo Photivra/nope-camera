@@ -226,9 +226,26 @@ struct ExternalDriveTextTests {
         #expect(RecordToSettingsView.choices([Self.drive], chosen: "other") == [nil, "ssd", "other"])
     }
 
+    /// Under a drive iOS doesn't recommend: its reason where iOS names one, each in its own words, and
+    /// the plain line where it names none (before iOS 27, or a reason the app doesn't know).
+    @Test func aDriveThatIsNotRecommendedSaysWhy() {
+        let plain = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false)
+        var lines = [ExternalDriveText.notRecommended(plain)]
+        #expect(lines[0] == Text("iOS doesn't recommend this drive for recording.", bundle: .module))
+        for concern in DriveConcern.allCases {
+            let drive = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false, concerns: [concern])
+            let line = ExternalDriveText.notRecommended(drive)
+            #expect(!lines.contains(line), "each reason has its own line")
+            lines.append(line)
+            let row = UIHostingController(rootView: SettingLabel(title: Text(verbatim: drive.name), explanation: line))
+            #expect(row.sizeThatFits(in: CGSize(width: 393, height: 852)).height > 0)
+        }
+        #expect(lines.count == DriveConcern.allCases.count + 1)
+    }
+
     /// The page draws in each state of the access, and with each kind of drive.
     @Test func thePageIsDrawnInEveryState() async {
-        let slow = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false)
+        let slow = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false, concerns: [.slow])
         for access in DriveAccess.allCases {
             for drives in [[], [Self.drive, slow]] {
                 let model = CameraModel(

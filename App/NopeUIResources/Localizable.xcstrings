@@ -792,8 +792,20 @@
         }
       }
     },
+    "iOS can't tell whether this drive is fast enough for recording." : {
+      "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the system couldn't measure how fast it writes. It can still be chosen (issue #251).",
+      "extractionState" : "manual"
+    },
     "iOS doesn't recommend this drive for recording." : {
       "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "extractionState" : "manual"
+    },
+    "iOS doesn't recommend this drive's format for recording. Apple asks for exFAT." : {
+      "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because of its file system. exFAT is the name of a file system; don't translate it. It can still be chosen (issue #251).",
+      "extractionState" : "manual"
+    },
+    "iOS finds this drive too slow for recording." : {
+      "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because it writes too slowly. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Last Photo Opens" : {
@@ -1502,6 +1514,10 @@
     },
     "Resets your settings. Keeps saved presets." : {
       "comment" : "Explains the Factory Defaults preset.",
+      "extractionState" : "manual"
+    },
+    "This drive is encrypted. iOS doesn't recommend it for recording." : {
+      "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the drive is encrypted. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Video: Save To" : {
