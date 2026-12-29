@@ -200,13 +200,13 @@ enum ExternalDriveText {
     static func notRecommended(_ drive: ExternalDrive) -> Text {
         switch drive.mainConcern {
         case .encrypted?:
-            Text("This drive is encrypted. iOS doesn't recommend it for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the drive is encrypted. It can still be chosen (issue #251).")
+            Text("This drive is encrypted. iOS doesn't recommend it for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the drive is encrypted. It can still be chosen (issue #251). Approved by the maintainer, 2026-12-29.")
         case .unsupportedFormat?:
-            Text("iOS doesn't recommend this drive's format for recording. Apple asks for exFAT.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because of its file system. exFAT is the name of a file system; don't translate it. It can still be chosen (issue #251).")
+            Text("iOS doesn't recommend this drive's format for recording. Apple asks for exFAT.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because of its file system. exFAT is the name of a file system; don't translate it. It can still be chosen (issue #251). Approved by the maintainer, 2026-12-29.")
         case .slow?:
-            Text("iOS finds this drive too slow for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because it writes too slowly. It can still be chosen (issue #251).")
+            Text("iOS finds this drive too slow for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because it writes too slowly. It can still be chosen (issue #251). Approved by the maintainer, 2026-12-29.")
         case .speedUnknown?:
-            Text("iOS can't tell whether this drive is fast enough for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the system couldn't measure how fast it writes. It can still be chosen (issue #251).")
+            Text("iOS can't tell whether this drive is fast enough for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the system couldn't measure how fast it writes. It can still be chosen (issue #251). Approved by the maintainer, 2026-12-29.")
         case nil:
             Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
         }
