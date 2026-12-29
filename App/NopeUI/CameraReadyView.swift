@@ -1120,6 +1120,8 @@ struct CameraReadyView: View {
                     .onChange(of: dynamicTypeSize) { columnStatusHeight = 0 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The picture keeps the safe area's height where the row reaches under it.
+            .padding(.bottom, hasSideStrip ? bottomInset : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
@@ -1135,8 +1137,10 @@ struct CameraReadyView: View {
                 controlColumn
             }
         }
-        // With a side strip the row reaches over it, to the screen's trailing edge.
-        .ignoresSafeArea(.container, edges: hasSideStrip ? .trailing : [])
+        // With a side strip the row reaches over it, to the screen's trailing edge, and the
+        // column to the screen's lower edge: the Home indicator is in the middle of the screen's
+        // width, not under the strip.
+        .ignoresSafeArea(.container, edges: hasSideStrip ? [.trailing, .bottom] : [])
     }
 
     /// The column layout's status on the picture: the format with the pills, and in Video the
@@ -1258,7 +1262,9 @@ struct CameraReadyView: View {
             VStack(spacing: NopeSpace.xs) {
                 pauseButton
                 thumbnailOrShowControls
-                Spacer(minLength: 0)
+                // In a side strip the lower part takes only its own height, so the upper part has
+                // the rest and the shutter is low, within the thumb's reach.
+                if !hasSideStrip { Spacer(minLength: 0) }
                 if showsControls, model.video.offersModeButton {
                     CameraModeButton(model: model)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
@@ -1268,11 +1274,14 @@ struct CameraReadyView: View {
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
+            .frame(maxHeight: hasSideStrip ? nil : .infinity, alignment: .bottom)
         }
-        // In a side strip the column is as wide as the strip, with no margin of its own.
+        // In a side strip the column is as wide as the strip, with no margin of its own, and
+        // starts right under the clock's 8 points: at 16 points above and below, the lenses and
+        // Manual Controls had 60 points of the 140 they need (iPhone Duo Simulator, closed).
         .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
-        .padding(.vertical, NopeSpace.m)
+        .padding(.top, hasSideStrip ? 0 : NopeSpace.m)
+        .padding(.bottom, hasSideStrip ? NopeSpace.xs : NopeSpace.m)
         .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
