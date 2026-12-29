@@ -25,4 +25,5 @@ recording, with iOS's reason where it gives one (iOS 27 and later). You can stil
 - **{ui:iOS doesn't recommend this drive for recording.}** iOS gave no reason.
 
 For ProRes in 4K at 60 fps, Apple asks for a drive that writes at least 220 MB a second, on a cable
-made for 10 Gbit a second.
+made for 10 Gbit a second. The drive may draw at most 4.5 W. Before each session in 4K at 120 fps,
+Apple says to reformat the drive, which erases it.

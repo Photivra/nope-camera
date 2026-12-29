@@ -23,7 +23,8 @@ tests: VideoFormatTests, VideoChoicesTests, VideoSettingsRowsTests, VideoCatalog
 In each group, the first format keeps the most detail and makes the largest files.
 
 ProRes RAW opens only in editors that develop it. On Windows, they need Apple's ProRes RAW for
-Windows.
+Windows. AirDrop sends a ProRes video unchanged only to a device that supports ProRes; others get
+HEVC or H.264.
 
 ## File sizes {#sizes}
 
