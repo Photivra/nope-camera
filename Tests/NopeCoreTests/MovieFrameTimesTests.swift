@@ -101,6 +101,7 @@ struct MovieFrameTimesTests {
         #expect(Self.times(fine, timescale: 0).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times([Run(count: 1, value: 20)]).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times([]).droppedFrames(frameRate: 30) == nil)
+        #expect(Self.times([], offsets: []).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times([Run(count: MovieFrameTimes.maximumFrames + 1, value: 20)]).droppedFrames(frameRate: 30) == nil)
         #expect(Self.times(fine, offsets: [Run(count: 2, value: 0)]).droppedFrames(frameRate: 30) == nil)
     }
