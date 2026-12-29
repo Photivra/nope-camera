@@ -23,6 +23,9 @@ enum ReservedStorageRequirement {
         /// Whether one was noted.
         private let noted = OSAllocatedUnfairLock(initialState: false)
 
+        /// Creates it with nothing refused.
+        init() {}
+
         /// Whether iOS refused a ProRes recording to the device.
         var wasNoted: Bool {
             noted.withLock { $0 }

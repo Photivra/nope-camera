@@ -8540,7 +8540,66 @@ Which devices record ProRes to their own storage only in Pro Video Storage.
 iOS has no value for it. Without the space, an iPhone 18 Pro raises "Capturing ProRes on this device
 requires Pro Video Storage" as the recording starts, which ends the app (2026-12-29). An iPhone 16 Pro
 Max has the space too, had none set up and saved ProRes inside (2026-12-29), so having it
-(`AVProVideoStorage.isSupported`) doesn't show that it is needed. The hardware model decides instead.
+(`AVProVideoStorage.isSupported`) doesn't show that it is needed. The hardware model is the first
+guess, and iOS's own refusal of a recording corrects it (``Refusals``).
+
+## `ReservedStorageRequirement/Refusals`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class Refusals
+```
+
+Whether iOS refused a ProRes recording to the device's own storage since the app started.
+
+The model list is a guess for every model that wasn't tried (issue #438 for iPads). Where it
+says a device doesn't need the space and iOS refuses the recording all the same, the refusal is
+remembered here, so the device counts as needing it from then on: the camera goes on in a
+format that records, and ProRes waits for the space or a drive. Kept in memory only, never
+stored or logged.
+
+## `ReservedStorageRequirement/Refusals/init()`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+init()
+```
+
+Creates it with nothing refused.
+
+## `ReservedStorageRequirement/Refusals/note()`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+func note()
+```
+
+Remembers that iOS refused a ProRes recording to the device.
+
+## `ReservedStorageRequirement/Refusals/shared`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static let shared: ReservedStorageRequirement.Refusals
+```
+
+The refusals of this run of the app.
+
+## `ReservedStorageRequirement/Refusals/wasNoted`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+var wasNoted: Bool { get }
+```
+
+Whether iOS refused a ProRes recording to the device.
 
 ## `ReservedStorageRequirement/applies(to:)`
 
@@ -8566,6 +8625,22 @@ static var deviceModel: String { get }
 
 This device's hardware model from `uname`, such as `iPhone19,2`. It is used for the rule only: never
 logged, stored or written to a file.
+
+## `ReservedStorageRequirement/isRequired(on:refusals:)`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static func isRequired(on model: String, refusals: Refusals = .shared) -> Bool
+```
+
+Whether this device records ProRes to its own storage only in the space.
+
+- Parameters:
+  - model: The hardware model, such as `iPhone19,2`.
+  - refusals: What iOS refused. Defaults to this run's.
+- Returns: `true` when the model list says so (``applies(to:)``), or iOS refused a ProRes
+  recording to the device.
 
 ## `ResourceStaging`
 
