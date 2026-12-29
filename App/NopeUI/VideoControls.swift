@@ -723,7 +723,7 @@ struct VideoFormatLine: View {
             .font(isBesideMeter ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(NopeColor.label)
             .accessibilityElement(children: .combine)
-            .modifier(VideoFormatLineBacking(isShown: isOnPicture || isBesideMeter))
+            .modifier(VideoFormatLineBacking(isShown: isOnPicture || isBesideMeter, keepsMarginWhenWrapped: isBesideMeter))
             // Room for the target above and below the pill, the same however many lines it has, so the
             // pill's lower edge stays level with the meter's.
             .padding(.vertical, isBesideMeter ? SidewaysVideoRow.targetReach : 0)
@@ -876,7 +876,8 @@ struct VideoFormatStatus: View {
 ///
 /// The meter keeps its size and the line gets the rest of the row. Where its values don't fit on one
 /// line, as with larger text or a long name, they wrap beside the meter and the row grows upwards; no
-/// value is cut or left out.
+/// value is cut or left out. At the top of a video as wide as the screen (``isAtTop``; issue #439) the
+/// row grows downwards instead, and the meter keeps its place.
 struct SidewaysVideoBottomRow<Meter: View, Line: View>: View {
     /// The sound meter, or "No sound".
     let meter: Meter
@@ -884,24 +885,36 @@ struct SidewaysVideoBottomRow<Meter: View, Line: View>: View {
     /// The format line.
     let line: Line
 
+    /// Whether the row is at the picture's top, under the status, as with a video as wide as the
+    /// screen (issue #439), and not along its lower edge.
+    let isAtTop: Bool
+
     /// Creates the row.
     ///
     /// - Parameters:
+    ///   - isAtTop: Whether the row is at the picture's top. There the meter and the line's first
+    ///     line are level at their upper edges and wrapped lines grow downwards, so the meter keeps
+    ///     its place when the line gets longer, as it does when a recording starts.
     ///   - meter: The sound meter, or "No sound".
     ///   - line: The format line, whose target reaches ``SidewaysVideoRow/targetReach`` past its pill.
-    init(@ViewBuilder meter: () -> Meter, @ViewBuilder line: () -> Line) {
+    init(isAtTop: Bool = false, @ViewBuilder meter: () -> Meter, @ViewBuilder line: () -> Line) {
+        self.isAtTop = isAtTop
         self.meter = meter()
         self.line = line()
     }
 
-    /// The two parts from the leading edge, level at their lower edges.
+    /// The two parts from the leading edge: level at their lower edges on the picture's lower edge,
+    /// at their upper edges at its top.
     var body: some View {
         // No spacer: it would share the width with the line, which would then wrap before it has to.
-        HStack(alignment: .bottom, spacing: NopeSpace.xs) {
+        HStack(alignment: isAtTop ? .top : .bottom, spacing: NopeSpace.xs) {
             meter.fixedSize()
             line
                 // The lower part of its target lies in the space the picture's rows keep from the edge.
                 .padding(.bottom, -SidewaysVideoRow.targetReach)
+                // Its target reaches as far above its pill: the pill's upper edge, not the target's,
+                // is level with the meter's.
+                .alignmentGuide(.top) { _ in SidewaysVideoRow.targetReach }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -909,8 +922,17 @@ struct SidewaysVideoBottomRow<Meter: View, Line: View>: View {
 
 /// The solid backing of ``VideoFormatLine`` and ``VideoFormatStatus`` on the picture.
 private struct VideoFormatLineBacking: ViewModifier {
+    /// The margin a wrapped line keeps above and below its text, in points: 5. One line of the
+    /// pill's text is under 18 points high, so it still fits the pill's 28 points and a one-line
+    /// pill keeps its height; two lines had about 3 points left (measured in the Simulator at 402
+    /// points, issue #439).
+    private static let wrappedMargin: CGFloat = 5
+
     /// Whether the line has the backing.
     let isShown: Bool
+
+    /// Whether the text keeps ``wrappedMargin`` above and below it, for a line that can wrap.
+    var keepsMarginWhenWrapped = false
 
     /// The content, on its backing or as it is.
     ///
@@ -919,6 +941,7 @@ private struct VideoFormatLineBacking: ViewModifier {
         if isShown {
             content
                 .padding(.horizontal, NopeSpace.s)
+                .padding(.vertical, keepsMarginWhenWrapped ? Self.wrappedMargin : 0)
                 .frame(minHeight: NopeSize.pill)
                 .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         } else {

@@ -19,9 +19,8 @@ Under Video, Settings lists [Format](settings:settings.video.format) and
 
 ## The line on the camera {#line}
 
-In Video, the format is named at the top. The line under the lens row says size, frame rate
-and about how much time is left. Tap either to choose another format. Held sideways, the
-line is beside the sound meter.
+In Video, the format is named at the top. The line beside the sound meter says size, frame
+rate and about how much time is left. Tap either to choose another format.
 
 ## Format and frame rate {#format}
 

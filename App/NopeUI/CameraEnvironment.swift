@@ -299,3 +299,45 @@ extension View {
         modifier(UprightUnit(sidewaysWidth: sidewaysWidth, sidewaysMaxHeight: sidewaysMaxHeight))
     }
 }
+
+extension View {
+    /// Wraps the camera in something that takes only the touches inside its own frame, without the
+    /// camera losing those below the safe area.
+    ///
+    /// `onCameraCaptureEvent` puts what it is applied to in a view of its own, which ends at the safe
+    /// area: a control drawn below, such as the record button under a wide video's picture, was seen
+    /// there but took no touch (measured on iOS 27.2, 2026-12-29; issue #439). Here that view reaches
+    /// the screen's lower edge, and the camera inside keeps its size and its place. The keyboard
+    /// doesn't change it.
+    ///
+    /// - Parameter wrap: Applies the wrapping modifier to the camera it is given.
+    /// - Returns: The wrapped camera.
+    public func reachingLowerEdge<Wrapped: View>(
+        @ViewBuilder wrap: @escaping (LowerEdgeContent<Self>) -> Wrapped
+    ) -> some View {
+        GeometryReader { proxy in
+            wrap(LowerEdgeContent(content: self, size: proxy.size, bottomInset: proxy.safeAreaInsets.bottom))
+        }
+        .ignoresSafeArea(.keyboard)
+    }
+}
+
+/// A view that keeps its size and place in a frame that reaches the screen's lower edge
+/// (`reachingLowerEdge(wrap:)`).
+public struct LowerEdgeContent<Content: View>: View {
+    /// The view.
+    let content: Content
+
+    /// The view's own size, in points: the safe area's.
+    let size: CGSize
+
+    /// The height between the safe area and the screen's lower edge, in points.
+    let bottomInset: CGFloat
+
+    /// The view in the taller frame.
+    public var body: some View {
+        content
+            .padding(.bottom, bottomInset)
+            .frame(width: size.width, height: size.height + bottomInset)
+    }
+}

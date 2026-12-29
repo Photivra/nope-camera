@@ -1709,8 +1709,10 @@ picture, turned to the new side. A turn the app never shows fails the test; it i
 so a sideways layout can't go untested while the run stays green. The one exception is the
 iPhone Duo Simulator, whose outer display doesn't pass the turn to the app: the test is skipped
 there, CI doesn't use it, and the turned layout is checked on a device ("iPhone Duo").
-`testVideoHeldSidewaysKeepsThePictureClear` turns the iPhone itself and has the same exception, only
-when the turn didn't arrive within 10 seconds. So have the sideways Settings tests, through
+`testAWideVideoIsAsWideAsTheScreen` turns the iPhone itself and leaves its two turns out on that
+Simulator, since the picture keeps its frame when the iPhone turns and so can't show whether the turn
+arrived; its upright checks still run. The same exception, only when the turn didn't arrive within 10
+seconds, have the sideways Settings tests, through
 `skipIfTheDuoDidNotTurn(_:)`: `testSettingsSearchFieldScrollsAwaySidewaysAtTheLargestSize`,
 `testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` and
 `testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize`. The Duo is known by its model identifier, iPhone19,4,
@@ -8255,8 +8257,9 @@ On a real iPhone Duo:
 - the outer display: the stacked layout in portrait, upright icons and text with the phone on
   its side, the bands over the picture's bottom, and the status bar strip not covering a control;
 - the outer display in Video, held sideways both ways round, while recording: the clock, the format,
-  the sound meter and the format line stay in the bars beside the picture and don't cover each other
-  (`testVideoHeldSidewaysKeepsThePictureClear` can't check it on the Simulator);
+  the sound meter and the format line are at the picture's top as held and don't cover each other, and
+  the record button is under the picture (`testAWideVideoIsAsWideAsTheScreen` can't check it on the
+  Simulator);
 - the inner display held like a book and turned: the column layout, the interface turning with
   the phone, the preview and the saved photos upright (`AVCaptureDevice.RotationCoordinator`,
   with the inner display's own orientation), and the level's horizon and the grid's spiral in
@@ -8745,8 +8748,9 @@ timecode, Reset Record Run and the next heading on the Video page with Record Ru
 
 ### Video's values beside the sound meter, held sideways (issue #425, to be run)
 
-The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies in is UI tested
-(`testVideoHeldSidewaysKeepsThePictureClear`). On an iPhone, in Video, held sideways both ways round:
+The row's layout is unit tested (`SidewaysVideoRowTests`). Points 2 and 7 are replaced for a video wider
+than a photo by "A wide video as wide as the screen" below: it has no bars. On an iPhone, in Video, held
+sideways both ways round:
 
 1. With an open gate video, the size, the frame rate and the time left are on one line in a pill beside
    the sound meter, along the picture's lower edge, level with the meter. Nothing is between the lens
@@ -8763,6 +8767,45 @@ The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies
    meter clears it.
 7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
 8. With another frame rate or Stabilization than the defaults, no pill names them.
+
+### A wide video as wide as the screen (issue #439, to be run)
+
+The picture's size and what lies on its end are unit tested (`VideoPictureFrameTests`), and that the
+camera lays the picture, the status and the lens row out that way is UI tested
+(`testAWideVideoIsAsWideAsTheScreen`). Neither has been compiled or run yet. The sizes below follow from
+the layout's rules and are not measured. On an iPhone, in Video with a 16:9 format:
+
+1. Upright, the picture starts at the top of the camera, under the clock. On a 440 point wide iPhone it
+   is as wide as the screen; on narrower ones it is a few points narrower, with an even margin on both
+   sides, and on an iPhone with a Home button about five sixths of the width.
+2. The format and the pills are on the picture's top, the sound meter with the size, the frame rate and
+   the time left under them. Each has its backing and reads over a bright scene and a dark one.
+3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
+   own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
+   picture: their row is under it, about midway between the picture's end and the Home indicator, and
+   nothing of it is cut off by the screen's edge or covered by the indicator.
+4. Every control takes its tap; a tap between two controls focuses.
+5. Held sideways both ways round, the picture keeps its place and size, the texts turn upright, and
+   nothing lies outside the picture except the shutter row.
+6. Start a recording: the clock joins the format; nothing moves. Take a photo while recording.
+7. Q opens over the lens row and doesn't cover the shutter; closed, the lens row is back.
+8. Clean view leaves only what stays there, and the picture keeps its size.
+9. Change to open gate: the picture stays as wide as the screen and gets shorter, ending above the lens
+   row; the format, the meter, the line and every row keep their places. Change to Photo and back: the
+   picture takes the 4:3 area, with the status above it.
+   Each change is one step: the picture takes its new shape once, as the camera restarts, and no text or
+   row shows in one place and then another. From Photo, the picture is in the video's shape before the
+   camera has started in Video. The same with the iPhone held sideways, and with Reduce Motion on.
+10. Frame guides, the safe area, the grid and the level follow the picture's new frame; Lock Controls,
+    the focus square and pinch work over the whole picture.
+11. The record button takes a tap on every part of it, also its lowest points, which lie under the safe
+    area on an iPhone with a Home indicator, in the app and in the Lock Screen camera. The camera's own
+    view reaches the screen's lower edge for that (`reachingLowerEdge(wrap:)`), which is measured in the
+    Simulator only. On an iPhone: the volume buttons and the Camera Control still take a photo and start
+    and stop a recording; with the keyboard open, as while a preset is named, and with a sheet over the
+    camera, the camera keeps its size and place; a swipe up from the lower edge still goes Home.
+12. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
+    row, the shutter row. At the largest text size below the accessibility sizes nothing is cut.
 
 ### Every ProRes codec on a device (issue #22, to be run)
 
