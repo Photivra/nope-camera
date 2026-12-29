@@ -61,6 +61,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     enum PauseCall { case pause, resume }
     private(set) var pauseCalls: [PauseCall] = []
     private var whilePausing: (@Sendable () async -> Void)?
+    private var whileResuming: (@Sendable () async -> Void)?
     nonisolated let pausesRecordings: Bool
     private(set) var recordingFiles: [URL?] = []
     private(set) var recordingsReadableWhileLocked: [Bool] = []
@@ -141,8 +142,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         pauseCalls.append(.pause)
         await whilePausing?()
     }
-    func resumeRecording() async { pauseCalls.append(.resume) }
+    func resumeRecording() async {
+        pauseCalls.append(.resume)
+        await whileResuming?()
+    }
     func setWhilePausing(_ hook: @escaping @Sendable () async -> Void) { whilePausing = hook }
+    func setWhileResuming(_ hook: @escaping @Sendable () async -> Void) { whileResuming = hook }
     func setReserved(_ storage: ReservedVideoStorage?, whileFilling: (@Sendable () async -> Void)? = nil) {
         reserved = storage
         self.whileFilling = whileFilling

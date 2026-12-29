@@ -64,6 +64,13 @@ struct ExposurePerModeTests {
         #expect(!model.keepsExposurePerMode)
     }
 
+    /// An app without video has one set of values.
+    @Test func anAppWithoutVideoKeepsOneSet() {
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: ManualVideoBackend(), saver: CameraModelTests.saver())
+        #expect(!model.keepsExposurePerMode)
+    }
+
     /// A lock is for an exposure the camera sets whole: it ends where a mode has values set by hand,
     /// and stays otherwise.
     @Test func aLockDoesNotOutliveValuesSetByHand() async {
