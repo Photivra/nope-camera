@@ -271,6 +271,11 @@ public struct VideoPlan: Equatable, Sendable {
     /// largest size at that rate has as many pixels as any of them. A stabilization level comes
     /// before the size here as it does within one format (``largest(of:at:stabilized:)``).
     ///
+    /// Open gate counts as no more than 4K here (``mostPixelsCompared``). Its extra pixels are the
+    /// picture above and below 16:9, not a finer picture, and without a drive only HEVC has it, so
+    /// counted whole it would start every such lens in HEVC (the maintainer's decision of 2026-12-29).
+    /// The recording still has open gate where the format has it.
+    ///
     /// An app that always records the largest size starts only in one of these, so that its
     /// preferred format never costs the person a size another format would have given.
     ///
@@ -290,13 +295,18 @@ public struct VideoPlan: Equatable, Sendable {
             else { return nil }
             return (
                 format, abs(nearestRate.framesPerSecond - rate.framesPerSecond),
-                level.nearest(in: size.stabilizationLevels(at: nearestRate)), size.dimensions.pixelCount
+                level.nearest(in: size.stabilizationLevels(at: nearestRate)),
+                min(size.dimensions.pixelCount, Self.mostPixelsCompared)
             )
         }
         let atTheRate = picks.filter { pick in picks.allSatisfy { pick.distance <= $0.distance } }
         let steadiest = atTheRate.filter { pick in atTheRate.allSatisfy { pick.steadied >= $0.steadied } }
         return Set(steadiest.filter { pick in steadiest.allSatisfy { pick.pixels >= $0.pixels } }.map(\.format))
     }
+
+    /// The number of pixels past which a size is no reason to start in another format: 4K's,
+    /// 3840 × 2160 (``VideoResolution/uhd4K``).
+    static let mostPixelsCompared = 3840 * 2160
 
     /// Every frame rate some size has.
     ///

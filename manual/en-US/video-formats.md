@@ -35,7 +35,7 @@ a minute takes about:
 ## What the camera uses {#default}
 
 - Before you choose a format, the camera uses the highest quality the lens records to where your
-  videos go, in the largest size. A format that would make the video smaller is passed over.
+  videos go. A format that can't record 4K there is passed over if another can.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A format the camera turns out not to record leaves the list, and the nearest one is used. The
   camera says which.

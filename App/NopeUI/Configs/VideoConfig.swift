@@ -28,7 +28,8 @@ enum VideoConfig {
     /// included, so there is no Resolution setting (the maintainer's decisions of 2026-12-28).
     /// The largest size wins over the format to start with: a preferred format that would record a
     /// smaller size than another is passed over until the person chooses it (the maintainer's
-    /// decision of 2026-12-28).
+    /// decision of 2026-12-28). Open gate counts as 4K for that, so HEVC in open gate doesn't pass over
+    /// ProRes in 4K (the maintainer's decision of 2026-12-29).
     /// For another app: any formats, any to start with, one set of values for both modes, and the
     /// size left to the person (`recordsLargestSize: false`).
     static let options = VideoOptions(
