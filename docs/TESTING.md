@@ -8480,10 +8480,11 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
 
-### Photos on an external drive (issue #251, to be run)
+### Photos on an external drive (issue #251, partly run)
 
-Not run yet: every line is an open question or an assumption until it is. Use the iPhone and the drives
-of "External drives" above.
+On 2026-12-28 the maintainer saved photos to a USB-C drive from an iPhone 18 Pro with a test build of
+1.3.0. The files weren't looked at, so every line below stays an open question or an assumption until it
+is run. Use the iPhone and the drives of "External drives" above.
 
 1. **A photo.** With RAW, HEIF and JPEG on, one photo puts three files with one name on the drive and
    nothing in Photos. Each opens on a Mac, and `exiftool` lists only what the switches allow. With Sign
