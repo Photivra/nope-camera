@@ -1460,10 +1460,6 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Video marked Processed" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it: standard video, whose formats have names that end in Processed, such as HEVC · Processed and ProRes 422 HQ · Processed; use that word's translation. Approved by the maintainer, 2026-12-28; it replaces \"HEVC · Processed video\".",
-      "extractionState" : "manual"
-    },
     "Video Saved With Dropped Frames" : {
       "comment" : "Title of the banner on the camera when a video was saved and the times in its file show that frames are missing (issue #22, string VT100). A sentence under it says how many. Honesty wording: only shown when the app found gaps, and never says that nothing is missing. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual"
@@ -3364,36 +3360,8 @@
       "comment" : "Explains the LUT in RAW Files switch: the RAW file holds the LUT as settings. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "HEIF and JPEG copies" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Saved with the LUT." : {
-      "comment" : "On the LUTs page in Settings, under \"HEIF and JPEG copies\": what a LUT does to it. HEIF and JPEG are file format names; copies are the photos the app develops from a RAW. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "RAW photos" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. RAW is a kind of photo file. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "The RAW data is never changed." : {
-      "comment" : "On the LUTs page in Settings, under \"RAW photos\": what a LUT does to it. RAW is a kind of photo file. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Recorded with the LUT. It can't be removed." : {
-      "comment" : "On the LUTs page in Settings, under \"Video marked Processed\": what a LUT does to it. “It” is the LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Log and ProRes RAW video" : {
-      "comment" : "Row on the LUTs page in Settings, under Photos and Video, with what a LUT does to this kind of file below it. Log is a kind of video signal and ProRes RAW a format name. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
     "Shows Log like ordinary video, on the camera only. The recording isn't changed." : {
       "comment" : "Explains the Normal Contrast LUT switch on the Video page in Settings, shown for a Log format: a color table of the app's own shows Log video with the contrast of ordinary video, on the screen only (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
-      "extractionState" : "manual"
-    },
-    "Never changed by a LUT. Normal Contrast LUT, in All Video Settings, changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, under \"Log and ProRes RAW video\": what a LUT does to it. Log is a kind of video signal and ProRes RAW a format name. Normal Contrast LUT and All Video Settings are names in Settings; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by camera, reel, scene and take. These are only in the file's name, never inside the file." : {
