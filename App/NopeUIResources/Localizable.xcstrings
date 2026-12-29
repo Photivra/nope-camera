@@ -572,6 +572,10 @@
       "comment" : "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).",
       "extractionState" : "manual"
     },
+    "Connect a drive to choose it here." : {
+      "comment" : "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).",
+      "extractionState" : "manual"
+    },
     "Connect an external drive to record %@." : {
       "comment" : "Under a dimmed video format in Settings: the device records it only to an external drive, and none is connected (issue #22, string VT95). The value is the format's name, such as ProRes RAW.",
       "extractionState" : "manual"
@@ -1154,10 +1158,6 @@
     },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
-      "extractionState" : "manual"
-    },
-    "No drive is connected." : {
-      "comment" : "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No LUT" : {

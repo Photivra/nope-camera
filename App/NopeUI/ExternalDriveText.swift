@@ -174,7 +174,7 @@ enum ExternalDriveText {
 
     /// That no drive is connected.
     static var noDrive: Text {
-        Text("No drive is connected.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
+        Text("Connect a drive to choose it here.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
     }
 
     /// Under a drive the system finds unsuitable.
