@@ -3109,8 +3109,8 @@ NopeCore	LockScreenCopyStatus/State/current	case current
 NopeCore	LockScreenCopyStatus/State/notReceived(_:)	case notReceived(Cause)
 NopeCore	LockScreenCopyStatus/State/sentUnconfirmed	case sentUnconfirmed
 NopeCore	LockScreenCopyStatus/announcement	@MainActor var announcement: Announcement? { get set }
-NopeCore	LockScreenCopyStatus/init(handOff:makeSnapshot:)	@MainActor init(handOff: any LockScreenCopyHandOff, makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
-NopeCore	LockScreenCopyStatus/init(settings:handOff:)	@MainActor convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff)
+NopeCore	LockScreenCopyStatus/init(handOff:automaticRetryDelays:makeSnapshot:)	@MainActor convenience init(handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = [], makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
+NopeCore	LockScreenCopyStatus/init(settings:handOff:automaticRetryDelays:)	@MainActor convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = [])
 NopeCore	LockScreenCopyStatus/isChecking	@MainActor var isChecking: Bool { get set }
 NopeCore	LockScreenCopyStatus/isTryingAgain	@MainActor var isTryingAgain: Bool { get set }
 NopeCore	LockScreenCopyStatus/returnedToForeground()	@discardableResult @MainActor func returnedToForeground() -> Task<Void, Never>
@@ -5455,6 +5455,7 @@ NopeCore	RecordingPlace	enum RecordingPlace
 NopeCore	RecordingPlace/device	case device
 NopeCore	RecordingPlace/drive	var drive: ExternalDrive? { get }
 NopeCore	RecordingPlace/drive(_:)	case drive(ExternalDrive)
+NopeCore	RecordingPlace/isOnDevice	var isOnDevice: Bool { get }
 NopeCore	RecordingPlace/missingDrive	case missingDrive
 NopeCore	RecordingSaveStep	: Equatable
 NopeCore	RecordingSaveStep	: Sendable
@@ -5534,8 +5535,9 @@ NopeCore	ReservedVideoStorage	: Sendable
 NopeCore	ReservedVideoStorage	: SendableMetatype
 NopeCore	ReservedVideoStorage	struct ReservedVideoStorage
 NopeCore	ReservedVideoStorage/capacityBytes	let capacityBytes: Int64
-NopeCore	ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:)	init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false)
+NopeCore	ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:isRequired:)	init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false)
 NopeCore	ReservedVideoStorage/isBusy	let isBusy: Bool
+NopeCore	ReservedVideoStorage/isRequired	let isRequired: Bool
 NopeCore	ReservedVideoStorage/isSetUp	var isSetUp: Bool { get }
 NopeCore	ReservedVideoStorage/isUsed(for:)	func isUsed(for codec: VideoFormat.Codec) -> Bool
 NopeCore	ReservedVideoStorage/remainingBytes	let remainingBytes: Int64
@@ -6579,6 +6581,7 @@ NopeCore	VideoChoices/FormatChoice	struct FormatChoice
 NopeCore	VideoChoices/FormatChoice/estimatedBytesPerSecond	let estimatedBytesPerSecond: Double?
 NopeCore	VideoChoices/FormatChoice/format	let format: VideoFormat
 NopeCore	VideoChoices/FormatChoice/needsDrive	let needsDrive: Bool
+NopeCore	VideoChoices/FormatChoice/needsReservedStorage	let needsReservedStorage: Bool
 NopeCore	VideoChoices/SlowMotion	: Equatable
 NopeCore	VideoChoices/SlowMotion	: Sendable
 NopeCore	VideoChoices/SlowMotion	: SendableMetatype
@@ -6589,7 +6592,7 @@ NopeCore	VideoChoices/SlowMotion/notOnThisLens	case notOnThisLens
 NopeCore	VideoChoices/SlowMotion/offered(inSmallerSize:)	case offered(inSmallerSize: Bool)
 NopeCore	VideoChoices/formats	let formats: [FormatChoice]
 NopeCore	VideoChoices/frameRates	let frameRates: [VideoFrameRate]
-NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
+NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
 NopeCore	VideoChoices/plan	let plan: VideoPlan?
 NopeCore	VideoChoices/resolution(at:)	func resolution(at frameRate: VideoFrameRate) -> VideoResolution?
 NopeCore	VideoChoices/resolutions	let resolutions: [VideoResolution]
@@ -6843,7 +6846,7 @@ NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: VideoFrameRate { get }
 NopeCore	VideoPlan/format	var format: VideoFormat { get }
 NopeCore	VideoPlan/frameRate	let frameRate: VideoFrameRate
 NopeCore	VideoPlan/holdsWhiteBalance	var holdsWhiteBalance: Bool { get }
-NopeCore	VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:)	init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
+NopeCore	VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)	init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
 NopeCore	VideoPlan/isHighFrameRate	var isHighFrameRate: Bool { get }
 NopeCore	VideoPlan/option	let option: VideoFormatOption
 NopeCore	VideoPlan/recordsSound	let recordsSound: Bool
