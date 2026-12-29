@@ -9399,6 +9399,8 @@ Video › Clean Picture on Monitor on:
    Normal Contrast LUT on the same picture as the iPhone's. ProRes RAW: note what the frames hold.
 6. **Sheets and other screens.** Open Settings, Help and the Last Photo viewer over the camera: note
    whether the monitor keeps the picture, goes black or mirrors.
+   Then lock the device, leave the app, and let the camera pause after its idle time: note whether
+   the monitor goes black, mirrors, or keeps the last frame it drew. A frame that stays is a fault.
 7. **Smoothness and delay.** Film the iPhone and the monitor together while a clock with hundredths
    of a second is in the picture, at 24, 30 and 60 fps: the monitor's delay behind the iPhone, and
    whether 24 fps looks even on a 60 Hz monitor. The app leaves the display's rate to the system.
