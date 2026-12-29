@@ -62906,6 +62906,19 @@ case driveNotConnected
 
 The chosen external drive isn't connected. Nothing is recorded to the device instead.
 
+## `RecordingError/formatRefused`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case formatRefused
+```
+
+The device refused to start a ProRes recording to its own storage, which is known only by
+trying (an iPad that records ProRes to a drive only, an iPhone that wants Pro Video Storage).
+Say that this format didn't start, and that another format or an external drive may; the
+chosen format is the person's to change.
+
 ## `RecordingError/metadataNotAllowed`
 
 public, declared in `Sources/NopeCore/Recording.swift`
