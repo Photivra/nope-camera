@@ -783,7 +783,6 @@ struct CameraReadyView: View {
                 // Q's panel covers the lens row, never the shutter row.
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
                 shutterRow(quickSize: NopeSize.quick)
-                    .background { shutterBackingOnPicture }
                     .frame(height: CameraLayout.shutterRowHeight)
                     .padding(.horizontal, NopeSpace.xl)
             }
@@ -791,18 +790,13 @@ struct CameraReadyView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// A backing behind the shutter where the shutter row lies on a wide video's picture, so its
-    /// ring keeps its contrast over a bright scene (AGENTS.md, "Vision settings"). Last Photo and Q
-    /// have backings of their own.
-    @ViewBuilder private var shutterBackingOnPicture: some View {
-        if VideoPictureFrame.shutterRowLiesOnPicture(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: CameraLayout.shutterRowHeight)
-        {
-            Color.clear
-                .frame(width: ShutterButton.diameter + NopeSpace.xs, height: ShutterButton.diameter + NopeSpace.xs)
-                .nopeBackground(.rowOverlay, in: Circle())
-                .accessibilityHidden(true)
-        }
+    /// Whether the shutter gets a backing: where the shutter row lies on a wide video's picture, so
+    /// its ring keeps its contrast over a bright scene (AGENTS.md, "Vision settings"). Last Photo
+    /// and Q have backings of their own.
+    private var backsShutterOnPicture: Bool {
+        fillsWidthWithVideo
+            && VideoPictureFrame.shutterRowLiesOnPicture(
+                pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: CameraLayout.shutterRowHeight)
     }
 
     /// The height of the lens row and the drive strip without the gap between them and the space
@@ -1309,7 +1303,7 @@ struct CameraReadyView: View {
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {
         ZStack {
-            shutter
+            backedShutter
                 .accessibilitySortPriority(1)
             HStack(spacing: 0) {
                 ZStack {
@@ -1359,6 +1353,21 @@ struct CameraReadyView: View {
     /// series runs, which the shutter stops in every drive mode (`CameraModel.isBurstShutter`).
     private var isBurstShutter: Bool {
         model.isBurstShutter
+    }
+
+    /// The shutter, on a round backing where its row lies on a wide video's picture
+    /// (``backsShutterOnPicture``; issue #439). The backing is the button's own background, as each
+    /// control's is, so it is no element of its own for assistive technologies; the negative
+    /// padding keeps the shutter's place and size in the row.
+    @ViewBuilder private var backedShutter: some View {
+        if backsShutterOnPicture {
+            shutter
+                .padding(NopeSpace.xs / 2)
+                .nopeBackground(.rowOverlay, in: Circle())
+                .padding(-NopeSpace.xs / 2)
+        } else {
+            shutter
+        }
     }
 
     /// The shutter. Pressing it closes the quick menu and takes a photo (or stops a series). In
