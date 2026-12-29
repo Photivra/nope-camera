@@ -59,7 +59,11 @@ for screen readers only; the pronunciation moved to the support page's common qu
 sections until the maintainer's decision of 2026-12-15), each with its scoped sentence, and each group of the App Store description gets its own section
 (ids `raw`, `privacy`, `signed`, `manual`, `limits`, `where`) with a headline, one sentence, its
 statements word for word, and the store's picture when the set exists. The Limits section also
-shows the app's Honesty entry "No AI Image Processing" word for word (issue #216). The outline
+shows the app's Honesty entry "No AI Image Processing" word for word (issue #216). **Since
+2026-12-28 the page is shorter** (the maintainer's request): each section shows only the main
+statements of its group, still word for word, named by `show` in `site/content/home.json`; the lead
+is the site's own shorter one; only the Limits section keeps a sentence under its headline; and the
+Honesty entry is on `/help/honesty-screen/`, which the Limits section links. The outline
 and draft copy of 4.1 and 4.2 are the 1.0.0 page, kept for the record. Pictures are WebP with a
 PNG fallback (no AVIF, the owner's decision of 2026-11-29 for the manual, applied here too), read
 from `site/assets/home/manifest.json`; until the store set is captured the sections show no
@@ -539,7 +543,7 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 | What the site says | Single source | How it gets to the site | What stops a drift |
 |---|---|---|---|
 | The privacy policy | `docs/store/privacy-policy-draft.md` (renamed when published) | Converted to HTML by the build | No hand-kept HTML copy exists; the build fails on a `[bracket]`, on "DRAFT", on Markdown it doesn't know, and on a "Last updated" date older than the file's last text change |
-| The statements on the landing page | `store/metadata/en-US/description.txt` | The first line, the groups and the last line are read from the file | The build fails on a heading it has no section entry for in `home.json`; the check fails on a statement that isn't a bullet of the file; one human review of the listing covers both |
+| The statements on the landing page | `store/metadata/en-US/description.txt` | The groups' statements that `home.json` names in `show` and the last line are read from the file | The build fails on a heading it has no section entry for in `home.json`, and on a `show` entry that matches no statement; the check fails on a statement that isn't a bullet of the file; one human review of the listing covers both |
 | The pronunciation line (from 1.1.0) | `site/content/common.json` | The answer to the last of the support page's common questions ("How do you say Photivra?"; from 1.1.0 it was under the name on the home page and at the top of the support page), its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
 | The Honesty entry "No AI Image Processing" and the App Store's totals (from 1.1.0) | `App/NopeUIResources/Honesty.xcstrings` | The entry is kept in `home.json` | The build fails unless the entry is a string of the Honesty catalog, word for word, and unless each sentence of the app's App Store totals entry is in the privacy policy (issues #216, #168) |
 | Titles, descriptions and other site-only sentences | `site/content/` (one file per page) | Templates | Each text names the claim ids (C1 to C12) it relies on, or `"none"` for a text that relies on no listing claim (it states no fact about the app, or its fact is checked against README.md, the app's Accessibility screen strings or `store/accessibility-status.json`); the check fails on a text with no claims list or an empty one (whether `"none"` is right is a human review), and [`docs/store/README.md`](../store/README.md)'s claim table gains a "Site" column |

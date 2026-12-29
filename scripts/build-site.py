@@ -786,13 +786,10 @@ def honesty_keys():
     return {normalize_quotes(key) for key in load_json(HONESTY)["strings"]}
 
 
-def check_honesty_sources(home, policy_path):
-    """The site's copy of Honesty string 328 is the app's entry, word for word (plan 3.73); each
-    sentence of the app's App Store totals entry (string 176) is in the privacy policy (plan 3.55)."""
+def check_honesty_sources(policy_path):
+    """Each sentence of the app's App Store totals entry (string 176) is in the privacy policy
+    (plan 3.55)."""
     keys = honesty_keys()
-    for name in ("noAiHeading", "noAiText"):
-        if normalize_quotes(home["text"][name]["md"]) not in keys:
-            fail(f"site/content/home.json: {name} isn't a string of {HONESTY}, word for word")
     totals = [key for key in keys if key.startswith("The App Store gives the developer totals")]
     if len(totals) != 1:
         fail(f"{HONESTY}: no single entry on the App Store's totals (\"The App Store gives the developer totals…\")")
@@ -870,11 +867,22 @@ def beside(text, pictures, left):
             f'<div class="max-md:flex max-md:justify-center{order}">{pictures}</div></div>')
 
 
+def shown_statements(heading, items, starts):
+    """The description's statements the home page shows for a group, in the listing's order: those
+    that start with one of `starts` ("show" in home.json), or all of them without it."""
+    if starts is None:
+        return items
+    for start in starts:
+        if not any(item.startswith(start) for item in items):
+            fail(f"site/content/home.json: no statement of {heading!r} starts with {start!r} to show")
+    return [item for item in items if item.startswith(tuple(starts))]
+
+
 def page_home(home, common, config, version, available, badge, out):
     t = texts(home, "site/content/home.json")
     check_readme_phrases(home["devices"], "site/content/home.json")
     check_tagline(home)
-    check_honesty_sources(home, config["policy"])
+    check_honesty_sources(config["policy"])
     first, pronunciation, groups, last = description_txt()
     check_pronunciation(common, pronunciation)
     sections_map = home["groups"]
@@ -913,11 +921,7 @@ def page_home(home, common, config, version, available, badge, out):
         entry = sections_map[heading]
         sid = entry["id"]
         lede = f'<p class="mb-6 max-w-[42rem] text-muted text-lead">{t[entry["lede"]]}</p>' if entry.get("lede") else ""
-        body = statements(items, entry.get("setApart"))
-        if entry.get("honesty"):
-            body += (f'<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">{t["noAiHeading"]}</h3>'
-                     f'<p class="max-w-[42rem]">{t["noAiText"]}</p>'
-                     f'<p class="mt-6 text-small text-muted">{t["sameWords"]}</p>')
+        body = statements(shown_statements(heading, items, entry.get("show")), entry.get("setApart"))
         if entry.get("link"):
             body += f'<p class="mt-2 text-small">{t[entry["link"]]}</p>'
         if entry.get("captured") and figures:
@@ -950,7 +954,6 @@ def page_home(home, common, config, version, available, badge, out):
         **t,
         "wrap": WRAP,
         "wordmark": svg_inline("site/assets/wordmark.svg", "wordmark block"),
-        "lead": inline(first, "description.txt"),
         "get": get,
         "heroFigure": hero,
         "tagline": tagline,
