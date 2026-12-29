@@ -442,7 +442,7 @@ struct VideoSettingsRowsTests {
         #expect(VideoSettingsText.needsDrive(.proResRAW) == "Connect an external drive to record ProRes RAW.")
         #expect(
             VideoSettingsText.needsReservedStorage(.appleLogProRes)
-                == "Apple Log · ProRes 422 HQ needs at least 10 GB of Pro Video Storage, set up in iOS Settings, or an external drive.")
+                == "Apple Log\u{A0}· ProRes 422 HQ needs at least 10 GB of Pro Video Storage, set up in iOS Settings, or an external drive.")
     }
 
     @Test func searchNamesTheModeThatHidesASetting() {
