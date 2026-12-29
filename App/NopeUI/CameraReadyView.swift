@@ -123,9 +123,6 @@ struct CameraReadyView: View {
     /// The picture's frame in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
-    /// The measured length of Show Controls' word capsule as drawn sideways, in points; zero before
-    /// it is measured.
-    @State private var showControlsWordLength: CGFloat = 0
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
@@ -1587,13 +1584,12 @@ struct CameraReadyView: View {
         }
     }
 
-    /// Whether Show Controls is the round "C": on an iPhone held sideways under a wide video's
-    /// picture, where the turned word has no room in the shutter row's height
-    /// (``VideoPictureFrame/showsControlsWord(length:rowHeight:margin:)``).
+    /// Whether Show Controls is the round "C": in Video on an iPhone held sideways, always (the
+    /// maintainer's decision of 2026-12-29). Turned upright there, the word's capsule is 85 points
+    /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
+    /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
-        rotation.isSideways && fillsWidthWithVideo
-            && !VideoPictureFrame.showsControlsWord(
-                length: showControlsWordLength, rowHeight: wideVideoShutterRowHeight, margin: NopeSpace.xs)
+        VideoPictureFrame.showsControlsLetter(isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
 
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
@@ -1603,16 +1599,6 @@ struct CameraReadyView: View {
             ShowControlsButton(isLetter: showsControlsLetter) { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
-                // The word's capsule as it is drawn sideways, hidden: its length says whether it
-                // fits the row once turned.
-                .background {
-                    ShowControlsButton {}
-                        .environment(\.cameraUprightRotation, .landscapeLeft)
-                        .fixedSize()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { showControlsWordLength = $0 }
-                        .hidden()
-                        .accessibilityHidden(true)
-                }
         } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
             PhotoWhileRecordingButton(model: model)
                 .uprightUnit()
@@ -2816,9 +2802,8 @@ struct SettingsGear: View {
 /// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
 /// layouts.
 struct ShowControlsButton: View {
-    /// Whether the button is the round "C" and not the word: where the word doesn't fit, as in the
-    /// lower shutter row under a wide video on an iPhone held sideways (the maintainer's decision
-    /// of 2026-12-29). VoiceOver and Voice Control names stay the same.
+    /// Whether the button is the round "C" and not the word: in Video on an iPhone held sideways
+    /// (the maintainer's decision of 2026-12-29). VoiceOver and Voice Control names stay the same.
     let isLetter: Bool
 
     /// Turns clean view off.

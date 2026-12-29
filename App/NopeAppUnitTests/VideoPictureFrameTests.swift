@@ -185,13 +185,11 @@ struct VideoPictureFrameTests {
         #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
     }
 
-    /// The word's capsule is 85 points long at the default text size: with 8 points at each end it
-    /// needs 101, more than the 88-point row, so held sideways the button is the letter.
-    @Test func showControlsIsALetterWhereItsWordHasNoRoomInTheRow() {
-        #expect(!VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 88, margin: 8))
-        #expect(!VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 57, margin: 8))
-        #expect(VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 101, margin: 8))
-        #expect(VideoPictureFrame.showsControlsWord(length: 0, rowHeight: 57, margin: 8))
+    @Test func showControlsIsALetterInVideoHeldSideways() {
+        #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: false, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: false))
     }
 
     @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {

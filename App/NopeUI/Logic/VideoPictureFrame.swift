@@ -204,18 +204,16 @@ enum VideoPictureFrame {
         space > 0 && space >= height + margin
     }
 
-    /// Whether Show Controls is its word under a wide video's picture on an iPhone held sideways:
-    /// where the shutter row is tall enough for the word's capsule, turned upright, with a margin
-    /// at both ends. Elsewhere the button is the round "C" (the maintainer's decisions of
-    /// 2026-12-29), so it neither reaches onto the picture nor past the screen's edge, nor sits
-    /// tight against the picture: in an 88-point row the 85-point capsule was 5 points from it.
+    /// Whether Show Controls is the round "C" and not its word: in Video, in the stacked layout of
+    /// an iPhone held sideways, always (the maintainer's decision of 2026-12-29). The column layout
+    /// of an iPad turns with the device and keeps the word.
     ///
     /// - Parameters:
-    ///   - length: The word capsule's measured length, in points; zero before it is measured.
-    ///   - rowHeight: The shutter row's height, in points.
-    ///   - margin: The space the capsule keeps at each end, in points.
-    static func showsControlsWord(length: CGFloat, rowHeight: CGFloat, margin: CGFloat) -> Bool {
-        length + 2 * margin <= rowHeight
+    ///   - isVideoOn: Whether the camera is in Video.
+    ///   - isSideways: Whether the iPhone is held sideways.
+    ///   - isStacked: Whether the camera uses the stacked layout.
+    static func showsControlsLetter(isVideoOn: Bool, isSideways: Bool, isStacked: Bool) -> Bool {
+        isVideoOn && isSideways && isStacked
     }
 
     /// How far the lens row is lifted on a wide video's picture, in points, so that its buttons
