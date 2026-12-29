@@ -4709,8 +4709,14 @@ app and launches it once, then runs the shard. After the boot it also writes
 band check in `testPresetsFromTheTrayInNightMode` and `NightSearchUITests` need the software
 keyboard, and a Simulator that has seen a hardware keyboard can keep it minimized (the test then
 fails with a message that says so). On the Mac, `xcrun simctl spawn <device> defaults write
-com.apple.keyboard.preferences HardwareKeyboardLastSeen -bool false` brought it back once; it is
-not proven to clear every such state. Both scripts first stop the Simulator's
+com.apple.keyboard.preferences HardwareKeyboardLastSeen -bool false` brought it back once, but it
+doesn't clear every such state. On 2026-12-29 the test failed on an iPhone and an iPad Simulator
+(iOS 27.2) that had run many tests, on the iPhone with that value written after the boot. Setting
+each back to new (`xcrun simctl erase <device>`, which deletes everything on that Simulator) brought
+the keyboard back: the test then passed on both, on the same build. A hardware keyboard was attached
+at every boot looked at, also after that, so its presence alone isn't the cause. Before, both had a saved list
+of hardware keyboards seen (`KeyboardHardwareKeyboardsSeen` in the same domain), which the written
+value leaves in place; that list is a likely cause, not a proven one. Both scripts first stop the Simulator's
 background task scheduler (`scripts/stop-simulator-background-tasks.sh`, see "The Simulator's
 background tasks on the runner" below) and its push service (`scripts/stop-simulator-push.sh`,
 see "The Simulator's push service on the runner" below). The watch job does the same with `scripts/prepare-simulator.sh` before
