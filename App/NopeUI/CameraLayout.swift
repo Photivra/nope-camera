@@ -54,14 +54,38 @@ enum CameraLayout: Equatable {
     ///   - size: The space the camera screen has, inside the safe area.
     ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
     ///   - isRegularSize: Whether both size classes are regular, as in a full-size iPad window.
+    ///   - hasSideStrip: Whether the controls stand in a strip beside the safe area
+    ///     (``hasSideStrip(trailingInset:)``). `false` by default.
     /// - Returns: The arrangement.
-    static func arrangement(for size: CGSize, isAccessibilitySize: Bool, isRegularSize: Bool) -> CameraLayout {
+    static func arrangement(
+        for size: CGSize, isAccessibilitySize: Bool, isRegularSize: Bool, hasSideStrip: Bool = false
+    ) -> CameraLayout {
         // At accessibility sizes every window scrolls: only the scrolling layout has room for
         // the enlarged manual controls list, so every control stays settable.
         if isAccessibilitySize { return .scrolling }
-        if size.width > size.height { return .column }
+        if size.width > size.height || hasSideStrip { return .column }
         return isRegularSize ? .column : .stacked
     }
+
+    /// Whether the controls stand in the strip the system keeps beside the safe area, with the
+    /// picture beside them (the maintainer's decision of 2026-12-29): the strip is at least as
+    /// wide as the shutter with 4 points on each side. On the outer display of an iPhone Duo the
+    /// system's clock stands at the top of such a strip, 84 points wide in the Simulator, and the
+    /// rest of it is empty; Apple's guidance puts an app's controls there ("Designing for iPhone
+    /// Duo", Human Interface Guidelines). No other iPhone or iPad has a trailing inset this wide
+    /// in a window taller than wide.
+    ///
+    /// - Parameter trailingInset: The safe area's trailing inset, in points.
+    /// - Returns: `true` when the strip holds the controls.
+    static func hasSideStrip(trailingInset: CGFloat) -> Bool {
+        trailingInset >= NopeSize.shutter + 2 * NopeSpace.xxs
+    }
+
+    /// The height at the top of the side strip that the system's own content takes, in points:
+    /// the camera's region, the clock and the Wi-Fi sign end 151 points from the top of the
+    /// iPhone Duo's outer display (measured in a Simulator picture, 2026-12-29), and the controls
+    /// start 8 points under them. An approximation until the system's reserved region is read.
+    static var sideStripStatusHeight: CGFloat { 151 + NopeSpace.xs }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the
     /// unfolded inner display of a foldable iPhone. Such a window rotates with the device, so

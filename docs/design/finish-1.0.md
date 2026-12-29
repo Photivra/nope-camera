@@ -227,6 +227,18 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
 
+### 1.10 Controls in the strip beside the picture (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-29, for the outer display of an iPhone Duo: where the safe area leaves
+a strip beside the picture at least as wide as the shutter with 4 pt on each side, the controls stand in
+that strip in the column layout, under the system's clock, and the picture has the whole safe area. Apple's
+"Designing for iPhone Duo" places an app's controls on that side of the outer display. The rule reads the
+trailing inset, not the device. In Simulator pictures the strip is 84 pt wide and the clock and Wi-Fi sign
+end 151 pt from the top, so the column starts at 159 pt; that height is a measured approximation until the
+system's reserved region is read. A 16:9 video then fits at about 381 × 678 pt (worked out, was 340 × 604).
+At accessibility text sizes the scrolling layout stays. Not compiled, run or seen on a device; whether the
+column's controls all fit in the strip's height, and how the screen reads held sideways, is open.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.

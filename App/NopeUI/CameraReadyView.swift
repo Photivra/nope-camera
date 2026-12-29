@@ -111,6 +111,10 @@ struct CameraReadyView: View {
     /// as wide as the screen may reach into (``VideoPictureFrame/shutterRowReach(bottomInset:)``).
     @State private var bottomInset: CGFloat = 0
 
+    /// The safe area's inset at the trailing side of the camera's space, in points: the strip the
+    /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
+    @State private var trailingInset: CGFloat = 0
+
     /// The height of the lens row's controls, measured without the row's insets.
     @State private var lensControlsHeight: CGFloat = NopeSize.minTarget
 
@@ -323,7 +327,14 @@ struct CameraReadyView: View {
     private var layout: CameraLayout {
         CameraLayout.arrangement(
             for: size, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
-            isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+            isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass),
+            hasSideStrip: hasSideStrip)
+    }
+
+    /// Whether the controls stand in the strip beside the safe area
+    /// (``CameraLayout/hasSideStrip(trailingInset:)``).
+    private var hasSideStrip: Bool {
+        CameraLayout.hasSideStrip(trailingInset: trailingInset)
     }
 
     /// The viewfinder's accessibility identifier: the arrangement and how many times it has
@@ -489,6 +500,7 @@ struct CameraReadyView: View {
         .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
@@ -1110,8 +1122,18 @@ struct CameraReadyView: View {
             // over the space the mode switch and the stack leave while Q is open, to 8 points
             // above the area's lower edge before it scrolls (design 23).
             .overlay { quickMenu(.column) }
-            controlColumn
+            if hasSideStrip {
+                // In the strip beside the safe area, under the system's clock: as wide as the
+                // strip, so the picture keeps the whole safe area.
+                controlColumn
+                    .frame(width: trailingInset)
+                    .padding(.top, CameraLayout.sideStripStatusHeight)
+            } else {
+                controlColumn
+            }
         }
+        // With a side strip the row reaches over it, to the screen's trailing edge.
+        .ignoresSafeArea(.container, edges: hasSideStrip ? .trailing : [])
     }
 
     /// The column layout's status on the picture: the format with the pills, and in Video the
@@ -1219,9 +1241,10 @@ struct CameraReadyView: View {
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        .frame(minWidth: NopeSize.column)
+        // In a side strip the column is as wide as the strip, with no margin of its own.
+        .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
         .padding(.vertical, NopeSpace.m)
-        .padding(.horizontal, NopeSpace.xs)
+        .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
         .fixedSize(horizontal: true, vertical: false)
