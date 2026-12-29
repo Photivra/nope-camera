@@ -442,9 +442,7 @@ public struct SettingsScreen: View {
             allPhotoSettingsPage
         case .pictureStyles:
             if let pictureStyles {
-                PictureStylesSettingsView(
-                    settings: settings, styles: pictureStyles, staging: pictureStyleStaging,
-                    videoNote: camera.flatMap { PictureStyleVideoNote(capabilities: $0.video.capabilities) })
+                PictureStylesSettingsView(settings: settings, styles: pictureStyles, staging: pictureStyleStaging)
             }
         case .photoSize:
             PhotoSizeSettingsView(settings: settings, lenses: lenses, camera: camera)
