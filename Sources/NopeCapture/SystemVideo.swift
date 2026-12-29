@@ -674,7 +674,7 @@ final class SystemVideo: @unchecked Sendable {
     /// - Returns: The same as the package's values. A reason a later iOS adds is left out: the reading
     ///   is still busy.
     @available(iOS 27.0, *)
-    static func activities(of reasons: AVProVideoStorage.BusyReason) -> Set<ReservedVideoStorage.Activity> {
+    static func activities(of reasons: Set<AVProVideoStorage.BusyReason>) -> Set<ReservedVideoStorage.Activity> {
         var activities: Set<ReservedVideoStorage.Activity> = []
         if reasons.contains(.adjustingCapacity) { activities.insert(.resizing) }
         if reasons.contains(.capturing) { activities.insert(.recording) }
