@@ -8690,8 +8690,9 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
    ProRes 4444's and ProRes 422 HQ's.
 5. **Inside the device.** Which sizes and rates each codec records without a drive. The app assumes one
    rule for the four ProRes 422 codecs (4K up to 30 fps, 1080p at every rate, open gate on a drive only)
-   and a drive for both ProRes RAW codecs. On a 128 GB model: 1080p up to 30 fps only (Apple, TN3104),
-   read from the volume's size; a 4K ProRes format must be dimmed there with "Connect an external
+   and a drive for both ProRes RAW codecs. On a 128 GB iPhone: 1080p up to 30 fps only (Apple, TN3104),
+   read from the volume's size, and on a 256 GB iPad the same (Apple's iPad Pro technical
+   specifications; an assumption for what iOS refuses there, no iPad Pro was tried); a 4K ProRes format must be dimmed there with "Connect an external
    drive".
 6. **The first format.** Before any choice: ProRes 422 HQ in Apple Log 2 where the lens has it, else in
    Apple Log, else as standard video, else HEVC; ProRes RAW HQ with a drive that takes it. The largest

@@ -101,6 +101,20 @@ struct VideoCatalogTests {
         }
     }
 
+    /// An iPad's 256 GB model is its small one (Apple, iPad Pro technical specifications), so the
+    /// threshold follows the hardware model: 4K ProRes is inside a 256 GB iPhone and not a 256 GB iPad.
+    @Test(arguments: [
+        ("iPad17,3", 256_000_000_000, true), ("iPad17,3", 512_000_000_000, false), ("iPad17,3", 400_000_000_000, false),
+        ("iPhone19,2", 256_000_000_000, false), ("iPhone19,2", 128_000_000_000, true), ("arm64", 256_000_000_000, false),
+    ] as [(String, Int64, Bool)])
+    func anIPadCountsAsSmallBelow512GB(_ model: String, _ bytes: Int64, _ isSmall: Bool) {
+        #expect((bytes < VideoCatalog.smallStorageBytes(for: model)) == isSmall)
+        let options = VideoCatalog.options(from: [videoFormat(0)], storageBytes: bytes, model: model)
+        let log4K = options.filter { $0.format == .appleLogProRes && $0.resolution == .uhd4K }
+        #expect(log4K.allSatisfy { $0.storageNeed == .externalDrive } == isSmall)
+        #expect(!log4K.isEmpty)
+    }
+
     @Test func proResRAWIsOnlyOnADrive() {
         let raw = videoFormat(width: 4224, height: 3024, pixels: "btp2", curves: [], standard: false)
         let options = VideoCatalog.options(from: [raw])
