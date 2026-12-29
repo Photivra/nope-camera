@@ -111,6 +111,10 @@ struct CameraReadyView: View {
     /// as wide as the screen may reach into (``VideoPictureFrame/shutterRowReach(bottomInset:)``).
     @State private var bottomInset: CGFloat = 0
 
+    /// How far the rows of a video as wide as the screen reach below the camera's space into the
+    /// safe area's inset, in points, as measured: the inset's height, or zero where they can't.
+    @State private var wideVideoRowsReach: CGFloat = 0
+
     /// The height of the lens row's controls, measured without the row's insets.
     @State private var lensControlsHeight: CGFloat = NopeSize.minTarget
 
@@ -806,7 +810,13 @@ struct CameraReadyView: View {
                     .padding(.horizontal, NopeSpace.xl)
             }
             // The rows keep their heights and go down together, the shutter row to under the picture.
-            .offset(y: wideVideoShutterRowDrop)
+            // They reach into the safe area's inset itself and are padded back up from its edge: rows
+            // only drawn lower, with an offset, took no touch below the safe area (the lowest 8 to 11
+            // points of the shutter; iPhone Simulator, iOS 27.2). The reach is measured, so where the
+            // inset can't be entered the rows stay at the foot of the space.
+            .padding(.bottom, max(wideVideoRowsReach - wideVideoShutterRowDrop, 0))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideVideoRowsReach = max($0 - size.height, 0) }
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

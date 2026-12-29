@@ -158,6 +158,10 @@ extension NopeAppUITests {
         func frame(_ identifier: String) -> CGRect {
             app.descendants(matching: .any)[identifier].firstMatch.frame
         }
+        /// Taps an element 3 points above the middle of its lower edge.
+        func tapNearLowerEdge(_ element: XCUIElement) {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -3)).tap()
+        }
         /// Whether an element's middle lies on the picture.
         func isOnThePicture(_ identifier: String) -> Bool {
             let frame = frame(identifier)
@@ -181,7 +185,9 @@ extension NopeAppUITests {
         XCTAssertTrue(mode.isHittable)
         try app.performCompleteAccessibilityAudit { _ in false }
 
-        record.tap()
+        // Near its lower edge, which lies in the safe area's inset on an iPhone with a Home indicator:
+        // the whole button takes the tap, not only its part inside the safe area.
+        tapNearLowerEdge(record)
         XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
         let upright = area.frame
         // The iPhone Duo Simulator's outer display doesn't pass the turn to the app; the turned
@@ -203,7 +209,7 @@ extension NopeAppUITests {
             XCTAssertFalse(
                 frame("soundMeter").intersects(frame("videoFormatLine")), "the line covers the meter, \(orientation.rawValue)")
         }
-        app.buttons["Stop Recording"].tap()
+        tapNearLowerEdge(app.buttons["Stop Recording"])
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
