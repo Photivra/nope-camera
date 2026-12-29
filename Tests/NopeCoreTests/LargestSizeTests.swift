@@ -87,6 +87,25 @@ struct LargestSizeTests {
         #expect(fast.frameRate == 120)
     }
 
+    /// The maintainer's decision of 2026-12-29: without a drive only HEVC has open gate, and its extra
+    /// height is no reason to start in HEVC where a preferred format has 4K. Chosen, HEVC still has it.
+    @Test func openGateDoesNotPassOverAPreferredFormatIn4K() throws {
+        let hevc = VideoFormatOption(format: .standard, resolution: .openGate, dimensions: Self.openGate, frameRates: [30])
+        let options = [VideoFixture.option(.appleLogProRes, rates: [30]), hevc, VideoFixture.option(.standard, rates: [30, 60])]
+        let plan = { (options: [VideoFormatOption], change: (inout VideoSettings) -> Void) in
+            VideoPlan(
+                settings: VideoPlanTests.settings(change), options: options, app: Self.app, hasDrive: false,
+                microphoneIsAllowed: true)
+        }
+        let first = try #require(plan(options) { $0.frameRate = 30 })
+        #expect(first.option.format == .appleLogProRes && first.option.resolution == .uhd4K)
+        #expect(try #require(plan(options) { $0.frameRate = 60 }).option.format == .standard, "the rate still comes first")
+        let small = [VideoFixture.option(.appleLogProRes, .hd1080, rates: [30]), hevc]
+        #expect(try #require(plan(small) { $0.frameRate = 30 }).option.format == .standard, "Full HD is still passed over")
+        let chosen = try #require(plan(options) { $0.format = .standard })
+        #expect(chosen.option.resolution == .openGate)
+    }
+
     /// A format the person chose stays, whatever its size, and so does an app that leaves the size to them.
     @Test func aChosenFormatIsKeptInItsSmallerSize() throws {
         let chosen = try #require(Self.choices { $0.format = .appleLogProRes }.plan)

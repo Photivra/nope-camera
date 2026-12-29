@@ -8750,8 +8750,9 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
    Apple Log, else as standard video, else HEVC; ProRes RAW HQ with a drive that takes it. The largest
    size wins (the maintainer's decision of 2026-12-28): where ProRes inside the device is smaller than
    HEVC (a 128 GB model; 60 fps on any model), the first format is HEVC in 4K, and ProRes 422 HQ again
-   once a drive is in use. Open gate counts as a larger size: note which formats have it inside the
-   device, since a lens with open gate in HEVC only would start in HEVC. Apple Log 2 takes no photo
+   once a drive is in use. Open gate counts as 4K (the maintainer's decision of 2026-12-29): build 32
+   started an iPhone 18 Pro in HEVC in open gate, and the next build must start it in ProRes 422 HQ in
+   4K at 30 fps, with HEVC, once chosen, still in open gate. Apple Log 2 takes no photo
    while recording.
 7. **A LUT in ProRes.** Standard video in each ProRes 422 codec with a 65-point LUT, as in "A LUT in a
    video on a device": the app encodes the drawn frames in that codec itself. No frame may be missing in
