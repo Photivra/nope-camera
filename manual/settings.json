@@ -463,6 +463,10 @@
     "title": "Too Close Hint",
     "place": "Screen"
   },
+  "settings.lensButtonsInMillimeters": {
+    "title": "Lens Buttons in mm",
+    "place": "Screen"
+  },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
     "place": "Photos › All Photo Settings"

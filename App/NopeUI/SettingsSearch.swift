@@ -283,6 +283,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Too Close Hint switch, after Viewfinder Overlays, where the ultra wide lens can autofocus:
     /// whether the camera says, in Photo and in Video, that the subject may be too close to focus.
     case tooCloseHint = "settings.tooCloseHint"
+    /// The Lens Buttons in mm switch, after Too Close Hint, where the camera shows lens buttons:
+    /// whether they name each lens by its 35 mm equivalent focal length, in Photo and in Video.
+    case lensButtonsInMillimeters = "settings.lensButtonsInMillimeters"
     /// The Night Mode switch.
     case nightMode = "settings.nightMode"
     /// The Keep Night Mode After Astro switch.
@@ -369,7 +372,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl,
-            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .nightMode, .keepNightModeAfterAstro,
+            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
             nil
@@ -433,7 +436,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .tooCloseHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
+            .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
@@ -982,6 +985,8 @@ enum SettingsText {
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Too Close Hint".
     static let tooCloseHint = LocalizedStringResource("Too Close Hint", bundle: bundle, comment: "Switch in Settings › Screen, and its Voice Control name: whether the camera shows the hint \"The subject may be too close to focus.\", in Photo and in Video.")
+    /// "Lens Buttons in mm".
+    static let lensButtonsInMillimeters = LocalizedStringResource("Lens Buttons in mm", bundle: bundle, comment: "Switch in Settings › Screen, and its Voice Control name: whether the camera's lens buttons show each lens's 35 mm equivalent focal length in millimeters, such as 24, in place of 1×. mm is the unit millimeters.")
     /// "Night Mode".
     static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.")
     /// "Keep Night Mode After Astro".
@@ -1192,6 +1197,7 @@ enum SettingsText {
         case .showProcessedMarker: showProcessedMarker
         case .showSteadyHint: showSteadyHint
         case .tooCloseHint: tooCloseHint
+        case .lensButtonsInMillimeters: lensButtonsInMillimeters
         case .nightMode: nightMode
         case .keepNightModeAfterAstro: keepNightModeAfterAstro
         case .redViewfinder: redViewfinder
@@ -1374,6 +1380,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
         case .tooCloseHint:
             LocalizedStringResource("Search keywords: Too Close Hint", defaultValue: "close-up, macro, near, distance, focus, blurry, ultra wide, notice, warning", bundle: bundle, comment: "Settings search keywords for Too Close Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint that the subject may be too close to focus. Ultra Wide is a lens; use the same translation as the lens's name.")
+        case .lensButtonsInMillimeters:
+            LocalizedStringResource("Search keywords: Lens Buttons in mm", defaultValue: "focal length, millimeters, millimetres, 35 mm equivalent, 24 mm, lens labels, lens names, zoom, 1×", bundle: bundle, comment: "Settings search keywords for Lens Buttons in mm, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that shows the lens buttons as focal lengths in millimeters.")
         case .overlaysPeakingColor:
             LocalizedStringResource("Search keywords: Peaking Color", defaultValue: "focus peaking, colour, magenta, red, green, blue, white, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.")
         case .overlaysPeakingStrength:
@@ -1679,6 +1687,9 @@ enum SettingsSearch {
         /// Whether the ultra wide lens can autofocus (``offersTooCloseHint(on:)``), so the camera can
         /// suggest it and Too Close Hint applies.
         var offersTooCloseHint = false
+        /// Whether the camera shows lens buttons for lenses with a known focal length
+        /// (``LensFocalLength/isOffered(on:)``), so Lens Buttons in mm applies.
+        var offersLensFocalLengths = false
 
         /// Creates the availability.
         ///
@@ -1723,6 +1734,7 @@ enum SettingsSearch {
         ///   - offersOpticalStabilization: Whether a lens reports stabilization.
         ///   - offersCameraControl: Whether the device's Camera Control can show settings.
         ///   - offersTooCloseHint: Whether the ultra wide lens can autofocus.
+        ///   - offersLensFocalLengths: Whether the camera shows lens buttons for lenses with a known focal length.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1745,7 +1757,8 @@ enum SettingsSearch {
             offersVideoSmoothFocus: Bool = false,
             offersOpticalStabilization: Bool = false,
             offersCameraControl: Bool = false,
-            offersTooCloseHint: Bool = false
+            offersTooCloseHint: Bool = false,
+            offersLensFocalLengths: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1783,6 +1796,7 @@ enum SettingsSearch {
             self.offersOpticalStabilization = offersOpticalStabilization
             self.offersCameraControl = offersCameraControl
             self.offersTooCloseHint = offersTooCloseHint
+            self.offersLensFocalLengths = offersLensFocalLengths
         }
 
         /// Whether the Too Close Hint switch changes anything on these lenses: the camera shows the
@@ -1845,6 +1859,7 @@ enum SettingsSearch {
             case .pinch: offersPinch
             case .cameraControl: offersCameraControl
             case .tooCloseHint: offersTooCloseHint
+            case .lensButtonsInMillimeters: offersLensFocalLengths
             case .assistantAccess, .assistantAccessSwitch, .assistantAsk: offersAssistantAccessPage
             case .rateOrReview: offersRateOrReview
             case .help: offersHelp

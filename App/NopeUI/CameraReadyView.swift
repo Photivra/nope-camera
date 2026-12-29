@@ -488,6 +488,8 @@ struct CameraReadyView: View {
             \.showsNoRAWOnLensButtons, LensNoRAWLabel.isOn(setting: settings.showsNoRAWOnLensButtons, inVideo: model.video.isOn)
         )
         .environment(\.lensesAreInVideo, model.video.isOn)
+        // Whether the lens views name a lens by its focal length in millimeters, in Photo and in Video.
+        .environment(\.showsLensFocalLengths, settings.showsFocalLengths)
         // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsManualTools || model.isViewerOpen)

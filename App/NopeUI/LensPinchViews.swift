@@ -143,6 +143,10 @@ struct LensPinchLabel: View {
     /// the lens button does.
     @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
 
+    /// Whether Lens Buttons in mm is on: the first line is the lens's focal length, such as
+    /// "24 mm", in place of its magnification (``LensFocalLength``).
+    @Environment(\.showsLensFocalLengths) private var showsFocalLengths
+
     /// Creates the label.
     ///
     /// - Parameter lens: The lens a pinch has reached, or `nil`.
@@ -157,7 +161,7 @@ struct LensPinchLabel: View {
                 // 2 points between the lines, as in the two-line lens item
                 // (docs/design/release-1.1-final.md, section 2; issue #219).
                 VStack(spacing: NopeSpace.lensLines) {
-                    if let magnification = LensPinchLabel.magnification(of: lens) {
+                    if let magnification = LensFocalLength.label(for: lens, isOn: showsFocalLengths) ?? LensPinchLabel.magnification(of: lens) {
                         Text(verbatim: magnification)
                             .font(NopeFont.dialValue)
                     }

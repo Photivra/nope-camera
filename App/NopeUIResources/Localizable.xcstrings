@@ -7517,6 +7517,26 @@
       "comment" : "Explains the Too Close Hint switch in Settings › Screen. Ultra Wide is a lens; use the same translation as the lens's name.",
       "extractionState" : "manual"
     },
+    "Lens Buttons in mm" : {
+      "comment" : "Switch in Settings › Screen, and its Voice Control name: whether the camera's lens buttons show each lens's 35 mm equivalent focal length in millimeters, such as 24, in place of 1×. mm is the unit millimeters.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Lens Buttons in mm" : {
+      "comment" : "Settings search keywords for Lens Buttons in mm, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that shows the lens buttons as focal lengths in millimeters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "focal length, millimeters, millimetres, 35 mm equivalent, 24 mm, lens labels, lens names, zoom, 1×"
+          }
+        }
+      }
+    },
+    "Shows each lens as its 35 mm equivalent focal length, such as 24, in place of 1×." : {
+      "comment" : "Explains the Lens Buttons in mm switch in Settings › Screen. 24 is a focal length in millimeters and 1× is what the lens button shows with the switch off; keep both as written.",
+      "extractionState" : "manual"
+    },
     "Too Close Hint" : {
       "comment" : "Switch in Settings › Screen, and its Voice Control name: whether the camera shows the hint \"The subject may be too close to focus.\", in Photo and in Video.",
       "extractionState" : "manual"

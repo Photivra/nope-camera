@@ -83,6 +83,7 @@ struct FactorySettingsValuesTests {
         values.neutralFileNames = true
         values.showsProcessedMarker = false
         values.showsNoRAWOnLensButtons = false
+        values.showsFocalLengths = true
         values.photoSizes = ["wide": PhotoDimensions(width: 8064, height: 6048)]
         values.assistantAccess = true
         values.assistantAsk = .never
@@ -138,7 +139,7 @@ struct FactorySettingsValuesTests {
     }
 
     /// An app written for 1.2 calls the initializer without the video values: it still compiles,
-    /// keeps every value it passes and gets the package's built-in values for the eight it doesn't.
+    /// keeps every value it passes and gets the package's built-in values for the nine it doesn't.
     @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
         let maker: any InitializerOf12.Type = DeprecatedInitializer.self
         var expected = Self.changed
@@ -147,6 +148,7 @@ struct FactorySettingsValuesTests {
         expected.captureControlItems = []
         expected.offersControlsLock = false
         expected.showsCloseUpHint = true
+        expected.showsFocalLengths = false
         expected.video = .neutral
         expected.cameraMode = .photo
         expected.cameraModeOffer = .photoAndVideo

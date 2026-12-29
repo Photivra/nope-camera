@@ -227,6 +227,29 @@ extension NopeAppUITests {
         XCTAssertFalse(hint.appears(timeout: 3), "off: no hint")
     }
 
+    /// Lens Buttons in mm in Settings › Screen: off by default, and on, the lens buttons name the
+    /// lenses by focal length. A UI test, because the switch's way to the camera's lens buttons
+    /// needs the running app; the rules are unit-tested (`LensFocalLengthTests`,
+    /// `NopeSettingsTests`). The scenario's lenses are 13 mm and 24 mm.
+    @MainActor
+    func testTheLensButtonsInMillimetersSwitch() throws {
+        let app = launch("tooClose")
+        let wide = app.buttons["Wide"]
+        XCTAssertTrue(wide.appears(timeout: 20))
+        XCTAssertEqual(wide.value as? String, "1×", "off by default")
+        openSettingsScreen(app)
+        let row = settingsListElement(app, "settings.lensButtonsInMillimeters")
+        XCTAssertTrue(self.row(row, shows: "Lens Buttons in mm"), row.debugDescription)
+        XCTAssertEqual(switchValue(row), "0")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Found again: the audit scrolls the list, and can leave the row under a bar.
+        flipSwitch(settingsListElement(app, "settings.lensButtonsInMillimeters"))
+        XCTAssertEqual(switchValue(settingsListElement(app, "settings.lensButtonsInMillimeters")), "1")
+        closeSettingsToCamera(app)
+        XCTAssertEqual(app.buttons["Wide"].value as? String, "24 millimeters")
+        XCTAssertEqual(app.buttons["Ultra Wide"].value as? String, "13 millimeters")
+    }
+
     /// The Honesty page with the new entries at the largest text size, right to left and in
     /// night mode.
     @MainActor
