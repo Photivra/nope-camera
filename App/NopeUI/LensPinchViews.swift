@@ -221,7 +221,7 @@ enum PinchText {
         LocalizedStringResource(
             "Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture.",
             table: "Honesty", bundle: SettingsText.bundle,
-            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch. Draft wording for the Honesty review.")
+            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch. Approved by the maintainer, 2026-12-28.")
     }
 
     /// Where the setting is used, a line of its own under the explanation.
@@ -229,7 +229,7 @@ enum PinchText {
         LocalizedStringResource(
             "Rear cameras only. Not in Astro, while shooting, or at the largest text sizes.",
             table: "Honesty", bundle: SettingsText.bundle,
-            comment: "Note under the Pinch setting: when a pinch switches lenses. Shooting is taking photos and recording video. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English. Draft wording for the Honesty review.")
+            comment: "Note under the Pinch setting: when a pinch switches lenses. Shooting is taking photos and recording video. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 }
 
