@@ -334,6 +334,18 @@ public struct LowerEdgeContent<Content: View>: View {
     /// The height between the safe area and the screen's lower edge, in points.
     let bottomInset: CGFloat
 
+    /// Creates the view in its taller frame.
+    ///
+    /// - Parameters:
+    ///   - content: The view.
+    ///   - size: The view's own size, in points: the safe area's.
+    ///   - bottomInset: The height between the safe area and the screen's lower edge, in points.
+    init(content: Content, size: CGSize, bottomInset: CGFloat) {
+        self.content = content
+        self.size = size
+        self.bottomInset = bottomInset
+    }
+
     /// The view in the taller frame.
     public var body: some View {
         content
