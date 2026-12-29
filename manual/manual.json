@@ -134,7 +134,7 @@
         "copyright-line",
         "location",
         "remove-all-details",
-        "standard-file-tags",
+        "color-space-tags",
         "sign-each-photo",
         "assistant-access",
         "privacy-cover",
@@ -217,6 +217,7 @@
     }
   ],
   "removed": {
-    "look": "neutral-copies"
+    "look": "neutral-copies",
+    "standard-file-tags": "color-space-tags"
   }
 }

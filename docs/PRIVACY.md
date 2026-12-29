@@ -911,9 +911,9 @@ details" turns it off like every other item.
 - **What is written:** exactly the GPS tags `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`,
   `GPSLongitude` and, when the system reports a valid altitude, `GPSAltitudeRef` and
   `GPSAltitude` (EXIF 3.0, 4.6.6), with the system's own values (`PhotoLocation`,
-  `MetadataField.gpsFields`). `GPSVersionID` is allowed because EXIF requires it in a GPS
-  directory and a writer may add it; ImageIO on the iOS 27.2 Simulator doesn't add it to HEIF or
-  JPEG. **Not written:** direction, speed, accuracy, satellites, GPS date or time, area or
+  `MetadataField.gpsFields`), and `GPSVersionID`, the fixed value 2.3.0.0, because EXIF requires
+  it in a GPS directory; ImageIO on the iOS 27.2 Simulator doesn't add it to HEIF or JPEG itself,
+  so the app writes it with every location (maintainer's decision of 2026-12-28). **Not written:** direction, speed, accuracy, satellites, GPS date or time, area or
   destination. The read-back rejects any other GPS tag (the GPS directory is no longer allowed
   as a whole).
 - **How:** the DNG and the processed fallback get the location in AVFoundation's replacement
@@ -948,28 +948,31 @@ choice saved before is ignored. Every combination is encoded and read back in th
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
-### Standard File Tags
+### Fixed tags and Color Space Tags
 
-Settings › Privacy › Details in Each File › Standard File Tags, **on by default** (owner decision,
-2026-11-16) and outside "Remove all optional details", like signing
-(`MetadataSettings.writesStandardFileTags`). It writes the tags the Exif standard requires that
-are fixed values and say nothing about the photo, the device or the person:
+The Exif standard asks for a few tags that are fixed values and say nothing about the photo, the
+device or the person. Until 1.3 one switch, Standard File Tags, covered them all. Since 1.3 (the
+maintainer's decisions of 2026-12-28) each belongs to its own subject, and that switch is gone:
 
-| Tag | Value | Files |
-|---|---|---|
-| EXIF `ExifVersion` (`0x9000`) | `0232`, where the system's metadata has none | HEIF and JPEG |
-| EXIF `ComponentsConfiguration` (`0x9101`) | Y, Cb, Cr (`1 2 3 0`) | HEIF and JPEG |
-| EXIF `FlashpixVersion` (`0xA000`) | `0100` | HEIF and JPEG |
-| EXIF `ColorSpace` (`0xA001`) | 1 (sRGB) for an sRGB copy, `0xFFFF` (Uncalibrated) for Display P3 | HEIF and JPEG; ImageIO drops it from a Display P3 JPEG |
-| GPS `GPSVersionID` (`0x0000`) | 2.3.0.0 | Every file with a location (Location on) |
-| IFD0 `DateTime` (`0x0132`) when Date and Time is off | 19 characters: blanks and colons, the Exif standard's form for an unknown date | DNG (instead of the empty text of issue #65) |
+| Tag | Value | Files | When it is written |
+|---|---|---|---|
+| EXIF `ExifVersion` (`0x9000`) | `0232`, where the system's metadata has none | HEIF and JPEG | Always ("Locked") |
+| EXIF `FlashpixVersion` (`0xA000`) | `0100` | HEIF and JPEG | Always ("Locked") |
+| EXIF `ComponentsConfiguration` (`0x9101`) | Y, Cb, Cr (`1 2 3 0`) | HEIF and JPEG | Color Space Tags |
+| EXIF `ColorSpace` (`0xA001`) | 1 (sRGB) for an sRGB copy, `0xFFFF` (Uncalibrated) for Display P3 | HEIF and JPEG; ImageIO drops it from a Display P3 JPEG | Color Space Tags |
+| GPS `GPSVersionID` (`0x0000`) | 2.3.0.0 | Every file with a location | With every location ("Location") |
+| IFD0 `DateTime` (`0x0132`) | The standard's blank date | DNG | Whenever Date and Time is off (below, "Four TIFF fields every DNG carries") |
+
+Settings › Privacy › Details in Each File › Color Space Tags (`MetadataSettings.writesColorSpaceTags`)
+is **on by default** and outside "Remove all optional details", like signing. Settings that had
+Standard File Tags off have Color Space Tags off. The Exif standard asks for both of its tags in a
+JPEG, so with it off the app's copies leave out two tags the standard requires.
 
 ImageIO writes `ExifVersion` itself into the copies it develops, but a processed fallback encoded
 from metadata without one had none. Each value comes from the allowlist
-(the locked image structure fields, or the Location item's GPS fields); a value the system's own
-metadata already has is kept. The blank date has no digits, so it says nothing about when the
-photo was taken. **Off** writes the minimal set the app wrote before: no added tags, and an empty
-`DateTime` in a DNG with the date off.
+(the locked image structure fields); a value the system's own metadata already has is kept.
+**Off** adds neither of the switch's tags. A DNG gets none either way, so the switch changes nothing
+in it. The color profile isn't part of Color Space Tags: every file keeps its own ("Locked").
 
 ImageIO can't write `YCbCrPositioning` (IFD0 `0x0213`), which exiftool also expects in a JPEG:
 `CGImageProperties.h` has no key for it, and neither a `{TIFF}` value nor an XMP
@@ -977,7 +980,7 @@ ImageIO can't write `YCbCrPositioning` (IFD0 `0x0213`), which exiftool also expe
 `ColorSpace` in a Display P3 JPEG, would need the app to edit the file's bytes, which AGENTS.md
 allows only where no system API exists, with fuzzing; that is an open owner decision.
 
-### Locked (the photo breaks without these)
+### Locked (always saved)
 
 | Item | Why it can't be removed (shown in the app) |
 |---|---|
@@ -988,8 +991,9 @@ allows only where no system API exists, with fuzzing; that is an open owner deci
 | DNG version | Required by the DNG standard; editors refuse the file without it |
 | Orientation | Without it the photo shows sideways or upside down |
 | Color profile (HEIF and JPEG) | Without it colors look washed out or oversaturated |
+| Version numbers (HEIF and JPEG): `ExifVersion` and `FlashpixVersion` | The photo file standard asks for them; the photo opens without them |
 
-The locked items describe the camera's sensor and color, not the person. Whether any of them
+The locked items describe the file and the camera's sensor and color, not the person. Whether any of them
 (the color matrices, the as-shot white balance, the black and white levels) differs between two
 devices of the same model hasn't been checked, so the app doesn't say they can't identify a
 device or link photos (`docs/TESTING.md`, "What was tested on real hardware").
@@ -1176,12 +1180,11 @@ the replacement metadata's `{TIFF}` dictionary has `DateTime`, `Make`, `Model` a
 `HostComputer` and the resolution keys aren't needed; an empty text for each of the four works,
 and `NSNull` doesn't. So every DNG's dictionary has all four (`MetadataPlan.requiredRAWTIFFFields`):
 the real value when the item's switch is on, and an empty text, never a made-up value, when it is
-off. An empty field says nothing about the date, camera or software. With Standard File Tags on
-(the default), `DateTime` is instead the Exif standard's unknown form, blanks and colons
-(`MetadataPlan.unknownDateTime`), which `exiftool -validate` accepts where it reports the empty
+off. An empty field says nothing about the date, camera or software. `DateTime` is instead the Exif
+standard's unknown form, 19 characters of blanks and colons (`MetadataPlan.unknownDateTime`), which `exiftool -validate` accepts where it reports the empty
 text as an invalid date; it holds no date either. The read-back accepts each of the four when its
 switch is off only if it is that value (empty: one NUL, a count of 0, only NULs, or the tag left
-out; and for `DateTime` with Standard File Tags on, any blank date: at most 19 characters, each a
+out; and for `DateTime`, any blank date: at most 19 characters, each a
 blank or a colon, with or without NUL padding): which encoding AVFoundation writes is a device
 check below; a digit or any other text fails. HEIF
 and JPEG don't need them, so they leave them out when the switch is off. `UniqueCameraModel`
@@ -1260,11 +1263,10 @@ Simulator has no camera and no real DNG can be made in a unit test:
   which shows the HEIF, with HEIF chosen in Paired with RAW;
 - an exiftool dump of each saved file matches the tables above;
 - with "Remove all optional details" on (the default) and with every switch on, a RAW is saved
-  (issue #65), and the saved DNG's `DateTime`, `Make`, `Model` and `Software` are empty with the
+  (issue #65), and the saved DNG's `Make`, `Model` and `Software` are empty with the
   switches off: note which encoding AVFoundation uses (one NUL, a count of 0, or the tag left
-  out), and that the read-back accepts it; with Standard File Tags on (the default), a RAW is
-  still saved and its `DateTime` is the 19-character blank date, byte for byte (exiftool
-  `-IFD0:ModifyDate -b`), and `exiftool -validate` reports no date warning; with it off, as before;
+  out), and that the read-back accepts it; with Date and Time off, a RAW is saved, its `DateTime` is the 19-character blank date, byte for byte (exiftool
+  `-IFD0:ModifyDate -b`), and `exiftool -validate` reports no date warning;
 - on a lens without Bayer RAW, the processed fallback HEIF (and JPEG) is saved with "Remove all
   optional details" on: it is written through the same `fileDataRepresentation(with:)` call
   without the four TIFF fields, and whether AVFoundation needs them for a processed photo too

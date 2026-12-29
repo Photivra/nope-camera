@@ -10,7 +10,7 @@ struct MetadataPresentationTests {
     }
 
     @Test func lockedItemsMatchThePrivacyPlan() {
-        #expect(LockedMetadataItem.allCases.count == 7)
+        #expect(LockedMetadataItem.allCases.count == 8)
     }
 }
 

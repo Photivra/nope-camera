@@ -308,7 +308,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         settingsElement(app, "settings.details").tap()
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
-        settingsElement(app, "settings.details.standardFileTags")
+        settingsElement(app, "settings.details.colorSpaceTags")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 

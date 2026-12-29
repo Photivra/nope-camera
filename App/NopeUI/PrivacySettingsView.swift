@@ -9,7 +9,7 @@ import SwiftUI
 /// access notice and Open Settings under it when access is refused; Date and Time, the switches
 /// about when the file was made, then Neutral File Names (issue #133; docs/plans/1.1.0.md,
 /// decision 40); Other Details, one switch per other optional item with what turning it off
-/// costs; Standard File Tags (outside the
+/// costs; Color Space Tags (outside the
 /// master switch, on by default); Always Saved, the items every file keeps, each locked with the
 /// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 /// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -53,7 +53,7 @@ struct PrivacySettingsView: View {
             itemsSection
             outsideItemsSection
             rawPreviewSection
-            standardTagsSection
+            colorSpaceTagsSection
             if pictureStyles != nil { pictureStyleNameSection }
             lockedSection
         }
@@ -166,7 +166,7 @@ struct PrivacySettingsView: View {
         } footer: {
             Text(
                 "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
         }
     }
 
@@ -270,24 +270,23 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// The Standard File Tags switch (`MetadataSettings.writesStandardFileTags`): fixed values the
-    /// Exif standard requires, on by default and outside the master switch, with its explanation
-    /// under its name.
-    private var standardTagsSection: some View {
+    /// The Color Space Tags switch (`MetadataSettings.writesColorSpaceTags`): on by default and
+    /// outside the master switch, like Preview in RAW Files. The color profile is not part of it.
+    private var colorSpaceTagsSection: some View {
         Section {
             Toggle(
                 isOn: Binding(
-                    get: { settings.metadata.writesStandardFileTags },
-                    set: { settings.setWritesStandardFileTags($0) })
+                    get: { settings.metadata.writesColorSpaceTags },
+                    set: { settings.setWritesColorSpaceTags($0) })
             ) {
                 SettingLabel(
-                    title: Text(SettingsText.standardFileTags),
+                    title: Text(SettingsText.colorSpaceTags),
                     explanation: Text(
-                        "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone.",
+                        "The tags that name the color space and the order of the color channels in HEIF and JPEG copies. Off: the app doesn't add them, though the photo file standard asks for them. The color profile is always saved.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant."))
+                        comment: "Explains the Color Space Tags switch. Approved by the maintainer, 2026-12-28. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             }
-            .settingsRow(.detailsStandardFileTags, learnMore: nil)
+            .settingsRow(.detailsColorSpaceTags, learnMore: nil)
         }
     }
 
@@ -331,8 +330,8 @@ struct PrivacySettingsView: View {
                 .accessibilityIdentifier(SettingsID.detailsAlwaysSaved.rawValue)
         } footer: {
             Text(
-                "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you.",
-                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+                "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you.",
+                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-28.")
         }
     }
 
@@ -349,7 +348,7 @@ struct PrivacySettingsView: View {
         if metadata.removesAllOptionalDetails {
             Text(
                 "Fewest Details", tableName: "Honesty", bundle: .module,
-                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
+                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Color Space Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
         } else if metadata.isOn(.location) {
             Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
         } else {
@@ -416,6 +415,7 @@ struct PrivacySettingsView: View {
         case .dngVersion: LocalizedStringResource("DNG Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
         case .orientation: LocalizedStringResource("Orientation", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: which way up the photo is. Honesty wording: a fluent speaker must review every translation before release.")
         case .colorProfile: LocalizedStringResource("Color Profile (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.")
+        case .versionNumbers: LocalizedStringResource("Version Numbers (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Always saved: the version numbers of the photo file standard (Exif) in HEIF and JPEG files. HEIF and JPEG are file format names. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -432,6 +432,7 @@ struct PrivacySettingsView: View {
         case .dngVersion: LocalizedStringResource("Required by the DNG standard. Editors refuse the file without it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
         case .orientation: LocalizedStringResource("Without it, the photo shows sideways or upside down.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the orientation is always saved. Honesty wording: a fluent speaker must review every translation before release.")
         case .colorProfile: LocalizedStringResource("Without it, colors look washed out or oversaturated.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color profile is always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .versionNumbers: LocalizedStringResource("Two numbers the photo file standard asks for. A photo opens without them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the version numbers are always saved. Must not claim that a photo needs them to open. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 }

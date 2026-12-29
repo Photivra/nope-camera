@@ -9,12 +9,12 @@ settings: settings.details, settings.details.dateAndTime, settings.details.subSe
 screens: settings.details
 since: 1.0.0
 claims: C6
-related: copyright-line, standard-file-tags, file-names
+related: copyright-line, color-space-tags, file-names
 tests: MetadataSettingsTests, MetadataPlanTests, MovieMetadataPlanTests, MetadataVerifierTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
-Each photo and video holds only the optional details you choose. A few details are always saved,
-because the file can't be opened or shown correctly without them.
+Each photo and video holds only the optional details you choose. A few details are
+always saved.
 
 ## Choose the details {#choose}
 
@@ -51,7 +51,7 @@ Remove All Optional Details doesn't change the switches below the lists:
 ## Always saved {#always}
 
 The page lists them under **{ui:Always Saved}**, each with a lock.
-{ui:A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you.}
+{ui:Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you.}
 
 ## Good to know {#notes}
 

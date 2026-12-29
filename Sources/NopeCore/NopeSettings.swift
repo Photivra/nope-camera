@@ -629,12 +629,20 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Turns the standard file tags on or off, and saves the change.
+    /// Turns the color space tags on or off, and saves the change.
     ///
-    /// - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
-    public func setWritesStandardFileTags(_ isOn: Bool) {
-        save.metadata.writesStandardFileTags = isOn
+    /// - Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+    public func setWritesColorSpaceTags(_ isOn: Bool) {
+        save.metadata.writesColorSpaceTags = isOn
         storeSave()
+    }
+
+    /// The name of ``setWritesColorSpaceTags(_:)`` in 1.2, when the choice covered more tags.
+    ///
+    /// - Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+    @available(*, deprecated, renamed: "setWritesColorSpaceTags(_:)")
+    public func setWritesStandardFileTags(_ isOn: Bool) {
+        setWritesColorSpaceTags(isOn)
     }
 
     /// Turns the RAW files' preview for file browsers on or off, and saves the change.

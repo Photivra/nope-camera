@@ -432,7 +432,7 @@ extension NopeAppUITests {
                 "Warning, Not signed, The signature couldn't be made", "5 optional details in the files", "No location in the files",
             ])
         try audit(app)
-        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Standard File Tags")))
+        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Color Space Tags")))
         try audit(app, afterScrolling: true)
         XCTAssertTrue(scrollDetails(app, to: app.buttons["Open in Photos"]))
         try audit(app, afterScrolling: true)

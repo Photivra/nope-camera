@@ -80,20 +80,19 @@ struct MetadataVerifierTests {
         }
     }
 
-    /// With the standard file tags on (the default), a DNG's `DateTime` may also be the Exif
-    /// standard's unknown date, blanks and colons; with them off, and for the other three fields,
-    /// it fails.
-    @Test func theStandardUnknownDatePassesOnlyForTheDateWithTheStandardTagsOn() {
+    /// A DNG's `DateTime` may also be the Exif standard's unknown date, blanks and colons, with
+    /// the color space tags on or off; in the other three fields it fails.
+    @Test func theStandardUnknownDatePassesOnlyForTheDate() {
         var minimal = MetadataSettings()
-        minimal.writesStandardFileTags = false
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), false)] {
+        minimal.writesColorSpaceTags = false
+        for plan in [Self.plan, MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
             for tag: UInt16 in [0x0132, 0x010F, 0x0110, 0x0131] {
                 let root = CleanFiles.tiff(for: allowlist)
                 root.entries.removeAll { $0.0 == tag }
                 root.entries.append((tag, .ascii(MetadataPlan.unknownDateTime)))
                 let found = violations(Data(TIFFBuilder.build(root)), .raw, allowlist)
-                let passes = standardTags && tag == 0x0132
+                let passes = tag == 0x0132
                 #expect(found == (passes ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, tag))]), "\(tag)")
             }
         }
@@ -101,40 +100,38 @@ struct MetadataVerifierTests {
     }
 
     /// However AVFoundation stores the blank date, padded with NULs, trimmed or all blanks, it
-    /// passes with the standard file tags on; a real date, a digit or a longer text fails, and
-    /// with the standard file tags off only the empty text passes.
+    /// passes, with the color space tags on or off; a real date, a digit or a longer text fails.
     @Test func everyBlankDateEncodingPassesAndRealDatesFail() {
         let blank = Array(MetadataPlan.unknownDateTime.utf8)
-        // Each value, whether it is a blank date, and whether it is the empty text.
-        let encodings: [(TIFFBuilder.Value, Bool, Bool)] = [
-            (.ascii(MetadataPlan.unknownDateTime), true, false),
-            (.raw(type: 2, count: 20, bytes: blank + [0]), true, false),
-            (.raw(type: 2, count: 24, bytes: blank + [0, 0, 0, 0, 0]), true, false),
-            (.ascii("    :  :     :  :"), true, false),
-            (.ascii(String(repeating: " ", count: 19)), true, false),
-            (.ascii("  :  "), true, false),
-            (.ascii(""), true, true),
-            (.raw(type: 2, count: 4, bytes: [0, 0, 0, 0]), true, true),
-            (.raw(type: 2, count: 20, bytes: [0x20, 0x20, 0, 0x32] + blank.dropFirst(4) + [0]), true, false),
-            (.ascii("2026:11:16 10:42:07"), false, false),
-            (.ascii("    :  :     :  :0 "), false, false),
-            (.ascii("    -  -     :  :  "), false, false),
-            (.ascii(String(repeating: " ", count: 20)), false, false),
-            (.raw(type: 2, count: 20, bytes: blank.dropLast() + [0x37, 0]), false, false),
-            (.bytes(blank), false, false),
+        // Each value, and whether it is a blank date.
+        let encodings: [(TIFFBuilder.Value, Bool)] = [
+            (.ascii(MetadataPlan.unknownDateTime), true),
+            (.raw(type: 2, count: 20, bytes: blank + [0]), true),
+            (.raw(type: 2, count: 24, bytes: blank + [0, 0, 0, 0, 0]), true),
+            (.ascii("    :  :     :  :"), true),
+            (.ascii(String(repeating: " ", count: 19)), true),
+            (.ascii("  :  "), true),
+            (.ascii(""), true),
+            (.raw(type: 2, count: 4, bytes: [0, 0, 0, 0]), true),
+            (.raw(type: 2, count: 20, bytes: [0x20, 0x20, 0, 0x32] + blank.dropFirst(4) + [0]), true),
+            (.ascii("2026:11:16 10:42:07"), false),
+            (.ascii("    :  :     :  :0 "), false),
+            (.ascii("    -  -     :  :  "), false),
+            (.ascii(String(repeating: " ", count: 20)), false),
+            (.raw(type: 2, count: 20, bytes: blank.dropLast() + [0x37, 0]), false),
+            (.bytes(blank), false),
         ]
         var minimal = MetadataSettings()
-        minimal.writesStandardFileTags = false
+        minimal.writesColorSpaceTags = false
         let dateTime: UInt16 = 0x0132
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), false)] {
+        for plan in [Self.plan, MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
-            for (value, isBlank, isEmpty) in encodings {
+            for (value, isBlank) in encodings {
                 let root = CleanFiles.tiff(for: allowlist)
                 root.entries.removeAll { $0.0 == dateTime }
                 root.entries.append((dateTime, value))
                 let found = violations(Data(TIFFBuilder.build(root)), .raw, allowlist)
-                let passes = standardTags ? isBlank : isEmpty
-                #expect(found == (passes ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, dateTime))]), "\(value)")
+                #expect(found == (isBlank ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, dateTime))]), "\(value)")
             }
         }
         #expect(!MetadataAllowlist.TextRule.blankDate.accepts(nil))

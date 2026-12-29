@@ -318,7 +318,8 @@ struct MetadataPropertiesTests {
 
     /// Regression test for issue #65: for every one of the 16,384 switch combinations, a DNG's
     /// replacement metadata has DateTime, Make, Model and Software in `{TIFF}`, each a string:
-    /// the system's value when its switch is on, and empty when it is off. HEIF and JPEG get
+    /// the system's value when its switch is on, and when it is off empty, or for the date the
+    /// Exif standard's blank form. HEIF and JPEG get
     /// none of them unless the switch is on.
     @Test func rawPropertiesAlwaysHoldTheFourTIFFFields() {
         let system = Self.systemMetadata["{TIFF}"] as! [String: Any]
@@ -328,7 +329,7 @@ struct MetadataPropertiesTests {
             let tiff = plan.properties(for: .raw, from: Self.systemMetadata)["{TIFF}"] as? [String: Any] ?? [:]
             let expected: [String: String] = [
                 "DateTime": settings.isOn(.dateAndTime)
-                    ? system["DateTime"] as! String : settings.writesStandardFileTags ? MetadataPlan.unknownDateTime : "",
+                    ? system["DateTime"] as! String : MetadataPlan.unknownDateTime,
                 "Make": settings.isOn(.cameraMakeAndModel) ? system["Make"] as! String : "",
                 "Model": settings.isOn(.cameraMakeAndModel) ? system["Model"] as! String : "",
                 "Software": plan.softwareValue(systemSoftware: system["Software"] as? String) ?? "",

@@ -96,23 +96,34 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     /// cleaned; an app that sets the text itself cleans it with ``CopyrightLine/cleaned(_:)``.
     public var copyrightNotice: String
 
-    /// Whether files carry the standard file tags. Stored as an optional so settings saved before
-    /// it existed still decode; read ``writesStandardFileTags``.
+    /// Whether copies carry the color space tags. Stored under the name it had in 1.2, when the
+    /// choice covered other tags too, so an earlier choice stays, and as an optional, so settings
+    /// saved before it existed still decode; read ``writesColorSpaceTags``.
     private var storedWritesStandardFileTags: Bool?
 
-    /// Whether files carry the tags the Exif standard requires that say nothing about the photo,
-    /// the device or the person ("Standard File Tags", owner decision 2026-11-16): on by default,
-    /// and outside the master switch, like ``signsPhotos``.
+    /// Whether HEIF and JPEG files carry the EXIF tags that describe their colors: `ColorSpace`
+    /// (sRGB, or uncalibrated for Display P3) and `ComponentsConfiguration` (Y, Cb, Cr). On by
+    /// default, and outside the master switch, like ``signsPhotos`` (the maintainer's decision of
+    /// 2026-12-28). None of the values identifies anything.
     ///
-    /// When on, ``MetadataPlan`` writes into HEIF and JPEG files the EXIF `ExifVersion` (2.32),
-    /// `ComponentsConfiguration` (Y, Cb, Cr), `FlashpixVersion` (1.0) and `ColorSpace` (sRGB, or
-    /// uncalibrated for Display P3), into every file with a location the GPS `GPSVersionID`
-    /// (2.3.0.0), and into a DNG whose date switch is off a `DateTime` of blanks and colons,
-    /// the Exif standard's "unknown" form, instead of an empty string. Off writes the minimal set
-    /// the app wrote before. None of the values identifies anything.
-    public var writesStandardFileTags: Bool {
+    /// The Exif standard requires both tags in a JPEG; a picture opens without them. The color
+    /// profile is not part of the choice: every file keeps its profile, because its colors are
+    /// wrong without it. A DNG gets neither tag.
+    ///
+    /// In 1.2 the choice was `writesStandardFileTags` and covered four more values, which are now
+    /// always written where they apply: `ExifVersion` and `FlashpixVersion` in every HEIF and
+    /// JPEG, `GPSVersionID` with every location, and a DNG's blank date
+    /// (``MetadataPlan/unknownDateTime``) whenever ``MetadataItem/dateAndTime`` is off.
+    public var writesColorSpaceTags: Bool {
         get { storedWritesStandardFileTags ?? true }
         set { storedWritesStandardFileTags = newValue ? nil : false }
+    }
+
+    /// The name of ``writesColorSpaceTags`` in 1.2, when it covered more tags.
+    @available(*, deprecated, renamed: "writesColorSpaceTags")
+    public var writesStandardFileTags: Bool {
+        get { writesColorSpaceTags }
+        set { writesColorSpaceTags = newValue }
     }
 
     /// Whether a RAW file gets its preview. Stored as an optional so settings saved before it

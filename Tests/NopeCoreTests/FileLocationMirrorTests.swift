@@ -344,12 +344,12 @@ struct PhotoLocationTests {
 
         var settings = MetadataSettings()
         settings.set(.location, isOn: true)
-        // The GPS version the standard file tags add is tested in `StandardFileTagsTests`.
-        settings.writesStandardFileTags = false
         var on = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         on.location = place
         let gps = on.properties(for: format, from: source)["{GPS}"] as? [String: Any]
-        #expect(gps?.count == 6)
+        // The six fields of the location, and the GPS directory's version.
+        #expect(gps?.count == 7)
+        #expect(gps?["GPSVersion"] as? [Int] == [2, 3, 0, 0])
         #expect(gps?["Latitude"] as? Double == 10)
         #expect(gps?["Speed"] == nil)
 
@@ -357,7 +357,7 @@ struct PhotoLocationTests {
         // its DNG, and nothing else.
         let developed = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: source, orientation: 1)
         let copied = developed["{GPS}"] as? [String: Any]
-        #expect(copied?.keys.sorted() == ["Latitude"])
+        #expect(copied?.keys.sorted() == ["GPSVersion", "Latitude"])
     }
 
     /// The tags written match the allowlist: a file built from the location's tags passes.
