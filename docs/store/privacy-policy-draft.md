@@ -1,173 +1,149 @@
 # Photivra Nope Camera privacy policy
 
-Effective date: 2026-11-23. Last updated: 2026-12-27. App version: 1.2.0.
+Effective date: 2026-12-29. Last updated: 2026-12-29. App version: 1.2.0.
 
 This policy covers the Photivra Nope Camera app for iPhone and iPad, and its Apple Watch app, published by
 Shackelford Creative, LLC. It doesn't cover photivra.com or other Photivra products, which have their own policies.
 
-## The short version
-
-The app doesn't collect any data. It has no accounts, no analytics, no ads and no crash reporting,
-and it makes no network connections. Your photos, videos and settings stay on your device, or on a
-drive you choose, in places you control.
-
 ## What we collect
 
-Nothing. The app doesn't send any information to us or to anyone else. We can't see your photos,
-your videos, your settings, how you use the app, or that you use it at all. The App Store privacy
-label for the app says "Data Not Collected".
+Nothing. The app has no accounts, analytics, ads or crash reporting, and makes no network connections.
+It sends nothing to us or to anyone else. We can't see your photos, your videos, your settings, how
+you use the app, or that you use it at all. Its App Store privacy label says "Data Not Collected".
 
 The App Store gives the developer totals from Apple's own records, such as how many times the app
-was viewed in the store and downloaded. They come from Apple, not from the app. The app itself
-sends nothing.
+was viewed in the store and downloaded. The app itself sends nothing.
 
 ## No network connections
 
-The app contains no networking code and makes no network connections. To check, turn on App
-Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the
-last 7 days, starting from when you turn it on. The app should list none. iOS itself, for example
-iCloud Photos, makes its own connections.
+The app contains no networking code. To check, turn on App Privacy Report (Settings › Privacy &
+Security). It lists every domain an app contacts during the last 7 days, starting from when you
+turn it on. The app should list none. iOS itself, for example iCloud Photos, makes its own
+connections.
 
-The links in the app, on the About screen, leave the app only when you tap them. The source
-code and this policy open in your web browser. Rate or Review opens the App Store's page for
-rating or reviewing the app. The app doesn't fetch any of them; your browser or the App Store
-does, under its own privacy settings. The app never asks you for a rating and doesn't record
-whether you tapped a link. Ratings and reviews you write in the App Store are public.
-
-The Apple Watch app sends only your commands, such as the shutter and the delay, to the app on your
-iPhone, and gets back only short status, such as "Saved and signed". No photos, videos or photo
-details go to the watch. Of a video, it gets only the length and whether it is signed. watchOS and
-iOS carry these messages between your paired devices in their own way; neither app opens a network
-connection.
+- **Links.** The About screen's links open only when you tap them, in your browser or the App Store,
+  under their own privacy settings. The app never asks for a rating and doesn't record whether you
+  tapped a link. App Store ratings and reviews are public.
+- **Apple Watch.** The watch app sends only your commands, such as the shutter and the delay, to your
+  iPhone, and gets back only short status, such as "Saved and signed", never photos, videos or photo
+  details. Of a video, it gets only the length, whether it is signed and whether frames are missing.
+  watchOS and iOS carry these messages between your paired devices in their own way;
+  neither app opens a network connection.
 
 ## What stays on your device
 
-- **Your photos and videos.** The app saves each photo straight to your photo library. It saves
-  each video there when the recording ends, or to a drive if you choose one. It keeps no copy of
-  either. While it is open it keeps small previews of your recent photos and videos in memory, to
-  show them to you; they are released when the app goes to the background. Saving a RAW together
-  with a HEIF or JPEG copy as one photo needs a short-lived file; Photos takes it, and the app
-  deletes anything left.
-- **Temporary files for videos.** A video is too large to keep in memory, so the app records it to
-  a temporary file in its own storage. The file is deleted once the video is saved or can't be
-  saved. If the app is closed before that, the file is deleted the next time the app opens. If your
-  device locks while a video is saving, the app can still read its temporary file until the video
-  is saved, so that it can finish. You can turn this off with Finish Saving While Locked; the video
-  may then be lost.
-- **Videos on a drive.** If you choose to record to an external drive, the video is saved only
-  there, not on your device or in Photos. The app can use only the file it records; it can't list
-  or read anything else on the drive. The app doesn't encrypt the video, so anyone who has the
-  drive may be able to open it. If the drive is removed, or the app is closed, before the video is
-  saved, an unfinished file can stay on the drive. The app hasn't checked that file, so it may hold
-  details you turned off, and the app can't delete it. With Clip Names on, the camera letter, reel,
-  scene and take you set, and the mark of a good take, are in the video's file name on the drive,
-  never inside the file.
-- **Details of your last photo or video.** To show you what's in the photo or video you just took,
-  the app keeps a list of its details in memory. The list is gone when the app quits.
-- **Your settings and presets.** Your choices (formats, privacy switches, signing and other
-  options) and any presets you save are stored on your device in the app's own storage. They
+The app doesn't sync or send any of this:
+
+- **Your photos and videos.** Each photo goes straight to your photo library, and each video goes
+  there when the recording ends, or to a drive if you choose one. The app stores no copy of either. It
+  keeps small previews of recent photos and videos in memory until it goes to the background.
+- **Files on a drive.** A photo or video you save to an external drive is only there, not in Photos;
+  while the drive isn't connected, it goes to Photos. The app can use only the files it saves, and
+  can't list or read anything else on the drive. It doesn't encrypt them, so anyone who has the drive
+  may be able to open them. If the drive is removed, or the app is closed, before a video is saved, an
+  unfinished file can stay on the drive. The app hasn't checked that file, so it may hold details you
+  turned off, and the app can't delete it. With Clip Names on, the camera letter, reel, scene and take
+  you set, and the mark of a good take, are in the video's file name on the drive, never inside the
+  file.
+- **Details of your last photo or video.** The app keeps them in memory, to show you, until it quits.
+- **Your settings and presets.** They are in the app's own storage and your device backups. They
   include an identifier of the microphone and of the drive you choose, so that the app can use them
-  again. These are never written into a video. The app doesn't sync or send them. Like other app
-  data, they are included in your device backups. A preset or scene name you type goes through the
-  keyboard you use, as any typing does.
-- **Your LUTs.** The .cube files you import in LUTs, in Settings, are read only when you
-  pick them in the app or open them in it from another app, checked, and kept in the app's own
-  storage with their names and switches. The app doesn't sync or send them; like other app data,
-  they are included in your device backups. A backup you export is saved where you choose.
-- **Temporary files.** Saving some photos, sharing a photo from the app, and exporting a backup of
-  your LUTs use a temporary file. The app deletes it when that ends, or the next time the app opens.
-- **Logs.** The app writes no photos, videos or sound, and none of their details, to the system
-  log.
+  again; these are never written into a file. A preset or scene name you type goes through the keyboard
+  you use, as any typing does.
+- **Your LUTs.** The app reads a .cube file only when you pick it or open it in the app. It
+  checks the file and keeps it, with its name and switches, in its own storage and your device
+  backups. A backup you export is saved where you choose.
+- **Temporary files.** Saving some photos (such as a RAW with a HEIF or JPEG copy as one photo),
+  sharing a photo and exporting a backup of your LUTs use a temporary file. So does each video, which
+  is too large to keep in memory. The app deletes the file when that ends, or the next time the app
+  opens. If your device locks while a video is saving, the app can still read the video's temporary
+  file, so that it can finish. You can turn this off with Finish Saving While Locked; the video may
+  then be lost.
+- **Logs.** The app writes no photos, videos or sound, and none of their details, to the system log.
 
 ## Permissions
 
 - **Camera:** to take the photos and videos you ask for.
-- **Microphone, only for video:** to record sound with your videos. iOS asks your permission when
-  you first use Video with Sound on. While the camera is in Video with Sound on, the app also
-  listens before you record, to show the sound level; it keeps none of that sound. If you turn on
-  Headphone Monitoring, the sound is also played to your headphones. Recorded sound is saved only
-  in the video file. With Sound off, or in Photo, the app doesn't use the microphone.
-- **Photos, add only:** to save your photos and videos. The app can only add them to your library.
-  iOS doesn't let it see your existing photos or videos.
-- **Drives, only if you record to one:** to save videos to an external drive. iOS asks your
-  permission when you tap Record to a Drive.
-- **Location, only if you turn it on:** location is off by default. If you turn it on, iOS asks
-  your permission and shows the location arrow while the app uses it, and the location is written
-  into the photos and videos you take. A video gets one point, where the recording started, never
-  your path. The app never sends it anywhere.
+- **Microphone, only for video:** to record sound with your videos. iOS asks your permission when you
+  first use Video with Sound on. While the camera is in Video with Sound on, the app also listens
+  before you record, to show the sound level; it keeps none of that sound. If you turn on Headphone
+  Monitoring, the sound is also played to your headphones. Recorded sound is saved only in the video
+  file. With Sound off, or in Photo, the app doesn't use the microphone.
+- **Photos, add only:** to save your photos and videos. iOS doesn't let the app see your existing ones.
+- **Drives, only if you save to one:** to save photos or videos to an external drive.
+- **Location, only if you turn it on:** off by default. If you turn it on, iOS asks your permission
+  and shows the location arrow while the app uses it. The app writes the location into the photos
+  and videos you take, and never sends it anywhere. A video gets one point, where the recording
+  started, never your path.
 
 You can change each permission at any time in Settings.
 
 ## What's written into your photos and videos
 
 By default the app removes every optional detail and adds no signature. A file keeps only what it
-needs to open and to display or play correctly (such as its size, color data and orientation). The
-same switches cover photos and videos. You choose which other details to add, one switch at a time,
-for example the date and time, the camera and lens model, or your location. The app explains each
-one, and `docs/PRIVACY.md` in the public source code lists every item.
+needs to open and to display or play correctly, such as its size, color data and orientation. The same
+switches cover photos and videos. You turn on other details one switch at a time, such as the date and time, the camera and lens model, or your location.
+The app explains each one, and `docs/PRIVACY.md` in the public source code lists every item.
 
-The app never writes serial numbers into your photos or videos, and writes no unique image IDs
-unless you turn on Maker Notes: Apple's maker notes hold IDs for each photo, which can link your
-photos.
+The app never writes serial numbers into your photos or videos. It writes no unique image IDs unless you turn
+on Maker Notes: Apple's maker notes hold IDs for each photo, which can link your photos.
 
 ## The signature (Content Credentials)
 
-Signing is off by default. When you turn it on, each photo and video is signed so that anyone can
-check whether the file has changed since it was signed. The signature names the app and its version
-as the maker. It is not proof: anyone could make a file that says the same, and it doesn't show who
-took the photo or video. An edit, or sharing in a way that converts the file, removes or breaks the
-signature; to keep it, share the original file.
+Signing is off by default; you turn it on or off in Settings. A signature lets anyone check whether
+the file has changed since it was signed. It names the app and its version as the maker. It is not
+proof: anyone could make a file that says the same, and it doesn't show who took the photo or video. An edit,
+or sharing in a way that converts the file, removes or breaks it; to keep it, share the original
+file.
 
-- A new signing key is made for every photo and video inside your device's Secure Enclave, used
-  once and then discarded. The key never leaves the Secure Enclave. Because every file has its own
-  key, signatures can't link your photos and videos to each other or to your device.
-- The signature contains: the app name and version (the same for everyone), a random ID for that
-  file, a description of the photo or video as a camera capture (for a video, also its format, what
-  the camera did to it, and whether stabilization was on), and a certificate whose details are the
-  same for every user (no name, email, device or location). The signature holds no date or time.
-- A photo copy or a video saved with a LUT also says that a LUT you chose was applied. It names
-  the LUT only if you turn on LUT Name.
-- With LUT in RAW Files on (off by default), a RAW file saved with a LUT
-  holds the LUT's color table as settings for RAW editors, signed or not. A LUT only you have
-  can link those files to each other and to your device, with or without its name. A signed one also says that it holds a LUT you chose. The
-  file and the signature name the LUT only if you turn on LUT Name.
-- You can turn signing off in Settings.
+- **The key.** Each photo and video gets a new signing key, made inside your device's Secure Enclave. The key
+  never leaves it and is discarded after one use, so signatures can't link your photos and videos
+  to each other or to your device.
+- **What it contains.** The app name and version (the same for everyone), a random ID for that file, a
+  description of the photo or video as a camera capture (for a video, also its format, what the camera
+  did to it, and whether stabilization was on), and a certificate whose details are the same for every
+  user (no name, email, device or location). It holds no date or time.
+- **LUTs.** If you used a LUT, the signature of a copy or a video says that a LUT you chose was
+  applied.
+- **LUTs in RAW files.** With LUT in RAW Files on (off by default), a RAW file holds the LUT's color
+  table as settings for RAW editors, signed or not, and its signature says that it holds a LUT you
+  chose. A LUT only you have can link those files to each other and to your device, with or without
+  its name.
+- **LUT names.** The file and the signature name the LUT only if you turn on LUT Name.
 
 ## What your device may still do outside the app's control
 
-Once a photo or video is in your library, iOS and the Photos app handle it. The Honesty screen in
-the app (Settings, then Honesty) explains each of these and names the setting where there is one:
+iOS and the Photos app handle a photo or video once it is in your library. In Settings, then Honesty, the app
+explains each of these and names the setting where there is one:
 
-- **iCloud Photos.** With standard protection, Apple holds the keys to iCloud Photos. With
-  Advanced Data Protection, only your devices do. Some photo metadata and Shared Albums stay
-  under standard protection.
-- **Enhanced Visual Search.** Photos may privately compare landmark regions with Apple's servers.
-  You can turn it off in Settings › Apps › Photos.
-- **On-device analysis.** Photos uses on-device analysis to recognize people and pets and to
-  classify scenes. Names you give people sync through iCloud.
-- **Sharing.** When you share from Photos, location is included unless you turn it off under
-  Options. Other details, such as the date and device model, may still be sent.
-- **Share with App Developers.** If you opt in, Apple may share aggregated, non-identifying crash
-  and usage statistics with developers. They never include your photos or videos.
+- **iCloud Photos.** With standard protection, Apple holds the keys. With Advanced Data Protection,
+  only your devices do. Some photo metadata and Shared Albums stay under standard protection.
+- **Enhanced Visual Search.** Photos may privately compare landmark regions with Apple's servers. You
+  can turn it off in Settings › Apps › Photos.
+- **On-device analysis.** Photos recognizes people and pets and classifies scenes on your device.
+  Names you give people sync through iCloud.
+- **Sharing.** Photos includes the location unless you turn it off under Options. Other details, such
+  as the date and device model, may still be sent.
+- **Share with App Developers.** If you opt in, Apple may share aggregated, non-identifying crash and
+  usage statistics with developers, never your photos or videos.
 - **Siri.** If you use Siri with the app, Siri may send your spoken requests to Apple.
-- **What Photos records.** Photos keeps its own record of when each photo or video was added and
-  which app added it. That record isn't in the file, and the app can't change it.
-- **Location.** With Location on, iOS works out where you are, and it may exchange data with
-  Apple to do that. The app receives only the location iOS reports and never sends it anywhere.
-- **Live Activities.** iOS may also show the app's Live Activity on a paired Apple Watch, in
-  CarPlay or on a Mac. It shows only counts and status, never a photo or its details.
-- **App use.** iOS keeps its own record of when you use any app, for Screen Time and
-  suggestions.
+- **What Photos records.** Photos keeps its own record of when each photo or video was added and by which app.
+  It isn't in the file, and the app can't change it.
+- **Location.** With Location on, iOS may exchange data with Apple to work out where you are. The app
+  receives only the location iOS reports.
+- **Live Activities.** iOS may show the app's Live Activity on a paired Apple Watch, in CarPlay or on
+  a Mac. It shows only counts and status, never a photo or its details.
+- **App use.** iOS records when you use any app, for Screen Time and suggestions.
 
 ## What no app can remove
 
 Every camera sensor leaves a faint, unique noise pattern. With enough of your photos or videos,
-forensic tools can match them to the same camera. No app can fully remove it. And anything that can
-be seen in a photo or video, or heard in a video, stays in it.
+forensic tools can match them to the same camera, and no app can fully remove it. Anything that can be
+seen in a photo or video, or heard in a video, stays in it.
 
 ## This website
 
-This policy is published at nope.photivra.com. The site uses no cookies, no analytics and no JavaScript, and loads nothing from other sites. It is hosted on GitHub Pages, which receives your IP address when you load a page ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+nope.photivra.com uses no cookies, analytics or JavaScript, and loads nothing from other sites. It is hosted on GitHub Pages, which receives your IP address when you load a page ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
 
 ## Children
 
@@ -175,17 +151,17 @@ The app collects no data from anyone, including children.
 
 ## Changes to this policy
 
-If this policy changes, the new version is published at this address with a new effective date,
-and the change is noted in the app's release notes. Any change that would collect data is
-against the project's rules, so we don't expect one.
+A new version is published at this address with a new effective date, and the change is noted in the
+app's release notes. Collecting data would be against the project's rules, so we don't expect a
+change that does.
 
 ## Open source
 
 The app is free and open source under the GNU General Public License, version 3. Anyone can read
-the code to check these statements: [https://github.com/Photivra/nope-camera](https://github.com/Photivra/nope-camera).
+the code to check these statements: [github.com/Photivra/nope-camera](https://github.com/Photivra/nope-camera).
 
 ## Contact
 
-Questions about this policy: write to [hello@photivra.com](mailto:hello@photivra.com), or open an issue in the GitHub repository, [github.com/Photivra/nope-camera/issues](https://github.com/Photivra/nope-camera/issues). Issues are public, so please don't include personal information. To report a security problem privately, use the repository's private vulnerability reporting (Security › Report a vulnerability).
-
-The app never sends email, and it collects nothing. If you choose to write to us by email, your message and email address are stored by our email service providers. We use them only to reply to you. We delete messages after 1 year, or sooner if you ask.
+- **Email:** [hello@photivra.com](mailto:hello@photivra.com). The app never sends email. If you write to us, our email service providers store your message and email address. We use them only to reply to you, and delete messages after 1 year, or sooner if you ask.
+- **GitHub:** [open an issue](https://github.com/Photivra/nope-camera/issues). Issues are public, so please don't include personal information.
+- **Security problems:** report them privately with the repository's private vulnerability reporting (Security › Report a vulnerability).
