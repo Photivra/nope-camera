@@ -946,3 +946,6 @@
 7 7 NopeAppUITests/testAGoodTakeIsMarkedOnADrive 90e 90e
 1 2 NopeAppUITests/testLockedControlsDoNothingUntilThePillIsHeld 120e 120e
 2 3 NopeAppUITests/testTheControlsLockAtTheLargestTextSize 60e 60e
+8 5 NopeAppUITests/testWhiteBalancePresetsReadUprightSideways 60e 2e
+5 2 NopeAppUITests/testQuickMenuTileMenuReadsUprightSideways 60e 2e
+8 5 NopeAppUITests/testWarningExplanationReadsUprightSideways 60e 2e

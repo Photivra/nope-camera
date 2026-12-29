@@ -531,7 +531,7 @@ struct StatePillRow: View {
     ///
     /// - Parameter hidden: The pills that don't fit.
     private func overflow(_ hidden: [StatePill]) -> some View {
-        Menu {
+        UprightMenu {
             ForEach(hidden) { pill in
                 Section {
                     ForEach(pill.actions) { action in
@@ -539,7 +539,7 @@ struct StatePillRow: View {
                             .disabled(pill.blockedHint != nil)
                     }
                 } header: {
-                    pill.label
+                    UprightMenuHeader(pill.label)
                 }
             }
         } label: {
@@ -574,7 +574,7 @@ struct StatePillButton: View {
                 Button(role: action.role) { action.perform() } label: { label }
                     .accessibilityHint(pill.blockedHint ?? action.title)
             } else {
-                Menu {
+                UprightMenu {
                     ForEach(pill.actions) { action in
                         Button(role: action.role) { action.perform() } label: { action.title }
                     }
