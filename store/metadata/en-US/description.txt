@@ -6,7 +6,7 @@ ONE FRAME. UNPROCESSED RAW.
 • No AI image processing in your RAW photos.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot and labels the photo. You can turn the warning off.
 • Want a HEIF or JPEG? Save one with the RAW or in place of it. The app develops it from the same single frame, with noise reduction, sharpening and local tone mapping turned off. By default, it adds no tone curve.
-• LUTs are optional. Import your own .cube color looks for HEIF and JPEG copies and for HEVC video, and swipe between them on the camera. The app comes with none for your photo or video files. The RAW data never changes. If you turn on LUT in RAW Files, the LUT is stored in the RAW file as settings for RAW editors.
+• LUTs are optional. Import your own .cube color looks for HEIF and JPEG copies and for video in the formats marked Processed, and swipe between them on the camera. The app comes with none for your photo or video files. The RAW data never changes. If you turn on LUT in RAW Files, the LUT is stored in the RAW file as settings for RAW editors.
 
 NO NETWORK. NO TRACKING.
 • No networking code, no analytics, no ads, no accounts.
