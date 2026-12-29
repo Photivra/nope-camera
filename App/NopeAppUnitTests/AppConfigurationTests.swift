@@ -496,6 +496,12 @@ struct AppConfigurationTests {
         #expect(timing.recordingPauseLimit == .seconds(300))
     }
 
+    /// After a hand-off iOS refused, the Lock Screen camera's settings are handed over again four
+    /// times by themselves, the last three minutes and 25 seconds after the first.
+    @Test func theLockScreenCopyIsRetriedFourTimes() {
+        #expect(TimingConfig.lockScreenCopyRetryDelays == [.seconds(5), .seconds(20), .seconds(60), .seconds(120)])
+    }
+
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs
     /// with ("After 3 minutes without a touch" on the Honesty screen), and the level Interval
     /// Shooting's Stop When Battery Is Low names (10%).

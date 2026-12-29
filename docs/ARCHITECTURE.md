@@ -792,7 +792,9 @@ The person's settings live in one place that every target of the app can read: t
 - **The Lock Screen camera can't open the App Group** (Apple: a capture extension "can't read from
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
-  returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
+  returns to the foreground (`LockScreenCopyStatus`, issue #134). After a hand-off that wasn't received it
+  tries again by itself after each wait in `TimingConfig.lockScreenCopyRetryDelays` (5 s, 20 s, 60 s,
+  120 s), then stops: iOS can refuse a hand-off for a while and accept the same one later. The copy is a `NopeSettingsSnapshot` (every
   `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
   settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most

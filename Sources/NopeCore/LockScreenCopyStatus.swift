@@ -127,7 +127,11 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
 /// The Lock Screen camera can't read the App Group, so the app hands it a copy after every
 /// change (``settingsDidChange()``), each time the app returns to the foreground
 /// (``returnedToForeground()``) and when the person taps Try Again (``tryAgain()``). Each
-/// hand-off is read back and compared with what was sent. Settings shows a notice while
+/// hand-off is read back and compared with what was sent. After one that wasn't received, it
+/// tries again by itself after each of the waits the app passes (`automaticRetryDelays`), then
+/// stops: iOS can refuse a hand-off for a while and accept the same one later, with no change of
+/// the app (seen on an iPhone in the minute after a restart, 2026-12-29; Apple documents no rule
+/// for it). Settings shows a notice while
 /// ``state`` is ``State/notReceived(_:)``; the notice is drawn from this object and holds no
 /// rule of its own.
 ///
@@ -137,6 +141,9 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
 /// - The state changes only when a hand-off has finished, never while it runs, so no notice
 ///   flashes up on a change (``isChecking``).
 /// - A failed or oversized hand-off is never reported as current.
+/// - The automatic retries are few and end (AGENTS.md, "Battery": no timer that keeps running).
+///   A change, a return to the foreground or Try Again starts them over; a copy over the limit
+///   is never retried, as it would be over the limit again.
 ///
 /// ```swift
 /// let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
@@ -245,22 +252,62 @@ public final class LockScreenCopyStatus {
     /// an older copy can never be sent, or arrive, after a newer one was read back.
     private var newest: Task<Void, Never>?
 
+    /// The wait before each automatic retry, in order; empty for none.
+    private let automaticRetryDelays: [Duration]
+
+    /// Waits before an automatic retry; throws when the wait is canceled.
+    private let sleep: @Sendable (Duration) async throws -> Void
+
+    /// How many automatic retries were scheduled since the last hand-off that wasn't one.
+    private var automaticRetriesScheduled = 0
+
+    /// The wait for the next automatic retry, canceled when any hand-off starts.
+    private var automaticRetry: Task<Void, Never>?
+
     /// Creates the status for a settings object.
     ///
     /// - Parameters:
     ///   - settings: The settings to copy.
     ///   - handOff: Sends the copy and reads it back.
-    public convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff) {
-        self.init(handOff: handOff) { try settings.makeLockScreenSnapshot() }
+    ///   - automaticRetryDelays: The wait before each automatic retry after a hand-off that wasn't
+    ///     received, in order; empty, the package's own value, for none.
+    public convenience init(
+        settings: NopeSettings, handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = []
+    ) {
+        self.init(handOff: handOff, automaticRetryDelays: automaticRetryDelays) { try settings.makeLockScreenSnapshot() }
     }
 
     /// Creates the status.
     ///
     /// - Parameters:
     ///   - handOff: Sends the copy and reads it back.
+    ///   - automaticRetryDelays: The wait before each automatic retry after a hand-off that wasn't
+    ///     received, in order; empty, the package's own value, for none.
     ///   - makeSnapshot: Makes the copy to hand over.
-    public init(handOff: any LockScreenCopyHandOff, makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot) {
+    public convenience init(
+        handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = [],
+        makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot
+    ) {
+        self.init(
+            handOff: handOff, automaticRetryDelays: automaticRetryDelays, sleep: { try await Task.sleep(for: $0) },
+            makeSnapshot: makeSnapshot)
+    }
+
+    /// Creates the status with its own way to wait, for tests.
+    ///
+    /// - Parameters:
+    ///   - handOff: Sends the copy and reads it back.
+    ///   - automaticRetryDelays: The wait before each automatic retry, in order; empty for none.
+    ///   - sleep: Waits that long, and throws when the wait is canceled.
+    ///   - makeSnapshot: Makes the copy to hand over.
+    init(
+        handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration],
+        sleep: @escaping @Sendable (Duration) async throws -> Void,
+        makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot
+    ) {
         self.handOff = handOff
+        self.automaticRetryDelays = automaticRetryDelays
+        self.sleep = sleep
         self.makeSnapshot = makeSnapshot
     }
 
@@ -290,11 +337,18 @@ public final class LockScreenCopyStatus {
         return start(isRetry: true)
     }
 
-    /// Starts a hand-off that replaces any still running.
+    /// Starts a hand-off that replaces any still running, and any wait for an automatic retry.
     ///
-    /// - Parameter isRetry: Whether the person asked for it with Try Again.
+    /// - Parameters:
+    ///   - isRetry: Whether the person asked for it with Try Again.
+    ///   - isAutomatic: Whether it is an automatic retry. Any other hand-off starts the automatic
+    ///     retries over.
     /// - Returns: The hand-off's task.
-    private func start(isRetry: Bool) -> Task<Void, Never> {
+    @discardableResult
+    private func start(isRetry: Bool, isAutomatic: Bool = false) -> Task<Void, Never> {
+        automaticRetry?.cancel()
+        automaticRetry = nil
+        if !isAutomatic { automaticRetriesScheduled = 0 }
         generation += 1
         let current = generation
         isChecking = true
@@ -333,6 +387,26 @@ public final class LockScreenCopyStatus {
         case .notReceived(let cause):
             state = .notReceived(cause)
             if wasTryingAgain { announce(.stillNotReceived) }
+            scheduleAutomaticRetry(after: cause)
+        }
+    }
+
+    /// After a hand-off that wasn't received: waits, then hands the copy over again, while
+    /// automatic retries are left. The retry says nothing if it fails too; the notice stays.
+    ///
+    /// - Parameter cause: Why the copy wasn't received. A copy over the limit isn't retried.
+    private func scheduleAutomaticRetry(after cause: Cause) {
+        guard cause != .tooLarge, cause != .tooLargeNoUsableCopy else { return }
+        guard automaticRetriesScheduled < automaticRetryDelays.count else { return }
+        let delay = automaticRetryDelays[automaticRetriesScheduled]
+        automaticRetriesScheduled += 1
+        let current = generation
+        automaticRetry = Task { [sleep] in
+            do { try await sleep(delay) } catch { return }
+            // A hand-off that started during the wait decides instead, also when the wait didn't
+            // notice it was canceled.
+            guard current == generation else { return }
+            start(isRetry: false, isAutomatic: true)
         }
     }
 

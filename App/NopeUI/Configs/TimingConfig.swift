@@ -60,4 +60,11 @@ enum TimingConfig {
         tooBrightHintQuietTime: .seconds(3600),
         closeUpHintQuietTime: .seconds(3600),
         recordingLockSettleTime: .milliseconds(500), recordingPauseLimit: .seconds(300))
+
+    /// The waits before the app hands the Lock Screen camera its settings again by itself, after a
+    /// hand-off iOS refused (`LockScreenCopyStatus`): 5 seconds, 20 seconds, 1 minute and 2 minutes,
+    /// then no more until a change, a return to the app or Try Again. On an iPhone, iOS refused the
+    /// hand-off 46 seconds after a restart and accepted the same one minutes later (2026-12-29), so
+    /// the waits reach past the first three minutes. The values are a choice, not measured ones.
+    static let lockScreenCopyRetryDelays: [Duration] = [.seconds(5), .seconds(20), .seconds(60), .seconds(120)]
 }
