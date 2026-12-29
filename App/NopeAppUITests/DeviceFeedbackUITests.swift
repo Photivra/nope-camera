@@ -207,6 +207,26 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
     }
 
+    /// Too Close Hint in Settings › Screen: on by default, and off, the hint leaves the camera. A UI
+    /// test, because the switch's way to the camera screen needs the running app; the rules are
+    /// unit-tested (`AutoControlsTests`, `ShootingModesSettingsTests`).
+    @MainActor
+    func testTheTooCloseHintSwitch() throws {
+        let app = launch("tooClose")
+        let hint = element(app, containing: "The subject may be too close to focus.")
+        XCTAssertTrue(hint.appears(timeout: 20), "on by default")
+        openSettingsScreen(app)
+        let row = settingsListElement(app, "settings.tooCloseHint")
+        XCTAssertTrue(self.row(row, shows: "Too Close Hint"), row.debugDescription)
+        XCTAssertEqual(switchValue(row), "1")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Found again: the audit scrolls the list, and can leave the row under a bar.
+        flipSwitch(settingsListElement(app, "settings.tooCloseHint"))
+        XCTAssertEqual(switchValue(settingsListElement(app, "settings.tooCloseHint")), "0")
+        closeSettingsToCamera(app)
+        XCTAssertFalse(hint.appears(timeout: 3), "off: no hint")
+    }
+
     /// The Honesty page with the new entries at the largest text size, right to left and in
     /// night mode.
     @MainActor

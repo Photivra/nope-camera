@@ -130,6 +130,7 @@ struct AppConfigurationTests {
         #expect(values.burstSpeed == .fast)
         #expect(!values.startsOnTimer)
         #expect(values.showsSteadyHint)
+        #expect(values.showsCloseUpHint)
         #expect(values.appearance == "standard")
         #expect(values.customColors.background.description == NopeRGB.black.description)
         #expect(values.customColors.foreground.description == NopeRGB.white.description)
@@ -490,6 +491,7 @@ struct AppConfigurationTests {
         #expect(timing.steadyHintQuietTime == .seconds(3600))
         #expect(timing.flickerHintQuietTime == .seconds(3600))
         #expect(timing.tooBrightHintQuietTime == .seconds(3600))
+        #expect(timing.closeUpHintQuietTime == .seconds(3600))
         #expect(timing.recordingLockSettleTime == .milliseconds(500))
         #expect(timing.recordingPauseLimit == .seconds(300))
     }

@@ -231,8 +231,14 @@ public final class ManualControlsModel {
     /// Watches for a subject that is too close to focus.
     var closeUpDetector = CloseUpDetector()
 
-    /// Whether the person dismissed the close-up suggestion on this lens.
-    var closeUpDismissed = false
+    /// When the person closed the close-up suggestion
+    /// (``AutoControlIntent/dismissCloseUpSuggestion``), on the monotonic clock, or `nil` while no
+    /// closing holds (``endCloseUpClosingIfDue()``). Kept in memory only.
+    var closeUpClosedAt: ContinuousClock.Instant?
+
+    /// The shortest time that closing holds: the app's ``TimingOptions/closeUpHintQuietTime``, which
+    /// ``CameraModel`` sets. Zero in a model made without one: a closing then ends with the next lens.
+    var closeUpHintQuietTime = Duration.zero
 
     /// When the person closed "Hold it steady or use a tripod."
     /// (``AutoControlIntent/dismissSteadyHint``), on the monotonic clock, or `nil` while no closing

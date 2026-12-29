@@ -897,8 +897,8 @@ struct SteadyHintPresence: ViewModifier {
 /// "The subject may be too close to focus." (docs/design/device-feedback-1.0.md, section 3),
 /// drawn as a hint (issue #221, form 3; release-1.1-final.md, 3.3): the close-up symbol and the
 /// sentence on the backing, its one action, Switch to the ultra wide lens, under the sentence, and
-/// Dismiss at the top trailing corner, which hides it until the lens changes. The app never
-/// switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
+/// Dismiss at the top trailing corner, which hides it for a while (`TimingConfig`,
+/// `closeUpHintQuietTime`). Too Close Hint in Settings hides it always. The app never switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
 /// Switch on Their Own: it is not an action on the photo, so it isn't in the action row. While the
 /// lens can't be changed (``LensBusyState``), only Switch is disabled.
 struct CloseUpSuggestion: View {

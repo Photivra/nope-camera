@@ -324,6 +324,28 @@ struct NopeSettingsTests {
         #expect(!settings.showsSteadyHint)
     }
 
+    // MARK: - Too Close Hint
+
+    @Test func theCloseUpHintIsOnByDefaultAndStored() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.showsCloseUpHint)
+        #expect(settings.save.showsCloseUpHint)
+        settings.setShowsCloseUpHint(false)
+        #expect(!settings.showsCloseUpHint)
+        #expect(!settings.save.showsCloseUpHint, "carried to the camera")
+        #expect(settings.showsSteadyHint, "the steady hint has its own switch")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.showsCloseUpHint) as? Bool == false)
+        let loaded = NopeSettings(defaults: scratch.defaults)
+        #expect(!loaded.showsCloseUpHint && !loaded.save.showsCloseUpHint)
+        settings.setShowsCloseUpHint(true)
+        #expect(NopeSettings(defaults: scratch.defaults).showsCloseUpHint)
+        // Another process's change is picked up by reload.
+        scratch.defaults.set(false, forKey: NopeSettings.Key.showsCloseUpHint)
+        #expect(settings.reload())
+        #expect(!settings.showsCloseUpHint)
+    }
+
     @Test func theProcessedMarkerSwitchIsSavedAndReloaded() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)

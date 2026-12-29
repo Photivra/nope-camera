@@ -67,6 +67,7 @@ enum FactorySettingsConfig {
             // camera's series until the person changes it.
             interval: nil,
             showsSteadyHint: true,
+            showsCloseUpHint: true,
             appearance: "standard",
             customColors: customColors,
             shutterSound: true,

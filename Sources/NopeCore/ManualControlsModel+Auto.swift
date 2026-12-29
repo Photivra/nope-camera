@@ -198,10 +198,17 @@ extension ManualControlsModel {
         await setLongestAutoShutter(limit)
     }
 
-    /// Hides the close-up suggestion until the lens changes.
+    /// Hides the close-up suggestion until ``endCloseUpClosingIfDue()`` ends the closing.
     func dismissCloseUpSuggestion() {
-        closeUpDismissed = true
+        closeUpClosedAt = now()
         suggestsCloseUpLens = false
+    }
+
+    /// Ends a closing of the close-up suggestion once ``closeUpHintQuietTime`` has passed. Asked only
+    /// when the lens changes, so a closed suggestion never comes back on the lens it was closed on.
+    func endCloseUpClosingIfDue() {
+        guard let closeUpClosedAt, now() - closeUpClosedAt >= closeUpHintQuietTime else { return }
+        self.closeUpClosedAt = nil
     }
 
     /// Hides the steady hint until ``endSteadyHintClosingIfDue()`` ends the closing (issue #258).
@@ -277,7 +284,7 @@ extension ManualControlsModel {
         updateFlicker(reading)
         updateTooBright(reading)
         guard let lens else { return }
-        if closeUpDismissed || settings.focus != nil || focusTarget?.isLocked == true || holdsControls {
+        if closeUpClosedAt != nil || settings.focus != nil || focusTarget?.isLocked == true || holdsControls {
             // Manual focus or a lock is the person's choice; nothing to suggest. So is a lens the
             // app itself holds near (an end of the focus range being set, a focus bracket's
             // frames): a near position or a move then is no sign of a subject too close to
@@ -306,11 +313,11 @@ extension ManualControlsModel {
 
     /// Clears what belonged to the previous lens: the tapped point, the close-up state and the
     /// hint, and starts the new lens at its fastest fast-shutter limit until it reports a
-    /// reading.
+    /// reading. A closing of the suggestion lasts through it for ``closeUpHintQuietTime``.
     func resetAidsForNewLens() {
         focusTarget = nil
         closeUpDetector = CloseUpDetector()
-        closeUpDismissed = false
+        endCloseUpClosingIfDue()
         suggestsCloseUpLens = false
         resetReadingAids()
     }

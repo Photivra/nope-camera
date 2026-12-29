@@ -7405,6 +7405,26 @@
         }
       }
     },
+    "Search keywords: Too Close Hint" : {
+      "comment" : "Settings search keywords for Too Close Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint that the subject may be too close to focus. Ultra Wide is a lens; use the same translation as the lens's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "close-up, macro, near, distance, focus, blurry, ultra wide, notice, warning"
+          }
+        }
+      }
+    },
+    "Suggests Ultra Wide when the subject may be too close to focus." : {
+      "comment" : "Explains the Too Close Hint switch in Settings › Screen. Ultra Wide is a lens; use the same translation as the lens's name.",
+      "extractionState" : "manual"
+    },
+    "Too Close Hint" : {
+      "comment" : "Switch in Settings › Screen, and its Voice Control name: whether the camera shows the hint \"The subject may be too close to focus.\", in Photo and in Video.",
+      "extractionState" : "manual"
+    },
     "Search keywords: Show Steady Hint" : {
       "comment" : "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).",
       "extractionState" : "manual",

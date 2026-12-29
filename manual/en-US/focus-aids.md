@@ -7,7 +7,7 @@ keywords: macro, near, close, landscape, infinity, distance, loupe, focus check,
 index: Close-Up = camera.closeUp; Far Focus = camera.farFocus; Magnify = camera.magnify; Macro (see); Loupe (see); About Close-Up Focus > #too-close; Too close to focus > #too-close; Close-Up, in Q > #close-up = q.closeUp; Far Focus, in Q > #far-focus = q.farFocus; Magnify, in Q > #magnify = q.magnifier
 controls: q.closeUp, q.farFocus, q.magnifier, camera.closeUp, camera.farFocus, camera.magnify
 since: 1.0.0
-related: focus-and-exposure, focus-peaking, lenses, manual-focus-wb
+related: too-close-hint, focus-and-exposure, focus-peaking, lenses, manual-focus-wb
 tests: CloseUpDetectorTests, AutoControlsTests, DeviceFeedbackUITests, SettingScopeUITests, CaptureSettingsUITests, NopeAppUITests
 ---
 
@@ -38,9 +38,8 @@ the whole picture, as without it. To turn it off, tap the pill.
 ## If the subject is too close {#too-close}
 
 Every lens has a closest distance it can focus at. When the subject seems nearer than
-that on the main or a telephoto lens, the camera may suggest the ultra wide lens, with a
-button that switches to it. The app never switches by itself. **{ui:About Close-Up Focus}**
-explains why.
+that on the main or a telephoto lens, the camera may suggest the ultra wide lens
+([Too Close to Focus](topic:too-close-hint)). **{ui:About Close-Up Focus}** explains why.
 
 ## Good to know {#notes}
 

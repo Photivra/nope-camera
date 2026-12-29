@@ -948,3 +948,4 @@
 8 5 NopeAppUITests/testWhiteBalancePresetsReadUprightSideways 60e 2e
 5 2 NopeAppUITests/testQuickMenuTileMenuReadsUprightSideways 60e 2e
 8 5 NopeAppUITests/testWarningExplanationReadsUprightSideways 60e 2e
+5 2 NopeAppUITests/testTheTooCloseHintSwitch 80e 80e

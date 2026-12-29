@@ -298,6 +298,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.dimAfter` | `oneMinute` to `oneHour`, `never` (`DimAfter`) | When the screen dims | Yes |
 | `NopeSettings.showsLiveActivity` | Boolean | Live Activity | Yes |
 | `NopeSettings.showsSteadyHint` | Boolean | Steady hint | Yes |
+| `NopeSettings.showsCloseUpHint` | Boolean | Close-up hint | Yes |
 | `NopeSettings.showsProcessedMarker` | Boolean | Processed marker | Yes |
 | `NopeSettings.showsNoRAWOnLensButtons` | Boolean | "No RAW" on lens buttons | Yes |
 | `NopeSettings.shutterSound` | Boolean | Shutter sound | No |

@@ -504,6 +504,7 @@ struct NopeSettingsSnapshotTests {
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
+        settings.setShowsCloseUpHint(false)
         settings.storeRememberedDrive(
             RememberedDrive(
                 timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true,

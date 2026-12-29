@@ -31,7 +31,7 @@ advisories (issue #409).
 
 | Declaration | What changed | What to do |
 | --- | --- | --- |
-| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…showsSteadyHint:showsCloseUpHint:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, the close-up hint on, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
 | `MetadataSettings.writesStandardFileTags`, `NopeSettings.setWritesStandardFileTags(_:)`, `PhotoDetails.writesStandardFileTags` and the `PhotoDetails` initializer that takes it | Deprecated. `writesColorSpaceTags` and `setWritesColorSpaceTags(_:)` replace them. The old names read and set the same choice. | Nothing, unless your app treats warnings as errors. Rename them, and change the text beside your switch: it no longer decides the version numbers ("Changes in what the package does"). |
 | 19 enumerations (next table) | 69 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
@@ -81,7 +81,7 @@ name.
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
 | `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
-| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`; all five are zero by default: a closed steady hint returns as in 1.2, a recording that locks its exposure doesn't wait first, and no pause is offered while recording |
+| `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:closeUpHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`; all six are zero by default: a closed steady hint and a closed close-up hint return as in 1.2, a recording that locks its exposure doesn't wait first, and no pause is offered while recording |
 | `ExposureReading.init(…longestAutoShutter:)` | `init(…longestAutoShutter:findsFlicker:)`; `findsFlicker` is `false` by default |
 | `Lens.init(…reportsStabilization:display:)` | `init(…reportsStabilization:reportsFlicker:addedFormats:display:)`; `reportsFlicker` is `false` and `addedFormats` is empty by default |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
@@ -221,6 +221,9 @@ Photo then shows a video without its picture).
   `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
 - **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video
   through a color table.
+- **The close-up hint.** `NopeSettings.showsCloseUpHint`, on by default, turns off the suggestion of
+  `CameraModel.closeUpLens`, and `TimingOptions.closeUpHintQuietTime` keeps a closed one away for a
+  time, through lens changes too.
 - **Flicker.** `CameraModel.showsFlickerHint` and `evenShutters` say when lights may flicker in a
   video and which shutter speeds avoid it (`LightFlicker`), where the camera reports flicker
   (`Lens.reportsFlicker`, iOS 27).

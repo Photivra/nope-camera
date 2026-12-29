@@ -9,7 +9,8 @@ import Foundation
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 /// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
-/// ``steadyHintQuietTime``, ``flickerHintQuietTime``, ``tooBrightHintQuietTime``, ``recordingLockSettleTime`` and
+/// ``steadyHintQuietTime``, ``flickerHintQuietTime``, ``tooBrightHintQuietTime``,
+/// ``closeUpHintQuietTime``, ``recordingLockSettleTime`` and
 /// ``recordingPauseLimit``, added in 1.3, have a default, so that calls written for 1.2 compile.
 ///
 /// What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
@@ -72,6 +73,9 @@ public struct TimingOptions: Equatable, Sendable {
 
     /// The bounds of the time a closed too bright hint stays away: 0 to 1 day.
     public static let tooBrightHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
+
+    /// The bounds of the time a closed close-up hint stays away: 0 to 1 day.
+    public static let closeUpHintQuietTimeRange: ClosedRange<Duration> = .zero ... .seconds(86_400)
 
     /// The bounds of the time the camera gets to finish adjusting before a recording locks its values:
     /// 0 to 5 seconds.
@@ -148,6 +152,13 @@ public struct TimingOptions: Equatable, Sendable {
     /// bright. Measured and kept as ``steadyHintQuietTime`` is, and apart from it.
     public let tooBrightHintQuietTime: Duration
 
+    /// The shortest time the hint that the subject may be too close to focus stays away once the
+    /// person closed it (``AutoControlIntent/dismissCloseUpSuggestion``), through lens changes too.
+    /// A closed hint also stays away until the lens changes: it can return after the first lens
+    /// change once this time has passed. Zero: after the next lens change, as in 1.2. Measured and
+    /// kept as ``steadyHintQuietTime`` is, and apart from it.
+    public let closeUpHintQuietTime: Duration
+
     /// The longest time a recording waits for the camera to finish adjusting before its exposure and
     /// white balance are locked (``VideoSettings/locksExposureAndWhiteBalance``), as when it starts just
     /// after the camera opened. A camera that isn't adjusting is locked at once. Zero: always at once.
@@ -158,7 +169,7 @@ public struct TimingOptions: Equatable, Sendable {
     /// app offers no pause (``CameraModel/offersRecordingPause``).
     public let recordingPauseLimit: Duration
 
-    /// Creates options. Every argument but the last five is required: the package chooses none.
+    /// Creates options. Every argument but the last six is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - idlePause: The time without activity before the camera pauses, within
@@ -190,6 +201,8 @@ public struct TimingOptions: Equatable, Sendable {
     ///     ``flickerHintQuietTimeRange``. Zero by default.
     ///   - tooBrightHintQuietTime: The shortest time a closed too bright hint stays away, within
     ///     ``tooBrightHintQuietTimeRange``. Zero by default.
+    ///   - closeUpHintQuietTime: The shortest time a closed close-up hint stays away, within
+    ///     ``closeUpHintQuietTimeRange``. Zero by default, as in 1.2.
     ///   - recordingLockSettleTime: The longest wait before a recording locks exposure and white
     ///     balance, within ``recordingLockSettleTimeRange``. Zero by default: no wait.
     ///   - recordingPauseLimit: The longest time a recording stays paused, within
@@ -200,7 +213,8 @@ public struct TimingOptions: Equatable, Sendable {
         liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double,
         liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double,
         liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero,
-        flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero,
+        flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, closeUpHintQuietTime: Duration = .zero,
+        recordingLockSettleTime: Duration = .zero,
         recordingPauseLimit: Duration = .zero
     ) {
         self.idlePause = Self.clamped(idlePause, to: Self.idlePauseRange)
@@ -223,6 +237,7 @@ public struct TimingOptions: Equatable, Sendable {
         self.steadyHintQuietTime = Self.clamped(steadyHintQuietTime, to: Self.steadyHintQuietTimeRange)
         self.flickerHintQuietTime = Self.clamped(flickerHintQuietTime, to: Self.flickerHintQuietTimeRange)
         self.tooBrightHintQuietTime = Self.clamped(tooBrightHintQuietTime, to: Self.tooBrightHintQuietTimeRange)
+        self.closeUpHintQuietTime = Self.clamped(closeUpHintQuietTime, to: Self.closeUpHintQuietTimeRange)
         self.recordingLockSettleTime = Self.clamped(recordingLockSettleTime, to: Self.recordingLockSettleTimeRange)
         self.recordingPauseLimit = Self.clamped(recordingPauseLimit, to: Self.recordingPauseLimitRange)
     }

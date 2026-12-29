@@ -63,10 +63,11 @@ enum SettingsRootRows {
         Group(
             header: .screen,
             // What the screen shows for photos only (the Processed marker, "No RAW", the steady
-            // hint, the Live Activity of a photo series) is on All Photo Settings. Keep
+            // hint, the Live Activity of a photo series) is on All Photo Settings. Too Close Hint is
+            // here because that hint shows in Photo and in Video. Keep
             // Night Mode After Astro stays under Night Mode, which it belongs to.
             rows: [
-                .startInCleanView, .lastPhotoOpens, .overlays, .nightMode, .keepNightModeAfterAstro,
+                .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .nightMode, .keepNightModeAfterAstro,
                 .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports

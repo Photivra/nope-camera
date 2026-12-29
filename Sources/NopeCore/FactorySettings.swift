@@ -78,6 +78,8 @@ public struct FactorySettings: Equatable, Sendable {
     public var interval: IntervalSettings?
     /// Whether the steady hint is shown (``NopeSettings/showsSteadyHint``).
     public var showsSteadyHint: Bool
+    /// Whether the close-up hint is shown (``NopeSettings/showsCloseUpHint``).
+    public var showsCloseUpHint: Bool
     /// The app's appearance, or `nil` for none (``NopeSettings/appearance``).
     public var appearance: AppearanceIdentifier?
     /// The person's custom colors (``NopeSettings/customColors``).
@@ -143,6 +145,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - startsOnTimer: See ``startsOnTimer``.
     ///   - interval: See ``interval``.
     ///   - showsSteadyHint: See ``showsSteadyHint``.
+    ///   - showsCloseUpHint: See ``showsCloseUpHint``.
     ///   - appearance: See ``appearance``.
     ///   - customColors: See ``customColors``.
     ///   - shutterSound: See ``shutterSound``.
@@ -166,7 +169,7 @@ public struct FactorySettings: Equatable, Sendable {
         captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction,
         hiddenDriveModes: Set<ShootingMode>,
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
-        showsSteadyHint: Bool,
+        showsSteadyHint: Bool, showsCloseUpHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
         neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool,
         photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel,
@@ -199,6 +202,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.startsOnTimer = startsOnTimer
         self.interval = interval
         self.showsSteadyHint = showsSteadyHint
+        self.showsCloseUpHint = showsCloseUpHint
         self.appearance = appearance
         self.customColors = customColors
         self.shutterSound = shutterSound
@@ -218,9 +222,9 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
-    /// Creates the values as 1.2 did, without the seven that 1.3 added. They get the package's
+    /// Creates the values as 1.2 did, without the eight that 1.3 added. They get the package's
     /// built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
-    /// ``offersControlsLock`` off, ``VideoSettings/neutral``,
+    /// ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``VideoSettings/neutral``,
     /// ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
     ///
     /// - Parameters:
@@ -260,7 +264,7 @@ extension FactorySettings {
     ///   - meterMatch: See ``meterMatch``.
     @available(
         *, deprecated,
-        message: "Pass smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+        message: "Pass smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, showsCloseUpHint, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
     )
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
@@ -282,7 +286,7 @@ extension FactorySettings {
             keepsNightModeAfterAstro: keepsNightModeAfterAstro, showsLiveActivity: showsLiveActivity,
             followsFaces: followsFaces, smoothsPhotoFocus: false, stabilizesLens: false, captureControlItems: [], offersControlsLock: false, pinch: pinch, hiddenDriveModes: hiddenDriveModes, timerDelay: timerDelay,
             burstSpeed: burstSpeed, startsOnTimer: startsOnTimer, interval: interval,
-            showsSteadyHint: showsSteadyHint, appearance: appearance, customColors: customColors,
+            showsSteadyHint: showsSteadyHint, showsCloseUpHint: true, appearance: appearance, customColors: customColors,
             shutterSound: shutterSound, whenSharing: whenSharing, neutralFileNames: neutralFileNames,
             showsProcessedMarker: showsProcessedMarker, showsNoRAWOnLensButtons: showsNoRAWOnLensButtons,
             photoSizes: photoSizes, assistantAccess: assistantAccess, assistantAsk: assistantAsk,
@@ -312,7 +316,8 @@ extension FactorySettings {
             pinch: settings.pinch,
             hiddenDriveModes: settings.hiddenDriveModes, timerDelay: settings.timerDelay,
             burstSpeed: settings.burstSpeed, startsOnTimer: settings.startsOnTimer, interval: settings.interval,
-            showsSteadyHint: settings.showsSteadyHint, appearance: settings.appearance,
+            showsSteadyHint: settings.showsSteadyHint, showsCloseUpHint: settings.showsCloseUpHint,
+            appearance: settings.appearance,
             customColors: settings.customColors, shutterSound: settings.shutterSound,
             whenSharing: settings.whenSharing, neutralFileNames: settings.neutralFileNames,
             showsProcessedMarker: settings.showsProcessedMarker,
@@ -330,7 +335,7 @@ extension NopeSettingsSnapshot {
     /// The values are written under every settings key: the snapshot then holds every setting, so
     /// none reads as the package's built-in value. A nil ``FactorySettings/appearance`` or
     /// ``FactorySettings/interval`` is left out, as the settings never store one. The save settings carry the steady hint,
-    /// When Sharing and Neutral File Names of their own fields, as the setters keep them.
+    /// the close-up hint, When Sharing and Neutral File Names of their own fields, as the setters keep them.
     ///
     /// - Parameter factory: Every setting's value.
     public init(factory: FactorySettings) {
@@ -338,6 +343,7 @@ extension NopeSettingsSnapshot {
         typealias Key = NopeSettings.Key
         var save = factory.save
         save.showsSteadyHint = factory.showsSteadyHint
+        save.showsCloseUpHint = factory.showsCloseUpHint
         save.whenSharing = factory.whenSharing
         save.neutralFileNames = factory.neutralFileNames
         // Encoding a struct of Booleans, strings, numbers and sets of string-backed cases can't
@@ -370,6 +376,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.startsOnTimer, forKey: Key.startsOnTimer)
         if let interval = factory.interval { store.set(StoredIntervalSettings.data(of: interval), forKey: Key.interval) }
         store.set(factory.showsSteadyHint, forKey: Key.showsSteadyHint)
+        store.set(factory.showsCloseUpHint, forKey: Key.showsCloseUpHint)
         if let appearance = factory.appearance { store.set(appearance.rawValue, forKey: Key.appearance) }
         store.set(factory.customColors.background.description, forKey: Key.customBackground)
         store.set(factory.customColors.foreground.description, forKey: Key.customForeground)

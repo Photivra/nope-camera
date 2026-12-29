@@ -110,7 +110,9 @@ modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` wit
 or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint
 off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`) or closed it: a close button
 sends `.auto(.dismissSteadyHint)`, which hides it for at least your app's
-`TimingOptions.steadyHintQuietTime` and until the shutter is fast enough again. In
+`TimingOptions.steadyHintQuietTime` and until the shutter is fast enough again. Suggest
+`closeUpLens` while it isn't `nil`, and close that hint with `.auto(.dismissCloseUpSuggestion)`; it
+follows `NopeSettings.showsCloseUpHint` and `TimingOptions.closeUpHintQuietTime`. In
 Video, say that lights may flicker while `showsFlickerHint` is `true`, naming the speeds in
 `evenShutters`, and close it with `.auto(.dismissFlickerHint)`; it follows
 `VideoSettings.showsFlickerHint`, and is never `true` on a camera that doesn't report flicker

@@ -202,6 +202,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Hidden shooting modes (`hiddenDriveModes`) | None |
 | Self-timer delay, burst speed, start on timer | 3 seconds, `.fast`, off |
 | Steady hint (`showsSteadyHint`) | On |
+| Close-up hint (`showsCloseUpHint`) | On |
 | Appearance (`appearance`) | None; the app decides what no identifier means |
 | Custom colors (`customColors`) | Black background, white foreground (`ThemeCustomColors.standard`) |
 | Shutter sound (`shutterSound`) | On |

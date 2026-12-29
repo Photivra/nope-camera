@@ -235,6 +235,10 @@
     "text": "1 hour",
     "compare": "TimingConfig.options.flickerHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
   },
+  "tooCloseHint.quietTime": {
+    "text": "1 hour",
+    "compare": "TimingConfig.options.closeUpHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
+  },
   "tooBrightHint.quietTime": {
     "text": "1 hour",
     "compare": "TimingConfig.options.tooBrightHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"

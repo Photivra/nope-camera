@@ -227,6 +227,15 @@ public final class NopeSettings {
     /// as Show Processed Marker is; Factory Defaults turns it on.
     public private(set) var showsSteadyHint: Bool
 
+    /// Whether the camera says that the subject may be too close to focus, and suggests the ultra
+    /// wide lens, in Photo and in Video. On by default, also for people who update from a version
+    /// without the setting, which stored no value. Off hides that hint only
+    /// (``CameraModel/closeUpLens``). Stored, in presets and in the Lock Screen camera's snapshot,
+    /// as ``showsSteadyHint`` is.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var showsCloseUpHint: Bool
+
     /// The chosen appearance (Appearance, issue #138; docs/design/release-1.1.md, section 13), as
     /// an open identifier: the package stores it and gives it back, and what it means is the
     /// app's own (decision 209). ``AppearanceIdentifier/custom`` is the person's own colors
@@ -452,6 +461,8 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
+        // A missing value (a store or a preset from before 1.3.0) is the default, on.
+        showsCloseUpHint = reader.object(forKey: Key.showsCloseUpHint) == nil || reader.bool(forKey: Key.showsCloseUpHint)
         // Any stored identifier is kept, a later version's included; the app says what it means.
         // A missing value (the factory settings give none) is nil.
         appearance = reader.string(forKey: Key.appearance).map(AppearanceIdentifier.init(rawValue:))
@@ -496,6 +507,7 @@ public final class NopeSettings {
         save.neutralFileNames = neutralFileNames
         save.whenSharing = whenSharing
         save.showsSteadyHint = showsSteadyHint
+        save.showsCloseUpHint = showsCloseUpHint
         migrateManualControlsOption()
         removeRetiredSettings()
     }
@@ -968,6 +980,7 @@ public final class NopeSettings {
             update(\.startsOnTimer, from: stored),
             update(\.interval, from: stored),
             update(\.showsSteadyHint, from: stored),
+            update(\.showsCloseUpHint, from: stored),
             update(\.appearance, from: stored),
             update(\.customColors, from: stored),
             update(\.shutterSound, from: stored),
@@ -1187,6 +1200,15 @@ public final class NopeSettings {
         showsSteadyHint = isOn
         save.showsSteadyHint = isOn
         store.set(isOn, forKey: Key.showsSteadyHint)
+    }
+
+    /// Shows or hides the close-up hint on the camera, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the camera says that the subject may be too close to focus.
+    public func setShowsCloseUpHint(_ isOn: Bool) {
+        showsCloseUpHint = isOn
+        save.showsCloseUpHint = isOn
+        store.set(isOn, forKey: Key.showsCloseUpHint)
     }
 
     /// Chooses an appearance, and saves the change. The custom colors are kept, so Custom can be
@@ -1520,6 +1542,8 @@ public final class NopeSettings {
         static let startsOnTimer = "NopeSettings.startsOnTimer"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
+        /// Whether the close-up hint is shown, a Boolean. In the snapshot and in presets.
+        static let showsCloseUpHint = "NopeSettings.showsCloseUpHint"
         /// The chosen appearance, an ``AppearanceIdentifier`` raw value. In the snapshot and in
         /// presets.
         static let appearance = "NopeSettings.appearance"

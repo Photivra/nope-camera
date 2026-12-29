@@ -2,7 +2,7 @@ import NopeCore
 
 // Photivra Nope Camera's timings and warning thresholds (decision 211, item A18; decision 212). The
 // package has no default: the app passes these to `CameraModel`, `SeriesScreenKeeper` and, through
-// the model, `LiveActivityCoordinator`. Each value but the steady hint's is 1.1.0's;
+// the model, `LiveActivityCoordinator`. Each value but the hints' and the recordings' is 1.1.0's;
 // AppConfigurationTests pins them. Several are stated to the person (the Honesty screen's "After 3
 // minutes without a touch", the warnings' and Interval Shooting's battery levels, the manual's
 // facts), so a change here needs that wording reviewed.
@@ -13,7 +13,7 @@ import NopeCore
 
 /// Photivra Nope Camera's timings and thresholds.
 enum TimingConfig {
-    /// The values, as in 1.1.0 but for the last four:
+    /// The values, as in 1.1.0 but for the last five:
     ///
     /// - The idle pause: 3 minutes without activity (design 37.2; plan, decision table of 4.5).
     ///   Provisional: device check 28 measures the idle power and may give a reason for another
@@ -43,6 +43,8 @@ enum TimingConfig {
     ///   often (2026-12-26). The hour is a choice, not a measured value.
     /// - A closed flicker hint stays away as long, so that it doesn't nag either (2026-12-27),
     ///   and so does a closed too bright hint (2026-12-28).
+    /// - A closed hint that the subject may be too close stays away as long, through lens changes too
+    ///   (the maintainer's decision of 2026-12-29).
     /// - A recording that locks exposure and white balance waits at most half a second for the camera
     ///   to finish adjusting. An assumption to be checked on a device: long enough for the exposure to
     ///   settle after the camera opened, short enough after a press of the record button.
@@ -56,5 +58,6 @@ enum TimingConfig {
         liveActivityEndedDuration: 120, steadyHintQuietTime: .seconds(3600),
         flickerHintQuietTime: .seconds(3600),
         tooBrightHintQuietTime: .seconds(3600),
+        closeUpHintQuietTime: .seconds(3600),
         recordingLockSettleTime: .milliseconds(500), recordingPauseLimit: .seconds(300))
 }

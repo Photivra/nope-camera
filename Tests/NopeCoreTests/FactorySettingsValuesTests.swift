@@ -75,6 +75,7 @@ struct FactorySettingsValuesTests {
         values.startsOnTimer = true
         values.interval = IntervalSettings(interval: 30, count: 50, startDelay: .tenSeconds)
         values.showsSteadyHint = false
+        values.showsCloseUpHint = false
         values.appearance = "hotPink"
         values.customColors = ThemeCustomColors(background: NopeRGB(hex: 0x123456), foreground: NopeRGB(hex: 0xABCDEF))
         values.shutterSound = false
@@ -91,9 +92,10 @@ struct FactorySettingsValuesTests {
         values.video.frameRate = 24
         values.cameraMode = .video
         values.cameraModeOffer = .videoOnly
-        // `save` holds its own copy of these three; the factory writes the outer values
+        // `save` holds its own copy of these four; the factory writes the outer values
         // (`NopeSettingsSnapshot(factory:)`), and the settings read them back into both places.
         values.save.showsSteadyHint = values.showsSteadyHint
+        values.save.showsCloseUpHint = values.showsCloseUpHint
         values.save.whenSharing = values.whenSharing
         values.save.neutralFileNames = values.neutralFileNames
         return values
@@ -136,7 +138,7 @@ struct FactorySettingsValuesTests {
     }
 
     /// An app written for 1.2 calls the initializer without the video values: it still compiles,
-    /// keeps every value it passes and gets the package's built-in values for the six it doesn't.
+    /// keeps every value it passes and gets the package's built-in values for the eight it doesn't.
     @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
         let maker: any InitializerOf12.Type = DeprecatedInitializer.self
         var expected = Self.changed
@@ -144,6 +146,7 @@ struct FactorySettingsValuesTests {
         expected.stabilizesLens = false
         expected.captureControlItems = []
         expected.offersControlsLock = false
+        expected.showsCloseUpHint = true
         expected.video = .neutral
         expected.cameraMode = .photo
         expected.cameraModeOffer = .photoAndVideo

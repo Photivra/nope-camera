@@ -459,6 +459,10 @@
     "title": "Watch Haptics",
     "place": "Video › All Video Settings"
   },
+  "settings.tooCloseHint": {
+    "title": "Too Close Hint",
+    "place": "Screen"
+  },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
     "place": "Photos › All Photo Settings"

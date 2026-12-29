@@ -35,6 +35,7 @@ struct SettingsPresetsTests {
         "offersControlsLock": { $0.setOffersControlsLock(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
+        "showsCloseUpHint": { $0.setShowsCloseUpHint(false) },
         "appearance": { $0.setAppearance("white") },
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },

@@ -94,8 +94,16 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
     public var showsSteadyHint = true
 
+    /// Whether the camera may say that the subject may be too close to focus and suggest another
+    /// lens (``NopeSettings/showsCloseUpHint``). On unless set. It travels to
+    /// ``CameraModel/closeUpLens`` as ``showsSteadyHint`` does, and like it is never encoded:
+    /// ``NopeSettings`` stores it under its own key.
+    ///
+    /// Stability: stable since 1.3.
+    public var showsCloseUpHint = true
+
     /// The encoded properties: every stored property except ``neutralFileNames``,
-    /// ``whenSharing`` and ``showsSteadyHint``.
+    /// ``whenSharing``, ``showsSteadyHint`` and ``showsCloseUpHint``.
     private enum CodingKeys: String, CodingKey {
         /// ``formats``.
         case formats

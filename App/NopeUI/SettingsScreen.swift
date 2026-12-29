@@ -240,7 +240,8 @@ public struct SettingsScreen: View {
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true),
             offersPhotoDrives: camera?.video.drives.isSupported ?? false,
             offersOpticalStabilization: SettingsSearch.Availability.offersOpticalStabilization(on: lenses),
-            offersCameraControl: camera?.captureControls.isSupported ?? false
+            offersCameraControl: camera?.captureControls.isSupported ?? false,
+            offersTooCloseHint: SettingsSearch.Availability.offersTooCloseHint(on: lenses)
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
@@ -792,8 +793,8 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the steady
-    /// hint, night mode, whether night mode stays on after Astro, Red Viewfinder, and Keep
+    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the hint
+    /// that the subject may be too close, night mode, whether night mode stays on after Astro, Red Viewfinder, and Keep
     /// Screen On with Dim After. Red Viewfinder is always shown, so it can be set before going
     /// out in the dark. The Processed marker, "No RAW" on the lens buttons and the Live Activity
     /// are drawn by ``screenRow(_:)`` on All Photo Settings.
@@ -851,6 +852,14 @@ public struct SettingsScreen: View {
                     "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding.", bundle: .module,
                     comment: "Explains the Show Steady Hint switch on All Photo Settings, in Settings (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
             .settingsRow(.showSteadyHint)
+        case .tooCloseHint:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsCloseUpHint }, set: { settings.setShowsCloseUpHint($0) }),
+                title: Text(SettingsText.tooCloseHint),
+                explanation: Text(
+                    "Suggests Ultra Wide when the subject may be too close to focus.", bundle: .module,
+                    comment: "Explains the Too Close Hint switch in Settings › Screen. Ultra Wide is a lens; use the same translation as the lens's name."))
+            .settingsRow(.tooCloseHint)
         case .nightMode:
             ExplainedToggle(
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),

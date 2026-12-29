@@ -16,7 +16,7 @@ struct SettingsRootRowsTests {
             offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true,
             offersNormalContrast: true, offersFlickerHint: true, offersCleanMonitor: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
             offersFinishSaving: true, offersWatchHaptics: true, offersVideoSmoothFocus: true,
-            offersOpticalStabilization: true, offersCameraControl: true)
+            offersOpticalStabilization: true, offersCameraControl: true, offersTooCloseHint: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -56,7 +56,7 @@ struct SettingsRootRowsTests {
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
-            .startInCleanView, .lastPhotoOpens, .overlays, .nightMode,
+            .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
@@ -234,6 +234,7 @@ struct SettingsRootRowsTests {
             (\.offersVideoSmoothFocus, []),
             (\.offersOpticalStabilization, []),
             (\.offersCameraControl, [.cameraControl]),
+            (\.offersTooCloseHint, [.tooCloseHint]),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {

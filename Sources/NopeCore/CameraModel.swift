@@ -579,6 +579,7 @@ public final class CameraModel {
         manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
         manual.flickerHintQuietTime = timingOptions.flickerHintQuietTime
         manual.tooBrightHintQuietTime = timingOptions.tooBrightHintQuietTime
+        manual.closeUpHintQuietTime = timingOptions.closeUpHintQuietTime
         manual.recordingLockSettleTime = timingOptions.recordingLockSettleTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
@@ -875,12 +876,16 @@ public final class CameraModel {
     /// otherwise. An interface offers a button to switch; the app never switches on its own
     /// (issue #51).
     ///
+    /// Always `nil` while the person's setting is off (``SaveSettings/showsCloseUpHint``). Closing
+    /// the hint (``AutoControlIntent/dismissCloseUpSuggestion``) hides it for at least
+    /// ``TimingOptions/closeUpHintQuietTime``, through lens changes too.
+    ///
     /// When both lenses report their closest focus distance (``Lens/minimumFocusDistance``),
     /// the ultra wide lens is offered only if it focuses closer, so the advice can help. When
     /// either doesn't report one, it is still offered: whether the reported distances can be
     /// relied on is device check C2 (docs/TESTING.md).
     public var closeUpLens: Lens? {
-        guard manual.suggestsCloseUpLens, let selected = selectedLens, selected.kind == .wide || selected.kind == .telephoto,
+        guard saveSettings.showsCloseUpHint, manual.suggestsCloseUpLens, let selected = selectedLens, selected.kind == .wide || selected.kind == .telephoto,
             let ultraWide = capabilities?.closeUpFocusLens
         else { return nil }
         if let closest = ultraWide.minimumFocusDistance, let current = selected.minimumFocusDistance, closest >= current {

@@ -419,6 +419,63 @@ struct AutoControlsModelTests {
         #expect(model.closeUpLens == nil)
     }
 
+    /// Closed, the suggestion stays away for the app's quiet time (180 seconds here) on every lens,
+    /// and after it until the lens changes.
+    @Test func aClosedSuggestionStaysAwayForTheQuietTimeThroughLensChanges() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        model.manual.closeUpHintQuietTime = TestConfiguration.secondTiming.closeUpHintQuietTime
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+        await model.send(.auto(.dismissCloseUpSuggestion))
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil, "closed 3 seconds ago")
+        clock.advance(by: .seconds(180))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil, "still on the lens it was closed on")
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+    }
+
+    /// With no quiet time a closing ends with the next lens, as in 1.2.
+    @Test func withNoQuietTimeALensChangeEndsTheClosing() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        #expect(model.manual.closeUpHintQuietTime == .zero)
+        await recordTooClose(model, clock: clock)
+        await model.send(.auto(.dismissCloseUpSuggestion))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil)
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+    }
+
+    /// The camera keeps a closed suggestion away for the time the app set.
+    @Test func theQuietTimeIsTheApps() {
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: TestConfiguration.secondTiming,
+            backend: ScriptedManualBackend(lenses: [Fixtures.wide]), saver: CameraModelTests.saver())
+        #expect(model.manual.closeUpHintQuietTime == .seconds(180))
+    }
+
+    /// Too Close Hint off hides the suggestion only: the camera's own finding is unchanged.
+    @Test func theSwitchHidesTheSuggestion() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        model.saveSettings.showsCloseUpHint = false
+        await recordTooClose(model, clock: clock)
+        #expect(model.manual.suggestsCloseUpLens)
+        #expect(model.closeUpLens == nil)
+        model.saveSettings.showsCloseUpHint = true
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+    }
+
     @Test func noSuggestionWithManualFocusOrALockOrNoUltraWide() async {
         let clock = ManualClock()
         let (model, _) = await makeModel(lenses: [Fixtures.wide], enabled: true, clock: clock)

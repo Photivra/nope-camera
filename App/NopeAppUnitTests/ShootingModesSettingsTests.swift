@@ -112,4 +112,41 @@ struct ShootingModesSettingsTests {
     func searchFindsTheSwitch(_ word: String) {
         #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.showSteadyHint), "\(word)")
     }
+
+    // MARK: - Too Close Hint
+
+    /// The hint shows in Photo and in Video, so its switch is on the list, in Screen, and only
+    /// where the ultra wide lens the hint suggests can autofocus.
+    @Test func theTooCloseHintSwitchIsInScreen() {
+        #expect(SettingsID.tooCloseHint.rawValue == "settings.tooCloseHint")
+        #expect(SettingsID.tooCloseHint.group == .screen)
+        #expect(SettingsID.tooCloseHint.page == nil)
+        #expect(SettingsID.tooCloseHint.scrollTarget == .tooCloseHint)
+        #expect(SettingsSearch.place(of: .tooCloseHint) == "Screen")
+        #expect(String(localized: SettingsText.title(of: .tooCloseHint)) == "Too Close Hint")
+        #expect(!SettingsSearch.Availability().offers(.tooCloseHint))
+        #expect(SettingsSearch.Availability(offersTooCloseHint: true).offers(.tooCloseHint))
+        #expect(SettingsSearch.offerToName(for: [.tooCloseHint], offer: .videoOnly) == nil)
+    }
+
+    @Test func theTooCloseHintNeedsAnUltraWideThatCanAutofocus() {
+        let focusing = ManualCapabilities(
+            supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+            supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+            supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: false, supportsManualWhiteBalance: false,
+            meteringModes: [])
+        let wide = Lens(id: "wide", kind: .wide, bayerRAWFormat: "rgg4", manualControls: focusing)
+        let fixed = Lens(id: "fixed", kind: .ultraWide, bayerRAWFormat: "rgg4", manualControls: .none)
+        let ultraWide = Lens(id: "ultraWide", kind: .ultraWide, bayerRAWFormat: "rgg4", manualControls: focusing)
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: []))
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: [wide]))
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: [wide, fixed]))
+        #expect(SettingsSearch.Availability.offersTooCloseHint(on: [wide, ultraWide]))
+    }
+
+    @Test(arguments: ["Too Close Hint", "macro", "close-up", "distance", "ultra wide", "notice"])
+    func searchFindsTheTooCloseHint(_ word: String) {
+        #expect(
+            SettingsSearch.settings(matching: word, availability: .init(offersTooCloseHint: true)).contains(.tooCloseHint), "\(word)")
+    }
 }

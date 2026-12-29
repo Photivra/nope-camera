@@ -69,7 +69,9 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// Choose how fast a shutter full auto prefers.
     case setFastShutter(FastShutter)
 
-    /// Hide the suggestion to switch to the ultra wide lens until the lens changes.
+    /// Hide the suggestion to switch to the ultra wide lens (``CameraModel/closeUpLens``) for at
+    /// least the app's ``TimingOptions/closeUpHintQuietTime``, and until the lens changes after it.
+    /// It doesn't change ``NopeSettings/showsCloseUpHint``.
     case dismissCloseUpSuggestion
 
     /// Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) for at least the
