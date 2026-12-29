@@ -191,11 +191,12 @@ public final class LiveViewModel {
         }
     }
 
-    /// Applies the backend's readout values until its stream ends, while the readout is on.
+    /// Applies the backend's readout values until its stream ends, while the readout is on. Values of a
+    /// camera that sends no picture empty the readout (``ExposureReading/isMeasured(iso:exposureDuration:)``).
     public func observeStats() async {
         guard let backend else { return }
         for await reading in backend.statsReadings where showsStats {
-            stats = reading
+            stats = ExposureReading.isMeasured(iso: reading.iso, exposureDuration: reading.exposureDuration) ? reading : nil
         }
     }
 }

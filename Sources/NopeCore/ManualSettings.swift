@@ -69,6 +69,23 @@ public struct ExposureReading: Equatable, Sendable {
         self.longestAutoShutter = longestAutoShutter
         self.findsFlicker = findsFlicker
     }
+
+    /// Whether the camera measured these values. A camera that is attached and sends no picture, such
+    /// as one that couldn't start, reports ISO 0, f/0 and a shutter time that isn't a number (seen on an
+    /// iPhone 18 Pro, 2026-12-29).
+    var isMeasured: Bool {
+        Self.isMeasured(iso: iso, exposureDuration: exposureDuration)
+    }
+
+    /// Whether an exposure is one a running camera reports.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO.
+    ///   - exposureDuration: The exposure duration, in seconds.
+    /// - Returns: `true` when both are finite and above 0.
+    static func isMeasured(iso: Double, exposureDuration: Double) -> Bool {
+        iso.isFinite && iso > 0 && exposureDuration.isFinite && exposureDuration > 0
+    }
 }
 
 /// The manual settings the person chose. A `nil` value means Auto: the camera sets it.
