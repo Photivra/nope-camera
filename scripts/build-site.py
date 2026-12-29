@@ -841,7 +841,7 @@ def figure_html(entry, out, eager, alt):
     sizes = "(min-width: 48rem) 15rem, 100vw"
     loading = ' fetchpriority="high"' if eager else ' loading="lazy" decoding="async"'
     fallback = sources["png"][0].split(" ")[0]
-    return (f'<figure class="mt-8 max-w-[15rem]"><picture><source type="image/webp" srcset="{", ".join(sources["webp"])}" sizes="{sizes}">'
+    return (f'<figure class="w-60 max-w-full"><picture><source type="image/webp" srcset="{", ".join(sources["webp"])}" sizes="{sizes}">'
             f'<img class="w-full h-auto" src="{fallback}" srcset="{", ".join(sources["png"])}" sizes="{sizes}" '
             f'width="{entry["width"]}" height="{entry["height"]}" alt="{html.escape(alt)}"{loading}></picture>'
             f'<figcaption class="mt-2 text-small text-muted">{html.escape(entry["caption"], quote=False)}</figcaption></figure>', fallback)
@@ -849,10 +849,25 @@ def figure_html(entry, out, eager, alt):
 
 def figure_row(figure, numbers):
     """The pictures of a section of home.json: "figure" is one figure number, or a list shown side by
-    side where there is room. A figure without a picture is left out."""
+    side where there is room, a little smaller beside text. A figure without a picture is left out."""
     numbers = numbers if isinstance(numbers, list) else [numbers]
     markup = [m for m in (figure(number) for number in numbers) if m]
-    return f'<div class="flex flex-wrap gap-x-6">{"".join(markup)}</div>' if len(markup) > 1 else "".join(markup)
+    if len(markup) < 2:
+        return "".join(markup)
+    return ('<div class="flex flex-wrap gap-x-6 gap-y-8 md:flex-nowrap md:*:w-40 lg:*:w-56">'
+            f'{"".join(markup)}</div>')
+
+
+def beside(text, pictures, left):
+    """A section's text with its pictures beside it, on the left or the right, from 48rem up, and under
+    it on a narrower window. The text always comes first in the page, for a screen reader and a phone.
+    Text without pictures is returned as it is."""
+    if not pictures:
+        return text
+    columns, order = (("md:grid-cols-[auto_minmax(0,1fr)]", ' class="md:order-first"') if left
+                      else ("md:grid-cols-[minmax(0,1fr)_auto]", ""))
+    return (f'<div class="grid gap-y-8 md:items-center md:gap-x-12 lg:gap-x-20 {columns}"><div>{text}</div>'
+            f'<div{order}>{pictures}</div></div>')
 
 
 def page_home(home, common, config, version, available, badge, out):
@@ -892,6 +907,8 @@ def page_home(home, common, config, version, available, badge, out):
         if heading not in sections_map:
             fail(f"description.txt: the group {heading!r} has no section in site/content/home.json")
     section_html = []
+    # The pictures alternate down the page: the first is on the right, the next on the left, and so on.
+    left = bool(hero)
     for heading, items in groups:
         entry = sections_map[heading]
         sid = entry["id"]
@@ -905,10 +922,13 @@ def page_home(home, common, config, version, available, badge, out):
             body += f'<p class="mt-2 text-small">{t[entry["link"]]}</p>'
         if entry.get("captured") and figures:
             body += f'<p class="mt-6 text-small text-muted">{md(home["text"]["captured"], "home", version=version)}</p>'
+        pictures = figure_row(figure, entry.get("figure"))
+        text = f'<h2 class="mb-4 font-bold text-h2 tracking-[-0.02em]" id="h-{sid}">{t[entry["headline"]]}</h2>{lede}{body}'
         section_html.append(
             f'<section class="py-12 md:py-16 border-t border-rule" id="{sid}" aria-labelledby="h-{sid}"><div class="{WRAP}">'
-            f'<h2 class="mb-4 font-bold text-h2 tracking-[-0.02em]" id="h-{sid}">{t[entry["headline"]]}</h2>'
-            f'{lede}{body}{figure_row(figure, entry.get("figure"))}</div></section>')
+            f'{beside(text, pictures, left)}</div></section>')
+        if pictures:
+            left = not left
     ids = [sections_map[h].get("id") for h, _ in groups]
     tagline = "".join(
         f'<li>{md(part, "home")}</li>'
