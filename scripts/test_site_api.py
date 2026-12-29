@@ -74,7 +74,24 @@ class Export(unittest.TestCase):
 class Markdown(unittest.TestCase):
     def test_paragraphs_headings_and_code(self):
         self.assertEqual(html("One\ntwo.\n## A title\n```swift\nlet a = b < c\n\nf()\n```\nThree."),
-                         '<p>One two.</p>\n<h2 id="a-title">A title</h2>\n<pre><code>let a = b &lt; c\n\nf()</code></pre>\n<p>Three.</p>')
+                         '<p>One two.</p>\n<h2 id="a-title">A title</h2>\n<pre><code data-language="swift">let a = b &lt; c\n\nf()</code></pre>\n<p>Three.</p>')
+
+    def test_code_blocks_are_colored_in_one_call(self):
+        calls = []
+
+        def color(samples):
+            calls.append(samples)
+            return [f'<span class="ck">{api.esc(text)}</span>' for _, text in samples]
+        pages = {n: {"main": html("```swift\na < \"b\"\n```\n\nA `c`.\n```\nd\n```")} for n in "xy"}
+        api.color_blocks(pages, color)
+        self.assertEqual(calls, [[("swift", 'a < "b"'), ("", "d")]])
+        for page in pages.values():
+            self.assertEqual(page["main"], '<pre><code><span class="ck">a &lt; &quot;b&quot;</span></code></pre>\n<p>A <code>c</code>.</p>\n'
+                                           '<pre><code><span class="ck">d</span></code></pre>')
+
+    def test_coloring_that_changes_the_text_is_refused(self):
+        with self.assertRaisesRegex(api.ApiError, "changed the text of a code block: 'a'"):
+            api.color_blocks({"/": {"main": html("```\na\n```")}}, lambda samples: ["b"])
 
     def test_lists(self):
         self.assertEqual(html("- Parameters:\n  - a: The first,\n    continued.\n  - b: The second.\n- Returns: It\nlazily."),
@@ -87,7 +104,7 @@ class Markdown(unittest.TestCase):
         self.assertEqual(html("- a\n1. b"), "<ul><li>a</li></ul>\n<ol><li>b</li></ol>")
 
     def test_an_item_that_starts_with_code(self):
-        self.assertEqual(html("- ```\n  x\n  ```"), "<ul><li><pre><code>x</code></pre></li></ul>")
+        self.assertEqual(html("- ```\n  x\n  ```"), '<ul><li><pre><code data-language="">x</code></pre></li></ul>')
 
     def test_a_number_inside_a_paragraph_is_text(self):
         self.assertEqual(html("Since iOS\n26. Later."), "<p>Since iOS 26. Later.</p>")
@@ -169,6 +186,10 @@ class FakeSite:
     def plain(self, text):
         return text["md"]
 
+    @staticmethod
+    def color_code(samples):
+        return [f'<span class="ck">{api.esc(text)}</span>' for _, text in samples]
+
     def fill(self, name, values):
         return "\n".join([values["crumbs"], values["heading"], values["intro"], values["body"]])
 
@@ -221,6 +242,10 @@ class Pages(unittest.TestCase):
         self.assertIn('<h3 id="focus-at-2"><code>focus(at:)</code></h3>', page["main"])
         self.assertIn('<h3 id="Mount-ring"><code>Mount.ring</code></h3>', page["main"])
         self.assertIn('<li aria-current="page">Lens</li>', page["main"])
+
+    def test_a_declaration_is_colored(self):
+        pages, *_ = self.build()
+        self.assertIn('<pre class="declaration"><code><span class="ck">', pages["/developers/api/nopecore/lens/"]["main"])
 
     def test_additions_to_a_type_declared_elsewhere(self):
         pages, *_ = self.build()
