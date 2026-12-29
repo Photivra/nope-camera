@@ -125,9 +125,26 @@ final class NopeAppUITests: XCTestCase {
 
     /// Whether the tests run on the iPhone Duo Simulator, whose outer display doesn't pass a turn
     /// of the device to the app (its turned layout is checked on a device; docs/TESTING.md,
-    /// iPhone Duo). CI doesn't run on it.
+    /// iPhone Duo). CI doesn't run on it. Known by its model, iPhone19,4, whatever the Simulator is
+    /// called; by its name only if the Simulator gives no model.
     var isIPhoneDuoSimulator: Bool {
-        ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("Duo") == true
+        let environment = ProcessInfo.processInfo.environment
+        if let model = environment["SIMULATOR_MODEL_IDENTIFIER"] { return model == "iPhone19,4" }
+        return environment["SIMULATOR_DEVICE_NAME"]?.localizedCaseInsensitiveContains("duo") == true
+    }
+
+    /// Skips a test of a sideways page on the iPhone Duo Simulator, only if the window hasn't turned
+    /// within 10 seconds (``isIPhoneDuoSimulator``). It does nothing on any other device, where the
+    /// test itself fails if the turn doesn't come.
+    ///
+    /// - Parameter app: The app, showing a page that turns with the device, such as Settings.
+    @MainActor
+    func skipIfTheDuoDidNotTurn(_ app: XCUIApplication) throws {
+        guard isIPhoneDuoSimulator else { return }
+        let window = app.windows.firstMatch
+        if !waitUntil(timeout: .seconds(10), { window.frame.width > window.frame.height }) {
+            throw XCTSkip("The iPhone Duo Simulator's outer display doesn't pass the turn to the app; checked on a device.")
+        }
     }
 
     /// Turns the iPhone on its side and waits until the camera shows it: the drive mode named on

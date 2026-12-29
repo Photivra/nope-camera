@@ -67,7 +67,7 @@ extension NopeAppUITests {
 
         flipSwitch(cameraControlSwitch(app, "iso"))
         XCTAssertEqual(switchValue(cameraControlSwitch(app, "iso")), "1")
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(row(settingsElement(app, "settings.cameraControl"), shows: "1 of "))
     }

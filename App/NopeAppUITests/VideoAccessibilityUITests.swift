@@ -248,7 +248,7 @@ extension NopeAppUITests {
         formatLine.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.video.format.appleLogProRes"].appears(timeout: 5), file: file, line: line)
-        app.navigationBars["Format"].buttons["BackButton"].tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
         settingsElement(app, "settings.video").tap()
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
@@ -361,7 +361,7 @@ extension NopeAppUITests {
         openVideoSettings(app)
         flipSettingsSwitch(app, "settings.video.sound", to: "0")
         // Video's own page is above the Settings list, which has Done.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(record.appears(timeout: 5))
 
@@ -457,9 +457,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Time-lapse"].appears(timeout: 5))
         flipSettingsSwitch(app, "timeLapse.isOn", to: "1")
         // Back to Video, then to the Settings list, which has Done.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         app.buttons["Done"].tap()
 
         let record = app.buttons["Record time-lapse"]

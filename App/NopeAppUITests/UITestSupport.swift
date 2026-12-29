@@ -149,6 +149,16 @@ extension XCUIElement {
     }
 }
 
+extension XCUIApplication {
+    /// The button that goes back from a pushed page, the system's or Night Mode's own.
+    ///
+    /// It is looked for on the whole screen, not in the navigation bar: on the closed iPhone Duo
+    /// iOS draws a page's bar buttons in a strip at the screen's right edge, outside the bar
+    /// (docs/TESTING.md).
+    @MainActor
+    var backButton: XCUIElement { buttons["BackButton"].firstMatch }
+}
+
 /// Helpers shared by the UI test classes for the slower CI runner (docs/TESTING.md, "UI test
 /// shards").
 extension XCUIApplication {
