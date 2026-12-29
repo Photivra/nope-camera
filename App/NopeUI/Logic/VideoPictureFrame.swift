@@ -204,23 +204,6 @@ enum VideoPictureFrame {
         space > 0 && space >= height + margin
     }
 
-    /// The height of each black bar above and under a video fitted in the picture's area, in
-    /// points: the area keeps a photo's shape in the column layout, so a 16:9 video shown in a
-    /// 4:3 area leaves a bar at both ends, which counts as room for Video's status (the
-    /// maintainer's decision of 2026-12-29: "when space allows move the overlayed items off the
-    /// screen"). The video is as wide as tall the same way round as the area.
-    ///
-    /// - Parameters:
-    ///   - dimensions: The video's size, or `nil` when it isn't known.
-    ///   - area: The picture's area, in points.
-    /// - Returns: The bar's height; zero for a video that fills the area's height, an unknown
-    ///   size or an area without one.
-    static func barHeight(of dimensions: PhotoDimensions?, in area: CGSize) -> CGFloat {
-        guard let ratio = longToShort(dimensions), area.width > 0, area.height > 0 else { return 0 }
-        let widthToHeight = area.width >= area.height ? ratio : 1 / ratio
-        return max((area.height - min(area.height, area.width / widthToHeight)) / 2, 0)
-    }
-
     /// The gap between the picture and a part of Video's status that lies beside it, in points:
     /// what the space leaves after the part, at most the usual margin.
     ///
