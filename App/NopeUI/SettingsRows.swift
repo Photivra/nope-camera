@@ -329,8 +329,12 @@ struct SettingsPageRow: View {
         .foregroundStyle(.primary)
         .modifier(SettingsRowButtonStyling())
         // On the button too, the element Voice Control acts on: with a note, its name stays the
-        // title alone. A row without a note keeps the system's input labels.
-        .accessibilityInputLabels([Text(SettingsText.rowTitle(of: page))], isEnabled: note != nil)
+        // title alone. A row whose title another row shows too also answers to a name of its own
+        // (``SettingsText/voiceControlNames(of:)``). Any other row without a note keeps the system's
+        // input labels.
+        .accessibilityInputLabels(
+            SettingsText.voiceControlNames(of: page).map { Text($0) },
+            isEnabled: note != nil || SettingsText.voiceControlNames(of: page).count > 1)
         .settingsRow(page.id)
     }
 }
