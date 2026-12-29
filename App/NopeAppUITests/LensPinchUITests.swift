@@ -319,7 +319,7 @@ extension NopeAppUITests {
         XCTAssertTrue(pinchRow.exists)
         XCTAssertTrue(row(pinchRow, shows: "Switch Lenses"), pinchRow.debugDescription)
         XCTAssertTrue(row(pinchRow, shows: "next longer lens"))
-        XCTAssertTrue(row(pinchRow, shows: "Used only on the rear cameras."))
+        XCTAssertTrue(row(pinchRow, shows: "Rear cameras only."))
         let faces = settingsElement(app, "settings.focusOnFaces")
         settingsElement(app, "settings.pinch")
         XCTAssertLessThan(faces.frame.minY, pinchRow.frame.minY, "after Focus on Faces")

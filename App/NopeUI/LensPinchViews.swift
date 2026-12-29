@@ -219,17 +219,17 @@ enum PinchText {
     /// What the setting does.
     static var explanation: LocalizedStringResource {
         LocalizedStringResource(
-            "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.",
+            "Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture.",
             table: "Honesty", bundle: SettingsText.bundle,
-            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
+            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch. Approved by the maintainer, 2026-12-28.")
     }
 
     /// Where the setting is used, a line of its own under the explanation.
     static var scopeNote: LocalizedStringResource {
         LocalizedStringResource(
-            "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.",
+            "Rear cameras only. Not in Astro, while shooting, or at the largest text sizes.",
             table: "Honesty", bundle: SettingsText.bundle,
-            comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English.")
+            comment: "Note under the Pinch setting: when a pinch switches lenses. Shooting is taking photos and recording video. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 }
 
