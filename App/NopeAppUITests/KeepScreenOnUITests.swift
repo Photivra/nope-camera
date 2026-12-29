@@ -58,10 +58,10 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         let night = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(night)
-        let row = settingsElement(night, "settings.keepScreenOn")
-        XCTAssertTrue(row.exists)
+        let nightRow = settingsElement(night, "settings.keepScreenOn")
+        XCTAssertTrue(nightRow.exists)
         // The night row is the switch itself (NightModeSwitch).
-        XCTAssertEqual(row.value as? String ?? row.switches.firstMatch.value as? String, "0")
+        XCTAssertEqual(nightRow.value as? String ?? nightRow.switches.firstMatch.value as? String, "0")
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
         try audit(night, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         // Night Mode's explanation no longer says the app never changes the brightness.
@@ -261,8 +261,8 @@ extension NopeAppUITests {
         }
         // Night mode: red on black, with the Never note.
         let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
-        let row = checkDimAfterRow(night)
-        XCTAssertTrue(self.row(row, shows: dimAfterNeverNote), row.debugDescription)
+        let nightRow = checkDimAfterRow(night)
+        XCTAssertTrue(self.row(nightRow, shows: dimAfterNeverNote), nightRow.debugDescription)
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
         try audit(night, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }

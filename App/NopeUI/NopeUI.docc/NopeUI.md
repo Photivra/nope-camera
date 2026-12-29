@@ -51,4 +51,3 @@ is checked by the UI tests with `performAccessibilityAudit()`.
 - ``CameraAction``
 - ``SheetPresentationAction``
 - ``WindowAppearanceAction``
-- ``WindowAppearanceRequest``
