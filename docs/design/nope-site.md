@@ -68,7 +68,7 @@ picture. Since 1.2.0 the page shows the seven iPhone pictures of the store set: 
 store's captures without their caption bands, 240 and 480 pixels wide, with no other edit. From 48rem
 up the pictures stand beside the text and alternate down the page: the hero's on the right, RAW's on
 the left, Privacy's on the right, and so on (the maintainer's decision of 2026-12-28). On a narrower
-window they are under the text, and in the page's order the text always comes first.
+window they are under the text, centered with their captions, and in the page's order the text always comes first.
 
 Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-large-text`, `site-home-before`.
 
