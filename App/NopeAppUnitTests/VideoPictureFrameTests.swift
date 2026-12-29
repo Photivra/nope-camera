@@ -194,7 +194,8 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.barHeight(of: nil, in: CGSize(width: 800, height: 600)) == 0)
         #expect(VideoPictureFrame.barHeight(of: wide, in: .zero) == 0)
         #expect(VideoPictureFrame.barHeight(of: wide, in: CGSize(width: 800, height: 0)) == 0)
-        #expect(VideoPictureFrame.longToShortRatio(wide) == 16.0 / 9.0)
+        let sixteenToNine: CGFloat = 16.0 / 9.0
+        #expect(VideoPictureFrame.longToShortRatio(wide) == sixteenToNine)
         #expect(VideoPictureFrame.longToShortRatio(nil) == nil)
     }
 
