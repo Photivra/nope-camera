@@ -105,6 +105,18 @@ struct LookMovieWriterTests {
         _ = try await Self.finish(writer).get()
     }
 
+    /// Without anything to prepare the writer starts as it is set up.
+    @Test func aWriterNeedsNoPreparation() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            LookMovieWriter(
+                url, render: Self.drawNothing, settings: Self.videoSettings, soundSettings: [], frameRate: 30, rotation: 0, metadata: [],
+                freeBytes: { nil }))
+        try await Self.record(3, from: 0, to: writer)
+        #expect(try await Self.finish(writer).get().byteCount > 0)
+    }
+
     /// The sound starts and ends with the picture; what was heard before the first frame or after the
     /// last isn't in it.
     @Test func theSoundIsInStepWithThePicture() async throws {

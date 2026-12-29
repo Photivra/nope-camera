@@ -4765,12 +4765,12 @@ Completes the file, where the last frame ends.
   - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
   - finished: Called once on a queue of AVFoundation's, or at once when there is no recording.
 
-## `LookMovieWriter/init(_:render:settings:soundSettings:frameRate:rotation:metadata:freeBytes:)`
+## `LookMovieWriter/init(_:render:settings:soundSettings:frameRate:rotation:metadata:freeBytes:prepare:)`
 
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?, prepare: (AVAssetWriter) -> Void = { _ in })
 ```
 
 Starts the file.
@@ -4786,6 +4786,8 @@ Starts the file.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - freeBytes: Reads the free space, in bytes; asked for about once a second.
+  - prepare: Called once with the writer, set up and not yet started, to set what only the
+    device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
 - Returns: `nil` when AVFoundation refuses any of it.
 
 ## `LookMovieWriter/pause()`
@@ -10638,17 +10640,19 @@ func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBu
 
 Hands a frame to every file in progress.
 
-## `SystemFrameRecorder/init(queueLabel:)`
+## `SystemFrameRecorder/init(queueLabel:logger:)`
 
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
 
 ```swift
-init(queueLabel: String)
+init(queueLabel: String, logger: Logger)
 ```
 
 Creates the camera side.
 
-- Parameter queueLabel: The label of the queue the frames arrive on.
+- Parameters:
+  - queueLabel: The label of the queue the frames arrive on.
+  - logger: Logs what iOS refused.
 
 ## `SystemFrameRecorder/output`
 
@@ -10745,12 +10749,12 @@ Makes the writer of a time-lapse. Call only on the session queue.
   - render: Draws a frame through a look, or `nil` for none.
 - Returns: `nil` when AVFoundation refuses it.
 
-## `SystemFrameRecorder/videoWriter(_:configuration:codec:soundSettings:rotation:metadata:render:)`
+## `SystemFrameRecorder/videoWriter(_:configuration:codec:soundSettings:rotation:metadata:render:usesReservedStorage:)`
 
 internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
 
 ```swift
-func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, codec: AVVideoCodecType, soundSettings: [[String : Any]], rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer) -> (any FrameWriting)?
+func videoWriter(_ url: URL, configuration: VideoSessionConfiguration, codec: AVVideoCodecType, soundSettings: [[String : Any]], rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer, usesReservedStorage: Bool = false) -> (any FrameWriting)?
 ```
 
 Makes the writer of a video with a look, in the format's own codec: HEVC, or the ProRes 422
@@ -10765,6 +10769,8 @@ session queue.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - render: Draws a frame through the look.
+  - usesReservedStorage: Whether the file goes to Pro Video Storage, as the movie output's ProRes
+    does, where the writer supports it. Defaults to `false`.
 - Returns: `nil` when AVFoundation refuses it.
 
 ## `SystemLiveView`
@@ -11494,6 +11500,20 @@ listens in Photo.
 `@unchecked Sendable`: every mutable property and every session call is confined to the session
 `queue`; ``FileRecording`` keeps its own state behind a lock.
 
+## `SystemVideo/activities(of:)`
+
+internal, declared in `Sources/NopeCapture/SystemVideo.swift`
+
+```swift
+static func activities(of reasons: Set<AVProVideoStorage.BusyReason>) -> Set<ReservedVideoStorage.Activity>
+```
+
+What iOS is doing with Pro Video Storage, from its busy reasons (`AVProVideoStorage.BusyReason`).
+
+- Parameter reasons: The reasons iOS gives.
+- Returns: The same as the package's values. A reason a later iOS adds is left out: the reading
+  is still busy.
+
 ## `SystemVideo/attach(_:device:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
@@ -12185,12 +12205,12 @@ Whether a camera format can record a video format.
   - format: The video format.
 - Returns: `true` when its pixels and color fit.
 
-## `VideoCatalog/canRecordInside(_:at:rate:hasSmallStorage:)`
+## `VideoCatalog/canRecordInside(_:at:rate:hasSmallStorage:isIPad:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false) -> Bool
+static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: VideoFrameRate, hasSmallStorage: Bool = false, isIPad: Bool = false) -> Bool
 ```
 
 Whether the device's own storage is offered for a recording. **Assumption** until device
@@ -12204,6 +12224,8 @@ one rule, and the two ProRes RAW codecs another.
   - resolution: The size.
   - rate: The frame rate.
   - hasSmallStorage: Whether the device is a 128 GB model. Defaults to `false`.
+  - isIPad: Whether the device is an iPad, which records ProRes inside up to
+    ``fastestInternalProResOnIPad`` at every size. Defaults to `false`.
 - Returns: `false` when only a drive is offered.
 
 ## `VideoCatalog/candidates(for:rate:from:)`
@@ -12291,6 +12313,21 @@ the device up to this rate, and faster only to a drive. iOS refuses a faster one
 4k60 with ProRes codec on this device is supported only on external storage device" (Apple
 Developer Forums, thread 769888), which names ProRes and no one type, so the rule is the same
 for ProRes 422 HQ, 422, 422 LT and 422 Proxy.
+
+## `VideoCatalog/fastestInternalProResOnIPad`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let fastestInternalProResOnIPad: VideoFrameRate
+```
+
+The fastest ProRes 422 an iPad is offered for its own storage, in frames per second, at every
+size. Apple's iPad Pro technical specifications name nothing faster: "ProRes video recording up
+to 4K at 30 fps (1080p at 30 fps for 256GB storage)" (read 2026-12-29).
+
+**Assumption** until an iPad Pro is tried (issue #438): that 1080p ProRes above it is refused
+inside an iPad. It is offered to a drive.
 
 ## `VideoCatalog/fastestInternalProResOnSmallStorage`
 

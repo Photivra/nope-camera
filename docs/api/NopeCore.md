@@ -63909,6 +63909,59 @@ A ProRes recording to the device is written there while ``isUsed(for:)`` says so
 the storage doesn't slow it down. The app never changes how much is kept free, and only asks iOS to
 fill it up again after a recording used some.
 
+## `ReservedVideoStorage/Activity`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum Activity
+```
+
+What iOS is doing with the space, which keeps a recording from starting in it.
+
+## `ReservedVideoStorage/Activity/filling`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+case filling
+```
+
+It is being filled up again after recordings used some.
+
+## `ReservedVideoStorage/Activity/recording`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+case recording
+```
+
+A recording is being written to it, by this app or another.
+
+## `ReservedVideoStorage/Activity/resizing`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+case resizing
+```
+
+It is being created or its size changed, after the person changed it in iOS Settings.
+
+## `ReservedVideoStorage/activities`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+let activities: Set<Activity>
+```
+
+What iOS is doing with it now, for an interface to say; empty when ``isBusy`` is `false` or the
+reason isn't known.
+
 ## `ReservedVideoStorage/allowsProRes`
 
 internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
@@ -63944,12 +63997,12 @@ let capacityBytes: Int64
 
 The space the person set up, in bytes; 0 for none.
 
-## `ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:isRequired:)`
+## `ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:activities:isRequired:)`
 
 public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
 
 ```swift
-init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false)
+init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, activities: Set<Activity> = [], isRequired: Bool = false)
 ```
 
 Creates a reading.
@@ -63958,7 +64011,8 @@ Creates a reading.
   - capacityBytes: The space the person set up, in bytes. A negative number, which is how iOS
     reports that it couldn't read it, counts as none.
   - remainingBytes: What is left, in bytes; a negative number counts as nothing.
-  - isBusy: Whether iOS is changing or using it.
+  - isBusy: Whether iOS is changing or using it. Defaults to `false`.
+  - activities: What iOS is doing with it. Any makes it busy. Defaults to none.
   - isRequired: Whether the device records ProRes to its own storage only there. Defaults to `false`.
 
 ## `ReservedVideoStorage/isBusy`
@@ -63991,6 +64045,17 @@ var isSetUp: Bool { get }
 ```
 
 Whether the person has set any space aside.
+
+## `ReservedVideoStorage/isShort`
+
+internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+var isShort: Bool { get }
+```
+
+Whether some of the space was used and iOS isn't filling it: after a fill was due, it is what an
+interface says when the space couldn't be filled up again.
 
 ## `ReservedVideoStorage/isUsed(for:)`
 
@@ -79021,6 +79086,18 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 The space the device keeps free for ProRes recordings, as last read, or `nil` on a device
 without it. It is read when the camera starts in Video, after each recording, and for
 ``VideoIntent/readReservedStorage``.
+
+## `VideoModel/reservedStorageWasNotFilled`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var reservedStorageWasNotFilled: Bool { get set }
+```
+
+Whether the space kept free for recordings couldn't be filled up again after the last recording:
+the device has too little free space, or filling it would have left too little for photos. An
+interface says so beside ``reservedStorage``. `false` again once the space is full.
 
 ## `VideoModel/resume(at:)`
 

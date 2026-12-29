@@ -661,6 +661,13 @@ struct ReservedStorageRow: View {
     /// The camera, which reads the space.
     let camera: CameraModel
 
+    /// Creates the row.
+    ///
+    /// - Parameter camera: The camera, which reads the space.
+    init(camera: CameraModel) {
+        self.camera = camera
+    }
+
     /// The row, or nothing where the device has no such space.
     var body: some View {
         if let storage = camera.video.reservedStorage {
