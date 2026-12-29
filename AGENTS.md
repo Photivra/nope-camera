@@ -505,7 +505,7 @@ privacy, signing or development code.
   | Module | Holds | May import |
   |---|---|---|
   | `NopeCore` | Models, settings, camera state and the state machine, privacy and format policies, and the protocols for every capability | `Foundation` only |
-  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
+  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion, and `NopeExceptionCatcher` (the package's few lines of Objective-C that return an exception the system raised as a recording starts; not a product) |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
   | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI, UniformTypeIdentifiers (the Files picker's types) |

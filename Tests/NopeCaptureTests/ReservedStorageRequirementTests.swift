@@ -21,6 +21,23 @@ struct ReservedStorageRequirementTests {
         #expect(ReservedStorageRequirement.applies(to: model))
     }
 
+    /// The model list is a guess. A ProRes recording iOS refused corrects it for the rest of the run.
+    @Test func aRefusalMakesAnyModelNeedIt() {
+        let refusals = ReservedStorageRequirement.Refusals()
+        #expect(!refusals.wasNoted)
+        #expect(!ReservedStorageRequirement.isRequired(on: "iPad17,3", refusals: refusals))
+        #expect(ReservedStorageRequirement.isRequired(on: "iPhone19,2", refusals: refusals))
+        refusals.note()
+        #expect(refusals.wasNoted)
+        #expect(ReservedStorageRequirement.isRequired(on: "iPad17,3", refusals: refusals))
+        #expect(ReservedStorageRequirement.isRequired(on: "iPhone19,2", refusals: refusals))
+    }
+
+    /// Nothing was refused in a run of the tests, so this run's answer is the model list's.
+    @Test func thisRunStartsWithoutARefusal() {
+        #expect(ReservedStorageRequirement.isRequired(on: "iPhone17,2") == ReservedStorageRequirement.Refusals.shared.wasNoted)
+    }
+
     @Test func theDevicesModelIsRead() {
         #expect(!ReservedStorageRequirement.deviceModel.isEmpty)
     }

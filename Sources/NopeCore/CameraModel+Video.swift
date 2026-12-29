@@ -568,8 +568,12 @@ extension CameraModel {
                     RecordingLook(look: $0.look, keepsUnmodified: $0.keepsUnmodified, unmodifiedFile: files.count > 1 ? files[1] : nil)
                 })
         } catch {
-            if !video.driveFiles.isEmpty { await video.readDrives() }
+            let wasOnDevice = video.driveFiles.isEmpty
+            if !wasOnDevice { await video.readDrives() }
             video.didFailToStart(error)
+            // The device may have refused ProRes on its own storage, which is known only by trying. The
+            // space is then reported as required, so the camera goes on in a format that records.
+            if wasOnDevice, plan.format.codec != .hevc { await readReservedStorage() }
             return
         }
         video.didStart(at: now(), date: wallClock())

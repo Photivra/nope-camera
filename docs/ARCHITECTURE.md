@@ -1350,8 +1350,14 @@ which measures and sets in one step.
 the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
 it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
 busy with it and at least 10 GB is left. Where `isRequired`, ProRes is recorded to the device only there
-(`ReservedStorageRequirement`: by the hardware model, from the iPhone 18 Pro on, because iOS has no value for it):
-without it `VideoPlan` chooses a format the device records, and `VideoChoices` says what is missing
+(`ReservedStorageRequirement`: by the hardware model, from the iPhone 18 Pro on, because iOS has no value for it).
+The model list is a guess for every model that wasn't tried, so iOS's own answer corrects it: `SystemVideo`
+starts a recording through `NopeCatchException` (the target `NopeExceptionCatcher`, Objective-C, because
+Swift can't catch the exception iOS raises), and a ProRes recording to the device that iOS refuses fails
+its start instead of ending the app, and makes the device count as needing the space for the rest of the
+run. The camera model then reads the space again and goes on in a format the device records. Whether the
+movie output can be used again after such an exception is an assumption until the device check.
+Without it `VideoPlan` chooses a format the device records, and `VideoChoices` says what is missing
 (`needsReservedStorage`). `SystemVideo` asks it as a recording starts, and
 `CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
 model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and

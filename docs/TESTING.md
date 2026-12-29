@@ -9308,6 +9308,14 @@ HEVC. To check:
 - **An iPhone 16 Pro Max, not set up:** ProRes is still offered and saved inside.
 - **An iPhone 15 Pro or 17 Pro:** the same is assumed, from published reports that name the iPhone 18 Pro
   models only. Starting ProRes there without the space would show it.
+- **An iPad Pro:** assumed not to need it (issue #438); no iPad was tried.
+- **A model the list gets wrong.** The start of a recording is made inside `NopeCatchException`, so a
+  refusal fails the start instead of ending the app: the camera shows that the recording didn't start,
+  changes to HEVC, and dims the ProRes formats with the reason. To check it on an iPhone 18 Pro with the
+  space not set up, use a build whose model list leaves `iPhone19` out: start a ProRes recording five
+  times. Each time the app must stay open, the camera must go on in HEVC, and an HEVC recording made right
+  after must be saved and play. **Assumption** until then: that the movie output and the session can be
+  used again after the exception.
 - **The files the app writes itself** (a LUT, a time-lapse) in ProRes, with the space set up: `AVAssetWriter`
   writes them to the ordinary storage, and whether iOS takes that on this iPhone isn't known.
 - **Record again at once** after a video: the record button waits while iOS fills the space up. How long
