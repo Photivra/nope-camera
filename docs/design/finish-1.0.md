@@ -150,6 +150,17 @@ The four spaces are picture to lens controls · lens group to drive words · dri
 - The other layouts of 1.4 (largest text, the column, Q, clean view) are unchanged: clean view still gives the shutter row all the spare height.
 - `CameraLayout.lensRowTopGap(spareHeight:)`, `rowShare(spareHeight:)` and `roomyStackedSpareHeight` hold the rule, with unit tests for each row of the table and the cap; `CameraSpacingUITests` checks the space above the lens row beside the gap. The design figures `camera-*` and `spacing-*` still show 6 pt above the lens row.
 
+### 1.8 Auto and Manual beside the Photo and Video button (1.3.0)
+
+The maintainer's decision of 2026-12-29: on wider iPhones held upright, Manual Controls shows its word ("Auto" or "Manual") in Photo and in Video, as it does with Photo Only, as long as the row doesn't look crowded. Before, it was always the letter while the Photo and Video button was in the row (decision V28).
+
+- **The rule is the room, not a list of devices.** The word shows where the lens buttons can stay centered with at least 12 pt (`NopeSpace.s`) between them and the word, and 12 pt on each side of Switch Camera. Otherwise the letter shows. With one rear lens, 12 pt between the word and Switch Camera is enough.
+- **The wider word decides,** so a tap never changes between the word and the letter.
+- **The lens buttons, Switch Camera and the Photo and Video button keep their places** where the word appears. Held sideways, the letter stays.
+- Larger text needs more room, so the letter comes back there.
+
+With three rear lenses (a 148 pt group, measured on a 440 pt screen) and "Manual" about 108 pt wide (an estimate), the row needs 388 pt and a screen of 420 pt: the 428, 430 and 440 pt iPhones show the word, the 375 to 402 pt ones the letter. On a 440 pt iPhone the gaps are then about 22, 21 and 21 pt. `VideoLensRow.widthForWord(manual:lenses:flip:mode:)` holds the rule, with unit tests; `testVideoRecordsAndReturnsToPhoto` checks the drawn row.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.

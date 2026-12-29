@@ -17,6 +17,37 @@ extension NopeAppUITests {
         XCTAssertTrue(label.hasPrefix(format + " · ") && label.hasSuffix(" left"), label, file: file, line: lineNumber)
     }
 
+    /// Checks the lens row beside the Photo and Video button at the default text size: a row with
+    /// room shows Manual Controls' word, and wherever the word shows, the controls beside it are
+    /// at least 12 points apart (`VideoLensRow.widthForWord(manual:lenses:flip:mode:)`, unit tested
+    /// with given widths; only the running app has the real ones).
+    @MainActor
+    private func assertLensRowIsUncrowded(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard UIDevice.current.userInterfaceIdiom != .pad else { return }
+        let manual = app.buttons["ManualControlsButton"].frame
+        // The letter's circle is 44 points wide, the word's capsule about 90 or more.
+        let showsWord = manual.width > 60
+        let lenses = ["Ultra Wide", "Wide", "Telephoto"].map { app.buttons[$0] }.filter(\.exists)
+            .map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        // The room on each side of the centered lens group, in the row's 16-point margins. The
+        // simulated telephoto's "No RAW" makes the group wider than most iPhones' own.
+        let room = (app.windows.firstMatch.frame.width - 2 * 16 - lenses.width - 2 * 4) / 2
+        if room >= 126 {
+            XCTAssertTrue(showsWord, "\(context): the row has room for the word", file: file, line: line)
+        }
+        guard showsWord else { return }
+        let row = ["ManualControlsButton", "Ultra Wide", "Wide", "Telephoto", "Switch Camera", "cameraModeButton"]
+            .map { app.buttons[$0] }.filter(\.exists).map(\.frame)
+        for frame in [row.dropFirst().first, row.last].compactMap({ $0 }) {
+            XCTAssertEqual(frame.midY, manual.midY, accuracy: 2, "\(context): not one row", file: file, line: line)
+        }
+        let flip = app.buttons["Switch Camera"].frame
+        if row.count > 1 {
+            XCTAssertGreaterThanOrEqual(row[1].minX - manual.maxX, 11.5, "\(context): the lens buttons crowd the word", file: file, line: line)
+        }
+        XCTAssertGreaterThanOrEqual(app.buttons["cameraModeButton"].frame.minX - flip.maxX, 7.5, "\(context): the last two buttons are crowded", file: file, line: line)
+    }
+
     /// Camera Modes, a menu on its row in Settings › Camera, reaches the camera: with Photo Only the
     /// button that changes to Video is gone.
     @MainActor
@@ -46,11 +77,13 @@ extension NopeAppUITests {
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 20))
         XCTAssertEqual(mode.label, "Switch to Video")
+        assertLensRowIsUncrowded(app, "Photo")
         mode.tap()
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
         XCTAssertEqual(mode.label, "Switch to Photo")
+        assertLensRowIsUncrowded(app, "Video")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
         assertFormatLine(line, "4K · 30 fps")

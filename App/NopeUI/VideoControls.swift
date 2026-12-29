@@ -220,20 +220,30 @@ struct RecordingPauseButton: View {
 
 /// The lens row while the camera offers Photo and Video: Manual Controls, the lens buttons, Switch
 /// Camera and the Photo and Video button, placed by ``VideoLensRow``.
+///
+/// With a fifth view, the row is the one in which Manual Controls shows its word: the view is
+/// ``ManualControlsButton/wordRoom``, hidden, which only gives the wider word's width. The row then
+/// asks for the width that keeps it uncrowded
+/// (``VideoLensRow/widthForWord(manual:lenses:flip:mode:)``), so `ViewThatFits` takes it only where
+/// there is room.
 struct VideoLensRowLayout: Layout {
     /// Creates the layout. It holds no state.
     init() {}
 
-    /// The row's size: the proposed width, or the controls' own with the smallest gaps when none is
-    /// proposed; the tallest control's height.
+    /// The row's size: the proposed width, or when none is proposed the controls' own with the
+    /// smallest gaps, or the width the word needs; the tallest control's height.
     ///
     /// - Parameters:
     ///   - proposal: The proposed size.
-    ///   - subviews: The four controls.
+    ///   - subviews: The four controls, and the room for the word if it is shown.
     ///   - cache: Unused.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let natural = sizes.map(\.width).reduce(0, +) + VideoLensRow.smallestGap * CGFloat(max(sizes.count - 1, 0))
+        let natural =
+            sizes.count == 5
+            ? VideoLensRow.widthForWord(
+                manual: max(sizes[0].width, sizes[4].width), lenses: sizes[1].width, flip: sizes[2].width, mode: sizes[3].width)
+            : sizes.map(\.width).reduce(0, +) + VideoLensRow.smallestGap * CGFloat(max(sizes.count - 1, 0))
         return CGSize(width: proposal.width ?? natural, height: sizes.map(\.height).max() ?? 0)
     }
 
@@ -242,11 +252,15 @@ struct VideoLensRowLayout: Layout {
     /// - Parameters:
     ///   - bounds: The row's frame.
     ///   - proposal: The proposed size.
-    ///   - subviews: The four controls.
+    ///   - subviews: The four controls, and the room for the word if it is shown.
     ///   - cache: Unused.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
-        guard widths.count == 4 else { return }
+        guard widths.count >= 4 else { return }
+        // The hidden room for the word lies under Manual Controls.
+        for room in subviews.dropFirst(4) {
+            room.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+        }
         let origins = VideoLensRow.origins(
             manual: widths[0], lenses: widths[1], flip: widths[2], mode: widths[3], width: bounds.width)
         for (subview, origin) in zip(subviews, origins) {

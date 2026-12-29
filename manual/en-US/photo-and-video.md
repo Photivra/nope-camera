@@ -40,7 +40,8 @@ button is not shown.
 
 ## Good to know {#notes}
 
-- While the camera offers both, the Manual Controls button reads "A" for Auto or "M" for Manual.
+- While the camera offers both, Manual Controls reads "A" (Auto) or "M" (Manual) where space is
+  tight.
 - The [Apple Watch](topic:watch-video) and [Siri](topic:siri-video) can start and stop a
   recording too.
 - For a delay, see [Self-timer](topic:self-timer#video). Other shooting modes are for

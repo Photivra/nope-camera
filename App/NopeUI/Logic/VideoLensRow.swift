@@ -16,6 +16,32 @@ enum VideoLensRow {
     /// (``NopeSize/targetGap``; docs/design/one-rear-lens.md).
     static let gapWithoutLenses: CGFloat = NopeSize.targetGap
 
+    /// The smallest gap on each side of a control while Manual Controls shows its word, "Auto" or
+    /// "Manual": 12 points (``NopeSpace/s``), twice ``smallestGap``, so the row doesn't look crowded.
+    static let roomyGap: CGFloat = NopeSpace.s
+
+    /// The narrowest row in which Manual Controls shows its word: the lens buttons stay centered,
+    /// at least ``roomyGap`` from the word before them, and ``roomyGap`` is left on both sides of
+    /// Switch Camera after them. A narrower row shows the letter, "A" or "M". The lens buttons
+    /// are in the same place either way.
+    ///
+    /// On a device with one rear lens (a lens width of 0) only the space between the word and
+    /// Switch Camera counts, as ``origins(manual:lenses:flip:mode:width:)`` places them.
+    ///
+    /// - Parameters:
+    ///   - manual: The width of the Manual Controls button with the wider of its two words, so one
+    ///     tap never changes between the word and the letter.
+    ///   - lenses: The width of the lens buttons.
+    ///   - flip: The width of Switch Camera, 0 on a device without it.
+    ///   - mode: The width of the Photo and Video button.
+    /// - Returns: The width, in points.
+    static func widthForWord(manual: CGFloat, lenses: CGFloat, flip: CGFloat, mode: CGFloat) -> CGFloat {
+        guard lenses > 0 else { return manual + roomyGap + flip + gapWithoutLenses + mode }
+        let before = manual + roomyGap
+        let after = flip + mode + 2 * roomyGap
+        return lenses + 2 * max(before, after)
+    }
+
     /// The leading edge of each control, in points from the row's leading edge.
     ///
     /// With no lens buttons (a width of 0, on a device with one rear lens), Switch Camera sits

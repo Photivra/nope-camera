@@ -94,6 +94,32 @@ struct VideoControlsTests {
         #expect(origins[1] > 54 && origins[1] < 55, "three gaps of 10.7 points")
     }
 
+    @Test func theWordNeedsRoomOnBothSidesOfTheCenteredLensButtons() {
+        // The word decides: 12 points between it and the lens buttons, the same room mirrored after them.
+        let wide = VideoLensRow.widthForWord(manual: 108, lenses: 148, flip: 0, mode: 44)
+        #expect(wide == 148 + 2 * 120)
+        #expect(VideoLensRow.origins(manual: 108, lenses: 148, flip: 0, mode: 44, width: wide)[1] == 120)
+        // The two buttons after the lens buttons decide: 12 points on each side of Switch Camera.
+        let trailing = VideoLensRow.widthForWord(manual: 90, lenses: 148, flip: 44, mode: 44)
+        #expect(trailing == 148 + 2 * 112)
+        #expect(VideoLensRow.origins(manual: 90, lenses: 148, flip: 44, mode: 44, width: trailing) == [0, 112, 272, 328])
+    }
+
+    @Test func theWordShowsOnTheWidestIPhonesOnly() {
+        // Three rear lenses in a 148-point group and a 108-point "Manual"; the row is the
+        // screen's width less 16 points each side.
+        let needed = VideoLensRow.widthForWord(manual: 108, lenses: 148, flip: 44, mode: 44)
+        for screen in [428, 430, 440] as [CGFloat] { #expect(screen - 32 >= needed, "\(screen)") }
+        for screen in [375, 390, 393, 402] as [CGFloat] { #expect(screen - 32 < needed, "\(screen)") }
+    }
+
+    @Test func withoutLensButtonsTheWordNeedsRoomBeforeSwitchCameraOnly() {
+        let needed = VideoLensRow.widthForWord(manual: 108, lenses: 0, flip: 44, mode: 44)
+        #expect(needed == 216)
+        let origins = VideoLensRow.origins(manual: 108, lenses: 0, flip: 44, mode: 44, width: needed)
+        #expect(origins[2] - 108 == VideoLensRow.roomyGap)
+    }
+
     @Test func aRowThatIsTooNarrowHasNoGaps() {
         #expect(VideoLensRow.origins(manual: 44, lenses: 200, flip: 44, mode: 44, width: 300) == [0, 44, 244, 288])
     }

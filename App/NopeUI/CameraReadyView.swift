@@ -1093,17 +1093,17 @@ struct CameraReadyView: View {
     /// Camera at the trailing end. When the words don't fit, as with larger text, Manual Controls
     /// shows its letter instead (A or M), as it does sideways.
     ///
-    /// While the camera offers Photo and Video, Manual Controls always shows its letter
-    /// (decision V28), and the Photo and Video button ends the row (decision V27).
+    /// While the camera offers Photo and Video, the Photo and Video button ends the row (decision
+    /// V27), and Manual Controls shows its word only where the row stays uncrowded with it, as on
+    /// the widest iPhones (``VideoLensRow/widthForWord(manual:lenses:flip:mode:)``; the
+    /// maintainer's decision of 2026-12-29, which replaces V28's letter on every screen).
     @ViewBuilder private var lensRow: some View {
         if model.video.offersModeButton {
-            VideoLensRowLayout {
-                manualControlsButton(.letter)
-                lensButtons
-                flipButtonOrNothing
-                CameraModeButton(model: model)
-                    .uprightUnit()
-                    .excludedFromCleanViewSwipe(in: swipeEdges)
+            ViewThatFits(in: .horizontal) {
+                if !rotation.isSideways {
+                    videoLensRow(manualPresentation: .capsule)
+                }
+                videoLensRow(manualPresentation: .letter)
             }
         } else {
             ViewThatFits(in: .horizontal) {
@@ -1142,6 +1142,23 @@ struct CameraReadyView: View {
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
             Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    /// The lens row with the Photo and Video button, with Manual Controls drawn one way.
+    ///
+    /// - Parameter manualPresentation: How Manual Controls is drawn.
+    private func videoLensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
+        VideoLensRowLayout {
+            manualControlsButton(manualPresentation)
+            lensButtons
+            flipButtonOrNothing
+            CameraModeButton(model: model)
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+            if manualPresentation == .capsule {
+                ManualControlsButton.wordRoom
+            }
         }
     }
 
