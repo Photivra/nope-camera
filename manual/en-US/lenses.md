@@ -32,9 +32,9 @@ lens you choose, and never changes lenses for you.
 
 ## Pinch to switch {#pinch}
 
-{ui:Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.}
+{ui:Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture.}
 
-{ui:Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.}
+{ui:Rear cameras only. Not in Astro, while shooting, or at the largest text sizes.}
 
 To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The default is
 {fact:pinch.default}. The setting is shown only on a device with two or more rear lenses.
