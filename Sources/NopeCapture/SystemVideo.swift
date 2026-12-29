@@ -1,5 +1,6 @@
 import AVFoundation
 import NopeCore
+import NopeExceptionCatcher
 import os
 
 // Hardware adapter: every call here needs a camera, so this file is listed in
@@ -630,7 +631,22 @@ final class SystemVideo: @unchecked Sendable {
         let recording = FileRecording(url, started: started, ended: ended)
         self.recording = recording
         movieOutput.metadata = MovieMetadataMapping.items(metadata)
-        movieOutput.startRecording(to: url, recordingDelegate: recording)
+        // iOS raises an Objective-C exception here for a recording the device doesn't take, which no
+        // value says beforehand ("Capturing ProRes on this device requires Pro Video Storage", iPhone 18
+        // Pro, 2026-12-29). Uncaught it ends the app, so it is caught and the start fails instead.
+        // **Assumption** until the device check "Pro Video Storage": that the output can be used again
+        // after it. The exception's text is not logged or shown.
+        let refusal = NopeCatchException { [movieOutput] in
+            movieOutput.startRecording(to: url, recordingDelegate: recording)
+        }
+        guard refusal != nil else { return }
+        logger.error("Video: iOS refused to start the recording")
+        self.recording = nil
+        // A device the model list got wrong: it counts as needing the space from now on, so the camera
+        // goes on in a format that records (``ReservedStorageRequirement/Refusals``).
+        if isOnDevice, configuration.format.codec != .hevc { ReservedStorageRequirement.Refusals.shared.note() }
+        TemporaryFiles.app.release(url)
+        started(.startFailed)
     }
 
     /// Reads Pro Video Storage, the space the person set aside in iOS Settings for recording at a high
@@ -642,7 +658,7 @@ final class SystemVideo: @unchecked Sendable {
         return ReservedVideoStorage(
             capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
             isBusy: !storage.busyReasons.isEmpty,
-            isRequired: ReservedStorageRequirement.applies(to: ReservedStorageRequirement.deviceModel))
+            isRequired: ReservedStorageRequirement.isRequired(on: ReservedStorageRequirement.deviceModel))
     }
 
     /// Asks the recording to end. Call only on `queue`.

@@ -274,6 +274,7 @@ enum VideoSettingsText {
     /// - Returns: The sentence.
     static func needsReservedStorage(_ format: VideoFormat) -> String {
         String(localized: "\(VideoText.name(of: format)) needs at least 10 GB of Pro Video Storage, set up in iOS Settings, or an external drive.", bundle: .module, comment: "Under a dimmed ProRes format in Settings, on an iPhone that records ProRes only to Pro Video Storage or to an external drive, while neither is there (issue #22). The value is the format's name, such as Apple Log · ProRes 422 HQ. Pro Video Storage is Apple's name: use the words of iOS Settings in your language. Approved by the maintainer, 2026-12-29.")
+            .replacing(" GB", with: "\u{00A0}GB")
     }
 
     /// The note among search results for what the camera doesn't offer now (string VT65).
