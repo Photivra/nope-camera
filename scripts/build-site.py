@@ -655,6 +655,7 @@ def build(out, preview):
             "main": page["main"],
             "footer": footer,
         })
+        html_text = open_in_new_tab(html_text, (config["repository"], store_url(config)), common_text["newTab"])
         if re.search(r"\{\{\w+\}\}", html_text):
             fail(f"{path}: a template placeholder was left unfilled")
         target = out / ("404.html" if path == "/404.html" else path.strip("/") + "/index.html" if path != "/" else "index.html")
@@ -690,6 +691,15 @@ def store_url(config):
 def review_url(config):
     """The App Store's write-review page for the app: the address About's Rate or Review row opens."""
     return f"https://apps.apple.com/app/id{config['appStoreId']}?action=write-review"
+
+
+def open_in_new_tab(page_html, addresses, note):
+    """Makes every link to one of these exact addresses open in a new tab, and says so in the
+    link's name for screen readers (the maintainer's request of 2026-12-29; WCAG technique G201).
+    It runs on the finished page, so a link added in any content file or template follows."""
+    links = "|".join(re.escape(html.escape(address)) for address in addresses)
+    return re.sub(rf'<a\b([^>]*\shref="(?:{links})"[^>]*)>(.*?)</a>',
+                  rf'<a\1 target="_blank" rel="noopener">\2<span class="sr-only"> {note}</span></a>', page_html, flags=re.S)
 
 
 def nav_items(t, current=None, footer=False, app_store=None):

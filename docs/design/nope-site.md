@@ -413,6 +413,7 @@ The wordmark on the site is the Inter outline file, once that brand file is adde
 - One breakpoint at 48rem: two columns become one; the four screenshots become two by two, and one column under 22rem.
 - The header is not sticky, so it never covers a focused element.
 - Every link in the header and footer has a target at least 44 px high.
+- Every link to the repository's or the App Store page's exact address opens in a new tab, and its name says so to screen readers, "(opens in a new tab)" (the maintainer's request of 2026-12-29). The build adds both to the finished page; other links open in the same tab.
 
 ### 8.5 Figures
 
