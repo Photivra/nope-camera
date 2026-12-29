@@ -723,7 +723,10 @@ struct VideoFormatLine: View {
             .font(isBesideMeter ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(NopeColor.label)
             .accessibilityElement(children: .combine)
-            .modifier(VideoFormatLineBacking(isShown: isOnPicture || isBesideMeter, keepsMarginWhenWrapped: isBesideMeter))
+            // One line of the pill's text is under 18 points high, so with 5 points above and below it still
+            // fits the pill's 28 points; two lines had about 3 points left (measured in the Simulator at 402
+            // points, issue #439).
+            .modifier(VideoFormatLineBacking(isShown: isOnPicture || isBesideMeter, verticalMargin: isBesideMeter ? 5 : 0))
             // Room for the target above and below the pill, the same however many lines it has, so the
             // pill's lower edge stays level with the meter's.
             .padding(.vertical, isBesideMeter ? SidewaysVideoRow.targetReach : 0)
@@ -858,7 +861,10 @@ struct VideoFormatStatus: View {
             line
                 .font(NopeFont.status)
                 .foregroundStyle(NopeColor.label)
-                .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+                // Two lines are 38 points high at the default text size, so with 3 points above and below they
+                // fill the button's 44, and nothing under the status moves when a recording starts (measured in
+                // the Simulator at 375 points, issue #439).
+                .modifier(VideoFormatLineBacking(isShown: isOnPicture, verticalMargin: form == .oneLine ? 0 : 3))
                 // As tall as the button it was, so the line keeps its height when a recording starts. No least
                 // width: with one, the line is told that the format can be narrower than its words.
                 .frame(minHeight: NopeSize.minTarget)
@@ -922,17 +928,11 @@ struct SidewaysVideoBottomRow<Meter: View, Line: View>: View {
 
 /// The solid backing of ``VideoFormatLine`` and ``VideoFormatStatus`` on the picture.
 private struct VideoFormatLineBacking: ViewModifier {
-    /// The margin a wrapped line keeps above and below its text, in points: 5. One line of the
-    /// pill's text is under 18 points high, so it still fits the pill's 28 points and a one-line
-    /// pill keeps its height; two lines had about 3 points left (measured in the Simulator at 402
-    /// points, issue #439).
-    private static let wrappedMargin: CGFloat = 5
-
     /// Whether the line has the backing.
     let isShown: Bool
 
-    /// Whether the text keeps ``wrappedMargin`` above and below it, for a line that can wrap.
-    var keepsMarginWhenWrapped = false
+    /// The margin kept above and below the text, in points, for a line that can wrap.
+    var verticalMargin: CGFloat = 0
 
     /// The content, on its backing or as it is.
     ///
@@ -941,7 +941,7 @@ private struct VideoFormatLineBacking: ViewModifier {
         if isShown {
             content
                 .padding(.horizontal, NopeSpace.s)
-                .padding(.vertical, keepsMarginWhenWrapped ? Self.wrappedMargin : 0)
+                .padding(.vertical, verticalMargin)
                 .frame(minHeight: NopeSize.pill)
                 .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         } else {

@@ -170,7 +170,13 @@ extension NopeAppUITests {
 
         // Upright: the screen's width, or on an iPhone with a Home button as much of it as leaves the
         // smallest record button its row under the picture (0.88 of it), in the video's 16:9 shape.
-        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.87 }, "\(area.frame) in \(window)")
+        // On a lower screen, such as the closed iPhone Duo's, it is narrower still, but only where the record
+        // button is already at its smallest and the picture ends right above it (6 points measured).
+        let hasItsWidth = {
+            area.frame.width >= window.width * 0.87
+                || (record.frame.width <= 45.5 && area.frame.maxY >= record.frame.minY - 8)
+        }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { hasItsWidth() }, "\(area.frame) in \(window), the record button \(record.frame)")
         // The record button is smaller where the picture needs the room, and never under 45 points.
         XCTAssertGreaterThanOrEqual(record.frame.width, 44.5, "the record button is too small: \(record.frame)")
         XCTAssertEqual(record.frame.width, record.frame.height, accuracy: 0.5)
@@ -190,8 +196,14 @@ extension NopeAppUITests {
 
         // Near its lower edge, which lies in the safe area's inset on an iPhone with a Home indicator:
         // the whole button takes the tap, not only its part inside the safe area.
+        let meterTop = frame("soundMeter").minY
+        let lineTop = frame("videoFormatLine").minY
         tapNearLowerEdge(record)
         XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
+        // The format's name can take two lines beside REC, and the rows under it stay where they were.
+        settle()
+        XCTAssertEqual(frame("soundMeter").minY, meterTop, accuracy: 0.5, "the meter moved when the recording started")
+        XCTAssertEqual(frame("videoFormatLine").minY, lineTop, accuracy: 0.5, "the format line moved when the recording started")
         let upright = area.frame
         // The iPhone Duo Simulator's outer display doesn't pass the turn to the app; the turned
         // layout is checked on a device there (docs/TESTING.md, "iPhone Duo").
