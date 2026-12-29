@@ -1875,7 +1875,7 @@ NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -1888,6 +1888,7 @@ NopeCore	FactorySettings/overlays	var overlays: OverlayOptions
 NopeCore	FactorySettings/photoSizes	var photoSizes: [Lens.ID : PhotoDimensions]
 NopeCore	FactorySettings/pinch	var pinch: PinchAction
 NopeCore	FactorySettings/save	var save: SaveSettings
+NopeCore	FactorySettings/showsCloseUpHint	var showsCloseUpHint: Bool
 NopeCore	FactorySettings/showsLiveActivity	var showsLiveActivity: Bool
 NopeCore	FactorySettings/showsManualControls	var showsManualControls: Bool
 NopeCore	FactorySettings/showsNoRAWOnLensButtons	var showsNoRAWOnLensButtons: Bool
@@ -4236,6 +4237,7 @@ NopeCore	NopeSettings/setRecordRun(_:)	@MainActor func setRecordRun(_ recordRun:
 NopeCore	NopeSettings/setRecordsSound(_:)	@MainActor func setRecordsSound(_ isOn: Bool)
 NopeCore	NopeSettings/setRemovesAllOptionalDetails(_:)	@MainActor func setRemovesAllOptionalDetails(_ isOn: Bool)
 NopeCore	NopeSettings/setShootingMode(_:isShown:)	@MainActor func setShootingMode(_ mode: ShootingMode, isShown: Bool)
+NopeCore	NopeSettings/setShowsCloseUpHint(_:)	@MainActor func setShowsCloseUpHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsFalseColor(_:)	@MainActor func setShowsFalseColor(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsFocusPeaking(_:)	@MainActor func setShowsFocusPeaking(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsGrid(_:)	@MainActor func setShowsGrid(_ isOn: Bool)
@@ -4270,6 +4272,7 @@ NopeCore	NopeSettings/setWritesColorSpaceTags(_:)	@MainActor func setWritesColor
 NopeCore	NopeSettings/setWritesRAWPreview(_:)	@MainActor func setWritesRAWPreview(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesStandardFileTags(_ isOn: Bool)
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
+NopeCore	NopeSettings/showsCloseUpHint	@MainActor var showsCloseUpHint: Bool { get set }
 NopeCore	NopeSettings/showsLiveActivity	@MainActor var showsLiveActivity: Bool { get set }
 NopeCore	NopeSettings/showsManualControls	@MainActor var showsManualControls: Bool { get set }
 NopeCore	NopeSettings/showsNoRAWOnLensButtons	@MainActor var showsNoRAWOnLensButtons: Bool { get set }
@@ -5579,6 +5582,7 @@ NopeCore	SaveSettings/pictureStyle	var pictureStyle: PictureStyle?
 NopeCore	SaveSettings/rawPairing	var rawPairing: RAWPairing { get set }
 NopeCore	SaveSettings/rawPairingChoices	var rawPairingChoices: [RAWPairing] { get }
 NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool
+NopeCore	SaveSettings/showsCloseUpHint	var showsCloseUpHint: Bool
 NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
 NopeCore	SaveSettings/showsPictureStyleSwipeHint	var showsPictureStyleSwipeHint: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
@@ -6422,6 +6426,8 @@ NopeCore	TimingOptions	: Sendable
 NopeCore	TimingOptions	: SendableMetatype
 NopeCore	TimingOptions	struct TimingOptions
 NopeCore	TimingOptions/batteryLevelRange	static let batteryLevelRange: ClosedRange<Double>
+NopeCore	TimingOptions/closeUpHintQuietTime	let closeUpHintQuietTime: Duration
+NopeCore	TimingOptions/closeUpHintQuietTimeRange	static let closeUpHintQuietTimeRange: ClosedRange<Duration>
 NopeCore	TimingOptions/constrainedPreviewIdleDelay	let constrainedPreviewIdleDelay: Duration
 NopeCore	TimingOptions/dimmedBrightness	let dimmedBrightness: Double
 NopeCore	TimingOptions/dimmedBrightnessRange	static let dimmedBrightnessRange: ClosedRange<Double>
@@ -6429,7 +6435,7 @@ NopeCore	TimingOptions/flickerHintQuietTime	let flickerHintQuietTime: Duration
 NopeCore	TimingOptions/flickerHintQuietTimeRange	static let flickerHintQuietTimeRange: ClosedRange<Duration>
 NopeCore	TimingOptions/idlePause	let idlePause: Duration
 NopeCore	TimingOptions/idlePauseRange	static let idlePauseRange: ClosedRange<Duration>
-NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero, recordingPauseLimit: Duration = .zero)
+NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:closeUpHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, closeUpHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero, recordingPauseLimit: Duration = .zero)
 NopeCore	TimingOptions/liveActivityEndedDuration	let liveActivityEndedDuration: Double
 NopeCore	TimingOptions/liveActivityEndedDurationRange	static let liveActivityEndedDurationRange: ClosedRange<Double>
 NopeCore	TimingOptions/liveActivityMinimumUpdateInterval	let liveActivityMinimumUpdateInterval: Double

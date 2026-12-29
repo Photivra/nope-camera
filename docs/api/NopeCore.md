@@ -2568,7 +2568,9 @@ public, declared in `Sources/NopeCore/AutoControls.swift`
 case dismissCloseUpSuggestion
 ```
 
-Hide the suggestion to switch to the ultra wide lens until the lens changes.
+Hide the suggestion to switch to the ultra wide lens (``CameraModel/closeUpLens``) for at
+least the app's ``TimingOptions/closeUpHintQuietTime``, and until the lens changes after it.
+It doesn't change ``NopeSettings/showsCloseUpHint``.
 
 ## `AutoControlIntent/dismissFlickerHint`
 
@@ -5895,7 +5897,9 @@ Off by default, never stored, and ended when the app leaves the foreground
 
 While it is `true` the interface ignores touches, except on the shutter and on the control
 that unlocks. The model refuses no intent for it: the shutter, the hardware buttons, the Apple
-Watch, Siri and Shortcuts go on working. Offer it while ``NopeSettings/offersControlsLock``.
+Watch, Siri and Shortcuts go on working. The one exception is the light press of the capture
+button: its pickers are disabled and a pick changes nothing (``captureControlPickers()``), as it
+is as easily pressed by accident as the screen. Offer it while ``NopeSettings/offersControlsLock``.
 
 ## `CameraModel/askDeferredMicrophoneQuestion()`
 
@@ -6482,7 +6486,9 @@ the screen doesn't:
 - Each value picker's options are the control's steps on the lens in use
   (``ManualControlsModel/scale(for:)``), and its selection is the step nearest to the
   value in use.
-- Every picker is disabled while the camera isn't running.
+- Every picker is disabled while the camera isn't running, and while the person locked the
+  controls (``areControlsLocked``), so that a light press by accident changes nothing. They are
+  disabled, not removed: removing them reconfigures the capture session, also during a recording.
 
 - Returns: The pickers, in the order of `CaptureControlItem.allCases`. None without
   labels (``CaptureControlsModel/labels``) or before the camera is ready.
@@ -6596,6 +6602,10 @@ ultra wide lens that can autofocus (``DeviceCapabilities/closeUpFocusLens``), fr
 wide or a telephoto lens, while ``ManualControlsModel/suggestsCloseUpLens`` is true. `nil`
 otherwise. An interface offers a button to switch; the app never switches on its own
 (issue #51).
+
+Always `nil` while the person's setting is off (``SaveSettings/showsCloseUpHint``). Closing
+the hint (``AutoControlIntent/dismissCloseUpSuggestion``) hides it for at least
+``TimingOptions/closeUpHintQuietTime``, through lens changes too.
 
 When both lenses report their closest focus distance (``Lens/minimumFocusDistance``),
 the ultra wide lens is offered only if it focuses closer, so the advice can help. When
@@ -8464,6 +8474,9 @@ camera, so a pick the camera refused goes back to the value in use.
 A pick of the option the picker already shows is ignored: the person changed nothing,
 and a picker whose selection the package itself moved (as an automatic ISO changes) must
 never count as the person's choice, which would switch the control to Manual.
+
+While the controls are locked (``areControlsLocked``) a pick changes nothing, whatever the
+button still reports: the picker goes back to the value in use.
 
 - Parameters:
   - pick: The option chosen.
@@ -22353,9 +22366,9 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the seven that 1.3 added. They get the package's
+Creates the values as 1.2 did, without the eight that 1.3 added. They get the package's
 built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
-``offersControlsLock`` off, ``VideoSettings/neutral``,
+``offersControlsLock`` off, ``showsCloseUpHint`` on, ``VideoSettings/neutral``,
 ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
 
 - Parameters:
@@ -22394,12 +22407,12 @@ built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureC
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -22431,6 +22444,7 @@ Creates the values. Every argument is required: the package chooses none.
   - startsOnTimer: See ``startsOnTimer``.
   - interval: See ``interval``.
   - showsSteadyHint: See ``showsSteadyHint``.
+  - showsCloseUpHint: See ``showsCloseUpHint``.
   - appearance: See ``appearance``.
   - customColors: See ``customColors``.
   - shutterSound: See ``shutterSound``.
@@ -22572,6 +22586,16 @@ The save settings: the formats, the metadata switches, the developed look, the R
 pairing, front-camera mirroring and the copies' file options (``NopeSettings/save``).
 ``SaveSettings/init()`` leaves the pairing, mirroring and file options unset, so they read
 as their built-in values and are stored only once the person changes them.
+
+## `FactorySettings/showsCloseUpHint`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsCloseUpHint: Bool
+```
+
+Whether the close-up hint is shown (``NopeSettings/showsCloseUpHint``).
 
 ## `FactorySettings/showsLiveActivity`
 
@@ -37612,6 +37636,18 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 The clock of the camera model: interval photos wait on it, and a timed series' end is a
 moment of its monotonic clock.
 
+## `ManualControlsModel/closeUpClosedAt`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var closeUpClosedAt: ContinuousClock.Instant? { get set }
+```
+
+When the person closed the close-up suggestion
+(``AutoControlIntent/dismissCloseUpSuggestion``), on the monotonic clock, or `nil` while no
+closing holds (``endCloseUpClosingIfDue()``). Kept in memory only.
+
 ## `ManualControlsModel/closeUpDetector`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -37622,15 +37658,16 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Watches for a subject that is too close to focus.
 
-## `ManualControlsModel/closeUpDismissed`
+## `ManualControlsModel/closeUpHintQuietTime`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor var closeUpDismissed: Bool { get set }
+@MainActor var closeUpHintQuietTime: Duration { get set }
 ```
 
-Whether the person dismissed the close-up suggestion on this lens.
+The shortest time that closing holds: the app's ``TimingOptions/closeUpHintQuietTime``, which
+``CameraModel`` sets. Zero in a model made without one: a closing then ends with the next lens.
 
 ## `ManualControlsModel/dismissCloseUpSuggestion()`
 
@@ -37640,7 +37677,7 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 @MainActor func dismissCloseUpSuggestion()
 ```
 
-Hides the close-up suggestion until the lens changes.
+Hides the close-up suggestion until ``endCloseUpClosingIfDue()`` ends the closing.
 
 ## `ManualControlsModel/dismissFlickerHint()`
 
@@ -37698,6 +37735,17 @@ Clears a spot placed on the Light Meter's picture, and leaves a point tapped on 
 camera's picture as it is. The caller applies the controls.
 
 - Returns: Whether there was one.
+
+## `ManualControlsModel/endCloseUpClosingIfDue()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func endCloseUpClosingIfDue()
+```
+
+Ends a closing of the close-up suggestion once ``closeUpHintQuietTime`` has passed. Asked only
+when the lens changes, so a closed suggestion never comes back on the lens it was closed on.
 
 ## `ManualControlsModel/endHoldForRecording()`
 
@@ -38452,7 +38500,7 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Clears what belonged to the previous lens: the tapped point, the close-up state and the
 hint, and starts the new lens at its fastest fast-shutter limit until it reports a
-reading.
+reading. A closing of the suggestion lasts through it for ``closeUpHintQuietTime``.
 
 ## `ManualControlsModel/resetReadingAids()`
 
@@ -48221,6 +48269,16 @@ static let save: String
 
 The save settings, as JSON-encoded ``SaveSettings``.
 
+## `NopeSettings/Key/showsCloseUpHint`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsCloseUpHint: String
+```
+
+Whether the close-up hint is shown, a Boolean. In the snapshot and in presets.
+
 ## `NopeSettings/Key/showsLiveActivity`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -49880,6 +49938,18 @@ that hides it also sends ``CameraModel/leaveHiddenShootingMode(hidden:settings:)
   - mode: The mode.
   - isShown: Whether the row shows it.
 
+## `NopeSettings/setShowsCloseUpHint(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsCloseUpHint(_ isOn: Bool)
+```
+
+Shows or hides the close-up hint on the camera, and saves the change.
+
+- Parameter isOn: Whether the camera says that the subject may be too close to focus.
+
 ## `NopeSettings/setShowsFalseColor(_:)`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -50303,6 +50373,22 @@ Chooses the zebra level, and saves the change.
 
 - Parameter level: The level.
 
+## `NopeSettings/showsCloseUpHint`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsCloseUpHint: Bool { get set }
+```
+
+Whether the camera says that the subject may be too close to focus, and suggests the ultra
+wide lens, in Photo and in Video. On by default, also for people who update from a version
+without the setting, which stored no value. Off hides that hint only
+(``CameraModel/closeUpLens``). Stored, in presets and in the Lock Screen camera's snapshot,
+as ``showsSteadyHint`` is.
+
+Stability: stable since 1.3.
+
 ## `NopeSettings/showsLiveActivity`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50702,7 +50788,7 @@ each one, so ``NopeSettings`` reads exactly these values from it.
 The values are written under every settings key: the snapshot then holds every setting, so
 none reads as the package's built-in value. A nil ``FactorySettings/appearance`` or
 ``FactorySettings/interval`` is left out, as the settings never store one. The save settings carry the steady hint,
-When Sharing and Neutral File Names of their own fields, as the setters keep them.
+the close-up hint, When Sharing and Neutral File Names of their own fields, as the setters keep them.
 
 - Parameter factory: Every setting's value.
 
@@ -64605,6 +64691,21 @@ least one format is always saved.
   - isSelected: Whether it is saved.
 - Returns: `false` if the change was refused because it would leave no format.
 
+## `SaveSettings/showsCloseUpHint`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var showsCloseUpHint: Bool
+```
+
+Whether the camera may say that the subject may be too close to focus and suggest another
+lens (``NopeSettings/showsCloseUpHint``). On unless set. It travels to
+``CameraModel/closeUpLens`` as ``showsSteadyHint`` does, and like it is never encoded:
+``NopeSettings`` stores it under its own key.
+
+Stability: stable since 1.3.
+
 ## `SaveSettings/showsPictureStyleName`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -74804,7 +74905,8 @@ Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
-``steadyHintQuietTime``, ``flickerHintQuietTime``, ``tooBrightHintQuietTime``, ``recordingLockSettleTime`` and
+``steadyHintQuietTime``, ``flickerHintQuietTime``, ``tooBrightHintQuietTime``,
+``closeUpHintQuietTime``, ``recordingLockSettleTime`` and
 ``recordingPauseLimit``, added in 1.3, have a default, so that calls written for 1.2 compile.
 
 What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
@@ -74851,6 +74953,30 @@ A duration kept in a range.
   - value: The duration.
   - range: The range.
 - Returns: The duration, or the nearer end of the range.
+
+## `TimingOptions/closeUpHintQuietTime`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let closeUpHintQuietTime: Duration
+```
+
+The shortest time the hint that the subject may be too close to focus stays away once the
+person closed it (``AutoControlIntent/dismissCloseUpSuggestion``), through lens changes too.
+A closed hint also stays away until the lens changes: it can return after the first lens
+change once this time has passed. Zero: after the next lens change, as in 1.2. Measured and
+kept as ``steadyHintQuietTime`` is, and apart from it.
+
+## `TimingOptions/closeUpHintQuietTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let closeUpHintQuietTimeRange: ClosedRange<Duration>
+```
+
+The bounds of the time a closed close-up hint stays away: 0 to 1 day.
 
 ## `TimingOptions/constrainedPreviewIdleDelay`
 
@@ -74930,15 +75056,15 @@ static let idlePauseRange: ClosedRange<Duration>
 The idle pause's bounds: 10 seconds to 1 hour. The upper bound keeps the camera from
 running unused for long (AGENTS.md, "Battery").
 
-## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`
+## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:flickerHintQuietTime:tooBrightHintQuietTime:closeUpHintQuietTime:recordingLockSettleTime:recordingPauseLimit:)`
 
 public, declared in `Sources/NopeCore/TimingOptions.swift`
 
 ```swift
-init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero, recordingPauseLimit: Duration = .zero)
+init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero, flickerHintQuietTime: Duration = .zero, tooBrightHintQuietTime: Duration = .zero, closeUpHintQuietTime: Duration = .zero, recordingLockSettleTime: Duration = .zero, recordingPauseLimit: Duration = .zero)
 ```
 
-Creates options. Every argument but the last five is required: the package chooses none.
+Creates options. Every argument but the last six is required: the package chooses none.
 
 - Parameters:
   - idlePause: The time without activity before the camera pauses, within
@@ -74970,6 +75096,8 @@ Creates options. Every argument but the last five is required: the package choos
     ``flickerHintQuietTimeRange``. Zero by default.
   - tooBrightHintQuietTime: The shortest time a closed too bright hint stays away, within
     ``tooBrightHintQuietTimeRange``. Zero by default.
+  - closeUpHintQuietTime: The shortest time a closed close-up hint stays away, within
+    ``closeUpHintQuietTimeRange``. Zero by default, as in 1.2.
   - recordingLockSettleTime: The longest wait before a recording locks exposure and white
     balance, within ``recordingLockSettleTimeRange``. Zero by default: no wait.
   - recordingPauseLimit: The longest time a recording stays paused, within
@@ -79106,6 +79234,11 @@ for as any format's, that steady the picture as nearly as asked as any of those,
 largest size at that rate has as many pixels as any of them. A stabilization level comes
 before the size here as it does within one format (``largest(of:at:stabilized:)``).
 
+Open gate counts as no more than 4K here (``mostPixelsCompared``). Its extra pixels are the
+picture above and below 16:9, not a finer picture, and without a drive only HEVC has it, so
+counted whole it would start every such lens in HEVC (the maintainer's decision of 2026-12-29).
+The recording still has open gate where the format has it.
+
 An app that always records the largest size starts only in one of these, so that its
 preferred format never costs the person a size another format would have given.
 
@@ -79236,6 +79369,17 @@ var matchingShutter: Double? { get }
 
 The exposure time that is 180° at the camera's frame rate, in seconds, or `nil` in a time-lapse,
 whose frames follow the interval.
+
+## `VideoPlan/mostPixelsCompared`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static let mostPixelsCompared: Int
+```
+
+The number of pixels past which a size is no reason to start in another format: 4K's,
+3840 × 2160 (``VideoResolution/uhd4K``).
 
 ## `VideoPlan/nearest(to:in:)`
 

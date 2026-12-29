@@ -264,9 +264,9 @@ struct ReadoutWidthTests {
     /// The devices that show the compact forms, or two rows, all the time (plan 3.12, the risk;
     /// decision 111): the row's width on each supported iPhone width, less the row's 8-point
     /// inset on each side, with the three-lens device's widest values. The listing is written to
-    /// the test log. Measured 2026-12-08 (iOS 27.2 Simulator): iPhones 390 points wide and up keep
-    /// one row with the smaller inset or the compact forms; a 375-point iPhone (SE, mini) takes
-    /// two rows for every value, which the plan's risk puts to the owner (decision 111).
+    /// the test log. Measured 2026-12-28 (iOS 27.2 Simulator): every iPhone from 375 points (SE, mini)
+    /// up keeps one row, with the smaller inset or the compact forms. A 375-point iPhone took two rows
+    /// until each button showed its value alone, without "ISO" (issue #22).
     @Test func whichIPhonesKeepOneRow() throws {
         let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
         var ideals: [CGSize] = []
@@ -285,8 +285,7 @@ struct ReadoutWidthTests {
                 ideals: ideals + [button], minimums: minimums + [button], width: width, spacing: NopeSpace.xxs)
             let form = !arrangement.isOneRow ? "two rows" : (idealWidth > width ? "one row, compact or smaller inset" : "one row, full size")
             print("Readout row on a \(Int(screen))-point iPhone (\(Int(width)) points): \(form)")
-            // Two rows on a 375-point iPhone, held for every value, until the owner decides.
-            #expect(arrangement.isOneRow == (screen >= 390), "a \(Int(screen))-point iPhone: \(form)")
+            #expect(arrangement.isOneRow, "a \(Int(screen))-point iPhone: \(form)")
         }
     }
 

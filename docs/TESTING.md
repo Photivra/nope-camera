@@ -8480,10 +8480,11 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
 
-### Photos on an external drive (issue #251, to be run)
+### Photos on an external drive (issue #251, partly run)
 
-Not run yet: every line is an open question or an assumption until it is. Use the iPhone and the drives
-of "External drives" above.
+On 2026-12-28 the maintainer saved photos to a USB-C drive from an iPhone 18 Pro with a test build of
+1.3.0. The files weren't looked at, so every line below stays an open question or an assumption until it
+is run. Use the iPhone and the drives of "External drives" above.
 
 1. **A photo.** With RAW, HEIF and JPEG on, one photo puts three files with one name on the drive and
    nothing in Photos. Each opens on a Mac, and `exiftool` lists only what the switches allow. With Sign
@@ -8735,9 +8736,16 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
 4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
 
-### Aperture in photos and video on a device (issue #22, to be run)
+### Aperture in photos and video on a device (issue #22, partly run)
 
-Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone 18 Pro
+Run once on 2026-12-28, on an iPhone 18 Pro with a test build of 1.3.0, by a UI test that read the
+app's own readouts, and the files. Confirmed: the dial offers four stops; on Auto the shutter and ISO
+make up the light each stop loses, in Photo and in HEVC video; each photo and video file names the stop
+set; in Photo, Aperture Priority keeps the stop while exposure compensation changes the shutter and ISO;
+the stop can be changed during an HEVC recording, which goes on. A video's file names one aperture, the
+one at its start. Still open: depth of field in the pictures, which only a person can judge; Apple Log
+and ProRes; Aperture Priority in Video; missing frames; ISO and the shutter both set (point 7); and what
+each format reports (point 1). Until it is run, each of those is an assumption. Run it on an iPhone 18 Pro
 with iOS 27, on the main camera, with Manual Controls on. The rules are covered by
 `VideoPlanTests`, `VideoReadingsTests` and `VideoCatalogTests`.
 
