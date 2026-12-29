@@ -17,7 +17,7 @@ fail=0
 allowed_for() {
   case "$1" in
     NopeCore)    echo "Foundation" ;;
-    NopeCapture) echo "NopeCore Foundation AVFoundation Photos CoreMedia CoreVideo CoreLocation CoreMotion" ;;
+    NopeCapture) echo "NopeCore NopeExceptionCatcher Foundation AVFoundation Photos CoreMedia CoreVideo CoreLocation CoreMotion" ;;
     NopeDevelop) echo "NopeCore Foundation CoreImage ImageIO CoreGraphics UniformTypeIdentifiers" ;;
     NopeSigning) echo "NopeCore Foundation CryptoKit Security C2PA X509 SwiftASN1" ;;
     NopeUI)      echo "NopeCore Foundation SwiftUI UniformTypeIdentifiers" ;;

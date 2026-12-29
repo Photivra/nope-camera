@@ -51,7 +51,10 @@ let package = Package(
         .executableTarget(
             name: "NopeSigningLinkCheck", dependencies: ["NopeSigning", "NopeCore"],
             path: "Tools/NopeSigningLinkCheck", swiftSettings: strictSettings),
-        .target(name: "NopeCapture", dependencies: ["NopeCore"], swiftSettings: strictSettings),
+        // Objective-C, a few lines: returns an exception the system raised as a recording starts, which
+        // Swift can't catch (Sources/NopeExceptionCatcher). Not a product; only NopeCapture uses it.
+        .target(name: "NopeExceptionCatcher"),
+        .target(name: "NopeCapture", dependencies: ["NopeCore", "NopeExceptionCatcher"], swiftSettings: strictSettings),
         .target(name: "NopeDevelop", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .target(
             name: "NopeSigning", dependencies: [

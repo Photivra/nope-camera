@@ -99,6 +99,47 @@ struct ReservedVideoStorageTests {
         #expect(await backend.recordingStarts == 0)
     }
 
+    /// The device was taken for one that records ProRes without the space, and refuses the recording:
+    /// the start fails, the space is read again, now as required, and the camera goes on in a format
+    /// that records. A recording then starts.
+    @Test func aRefusedProResStartGoesOnInAFormatThatRecords() async {
+        let backend = ScriptedVideoBackend(
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogProRes), VideoFixture.option(.standard)]]),
+            recordingError: .startFailed)
+        await backend.setReserved(Self.storage(0, 0))
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: nil, now: { .now },
+            deviceStatusReader: FakeStatusReader(bytes: 1_000_000_000_000))
+        model.video.options = VideoFixture.app
+        model.video.saver = FakeRecordingSaver()
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.plan?.format == .appleLogProRes)
+        await backend.setOnStartRecording { await backend.setReserved(Self.required(0, 0)) }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.startFailed, nil))
+        #expect(model.video.reservedStorage == Self.required(0, 0))
+        #expect(await backend.videoStarts.last?.plan.format == .standard && model.video.plan?.format == .standard)
+    }
+
+    /// A failed HEVC start reads nothing again: the space has no part in it.
+    @Test func aFailedHEVCStartLeavesTheSpaceAlone() async {
+        let backend = ScriptedVideoBackend(
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.standard)]]), recordingError: .startFailed)
+        await backend.setReserved(Self.storage(0, 0))
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: nil, now: { .now },
+            deviceStatusReader: FakeStatusReader(bytes: 1_000_000_000_000))
+        model.video.options = VideoFixture.app
+        model.video.saver = FakeRecordingSaver()
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        await backend.setOnStartRecording { await backend.setReserved(Self.required(0, 0)) }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.startFailed, nil))
+        #expect(model.video.reservedStorage == Self.storage(0, 0))
+    }
+
     /// The record button waits for the space to be filled up, and the camera keeps ProRes meanwhile.
     @Test func aRecordingWaitsForTheFill() async {
         let (model, backend) = await Self.modelThatNeedsIt(Self.required(50, 50))
