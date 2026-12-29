@@ -11,7 +11,7 @@ tests: DriveTests, ShutterTouchesTests, PhotoViewerUITests/testHardwareShutterCl
 ---
 
 While the camera is running and the compare view is closed, the buttons on your iPhone
-work as the shutter.
+work as the shutter, in Photo and Video.
 
 ## The volume buttons and the Camera Control {#hardware}
 
@@ -20,10 +20,10 @@ work as the shutter.
 - In **{ui:Burst}**, hold the button: the burst runs until you let go.
   See [Burst](topic:burst).
 - With the [self-timer](topic:self-timer) chosen, a press starts the countdown.
-- While a series runs, a press stops it, as the shutter on the screen does.
+- While a series or a recording runs, a press stops it, as the shutter on the screen does.
 - While the last photo is open, a press closes it and takes no photo.
 - While the camera isn't running, and while the compare view is open, the buttons
-  change the volume as usual.
+  change the volume.
 
 ## AirPods {#airpods}
 

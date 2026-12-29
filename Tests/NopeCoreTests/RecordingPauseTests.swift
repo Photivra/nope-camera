@@ -90,6 +90,23 @@ struct RecordingPauseTests {
         #expect(await recording.backend.pauseCalls == [.pause])
     }
 
+    /// The same while the camera is told to go on: a press then doesn't pause it again.
+    @Test func aPressWhileTheCameraGoesOnDoesNothing() async {
+        let recording = await Self.recording()
+        defer { recording.events.cancel() }
+        let model = recording.model
+        await model.send(.video(.pauseRecording))
+        await recording.backend.setWhileResuming {
+            await model.send(.video(.pauseRecording))
+        }
+        await model.send(.video(.resumeRecording))
+        guard case .recording = model.video.state else {
+            Issue.record("the recording was paused again: \(model.video.state)")
+            return
+        }
+        #expect(await recording.backend.pauseCalls == [.pause, .resume])
+    }
+
     /// No pause in a time-lapse, with a camera that can't, or in an app that allows none.
     @Test func whereNoPauseIsOffered() async {
         var timeLapse = VideoSettings()

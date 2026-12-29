@@ -47,12 +47,13 @@ extension NopeAppUITests {
         quick.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertFalse(app.descendants(matching: .any)["quickMenu"].appears(timeout: 2), "Q opened")
         mode.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(record.exists, "still in Video")
+        // Wait: a change of mode takes a moment to show, and a check at once would pass before it.
+        XCTAssertFalse(record.waitForNonExistence(timeout: 2), "the mode changed")
         // A swipe down on the picture would hide the controls.
         let picture = app.otherElements["Viewfinder"].firstMatch
         picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             .press(forDuration: 0.05, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
-        XCTAssertTrue(quick.exists, "the swipe hid the controls")
+        XCTAssertFalse(quick.waitForNonExistence(timeout: 2), "the swipe hid the controls")
         try audit(app)
 
         record.tap()

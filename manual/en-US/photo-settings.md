@@ -30,6 +30,7 @@ and [Save To](settings:settings.savePhotosTo).
 - **{ui:Show Processed Marker}** and
   [Show No RAW on Lens Buttons](topic:no-raw-on-lens-buttons), for
   [a lens that can't save RAW](topic:processed-marker).
+- [Show Steady Hint](topic:fast-shutter#steady).
 - [Live Activity](topic:live-activity), for a photo series.
 
 ## Good to know {#notes}
