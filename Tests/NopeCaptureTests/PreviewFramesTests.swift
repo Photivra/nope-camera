@@ -187,10 +187,26 @@ struct PreviewFramesTests {
 
     /// In Video the output stays, so that an aid turned on or off can't end a recording.
     @Test func inVideoTheOutputStaysWhileACameraIsAttached() {
-        #expect(LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, isVideo: true))
-        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: false, isVideo: true))
-        #expect(LiveVideoOutputRule.belongsInSession(isNeeded: true, hasCamera: true, isVideo: false))
-        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, isVideo: false))
+        for delivery in [LiveVideoDelivery.sized(PhotoDimensions(width: 1920, height: 1080)), .previewSized] {
+            #expect(LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, delivery: delivery))
+            #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: false, delivery: delivery))
+        }
+        #expect(LiveVideoOutputRule.belongsInSession(isNeeded: true, hasCamera: true, delivery: nil))
+        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, delivery: nil))
+        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: true, hasCamera: true, delivery: .leftOut))
+    }
+
+    /// ProRes RAW never asks for scaled frames, with which an iPhone 18 Pro's camera didn't start.
+    @Test func proResRAWAsksForNoScaledFrames() {
+        let size = PhotoDimensions(width: 4224, height: 3024)
+        func delivery(isRAW: Bool, runs: Bool) -> LiveVideoDelivery {
+            .delivery(isRAW: isRAW, size: size, rawRunsWithFrames: runs)
+        }
+        #expect(delivery(isRAW: true, runs: true) == .previewSized)
+        #expect(delivery(isRAW: true, runs: false) == .leftOut)
+        for runs in [true, false] {
+            #expect(delivery(isRAW: false, runs: runs) == .sized(PhotoDimensions(width: 2112, height: 1512)))
+        }
     }
 
     /// Every size is a whole division with even sides, so its aspect ratio is the camera's.

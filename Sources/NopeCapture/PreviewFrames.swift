@@ -232,10 +232,44 @@ enum LiveVideoOutputRule {
     /// - Parameters:
     ///   - isNeeded: Whether its frames are needed (``isNeeded(needs:wantsFrames:hasCamera:)``).
     ///   - hasCamera: Whether a camera is attached.
-    ///   - isVideo: Whether the camera is configured for video.
+    ///   - delivery: How the frames are asked for in Video, or `nil` in Photo.
     /// - Returns: Whether the output belongs in the session.
-    static func belongsInSession(isNeeded: Bool, hasCamera: Bool, isVideo: Bool) -> Bool {
-        isNeeded || (isVideo && hasCamera)
+    static func belongsInSession(isNeeded: Bool, hasCamera: Bool, delivery: LiveVideoDelivery?) -> Bool {
+        switch delivery {
+        case nil: isNeeded
+        case .leftOut: false
+        case .sized, .previewSized: isNeeded || hasCamera
+        }
+    }
+}
+
+/// How the live frames are asked for in Video.
+enum LiveVideoDelivery: Equatable {
+    /// At a whole division of the recording's size.
+    case sized(PhotoDimensions)
+    /// At iOS's own preview size (`AVCaptureVideoDataOutput.deliversPreviewSizedOutputBuffers`).
+    case previewSized
+    /// Not at all: the camera doesn't run beside them.
+    case leftOut
+
+    /// Chooses it.
+    ///
+    /// In ProRes RAW iOS scales no frame: asked for 2112 × 1512 of 4224 × 3024 pixels, the session
+    /// doesn't start (measured on an iPhone 18 Pro, 2026-12-29: `AVError` -11800 under
+    /// `scalingNeeded`). At full size the output offers only the packed Bayer data, which nothing here
+    /// reads. So RAW asks for iOS's preview size. **Assumption** until a device check: that the camera
+    /// runs with it. When it doesn't, the output is left out, with which it was measured to run. iOS's
+    /// preview size also makes focus, exposure and white balance change faster
+    /// (AVCaptureVideoDataOutput.h), so every other format keeps ``LiveVideoFrameSize``.
+    ///
+    /// - Parameters:
+    ///   - isRAW: Whether the camera records ProRes RAW.
+    ///   - size: The camera format's size.
+    ///   - rawRunsWithFrames: `false` once the camera didn't run in RAW beside the frames.
+    /// - Returns: How to ask.
+    static func delivery(isRAW: Bool, size: PhotoDimensions, rawRunsWithFrames: Bool) -> LiveVideoDelivery {
+        guard isRAW else { return .sized(LiveVideoFrameSize.size(for: size)) }
+        return rawRunsWithFrames ? .previewSized : .leftOut
     }
 }
 

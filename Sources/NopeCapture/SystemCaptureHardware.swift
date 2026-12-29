@@ -1458,7 +1458,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) {
                 _ in continuation.yield(.interruptionEnded)
             },
-            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { _ in
+            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [logger] _ in
+                // The error itself isn't logged: its text can hold a path.
+                logger.error("Capture: the session reported a runtime error")
                 continuation.yield(.failed)
             },
             center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil) { _ in
@@ -1613,7 +1615,7 @@ extension SystemCaptureHardware: VideoHardware {
             session.commitConfiguration()
             throw error
         }
-        live.enterVideo(device, signal: configuration.format.liveSignal)
+        live.enterVideo(device, signal: configuration.format.liveSignal, isRAW: configuration.format.isRAW)
         live.updateVideoOutput()
         session.commitConfiguration()
         do throws(CaptureError) {
@@ -1629,6 +1631,10 @@ extension SystemCaptureHardware: VideoHardware {
             try video.prepareOutput(configuration)
         }
         if !session.isRunning { session.startRunning() }
+        if !session.isRunning, !session.isInterrupted, live.leaveOutOfRAW() {
+            logger.error("Video: the camera does not run in RAW beside the live frames, which are left out")
+            session.startRunning()
+        }
         guard session.isRunning || session.isInterrupted else {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
