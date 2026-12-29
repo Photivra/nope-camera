@@ -477,7 +477,7 @@ struct SidewaysVideoStatusRow<Clock: View, Line: View>: View {
     let pills: [StatePill]
 
     /// The least width of the format line at the default text size, in points: the widest line of a format's
-    /// name on two lines ("ProRes 422 Proxy ·", about 136 points), and the backing's sides.
+    /// name on two lines ("ProRes 422 Proxy ·", about 136 points, which another app on the package may show), and the backing's sides.
     static var defaultLeastLineWidth: CGFloat { 160 }
 
     /// The least width of the format line at the text size in use, in points.

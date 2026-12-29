@@ -9,9 +9,13 @@ import NopeCore
 
 /// Photivra Nope Camera's video options and factory settings.
 enum VideoConfig {
-    /// Every format the lens has is offered (decisions V12 and V13): ProRes RAW HQ and ProRes RAW,
-    /// Apple Log 2, Apple Log and standard video in each ProRes 422 codec, and standard video in HEVC,
-    /// which every lens has (the maintainer's decisions of 2026-12-28). It starts with the highest
+    /// Every format the lens has is offered (decisions V12 and V13) but ProRes 422 Proxy: ProRes RAW
+    /// HQ and ProRes RAW, Apple Log 2, Apple Log and standard video in ProRes 422 HQ, 422 and 422 LT,
+    /// and standard video in HEVC, which every lens has (the maintainer's decisions of 2026-12-28).
+    /// ProRes 422 Proxy keeps the least of the ProRes codecs, so this app leaves it out (the
+    /// maintainer's decision of 2026-12-29); the package still records it for an app that offers it.
+    /// A stored choice of it is recorded in ProRes 422 LT, the nearest codec, and the camera says so.
+    /// It starts with the highest
     /// quality the lens records to the storage in use (the maintainer's decision of 2026-12-28): ProRes
     /// RAW HQ, then ProRes RAW, where a drive takes them; else ProRes 422 HQ in Apple Log 2, then in
     /// Apple Log, then as standard video; and HEVC on a lens without ProRes. Standard video is labeled
@@ -28,7 +32,7 @@ enum VideoConfig {
     /// For another app: any formats, any to start with, one set of values for both modes, and the
     /// size left to the person (`recordsLargestSize: false`).
     static let options = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard],
+        offeredFormats: Set(VideoFormat.allCases.filter { $0.codec != .proRes422Proxy }), preferredFormats: [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard],
         hevcDataRate: .high,
         // `A001_Kitchen_T3`, and `A001_Kitchen_T3_G` once it is marked as a good take. A mark can't
         // be taken back in the app. For another app: any prefix and suffix, or no suffix for no mark.

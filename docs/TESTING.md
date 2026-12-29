@@ -8714,8 +8714,9 @@ The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies
 ### Every ProRes codec on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. The app offers ProRes RAW HQ and
-ProRes RAW, and ProRes 422 HQ, 422, 422 LT and 422 Proxy in Apple Log 2, in Apple Log and as standard
-video, wherever a lens has the pixels for them, and finds out only when the camera is configured which
+ProRes RAW, and ProRes 422 HQ, 422 and 422 LT in Apple Log 2, in Apple Log and as standard
+video (not ProRes 422 Proxy, which the package records but the app leaves out; the maintainer's decision
+of 2026-12-29), wherever a lens has the pixels for them, and finds out only when the camera is configured which
 of them iOS writes (Apple, TN3104: the movie output's codecs depend on the camera's format). Run it on
 each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 Pro or later), on a
 128 GB model if there is one, and with and without a drive.
@@ -8736,8 +8737,8 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
    the one named (`ffprobe`: `apch`, `apcn`, `apcs`, `apco`, `aprh`, `aprn`, `hvc1`), and the encoder's name is
    on the list (`MovieAllowlist.compressorNames`). An unlisted name means the video is **not saved**.
 4. **Sizes.** Each file's bytes a minute against the line under its format in Settings, which is Apple's
-   target rate: about 6.6 GB a minute for ProRes 422 HQ in 4K at 30 fps, 4.4 GB for 422, 3.1 GB for 422
-   LT and 1.4 GB for 422 Proxy. ProRes RAW HQ and ProRes RAW have no published rate; the app takes
+   target rate: about 6.6 GB a minute for ProRes 422 HQ in 4K at 30 fps, 4.4 GB for 422 and 3.1 GB for 422
+   LT. ProRes RAW HQ and ProRes RAW have no published rate; the app takes
    ProRes 4444's and ProRes 422 HQ's.
 5. **Inside the device.** Which sizes and rates each codec records without a drive. The app assumes one
    rule for the four ProRes 422 codecs (4K up to 30 fps, 1080p at every rate, open gate on a drive only)
@@ -8754,7 +8755,7 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 7. **A LUT in ProRes.** Standard video in each ProRes 422 codec with a 65-point LUT, as in "A LUT in a
    video on a device": the app encodes the drawn frames in that codec itself. No frame may be missing in
    4K at 30 fps; a size and rate that loses frames isn't offered with a LUT.
-8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 Proxy" and "ProRes 422 Proxy ·
+8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 HQ" and "ProRes 422 HQ ·
    Processed", in the format status at the top, upright and sideways, at the default and the largest
    text size: nothing is cut off.
 
