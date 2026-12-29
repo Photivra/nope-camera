@@ -194,13 +194,22 @@ public enum RecordingPlace: Equatable, Sendable {
     case device
     /// A connected drive. The recording is only on the drive (decision V7).
     case drive(ExternalDrive)
-    /// The chosen drive isn't connected. Nothing can be recorded, and nothing is recorded to the
-    /// device instead.
+    /// The chosen drive isn't connected, or the app may not use drives. Until it is, recordings are
+    /// written to the device, and from there Photos, as photos are
+    /// (``PhotoDriveProblem/notConnected``; the maintainer's decision of 2026-12-29), and an
+    /// interface says so. A format that needs a drive isn't recorded meanwhile: ``VideoPlan`` goes
+    /// to another, and back when the drive is connected again.
     case missingDrive
 
     /// The drive, or `nil`.
     public var drive: ExternalDrive? {
         if case .drive(let drive) = self { drive } else { nil }
+    }
+
+    /// Whether recordings are written to the device, and from there Photos: no drive is chosen, or
+    /// the chosen one is missing.
+    public var isOnDevice: Bool {
+        drive == nil
     }
 }
 
@@ -312,12 +321,21 @@ extension VideoModel {
 
     /// Chooses the files of the recording that starts, and notes where they go.
     ///
-    /// - Parameter count: How many it makes: two while the unmodified recording is made beside the one
-    ///   with the picture style.
+    /// A chosen drive that is missing gives the camera's own files, and the recording goes to Photos
+    /// (``RecordingPlace/missingDrive``; the maintainer's decision of 2026-12-29). Only while the
+    /// camera still runs in a format that needs a drive, because the drive left a moment ago,
+    /// nothing is recorded: the camera then changes to a format the device can hold
+    /// (``CameraModel/drivesDidChange()``), and the next press records.
+    ///
+    /// - Parameters:
+    ///   - count: How many it makes: two while the unmodified recording is made beside the one
+    ///     with the picture style.
+    ///   - needsDrive: Whether the format the camera runs in can only be written to a drive
+    ///     (``VideoFormatOption/StorageNeed/externalDrive``).
     /// - Returns: The files on the drive, or none for files of the camera's own.
-    /// - Throws: ``RecordingError/driveNotConnected``, ``RecordingError/driveAccessDenied`` or
+    /// - Throws: ``RecordingError/driveNotConnected`` for a format that needs the missing drive, or
     ///   ``RecordingError/startFailed``.
-    func newRecordingFiles(_ count: Int) async throws(RecordingError) -> [URL] {
+    func newRecordingFiles(_ count: Int, needsDrive: Bool) async throws(RecordingError) -> [URL] {
         recordingPlace = .device
         destination = .photos
         driveFiles = []
@@ -326,7 +344,10 @@ extension VideoModel {
         let settings = settings
         await readDrives()
         guard let drive = drives.place(for: settings).drive else {
-            throw drives.access == .denied ? .driveAccessDenied : .driveNotConnected
+            guard !needsDrive else { throw .driveNotConnected }
+            // An interface goes on saying that the drive is missing while this one is recorded.
+            recordingPlace = .missingDrive
+            return []
         }
         // Kept one by one, so a first file is discarded when there is no second.
         for _ in 0..<count { driveFiles.append(try await storage.newFile(on: drive.id)) }

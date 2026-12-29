@@ -637,7 +637,11 @@
       "extractionState" : "manual"
     },
     "Drive not connected" : {
-      "comment" : "First value on the camera's video format line, and the value of Save To of videos in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).",
+      "comment" : "Name of a choice of Save To in Settings, of photos and of videos: the external drive the person chose isn't connected (issue #251, string VT30). A sentence under it says where files go meanwhile. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "Photos · No drive" : {
+      "comment" : "Value of the Save To rows in Settings, of photos and of videos, while the external drive the person chose isn't connected: files are saved to the Photos app until it is connected again (issue #251). Photos is the name iOS gives its photo library app; use the translation of the choice \"Photos\". Keep it short: it shares a row with the setting's name. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     },
     "Drive strip: Bracket" : {

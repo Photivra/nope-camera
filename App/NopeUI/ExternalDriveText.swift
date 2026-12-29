@@ -22,7 +22,21 @@ enum ExternalDriveText {
         String(localized: "Save Photos To: Photos", defaultValue: "Photos", bundle: .module, comment: "Choice of Save To of photos and of videos, and the row's value: they are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.")
     }
 
-    /// The value of Save To of videos in Settings: where videos are recorded to.
+    /// The value of both Save To rows in Settings while the chosen drive is missing: files go to
+    /// Photos until it is connected again (the maintainer's decision of 2026-12-29).
+    static var photosWithoutDrive: String {
+        String(localized: "Photos · No drive", bundle: .module, comment: "Value of the Save To rows in Settings, of photos and of videos, while the external drive the person chose isn't connected: files are saved to the Photos app until it is connected again (issue #251). Photos is the name iOS gives its photo library app; use the translation of the choice \"Photos\". Keep it short: it shares a row with the setting's name. Approved by the maintainer, 2026-12-29.")
+    }
+
+    /// The value of a Save To row in Settings: where files go now.
+    ///
+    /// - Parameter place: The place.
+    /// - Returns: "Photos", the drive's name, or "Photos · No drive" while the chosen drive is missing.
+    static func summary(of place: RecordingPlace) -> String {
+        place == .missingDrive ? photosWithoutDrive : name(of: place)
+    }
+
+    /// The name of a choice of Save To of videos.
     ///
     /// - Parameter place: The place.
     /// - Returns: "Photos", the drive's name, or "Drive not connected".
@@ -32,7 +46,7 @@ enum ExternalDriveText {
             photosApp
         case .drive(let drive): name(of: drive)
         case .missingDrive:
-            String(localized: "Drive not connected", bundle: .module, comment: "First value on the camera's video format line, and the value of Save To of videos in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).")
+            String(localized: "Drive not connected", bundle: .module, comment: "Name of a choice of Save To in Settings, of photos and of videos: the external drive the person chose isn't connected (issue #251, string VT30). A sentence under it says where files go meanwhile. Approved by the maintainer, 2026-12-29.")
         }
     }
 
@@ -51,15 +65,16 @@ enum ExternalDriveText {
     /// - Parameters:
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
-    /// - Returns: "Drive", "Recording to" and the drive's name, "Drive not connected", or `nil` for
-    ///   the device.
+    /// - Returns: "Drive", "Recording to" and the drive's name, "Saving to Photos" while the chosen
+    ///   drive is missing, or `nil` for the device.
     static func indicator(for place: RecordingPlace, isRecording: Bool) -> String? {
         switch place {
         case .device: nil
         case .drive(let drive) where isRecording: recording(to: drive)
         case .drive:
             String(localized: "Video: Drive", defaultValue: "Drive", bundle: .module, comment: "First value on the camera's video format line: videos are recorded to an external drive. Also after the format at the top of the camera in Photo: photos are saved to one (issue #251, string VT28). Keep it short.")
-        case .missingDrive: name(of: place)
+        // The words photos use for the same thing (the maintainer's decision of 2026-12-29).
+        case .missingDrive: PhotoDriveText.savingToPhotosTitle
         }
     }
 
@@ -199,7 +214,12 @@ enum ExternalDriveText {
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing or full, you can't record. The Lock Screen camera always saves to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
+        Text("New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing, videos are saved in the Photos app until it is connected again. If it is full, you can't record. The Lock Screen camera always saves to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7; the maintainer's decision of 2026-12-29 for a missing drive). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-29.")
+    }
+
+    /// Under the chosen drive in Save To of videos while it is missing: where videos go meanwhile.
+    static var missingForVideos: String {
+        String(localized: "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under the chosen drive in Save To of the Video settings: the external drive isn't connected (issue #251; the maintainer's decision of 2026-12-29). Photos, at the end, is the system photo library app. The same sentence as for photos, for videos. Approved by the maintainer, 2026-12-29.")
     }
 }
 
@@ -283,7 +303,7 @@ struct RecordToSettingsView: View {
         } else {
             SettingLabel(
                 title: Text(verbatim: ExternalDriveText.name(of: .missingDrive)),
-                explanation: Text(verbatim: VideoText.sentence(for: .driveNotConnected)))
+                explanation: Text(verbatim: ExternalDriveText.missingForVideos))
         }
     }
 }

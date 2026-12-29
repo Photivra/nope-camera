@@ -33,6 +33,16 @@ and their tests was written without a compiler for Apple's platforms: build it, 
 - **Added:** messages for a full drive, a drive the app may not use, and a file that couldn't get its
   clip name.
 
+## A missing drive records to Photos (2026-12-29)
+
+The maintainer's decision of 2026-12-29, after a check on an iPhone: with the chosen drive unplugged, a
+video is saved to Photos until the drive is back, as a photo is. `RecordingPlace.missingDrive` means
+that now. The format line says "Saving to Photos", both Save To rows in Settings say "Photos · No
+drive", and the chosen format (ProRes RAW, or a size that needs a drive) returns with the drive, since
+the settings keep it. A drive pulled out during a recording still stops it, as before. `NopeCore`'s
+tests ran on Linux; the app's code and tests were not compiled. The maintainer approved the new texts and
+the cable note in Help as written on 2026-12-29.
+
 ## Not built
 
 - **Pro Video Storage** (iOS 27, `AVCaptureMovieFileOutput.usesProVideoStorage`): which devices and

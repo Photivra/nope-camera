@@ -30,6 +30,19 @@ struct ExternalDriveTextTests {
         #expect(ExternalDriveText.name(of: .missingDrive) == "Drive not connected")
     }
 
+    /// Settings says where files go now: Photos while the chosen drive is missing (the maintainer's
+    /// decision of 2026-12-29).
+    @Test func theSettingsRowSaysWhereFilesGoNow() {
+        #expect(ExternalDriveText.summary(of: .device) == "Photos")
+        #expect(ExternalDriveText.summary(of: .drive(Self.drive)) == "T7")
+        #expect(ExternalDriveText.summary(of: .missingDrive) == "Photos · No drive")
+        #expect(ExternalDriveText.missingForVideos == "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos.")
+        #expect(
+            ExternalDriveText.missingForVideos
+                == PhotoDriveText.sentence(for: .notConnected).replacingOccurrences(of: "photos", with: "videos"),
+            "the photo page's sentence, for videos")
+    }
+
     /// The sentences about a drive send the person to the choice by its name in Save To.
     @Test func theSentencesNameTheChoiceForPhotos() {
         for error: RecordingError in [.driveNotConnected, .driveFull, .driveDisconnected] {
@@ -46,7 +59,9 @@ struct ExternalDriveTextTests {
         #expect(line(.drive(Self.drive), true) == factLine("Recording to T7 · HEVC · Processed · 4K · 30 fps"))
         let lapse = try #require(VideoControlsTests.plan(.standard, timeLapse: TimeLapse(interval: nil, playbackRate: 30)))
         #expect(VideoText.formatLine(lapse, place: .drive(Self.drive)).hasPrefix(factLine("Drive · Time-lapse, automatic interval · ")))
-        #expect(line(.missingDrive, false) == factLine("Drive not connected · HEVC · Processed · 4K · 30 fps"))
+        // A missing drive: the video goes to Photos, also the one being recorded.
+        #expect(line(.missingDrive, false) == factLine("Saving to Photos · HEVC · Processed · 4K · 30 fps"))
+        #expect(line(.missingDrive, true) == line(.missingDrive, false))
     }
 
     @Test func everyDriveSymbolExists() {

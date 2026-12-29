@@ -107,7 +107,6 @@ struct ExternalDriveTests {
         let (model, events) = await Self.camera(storage)
         defer { events.cancel() }
         #expect(model.video.place == .missingDrive && model.video.plan?.format == .standard)
-        #expect(model.recordingSecondsLeft(at: .now) == nil)
         await waitUntil { storage.isFollowed }
         storage.connect([Self.drive])
         await waitUntil { model.video.plan?.format == .appleLogProRes }
@@ -178,21 +177,76 @@ struct ExternalDriveTests {
         #expect(await saver.destinations.last == .photos)
     }
 
-    /// Nothing is recorded to the device instead of a drive that isn't there.
-    @Test func aMissingDriveRecordsNothing() async {
+    /// A chosen drive that isn't there, or that the app may not use: the video goes to Photos until it
+    /// is back (the maintainer's decision of 2026-12-29).
+    @Test(arguments: [DriveAccess.allowed, .denied])
+    func aMissingDriveRecordsToTheDevice(access: DriveAccess) async {
+        let storage = SimulatedExternalStorage(drives: access == .allowed ? [Self.other] : [Self.drive], access: access)
         let backend = ScriptedVideoBackend(recordable: Self.recordable)
-        let (model, events) = await Self.camera(SimulatedExternalStorage(drives: [Self.other]), backend: backend)
+        let saver = FakeRecordingSaver()
+        let (model, events) = await Self.camera(storage, backend: backend, saver: saver, settings: Self.settings(clip: "Kitchen"))
         defer { events.cancel() }
-        #expect(model.canStartRecording, "so that a press says why")
+        #expect(model.video.place == .missingDrive && model.video.place.isOnDevice && model.canStartRecording)
+        #expect(model.recordingSecondsLeft(at: .now) == Self.deviceSecondsLeft(model), "the device's room")
+        await model.send(.video(.startRecording))
+        #expect(model.video.state.isActive && model.video.place == .missingDrive, "the line goes on saying so")
+        #expect(model.watchStatus == .recording(WatchRecording(isOnDrive: false, isNightMode: false)))
+        #expect(await backend.recordingFiles == [nil], "the camera's own file")
+        #expect(storage.openFileCount == 0 && storage.accessRequestCount == 0)
+        backend.emit(.recordingFinished(VideoModelTests.movie()))
+        await waitUntil { if case .saved = model.video.state { true } else { false } }
+        #expect(await saver.destinations == [.photos], "no clip name either: those are for drives")
+        #expect(model.video.place == .missingDrive)
+    }
+
+    /// The drive comes back: the next video is on it, in the format that needs it.
+    @Test func theDriveIsUsedAgainOnceItIsBack() async throws {
+        let storage = SimulatedExternalStorage(drives: [])
+        let backend = ScriptedVideoBackend(recordable: Self.recordable)
+        let saver = FakeRecordingSaver()
+        var settings = Self.settings()
+        settings.format = .appleLogProRes
+        let (model, events) = await Self.camera(storage, backend: backend, saver: saver, settings: settings)
+        defer { events.cancel() }
+        await waitUntil { storage.isFollowed }
+        #expect(model.video.plan?.format == .standard && model.video.plan?.replacesChosenFormat == true)
+        await model.send(.video(.startRecording))
+        // Connected during the recording: this one stays where it started.
+        storage.connect([Self.drive])
+        await waitUntil { model.video.drives.connected == [Self.drive] }
+        #expect(model.video.place == .missingDrive && model.video.settings.format == .appleLogProRes)
+        backend.emit(.recordingFinished(VideoModelTests.movie()))
+        await waitUntil { model.runningVideoRequest?.plan.format == .appleLogProRes && model.canStartRecording }
+        #expect(await saver.destinations == [.photos] && model.video.place == .drive(Self.drive))
+        await model.send(.video(.startRecording))
+        let file = try #require(await backend.recordingFiles.last ?? nil)
+        #expect(file.path.hasPrefix(storage.root.path))
+    }
+
+    /// The drive left a moment ago and the camera still runs in a format only a drive can take: nothing
+    /// is recorded, and nothing of that format reaches the device.
+    @Test func aFormatThatNeedsTheMissingDriveIsNotRecorded() async {
+        let storage = SimulatedExternalStorage(drives: [Self.drive])
+        let backend = ScriptedVideoBackend(recordable: Self.recordable)
+        let model = VideoModelTests.model(backend)
+        model.video.storage = storage
+        await model.send(.video(.setSettings(Self.settings())))
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.runningVideoRequest?.plan.format == .appleLogProRes)
+        // Nothing follows the drives here, so the camera hasn't changed its format yet.
+        storage.connect([])
         await model.send(.video(.startRecording))
         #expect(model.video.state == .failed(.driveNotConnected, nil))
-        #expect(await backend.recordingStarts == 0)
-        // A drive the app may not use says so.
-        let refused = SimulatedExternalStorage(drives: [Self.drive], access: .denied)
-        let (second, more) = await Self.camera(refused, backend: ScriptedVideoBackend(recordable: Self.recordable))
-        defer { more.cancel() }
-        await second.send(.video(.startRecording))
-        #expect(second.video.state == .failed(.driveAccessDenied, nil))
+        #expect(await backend.recordingStarts == 0 && model.video.place == .missingDrive)
+    }
+
+    /// About how long the device has room for, as the camera counts it.
+    static func deviceSecondsLeft(_ model: CameraModel) -> Double? {
+        guard let rate = model.video.plan?.estimatedBytesPerSecond, let free = model.deviceStatus.availableStorageBytes else {
+            return nil
+        }
+        return RecordingTimeLeft.seconds(freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: false)
     }
 
     @Test(arguments: [

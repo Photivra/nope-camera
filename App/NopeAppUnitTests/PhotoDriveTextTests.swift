@@ -187,6 +187,10 @@ struct PhotoDriveTextTests {
         #expect(PhotoDriveText.name(ofChoice: nil, connected: [Self.drive]) == "Photos")
         #expect(PhotoDriveText.name(ofChoice: "ssd", connected: [Self.drive]) == "T7")
         #expect(PhotoDriveText.name(ofChoice: "ssd", connected: []) == "Drive not connected")
+        // The row in Settings says where photos go now.
+        #expect(PhotoDriveText.summary(ofChoice: nil, connected: [Self.drive]) == "Photos")
+        #expect(PhotoDriveText.summary(ofChoice: "ssd", connected: [Self.drive]) == "T7")
+        #expect(PhotoDriveText.summary(ofChoice: "ssd", connected: []) == "Photos · No drive")
     }
 
     /// The row is found by what people call a drive, and only on a device that can use one.

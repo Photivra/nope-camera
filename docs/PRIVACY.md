@@ -48,7 +48,9 @@ for any user-facing claim comes from
   the drive. It wasn't checked, so it may hold details that are switched off, and the app can't reach
   it again. The same holds when iOS closes the app during a recording. The camera says that the drive
   was removed and that the video wasn't checked. A drive's file system can keep times of its own for
-  each file, whatever Date and Time Taken says, as for photos below; Help says so for both. The
+  each file, whatever Date and Time Taken says, as for photos below; Help says so for both. While
+  the chosen drive isn't connected, a recording is written and saved as with no drive chosen: to the
+  temporary file and then Photos, and the camera and Settings say so. The
   drive's identifier is stored with the app's settings, and in a preset; neither it nor the drive's
   name is written into a video or a log.
 - **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save To
