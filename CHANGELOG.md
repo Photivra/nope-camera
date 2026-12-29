@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Save To says why iOS doesn't recommend a drive, in development for 1.3.0 (the maintainer's request of 2026-12-29, #251): on iOS 27, the line under the drive's name says that it is encrypted, that its format isn't exFAT, that iOS finds it too slow, or that iOS can't tell its speed. On iOS 26 the line is as before. Help's Record to a Drive lists the lines, and Video Formats says what opens ProRes RAW on Windows. The new texts await the maintainer's approval. Not checked on a device yet.
+- Package: `DriveConcern`, `ExternalDrive.concerns` and `ExternalDrive.mainConcern`, in development for 1.3.0 (#251): the system's reasons for not recommending a drive, empty where it names none. `ExternalDrive.init` gains `concerns`, empty by default.
 - Too Close Hint, a switch in Settings › Screen, in development for 1.3.0 (the maintainer's decision of 2026-12-29): off, the camera no longer says "The subject may be too close to focus." in Photo or in Video. It is on by default, shown where the ultra wide lens can autofocus, found by search and saved in presets.
 - Package: `NopeSettings.showsCloseUpHint`, `FactorySettings.showsCloseUpHint` and `SaveSettings.showsCloseUpHint`, on by default, and `TimingOptions.closeUpHintQuietTime`, how long a closed close-up hint stays away at least; zero, its default, keeps 1.2's behavior.
 - Settings › Video › All Video Settings no longer ends with a link to Details in Each File, in development for 1.3.0 (the maintainer's decision of 2026-12-29): the page is one set of details for photos and videos, and its place is under Privacy on the Settings list, where search still finds it.

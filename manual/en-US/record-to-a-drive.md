@@ -10,7 +10,7 @@ screens: settings.video.recordTo
 claims: C9
 needs: offersDrives
 since: 1.3.0
-related: clip-names, save-photos-to-a-drive, video-settings, sign-each-photo
+related: clip-names, save-photos-to-a-drive, video-settings, sign-each-photo, drive-not-recommended
 tests: ExternalDriveTests, RecordingSaverTests, ExternalDriveTextTests, VideoSettingsRowsTests, VideoUITests
 ---
 
