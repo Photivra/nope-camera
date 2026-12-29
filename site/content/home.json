@@ -17,7 +17,7 @@
   },
   "tagline": [
     {"md": "**Processing? Nope.** One frame of sensor data, with as little processing as the camera allows.", "claims": ["C1"], "section": "raw"},
-    {"md": "**Tracking? Nope.** No analytics, no ads, no accounts. Optional details are removed by default.", "claims": ["C4", "C6"], "section": "privacy"},
+    {"md": "**Tracking? Nope.** No analytics, no ads, no accounts. Trackable metadata that isn’t needed to open the file is removed by default.", "claims": ["C4", "C6"], "section": "privacy"},
     {"md": "**Network? Nope.** No networking code. No network connections.", "claims": ["C4"], "section": "privacy"}
   ],
   "text": {
