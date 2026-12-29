@@ -5,8 +5,8 @@ import NopeCore
 // 2026-12-29). App logic under the coverage gate (App/NopeUI/Logic/).
 
 /// The picture of a video that is wider than a photo, in the stacked layout (an iPhone, upright or
-/// held sideways): as wide as the screen, from the top of the camera's space, with the lens row and
-/// the shutter row over its end (issue #439).
+/// held sideways): as wide as the screen, from the top of the camera's space, with the lens row over
+/// its end and the shutter row under it (issue #439).
 ///
 /// The camera's picture area has the shape of a 4:3 photo, and a 16:9 video shown whole in it took
 /// three quarters of the screen's width. Here the area takes the video's own shape instead, so the
@@ -44,45 +44,73 @@ enum VideoPictureFrame {
         return ratio > (4.0 / 3.0) * (1 + widerThanPhotoMargin)
     }
 
-    /// The picture's size: the space's width and the height the recording's shape gives it, standing
-    /// on its shorter side; or, in a space too short for that, the space's height and the width that
-    /// goes with it, as on a 4.7-inch iPhone.
+    /// The part of the safe area's inset below the camera's space that the shutter row may reach
+    /// into: a half, so that the shutter stays clear of the Home indicator in the inset's lower half.
+    static let reachIntoBottomInset = 0.5
+
+    /// How far the shutter row may reach below the camera's space, in points.
+    ///
+    /// - Parameter bottomInset: The safe area's inset below the camera's space, in points: 34 on an
+    ///   iPhone with a Home indicator, 0 on one with a Home button.
+    /// - Returns: ``reachIntoBottomInset`` of the inset; zero for none.
+    static func shutterRowReach(bottomInset: CGFloat) -> CGFloat {
+        max(bottomInset, 0) * reachIntoBottomInset
+    }
+
+    /// The picture's size: as wide as the space, in the recording's shape, standing on its shorter
+    /// side, from the top of the space; narrower where that would reach into the shutter row, so the
+    /// shutter never lies on the picture (the maintainer's decision of 2026-12-29, after a look on an
+    /// iPhone; issue #439). The shutter row is taken at its lowest place
+    /// (``shutterRowReach(bottomInset:)``).
     ///
     /// - Parameters:
     ///   - dimensions: The recording's size, in pixels.
     ///   - space: The camera's space inside the safe area, in points.
-    /// - Returns: The size, in points; zero for a size or a space without an area.
-    static func size(of dimensions: PhotoDimensions, in space: CGSize) -> CGSize {
-        guard let ratio = longToShort(dimensions), space.width > 0, space.height > 0 else { return .zero }
-        let width = min(space.width, space.height / ratio)
+    ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - bottomInset: The safe area's inset below the space, in points.
+    /// - Returns: The size, in points; zero for a size or a space without an area, and where the
+    ///   shutter row leaves no room.
+    static func size(of dimensions: PhotoDimensions, in space: CGSize, shutterRowHeight: CGFloat, bottomInset: CGFloat) -> CGSize {
+        let room = space.height + shutterRowReach(bottomInset: bottomInset) - shutterRowHeight
+        guard let ratio = longToShort(dimensions), space.width > 0, room > 0 else { return .zero }
+        let width = min(space.width, room / ratio)
         return CGSize(width: width, height: width * ratio)
     }
 
+    /// How far below the foot of the camera's space the shutter row is moved, in points, so that it
+    /// starts at or under the picture's end. Where the picture leaves the row its height inside the
+    /// space, it isn't moved. Where it doesn't, the row goes down by what is missing and by half of
+    /// what it could go further, so the shutter is midway between the picture's end and the lowest
+    /// place it may have.
+    ///
+    /// - Parameters:
+    ///   - pictureHeight: The picture's height, from the top of the space, in points
+    ///     (``size(of:in:shutterRowHeight:bottomInset:)``).
+    ///   - spaceHeight: The height of the camera's space, in points.
+    ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - bottomInset: The safe area's inset below the space, in points.
+    /// - Returns: The distance, from zero to ``shutterRowReach(bottomInset:)``.
+    static func shutterRowDrop(pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        let reach = shutterRowReach(bottomInset: bottomInset)
+        let missing = min(max(shutterRowHeight - (spaceHeight - pictureHeight), 0), reach)
+        guard missing > 0 else { return 0 }
+        return missing + (reach - missing) / 2
+    }
+
     /// How far the rows at the foot of the camera's space reach up over the picture, in points: the
-    /// lens row and the shutter row, or the shutter row alone in clean view. What is drawn on the
-    /// picture's lower edge stops above them.
+    /// lens row, which lies above the shutter row. What is drawn on the picture's lower edge stops
+    /// above it. The shutter row itself is never on the picture.
     ///
     /// - Parameters:
     ///   - pictureHeight: The picture's height, from the top of the space, in points.
-    ///   - spaceHeight: The height of the camera's space, in points.
+    ///   - spaceHeight: The height of the camera's space, in points, with how far the shutter row is
+    ///     moved below it (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:bottomInset:)``).
     ///   - rowsHeight: The height of the rows above the shutter row, in points.
     ///   - shutterRowHeight: The shutter row's height, in points.
     /// - Returns: The height of the picture under the rows, in points; zero where the picture ends
     ///   above them.
     static func rowsOverPicture(pictureHeight: CGFloat, spaceHeight: CGFloat, rowsHeight: CGFloat, shutterRowHeight: CGFloat) -> CGFloat {
         max(pictureHeight - (spaceHeight - shutterRowHeight - rowsHeight), 0)
-    }
-
-    /// Whether the shutter row lies on the picture's end, where the shutter gets a backing of its own
-    /// (AGENTS.md, "Vision settings": a control over the viewfinder has a solid backing).
-    ///
-    /// - Parameters:
-    ///   - pictureHeight: The picture's height, from the top of the space, in points.
-    ///   - spaceHeight: The height of the camera's space, in points.
-    ///   - shutterRowHeight: The shutter row's height, in points.
-    /// - Returns: `true` when the picture reaches into the shutter row.
-    static func shutterRowLiesOnPicture(pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat) -> Bool {
-        rowsOverPicture(pictureHeight: pictureHeight, spaceHeight: spaceHeight, rowsHeight: 0, shutterRowHeight: shutterRowHeight) > 0
     }
 
     /// A size's longer side divided by its shorter one, or `nil` for no size or one without an area.

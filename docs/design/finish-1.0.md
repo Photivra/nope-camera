@@ -174,15 +174,24 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   layout of the accessibility text sizes and the column layout keep the 4:3 area and everything in 1.1
   to 1.8.
 - **The picture.** From the top of the space, in the video's shape, as wide as the space, or narrower
-  where the space is too short for that (`VideoPictureFrame.size`): 440 × 782 on a 440 × 956 screen,
-  364 × 647 on 375 × 667. Worked out, not measured.
-- **Its top.** The format with the LUT's name and the pills; under them the sound meter with the line of
-  size, frame rate and time left in a pill (`SidewaysVideoBottomRow`), upright and held sideways alike.
-  There is no status line above the picture and no row for the line under the lens row.
-- **Its end.** The shutter row at the foot of the space at its smallest height, 88 points; the lens row
-  above it; the manual readouts in the picture's bottom stack above the lens row. No band: each control
-  keeps its own backing, and the shutter gets a round one where its row lies on the picture.
-- **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, and the lens row covers part of the picture.
+  where it would otherwise reach into the shutter row (`VideoPictureFrame.size`): 440 × 782 on a
+  440 × 956 screen, 398 × 707 on 402 × 874, 387 × 688 on 393 × 852, 314 × 559 on 375 × 667. Worked out,
+  not measured.
+- **Its top.** The format with the LUT's name and the pills (`VideoStatusRow`); under them the sound
+  meter with the line of size, frame rate and time left in a pill (`SidewaysVideoBottomRow`), upright and
+  held sideways alike. There is no status line above the picture and no row for the line under the lens
+  row.
+- **Its end.** The lens row lies on the picture's end, each control on its own backing, with no band;
+  the manual readouts are in the picture's bottom stack above it.
+- **The shutter row is never on the picture** (the maintainer's decision of 2026-12-29, after a look on
+  an iPhone: "Make record button not be on scene"). It keeps its smallest height, 88 points. Where the
+  picture leaves it less than that inside the safe area, the row goes down into the upper half of the
+  inset under the space, 17 of 34 points, clear of the Home indicator, and by half of what it could go
+  further, so the shutter is midway between the picture and the lowest place it may have
+  (`VideoPictureFrame.shutterRowDrop`): 13.6 points on a 440 × 956 screen. Where that isn't enough the
+  picture is narrower, by 1 to 2% on the other iPhones with a Home indicator. An iPhone with a Home
+  button has no inset, so its picture is 84% of the width, against 75% in the 4:3 area.
+- **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
 

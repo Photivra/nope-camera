@@ -164,8 +164,12 @@ extension NopeAppUITests {
             return !frame.isEmpty && area.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
 
-        // Upright: the screen's width, or nearly on the smallest screens, in the video's 16:9 shape.
-        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.94 }, "\(area.frame) in \(window)")
+        // Upright: the screen's width, or as much of it as leaves the record button its row under the
+        // picture (at least 0.83 of it, on an iPhone with a Home button), in the video's 16:9 shape.
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.83 }, "\(area.frame) in \(window)")
+        // The record button is never on the picture (the maintainer's decision of 2026-12-29).
+        XCTAssertGreaterThanOrEqual(record.frame.minY, area.frame.maxY - 0.5, "the record button lies on the picture")
+        XCTAssertLessThanOrEqual(record.frame.maxY, window.maxY, "the record button leaves the screen")
         XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
         for identifier in ["videoFormatStatus", "soundMeter", "videoFormatLine"] {
             XCTAssertTrue(isOnThePicture(identifier), "\(identifier) is not on the picture: \(frame(identifier))")
@@ -189,6 +193,8 @@ extension NopeAppUITests {
             // The camera screen stays upright, so the picture keeps its frame: the screen's height as held.
             XCTAssertEqual(area.frame.width, upright.width, accuracy: 1, "\(orientation.rawValue)")
             XCTAssertEqual(area.frame.height, upright.height, accuracy: 1, "\(orientation.rawValue)")
+            XCTAssertGreaterThanOrEqual(
+                app.buttons["Stop Recording"].frame.minY, area.frame.maxY - 0.5, "the button lies on the picture, \(orientation.rawValue)")
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { isOnThePicture("recordingClock") }, "REC, \(orientation.rawValue)")
             for identifier in ["videoFormatStatus", "soundMeter", "videoFormatLine"] {
                 XCTAssertTrue(isOnThePicture(identifier), "\(identifier), \(orientation.rawValue): \(frame(identifier))")
