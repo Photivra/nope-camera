@@ -94,7 +94,7 @@ final class SystemVideo: @unchecked Sendable {
         self.continuation = continuation
         self.logger = logger
         self.makeRenderer = makeRenderer
-        frames = SystemFrameRecorder(queueLabel: framesQueueLabel)
+        frames = SystemFrameRecorder(queueLabel: framesQueueLabel, logger: logger)
         sound = SystemSound(session: session, queue: queue, soundQueueLabel: soundQueueLabel, logger: logger)
     }
 

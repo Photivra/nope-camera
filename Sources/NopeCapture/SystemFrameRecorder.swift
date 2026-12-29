@@ -49,10 +49,16 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     /// ``queue``.
     private var recordings: [Recording] = []
 
+    /// Logs what iOS refused, without any value.
+    private let logger: Logger
+
     /// Creates the camera side.
     ///
-    /// - Parameter queueLabel: The label of the queue the frames arrive on.
-    init(queueLabel: String) {
+    /// - Parameters:
+    ///   - queueLabel: The label of the queue the frames arrive on.
+    ///   - logger: Logs what iOS refused.
+    init(queueLabel: String, logger: Logger) {
+        self.logger = logger
         queue = DispatchQueue(label: queueLabel, qos: .userInitiated)
         super.init()
         output.setSampleBufferDelegate(self, queue: queue)
