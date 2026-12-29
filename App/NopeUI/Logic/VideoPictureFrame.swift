@@ -191,6 +191,18 @@ enum VideoPictureFrame {
         space > 0 && space >= height + margin
     }
 
+    /// Whether Show Controls is its word under a wide video's picture on an iPhone held sideways:
+    /// where the word's capsule, turned upright, is no longer than the shutter row is tall. Where
+    /// it is longer, the button is the round "C" (the maintainer's decision of 2026-12-29), so it
+    /// neither reaches onto the picture nor past the screen's edge.
+    ///
+    /// - Parameters:
+    ///   - length: The word capsule's measured length, in points; zero before it is measured.
+    ///   - rowHeight: The shutter row's height, in points.
+    static func showsControlsWord(length: CGFloat, rowHeight: CGFloat) -> Bool {
+        length <= rowHeight
+    }
+
     /// How far the lens row is lifted on a wide video's picture, in points, so that its buttons
     /// are as far above the picture's end as the buttons beside the shutter (Last Photo and Q) are
     /// below it, and the two rows look balanced around that edge (the maintainer's decision of

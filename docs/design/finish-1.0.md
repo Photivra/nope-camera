@@ -217,6 +217,12 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   pills) and the format line under it (`VideoPictureFrame.liesOutsidePicture`); both or neither. An iPad held upright has that space; held sideways, in a
   small window or with a taller status, they stay on the picture. Notices, hints and the manual
   readouts stay on the picture. Not measured.
+- **Show Controls is a round "C" where its word doesn't fit** (the maintainer's decision of 2026-12-29).
+  Held sideways, the word's capsule is turned upright and is 85 points long at the default text size. It
+  fits the 88-point shutter row (430 and 440 points wide, and 390 × 844 with 87); under a lower row it
+  would reach onto the picture and, at 375 × 667, past the screen's edge, so there the button is a
+  44-point circle with "C" (`VideoPictureFrame.showsControlsWord`). Upright it is always the word.
+  VoiceOver and Voice Control names don't change. Worked out, not measured.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".

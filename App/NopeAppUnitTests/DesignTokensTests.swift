@@ -883,6 +883,8 @@ struct NopeButtonStylesTests {
         _ = button.body
         button.action()
         #expect(opened)
+        #expect(!button.isLetter)
+        #expect(ShowControlsButton(isLetter: true) {}.isLetter)
         #expect(ShowControlsButton.largestTextSize(isSideways: false) == .xxxLarge)
         #expect(ShowControlsButton.largestTextSize(isSideways: true) == .large)
     }

@@ -123,6 +123,9 @@ struct CameraReadyView: View {
     /// The picture's frame in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
+    /// The measured length of Show Controls' word capsule as drawn sideways, in points; zero before
+    /// it is measured.
+    @State private var showControlsWordLength: CGFloat = 0
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
@@ -1568,13 +1571,31 @@ struct CameraReadyView: View {
         }
     }
 
+    /// Whether Show Controls is the round "C": on an iPhone held sideways under a wide video's
+    /// picture, where the turned word doesn't fit the shutter row's height
+    /// (``VideoPictureFrame/showsControlsWord(length:rowHeight:)``).
+    private var showsControlsLetter: Bool {
+        rotation.isSideways && fillsWidthWithVideo
+            && !VideoPictureFrame.showsControlsWord(length: showControlsWordLength, rowHeight: wideVideoShutterRowHeight)
+    }
+
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
     /// the photo button.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
-            ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
+            ShowControlsButton(isLetter: showsControlsLetter) { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
+                // The word's capsule as it is drawn sideways, hidden: its length says whether it
+                // fits the row once turned.
+                .background {
+                    ShowControlsButton {}
+                        .environment(\.cameraUprightRotation, .landscapeLeft)
+                        .fixedSize()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { showControlsWordLength = $0 }
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
         } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
             PhotoWhileRecordingButton(model: model)
                 .uprightUnit()
@@ -2775,6 +2796,11 @@ struct SettingsGear: View {
 /// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
 /// layouts.
 struct ShowControlsButton: View {
+    /// Whether the button is the round "C" and not the word: where the word doesn't fit, as in the
+    /// lower shutter row under a wide video on an iPhone held sideways (the maintainer's decision
+    /// of 2026-12-29). VoiceOver and Voice Control names stay the same.
+    let isLetter: Bool
+
     /// Turns clean view off.
     let action: () -> Void
 
@@ -2783,8 +2809,11 @@ struct ShowControlsButton: View {
 
     /// Creates the button.
     ///
-    /// - Parameter action: Turns clean view off.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isLetter: Whether the button is the round "C". Defaults to the word.
+    ///   - action: Turns clean view off.
+    init(isLetter: Bool = false, action: @escaping () -> Void) {
+        self.isLetter = isLetter
         self.action = action
     }
 
@@ -2797,20 +2826,36 @@ struct ShowControlsButton: View {
 
     /// The button.
     var body: some View {
-        Button(action: action) {
-            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
-        .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
-        .accessibilityShowsLargeContentViewer()
+        styled
+            .accessibilityShowsLargeContentViewer {
+                Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
+            }
         .accessibilityLabel(
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."))
         .accessibilityInputLabels([
             Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls."),
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."),
         ])
+    }
+
+    /// The word's capsule, or the round letter.
+    @ViewBuilder private var styled: some View {
+        if isLetter {
+            Button(action: action) {
+                // The first letter of "Controls", as Q and the A and M of Manual Controls are
+                // letters; the same in every language.
+                Text(verbatim: "C").font(NopeFont.status)
+            }
+            .buttonStyle(NopeIconButtonStyle(prominence: .filled))
+        } else {
+            Button(action: action) {
+                Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
+            .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
+        }
     }
 }
 

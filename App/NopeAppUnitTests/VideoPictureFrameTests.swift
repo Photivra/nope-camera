@@ -184,4 +184,14 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.liesOutsidePicture(height: 0, space: 8, margin: 8))
         #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
     }
+
+    /// The word's capsule is 85 points long at the default text size: it fits the 88-point row,
+    /// not the lower ones a smaller shutter leaves.
+    @Test func showControlsIsALetterWhereItsWordIsLongerThanTheRow() {
+        #expect(VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 88))
+        #expect(VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 85))
+        #expect(!VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 80.33))
+        #expect(!VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 57))
+        #expect(VideoPictureFrame.showsControlsWord(length: 0, rowHeight: 57))
+    }
 }
