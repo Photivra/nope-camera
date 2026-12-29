@@ -3163,6 +3163,7 @@ NopeCore	LockedMetadataItem/colorProfile	case colorProfile
 NopeCore	LockedMetadataItem/dngVersion	case dngVersion
 NopeCore	LockedMetadataItem/imageLayout	case imageLayout
 NopeCore	LockedMetadataItem/orientation	case orientation
+NopeCore	LockedMetadataItem/versionNumbers	case versionNumbers
 NopeCore	LookInputError	: Equatable
 NopeCore	LookInputError	: Error
 NopeCore	LookInputError	: Sendable
@@ -3760,6 +3761,7 @@ NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetail
 NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
+NopeCore	MetadataSettings/writesColorSpaceTags	var writesColorSpaceTags: Bool { get set }
 NopeCore	MetadataSettings/writesRAWPreview	var writesRAWPreview: Bool { get set }
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
@@ -4264,6 +4266,7 @@ NopeCore	NopeSettings/setVideo(_:)	@MainActor func setVideo(_ video: VideoSettin
 NopeCore	NopeSettings/setVideoSwitch(_:isOn:)	@MainActor func setVideoSwitch(_ videoSwitch: VideoSwitch, isOn: Bool)
 NopeCore	NopeSettings/setWaveformStyle(_:)	@MainActor func setWaveformStyle(_ style: WaveformStyle)
 NopeCore	NopeSettings/setWhenSharing(_:)	@MainActor func setWhenSharing(_ choice: WhenSharing)
+NopeCore	NopeSettings/setWritesColorSpaceTags(_:)	@MainActor func setWritesColorSpaceTags(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesRAWPreview(_:)	@MainActor func setWritesRAWPreview(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesStandardFileTags(_ isOn: Bool)
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
@@ -4719,9 +4722,11 @@ NopeCore	PhotoDetails/exposure	let exposure: Exposure?
 NopeCore	PhotoDetails/exposureNotInFiles	var exposureNotInFiles: CaptureReport? { get }
 NopeCore	PhotoDetails/files	let files: [File]
 NopeCore	PhotoDetails/genericCameraModel	let genericCameraModel: String
+NopeCore	PhotoDetails/hasHEIFOrJPEG	var hasHEIFOrJPEG: Bool { get }
 NopeCore	PhotoDetails/holdsLocation	var holdsLocation: Bool { get }
 NopeCore	PhotoDetails/inPhotos	let inPhotos: PhotosPairing?
-NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "", genericCameraModel: String)
+NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesColorSpaceTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String)
+NopeCore	PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)	init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool, appName: String = "", genericCameraModel: String)
 NopeCore	PhotoDetails/items	let items: [ItemReceipt]
 NopeCore	PhotoDetails/leftOutItems	var leftOutItems: [ItemReceipt] { get }
 NopeCore	PhotoDetails/lensAndCamera	let lensAndCamera: LensAndCamera?
@@ -4733,7 +4738,8 @@ NopeCore	PhotoDetails/rawClipping	let rawClipping: RAWClippingResult?
 NopeCore	PhotoDetails/rawFile	var rawFile: File? { get }
 NopeCore	PhotoDetails/signature	let signature: SignatureStatus
 NopeCore	PhotoDetails/timings	let timings: SaveTimings
-NopeCore	PhotoDetails/writesStandardFileTags	let writesStandardFileTags: Bool
+NopeCore	PhotoDetails/writesColorSpaceTags	let writesColorSpaceTags: Bool
+NopeCore	PhotoDetails/writesStandardFileTags	var writesStandardFileTags: Bool { get }
 NopeCore	PhotoDetails/writtenItems	var writtenItems: [MetadataItem] { get }
 NopeCore	PhotoDetails/writtenReceipts	var writtenReceipts: [ItemReceipt] { get }
 NopeCore	PhotoDeveloping	: Sendable
