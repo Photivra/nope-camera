@@ -6940,6 +6940,14 @@ Darwin notification) between the app and `NopeControls`; that `NopeControls` may
 the Lock Screen camera reads the app context quickly enough not to be ended for having no camera
 view.
 
+Seen once, on an iPhone 18 Pro with iOS 27.3.1 (2026-12-29): iOS refused the app context for 1.3.0
+and for the App Store's 1.1.0, both to write and to read. SpringBoard logged "Remote target is not
+capture eligible to set a capture intent context", `AppIntentContext.data` did not exist, and
+Settings showed its notice, as it should. The notice was still there just after a restart of the
+phone; minutes later Try Again went through, without a change of the app. Why iOS refused is not
+known, and the restart as the cure is an inference from the order of events. An iPhone 16 Pro Max and
+an iPad with 1.3.0 did not have it. Look for the notice after each fresh install.
+
 - Signing: a device build with automatic signing registers `group.<bundle identifier>` for the
   app and `NopeControls`; `codesign -d --entitlements - --xml` on each shows exactly that one App
   Group, and none on `NopeCaptureExtension`.

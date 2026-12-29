@@ -18,9 +18,7 @@ the app hands it a copy of your settings.
 ## What you see {#what}
 
 When the copy didn't arrive, Settings starts with a notice with a warning triangle:
-**{ui:Lock Screen Camera Not Updated}**. It is the first group of each Settings list and of the
-search results, scrolling with them; a page without a list, such as Honesty, shows it above.
-Under the title is one of these:
+**{ui:Lock Screen Camera Not Updated}**. Under the title is one of these:
 
 - {ui:It hasn't received this change and is still using your earlier settings.}
 - {ui:It hasn't received your settings and is using its first-launch settings.}
@@ -39,6 +37,9 @@ You can go on changing settings while the notice shows.
 2. When the Lock Screen camera has your settings, the notice goes.
 
 The app also tries again when you come back to it, and with your next change.
+
+If the notice stays, restart your device, wait a few minutes, then tap
+**{ui:Lock Screen copy: Try Again}**. iOS can refuse the settings until then.
 
 ## Good to know {#notes}
 
