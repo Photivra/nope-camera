@@ -26,7 +26,7 @@ including Q. You can still take photos as usual.
    Clean view keeps the shutter and the Controls button.
 
 2. To bring the controls back, tap **{ui:Controls}**, in the place of the last photo.
-   Or swipe up in the same places. Held sideways in Video, the button can be a round **C**.
+   Or swipe up in the same places. Held sideways in Video, the button is a round **C**.
 
 ## Start in clean view {#start}
 

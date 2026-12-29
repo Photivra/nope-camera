@@ -1588,11 +1588,12 @@ struct CameraReadyView: View {
     }
 
     /// Whether Show Controls is the round "C": on an iPhone held sideways under a wide video's
-    /// picture, where the turned word doesn't fit the shutter row's height
-    /// (``VideoPictureFrame/showsControlsWord(length:rowHeight:)``).
+    /// picture, where the turned word has no room in the shutter row's height
+    /// (``VideoPictureFrame/showsControlsWord(length:rowHeight:margin:)``).
     private var showsControlsLetter: Bool {
         rotation.isSideways && fillsWidthWithVideo
-            && !VideoPictureFrame.showsControlsWord(length: showControlsWordLength, rowHeight: wideVideoShutterRowHeight)
+            && !VideoPictureFrame.showsControlsWord(
+                length: showControlsWordLength, rowHeight: wideVideoShutterRowHeight, margin: NopeSpace.xs)
     }
 
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
