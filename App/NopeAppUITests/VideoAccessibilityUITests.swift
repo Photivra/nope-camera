@@ -57,7 +57,12 @@ extension NopeAppUITests {
             // On iPad it is in the column, beside the picture.
             let line = app.buttons["videoFormatLine"]
             XCTAssertTrue(line.appears(timeout: 5))
-            XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+            XCTAssertEqual(line.frame.midX, record.frame.midX, accuracy: 1, "the format line isn't centered over Record")
+            // On the closed iPhone Duo iOS keeps a strip at the trailing edge for the time and the
+            // signal, so the camera is centered beside it, not across the window (iOS 27.2 Simulator).
+            if !isIPhoneDuoSimulator {
+                XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+            }
         }
         try auditScrollingVideoCamera(app)
 
@@ -248,7 +253,7 @@ extension NopeAppUITests {
         formatLine.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.video.format.appleLogProRes"].appears(timeout: 5), file: file, line: line)
-        app.navigationBars["Format"].buttons["BackButton"].tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
         settingsElement(app, "settings.video").tap()
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
@@ -361,7 +366,7 @@ extension NopeAppUITests {
         openVideoSettings(app)
         flipSettingsSwitch(app, "settings.video.sound", to: "0")
         // Video's own page is above the Settings list, which has Done.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(record.appears(timeout: 5))
 
@@ -457,9 +462,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Time-lapse"].appears(timeout: 5))
         flipSettingsSwitch(app, "timeLapse.isOn", to: "1")
         // Back to Video, then to the Settings list, which has Done.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.backButton.tap()
         app.buttons["Done"].tap()
 
         let record = app.buttons["Record time-lapse"]
