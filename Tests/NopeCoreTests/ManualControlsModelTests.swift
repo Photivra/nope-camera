@@ -27,6 +27,21 @@ struct ManualControlsModelTests {
         await model.manual.observeReadings()
     }
 
+    /// An attached camera that couldn't start reports ISO 0, f/0 and a time that isn't a number: seen in
+    /// ProRes RAW on an iPhone 18 Pro (2026-12-29), where the controls read "1/NaN".
+    @Test(arguments: [(0.0, Double.nan), (100, .nan), (0, 0.01), (100, 0), (.infinity, 0.01), (100, .infinity), (-1, 0.01)])
+    func valuesOfACameraWithoutAPictureAreNoReading(iso: Double, duration: Double) async {
+        func reading(_ iso: Double, _ duration: Double) -> ExposureReading {
+            ExposureReading(
+                iso: iso, exposureDuration: duration, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8, whiteBalance: nil)
+        }
+        let (model, backend) = await makeModel()
+        await deliver(reading(100, 0.01), reading(iso, duration), to: model, from: backend)
+        #expect(model.manual.reading == nil)
+        #expect(model.manual.value(of: .shutter) == nil)
+        #expect(model.manual.lastReading == reading(100, 0.01))
+    }
+
     func send(_ model: CameraModel, _ intents: ManualControlIntent...) async {
         for intent in intents { await model.send(.manual(intent)) }
     }

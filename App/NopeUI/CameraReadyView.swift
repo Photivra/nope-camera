@@ -392,13 +392,10 @@ struct CameraReadyView: View {
 
     /// What the shutter's disc shows: a stop square while a series runs (not a burst the
     /// shutter holds, which ends when it comes up), the self-timer's delay while Timer is
-    /// chosen, otherwise the plain disc. In Video, the record button's two states.
+    /// chosen, otherwise the plain disc. In Video, the record button's states.
     private var shutterFace: ShutterButton.Face {
         if model.video.isOn {
-            // While a recording is being finished the button is dimmed, and what it does next is
-            // start one.
-            return model.video.state.isActive && model.video.state != .stopping
-                ? .stopRecording : .record(isTimeLapse: model.video.plan?.timeLapse != nil)
+            return .recording(model.video.state, isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }

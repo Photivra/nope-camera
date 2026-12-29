@@ -235,6 +235,21 @@ struct LiveViewModelTests {
         #expect(await backend.statsSwitches == [true, false])
     }
 
+    /// An attached camera that couldn't start reports ISO 0, f/0 and a time that isn't a number.
+    @Test func statsOfACameraWithoutAPictureEmptyTheReadout() async {
+        let backend = ScriptedLiveBackend()
+        let model = LiveViewModel(backend: backend)
+        await model.setShowsStats(true)
+        var empty = SimulatedCaptureBackend.placeholderStats
+        empty.iso = 0
+        empty.exposureDuration = .nan
+        backend.send(SimulatedCaptureBackend.placeholderStats)
+        backend.send(empty)
+        backend.finish()
+        await model.observeStats()
+        #expect(model.stats == nil)
+    }
+
     @Test func statsSentWhileTheReadoutIsOffAreIgnored() async {
         let backend = ScriptedLiveBackend()
         let model = LiveViewModel(backend: backend)

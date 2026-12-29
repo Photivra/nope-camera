@@ -609,10 +609,15 @@ public final class ManualControlsModel {
     ///
     /// ``reading`` shows a reading only while manual controls are on or the Light Meter page is
     /// open (issue #245); in full auto the readings drive the fast shutter rule and the hints
-    /// (``record(_:)``).
+    /// (``record(_:)``). Values of a camera that sends no picture are no reading: ``reading`` is `nil`
+    /// until the camera measures again.
     public func observeReadings() async {
         guard let backend else { return }
         for await reading in backend.exposureReadings {
+            guard reading.isMeasured else {
+                self.reading = nil
+                continue
+            }
             if isEnabled || isLightMeterOpen { self.reading = reading }
             await record(reading)
         }
