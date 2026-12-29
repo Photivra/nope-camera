@@ -1383,8 +1383,8 @@ the camera is configured, `SystemVideo` keeps the formats whose codec the output
 (`VideoCatalog.unwrittenFormats`), `videoCapabilities()` leaves them out from then on, and `CameraModel`
 reads the capabilities again after every start in Video. A format the camera refuses is replaced by the
 nearest one (`VideoFormat.substitutes`: the same picture in another codec first) and the camera is started
-again, each format once. A 128 GB device records ProRes inside in 1080p up to 30 frames a second only
-(TN3104), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Before the person
+again, each format once. A 128 GB iPhone and a 256 GB iPad record ProRes inside in 1080p up to 30 frames a second only
+(TN3104; Apple's iPad Pro technical specifications), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Before the person
 chooses a format, an app that always records the largest size (`VideoOptions.recordsLargestSize`) starts
 in the first of its preferred formats that gives up neither the frame rate nor the size another format has
 (`VideoPlan.formatsOfTheLargestSize`; the maintainer's decision of 2026-12-28): Photivra Nope Camera

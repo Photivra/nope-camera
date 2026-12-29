@@ -112,6 +112,23 @@ enum VideoCatalog {
     /// next size iPhones are sold with, 256 GB.
     static let smallStorageBytes: Int64 = 200_000_000_000
 
+    /// The storage below which an iPad counts as a small model, in bytes: between 256 GB and the next
+    /// size iPad Pro is sold with, 512 GB. "ProRes video recording up to 4K at 30 fps (1080p at 30 fps
+    /// for 256GB storage)" (Apple, iPad Pro technical specifications, read 2026-12-29).
+    ///
+    /// **Assumption** until an iPad Pro is tried: that iOS refuses 4K ProRes inside a 256 GB iPad as
+    /// it does inside a 128 GB iPhone.
+    static let smallStorageBytesOnIPad: Int64 = 400_000_000_000
+
+    /// The storage below which a device records ProRes inside in 1080p only.
+    ///
+    /// - Parameter model: The hardware model, such as `iPad17,3`.
+    /// - Returns: ``smallStorageBytesOnIPad`` for an iPad and ``smallStorageBytes`` for every other
+    ///   model, in bytes.
+    static func smallStorageBytes(for model: String) -> Int64 {
+        model.hasPrefix("iPad") ? smallStorageBytesOnIPad : smallStorageBytes
+    }
+
     /// The pixel formats a video format can be recorded from, best first.
     ///
     /// Which ProRes codecs the camera writes from a format can't be read here: the movie output
@@ -164,9 +181,13 @@ enum VideoCatalog {
     ///   - formats: The camera's formats.
     ///   - storageBytes: The size of the device's own storage, in bytes, or `nil` when unknown, which
     ///     counts as large.
+    ///   - model: The hardware model, which decides what counts as little storage
+    ///     (``smallStorageBytes(for:)``). Defaults to this device's.
     /// - Returns: The options, the least processed format first.
-    static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil) -> [VideoFormatOption] {
-        let hasSmallStorage = storageBytes.map { $0 < smallStorageBytes } ?? false
+    static func options(
+        from formats: [CameraVideoFormat], storageBytes: Int64? = nil, model: String = ReservedStorageRequirement.deviceModel
+    ) -> [VideoFormatOption] {
+        let hasSmallStorage = storageBytes.map { $0 < smallStorageBytes(for: model) } ?? false
         return VideoFormat.allCases.flatMap { format in
             VideoResolution.allCases.flatMap { resolution in
                 options(
@@ -211,7 +232,7 @@ enum VideoCatalog {
     ///   - format: The format.
     ///   - resolution: The size.
     ///   - formats: The camera's formats that can record it.
-    ///   - hasSmallStorage: Whether the device is a 128 GB model.
+    ///   - hasSmallStorage: Whether the device is a small model: a 128 GB iPhone or a 256 GB iPad.
     /// - Returns: None, one, or two when some rates need a drive.
     private static func options(
         for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat], hasSmallStorage: Bool
