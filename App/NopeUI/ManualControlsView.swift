@@ -86,7 +86,7 @@ struct ManualReadoutRow: View {
 /// equally, as the design's flexible row does (docs/design/screens/drive-astro). A readout's
 /// ideal width keeps its widest value 8 points from the tile's sides; where the row has less
 /// room, the readouts give up first that inset, gradually and together at equal widths (down to
-/// 4 points), then take their compact forms, the value scaled to 85% or its unit moved up, and last
+/// 4 points), then take their compact forms, the value scaled to 85%, and last
 /// focus shows its number without its word (``ReadoutValueLayout``; docs/design/release-1.1.md, 25.2). Only when even the narrowest forms
 /// don't fit together do the readouts take two rows of four equal cells: the first four
 /// readouts, then the rest and the Manual Tools button.
@@ -146,7 +146,7 @@ struct ReadoutRowLayout: Layout {
     /// whole at the largest common inset from 8 down to 4 points that equal shares hold (or at 4,
     /// the longest value growing past its share); then with each readout's narrowest form that keeps its
     /// word, if `withWords` are given; then with each readout's narrowest form (the value scaled to
-    /// 85%, its unit moved up, or focus's number alone, at 4 points: ``ReadoutValueLayout``). Only when
+    /// 85%, or focus's number alone, at 4 points: ``ReadoutValueLayout``). Only when
     /// none of these fit do the readouts take two rows.
     ///
     /// - Parameters:
@@ -449,7 +449,7 @@ struct ControlReadout: View {
     var body: some View {
         Button(action: toggle) {
             ReadoutLabel(
-                isManual: isManual, isHeld: isHeld, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest,
+                isManual: isManual, isHeld: isHeld, value: visibleValue, number: number, widest: widest,
                 besideMode: shortAngle)
         }
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
@@ -482,7 +482,7 @@ struct ControlReadout: View {
         .modifier(
             ReportsNarrowestWidth(
                 value: ReadoutValue(
-                    isManual: isManual, isHeld: isHeld, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest,
+                    isManual: isManual, isHeld: isHeld, value: visibleValue, number: number, widest: widest,
                     besideMode: shortAngle)))
     }
 
@@ -492,24 +492,23 @@ struct ControlReadout: View {
     }
 
     /// The widest text this tile can show on this device, which sets its width (design 2A), with
-    /// its unit and number for ISO and focus.
+    /// focus's number.
     private var widest: ReadoutText {
         let lenses = SlotValue.measuredLenses(selected: manual.lens, all: model.capabilities?.lenses ?? [])
-        let text = SlotValue.widestText(for: control, in: lenses)
         return ReadoutText(
-            value: text, unitAndNumber: SlotValue.widestUnitAndNumber(for: control, in: lenses),
+            value: SlotValue.widestText(for: control, in: lenses), number: SlotValue.widestNumber(for: control),
             besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
     }
 
-    /// The readout's text: the value, with "ISO" before an ISO value, which is a bare number.
+    /// The readout's text: the value alone, as on every readout; VoiceOver and Voice Control have the
+    /// control's name.
     private var visibleValue: String {
-        SlotValue.visible(SlotValue.text(for: control, in: manual), of: control)
+        SlotValue.text(for: control, in: manual)
     }
 
-    /// The word and the number of ISO, so the word can move up beside the mode letter in a narrow tile,
-    /// and the number of focus, which can stand alone there; `nil` for the other controls.
-    private var unitAndNumber: (unit: String?, number: String)? {
-        SlotValue.unitAndNumber(for: control, in: manual)
+    /// The number of focus, which can stand alone in a narrow tile; `nil` for the other controls.
+    private var number: String? {
+        SlotValue.number(for: control, in: manual)
     }
 
     /// "Switch to Auto" or "Switch to Manual".
@@ -530,12 +529,11 @@ struct ReadoutLabel: View {
     /// Whether the camera holds a value left on automatic.
     let isHeld: Bool
 
-    /// The value, such as "ISO 400" or "1/60".
+    /// The value, such as "400" or "1/60".
     let value: String
 
-    /// The word and the number of an ISO value ("ISO" and "12,096"), whose word can move up beside the
-    /// mode letter, or the number of a focus position ("82"), which can stand alone, or `nil`.
-    let unitAndNumber: (unit: String?, number: String)?
+    /// The number of a focus position ("82"), which can stand alone in a narrow tile, or `nil`.
+    let number: String?
 
     /// The widest text the tile can show, which sets its width and form, or `nil` to measure the
     /// value itself.
@@ -550,27 +548,27 @@ struct ReadoutLabel: View {
     ///   - isManual: Whether the control is set manually.
     ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The value.
-    ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+    ///   - number: The number that can stand alone, or `nil` for a value without a word.
     ///   - widest: The widest text the tile can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String?, number: String)? = nil,
+        isManual: Bool, isHeld: Bool = false, value: String, number: String? = nil,
         widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
         self.isHeld = isHeld
         self.value = value
-        self.unitAndNumber = unitAndNumber
+        self.number = number
         self.widest = widest
         self.besideMode = besideMode
     }
 
     /// The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
     /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
-    /// and is scaled to 85% at most or has its unit moved up rather than being cut.
+    /// and is scaled to 85% at most, or focus leaves its word out, rather than being cut.
     var body: some View {
         ReadoutValue(
-            isManual: isManual, isHeld: isHeld, value: value, unitAndNumber: unitAndNumber, widest: widest, besideMode: besideMode)
+            isManual: isManual, isHeld: isHeld, value: value, number: number, widest: widest, besideMode: besideMode)
             // The tile style pads its content by 8 points on each side; the layout keeps the
             // text's own inset from the tile's sides (8, and never less than 4) instead, so the
             // style's padding is taken back here.
@@ -706,27 +704,19 @@ enum SlotValue {
         }
     }
 
-    /// The word and the number of a value whose word moves up beside the mode letter in a narrow tile,
-    /// "ISO" and "400", or the number alone for a focus position, "82": "Middle" beside the letter is
-    /// wider than the whole value scaled down.
+    /// The number of a value whose word a narrow tile leaves out: "82" of the focus position "Far 82".
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - manual: The manual controls model.
-    /// - Returns: The word and the number, or `nil` for the other controls. A focus without a position
-    ///   has its text (the dash, or "n/a"), so that the row is the same with and without one.
-    static func unitAndNumber(for control: ManualControl, in manual: ManualControlsModel) -> (unit: String?, number: String)? {
-        switch control {
-        case .iso:
-            return (ControlText.name(.iso), text(for: control, in: manual))
-        case .focus:
-            guard manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
-                return (nil, text(for: control, in: manual))
-            }
-            return (nil, ControlText.focusNumber(position).formatted())
-        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
-            return nil
+    /// - Returns: The number, or `nil` for the other controls. A focus without a position has its text
+    ///   (the dash, or "n/a"), so that the row is the same with and without one.
+    static func number(for control: ManualControl, in manual: ManualControlsModel) -> String? {
+        guard control == .focus else { return nil }
+        guard manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
+            return text(for: control, in: manual)
         }
+        return ControlText.focusNumber(position).formatted()
     }
 
     // MARK: - The widest text (docs/design/release-1.1-final.md, section 2A)
@@ -734,32 +724,12 @@ enum SlotValue {
     /// The focus position with the widest text: "Middle 50".
     static let widestFocus = 0.5
 
-    /// ``unitAndNumber(for:in:)`` of the widest value (``widestValue(for:in:)``): "ISO" and
-    /// "12,096", or the focus number with the most digits, "100".
+    /// The focus number with the most digits, "100": ``number(for:in:)`` at its widest.
     ///
-    /// - Parameters:
-    ///   - control: The control.
-    ///   - lenses: The lenses whose ranges count.
-    /// - Returns: The word and the number, or `nil` for the other controls.
-    static func widestUnitAndNumber(for control: ManualControl, in lenses: [Lens]) -> (unit: String?, number: String)? {
-        switch control {
-        case .iso:
-            (ControlText.name(.iso), widestValue(for: control, in: lenses))
-        case .focus:
-            (nil, ControlText.focusNumber(1).formatted())
-        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
-            nil
-        }
-    }
-
-    /// A readout's visible text for a value text: "ISO" and a space before an ISO value, which
-    /// is a bare number, and the value itself for every other control.
-    ///
-    /// - Parameters:
-    ///   - value: The value's text, such as "400".
-    ///   - control: The control.
-    static func visible(_ value: String, of control: ManualControl) -> String {
-        control == .iso ? "ISO " + value : value
+    /// - Parameter control: The control.
+    /// - Returns: The number, or `nil` for the other controls.
+    static func widestNumber(for control: ManualControl) -> String? {
+        control == .focus ? ControlText.focusNumber(1).formatted() : nil
     }
 
     /// The lenses whose ranges set the readouts' widths: every rear lens of the device, so that
@@ -782,7 +752,7 @@ enum SlotValue {
         return selected.map { [$0] } ?? []
     }
 
-    /// The widest text a readout can show on these lenses, as it is drawn: "ISO 12,800",
+    /// The widest text a readout can show on these lenses, as it is drawn: "12,800",
     /// "1/16000", "10,000 K", "−3.0", "f/1.78", "Middle 50", "n/a" or the dash.
     ///
     /// It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
@@ -793,16 +763,6 @@ enum SlotValue {
     ///   - control: The control.
     ///   - lenses: The lenses whose ranges count (``measuredLenses(selected:all:)``).
     static func widestText(for control: ManualControl, in lenses: [Lens]) -> String {
-        visible(widestValue(for: control, in: lenses), of: control)
-    }
-
-    /// The widest value text of a control on these lenses, without the "ISO" that
-    /// ``widestText(for:in:)`` puts before an ISO value.
-    ///
-    /// - Parameters:
-    ///   - control: The control.
-    ///   - lenses: The lenses whose ranges count.
-    static func widestValue(for control: ManualControl, in lenses: [Lens]) -> String {
         let candidates = widthCandidates(for: control, in: lenses)
         // The first of the widest, so the result doesn't depend on the order of equal widths
         // beyond the candidates' own order.

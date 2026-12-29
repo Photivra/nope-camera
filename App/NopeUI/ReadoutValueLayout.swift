@@ -4,12 +4,14 @@ import SwiftUI
 /// the text keeps ``preferredInset`` (8 points) from each side of the tile and never less than
 /// ``minimumInset`` (4 points), and a value that does not fit is handled in this order:
 ///
-/// 1. ``Form/full``: the mode letter over the whole value, such as "ISO 800";
+/// 1. ``Form/full``: the mode letter over the whole value, such as "Far 82";
 /// 2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most (chosen only where
 ///    it fits at ``scaledWidthFactor``, so it is never cut);
-/// 3. ``Form/unitBesideMode``: the unit word moves up beside the mode letter ("M ISO" over
-///    "12,096"), so the number is whole. Focus, whose word is too long for that line, shows its number
-///    alone ("M" over "82"); its dial and VoiceOver keep the word. Only ISO and focus have this form.
+/// 3. ``Form/numberAlone``: focus leaves its word out and shows its number alone ("M" over "82"); its
+///    dial and VoiceOver keep the word. Only focus has this form.
+///
+/// No readout names its control: each is the mode letter over the value, ISO as the others (the
+/// maintainer's decision of 2026-12-29). VoiceOver and Voice Control keep every control's name.
 ///
 /// A value is never cut or rounded, and a number is never abbreviated. The layout measures the forms it is given and
 /// draws only the one it picks; the readout's VoiceOver label and value are the same in every
@@ -18,7 +20,7 @@ import SwiftUI
 /// **Measured with the widest value** (docs/design/release-1.1-final.md, section 2A). Beside the
 /// value in use, a readout gives the layout the forms of its control's widest value
 /// (``SlotValue/widestText(for:in:)``), marked ``ReadoutFormRole/widestFull`` and
-/// ``ReadoutFormRole/widestUnitBesideMode``, which are measured and never drawn. The layout's
+/// ``ReadoutFormRole/widestNumberAlone``, which are measured and never drawn. The layout's
 /// sizes and the form it picks come from the wider of the two, so they don't change while the
 /// value changes, and a compact form, once reached, is kept for every value (decision 111): in
 /// the scaled form every value is drawn at the widest value's scale.
@@ -29,7 +31,7 @@ import SwiftUI
 ///
 /// The value in use is the subview marked ``ReadoutFormRole/full`` (the default), whose value
 /// text scales down when offered less than its width (`minimumScaleFactor(minimumScale)`), and
-/// optionally ``ReadoutFormRole/unitBesideMode``. Offered no width (0), the layout answers its
+/// optionally ``ReadoutFormRole/numberAlone``. Offered no width (0), the layout answers its
 /// narrowest form with the smallest inset, which the readout measures and reports to the row
 /// (``ReportsNarrowestWidth``) so that the row knows how far a readout can shrink
 /// (`ReadoutRowLayout`).
@@ -41,7 +43,7 @@ struct ReadoutValueLayout: Layout {
     /// 4 points: the smallest inset of the text from a side of its tile (`NopeSpace.xxs`).
     static let minimumInset = NopeSpace.xxs
 
-    /// 85%: the most a value is scaled down before its unit moves up (design, 25.2). The value's
+    /// 85%: the most a value is scaled down before focus leaves its word out (design, 25.2). The value's
     /// text gets it as its `minimumScaleFactor`.
     static let minimumScale: CGFloat = 0.85
 
@@ -60,8 +62,8 @@ struct ReadoutValueLayout: Layout {
         /// The mode letter over the whole value, scaled down to 85% at most.
         case scaled
 
-        /// The unit word beside the mode letter, or no word for focus, over the number.
-        case unitBesideMode
+        /// The mode letter over the number, without its word.
+        case numberAlone
     }
 
     /// The form for a tile's width: the first of the design's order that fits with at least
@@ -69,17 +71,17 @@ struct ReadoutValueLayout: Layout {
     ///
     /// - Parameters:
     ///   - fullWidth: The width of the full form at its size, in points.
-    ///   - unitBesideModeWidth: The width of the unit-beside-mode form, in points, or `nil` for
-    ///     a value without a unit word.
+    ///   - numberAloneWidth: The width of the number-alone form, in points, or `nil` for a value
+    ///     without a word.
     ///   - tileWidth: The tile's width, in points.
-    /// - Returns: The form to draw. A value without a unit word that is too wide even scaled is
-    ///   still scaled: the readout row never offers a tile narrower than ``minimumWidth(fullWidth:unitBesideModeWidth:)``.
-    static func form(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?, tileWidth: CGFloat) -> Form {
+    /// - Returns: The form to draw. A value without a word that is too wide even scaled is
+    ///   still scaled: the readout row never offers a tile narrower than ``minimumWidth(fullWidth:numberAloneWidth:)``.
+    static func form(fullWidth: CGFloat, numberAloneWidth: CGFloat?, tileWidth: CGFloat) -> Form {
         let room = tileWidth - 2 * minimumInset
         if fullWidth <= room { return .full }
         if fullWidth * scaledWidthFactor <= room { return .scaled }
-        guard let unitBesideModeWidth, unitBesideModeWidth <= room else { return .scaled }
-        return .unitBesideMode
+        guard let numberAloneWidth, numberAloneWidth <= room else { return .scaled }
+        return .numberAlone
     }
 
     /// The tile width the design asks for: the full form with ``preferredInset`` on each side.
@@ -91,36 +93,36 @@ struct ReadoutValueLayout: Layout {
     }
 
     /// The narrowest tile that still draws a form whole: the narrower of the scaled and the
-    /// unit-beside-mode form, with ``minimumInset`` on each side.
+    /// number-alone form, with ``minimumInset`` on each side.
     ///
     /// - Parameters:
     ///   - fullWidth: The width of the full form, in points.
-    ///   - unitBesideModeWidth: The width of the unit-beside-mode form, in points, or `nil`.
+    ///   - numberAloneWidth: The width of the number-alone form, in points, or `nil`.
     /// - Returns: The width, in points.
-    static func minimumWidth(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?) -> CGFloat {
+    static func minimumWidth(fullWidth: CGFloat, numberAloneWidth: CGFloat?) -> CGFloat {
         let scaled = fullWidth * scaledWidthFactor
-        return min(scaled, unitBesideModeWidth ?? scaled) + 2 * minimumInset
+        return min(scaled, numberAloneWidth ?? scaled) + 2 * minimumInset
     }
 
     /// Creates the layout. It holds no state.
     init() {}
 
     /// The forms' ideal sizes, each the wider of the value in use and the widest value: the full
-    /// form, then the unit-beside-mode form if there is one. These choose the size and the form.
+    /// form, then the number-alone form if there is one. These choose the size and the form.
     ///
     /// - Parameter subviews: The forms.
-    private func ideals(_ subviews: Subviews) -> (full: CGSize, unitBesideMode: CGSize?) {
+    private func ideals(_ subviews: Subviews) -> (full: CGSize, numberAlone: CGSize?) {
         let current = currentIdeals(subviews)
         let widestFull = ideal(of: .widestFull, in: subviews)
-        let widestUnit = ideal(of: .widestUnitBesideMode, in: subviews)
-        return Self.measures(current: current, widestFull: widestFull, widestUnitBesideMode: widestUnit)
+        let widestNumber = ideal(of: .widestNumberAlone, in: subviews)
+        return Self.measures(current: current, widestFull: widestFull, widestNumberAlone: widestNumber)
     }
 
-    /// The ideal sizes of the value in use: its full form, then its unit-beside-mode form.
+    /// The ideal sizes of the value in use: its full form, then its number-alone form.
     ///
     /// - Parameter subviews: The forms.
-    private func currentIdeals(_ subviews: Subviews) -> (full: CGSize, unitBesideMode: CGSize?) {
-        (ideal(of: .full, in: subviews) ?? .zero, ideal(of: .unitBesideMode, in: subviews))
+    private func currentIdeals(_ subviews: Subviews) -> (full: CGSize, numberAlone: CGSize?) {
+        (ideal(of: .full, in: subviews) ?? .zero, ideal(of: .numberAlone, in: subviews))
     }
 
     /// The ideal size of the form with a role, or `nil` when there is none.
@@ -134,22 +136,22 @@ struct ReadoutValueLayout: Layout {
 
     /// The sizes that measure a readout: for each form, the wider of the value in use and the
     /// widest value, so that a value that is wider than the widest text by mistake is still drawn
-    /// whole. A value without a unit form keeps none, whatever the widest value has.
+    /// whole. A value without a number-alone form keeps none, whatever the widest value has.
     ///
     /// - Parameters:
     ///   - current: The ideal sizes of the value in use.
     ///   - widestFull: The widest value's full form, or `nil` when no widest value is given.
-    ///   - widestUnitBesideMode: The widest value's unit-beside-mode form, or `nil`.
-    /// - Returns: The full form's size, and the unit-beside-mode form's, or `nil`.
+    ///   - widestNumberAlone: The widest value's number-alone form, or `nil`.
+    /// - Returns: The full form's size, and the number-alone form's, or `nil`.
     static func measures(
-        current: (full: CGSize, unitBesideMode: CGSize?), widestFull: CGSize?, widestUnitBesideMode: CGSize?
-    ) -> (full: CGSize, unitBesideMode: CGSize?) {
+        current: (full: CGSize, numberAlone: CGSize?), widestFull: CGSize?, widestNumberAlone: CGSize?
+    ) -> (full: CGSize, numberAlone: CGSize?) {
         func wider(_ first: CGSize, _ second: CGSize?) -> CGSize {
             CGSize(width: max(first.width, second?.width ?? 0), height: max(first.height, second?.height ?? 0))
         }
         let full = wider(current.full, widestFull)
-        let unit = current.unitBesideMode.map { wider($0, widestUnitBesideMode) }
-        return (full, unit)
+        let number = current.numberAlone.map { wider($0, widestNumberAlone) }
+        return (full, number)
     }
 
     /// The width to offer the value in use in the scaled form: its own width at the scale the
@@ -175,12 +177,12 @@ struct ReadoutValueLayout: Layout {
     ///   - subviews: The forms.
     ///   - cache: Unused.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let (full, unit) = ideals(subviews)
-        let height = max(full.height, unit?.height ?? 0)
+        let (full, number) = ideals(subviews)
+        let height = max(full.height, number?.height ?? 0)
         guard let width = proposal.width, width.isFinite else {
             return CGSize(width: Self.idealWidth(fullWidth: full.width), height: height)
         }
-        return CGSize(width: max(width, Self.minimumWidth(fullWidth: full.width, unitBesideModeWidth: unit?.width)), height: height)
+        return CGSize(width: max(width, Self.minimumWidth(fullWidth: full.width, numberAloneWidth: number?.width)), height: height)
     }
 
     /// Draws the picked form centered, and gives the others no room (each form clips itself, so
@@ -193,9 +195,9 @@ struct ReadoutValueLayout: Layout {
     ///   - cache: Unused.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard !subviews.isEmpty else { return }
-        let (full, unit) = ideals(subviews)
+        let (full, number) = ideals(subviews)
         let current = currentIdeals(subviews)
-        let form = Self.form(fullWidth: full.width, unitBesideModeWidth: unit?.width, tileWidth: bounds.width)
+        let form = Self.form(fullWidth: full.width, numberAloneWidth: number?.width, tileWidth: bounds.width)
         let room = bounds.width - 2 * Self.minimumInset
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         let scaled = CGSize(
@@ -208,9 +210,9 @@ struct ReadoutValueLayout: Layout {
                 switch (form, subview[ReadoutFormRole.self]) {
                 case (.full, .full): current.full
                 case (.scaled, .full): scaled
-                // A value in use without a unit form, beside a widest value with one: scaled.
-                case (.unitBesideMode, .full) where current.unitBesideMode == nil: scaled
-                case (.unitBesideMode, .unitBesideMode): current.unitBesideMode
+                // A value in use without a number-alone form, beside a widest value with one: scaled.
+                case (.numberAlone, .full) where current.numberAlone == nil: scaled
+                case (.numberAlone, .numberAlone): current.numberAlone
                 default: nil
                 }
             subview.place(at: center, anchor: .center, proposal: ProposedViewSize(size ?? .zero))
@@ -223,8 +225,8 @@ enum ReadoutFormRole: LayoutValueKey, Equatable {
     /// The value in use, the mode letter over the whole value.
     case full
 
-    /// The value in use, its unit word beside the mode letter.
-    case unitBesideMode
+    /// The value in use, its number without its word.
+    case numberAlone
 
     /// The mode letter of the value in use with what stands beside it: measured, never drawn.
     case modeLine
@@ -232,22 +234,20 @@ enum ReadoutFormRole: LayoutValueKey, Equatable {
     /// The widest value's full form: measured, never drawn.
     case widestFull
 
-    /// The widest value's unit-beside-mode form: measured, never drawn.
-    case widestUnitBesideMode
+    /// The widest value's number-alone form: measured, never drawn.
+    case widestNumberAlone
 
     /// A subview without a role is the full form of the value in use.
     static let defaultValue = ReadoutFormRole.full
 }
 
-/// A readout's text: the whole value and, for a value whose unit can move up beside the mode
-/// letter or be left out, its unit and number.
+/// A readout's text: the whole value and, for a value whose word can be left out, its number.
 struct ReadoutText {
-    /// The whole value, such as "ISO 12,800" or "1/16000".
+    /// The whole value, such as "12,800" or "Far 82".
     let value: String
 
-    /// The unit word and the number ("ISO" and "12,800"), without a word for one that the narrowest
-    /// form leaves out (a focus position's "Far"), or `nil`.
-    let unitAndNumber: (unit: String?, number: String)?
+    /// The number that the narrowest form shows alone ("82" of a focus position's "Far 82"), or `nil`.
+    let number: String?
 
     /// What stands beside the mode letter, the shutter's angle in Video ("360°"), or `nil`.
     let besideMode: String?
@@ -256,11 +256,11 @@ struct ReadoutText {
     ///
     /// - Parameters:
     ///   - value: The whole value.
-    ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+    ///   - number: The number that can stand alone, or `nil` for a value without a word.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
-    init(value: String, unitAndNumber: (unit: String?, number: String)? = nil, besideMode: String? = nil) {
+    init(value: String, number: String? = nil, besideMode: String? = nil) {
         self.value = value
-        self.unitAndNumber = unitAndNumber
+        self.number = number
         self.besideMode = besideMode
     }
 }
@@ -272,12 +272,11 @@ struct ReadoutValue: View {
     /// Whether the control is set manually.
     let isManual: Bool
 
-    /// The whole value, such as "ISO 400" or "1/60".
+    /// The whole value, such as "400" or "1/60".
     let value: String
 
-    /// The unit word and the number, for a value whose unit can move up beside the mode letter
-    /// ("ISO" and "12,096"), or that the narrowest form shows alone (no unit and "82"), or `nil`.
-    let unitAndNumber: (unit: String?, number: String)?
+    /// The number that the narrowest form shows alone ("82" of "Far 82"), or `nil`.
+    let number: String?
 
     /// The widest text the readout can show, measured to choose the size and the form, or `nil`
     /// to measure the value itself.
@@ -295,17 +294,17 @@ struct ReadoutValue: View {
     ///   - isManual: Whether the control is set manually.
     ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The whole value.
-    ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+    ///   - number: The number that can stand alone, or `nil` for a value without a word.
     ///   - widest: The widest text the readout can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String?, number: String)? = nil,
+        isManual: Bool, isHeld: Bool = false, value: String, number: String? = nil,
         widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
         self.isHeld = isHeld
         self.value = value
-        self.unitAndNumber = unitAndNumber
+        self.number = number
         self.widest = widest
         self.besideMode = besideMode
     }
@@ -313,7 +312,7 @@ struct ReadoutValue: View {
     /// The same value without the form that leaves its word out, to measure how narrow the tile can be
     /// with the word (``ReadoutWidthWithWord``); `nil` for a value whose every form shows it all.
     var keepingWord: ReadoutValue? {
-        guard let unitAndNumber, unitAndNumber.unit == nil else { return nil }
+        guard number != nil else { return nil }
         return ReadoutValue(
             isManual: isManual, isHeld: isHeld, value: value,
             widest: widest.map { ReadoutText(value: $0.value, besideMode: $0.besideMode) }, besideMode: besideMode)
@@ -323,9 +322,9 @@ struct ReadoutValue: View {
     var body: some View {
         ReadoutValueLayout {
             fullForm(value, besideMode: besideMode, isManual: isManual, isHeld: isHeld)
-            if let unitAndNumber {
-                unitForm(unitAndNumber, isManual: isManual, isHeld: isHeld)
-                    .layoutValue(key: ReadoutFormRole.self, value: .unitBesideMode)
+            if let number {
+                numberForm(number, isManual: isManual, isHeld: isHeld)
+                    .layoutValue(key: ReadoutFormRole.self, value: .numberAlone)
             }
             if besideMode != nil {
                 form { modeLine(besideMode, isManual: isManual, isHeld: isHeld) }
@@ -338,9 +337,9 @@ struct ReadoutValue: View {
                 fullForm(widest.value, besideMode: widest.besideMode, isManual: true)
                     .layoutValue(key: ReadoutFormRole.self, value: .widestFull)
                     .accessibilityHidden(true)
-                if let widestUnit = widest.unitAndNumber {
-                    unitForm(widestUnit, isManual: true)
-                        .layoutValue(key: ReadoutFormRole.self, value: .widestUnitBesideMode)
+                if let widestNumber = widest.number {
+                    numberForm(widestNumber, isManual: true)
+                        .layoutValue(key: ReadoutFormRole.self, value: .widestNumberAlone)
                         .accessibilityHidden(true)
                 }
             }
@@ -382,25 +381,16 @@ struct ReadoutValue: View {
         }
     }
 
-    /// The unit-beside-mode form of a value: the letter and the unit word, if it has one, over the
-    /// number.
+    /// The number-alone form of a value: the letter over the number.
     ///
     /// - Parameters:
-    ///   - unitAndNumber: The unit word and the number.
+    ///   - number: The number.
     ///   - isManual: Whether the letter is "M".
     ///   - isHeld: Whether the letter is "H". Defaults to `false`.
-    private func unitForm(
-        _ unitAndNumber: (unit: String?, number: String), isManual: Bool, isHeld: Bool = false
-    ) -> some View {
+    private func numberForm(_ number: String, isManual: Bool, isHeld: Bool = false) -> some View {
         form {
-            HStack(spacing: NopeSpace.xxs) {
-                ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
-                if let unit = unitAndNumber.unit {
-                    Text(verbatim: unit)
-                        .font(NopeFont.readoutMode)
-                }
-            }
-            Text(verbatim: unitAndNumber.number)
+            ReadoutModeLetter(isManual: isManual, isHeld: isHeld)
+            Text(verbatim: number)
                 .font(NopeFont.readoutValue)
                 .lineLimit(1)
         }
