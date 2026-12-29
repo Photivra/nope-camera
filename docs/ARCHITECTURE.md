@@ -1062,7 +1062,11 @@ chooses the arrangement from the space and the text size:
   and tells `NopeUI` which way up the phone is (`EnvironmentValues.cameraUprightRotation`, from
   `UIDevice.orientation`); icons and text blocks turn upright as units (`UprightUnit`), and the
   format status, pills and warnings move to the picture's upper edge. While Settings or another sheet is
-  open, the app lets the interface rotate (`EnvironmentValues.cameraPresentsSheet`).
+  open, the app lets the interface rotate (`EnvironmentValues.cameraPresentsSheet`). It turns the
+  window only once the sheet has finished opening or closing, because iOS takes back a turn made
+  during that, and it opens the sheet the way the camera's controls are turned, which also holds with
+  the iPhone lying flat. The camera isn't drawn while its window lies on its side
+  (`EnvironmentValues.hidesCameraInSidewaysWindow`).
 - **iPad, or any window wider than tall (column):** the interface rotates; the picture sits
   beside a trailing column (Settings, the lenses and Manual Controls at the top, Q above the
   shutter and the last photo below it) with the shutter centered, the drive strip on the

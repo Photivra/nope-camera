@@ -6542,7 +6542,11 @@ and one on 27, the oldest and newest supported versions (issue #78):
 - rotation (`PreviewRotation`, `AppDelegate`, `DeviceOrientation`): on an iPhone 16 Pro Max in
   both landscape orientations, mounted on a tripod, the camera layout stays put while the chip,
   pills, warnings, banners, readouts and buttons turn upright and nothing collides; Settings and
-  the format sheet rotate and the camera returns to its layout when they close; on an iPad Air in
+  the format sheet rotate and the camera returns to its layout when they close: held sideways, and
+  tipped flat after being held sideways, each page opened from the camera (Settings, Format, Presets,
+  Appearance, Light Meter, Manual Tools, the modes' settings, Last Photo, Compare) turns once as it opens and
+  once after it closes, and never shows a sideways camera (`SheetOrientationUITests.swift` checks how each
+  page ends up, not the turns on the way); on an iPad Air in
   all four orientations the interface rotates with the controls in the trailing column; with the
   rear and front cameras the viewfinder is upright and not stretched, and each saved DNG's
   Orientation tag (read with `scripts/dump-tags.swift`) shows it upright (the developed HEIF and

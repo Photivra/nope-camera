@@ -944,3 +944,7 @@
 5 2 NopeAppUITests/testQuickMenuTileMenuReadsUprightSideways 60e 2e
 8 5 NopeAppUITests/testWarningExplanationReadsUprightSideways 60e 2e
 5 2 NopeAppUITests/testTheTooCloseHintSwitch 80e 80e
+7 3 NopeAppUITests/testPagesOpenUprightOnAnIPhoneHeldUpright 180e 2e
+1 6 NopeAppUITests/testPagesOpenSidewaysOnAnIPhoneHeldSideways 180e 2e
+8 1 NopeAppUITests/testPagesOpenSidewaysOnAnIPhoneTippedFlat 120e 2e
+6 2 NopeAppUITests/testOtherPagesOpenSidewaysOnAnIPhoneHeldSideways 120e 2e

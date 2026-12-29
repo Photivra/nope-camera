@@ -217,6 +217,8 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .accessibilityHidden(true)
             }
         }
+        // Before the background, which stays while the window lies on its side for a sheet.
+        .modifier(HidesCameraInSidewaysWindow())
         // Black in every state, without waiting for the window's dark style, so the first frame
         // is the launch screen's black with the device's light setting too
         // (docs/design/LAUNCH-SCREEN.md, 6.1); in another theme, the theme's background.
