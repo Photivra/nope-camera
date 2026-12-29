@@ -1474,6 +1474,7 @@ and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device c
 | `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
 | `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the aperture (photo and video formats) | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
 | `SystemCaptureHardware.findsFlicker(_:)`, `reportsFlicker(_:)` and `observeReadings` | `activeExposureSignals`, `supportedExposureSignals` (27.0) | `false`: no flicker hint and no Flicker Hint switch | `LensCatalogTests.closestFocusAndStabilizationAreWhatTheCameraReports`, `VideoSettingsRowsTests.flickerHintNeedsACameraThatReportsFlicker` |
+| `SystemExternalStorage.concerns(of:)` | `AVExternalStorageDevice.reasonsNotRecommendedForCaptureUse` (27.0) | no reason: Save To says only that iOS doesn't recommend the drive | `ExternalDriveTextTests.aDriveThatIsNotRecommendedSaysWhy` (the line without a reason); `DriveConcernTests` skips before 27.0 |
 
 The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
 the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
