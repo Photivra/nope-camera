@@ -21,15 +21,17 @@ struct ReservedStorageRequirementTests {
         #expect(ReservedStorageRequirement.applies(to: model))
     }
 
-    /// The model list is a guess. A ProRes recording iOS refused corrects it for the rest of the run.
-    @Test func aRefusalMakesAnyModelNeedIt() {
+    /// The model list is a guess. A ProRes recording iOS refused corrects it for the rest of the run on
+    /// an iPhone. On an iPad it changes nothing: the camera says so and keeps the chosen format.
+    @Test func aRefusalMakesAnIPhoneNeedIt() {
         let refusals = ReservedStorageRequirement.Refusals()
         #expect(!refusals.wasNoted)
         #expect(!ReservedStorageRequirement.isRequired(on: "iPad17,3", refusals: refusals))
         #expect(ReservedStorageRequirement.isRequired(on: "iPhone19,2", refusals: refusals))
         refusals.note()
         #expect(refusals.wasNoted)
-        #expect(ReservedStorageRequirement.isRequired(on: "iPad17,3", refusals: refusals))
+        #expect(!ReservedStorageRequirement.isRequired(on: "iPad17,3", refusals: refusals))
+        #expect(ReservedStorageRequirement.isRequired(on: "iPhone17,2", refusals: refusals))
         #expect(ReservedStorageRequirement.isRequired(on: "iPhone19,2", refusals: refusals))
     }
 

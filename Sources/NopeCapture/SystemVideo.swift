@@ -649,11 +649,13 @@ final class SystemVideo: @unchecked Sendable {
         guard refusal != nil else { return }
         logger.error("Video: iOS refused to start the recording")
         self.recording = nil
-        // A device the model list got wrong: it counts as needing the space from now on, so the camera
-        // goes on in a format that records (``ReservedStorageRequirement/Refusals``).
-        if isOnDevice, configuration.format.codec != .hevc { ReservedStorageRequirement.Refusals.shared.note() }
         TemporaryFiles.app.release(url)
-        started(.startFailed)
+        // ProRes to the device's own storage is what iOS refuses this way; the camera then says that
+        // this format didn't start. An iPhone the model list got wrong also counts as needing the space
+        // from now on (``ReservedStorageRequirement/Refusals``).
+        guard isOnDevice, configuration.format.codec != .hevc else { return started(.startFailed) }
+        ReservedStorageRequirement.Refusals.shared.note()
+        started(.formatRefused)
     }
 
     /// Reads Pro Video Storage, the space the person set aside in iOS Settings for recording at a high

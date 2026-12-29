@@ -9447,7 +9447,10 @@ HEVC. To check:
 - **An iPhone 16 Pro Max, not set up:** ProRes is still offered and saved inside.
 - **An iPhone 15 Pro or 17 Pro:** the same is assumed, from published reports that name the iPhone 18 Pro
   models only. Starting ProRes there without the space would show it.
-- **An iPad Pro:** assumed not to need it (issue #438); no iPad was tried.
+- **An iPad Pro:** assumed not to need it (issue #438); no iPad was tried. If iPadOS refuses a ProRes
+  recording to the iPad itself, the camera must show "Nothing Recorded" with "The recording didn't start
+  in this format. Choose another format, or record to an external drive.", and the chosen format must
+  stay. Not run.
 - **A model the list gets wrong.** The start of a recording is made inside `NopeCatchException`, so a
   refusal fails the start instead of ending the app: the camera shows that the recording didn't start,
   changes to HEVC, and dims the ProRes formats with the reason. To check it on an iPhone 18 Pro with the

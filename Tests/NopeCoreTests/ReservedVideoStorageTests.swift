@@ -105,7 +105,7 @@ struct ReservedVideoStorageTests {
     @Test func aRefusedProResStartGoesOnInAFormatThatRecords() async {
         let backend = ScriptedVideoBackend(
             recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogProRes), VideoFixture.option(.standard)]]),
-            recordingError: .startFailed)
+            recordingError: .formatRefused)
         await backend.setReserved(Self.storage(0, 0))
         let model = CameraModel(
             driveOptions: .test, timingOptions: .test, backend: backend, saver: nil, now: { .now },
@@ -117,9 +117,27 @@ struct ReservedVideoStorageTests {
         #expect(model.video.plan?.format == .appleLogProRes)
         await backend.setOnStartRecording { await backend.setReserved(Self.required(0, 0)) }
         await model.send(.video(.startRecording))
-        #expect(model.video.state == .failed(.startFailed, nil))
+        #expect(model.video.state == .failed(.formatRefused, nil))
         #expect(model.video.reservedStorage == Self.required(0, 0))
         #expect(await backend.videoStarts.last?.plan.format == .standard && model.video.plan?.format == .standard)
+    }
+
+    /// A device that refuses ProRes and has no such space to blame, as an iPad may: the camera says that
+    /// the format didn't start, and keeps the format the person chose.
+    @Test func aRefusedProResStartKeepsTheChosenFormat() async {
+        let backend = ScriptedVideoBackend(
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogProRes), VideoFixture.option(.standard)]]),
+            recordingError: .formatRefused)
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: nil, now: { .now },
+            deviceStatusReader: FakeStatusReader(bytes: 1_000_000_000_000))
+        model.video.options = VideoFixture.app
+        model.video.saver = FakeRecordingSaver()
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.formatRefused, nil))
+        #expect(model.video.reservedStorage == nil && model.video.plan?.format == .appleLogProRes)
     }
 
     /// A failed HEVC start reads nothing again: the space has no part in it.
