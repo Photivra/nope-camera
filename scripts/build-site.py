@@ -837,7 +837,7 @@ def figure_html(entry, out, eager, alt):
     return (f'<figure class="w-60 max-w-full"><picture><source type="image/webp" srcset="{", ".join(sources["webp"])}" sizes="{sizes}">'
             f'<img class="w-full h-auto" src="{fallback}" srcset="{", ".join(sources["png"])}" sizes="{sizes}" '
             f'width="{entry["width"]}" height="{entry["height"]}" alt="{html.escape(alt)}"{loading}></picture>'
-            f'<figcaption class="mt-2 text-small text-muted">{html.escape(entry["caption"], quote=False)}</figcaption></figure>', fallback)
+            f'<figcaption class="mt-2 text-small text-muted max-md:text-center">{html.escape(entry["caption"], quote=False)}</figcaption></figure>', fallback)
 
 
 def figure_row(figure, numbers):
@@ -847,20 +847,20 @@ def figure_row(figure, numbers):
     markup = [m for m in (figure(number) for number in numbers) if m]
     if len(markup) < 2:
         return "".join(markup)
-    return ('<div class="flex flex-wrap gap-x-6 gap-y-8 md:flex-nowrap md:*:w-40 lg:*:w-56">'
+    return ('<div class="flex flex-wrap gap-x-6 gap-y-8 max-md:justify-center md:flex-nowrap md:*:w-40 lg:*:w-56">'
             f'{"".join(markup)}</div>')
 
 
 def beside(text, pictures, left):
     """A section's text with its pictures beside it, on the left or the right, from 48rem up, and under
-    it on a narrower window. The text always comes first in the page, for a screen reader and a phone.
+    it, centered, on a narrower window. The text always comes first in the page, for a screen reader and a phone.
     Text without pictures is returned as it is."""
     if not pictures:
         return text
-    columns, order = (("md:grid-cols-[auto_minmax(0,1fr)]", ' class="md:order-first"') if left
+    columns, order = (("md:grid-cols-[auto_minmax(0,1fr)]", " md:order-first") if left
                       else ("md:grid-cols-[minmax(0,1fr)_auto]", ""))
     return (f'<div class="grid gap-y-8 md:items-center md:gap-x-12 lg:gap-x-20 {columns}"><div>{text}</div>'
-            f'<div{order}>{pictures}</div></div>')
+            f'<div class="max-md:flex max-md:justify-center{order}">{pictures}</div></div>')
 
 
 def page_home(home, common, config, version, available, badge, out):

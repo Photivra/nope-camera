@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
-- Site: the home page shows the seven iPhone pictures of the App Store listing, each with the store's caption. On a wide window they stand beside the text, in turn on the right and the left.
+- Site: the home page shows the seven iPhone pictures of the App Store listing, each with the store's caption. On a wide window they stand beside the text, in turn on the right and the left; on a phone they are under the text, centered.
 
 ## [1.2.0] - 2026-12-27
 
