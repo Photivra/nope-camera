@@ -943,8 +943,7 @@ struct PhotoViewerCover: ViewModifier {
                     .nightModeStyle(isNightMode)
                     .environment(
                         \.colorScheme,
-                        ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
-                            ?? .dark)
+                        ScreenAppearance.colorScheme(isNightMode: false, theme: NopeThemeState.drawn.theme))
                     // Clear: the viewer draws its own black, which fades in over the camera.
                     .presentationBackground(.clear)
             }

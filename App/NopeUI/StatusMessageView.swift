@@ -118,7 +118,7 @@ extension StatusMessageView where Actions == EmptyView {
 /// The one primary action of a screen before the camera is ready, such as Continue or Open
 /// Settings (docs/design/tokens.md, "System"; BUILD-SPEC.md, 3.8): the system's
 /// `.borderedProminent` button at the large size, full width, filled with the label color (white
-/// on the dark appearance, black on the light one) with the background color for its words.
+/// in the dark appearance) with the background color for its words.
 ///
 /// The system blue fill is not used: white words on it failed the accessibility audit's contrast
 /// check in the dark appearance. Night mode's red multiply turns the white fill red and keeps the

@@ -212,6 +212,10 @@ extension EnvironmentValues {
     /// (iPhone Duo Simulator, iOS 27.2). The app and the Lock Screen camera set it, because this
     /// module doesn't read the kind of device.
     @Entry public var offersPopovers = false
+
+    /// Whether the view is presented in a popover (Settings and the format details on iPad), set
+    /// by ``AdaptivePresentation``.
+    @Entry var isPresentedInPopover = false
 }
 
 /// Presents content as a popover in a regular-width window on iPad and as a sheet otherwise
@@ -294,7 +298,6 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
     /// - Parameter content: The presenting view.
     func body(content: Content) -> some View {
         content
-            // A popover keeps the appearance it opened with (ScreenAppearanceModifier).
             .popover(isPresented: shown(as: .popover)) { presented().environment(\.isPresentedInPopover, true) }
             .sheet(isPresented: shown(as: .sheet), content: presented)
             .onChange(of: isPresented, initial: true) { _, isOpen in openStyle = isOpen ? currentStyle : nil }

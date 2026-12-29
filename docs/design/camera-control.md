@@ -61,7 +61,7 @@ A pick is performed with the intents the screen uses (`ManualControlIntent.setVa
 
 ## 5. Accessibility
 
-The page is a list of standard switches; each description is the switch's VoiceOver hint. It is audited in light and dark, at the largest text size and right to left (`CameraControlUITests`). The overlay is drawn by iOS.
+The page is a list of standard switches; each description is the switch's VoiceOver hint. It is audited at the default and the largest text size and right to left (`CameraControlUITests`). The overlay is drawn by iOS.
 
 ## 6. Unproven until run on a device
 

@@ -11,11 +11,10 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// Every test ends with the app closed, in portrait and in the system's light setting, the
-    /// Simulator's default, which Settings and the screens that aren't the camera follow
-    /// (AppearanceUITests). The app is closed first, so turning the device or changing the
-    /// setting doesn't make the system redraw a running app between tests. The setting is
-    /// changed only by the tests that need it (``useAppearance(_:)``) and restored only if it
-    /// changed.
+    /// Simulator's default, in which every screen is dark (AppearanceUITests). The app is closed
+    /// first, so turning the device or changing the setting doesn't make the system redraw a
+    /// running app between tests. The setting is changed only by the tests that need it
+    /// (``useAppearance(_:)``) and restored only if it changed.
     ///
     /// Before closing it, it waits (up to 30 seconds) until no photo is being saved, so the app
     /// isn't closed in the middle of adding photos to the library: on the iPad runner the app,
@@ -699,62 +698,59 @@ final class NopeAppUITests: XCTestCase {
     /// Format, HEIF and JPEG Copies, Details in Each File, Accessibility, Honesty, About and the
     /// license text.
     ///
-    /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
-    ///   (``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``),
-    ///   for an appearance whose other checks the dark run makes (issue #331, S2).
     /// - Parameter ignoringOnScrolledHonesty: The findings to set aside in the audit of the
     ///   scrolled Honesty page only; none by default.
     @MainActor
     func auditSettingsScreens(
-        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false,
+        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true,
         ignoringOnScrolledHonesty: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
     ) throws {
         openSettings(app)
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
 
         settingsElement(app, "settings.formats").tap()
         XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         // HEIF is on (the factory formats, from 1.2), so the copies page shows its files.
         goBack(app)
 
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         // The page's end too: the file options are below the fold.
         scrollToTheEndOfTheSettingsPage(app)
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         goBack(app)
         leaveAllPhotoSettings(app, after: "settings.copies")
 
         open(app, row: "Details in Each File")
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         app.swipeUp()
         app.swipeUp()
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         goBack(app)
 
         open(app, row: "Accessibility")
         XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         goBack(app)
 
         open(app, row: "Honesty")
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         app.swipeUp()
         try audit(
             app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
-            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
+            alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
         goBack(app)
 
         open(app, row: "About and Licenses")
         XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         open(app, row: "GNU General Public License")
         XCTAssertTrue(element(app, containing: "GNU GENERAL PUBLIC LICENSE").appears(timeout: 5))
-        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         goBack(app)
         goBack(app)
 
@@ -777,21 +773,16 @@ final class NopeAppUITests: XCTestCase {
     ///   finding on them still fails.
     /// - Parameter alsoIgnoring: One more finding the calling test sets aside, with its reason
     ///   given there; none by default. It is asked after the audit, not from inside its handler.
-    /// - Parameter checksOnlyContrast: Runs the contrast check alone, for a state whose other
-    ///   checks another test makes in another appearance: light and dark change colors, not
-    ///   layout or text (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S2). Where the contrast
-    ///   check is off (after a scroll, or `checksContrast` false) nothing is audited.
     /// - Parameter beforeAnotherRound: Brings the screen back to where the first round saw it, before
     ///   each later round: the audit changes the text size, which moves a scrolled list, and a finding
     ///   counts only when it is reported again. Nothing by default.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
-        checksContrast: Bool = true, checksOnlyContrast: Bool = false, measuredTexts: [String] = [],
+        checksContrast: Bool = true, measuredTexts: [String] = [],
         alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false },
         beforeAnotherRound: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line
     ) throws {
-        if checksOnlyContrast && (afterScrolling || !checksContrast) { return }
         settle()
         // Issues are collected during the audit and judged after it, because querying the app from inside
         // the audit's handler can make the audit time out.
@@ -827,7 +818,7 @@ final class NopeAppUITests: XCTestCase {
         // contrast check is the audit's slowest part, and it alone took longer than XCTest's 15
         // seconds on the scrolled compare details (docs/TESTING.md, "Audits that don't finish").
         let types: XCUIAccessibilityAuditType =
-            checksOnlyContrast ? .contrast : Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
+            Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
         var remaining = try judged(reportedIssues(app, types), in: app, round: 1, ignored: ignored)
         // An issue fails the test when the audit reports it again in each of two more audits of
         // the same screen. On the iPad CI runner the audit's first pass over a screen reported
@@ -1488,8 +1479,6 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testSettingsScreensPassAccessibilityAudits() throws {
-        // The dark setting; the light one is audited in AppearanceUITests.
-        useAppearance(.dark)
         let app = launch("allow")
         let allow = app.buttons["Continue"]
         XCTAssertTrue(allow.appears(timeout: 10))
@@ -1505,17 +1494,14 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testSettingsAtTheLargestTextSize() throws {
-        // The dark setting; the light one is audited in AppearanceUITests.
-        useAppearance(.dark)
         let app = launch("denied", extraArguments: Self.largestTextSize)
         XCTAssertTrue(app.staticTexts["Camera Access Is Off"].appears(timeout: 10))
+        try audit(app)
         try auditSettingsScreens(app, checksContrast: !isPad)
     }
 
     @MainActor
     func testSettingsInRightToLeftLayout() throws {
-        // The dark setting; the light one is audited in AppearanceUITests.
-        useAppearance(.dark)
         let app = launch(
             "denied", extraArguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"])
         XCTAssertTrue(app.staticTexts["Camera Access Is Off"].appears(timeout: 10))

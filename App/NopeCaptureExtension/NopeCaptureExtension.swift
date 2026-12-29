@@ -111,8 +111,8 @@ struct LockedCameraView: View {
         .environment(\.sceneActivitySource, .shownWhileRunning)
         // Popovers on iPad only, as in the app.
         .environment(\.offersPopovers, UIDevice.current.userInterfaceIdiom == .pad)
-        // Settings follows the system's light or dark setting, as in the app.
-        .modifier(ProvidesSystemAppearance())
+        // Every screen is dark, as in the app.
+        .modifier(SetsWindowAppearance())
         // The volume buttons and the Camera Control are the shutter while the camera runs, as in
         // the app (AVKit, `onCameraCaptureEvent`).
         .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in

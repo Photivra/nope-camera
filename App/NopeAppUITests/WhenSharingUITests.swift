@@ -63,38 +63,33 @@ extension NopeAppUITests {
 
     @MainActor
     func testWhenSharingRowAndPageOfferThreeChoices() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied")
-            openWhenSharingPage(app)
-            let choices = ["asSaved", "withoutOptionalDetails", "askEachTime"]
-            let names = ["As Saved", "Without Optional Details", "Ask Each Time"]
-            var previous: XCUIElement?
-            for (choice, name) in zip(choices, names) {
-                let element = whenSharingChoice(app, choice)
-                XCTAssertTrue(element.appears(timeout: 5), "\(choice) is offered")
-                XCTAssertTrue(element.label.contains(name), element.label)
-                XCTAssertEqual(element.isSelected, choice == "asSaved", "As Saved is the default: \(choice)")
-                if let previous { XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(name) in order") }
-                previous = element
-            }
-            let footer = app.descendants(matching: .any)["settings.whenSharing.footer"]
-            XCTAssertTrue(footer.exists)
-            XCTAssertTrue(footer.label.hasPrefix("As Saved shares the file as it is"), footer.label)
-            XCTAssertTrue(footer.label.contains("The copy has no date and no signature"), footer.label)
-            XCTAssertTrue(footer.label.hasSuffix(Self.whenSharingFooterEnd), footer.label)
-            try audit(app, checksDynamicType: false, checksContrast: !isPad)
-
-            // Choosing one selects it, and the row shows it.
-            whenSharingChoice(app, "askEachTime").tap()
-            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
-            XCTAssertFalse(whenSharingChoice(app, "asSaved").isSelected)
-            backOneScreen(app)
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-            XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
-            app.terminate()
+        let app = launch("denied")
+        openWhenSharingPage(app)
+        let choices = ["asSaved", "withoutOptionalDetails", "askEachTime"]
+        let names = ["As Saved", "Without Optional Details", "Ask Each Time"]
+        var previous: XCUIElement?
+        for (choice, name) in zip(choices, names) {
+            let element = whenSharingChoice(app, choice)
+            XCTAssertTrue(element.appears(timeout: 5), "\(choice) is offered")
+            XCTAssertTrue(element.label.contains(name), element.label)
+            XCTAssertEqual(element.isSelected, choice == "asSaved", "As Saved is the default: \(choice)")
+            if let previous { XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(name) in order") }
+            previous = element
         }
-        useAppearance(.light)
+        let footer = app.descendants(matching: .any)["settings.whenSharing.footer"]
+        XCTAssertTrue(footer.exists)
+        XCTAssertTrue(footer.label.hasPrefix("As Saved shares the file as it is"), footer.label)
+        XCTAssertTrue(footer.label.contains("The copy has no date and no signature"), footer.label)
+        XCTAssertTrue(footer.label.hasSuffix(Self.whenSharingFooterEnd), footer.label)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+
+        // Choosing one selects it, and the row shows it.
+        whenSharingChoice(app, "askEachTime").tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
+        XCTAssertFalse(whenSharingChoice(app, "asSaved").isSelected)
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
     }
 
     @MainActor

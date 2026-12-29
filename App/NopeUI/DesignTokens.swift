@@ -477,8 +477,8 @@ enum NopeColor {
     static var cameraBackground: Color { themed(launchBackground, \.background) }
 
     /// Themed. The page behind a screen or sheet that isn't the camera: the system's
-    /// `.background` with Standard, which follows the light or dark setting as in 1.0.0; the
-    /// theme's ``background`` otherwise.
+    /// `.background` with Standard, in the dark appearance every screen has
+    /// (``ScreenAppearance``); the theme's ``background`` otherwise.
     static var pageStyle: AnyShapeStyle {
         drawn.theme.isStandard ? AnyShapeStyle(.background) : AnyShapeStyle(background)
     }
@@ -535,8 +535,8 @@ enum NopeColor {
         #endif
     }
 
-    /// Themed. The system's label color: the fill of the prominent button on the screens that
-    /// follow the system's light or dark setting (first run, the guide, camera access declined).
+    /// Themed. The system's label color, white in the dark appearance: the fill of the prominent
+    /// button on first run, the guide and camera access declined.
     /// Its words are ``primaryActionLabel``.
     static var primaryActionFill: Color {
         #if os(watchOS)
@@ -659,8 +659,7 @@ enum NopeColor {
         isNightMode ? nightDisabledFillUnderMultiply : disabledFill
     }
 
-    /// Whether the theme drawn now is Standard, which follows the system's light or dark setting
-    /// on the screens that aren't the camera.
+    /// Whether the theme drawn now is Standard, which draws the system's own rows and pages.
     static var isStandardTheme: Bool { drawn.theme.isStandard }
 
     // MARK: Fixed in every theme

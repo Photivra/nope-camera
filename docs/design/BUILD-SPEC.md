@@ -340,7 +340,7 @@ AC:
 - HEIF and JPEG Copies opens and is editable with RAW only saved.
 - Search finds every row of every page by its title and by each of its keywords, in every launch language; "manual" shows the pointer and no result navigates to a missing page; a search with no match shows the system's empty state.
 - No value or title is truncated in any launch language at the default size or the largest size.
-- The popover on iPad follows the system appearance while it is open (a 0.3.0 finding: it follows only when it opens).
+- The popover on iPad is dark, as every screen (the maintainer's decision of 2026-12-29).
 - VoiceOver reads a page row as title, value, "button" ("Details in Each Photo, Fewest Details, button").
 
 UI tests: update `auditSettingsScreens` for the new order and pages; add `testSettingsRootRowsDoNotChange`, `testDetailsInEachPhotoPage`, `testCopiesPageWithRAWOnly`, `testSettingsSearchFindsLocationByKeyword`, `testSettingsSearchPointsToCamera`, `testSettingsSearchNoResults`, `testShowProcessedMarkerSwitch`, `testRedViewfinderAlwaysShown`; update `CaptureSettingsUITests` for Focus on Faces; remove the Golden Spiral tests.
@@ -839,7 +839,7 @@ Notes:
 | Source | Result in this design |
 | --- | --- |
 | HIG accessibility | ACCESSIBILITY.md; 44 pt targets; Large Content Viewer on fixed-size controls |
-| HIG color and Dark Mode | One meaning per color; never color alone; camera dark, forms follow the system; night mode kept as a stated departure (red on black) |
+| HIG color and Dark Mode | One meaning per color; never color alone; every screen dark since 1.3.0, forms included; night mode kept as a stated departure (red on black) |
 | HIG typography and SF Symbols | Text styles only; symbols paired with words, except the sideways strip, which names the selection in a pill |
 | HIG layout | Safe areas respected; three arrangements; 4.7-inch, iPad in both orientations and in Split View, Slide Over and a small window, both iPhone Duo displays with folding, sideways, right to left drawn; the rule for the rest written in layouts.html |
 | HIG motion | Three short animations, all off or reduced with Reduce Motion |

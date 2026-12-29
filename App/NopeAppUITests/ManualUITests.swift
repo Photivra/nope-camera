@@ -194,19 +194,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testHelpInTheDarkAppearance() throws {
-        useAppearance(.dark)
-        let app = launchHelp()
-        try auditHelp(app)
-        app.buttons["help.group.saving"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
-        try auditHelp(app)
-        app.buttons["help.topic.shoot-raw"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
-        try auditHelp(app)
-    }
-
-    @MainActor
     func testHelpGroupListsItsTopicsWithTheirSummaries() throws {
         let app = launchHelp()
         app.buttons["help.group.saving"].firstMatch.tap()

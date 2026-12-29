@@ -513,12 +513,12 @@ extension NopeAppUITests {
 
     /// The Compare bar's Details was a dim icon in the tint, measured at 1.39:1 on the dark glass
     /// with the Standard theme. Every bar button of Compare and of its Details page is measured
-    /// in five appearances and in Night Mode right to left: 3:1 or more, at least 44 points, and
+    /// in four appearances and in Night Mode right to left: 3:1 or more, at least 44 points, and
     /// centered on the title.
     @MainActor
     func testCompareBarButtonsAreReadable() throws {
         var problems: [String] = []
-        // The five appearances, then Night Mode right to left, where the app draws the back
+        // The four appearances, then Night Mode right to left, where the app draws the back
         // button and handles the swipe from the leading edge itself.
         let appearances = Self.barAppearances + [("Night Mode, right to left", .light, Self.nightModeOn + Self.rightToLeft)]
         for (index, entry) in appearances.enumerated() {

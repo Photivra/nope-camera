@@ -64,30 +64,25 @@ extension NopeAppUITests {
     /// A fresh install (an empty store) has the switch on with string 496 (issue #233).
     @MainActor
     func testShutterSoundRowIsOnByDefaultAndExplainsEachState() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied")
-            let row = checkShutterSoundRow(app)
-            XCTAssertEqual(switchValue(row), "1", "on by default")
-            XCTAssertTrue(self.row(row, shows: Self.shutterSoundOnExplanation), row.debugDescription)
-            XCTAssertFalse(self.row(row, shows: Self.shutterSoundOffExplanation), row.debugDescription)
-            // Not the ringer or the volume: string 3 is not in the build.
-            XCTAssertFalse(self.row(row, shows: "ringer"), row.debugDescription)
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        let app = launch("denied")
+        let row = checkShutterSoundRow(app)
+        XCTAssertEqual(switchValue(row), "1", "on by default")
+        XCTAssertTrue(self.row(row, shows: Self.shutterSoundOnExplanation), row.debugDescription)
+        XCTAssertFalse(self.row(row, shows: Self.shutterSoundOffExplanation), row.debugDescription)
+        // Not the ringer or the volume: string 3 is not in the build.
+        XCTAssertFalse(self.row(row, shows: "ringer"), row.debugDescription)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
-            flipSwitch(row)
-            let off = settingsListElement(app, "settings.shutterSound")
-            XCTAssertEqual(switchValue(off), "0")
-            XCTAssertTrue(self.row(off, shows: Self.shutterSoundOffExplanation), off.debugDescription)
-            XCTAssertFalse(self.row(off, shows: Self.shutterSoundOnExplanation), off.debugDescription)
-            // And on again.
-            flipSwitch(settingsListElement(app, "settings.shutterSound"))
-            let on = settingsListElement(app, "settings.shutterSound")
-            XCTAssertEqual(switchValue(on), "1")
-            XCTAssertTrue(self.row(on, shows: Self.shutterSoundOnExplanation), on.debugDescription)
-            app.terminate()
-        }
-        useAppearance(.light)
+        flipSwitch(row)
+        let off = settingsListElement(app, "settings.shutterSound")
+        XCTAssertEqual(switchValue(off), "0")
+        XCTAssertTrue(self.row(off, shows: Self.shutterSoundOffExplanation), off.debugDescription)
+        XCTAssertFalse(self.row(off, shows: Self.shutterSoundOnExplanation), off.debugDescription)
+        // And on again.
+        flipSwitch(settingsListElement(app, "settings.shutterSound"))
+        let on = settingsListElement(app, "settings.shutterSound")
+        XCTAssertEqual(switchValue(on), "1")
+        XCTAssertTrue(self.row(on, shows: Self.shutterSoundOnExplanation), on.debugDescription)
     }
 
     /// A store written by 1.0.0 holds other settings and no Shutter Sound value: the switch is on

@@ -5,7 +5,7 @@ import SwiftUI
 /// 3.8, figures `first-run` and `first-run-light`): the app's name, three statements about what it
 /// does, and Continue, which shows the system camera prompt in context. A note says Photos access
 /// is asked the first time a photo is saved, with Learn More under it (Help's topic
-/// `camera-access`). It follows the system's light or dark appearance.
+/// `camera-access`). It is dark, as every screen (`ScreenAppearance`).
 ///
 /// The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
 /// photos can be cryptographically signed, and that signing is the person's choice and off until

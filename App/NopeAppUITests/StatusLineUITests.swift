@@ -694,22 +694,18 @@ extension NopeAppUITests {
 
     // MARK: - Before the camera is ready (3.8)
 
-    /// First run in the dark and light appearances: the reworded signing statement, and Continue
+    /// First run: the reworded signing statement, and Continue
     /// full width at the bottom, before the system prompt.
     @MainActor
-    func testFirstRunDarkAndLight() throws {
-        for appearance in [XCUIDevice.Appearance.dark, .light] {
-            useAppearance(appearance)
-            let app = launch("allow")
-            let statement = element(app, labeled: "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
-            XCTAssertTrue(statement.appears(timeout: 10))
-            let next = app.buttons["Continue"]
-            let window = app.windows.firstMatch.frame
-            XCTAssertGreaterThan(next.frame.minY, window.midY, "Continue isn't at the bottom")
-            XCTAssertGreaterThan(next.frame.width, min(window.width - 4 * 24, 480) - 1, "Continue isn't full width")
-            try audit(app)
-            app.terminate()
-        }
+    func testFirstRunHasContinueAtTheBottom() throws {
+        let app = launch("allow")
+        let statement = element(app, labeled: "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
+        XCTAssertTrue(statement.appears(timeout: 10))
+        let next = app.buttons["Continue"]
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(next.frame.minY, window.midY, "Continue isn't at the bottom")
+        XCTAssertGreaterThan(next.frame.width, min(window.width - 4 * 24, 480) - 1, "Continue isn't full width")
+        try audit(app)
     }
 
     /// First run at the largest text size and right to left.
@@ -724,22 +720,19 @@ extension NopeAppUITests {
         continuePastFirstRun(mirrored)
     }
 
-    /// Camera access declined: Open Settings full width at the bottom, in both appearances, at
+    /// Camera access declined: Open Settings full width at the bottom, also at
     /// the largest text size and right to left; and the no-camera screen.
     @MainActor
     func testDeniedAndUnavailableScreens() throws {
-        for appearance in [XCUIDevice.Appearance.dark, .light] {
-            useAppearance(appearance)
-            let app = launch("denied")
-            let open = app.buttons["Open Settings"]
-            XCTAssertTrue(open.appears(timeout: 10))
-            let window = app.windows.firstMatch.frame
-            XCTAssertGreaterThan(open.frame.minY, window.midY, "Open Settings isn't at the bottom")
-            XCTAssertGreaterThan(open.frame.width, min(window.width - 4 * 24, 480) - 1, "Open Settings isn't full width")
-            XCTAssertTrue(app.buttons["Settings"].exists, "Settings isn't reachable")
-            try audit(app)
-            app.terminate()
-        }
+        let app = launch("denied")
+        let open = app.buttons["Open Settings"]
+        XCTAssertTrue(open.appears(timeout: 10))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(open.frame.minY, window.midY, "Open Settings isn't at the bottom")
+        XCTAssertGreaterThan(open.frame.width, min(window.width - 4 * 24, 480) - 1, "Open Settings isn't full width")
+        XCTAssertTrue(app.buttons["Settings"].exists, "Settings isn't reachable")
+        try audit(app)
+        app.terminate()
         let large = launch("denied", extraArguments: Self.largestTextSize)
         XCTAssertTrue(large.buttons["Open Settings"].appears(timeout: 10))
         try auditVisibleElements(large)

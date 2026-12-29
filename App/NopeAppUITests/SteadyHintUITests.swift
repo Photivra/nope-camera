@@ -23,28 +23,25 @@ extension NopeAppUITests {
     /// camera at once, and on shows it again.
     @MainActor
     func testShowSteadyHintSwitch() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("dimLight")
-            let hint = element(app, containing: Self.steadyHint)
-            XCTAssertTrue(hint.appears(timeout: 20), "on by default")
-            openSettingsScreen(app)
-            let row = settingsListElement(app, "settings.showSteadyHint")
-            XCTAssertTrue(row.exists && row.isHittable)
-            XCTAssertTrue(self.row(row, shows: "Show Steady Hint"), row.debugDescription)
-            XCTAssertTrue(self.row(row, shows: "when the shutter is slow for hand-holding"), row.debugDescription)
-            XCTAssertEqual(switchValue(row), "1")
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-            // Found again: the audit scrolls the list, and can leave the row under a bar.
-            flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
-            XCTAssertEqual(switchValue(settingsListElement(app, "settings.showSteadyHint")), "0")
-            closeSettingsToCamera(app)
-            XCTAssertFalse(hint.appears(timeout: 2), "off: no hint")
-            openSettingsScreen(app)
-            flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
-            closeSettingsToCamera(app)
-            XCTAssertTrue(hint.appears(timeout: 5), "on again: the hint")
-        }
+        let app = launch("dimLight")
+        let hint = element(app, containing: Self.steadyHint)
+        XCTAssertTrue(hint.appears(timeout: 20), "on by default")
+        openSettingsScreen(app)
+        let row = settingsListElement(app, "settings.showSteadyHint")
+        XCTAssertTrue(row.exists && row.isHittable)
+        XCTAssertTrue(self.row(row, shows: "Show Steady Hint"), row.debugDescription)
+        XCTAssertTrue(self.row(row, shows: "when the shutter is slow for hand-holding"), row.debugDescription)
+        XCTAssertEqual(switchValue(row), "1")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Found again: the audit scrolls the list, and can leave the row under a bar.
+        flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
+        XCTAssertEqual(switchValue(settingsListElement(app, "settings.showSteadyHint")), "0")
+        closeSettingsToCamera(app)
+        XCTAssertFalse(hint.appears(timeout: 2), "off: no hint")
+        openSettingsScreen(app)
+        flipSwitch(settingsListElement(app, "settings.showSteadyHint"))
+        closeSettingsToCamera(app)
+        XCTAssertTrue(hint.appears(timeout: 5), "on again: the hint")
     }
 
     /// The hint's close button, "Close Hint" (issue #258; docs/design/release-1.2.md, section 4):
