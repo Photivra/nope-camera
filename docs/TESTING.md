@@ -8478,10 +8478,21 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
    whether the file plays, up to where, and whether more than one file is left.
 7. **Connected again.** The same drive is found again by its identifier, also after a restart, and by
    another USB port or cable. Two drives of the same kind are told apart.
+   **Unplugged between recordings** (the maintainer's decision of 2026-12-29): the format line says
+   "Saving to Photos", both Save To rows in Settings say "Photos · No drive", and a recording is saved
+   to Photos. With ProRes RAW chosen, the line names the format used instead. Plugged in again, the
+   line names the drive and the chosen format, and the next recording is on the drive. Note how long
+   after unplugging a press of record still says "Nothing Recorded".
 8. **Full.** The recording stops, and the camera says that the drive is full; what was recorded plays.
    Note whether there is room left for the copy that removes details.
 9. **A slow drive.** Whether iOS marks it, what the page then says, and what a 4K ProRes recording to
    it does.
+   **The cable.** Note the cable of every drive check, and use the drive's own or one made for fast
+   data. A USB 2 cable carries at most 480 Mbit/s (60 MB/s), under the 884 Mbit/s (about 110 MB/s) of
+   4K ProRes 422 HQ at 29.97 fps (Apple ProRes White Paper). On 2026-12-28 a fast SSD on another
+   device's USB-C cable lost 16 frames of a 6-second 4K ProRes 422 HQ recording and took 78 seconds to
+   save; iOS logged that frames were dropped because the writer's queue was full. The cable is the
+   suspected cause, not a proven one: repeat the recording with the drive's own cable.
 10. **File systems.** exFAT, APFS and a write-protected drive: each is listed or not, and what a
     recording does.
 11. **Leaving the app, a call and the lock button** while recording to a drive.

@@ -579,7 +579,7 @@ public struct SettingsScreen: View {
         case .savePhotosTo:
             pageRow(
                 .savePhotosTo,
-                value: Text(verbatim: PhotoDriveText.name(ofChoice: settings.save.photoDriveID, connected: camera?.video.drives.connected ?? [])))
+                value: Text(verbatim: PhotoDriveText.summary(ofChoice: settings.save.photoDriveID, connected: camera?.video.drives.connected ?? [])))
         case .allPhotoSettings:
             pageRow(.allPhotoSettings, value: nil)
         case .copies:
@@ -631,7 +631,7 @@ public struct SettingsScreen: View {
             if let camera {
                 pageRow(
                     .videoRecordTo,
-                    value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
+                    value: Text(verbatim: ExternalDriveText.summary(of: camera.video.drives.place(for: settings.video))))
             }
         case .video:
             pageRow(.video, value: nil)

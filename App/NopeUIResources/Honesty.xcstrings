@@ -433,8 +433,12 @@
       "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
-    "New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing or full, you can't record. The Lock Screen camera always saves to the Photos app." : {
-      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+    "New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing, videos are saved in the Photos app until it is connected again. If it is full, you can't record. The Lock Screen camera always saves to the Photos app." : {
+      "comment" : "Explains Save To of the Video settings (issue #251, decision V7; the maintainer's decision of 2026-12-29 for a missing drive). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos." : {
+      "comment" : "Under the chosen drive in Save To of the Video settings: the external drive isn't connected (issue #251; the maintainer's decision of 2026-12-29). Photos, at the end, is the system photo library app. The same sentence as for photos, for videos.",
       "extractionState" : "manual"
     },
     "Rear cameras only. Not in Astro, while shooting, or at the largest text sizes." : {
@@ -595,7 +599,7 @@
       "extractionState" : "manual"
     },
     "Drive not connected. Connect it, or choose Photos in Save To." : {
-      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
+      "comment" : "Sentence under \"Nothing Recorded\": the external drive was removed a moment ago, while the camera was still set to a format only a drive can take (issue #251, string VT30). Photos is a choice, the name of the iOS app, and Save To a setting: use their translations. Approved by the maintainer, 2026-12-23, and the names of the setting and the choice, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
@@ -1189,7 +1193,7 @@
       "extractionState" : "manual"
     },
     "Saving to Photos" : {
-      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.",
+      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Also the first value on the camera's video format line while the drive chosen for videos isn't connected, so videos are saved to the Photos app. Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded." : {

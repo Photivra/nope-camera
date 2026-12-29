@@ -1478,7 +1478,10 @@ nothing where that rate is left to iOS, and counts both files of Also Save Unmod
 **External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
 (`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds
 the access and the connected drives, and `VideoModel.place` says where recordings go: the device, a
-drive, or a chosen drive that is missing, with which nothing is recorded. `CameraModel.observeDrives()`,
+drive, or a chosen drive that is missing. With a missing drive a recording goes to the device and to
+Photos, as a photo does, until the drive is connected again (the maintainer's decision of 2026-12-29);
+a format that needs a drive is never written to the device, so the plan goes to another format
+meanwhile. `CameraModel.observeDrives()`,
 which the interface runs beside `observeEvents()`, follows drives as they come and go; a recording
 whose drive is gone stops.
 
