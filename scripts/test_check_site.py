@@ -785,7 +785,7 @@ def build_cases(base):
     expect("home: a figure builds", build(tree, out), True)
     expect("home: a figure passes the checks", check(tree, out), True)
     page = (out / "index.html").read_text() if (out / "index.html").exists() else ""
-    if '<figcaption class="mt-2 text-small text-muted">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
+    if '<figcaption class="mt-2 text-small text-muted max-md:text-center">Unprocessed RAW. One frame.</figcaption>' not in page or 'fetchpriority="high"' not in page \
             or '"screenshot":[{"@type":"ImageObject"' not in page or '<source type="image/webp"' not in page:
         failures.append("home: a figure: no <picture> with WebP, eager as the first, with its caption and its structured data")
     if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in page:
@@ -943,7 +943,7 @@ def figure_row_cases(tree):
     pictures = {2: "<figure>2</figure>", 7: "<figure>7</figure>"}
     def figure(number):
         return pictures.get(number, "")
-    row = '<div class="flex flex-wrap gap-x-6 gap-y-8 md:flex-nowrap md:*:w-40 lg:*:w-56"><figure>2</figure><figure>7</figure></div>'
+    row = '<div class="flex flex-wrap gap-x-6 gap-y-8 max-md:justify-center md:flex-nowrap md:*:w-40 lg:*:w-56"><figure>2</figure><figure>7</figure></div>'
     for name, numbers, want in [
         ("no figure", None, ""), ("one figure", 2, "<figure>2</figure>"), ("two figures", [2, 7], row),
         ("two figures, one without a picture", [2, 9], "<figure>2</figure>"), ("no pictures at all", [8, 9], ""),
@@ -957,9 +957,9 @@ def figure_row_cases(tree):
     for name, pictures, left, want in [
         ("no pictures", "", True, "<p>Text</p>"),
         ("on the right", "<figure>2</figure>", False,
-         grid + '[minmax(0,1fr)_auto]"><div><p>Text</p></div><div><figure>2</figure></div></div>'),
+         grid + '[minmax(0,1fr)_auto]"><div><p>Text</p></div><div class="max-md:flex max-md:justify-center"><figure>2</figure></div></div>'),
         ("on the left, after the text in the page", "<figure>2</figure>", True,
-         grid + '[auto_minmax(0,1fr)]"><div><p>Text</p></div><div class="md:order-first"><figure>2</figure></div></div>'),
+         grid + '[auto_minmax(0,1fr)]"><div><p>Text</p></div><div class="max-md:flex max-md:justify-center md:order-first"><figure>2</figure></div></div>'),
     ]:
         got = build_site.beside("<p>Text</p>", pictures, left)
         if got != want:
