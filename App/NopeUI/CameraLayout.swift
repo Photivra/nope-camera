@@ -88,12 +88,12 @@ enum CameraLayout: Equatable {
     /// region in the strip it is the measured 174 points.
     ///
     /// - Parameters:
-    ///   - regions: The areas the system keeps for itself, in the safe area's coordinates.
-    ///   - width: The safe area's width, in points: the strip starts there.
+    ///   - regions: The areas the system keeps for itself, in the whole screen's coordinates.
+    ///   - width: The whole screen's width, in points: the strip's area ends there.
     /// - Returns: The height, in points.
     static func sideStripStatusHeight(regions: [CGRect], width: CGFloat) -> CGFloat {
-        // Half a point for rounding: the strip's region starts where the safe area ends.
-        let inStrip = regions.filter { $0.minX >= width - 0.5 }
+        // Half a point for rounding: the clock's area reaches the screen's trailing edge.
+        let inStrip = regions.filter { $0.maxX >= width - 0.5 }
         return (inStrip.map(\.maxY).max() ?? 174) + NopeSpace.xs
     }
 
@@ -101,7 +101,9 @@ enum CameraLayout: Equatable {
     /// beside it the clock and the Wi-Fi sign of a closed iPhone Duo. Also those not in use at the
     /// moment, so that the controls stay where they are while the status bar is hidden.
     ///
-    /// - Parameter proxy: The view's geometry.
+    /// - Parameter proxy: The view's geometry. It lists only the areas that reach into the view, so the
+    ///   view covers the whole screen: inside the safe area the clock's was missing (read in the
+    ///   iPhone Duo Simulator, 2026-12-29).
     /// - Returns: The areas; none before iOS 27.1, which has no such list.
     static func reservedRegions(of proxy: GeometryProxy) -> [CGRect] {
         guard #available(iOS 27.1, *) else { return [] }

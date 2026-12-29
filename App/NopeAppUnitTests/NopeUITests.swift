@@ -269,9 +269,9 @@ struct CameraLayoutTests {
         // The controls start 8 points under the system's area in the strip: the closed iPhone Duo's
         // camera and clock, as iOS lists them; an area over the picture doesn't count.
         let camera = CGRect(x: 400, y: 29, width: 37, height: 37), clock = CGRect(x: 382, y: 0, width: 84, height: 170)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [camera, clock], width: 382) == 178)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 382) == 182)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 382) == 182)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [camera, clock], width: 466) == 178)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == 182)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 466) == 182)
         #expect(CameraLayout.sideStripShutter == 60)
         #expect(CameraLayout.sideStripLowerHeight == 156)
     }

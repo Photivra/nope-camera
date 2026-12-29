@@ -505,9 +505,19 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
-        .onGeometryChange(for: CGFloat.self) {
-            CameraLayout.sideStripStatusHeight(regions: CameraLayout.reservedRegions(of: $0), width: $0.size.width)
-        } action: { sideStripStatusHeight = $0 }
+        .background {
+            // Over the whole screen: the system's areas are listed only for a view they reach into.
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) {
+                    CameraLayout.sideStripStatusHeight(regions: CameraLayout.reservedRegions(of: $0), width: $0.size.width)
+                } action: {
+                    // While the controls are hidden the status bar is too, and iOS shortens the
+                    // clock's area: the last height is kept, so they come back where they were.
+                    if showsControls { sideStripStatusHeight = $0 }
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
