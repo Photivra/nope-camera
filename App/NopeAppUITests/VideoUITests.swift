@@ -168,9 +168,12 @@ extension NopeAppUITests {
             return !frame.isEmpty && area.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
 
-        // Upright: the screen's width, or as much of it as leaves the record button its row under the
-        // picture (at least 0.83 of it, on an iPhone with a Home button), in the video's 16:9 shape.
-        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.83 }, "\(area.frame) in \(window)")
+        // Upright: the screen's width, or on an iPhone with a Home button as much of it as leaves the
+        // smallest record button its row under the picture (0.88 of it), in the video's 16:9 shape.
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.87 }, "\(area.frame) in \(window)")
+        // The record button is smaller where the picture needs the room, and never under 45 points.
+        XCTAssertGreaterThanOrEqual(record.frame.width, 44.5, "the record button is too small: \(record.frame)")
+        XCTAssertEqual(record.frame.width, record.frame.height, accuracy: 0.5)
         // The record button is never on the picture (the maintainer's decision of 2026-12-29).
         XCTAssertGreaterThanOrEqual(record.frame.minY, area.frame.maxY - 0.5, "the record button lies on the picture")
         XCTAssertLessThanOrEqual(record.frame.maxY, window.maxY, "the record button leaves the screen")
