@@ -112,6 +112,19 @@ struct FormatChip: View {
         format.isBayerRAW ? styleName : nil
     }
 
+    /// Whether the status tries its line with the word "Drive", leaving first the style's name and then
+    /// the word out where the line is too short. Without a drive there is no word. At accessibility text
+    /// sizes the drive is its symbol alone, for the room, and the style's name is always shown: it stands
+    /// under the format there and takes no room from the line.
+    ///
+    /// - Parameters:
+    ///   - hasDrive: Whether photos are saved to an external drive.
+    ///   - isAccessibilitySize: Whether the text size is an accessibility size.
+    /// - Returns: `true` for a drive at a text size below the accessibility sizes.
+    static func fitsDriveWord(hasDrive: Bool, isAccessibilitySize: Bool) -> Bool {
+        hasDrive && !isAccessibilitySize
+    }
+
     /// The style name this status shows, or `nil`.
     private var shownStyleName: String? {
         Self.shownStyleName(styleName, format: format)
@@ -150,20 +163,20 @@ struct FormatChip: View {
     /// The format status.
     var body: some View {
         Button(action: action) {
-            if drive == nil {
-                line(showsDriveWord: false, showsStyleName: true)
-            } else {
+            if Self.fitsDriveWord(hasDrive: drive != nil, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
                 // Where the line is short, the style's name goes first, then the word "Drive", before
                 // the format's name wraps and moves the picture down.
                 RoundingAllowance {
                     ViewThatFits(in: .horizontal) {
-                        if !dynamicTypeSize.isAccessibilitySize {
-                            line(showsDriveWord: true, showsStyleName: true)
-                            line(showsDriveWord: true, showsStyleName: false)
-                        }
+                        line(showsDriveWord: true, showsStyleName: true)
+                        line(showsDriveWord: true, showsStyleName: false)
                         line(showsDriveWord: false, showsStyleName: false)
                     }
                 }
+            } else {
+                // At accessibility sizes the style's name stands on a line of its own under the format
+                // (``StatusLineWithLUT``), so it takes no room from the line and is shown with a drive too.
+                line(showsDriveWord: false, showsStyleName: true)
             }
         }
         .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture, isWarning: presentation == .processedMarker))
