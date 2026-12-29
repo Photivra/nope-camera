@@ -8721,9 +8721,16 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
 4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
 
-### Aperture in photos and video on a device (issue #22, to be run)
+### Aperture in photos and video on a device (issue #22, partly run)
 
-Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone 18 Pro
+Run once on 2026-12-28, on an iPhone 18 Pro with a test build of 1.3.0, by a UI test that read the
+app's own readouts, and the files. Confirmed: the dial offers four stops; on Auto the shutter and ISO
+make up the light each stop loses, in Photo and in HEVC video; each photo and video file names the stop
+set; in Photo, Aperture Priority keeps the stop while exposure compensation changes the shutter and ISO;
+the stop can be changed during an HEVC recording, which goes on. A video's file names one aperture, the
+one at its start. Still open: depth of field in the pictures, which only a person can judge; Apple Log
+and ProRes; Aperture Priority in Video; missing frames; ISO and the shutter both set (point 7); and what
+each format reports (point 1). Until it is run, each of those is an assumption. Run it on an iPhone 18 Pro
 with iOS 27, on the main camera, with Manual Controls on. The rules are covered by
 `VideoPlanTests`, `VideoReadingsTests` and `VideoCatalogTests`.
 
