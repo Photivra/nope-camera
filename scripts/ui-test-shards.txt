@@ -909,7 +909,7 @@
 5 6 NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard 30e 35e
 3 5 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e
 6 6 NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit 120e 120e
-7 5 NopeAppUITests/testVideoHeldSidewaysKeepsThePictureClear 60e 5e
+7 5 NopeAppUITests/testAWideVideoIsAsWideAsTheScreen 60e 5e
 8 2 NopeAppUITests/testTheSoundMeterIsClearOfTheStatus 60e 60e
 6 5 NopeAppUITests/testGuideBackAndNextFitDoubledWords 32e 32e
 3 5 NopeAppUITests/testSettingsInNightModeShowsNoStatusBar 19e 19e

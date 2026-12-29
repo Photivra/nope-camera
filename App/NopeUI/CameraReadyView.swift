@@ -685,7 +685,17 @@ struct CameraReadyView: View {
     /// the camera changes between them. Otherwise the
     /// shutter row keeps its smallest height and the rows overlay the picture. The picture keeps
     /// its size either way.
-    private var stacked: some View {
+    @ViewBuilder private var stacked: some View {
+        if fillsWidthWithVideo {
+            stackedWithWideVideo
+        } else {
+            stackedWithPhotoArea
+        }
+    }
+
+    /// The stacked layout with the picture in the shape of a 4:3 photo: Photo, open gate, and
+    /// Video before its size is known.
+    private var stackedWithPhotoArea: some View {
         VStack(spacing: 0) {
             statusLine
                 .frame(minHeight: CameraLayout.topBarHeight)
@@ -712,6 +722,77 @@ struct CameraReadyView: View {
                 .padding(.top, showsControls ? CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight) : 0)
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, NopeSpace.xl)
+        }
+    }
+
+    /// Whether the picture takes the screen's width for a video wider than a photo, as 16:9 is
+    /// (``VideoPictureFrame``; issue #439): in the stacked layout only, so on an iPhone upright or
+    /// held sideways. Open gate (4:3), Photo, the scrolling layout and the column layout keep the
+    /// 4:3 picture area.
+    private var fillsWidthWithVideo: Bool {
+        layout == .stacked && VideoPictureFrame.fillsWidth(model.videoDimensions)
+    }
+
+    /// The wide video's picture (``VideoPictureFrame/size(of:in:)``), in points; zero outside
+    /// Video.
+    private var wideVideoPictureSize: CGSize {
+        model.videoDimensions.map { VideoPictureFrame.size(of: $0, in: size) } ?? .zero
+    }
+
+    /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
+    /// is hidden.
+    private var wideVideoRowsHeight: CGFloat {
+        showsControls ? max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow) : 0
+    }
+
+    /// The stacked layout for a video wider than a photo (issue #439; the maintainer's decision of
+    /// 2026-12-29): the picture from the top of the space, as wide as the screen, with the shutter
+    /// row at the foot of the space at its smallest height and the lens row above it, both over
+    /// the picture's end. The format, the pills, the sound meter and the format line are on the
+    /// picture (``pictureArea(isColumn:)``), so there is no status line above it and no row for the
+    /// format line. Each control keeps its own backing; no band is drawn behind the rows, so the
+    /// picture shows between them.
+    private var stackedWithWideVideo: some View {
+        ZStack(alignment: .top) {
+            pictureArea(isColumn: false)
+                .frame(width: wideVideoPictureSize.width, height: wideVideoPictureSize.height)
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    // A spacer takes no touch, so a tap above the rows still reaches the picture.
+                    Spacer(minLength: 0)
+                    if isQuickMenuOpen {
+                        // Covered by Q's panel, as in the photo area's layout.
+                        Color.clear.frame(height: wideVideoRowsHeight)
+                    } else if showsControls {
+                        lensRow
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
+                            .padding(.vertical, CameraLayout.lensRowInset)
+                            .frame(minHeight: NopeSize.lensRow)
+                            .padding(.horizontal, NopeSpace.m)
+                    }
+                }
+                // Q's panel covers the lens row, never the shutter row.
+                .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
+                shutterRow(quickSize: NopeSize.quick)
+                    .background { shutterBackingOnPicture }
+                    .frame(height: CameraLayout.shutterRowHeight)
+                    .padding(.horizontal, NopeSpace.xl)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// A backing behind the shutter where the shutter row lies on a wide video's picture, so its
+    /// ring keeps its contrast over a bright scene (AGENTS.md, "Vision settings"). Last Photo and Q
+    /// have backings of their own.
+    @ViewBuilder private var shutterBackingOnPicture: some View {
+        if VideoPictureFrame.shutterRowLiesOnPicture(
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: CameraLayout.shutterRowHeight)
+        {
+            Color.clear
+                .frame(width: ShutterButton.diameter + NopeSpace.xs, height: ShutterButton.diameter + NopeSpace.xs)
+                .nopeBackground(.rowOverlay, in: Circle())
+                .accessibilityHidden(true)
         }
     }
 
@@ -767,6 +848,11 @@ struct CameraReadyView: View {
     /// they never run under the rows (a 4.7-inch iPhone).
     private var rowsOverPicture: CGFloat {
         guard layout == .stacked else { return 0 }
+        if fillsWidthWithVideo {
+            return VideoPictureFrame.rowsOverPicture(
+                pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, rowsHeight: wideVideoRowsHeight,
+                shutterRowHeight: CameraLayout.shutterRowHeight)
+        }
         return CameraLayout.rowsOverPicture(in: stackedMiddleSpace, bandsHeight: stackedRowsHeight)
     }
 
@@ -1446,7 +1532,10 @@ struct CameraReadyView: View {
     /// at the picture's far end, inside the overlay's padding
     /// (``QuickPanelMetrics/sidewaysStatusRoom``).
     private var sidewaysQuickPanelMaxLength: CGFloat {
-        let middle = min(CameraLayout.pictureHeight(forWidth: size.width) + stackedRowsHeight, stackedMiddleSpace.height)
+        let middle =
+            fillsWidthWithVideo
+            ? max(size.height - CameraLayout.shutterRowHeight, 0)
+            : min(CameraLayout.pictureHeight(forWidth: size.width) + stackedRowsHeight, stackedMiddleSpace.height)
         return max(middle - 3 * NopeSpace.xs - QuickPanelMetrics.sidewaysStatusRoom, 0)
     }
 
@@ -1489,6 +1578,23 @@ struct CameraReadyView: View {
                             pictureStatus
                                 .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
                             if model.video.isOn, showsControls { soundStatus }
+                        }
+                    } else if fillsWidthWithVideo {
+                        // A wide video's picture starts at the top of the space, so the status is on
+                        // it, with the sound meter and the format line under it as one row, upright
+                        // and held sideways alike (issue #439). The lens row has the picture's other end.
+                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                            pictureStatus
+                                .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+                            if showsControls {
+                                SidewaysVideoBottomRow {
+                                    soundStatus
+                                } line: {
+                                    VideoFormatLine(model: model, isBesideMeter: true)
+                                        // Only text while a recording is under way: a tap there focuses.
+                                        .allowsHitTesting(!model.video.state.isActive)
+                                }
+                            }
                         }
                     } else if rotation.isSideways {
                         pictureStatus
@@ -1604,9 +1710,11 @@ struct CameraReadyView: View {
 
     /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
     /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
-    /// its upright corner the meter lay on the status, which is on the picture then.
+    /// its upright corner the meter lay on the status, which is on the picture then. A video as wide
+    /// as the screen keeps the meter under the status at the picture's top, since the lens row lies
+    /// on its end (issue #439).
     private var showsMeterInBottomStack: Bool {
-        rotation.isSideways && layout == .stacked
+        rotation.isSideways && layout == .stacked && !fillsWidthWithVideo
     }
 
     /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
@@ -1793,7 +1901,8 @@ struct CameraReadyView: View {
     /// less margins, so a turned block fits across the picture.
     private var sidewaysBannerWidth: CGFloat? {
         guard rotation.isSideways else { return nil }
-        let pictureHeight = min(CameraLayout.pictureHeight(forWidth: size.width), size.height) - sidewaysRowsInset
+        let wholeHeight = fillsWidthWithVideo ? wideVideoPictureSize.height : CameraLayout.pictureHeight(forWidth: size.width)
+        let pictureHeight = min(wholeHeight, size.height) - sidewaysRowsInset
         return max(pictureHeight - 4 * NopeSpace.xs, NopeSize.minTarget * 4)
     }
 

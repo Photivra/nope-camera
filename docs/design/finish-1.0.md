@@ -161,6 +161,29 @@ The maintainer's decision of 2026-12-29: on wider iPhones held upright, Manual C
 
 With three rear lenses (a 148 pt group, measured on a 440 pt screen) and "Manual" about 108 pt wide (an estimate), the row needs 388 pt and a screen of 420 pt: the 428, 430 and 440 pt iPhones show the word, the 375 to 402 pt ones the letter. On a 440 pt iPhone the gaps are then about 22, 21 and 21 pt. `VideoLensRow.widthForWord(manual:lenses:flip:mode:)` holds the rule, with unit tests; `testVideoRecordsAndReturnsToPhoto` checks the drawn row.
 
+### 1.9 A wide video as wide as the screen (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-29: on an iPhone, a video's picture is as wide as the screen upright,
+and so as tall as the screen when the iPhone is held sideways. It replaces, for a video wider than a
+photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone held sideways.
+
+- **When.** The stacked layout, in Video, with a video whose longer side is more than 4/3 of its shorter
+  side (`VideoPictureFrame.fillsWidth`). Open gate, Photo, the scrolling layout of the accessibility text
+  sizes and the column layout keep the 4:3 area and everything in 1.1 to 1.8.
+- **The picture.** From the top of the space, in the video's shape, as wide as the space, or narrower
+  where the space is too short for that (`VideoPictureFrame.size`): 440 × 782 on a 440 × 956 screen,
+  364 × 647 on 375 × 667. Worked out, not measured.
+- **Its top.** The format with the LUT's name and the pills; under them the sound meter with the line of
+  size, frame rate and time left in a pill (`SidewaysVideoBottomRow`), upright and held sideways alike.
+  There is no status line above the picture and no row for the line under the lens row.
+- **Its end.** The shutter row at the foot of the space at its smallest height, 88 points; the lens row
+  above it; the manual readouts in the picture's bottom stack above the lens row. No band: each control
+  keeps its own backing, and the shutter gets a round one where its row lies on the picture.
+- **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes or open gate is
+  chosen, and the lens row covers part of the picture.
+- **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
+  device checks in docs/TESTING.md, "A wide video as wide as the screen".
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.

@@ -136,12 +136,14 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
-    /// Held sideways, "REC" and the format lie in one bar beside a 16:9 picture, and the sound
-    /// meter and the format line's other values in the other, so none of them
-    /// covers it. The rule is unit tested (`SidewaysVideoBarsTests`); only the running app has the turned frames.
+    /// A video wider than a photo is as wide as the screen on an iPhone, upright and held sideways, with
+    /// the format, the sound meter, the format line and the lens row on it (issue #439; the maintainer's
+    /// decision of 2026-12-29). The size and what lies on the picture's end are unit tested
+    /// (`VideoPictureFrameTests`); this checks that the camera lays the picture and its rows out that way,
+    /// which needs the running app.
     @MainActor
-    func testVideoHeldSidewaysKeepsThePictureClear() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera turns with the window")
+    func testAWideVideoIsAsWideAsTheScreen() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera keeps the picture beside its column")
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
         let mode = app.buttons["cameraModeButton"]
@@ -149,46 +151,48 @@ extension NopeAppUITests {
         mode.tap()
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
+
+        let window = app.windows.firstMatch.frame
+        let area = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
+        /// An element's frame, by its identifier.
+        func frame(_ identifier: String) -> CGRect {
+            app.descendants(matching: .any)[identifier].firstMatch.frame
+        }
+        /// Whether an element's middle lies on the picture.
+        func isOnThePicture(_ identifier: String) -> Bool {
+            let frame = frame(identifier)
+            return !frame.isEmpty && area.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
+
+        // Upright: the screen's width, or nearly on the smallest screens, in the video's 16:9 shape.
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { area.frame.width >= window.width * 0.94 }, "\(area.frame) in \(window)")
+        XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
+        for identifier in ["videoFormatStatus", "soundMeter", "videoFormatLine"] {
+            XCTAssertTrue(isOnThePicture(identifier), "\(identifier) is not on the picture: \(frame(identifier))")
+            XCTAssertLessThan(frame(identifier).midY, area.frame.midY, "\(identifier) is not at the picture's top")
+        }
+        XCTAssertFalse(frame("soundMeter").intersects(frame("videoFormatLine")), "the line covers the meter")
+        // The lens row lies on the picture's end and takes touches there.
+        XCTAssertTrue(area.frame.intersects(mode.frame), "the lens row is not on the picture: \(mode.frame)")
+        XCTAssertTrue(mode.isHittable)
+        try app.performCompleteAccessibilityAudit { _ in false }
+
         record.tap()
         XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
-
+        let upright = area.frame
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
             XCUIDevice.shared.orientation = orientation
-            let area = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
-            /// Which bar an element lies in, or `nil` when its middle is on the picture. The format
-            /// line's frame is its 44-point target, whose clear edge may reach over the picture
-            /// (`SidewaysVideoBars.holdStatus`), so what is drawn is checked in the pixels below.
-            func bar(_ identifier: String) -> String? {
-                let frame = app.descendants(matching: .any)[identifier].firstMatch.frame
-                let depth = area.frame.width / 8
-                if frame.isEmpty { return nil }
-                if frame.midX < area.frame.minX + depth { return "left" }
-                return frame.midX > area.frame.maxX - depth ? "right" : nil
-            }
-            /// Whether the picture beside an element, a strip along the bar's edge, is all one
-            /// color, as the simulated picture is: nothing of the element is drawn on it.
-            func leavesThePictureClear(_ identifier: String, _ side: String) -> Bool {
-                let frame = app.descendants(matching: .any)[identifier].firstMatch.frame
-                let depth = area.frame.width / 8
-                let x = side == "left" ? area.frame.minX + depth + 1 : area.frame.maxX - depth - 5
-                let strip = CGRect(x: x, y: frame.minY, width: 4, height: frame.height)
-                guard let colors = pixels(app, in: strip), let first = colors.first else { return false }
-                return colors.allSatisfy { $0 == first }
-            }
-            let up = orientation == .landscapeLeft ? "right" : "left"
-            let down = orientation == .landscapeLeft ? "left" : "right"
-            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
-            XCTAssertEqual(bar("videoFormatStatus"), up, "the format, \(orientation.rawValue)")
-            XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
-            // The size, the frame rate and the time left are beside the meter (issue #425).
-            XCTAssertEqual(bar("videoFormatLine"), down, "the line, \(orientation.rawValue)")
-            let meter = app.descendants(matching: .any)["soundMeter"].firstMatch.frame
-            let line = app.descendants(matching: .any)["videoFormatLine"].firstMatch.frame
-            XCTAssertFalse(meter.intersects(line), "the line covers the meter, \(orientation.rawValue): \(meter), \(line)")
             settle()
-            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down), ("videoFormatLine", down)] {
-                XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
+            // The camera screen stays upright, so the picture keeps its frame: the screen's height as held.
+            XCTAssertEqual(area.frame.width, upright.width, accuracy: 1, "\(orientation.rawValue)")
+            XCTAssertEqual(area.frame.height, upright.height, accuracy: 1, "\(orientation.rawValue)")
+            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { isOnThePicture("recordingClock") }, "REC, \(orientation.rawValue)")
+            for identifier in ["videoFormatStatus", "soundMeter", "videoFormatLine"] {
+                XCTAssertTrue(isOnThePicture(identifier), "\(identifier), \(orientation.rawValue): \(frame(identifier))")
             }
+            // The size, the frame rate and the time left are beside the meter (issue #425).
+            XCTAssertFalse(
+                frame("soundMeter").intersects(frame("videoFormatLine")), "the line covers the meter, \(orientation.rawValue)")
         }
         app.buttons["Stop Recording"].tap()
         XCTAssertTrue(record.appears(timeout: 10))

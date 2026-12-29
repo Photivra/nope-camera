@@ -8722,8 +8722,9 @@ timecode, Reset Record Run and the next heading on the Video page with Record Ru
 
 ### Video's values beside the sound meter, held sideways (issue #425, to be run)
 
-The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies in is UI tested
-(`testVideoHeldSidewaysKeepsThePictureClear`). On an iPhone, in Video, held sideways both ways round:
+The row's layout is unit tested (`SidewaysVideoRowTests`). Points 2 and 7 are replaced for a video wider
+than a photo by "A wide video as wide as the screen" below: it has no bars. On an iPhone, in Video, held
+sideways both ways round:
 
 1. With an open gate video, the size, the frame rate and the time left are on one line in a pill beside
    the sound meter, along the picture's lower edge, level with the meter. Nothing is between the lens
@@ -8740,6 +8741,34 @@ The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies
    meter clears it.
 7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
 8. With another frame rate or Stabilization than the defaults, no pill names them.
+
+### A wide video as wide as the screen (issue #439, to be run)
+
+The picture's size and what lies on its end are unit tested (`VideoPictureFrameTests`), and that the
+camera lays the picture, the status and the lens row out that way is UI tested
+(`testAWideVideoIsAsWideAsTheScreen`). Neither has been compiled or run yet. The sizes below follow from
+the layout's rules and are not measured. On an iPhone, in Video with a 16:9 format:
+
+1. Upright, the picture is as wide as the screen and starts at the top of the camera, under the clock. On
+   an iPhone with a Home button and on the smallest screens it is a few points narrower, and stays under
+   the clock.
+2. The format and the pills are on the picture's top, the sound meter with the size, the frame rate and
+   the time left under them. Each has its backing and reads over a bright scene and a dark one.
+3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
+   own backing, with the picture showing between them. On the smallest screens the shutter lies on the
+   picture too, on a round backing.
+4. Every control takes its tap; a tap between two controls focuses.
+5. Held sideways both ways round, the picture keeps its place and size, the texts turn upright, and
+   nothing lies outside the picture except the shutter row.
+6. Start a recording: the clock joins the format; nothing moves. Take a photo while recording.
+7. Q opens over the lens row and doesn't cover the shutter; closed, the lens row is back.
+8. Clean view leaves only what stays there, and the picture keeps its size.
+9. Change to open gate: the picture takes the 4:3 area again, with the status above it and the line under
+   the lens row. Change to Photo and back: the same.
+10. Frame guides, the safe area, the grid and the level follow the picture's new frame; Lock Controls,
+    the focus square and pinch work over the whole picture.
+11. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
+    row, the shutter row. At the largest text size below the accessibility sizes nothing is cut.
 
 ### Every ProRes codec on a device (issue #22, to be run)
 
