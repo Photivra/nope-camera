@@ -2341,7 +2341,7 @@
       "extractionState" : "manual"
     },
     "The recording didn't start in this format. Choose another format, or record to an external drive." : {
-      "comment" : "Sentence under \"Nothing Recorded\": iOS refused to start a ProRes recording to the device's own storage, as an iPad can (issue #22). The app keeps the format the person chose. Honesty wording: says only that the recording didn't start in this format, not why.",
+      "comment" : "Sentence under \"Nothing Recorded\": iOS refused to start a ProRes recording to the device's own storage, as an iPad can (issue #22). The app keeps the format the person chose. Honesty wording: says only that the recording didn't start in this format, not why. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     },
     "This lens can't record video." : {
