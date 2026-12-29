@@ -13,7 +13,7 @@ related: find-a-setting, quick-menu, assistant-access
 tests: SettingsPresetsTests, RememberedDriveTests, PresetsUITests
 ---
 
-{ui:A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.}
+{ui:A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access.}
 
 Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:Presets}**.
 
@@ -29,7 +29,7 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 2. Presets shows that the preset was applied, with anything it couldn't apply as saved.
    To go back, tap **{ui:Undo}**.
 
-**{ui:Factory Defaults}**: {ui:Every setting as on a fresh install. Saved presets are kept.}
+**{ui:Factory Defaults}**: {ui:Resets your settings. Keeps saved presets.}
 
 ## Rename or delete a preset {#rename}
 
@@ -40,7 +40,7 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 
 ## Good to know {#notes}
 
-- {ui:Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.}
+- {ui:The app doesn't sync or send presets. Device backups include them.}
 - {ui:The camera is taking photos. Try again when it's done.} It shows when you apply a preset
   during a countdown, burst or series.
 - Presets save the timer's delay and burst speed.

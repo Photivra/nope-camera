@@ -140,8 +140,8 @@
       "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
       "extractionState" : "manual"
     },
-    "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
-      "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
+    "A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access." : {
+      "comment" : "Explains what a settings preset contains. The theme is the app's colors, chosen in Appearance. Location is the name of the privacy switch.",
       "extractionState" : "manual"
     },
     "A short tour of the camera" : {
@@ -1486,6 +1486,10 @@
     },
     "Record a video" : {
       "comment" : "Title of the Quick Start guide's page about video, shown on a device that records it (issue #22). A heading.",
+      "extractionState" : "manual"
+    },
+    "Resets your settings. Keeps saved presets." : {
+      "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
     "Video: Save To" : {
@@ -4655,10 +4659,6 @@
       "comment" : "Interval card on the camera, before a series starts: the time between photos, then how many photos the series takes. The first placeholder is a duration formatted by the system, such as \"10 seconds\"; the number is at least 2.",
       "extractionState" : "manual"
     },
-    "Every setting as on a fresh install. Saved presets are kept." : {
-      "comment" : "Explains the Factory Defaults preset.",
-      "extractionState" : "manual"
-    },
     "Exposure" : {
       "comment" : "Name of the exposure compensation control in full auto, in the quick-controls tray and on its dial.",
       "extractionState" : "manual"
@@ -5174,7 +5174,7 @@
       "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Format is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
-    "No saved presets yet. Save your current settings to come back to them with one tap." : {
+    "No saved presets yet." : {
       "comment" : "Shown under the presets list before any preset is saved.",
       "extractionState" : "manual"
     },

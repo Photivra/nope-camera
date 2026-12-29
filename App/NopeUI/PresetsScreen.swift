@@ -71,7 +71,7 @@ struct PresetsScreen: View {
                 Text("Apply a Preset", bundle: .module, comment: "Header of the list of settings presets: tapping one applies all of its settings.")
             } footer: {
                 if presets.saved.isEmpty {
-                    Text("No saved presets yet. Save your current settings to come back to them with one tap.", bundle: .module, comment: "Shown under the presets list before any preset is saved.")
+                    Text("No saved presets yet.", bundle: .module, comment: "Shown under the presets list before any preset is saved.")
                 }
             }
             Section {
@@ -79,8 +79,8 @@ struct PresetsScreen: View {
                     .settingsRow(.saveCurrentSettings)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
-                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+                    Text("A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access.", bundle: .module, comment: "Explains what a settings preset contains. The theme is the app's colors, chosen in Appearance. Location is the name of the privacy switch.")
+                    Text("The app doesn't sync or send presets. Device backups include them.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review.")
                 }
             }
         }
@@ -467,7 +467,7 @@ enum PresetText {
     static let factoryDefaults = Text("Factory Defaults", bundle: .module, comment: "Built-in settings preset that returns every setting to what a fresh install has.")
 
     /// What Factory Defaults does.
-    static let factoryDefaultsExplanation = Text("Every setting as on a fresh install. Saved presets are kept.", bundle: .module, comment: "Explains the Factory Defaults preset.")
+    static let factoryDefaultsExplanation = Text("Resets your settings. Keeps saved presets.", bundle: .module, comment: "Explains the Factory Defaults preset.")
 
     /// "Rename", in a preset's More menu.
     static let rename = Text("Rename", bundle: .module, comment: "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.")

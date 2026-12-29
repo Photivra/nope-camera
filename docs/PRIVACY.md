@@ -394,8 +394,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
   `NopePresets.saved`). Presets are not part of the copy handed to the Lock Screen camera, and
   the app never syncs or sends them; device backups (iCloud Backup or a computer) include them as
-  they include the settings. The app's wording: "Photivra Nope Camera doesn't sync or send presets.
-  Your device backups include them, like other app settings."
+  they include the settings. The app's wording: "The app doesn't sync or send presets.
+  Device backups include them."
 - **Typing a name.** The preset's name is typed with the system keyboard. A third-party keyboard
   or dictation the person uses handles that text under its own rules; the app can't change that.
 - **Permissions are never bypassed.** Applying a preset that has Location on asks for location
