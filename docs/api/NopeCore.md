@@ -22475,9 +22475,10 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the eight that 1.3 added. They get the package's
+Creates the values as 1.2 did, without the nine that 1.3 added. They get the package's
 built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
-``offersControlsLock`` off, ``showsCloseUpHint`` on, ``VideoSettings/neutral``,
+``offersControlsLock`` off, ``showsCloseUpHint`` on, ``showsFocalLengths`` off,
+``VideoSettings/neutral``,
 ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
 
 - Parameters:
@@ -22516,12 +22517,12 @@ built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureC
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:showsFocalLengths:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -22561,6 +22562,7 @@ Creates the values. Every argument is required: the package chooses none.
   - neutralFileNames: See ``neutralFileNames``.
   - showsProcessedMarker: See ``showsProcessedMarker``.
   - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
+  - showsFocalLengths: See ``showsFocalLengths``.
   - photoSizes: See ``photoSizes``.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
@@ -22705,6 +22707,17 @@ var showsCloseUpHint: Bool
 ```
 
 Whether the close-up hint is shown (``NopeSettings/showsCloseUpHint``).
+
+## `FactorySettings/showsFocalLengths`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsFocalLengths: Bool
+```
+
+Whether the lens buttons show focal lengths in millimeters
+(``NopeSettings/showsFocalLengths``).
 
 ## `FactorySettings/showsLiveActivity`
 
@@ -48434,6 +48447,16 @@ static let showsCloseUpHint: String
 
 Whether the close-up hint is shown, a Boolean. In the snapshot and in presets.
 
+## `NopeSettings/Key/showsFocalLengths`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsFocalLengths: String
+```
+
+Whether the lens buttons show focal lengths in millimeters, a Boolean. In presets.
+
 ## `NopeSettings/Key/showsLiveActivity`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50117,6 +50140,19 @@ Turns false color on or off, and saves the change.
 
 - Parameter isOn: Whether false color is drawn.
 
+## `NopeSettings/setShowsFocalLengths(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsFocalLengths(_ isOn: Bool)
+```
+
+Names the lens buttons by focal length or by magnification, and saves the change.
+
+- Parameter isOn: Whether the lens buttons show each lens's 35 mm equivalent focal length
+  in millimeters in place of its magnification.
+
 ## `NopeSettings/setShowsFocusPeaking(_:)`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -50541,6 +50577,23 @@ wide lens, in Photo and in Video. On by default, also for people who update from
 without the setting, which stored no value. Off hides that hint only
 (``CameraModel/closeUpLens``). Stored, in presets and in the Lock Screen camera's snapshot,
 as ``showsSteadyHint`` is.
+
+Stability: stable since 1.3.
+
+## `NopeSettings/showsFocalLengths`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsFocalLengths: Bool { get set }
+```
+
+Whether the lens buttons name each lens by its 35 mm equivalent focal length in
+millimeters (``Lens/equivalentFocalLength``), such as 24, in place of its magnification,
+such as 1× (the maintainer's decision of 2026-12-29). Off by default, also for people who
+update from a version without the setting, which stored no value. It changes only what is
+drawn: the lenses, and what a photo or a video holds, stay as they are. Stored and in
+presets, as ``showsNoRAWOnLensButtons`` is.
 
 Stability: stable since 1.3.
 
