@@ -1485,7 +1485,7 @@
       "extractionState" : "manual"
     },
     "Pro Video Storage: Changing Size" : {
-      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress.",
+      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS creates the space or changes its size, after the person changed it in iOS Settings (issue #22). It ends in an ellipsis because it is in progress. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1497,7 +1497,7 @@
       }
     },
     "Pro Video Storage: Filling Up" : {
-      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress.",
+      "comment" : "Value of Pro Video Storage on the Video page in Settings while iOS fills the space up again after a video used some of it (issue #22). It ends in an ellipsis because it is in progress. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8366,7 +8366,7 @@
       "extractionState" : "manual"
     },
     "It couldn't be filled up again: there is too little free space." : {
-      "comment" : "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above.",
+      "comment" : "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     }
   },
