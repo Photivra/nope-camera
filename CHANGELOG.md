@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- The Lock Screen camera's settings are handed over again without a tap, in development for 1.3.0: after a hand-over iOS refused, while "Lock Screen Camera Not Updated" shows, the app tries again after 5 seconds, 20 seconds, 1 minute and 2 minutes, then stops until a change, a return to the app or Try Again. On an iPhone, iOS refused the hand-over 46 seconds after a restart and accepted the same one minutes later, with no change of the app; Apple documents no rule for it. A hand-over iOS keeps refusing still needs the restart Help describes. Not checked on a device yet.
+- Package: `LockScreenCopyStatus` takes `automaticRetryDelays`, the wait before each automatic retry of a hand-off that wasn't received, empty by default. A copy over the limit is never retried.
 - Too Close Hint, a switch in Settings › Screen, in development for 1.3.0 (the maintainer's decision of 2026-12-29): off, the camera no longer says "The subject may be too close to focus." in Photo or in Video. It is on by default, shown where the ultra wide lens can autofocus, found by search and saved in presets.
 - Package: `NopeSettings.showsCloseUpHint`, `FactorySettings.showsCloseUpHint` and `SaveSettings.showsCloseUpHint`, on by default, and `TimingOptions.closeUpHintQuietTime`, how long a closed close-up hint stays away at least; zero, its default, keeps 1.2's behavior.
 - Settings › Video › All Video Settings no longer ends with a link to Details in Each File, in development for 1.3.0 (the maintainer's decision of 2026-12-29): the page is one set of details for photos and videos, and its place is under Privacy on the Settings list, where search still finds it.

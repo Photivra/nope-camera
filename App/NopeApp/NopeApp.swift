@@ -691,7 +691,9 @@ struct NopeApp: App {
         #if DEBUG
         if let simulated = SimulatedHandOff.status(settings: sharedSettings) { return simulated }
         #endif
-        return LockScreenCopyStatus(settings: sharedSettings, handOff: SystemLockScreenCopyHandOff())
+        return LockScreenCopyStatus(
+            settings: sharedSettings, handOff: SystemLockScreenCopyHandOff(),
+            automaticRetryDelays: TimingConfig.lockScreenCopyRetryDelays)
     }
 
     /// The location service for this launch: a simulated one for a UI test scenario in Debug
