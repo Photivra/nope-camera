@@ -134,7 +134,7 @@
       "extractionState" : "manual"
     },
     "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same." : {
-      "comment" : "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Draft wording for the Honesty review.",
+      "comment" : "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you." : {

@@ -672,7 +672,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Draft wording for the Honesty review."))
+                    comment: "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-28."))
             .settingsRow(.signEachPhoto, learnMore: nil)
         case .whenSharing:
             pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
