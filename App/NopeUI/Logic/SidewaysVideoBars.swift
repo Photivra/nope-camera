@@ -3,8 +3,9 @@ import NopeCore
 
 /// The bars beside a video shown whole on an iPhone held sideways (decision V32;
 /// docs/design/release-1.3-ux.md, section 8). The camera screen stays upright, so the bars along the
-/// picture's long sides are above and below it as the iPhone is held: "REC" and the format line go in
-/// the one above, the sound meter in the one below, and nothing of them covers the picture.
+/// picture's long sides are above and below it as the iPhone is held: "REC" and the format go in the
+/// one above, the sound meter and the format line's other values in the one below. On one line, nothing of
+/// them covers the picture.
 enum SidewaysVideoBars {
     /// How deep each bar is.
     ///

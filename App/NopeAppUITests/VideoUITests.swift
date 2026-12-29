@@ -136,9 +136,9 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
-    /// Held sideways, "REC" and the format line lie in one bar beside a 16:9 picture and the sound
-    /// meter in the other, so none of them covers it. The rule is unit tested
-    /// (`SidewaysVideoBarsTests`); only the running app has the turned frames.
+    /// Held sideways, "REC" and the format lie in one bar beside a 16:9 picture, and the sound
+    /// meter and the format line's other values in the other, so none of them
+    /// covers it. The rule is unit tested (`SidewaysVideoBarsTests`); only the running app has the turned frames.
     @MainActor
     func testVideoHeldSidewaysKeepsThePictureClear() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera turns with the window")
@@ -180,11 +180,13 @@ extension NopeAppUITests {
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
             XCTAssertEqual(bar("videoFormatStatus"), up, "the format, \(orientation.rawValue)")
             XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
-            // The size, the frame rate and the time left are in the column beside the picture (issue
-            // #425); where it lies is unit tested (`SidewaysVideoColumnTests`).
-            XCTAssertTrue(app.descendants(matching: .any)["videoFormatLine"].firstMatch.exists, "the column, \(orientation.rawValue)")
+            // The size, the frame rate and the time left are beside the meter (issue #425).
+            XCTAssertEqual(bar("videoFormatLine"), down, "the line, \(orientation.rawValue)")
+            let meter = app.descendants(matching: .any)["soundMeter"].firstMatch.frame
+            let line = app.descendants(matching: .any)["videoFormatLine"].firstMatch.frame
+            XCTAssertFalse(meter.intersects(line), "the line covers the meter, \(orientation.rawValue): \(meter), \(line)")
             settle()
-            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down)] {
+            for (identifier, side) in [("recordingClock", up), ("videoFormatStatus", up), ("soundMeter", down), ("videoFormatLine", down)] {
                 XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
             }
         }

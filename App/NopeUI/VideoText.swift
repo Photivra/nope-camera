@@ -434,33 +434,10 @@ enum VideoText {
         return before + formatValues(plan, namesFormat: namesFormat) + after
     }
 
-    /// The format line's values for the column beside the picture of an iPhone held sideways
-    /// (``SidewaysVideoColumn``; issue #425): every value of the line under ``VideoFormatStatus``, each
-    /// on lines of its own, so none is left out and the format is named once, by the status.
-    ///
-    /// - Parameters:
-    ///   - plan: What the camera is configured to record.
-    ///   - place: Where the recording goes.
-    ///   - isRecording: Whether it is being recorded.
-    ///   - keepsLensData: Whether the file keeps the lens's correction data.
-    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
-    ///   - guide: The frame guide drawn on the picture.
-    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
-    /// - Returns: The values, from the top; their words may wrap.
-    static func columnValues(
-        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, keepsLensData: Bool = false,
-        photo: CaptureFormat? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
-    ) -> [String] {
-        SidewaysVideoColumn.values(
-            lineValues(
-                plan, namesFormat: false, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo,
-                style: nil, guide: guide, secondsLeft: secondsLeft))
-    }
-
     /// The format with the LUT's name, and the format alone, for the bar above the picture of an iPhone
     /// held sideways, which has room for two lines only: the LUT's name gives way where both don't
-    /// fit. The other values are in the column beside the picture (``columnValues(_:place:isRecording:keepsLensData:photo:guide:secondsLeft:)``;
-    /// issue #425), so each shows once. VoiceOver reads the first form.
+    /// fit. The other values are beside the sound meter (``SidewaysVideoBottomRow``; issue #425), so each
+    /// shows once. VoiceOver reads the first form.
     ///
     /// Honesty: every form names the format, and with it that standard video is processed.
     ///

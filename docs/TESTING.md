@@ -8690,28 +8690,26 @@ and `testVideoFormatPageAtTheLargestTextSize` audits that page at the largest te
 `testRecordRunRowsGrowAtEveryTextSize` measures Record Run's explanation, "Next video starts at", its
 timecode, Reset Record Run and the next heading on the Video page with Record Run chosen.
 
-### Video's values beside the picture, held sideways (issue #425, to be run)
+### Video's values beside the sound meter, held sideways (issue #425, to be run)
 
-The column was written without a compiler for Apple's platforms; its width and where it lies are unit
-tested (`SidewaysVideoColumnTests`), and what it looks like is not. On an iPhone, in Video, held
-sideways both ways round, at the default text size and at the largest:
+The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies in is UI tested
+(`testVideoHeldSidewaysKeepsThePictureClear`). On an iPhone, in Video, held sideways both ways round:
 
-1. The size, the frame rate and the time left are under each other between the lens buttons and the
-   record button, upright as the iPhone is held, and touch neither. None of them is on the picture.
-   On an iPhone whose lens row already lies over the picture's lower edge (4.7-inch), the column does too.
-2. The format, with "Processed", and the LUT's name are at the picture's top, once. With a 16:9
-   video, they are in the bar above the picture.
-3. No word is broken inside: a long one, such as "Stabilized:", is drawn smaller instead. This
-   rests on how the system shrinks text (`minimumScaleFactor`), which is an assumption until seen.
-4. The longest case: record to a drive in ProRes RAW with Lens Correction Instructions on, a frame
-   guide, Stabilization at its highest level in another format, and take a photo while recording.
-   The column stays between the row's ends, and Pause, beside Last Photo, is not covered.
-5. A tap on the column before a recording opens Format; while recording it does nothing. VoiceOver
-   reads the whole line, and holding the column shows it in the Large Content Viewer at the
-   accessibility text sizes.
-6. Turning the iPhone moves neither the picture nor the shutter.
-7. With another size, frame rate or Stabilization than the defaults, no pill names them; the other
-   pills are as before.
+1. With an open gate video, the size, the frame rate and the time left are on one line in a pill beside
+   the sound meter, along the picture's lower edge, level with the meter. Nothing is between the lens
+   buttons and the record button.
+2. With a 16:9 video, the meter and the line are in the bar below the picture, and don't cover it at the
+   default text size.
+3. With Record Sound off, the line is beside "No sound".
+4. The longest case: record to a drive with a frame guide and Stabilization at its highest level, and take
+   a photo while recording. The line wraps beside the meter, no value is cut, and the row grows upwards.
+   The same at the largest text size below the accessibility sizes, also on a small iPhone.
+5. A tap on the line before a recording opens Format. While recording, a tap there focuses. VoiceOver
+   reads the whole line.
+6. Clip the sound: "Clipped" shows, the meter keeps its place, and the line moves aside. A tap on the
+   meter clears it.
+7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
+8. With another frame rate or Stabilization than the defaults, no pill names them.
 
 ### Every ProRes codec on a device (issue #22, to be run)
 

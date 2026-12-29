@@ -306,31 +306,13 @@ struct VideoControlsTests {
     }
 
     /// In the bar above the picture of an iPhone held sideways the status has two lines: the LUT's name
-    /// gives way, never the format. The other values are in the column beside the picture (issue #425).
+    /// gives way, never the format. The other values are beside the sound meter (issue #425).
     @Test func theStatusLineNamesTheFormatAndTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
         let format = VideoText.name(of: VideoFormat.standard)
         #expect(VideoText.statusLines(plan, style: "Warm") == [FactLine.joined([format, "Warm"]), format])
         // Nothing to leave out: one form.
         #expect(VideoText.statusLines(plan) == [format])
-    }
-
-    /// Beside the picture of an iPhone held sideways the line's values stack, each on lines of its own:
-    /// every value of the line under the format status, in its order, with spaces that may break, and
-    /// without the format, which the status names (issue #425).
-    @Test func theColumnHasEveryValueOfTheLine() throws {
-        let plan = try #require(Self.plan(.standard))
-        let heif = CaptureFormat.processedFallback(.heif)
-        let values = VideoText.columnValues(plan, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
-        let line = VideoText.formatLine(
-            plan, namesFormat: false, isRecording: true, keepsLensData: true, photo: heif, guide: .scope, secondsLeft: 1560)
-        #expect(values == line.components(separatedBy: FactLine.separator).map { $0.replacing("\u{A0}", with: " ") })
-        #expect(values.first == VideoText.name(of: plan.option.resolution))
-        #expect(values.last == VideoText.timeLeft(1560).replacing("\u{A0}", with: " "))
-        #expect(values.contains("Photos HEIF"))
-        #expect(!values.contains { $0.contains("\u{A0}") || $0.contains(VideoText.name(of: VideoFormat.standard)) })
-        // Before a recording, with nothing else to say: the size and the frame rate.
-        #expect(VideoText.columnValues(plan).count == 2)
     }
 
     /// VoiceOver hears that the room is running out when the line says "Less than 1 min left", and

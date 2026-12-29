@@ -145,7 +145,7 @@ The four spaces are picture to lens controls · lens group to drive words · dri
 
 - **The large iPhones get the room.** The lens controls are 13 to 16 pt below the picture instead of 6, and the four spaces come out close to each other.
 - **Every other iPhone is unchanged:** the 6.1 to 6.3-inch iPhones, which have 3 to 11 pt to spare, and the smallest ones, where the rows overlay the picture.
-- **Photo and Video** use the same rows, so nothing moves when the camera changes between them. Held sideways in Video, the column of the line's values (`SidewaysVideoColumn`, issue 425) is the format line's row and the gap above it: 63 pt wide on a 440 × 956 pt iPhone (67 before), and unchanged on a screen without that room.
+- **Photo and Video** use the same rows, so nothing moves when the camera changes between them. Held sideways in Video, the format line is beside the sound meter on the picture's lower edge (`SidewaysVideoBottomRow`, issue 425), and its row beside the shutter stays empty at the same height.
 - The space under the shutter is at most 4 pt smaller than before; with the home indicator's 34 pt the shutter is still at least 39 pt from the screen's edge.
 - The other layouts of 1.4 (largest text, the column, Q, clean view) are unchanged: clean view still gives the shutter row all the spare height.
 - `CameraLayout.lensRowTopGap(spareHeight:)`, `rowShare(spareHeight:)` and `roomyStackedSpareHeight` hold the rule, with unit tests for each row of the table and the cap; `CameraSpacingUITests` checks the space above the lens row beside the gap. The design figures `camera-*` and `spacing-*` still show 6 pt above the lens row.
