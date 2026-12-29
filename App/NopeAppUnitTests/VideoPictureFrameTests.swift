@@ -61,4 +61,12 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.shutterRowLiesOnPicture(pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88))
         #expect(!VideoPictureFrame.shutterRowLiesOnPicture(pictureHeight: 772, spaceHeight: 860, shutterRowHeight: 88))
     }
+
+    @Test("The layout takes the recorded size, or in Video the size the lens is about to record")
+    func layoutDimensions() {
+        #expect(VideoPictureFrame.dimensions(recorded: wide, isVideoOn: true, planned: openGate) == wide)
+        #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: true, planned: wide) == wide)
+        #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: true, planned: nil) == nil)
+        #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: false, planned: wide) == nil)
+    }
 }

@@ -8765,6 +8765,9 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 8. Clean view leaves only what stays there, and the picture keeps its size.
 9. Change to open gate: the picture takes the 4:3 area again, with the status above it and the line under
    the lens row. Change to Photo and back: the same.
+   Each change is one step: the picture takes its new shape once, as the camera restarts, and no text or
+   row shows in one place and then another. From Photo, the picture is in the video's shape before the
+   camera has started in Video. The same with the iPhone held sideways, and with Reduce Motion on.
 10. Frame guides, the safe area, the grid and the level follow the picture's new frame; Lock Controls,
     the focus square and pinch work over the whole picture.
 11. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens

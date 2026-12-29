@@ -730,13 +730,22 @@ struct CameraReadyView: View {
     /// held sideways. Open gate (4:3), Photo, the scrolling layout and the column layout keep the
     /// 4:3 picture area.
     private var fillsWidthWithVideo: Bool {
-        layout == .stacked && VideoPictureFrame.fillsWidth(model.videoDimensions)
+        layout == .stacked && VideoPictureFrame.fillsWidth(layoutVideoDimensions)
+    }
+
+    /// The video's size for the layout: what is recorded, or between the change to Video and the
+    /// camera's start what the lens in use is about to record, so the picture takes its shape in
+    /// one step (``VideoPictureFrame/dimensions(recorded:isVideoOn:planned:)``).
+    private var layoutVideoDimensions: PhotoDimensions? {
+        VideoPictureFrame.dimensions(
+            recorded: model.videoDimensions, isVideoOn: model.video.isOn,
+            planned: model.selectedLens.flatMap { model.video.plan(for: $0) }?.option.dimensions)
     }
 
     /// The wide video's picture (``VideoPictureFrame/size(of:in:)``), in points; zero outside
     /// Video.
     private var wideVideoPictureSize: CGSize {
-        model.videoDimensions.map { VideoPictureFrame.size(of: $0, in: size) } ?? .zero
+        layoutVideoDimensions.map { VideoPictureFrame.size(of: $0, in: size) } ?? .zero
     }
 
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
@@ -1705,7 +1714,10 @@ struct CameraReadyView: View {
 
     /// Whether Video's status lies in the bar above the picture as the iPhone is held.
     private var usesSidewaysBars: Bool {
-        rotation.isSideways && layout == .stacked && SidewaysVideoBars.holdStatus(for: model.videoDimensions, in: pictureFrame.size)
+        // Never with a video as wide as the screen: the picture's measured frame is a frame behind
+        // a change of shape, and would put the status in a bar that is gone for that frame.
+        rotation.isSideways && layout == .stacked && !fillsWidthWithVideo
+            && SidewaysVideoBars.holdStatus(for: model.videoDimensions, in: pictureFrame.size)
     }
 
     /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom

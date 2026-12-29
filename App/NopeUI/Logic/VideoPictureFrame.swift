@@ -17,6 +17,21 @@ enum VideoPictureFrame {
     /// the ratio: 1%, so a size that is 4:3 but for its rounding to whole pixels keeps the photo area.
     static let widerThanPhotoMargin = 0.01
 
+    /// The size the camera's layout takes as the video's: what is recorded now, or, in Video before
+    /// the camera has started in it, what the lens in use is about to record. The camera has no
+    /// plan between the change to Video and its start, and a layout that waited for it would show
+    /// the photo's area first and then change again (issue #439).
+    ///
+    /// - Parameters:
+    ///   - recorded: The size of what the camera records now (`CameraModel.videoDimensions`), or
+    ///     `nil` in Photo and before the camera is ready.
+    ///   - isVideoOn: Whether the camera is in Video.
+    ///   - planned: The size the lens in use would record now, or `nil` when that isn't known.
+    /// - Returns: The size to lay the picture out for, or `nil` to keep the photo's area.
+    static func dimensions(recorded: PhotoDimensions?, isVideoOn: Bool, planned: PhotoDimensions?) -> PhotoDimensions? {
+        recorded ?? (isVideoOn ? planned : nil)
+    }
+
     /// Whether a recording's picture takes the screen's width: its longer side is more than 4:3 of
     /// its shorter one, as 16:9 is.
     ///
