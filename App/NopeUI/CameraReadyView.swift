@@ -1149,8 +1149,13 @@ struct CameraReadyView: View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
             // The format is a button until a recording starts, with a target of 44
             // points; its row keeps that height, so nothing moves then.
-            pictureStatus
-                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
+            Group {
+                // Beside a side strip the picture is narrow: the status line's own row, which
+                // wraps, as on a wide video. Side by side, the format ran 10 points past the
+                // video while recording (iPhone Duo Simulator, closed).
+                if hasSideStrip, model.video.isOn { wideVideoStatus } else { pictureStatus }
+            }
+            .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
             if model.video.isOn, showsControls { soundStatus }
         }
     }
@@ -1235,7 +1240,7 @@ struct CameraReadyView: View {
     /// Controls then have 143.5 points and need 140, so all of them show without scrolling at the
     /// default text size.
     private var controlColumn: some View {
-        VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
+        VStack(spacing: hasSideStrip ? NopeSpace.xs : CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
                     SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
@@ -1254,27 +1259,37 @@ struct CameraReadyView: View {
                     .scrollBounceBehavior(.basedOnSize)
                     // The scroll view takes the free height itself: a spacer here would only take
                     // 8 points more from it.
-                    quickButton(size: NopeSize.quick)
+                    // In a side strip Q is 44 points, for the strip's height.
+                    quickButton(size: hasSideStrip ? NopeSize.minTarget : NopeSize.quick)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
             shutter
+                // Smaller in a side strip, drawn to scale in a frame of that size, as under a
+                // wide video's picture.
+                .scaleEffect(columnShutterDiameter / ShutterButton.diameter)
+                .frame(width: columnShutterDiameter, height: columnShutterDiameter)
             VStack(spacing: NopeSpace.xs) {
                 pauseButton
                 thumbnailOrShowControls
                 // In a side strip the lower part takes only its own height, so the upper part has
                 // the rest and the shutter is low, within the thumb's reach.
                 if !hasSideStrip { Spacer(minLength: 0) }
-                if showsControls, model.video.offersModeButton {
+                if showsControls, model.video.offersModeButton, showsColumnModeButtons {
                     CameraModeButton(model: model)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
-                if showsControls, let flip = flipTarget {
+                if showsControls, showsColumnModeButtons, let flip = flipTarget {
                     CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
-            .frame(maxHeight: hasSideStrip ? nil : .infinity, alignment: .bottom)
+            // In a side strip this part keeps one height in every state, so the shutter stays
+            // where it is when a recording starts and when the controls hide.
+            .frame(
+                maxHeight: hasSideStrip ? CameraLayout.sideStripLowerHeight : .infinity,
+                alignment: hasSideStrip ? .top : .bottom)
+            .frame(height: hasSideStrip ? CameraLayout.sideStripLowerHeight : nil, alignment: .top)
         }
         // In a side strip the column is as wide as the strip, with no margin of its own, and
         // starts right under the clock's 8 points: at 16 points above and below, the lenses and
@@ -1661,7 +1676,21 @@ struct CameraReadyView: View {
     /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
     /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
-        VideoPictureFrame.showsControlsLetter(isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
+        // In a side strip always: the word is 85 points wide and the strip 84 (Simulator).
+        hasSideStrip
+            || VideoPictureFrame.showsControlsLetter(
+                isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
+    }
+
+    /// The shutter's diameter in the column: its own, or the smaller one of a side strip.
+    private var columnShutterDiameter: CGFloat {
+        hasSideStrip ? CameraLayout.sideStripShutter : ShutterButton.diameter
+    }
+
+    /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not
+    /// during a recording, when neither can be used and Pause and Take Photo need their place.
+    private var showsColumnModeButtons: Bool {
+        !(hasSideStrip && model.video.state.isActive)
     }
 
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording

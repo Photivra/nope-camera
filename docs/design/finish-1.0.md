@@ -241,9 +241,12 @@ The maintainer's decision of 2026-12-29, for the outer display of an iPhone Duo:
 a strip beside the picture at least as wide as the shutter with 4 pt on each side, the controls stand in
 that strip in the column layout, under the system's clock, and the picture has the whole safe area. Apple's
 "Designing for iPhone Duo" places an app's controls on that side of the outer display. The rule reads the
-trailing inset, not the device. In Simulator pictures the strip is 84 pt wide and the clock and Wi-Fi sign
-end 151 pt from the top, so the column starts at 159 pt; that height is a measured approximation until the
-system's reserved region is read. A 16:9 video then fits at about 381 × 678 pt (worked out, was 340 × 604).
+trailing inset, not the device. In the Simulator the strip is 84 pt wide and iOS reports its own area as the strip's first 174 pt,
+so the column starts at 182 pt; a measured constant until the camera reads the area itself. The column
+reaches the screen's lower edge. To fit, the shutter is 60 pt and Q 44 pt there, the parts are 8 pt apart,
+the part under the shutter keeps one height in every state so the shutter never moves, and the Photo and
+Video button and Switch Camera leave during a recording. Show Controls is the round "C". A 16:9 video is
+362 × 644 pt there (measured in the Simulator; 340 × 604 before).
 At accessibility text sizes the scrolling layout stays. Not compiled, run or seen on a device; whether the
 column's controls all fit in the strip's height, and how the screen reads held sideways, is open.
 

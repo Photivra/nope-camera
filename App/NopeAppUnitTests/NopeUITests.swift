@@ -266,7 +266,9 @@ struct CameraLayoutTests {
         #expect(CameraLayout.hasSideStrip(trailingInset: 0) == false)
         #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: false, isRegularSize: false, hasSideStrip: true) == .column)
         #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false, hasSideStrip: true) == .scrolling)
-        #expect(CameraLayout.sideStripStatusHeight == 159)
+        #expect(CameraLayout.sideStripStatusHeight == 182)
+        #expect(CameraLayout.sideStripShutter == 60)
+        #expect(CameraLayout.sideStripLowerHeight == 156)
     }
 
     @Test func bandsFitBelowThePictureOnALargePhoneButOverlayOnA47InchPhone() {

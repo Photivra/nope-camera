@@ -81,11 +81,21 @@ enum CameraLayout: Equatable {
         trailingInset >= NopeSize.shutter + 2 * NopeSpace.xxs
     }
 
-    /// The height at the top of the side strip that the system's own content takes, in points:
-    /// the camera's region, the clock and the Wi-Fi sign end 151 points from the top of the
-    /// iPhone Duo's outer display (measured in a Simulator picture, 2026-12-29), and the controls
-    /// start 8 points under them. An approximation until the system's reserved region is read.
-    static var sideStripStatusHeight: CGFloat { 151 + NopeSpace.xs }
+    /// The height at the top of the side strip that the system keeps for itself, in points, with
+    /// 8 points under it: on the iPhone Duo's outer display iOS reports that area as 174 points
+    /// tall (read in the Simulator, 2026-12-29). A measured constant until the camera reads the
+    /// area from the system itself.
+    static var sideStripStatusHeight: CGFloat { 174 + NopeSpace.xs }
+
+    /// The shutter's diameter in a side strip, in points: 60, so that it has 12 points to the
+    /// picture and to the screen's edge in a strip of 84, and the column's controls fit the
+    /// strip's height.
+    static var sideStripShutter: CGFloat { 60 }
+
+    /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
+    /// the Photo and Video button and Switch Camera, 8 points apart. It is kept in every state
+    /// (ready, recording, controls hidden), so the shutter never moves.
+    static var sideStripLowerHeight: CGFloat { NopeSize.quick + 2 * (NopeSpace.xs + NopeSize.minTarget) }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the
     /// unfolded inner display of a foldable iPhone. Such a window rotates with the device, so
