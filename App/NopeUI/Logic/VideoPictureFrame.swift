@@ -280,7 +280,7 @@ enum VideoPictureFrame {
     /// - Parameters:
     ///   - pictureHeight: The picture's height, from the top of the space, in points.
     ///   - spaceHeight: The height of the camera's space, in points, with how far the shutter row is
-    ///     moved below it (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:bottomInset:)``).
+    ///     moved below it (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
     ///   - rowsHeight: The height of the rows above the shutter row, in points.
     ///   - shutterRowHeight: The shutter row's height, in points.
     /// - Returns: The height of the picture under the rows, in points; zero where the picture ends

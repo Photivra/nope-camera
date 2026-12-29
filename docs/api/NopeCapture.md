@@ -8642,7 +8642,9 @@ Whether this device records ProRes to its own storage only in the space.
   - model: The hardware model, such as `iPhone19,2`.
   - refusals: What iOS refused. Defaults to this run's.
 - Returns: `true` when the model list says so (``applies(to:)``), or iOS refused a ProRes
-  recording to the device.
+  recording to an iPhone. An iPad's refusal changes nothing (the maintainer's decision of
+  2026-12-29): the camera says that the recording didn't start and keeps the chosen format,
+  since nothing shows that the space is what an iPad is missing (issue #438).
 
 ## `ResourceStaging`
 

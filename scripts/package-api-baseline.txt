@@ -5430,6 +5430,7 @@ NopeCore	RecordingError/driveAccessDenied	case driveAccessDenied
 NopeCore	RecordingError/driveDisconnected	case driveDisconnected
 NopeCore	RecordingError/driveFull	case driveFull
 NopeCore	RecordingError/driveNotConnected	case driveNotConnected
+NopeCore	RecordingError/formatRefused	case formatRefused
 NopeCore	RecordingError/metadataNotAllowed	case metadataNotAllowed
 NopeCore	RecordingError/noFormat	case noFormat
 NopeCore	RecordingError/notRunning	case notRunning
