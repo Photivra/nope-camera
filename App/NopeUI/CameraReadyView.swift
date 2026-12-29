@@ -1603,7 +1603,7 @@ struct CameraReadyView: View {
                         // it, with the sound meter and the format line under it as one row, upright
                         // and held sideways alike (issue #439). The lens row has the picture's other end.
                         VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                            pictureStatus
+                            wideVideoStatus
                                 .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
                             if showsControls {
                                 SidewaysVideoBottomRow(isAtTop: true) {
@@ -1719,6 +1719,19 @@ struct CameraReadyView: View {
                 HStack(spacing: 0) { formatChip }
                 pillsAndDriveMode
             }
+        }
+    }
+
+    /// The status on a video as wide as the screen: the status line's own row
+    /// (``VideoStatusRow``), so the clock and the format are never cut when a recording starts on a
+    /// narrow iPhone. Side by side as in ``pictureStatus``, "REC" and "Apple Log · ProRes 422 HQ"
+    /// ran past the screen's edge at 375 points (seen in the Simulator; issue #439).
+    private var wideVideoStatus: some View {
+        VideoStatusRow(
+            format: showsControls ? model.video.plan?.format : nil, styleName: shownStyleName,
+            isRecording: model.video.state.isActive, pills: showsStatePillsBesideQ ? shownPills : []
+        ) {
+            recordingStatus
         }
     }
 
