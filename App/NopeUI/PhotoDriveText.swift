@@ -8,7 +8,7 @@ enum PhotoDriveText {
 
     /// "Saving to Photos", the chip while photos meant for a drive go to Photos.
     static var savingToPhotosTitle: String {
-        String(localized: "Saving to Photos", table: "Honesty", bundle: .module, comment: "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Also the first value on the camera's video format line while the drive chosen for videos isn't connected, so videos are saved to the Photos app. Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.")
+        String(localized: "Saving to Photos", table: "Honesty", bundle: .module, comment: "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Also the first value on the camera's video format line while the drive chosen for videos isn't connected, so videos are saved to the Photos app. Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26, and for videos, 2026-12-29.")
     }
 
     /// Why photos meant for a drive are in Photos.

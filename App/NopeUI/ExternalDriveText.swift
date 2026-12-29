@@ -25,7 +25,7 @@ enum ExternalDriveText {
     /// The value of both Save To rows in Settings while the chosen drive is missing: files go to
     /// Photos until it is connected again (the maintainer's decision of 2026-12-29).
     static var photosWithoutDrive: String {
-        String(localized: "Photos · No drive", bundle: .module, comment: "Value of the Save To rows in Settings, of photos and of videos, while the external drive the person chose isn't connected: files are saved to the Photos app until it is connected again (issue #251). Photos is the name iOS gives its photo library app; use the translation of the choice \"Photos\". Keep it short: it shares a row with the setting's name.")
+        String(localized: "Photos · No drive", bundle: .module, comment: "Value of the Save To rows in Settings, of photos and of videos, while the external drive the person chose isn't connected: files are saved to the Photos app until it is connected again (issue #251). Photos is the name iOS gives its photo library app; use the translation of the choice \"Photos\". Keep it short: it shares a row with the setting's name. Approved by the maintainer, 2026-12-29.")
     }
 
     /// The value of a Save To row in Settings: where files go now.
@@ -46,7 +46,7 @@ enum ExternalDriveText {
             photosApp
         case .drive(let drive): name(of: drive)
         case .missingDrive:
-            String(localized: "Drive not connected", bundle: .module, comment: "Name of a choice of Save To in Settings, of photos and of videos: the external drive the person chose isn't connected (issue #251, string VT30). A sentence under it says where files go meanwhile.")
+            String(localized: "Drive not connected", bundle: .module, comment: "Name of a choice of Save To in Settings, of photos and of videos: the external drive the person chose isn't connected (issue #251, string VT30). A sentence under it says where files go meanwhile. Approved by the maintainer, 2026-12-29.")
         }
     }
 
@@ -199,12 +199,12 @@ enum ExternalDriveText {
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing, videos are saved in the Photos app until it is connected again. If it is full, you can't record. The Lock Screen camera always saves to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7; the maintainer's decision of 2026-12-29 for a missing drive). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English.")
+        Text("New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing, videos are saved in the Photos app until it is connected again. If it is full, you can't record. The Lock Screen camera always saves to the Photos app.", tableName: "Honesty", bundle: .module, comment: "Explains Save To of the Video settings (issue #251, decision V7; the maintainer's decision of 2026-12-29 for a missing drive). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-29.")
     }
 
     /// Under the chosen drive in Save To of videos while it is missing: where videos go meanwhile.
     static var missingForVideos: String {
-        String(localized: "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under the chosen drive in Save To of the Video settings: the external drive isn't connected (issue #251; the maintainer's decision of 2026-12-29). Photos, at the end, is the system photo library app. The same sentence as for photos, for videos.")
+        String(localized: "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under the chosen drive in Save To of the Video settings: the external drive isn't connected (issue #251; the maintainer's decision of 2026-12-29). Photos, at the end, is the system photo library app. The same sentence as for photos, for videos. Approved by the maintainer, 2026-12-29.")
     }
 }
 
