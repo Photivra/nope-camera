@@ -168,8 +168,11 @@ and so as tall as the screen when the iPhone is held sideways. It replaces, for 
 photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone held sideways.
 
 - **When.** The stacked layout, in Video, with a video whose longer side is more than 4/3 of its shorter
-  side (`VideoPictureFrame.fillsWidth`). Open gate, Photo, the scrolling layout of the accessibility text
-  sizes and the column layout keep the 4:3 area and everything in 1.1 to 1.8.
+  side (`VideoPictureFrame.fillsWidth`). That includes an iPhone's open gate, 4224 × 3024, which is
+  1.397:1: fitted into the 4:3 area it was 420 points wide on a 440 point screen, and is now 440 × 615,
+  ending above the lens row, with black between them. Photo, a video in an exact 4:3, the scrolling
+  layout of the accessibility text sizes and the column layout keep the 4:3 area and everything in 1.1
+  to 1.8.
 - **The picture.** From the top of the space, in the video's shape, as wide as the space, or narrower
   where the space is too short for that (`VideoPictureFrame.size`): 440 × 782 on a 440 × 956 screen,
   364 × 647 on 375 × 667. Worked out, not measured.
@@ -179,8 +182,7 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Its end.** The shutter row at the foot of the space at its smallest height, 88 points; the lens row
   above it; the manual readouts in the picture's bottom stack above the lens row. No band: each control
   keeps its own backing, and the shutter gets a round one where its row lies on the picture.
-- **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes or open gate is
-  chosen, and the lens row covers part of the picture.
+- **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
 

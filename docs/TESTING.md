@@ -8767,8 +8767,9 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 6. Start a recording: the clock joins the format; nothing moves. Take a photo while recording.
 7. Q opens over the lens row and doesn't cover the shutter; closed, the lens row is back.
 8. Clean view leaves only what stays there, and the picture keeps its size.
-9. Change to open gate: the picture takes the 4:3 area again, with the status above it and the line under
-   the lens row. Change to Photo and back: the same.
+9. Change to open gate: the picture stays as wide as the screen and gets shorter, ending above the lens
+   row; the format, the meter, the line and every row keep their places. Change to Photo and back: the
+   picture takes the 4:3 area, with the status above it.
    Each change is one step: the picture takes its new shape once, as the camera restarts, and no text or
    row shows in one place and then another. From Photo, the picture is in the video's shape before the
    camera has started in Video. The same with the iPhone held sideways, and with Reduce Motion on.

@@ -693,7 +693,7 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The stacked layout with the picture in the shape of a 4:3 photo: Photo, open gate, and
+    /// The stacked layout with the picture in the shape of a 4:3 photo: Photo, a video in 4:3, and
     /// Video before its size is known.
     private var stackedWithPhotoArea: some View {
         VStack(spacing: 0) {
@@ -727,7 +727,8 @@ struct CameraReadyView: View {
 
     /// Whether the picture takes the screen's width for a video wider than a photo, as 16:9 is
     /// (``VideoPictureFrame``; issue #439): in the stacked layout only, so on an iPhone upright or
-    /// held sideways. Open gate (4:3), Photo, the scrolling layout and the column layout keep the
+    /// held sideways. An iPhone's open gate (1.397:1) is wider than a photo too. Photo, a video in an
+    /// exact 4:3, the scrolling layout and the column layout keep the
     /// 4:3 picture area.
     private var fillsWidthWithVideo: Bool {
         layout == .stacked && VideoPictureFrame.fillsWidth(layoutVideoDimensions)

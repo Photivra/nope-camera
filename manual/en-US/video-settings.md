@@ -20,8 +20,7 @@ Under Video, Settings lists [Format](settings:settings.video.format) and
 ## The line on the camera {#line}
 
 In Video, the format is named at the top. The line beside the sound meter says size, frame
-rate and about how much time is left. Tap either to choose another format. With open gate,
-upright, it is under the lens row.
+rate and about how much time is left. Tap either to choose another format.
 
 ## Format and frame rate {#format}
 

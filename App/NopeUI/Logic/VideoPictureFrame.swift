@@ -11,7 +11,9 @@ import NopeCore
 /// The camera's picture area has the shape of a 4:3 photo, and a 16:9 video shown whole in it took
 /// three quarters of the screen's width. Here the area takes the video's own shape instead, so the
 /// picture fills the screen's width upright and its height as the iPhone is held sideways, whose
-/// camera screen stays upright. Open gate (4:3) and Photo keep the photo area.
+/// camera screen stays upright. An iPhone's open gate, 4224 × 3024, is 1.397:1 and so wider than a
+/// photo too: it takes the width as well, and ends above the rows. Photo and a video in an exact 4:3
+/// keep the photo area.
 enum VideoPictureFrame {
     /// How much longer than 4:3 a recording's shape must be to take the screen's width, as a part of
     /// the ratio: 1%, so a size that is 4:3 but for its rounding to whole pixels keeps the photo area.

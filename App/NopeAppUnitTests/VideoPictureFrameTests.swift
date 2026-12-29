@@ -7,11 +7,15 @@ import Testing
 /// The size of a wide video's picture on an iPhone, and what lies on its end (issue #439).
 struct VideoPictureFrameTests {
     private let wide = PhotoDimensions(width: 3840, height: 2160)
+    /// An exact 4:3 size, as a photo's.
     private let openGate = PhotoDimensions(width: 4032, height: 3024)
+    /// An iPhone's open gate, 1.397:1 (`VideoResolution`, 4224 × 3024).
+    private let iPhoneOpenGate = PhotoDimensions(width: 4224, height: 3024)
 
     @Test func onlyAShapeWiderThanAPhotoTakesTheWidth() {
         #expect(VideoPictureFrame.fillsWidth(wide))
         #expect(VideoPictureFrame.fillsWidth(PhotoDimensions(width: 2160, height: 3840)), "standing or lying")
+        #expect(VideoPictureFrame.fillsWidth(iPhoneOpenGate), "1.397:1 is wider than a photo")
         #expect(!VideoPictureFrame.fillsWidth(openGate))
         #expect(!VideoPictureFrame.fillsWidth(PhotoDimensions(width: 4032, height: 3022)), "4:3 but for its rounding")
         #expect(!VideoPictureFrame.fillsWidth(PhotoDimensions(width: 1080, height: 1080)))
@@ -53,7 +57,7 @@ struct VideoPictureFrameTests {
         #expect(abs(covered - 66.22) < 0.01)
         // Clean view: the shutter row alone.
         #expect(abs(VideoPictureFrame.rowsOverPicture(pictureHeight: 782.22, spaceHeight: 860, rowsHeight: 0, shutterRowHeight: 88) - 10.22) < 0.01)
-        // Open gate's height ends above the rows.
+        // A 4:3 height ends above the rows.
         #expect(VideoPictureFrame.rowsOverPicture(pictureHeight: 586.67, spaceHeight: 860, rowsHeight: 56, shutterRowHeight: 88) == 0)
     }
 
@@ -68,5 +72,14 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: true, planned: wide) == wide)
         #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: true, planned: nil) == nil)
         #expect(VideoPictureFrame.dimensions(recorded: nil, isVideoOn: false, planned: wide) == nil)
+    }
+
+    @Test func anIPhonesOpenGateIsAsWideAsTheScreenToo() {
+        let size = VideoPictureFrame.size(of: iPhoneOpenGate, in: CGSize(width: 440, height: 860))
+        #expect(size.width == 440)
+        #expect(abs(size.height - 614.6) < 0.1)
+        // It ends above the lens row and the shutter row.
+        #expect(VideoPictureFrame.rowsOverPicture(pictureHeight: size.height, spaceHeight: 860, rowsHeight: 56, shutterRowHeight: 88) == 0)
+        #expect(!VideoPictureFrame.shutterRowLiesOnPicture(pictureHeight: size.height, spaceHeight: 860, shutterRowHeight: 88))
     }
 }
