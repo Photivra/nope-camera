@@ -127,8 +127,10 @@ def make_tree(base):
                              config.read_text(), count=1))
     (tree / "site/assets/app-store-badge.svg").unlink(missing_ok=True)
     policy = tree / "docs/store/privacy-policy-draft.md"
-    policy.write_text(re.sub(r"(?m)^(Effective date: .+?\. )Last updated: [0-9-]+\.", rf"\g<1>Last updated: {TODAY}.",
-                             policy.read_text(), count=1))
+    # Its effective date is an old one, so that finishing it (tree_policy_done) changes its text also
+    # on the day the repository's policy takes effect.
+    policy.write_text(re.sub(r"(?m)^Effective date: .+?\. Last updated: [0-9-]+\.",
+                             f"Effective date: 2026-01-01. Last updated: {TODAY}.", policy.read_text(), count=1))
     link_every_topic(tree)
     git(tree, "init", "-q")
     git(tree, "add", "-A")
@@ -872,7 +874,7 @@ def build_cases(base):
             set_last_updated(tree, path, written)
         else:
             tree_policy_done(tree)
-            git(tree, "commit", "-q", "--allow-empty", "-am", "finish the policy", date=TREE_DATE)
+            git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
             policy = tree / path
             policy.write_text(re.sub(r"Last updated: [0-9-]+\.", f"Last updated: {written}.", policy.read_text(), count=1))
         git(tree, "commit", "-q", "-am", "only the date", date="2026-06-01T12:00:00+0000")
@@ -886,7 +888,7 @@ def build_cases(base):
            "Write \"Last updated\" 2026-06-01")
     tree, out = fresh("policy-text-commit")
     tree_policy_done(tree)
-    git(tree, "commit", "-q", "--allow-empty", "-am", "finish the policy", date=TREE_DATE)
+    git(tree, "commit", "-q", "-am", "finish the policy", date=TREE_DATE)
     edit(tree, "docs/store/privacy-policy-draft.md", f"Last updated: {TODAY}.", "Last updated: 2026-01-01.")
     edit(tree, "docs/store/privacy-policy-draft.md", "## Children\n", "## Children\n\nA new sentence.\n")
     git(tree, "commit", "-q", "-am", "a policy change", date="2026-06-01T12:00:00+0000")
