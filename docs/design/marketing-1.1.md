@@ -292,6 +292,8 @@ Captured after integration from the release commit, by the same scripted launch 
 
 Figure: [marketing-1.1/site-home.html](marketing-1.1/site-home.html). Only `/` changes. `/privacy/`, `/support/` and `/accessibility/` keep their design; their text changes belong to the issues that change them (#183, #168, #172 and others).
 
+**Since 2026-12-28** the page shows fewer statements and fewer sentences of its own than this section describes; `nope-site.md`, section 4, says what changed.
+
 ### 6.1 Sections, in order
 
 | # | Section | Headline | Content | Source of the words |
