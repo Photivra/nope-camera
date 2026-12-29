@@ -86,8 +86,8 @@ struct ManualReadoutRow: View {
 /// equally, as the design's flexible row does (docs/design/screens/drive-astro). A readout's
 /// ideal width keeps its widest value 8 points from the tile's sides; where the row has less
 /// room, the readouts give up first that inset, gradually and together at equal widths (down to
-/// 4 points), then take their compact forms, the value scaled to 85%, and last
-/// focus shows its number without its word (``ReadoutValueLayout``; docs/design/release-1.1.md, 25.2). Only when even the narrowest forms
+/// 4 points), then their values are scaled to 85% (``ReadoutValueLayout``; docs/design/release-1.1.md,
+/// 25.2). Only when even the narrowest forms
 /// don't fit together do the readouts take two rows of four equal cells: the first four
 /// readouts, then the rest and the Manual Tools button.
 ///
@@ -144,20 +144,17 @@ struct ReadoutRowLayout: Layout {
     /// One row is tried with each readout's ideal width first (its value with 8 points on each
     /// side, docs/design/release-1.1.md, 25.2); then, if `minimums` are given, with every value
     /// whole at the largest common inset from 8 down to 4 points that equal shares hold (or at 4,
-    /// the longest value growing past its share); then with each readout's narrowest form that keeps its
-    /// word, if `withWords` are given; then with each readout's narrowest form (the value scaled to
-    /// 85%, or focus's number alone, at 4 points: ``ReadoutValueLayout``). Only when
-    /// none of these fit do the readouts take two rows.
+    /// the longest value growing past its share); then with each readout's narrowest form (the
+    /// value scaled to 85%, at 4 points: ``ReadoutValueLayout``). Only when none of
+    /// these fit do the readouts take two rows.
     ///
     /// - Parameters:
     ///   - ideals: The views' ideal sizes; the last is the Manual Tools button.
     ///   - minimums: The readouts' narrowest sizes, in the same order (the button's is not used), or
     ///     `nil` to try the ideal widths only.
-    ///   - withWords: The readouts' narrowest sizes with their words (``ReadoutWidthWithWord``), in the
-    ///     same order, or `nil` where no form leaves a word out.
     ///   - width: The width offered, or `nil` for the ideal width.
     ///   - spacing: The space between views, in points.
-    static func arrangement(ideals: [CGSize], minimums: [CGSize]? = nil, withWords: [CGSize]? = nil, width: CGFloat?, spacing: CGFloat) -> Arrangement {
+    static func arrangement(ideals: [CGSize], minimums: [CGSize]? = nil, width: CGFloat?, spacing: CGFloat) -> Arrangement {
         let readoutCount = max(ideals.count - 1, 0)
         let needs = ideals.dropLast().map { $0.width + NopeSpace.xxs }
         let widest = needs.max() ?? NopeSpace.xxs
@@ -166,7 +163,7 @@ struct ReadoutRowLayout: Layout {
         let oneRowWidth = widest * CGFloat(readoutCount) + fixedWidth
         let available = width.flatMap { $0.isFinite ? $0 : nil } ?? oneRowWidth
         let total = available - fixedWidth
-        for tier in tiers(needs: needs, ideals: ideals, minimums: minimums, withWords: withWords, total: total) where tier.reduce(0, +) <= total {
+        for tier in tiers(needs: needs, ideals: ideals, minimums: minimums, total: total) where tier.reduce(0, +) <= total {
             let (share, widths) = sharedWidths(needs: tier, total: total)
             return Arrangement(
                 isOneRow: true, cellWidth: share, cellWidths: widths, rowHeight: rowHeight,
@@ -186,26 +183,23 @@ struct ReadoutRowLayout: Layout {
     /// down to 4 points that an equal share holds (the insets give way gradually and the widths
     /// stay equal: design 25.2, BUILD-SPEC.md 3.4), or, where no equal share holds a value at 4
     /// points, every value whole at 4 points, the longest growing past the share as the flexible
-    /// row allows; then, with `withWords`, each readout's narrowest form that keeps its word; then each
-    /// readout's narrowest form.
+    /// row allows; then each readout's narrowest form.
     ///
     /// - Parameters:
     ///   - needs: The ideal widths with their margin, in points.
     ///   - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side;
     ///     the last is the Manual Tools button.
     ///   - minimums: The readouts' narrowest sizes, or `nil`.
-    ///   - withWords: The readouts' narrowest sizes with their words, or `nil`.
     ///   - total: The width the readouts share, in points.
     /// - Returns: The needs of each try.
     static func tiers(
-        needs: [CGFloat], ideals: [CGSize], minimums: [CGSize]?, withWords: [CGSize]? = nil, total: CGFloat
+        needs: [CGFloat], ideals: [CGSize], minimums: [CGSize]?, total: CGFloat
     ) -> [[CGFloat]] {
         guard let minimums, minimums.count >= needs.count else { return [needs] }
         let narrowest = needs.indices.map { minimums[$0].width }
         let whole = { (inset: CGFloat) in wholeValues(ideals: ideals, narrowest: narrowest, inset: inset) }
         let share = total / CGFloat(max(needs.count, 1))
-        let words = withWords.map { sizes in [zip(sizes, narrowest).map { max($0.width, $1) }] } ?? []
-        return [needs, whole(largestInset(share: share, needs: whole))] + words + [narrowest]
+        return [needs, whole(largestInset(share: share, needs: whole))] + [narrowest]
     }
 
     /// Each readout's width with its value whole and `inset` points on each side, and at least its
@@ -274,7 +268,7 @@ struct ReadoutRowLayout: Layout {
         guard !subviews.isEmpty else { return .zero }
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
         return Self.arrangement(
-            ideals: ideals, minimums: Self.minimums(subviews), withWords: Self.minimumsWithWords(subviews), width: proposal.width, spacing: spacing).size
+            ideals: ideals, minimums: Self.minimums(subviews), width: proposal.width, spacing: spacing).size
     }
 
     /// The views' narrowest sizes: the narrowest width a readout reports
@@ -289,15 +283,6 @@ struct ReadoutRowLayout: Layout {
         }
     }
 
-    /// The views' narrowest sizes with their words (``ReadoutWidthWithWord``), 0 wide for a readout
-    /// whose narrowest form keeps it all: ``tiers(needs:ideals:minimums:withWords:total:)`` takes its
-    /// narrowest width then.
-    ///
-    /// - Parameter subviews: The readouts, then the Manual Tools button.
-    static func minimumsWithWords(_ subviews: Subviews) -> [CGSize] {
-        subviews.map { CGSize(width: $0[ReadoutWidthWithWord.self], height: 0) }
-    }
-
     /// Places the readouts and the Manual Tools button.
     ///
     /// - Parameters:
@@ -309,7 +294,7 @@ struct ReadoutRowLayout: Layout {
         guard !subviews.isEmpty else { return }
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
         let arrangement = Self.arrangement(
-            ideals: ideals, minimums: Self.minimums(subviews), withWords: Self.minimumsWithWords(subviews), width: bounds.width, spacing: spacing)
+            ideals: ideals, minimums: Self.minimums(subviews), width: bounds.width, spacing: spacing)
         var oneRowX = bounds.minX
         for (index, subview) in subviews.enumerated() {
             let isButton = index == subviews.count - 1
@@ -449,7 +434,7 @@ struct ControlReadout: View {
     var body: some View {
         Button(action: toggle) {
             ReadoutLabel(
-                isManual: isManual, isHeld: isHeld, value: visibleValue, number: number, widest: widest,
+                isManual: isManual, isHeld: isHeld, value: visibleValue, widest: widest,
                 besideMode: shortAngle)
         }
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
@@ -476,13 +461,13 @@ struct ControlReadout: View {
         .accessibilityInputLabels([Text(verbatim: ControlText.shortName(control)), Text(verbatim: ControlText.name(control))])
         // The readouts keep their size so six fit across the picture; the viewer shows them large.
         .accessibilityShowsLargeContentViewer {
-            Text(verbatim: SlotValue.withAngle(visibleValue, angle: SlotValue.angle(for: control, in: model)))
+            Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: manual), angle: SlotValue.angle(for: control, in: model)))
         }
         // The row reads how narrow the tile can be with its widest value whole (ReadoutRowLayout).
         .modifier(
             ReportsNarrowestWidth(
                 value: ReadoutValue(
-                    isManual: isManual, isHeld: isHeld, value: visibleValue, number: number, widest: widest,
+                    isManual: isManual, isHeld: isHeld, value: visibleValue, widest: widest,
                     besideMode: shortAngle)))
     }
 
@@ -491,24 +476,18 @@ struct ControlReadout: View {
         SlotValue.angle(for: control, in: model).map(ControlText.shortAngle)
     }
 
-    /// The widest text this tile can show on this device, which sets its width (design 2A), with
-    /// focus's number.
+    /// The widest text this tile can show on this device, which sets its width (design 2A).
     private var widest: ReadoutText {
         let lenses = SlotValue.measuredLenses(selected: manual.lens, all: model.capabilities?.lenses ?? [])
         return ReadoutText(
-            value: SlotValue.widestText(for: control, in: lenses), number: SlotValue.widestNumber(for: control),
+            value: SlotValue.widestText(for: control, in: lenses),
             besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
     }
 
     /// The readout's text: the value alone, as on every readout; VoiceOver and Voice Control have the
     /// control's name.
     private var visibleValue: String {
-        SlotValue.text(for: control, in: manual)
-    }
-
-    /// The number of focus, which can stand alone in a narrow tile; `nil` for the other controls.
-    private var number: String? {
-        SlotValue.number(for: control, in: manual)
+        SlotValue.visible(for: control, in: manual)
     }
 
     /// "Switch to Auto" or "Switch to Manual".
@@ -532,9 +511,6 @@ struct ReadoutLabel: View {
     /// The value, such as "400" or "1/60".
     let value: String
 
-    /// The number of a focus position ("82"), which can stand alone in a narrow tile, or `nil`.
-    let number: String?
-
     /// The widest text the tile can show, which sets its width and form, or `nil` to measure the
     /// value itself.
     let widest: ReadoutText?
@@ -548,27 +524,24 @@ struct ReadoutLabel: View {
     ///   - isManual: Whether the control is set manually.
     ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The value.
-    ///   - number: The number that can stand alone, or `nil` for a value without a word.
     ///   - widest: The widest text the tile can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, isHeld: Bool = false, value: String, number: String? = nil,
-        widest: ReadoutText? = nil, besideMode: String? = nil
+        isManual: Bool, isHeld: Bool = false, value: String, widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
         self.isHeld = isHeld
         self.value = value
-        self.number = number
         self.widest = widest
         self.besideMode = besideMode
     }
 
     /// The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
     /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
-    /// and is scaled to 85% at most, or focus leaves its word out, rather than being cut.
+    /// and is scaled to 85% at most rather than being cut.
     var body: some View {
         ReadoutValue(
-            isManual: isManual, isHeld: isHeld, value: value, number: number, widest: widest, besideMode: besideMode)
+            isManual: isManual, isHeld: isHeld, value: value, widest: widest, besideMode: besideMode)
             // The tile style pads its content by 8 points on each side; the layout keeps the
             // text's own inset from the tile's sides (8, and never less than 4) instead, so the
             // style's padding is taken back here.
@@ -602,7 +575,7 @@ struct ManualBadge: View {
 /// The text a readout shows for a control, from the model.
 @MainActor
 enum SlotValue {
-    /// The visible value: the value in use, "Fixed" values, or "n/a".
+    /// The value's text, as the dials and VoiceOver give it: the value in use, "Fixed" values, or "n/a".
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -704,33 +677,21 @@ enum SlotValue {
         }
     }
 
-    /// The number of a value whose word a narrow tile leaves out: "82" of the focus position "Far 82".
+    /// The text drawn on a readout: ``text(for:in:)``, except that focus shows its number without its
+    /// word ("82" for "Far 82"), so that every readout is a value alone: they all match, by the
+    /// maintainer's decision of 2026-12-29.
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - manual: The manual controls model.
-    /// - Returns: The number, or `nil` for the other controls. A focus without a position has its text
-    ///   (the dash, or "n/a"), so that the row is the same with and without one.
-    static func number(for control: ManualControl, in manual: ManualControlsModel) -> String? {
-        guard control == .focus else { return nil }
-        guard manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
+    static func visible(for control: ManualControl, in manual: ManualControlsModel) -> String {
+        guard control == .focus, manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
             return text(for: control, in: manual)
         }
         return ControlText.focusNumber(position).formatted()
     }
 
     // MARK: - The widest text (docs/design/release-1.1-final.md, section 2A)
-
-    /// The focus position with the widest text: "Middle 50".
-    static let widestFocus = 0.5
-
-    /// The focus number with the most digits, "100": ``number(for:in:)`` at its widest.
-    ///
-    /// - Parameter control: The control.
-    /// - Returns: The number, or `nil` for the other controls.
-    static func widestNumber(for control: ManualControl) -> String? {
-        control == .focus ? ControlText.focusNumber(1).formatted() : nil
-    }
 
     /// The lenses whose ranges set the readouts' widths: every rear lens of the device, so that
     /// changing lens doesn't move the row (decision 112), or, while a front camera is in use, the
@@ -753,7 +714,7 @@ enum SlotValue {
     }
 
     /// The widest text a readout can show on these lenses, as it is drawn: "12,800",
-    /// "1/16000", "10,000 K", "−3.0", "f/1.78", "Middle 50", "n/a" or the dash.
+    /// "1/16000", "10,000 K", "−3.0", "f/1.78", "100", "n/a" or the dash.
     ///
     /// It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
     /// row measures each tile with it rather than with the value in use, so no tile changes width
@@ -781,8 +742,8 @@ enum SlotValue {
     /// within a range the value with the most digits is an end: the highest ISO, the shortest
     /// shutter speed as a fraction ("1/16000"), the warmest white balance, the largest
     /// compensation. Two cases add a value that isn't an end: a long shutter speed in seconds with
-    /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop and a position of each
-    /// focus word, which are few and drawn in proportional letters.
+    /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop. Focus shows
+    /// a number whose widest is "100".
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -795,7 +756,7 @@ enum SlotValue {
             candidates += lensCandidates(for: control, on: lens).map { ControlText.value($0, of: control) }
         }
         if control == .focus {
-            candidates += [0, widestFocus, 1].map { ControlText.value($0, of: .focus) }
+            candidates.append(ControlText.focusNumber(1).formatted())
         }
         return candidates
     }
