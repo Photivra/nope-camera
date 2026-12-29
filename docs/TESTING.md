@@ -3134,6 +3134,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | controls locked | largest | left to right | dark | both | all | `NopeAppUITests/testTheControlsLockAtTheLargestTextSize` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, ready to record, a 16:9 picture as wide as the screen, with the manual controls | default | left to right | dark | iPhone | all | `NopeAppUITests/testAWideVideoIsAsWideAsTheScreen` |
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
