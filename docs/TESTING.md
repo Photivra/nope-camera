@@ -8808,7 +8808,11 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
     Simulator only. On an iPhone: the volume buttons and the Camera Control still take a photo and start
     and stop a recording; with the keyboard open, as while a preset is named, and with a sheet over the
     camera, the camera keeps its size and place; a swipe up from the lower edge still goes Home.
-12. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
+12. On an iPhone with a Home button (375 × 667): with a 16:9 video the picture has an even border at each
+    side and the lens row's end buttons are inside it; with open gate the lens row is under the picture,
+    not across its edge, over a smaller record button. In Photo held sideways, the format and the drive
+    mode's name on the picture are level.
+13. With VoiceOver, the order is the format, the pills, the meter, the line, the picture's aids, the lens
     row, the shutter row. At the largest text size below the accessibility sizes nothing is cut.
 
 ### Every ProRes codec on a device (issue #22, to be run)

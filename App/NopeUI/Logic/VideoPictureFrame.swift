@@ -61,24 +61,62 @@ enum VideoPictureFrame {
     /// decision of 2026-12-29), one point over the smallest target (AGENTS.md, "Touch targets").
     static let smallestShutter: CGFloat = 45
 
-    /// The shutter row's height under a wide video's picture, in points: the largest one where a
-    /// picture as wide as the space leaves that much, down to the smallest one where it leaves
-    /// less, so the shutter gets smaller before the picture gets narrower (the maintainer's
-    /// decision of 2026-12-29: "we can make record button smaller as needed"; issue #439).
+    /// The room under a picture as wide as the space, in points: down to the lowest place the
+    /// shutter row may have (``shutterRowReach(bottomInset:)``). Negative where such a picture would
+    /// reach past it; `nil` for a size without an area.
     ///
     /// - Parameters:
     ///   - dimensions: The recording's size, in pixels.
     ///   - space: The camera's space inside the safe area, in points.
     ///   - bottomInset: The safe area's inset below the space, in points.
+    private static func roomUnderPicture(_ dimensions: PhotoDimensions, in space: CGSize, bottomInset: CGFloat) -> CGFloat? {
+        guard let ratio = longToShort(dimensions) else { return nil }
+        return space.height + shutterRowReach(bottomInset: bottomInset) - space.width * ratio
+    }
+
+    /// Whether the lens row lies under a wide video's picture and not on its end: where the room
+    /// under the picture holds the lens row and the row of the smallest shutter. So the lens row is
+    /// wholly on the picture or wholly under it, and the picture's edge doesn't cut through its
+    /// buttons, as it did with open gate on a 375 x 667 screen (issue #439).
+    ///
+    /// - Parameters:
+    ///   - dimensions: The recording's size, in pixels.
+    ///   - space: The camera's space inside the safe area, in points.
+    ///   - bottomInset: The safe area's inset below the space, in points.
+    ///   - lensRowHeight: The lens row's height, in points.
+    ///   - smallest: The shutter row's height with the shutter at ``smallestShutter``, in points.
+    /// - Returns: `false` where the room is too small, and for a size without an area.
+    static func lensRowLiesUnderPicture(
+        _ dimensions: PhotoDimensions, in space: CGSize, bottomInset: CGFloat, lensRowHeight: CGFloat, smallest: CGFloat
+    ) -> Bool {
+        guard let room = roomUnderPicture(dimensions, in: space, bottomInset: bottomInset) else { return false }
+        return room >= lensRowHeight + smallest
+    }
+
+    /// The shutter row's height under a wide video's picture, in points: the largest one where a
+    /// picture as wide as the space leaves that much, down to the smallest one where it leaves
+    /// less, so the shutter gets smaller before the picture gets narrower (the maintainer's
+    /// decision of 2026-12-29: "we can make record button smaller as needed"; issue #439). Where
+    /// the lens row lies under the picture too
+    /// (``lensRowLiesUnderPicture(_:in:bottomInset:lensRowHeight:smallest:)``), the shutter row has
+    /// what the lens row leaves.
+    ///
+    /// - Parameters:
+    ///   - dimensions: The recording's size, in pixels.
+    ///   - space: The camera's space inside the safe area, in points.
+    ///   - bottomInset: The safe area's inset below the space, in points.
+    ///   - lensRowHeight: The lens row's height, in points.
     ///   - largest: The row's height with the shutter at its full size, in points.
     ///   - smallest: The row's height with the shutter at ``smallestShutter``, in points.
     /// - Returns: The height, from `smallest` to `largest`; `largest` for a size without an area.
     static func shutterRowHeight(
-        under dimensions: PhotoDimensions, in space: CGSize, bottomInset: CGFloat, largest: CGFloat, smallest: CGFloat
+        under dimensions: PhotoDimensions, in space: CGSize, bottomInset: CGFloat, lensRowHeight: CGFloat, largest: CGFloat,
+        smallest: CGFloat
     ) -> CGFloat {
-        guard let ratio = longToShort(dimensions) else { return largest }
-        let room = space.height + shutterRowReach(bottomInset: bottomInset) - space.width * ratio
-        return min(max(room, smallest), largest)
+        guard let room = roomUnderPicture(dimensions, in: space, bottomInset: bottomInset) else { return largest }
+        let underPicture = lensRowLiesUnderPicture(
+            dimensions, in: space, bottomInset: bottomInset, lensRowHeight: lensRowHeight, smallest: smallest)
+        return min(max(underPicture ? room - lensRowHeight : room, smallest), largest)
     }
 
     /// The shutter's diameter in a shutter row, in points: the row's height less the margin the
@@ -103,7 +141,7 @@ enum VideoPictureFrame {
     ///   - dimensions: The recording's size, in pixels.
     ///   - space: The camera's space inside the safe area, in points.
     ///   - shutterRowHeight: The shutter row's height, in points
-    ///     (``shutterRowHeight(under:in:bottomInset:largest:smallest:)``).
+    ///     (``shutterRowHeight(under:in:bottomInset:lensRowHeight:largest:smallest:)``).
     ///   - bottomInset: The safe area's inset below the space, in points.
     /// - Returns: The size, in points; zero for a size or a space without an area, and where the
     ///   shutter row leaves no room.
@@ -115,21 +153,25 @@ enum VideoPictureFrame {
     }
 
     /// How far below the foot of the camera's space the shutter row is moved, in points, so that it
-    /// starts at or under the picture's end. Where the picture leaves the row its height inside the
-    /// space, it isn't moved. Where it doesn't, the row goes down by what is missing and by half of
-    /// what it could go further, so the shutter is midway between the picture's end and the lowest
-    /// place it may have.
+    /// starts at or under the picture's end, with the lens row above it where that lies under the
+    /// picture too. Where the picture leaves them their height inside the space, nothing is moved.
+    /// Where it doesn't, the rows go down by what is missing and by half of what they could go
+    /// further, so the shutter is midway between the picture's end and the lowest place it may have.
     ///
     /// - Parameters:
     ///   - pictureHeight: The picture's height, from the top of the space, in points
     ///     (``size(of:in:shutterRowHeight:bottomInset:)``).
     ///   - spaceHeight: The height of the camera's space, in points.
     ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - lensRowUnderPicture: The lens row's height where it lies under the picture, in points;
+    ///     zero where it lies on the picture's end.
     ///   - bottomInset: The safe area's inset below the space, in points.
     /// - Returns: The distance, from zero to ``shutterRowReach(bottomInset:)``.
-    static func shutterRowDrop(pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, bottomInset: CGFloat) -> CGFloat {
+    static func shutterRowDrop(
+        pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, lensRowUnderPicture: CGFloat = 0, bottomInset: CGFloat
+    ) -> CGFloat {
         let reach = shutterRowReach(bottomInset: bottomInset)
-        let missing = min(max(shutterRowHeight - (spaceHeight - pictureHeight), 0), reach)
+        let missing = min(max(shutterRowHeight + lensRowUnderPicture - (spaceHeight - pictureHeight), 0), reach)
         guard missing > 0 else { return 0 }
         return missing + (reach - missing) / 2
     }

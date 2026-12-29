@@ -764,7 +764,26 @@ struct CameraReadyView: View {
     private var wideVideoShutterRowDrop: CGFloat {
         VideoPictureFrame.shutterRowDrop(
             pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
-            bottomInset: bottomInset)
+            lensRowUnderPicture: wideVideoLensRowLiesUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+    }
+
+    /// The shutter row's height with the smallest shutter, in points.
+    private var smallestShutterRowHeight: CGFloat {
+        CameraLayout.shutterRowHeight - ShutterButton.diameter + VideoPictureFrame.smallestShutter
+    }
+
+    /// The lens row's height in the wide video's layout, in points, shown or hidden: the shutter's
+    /// size and place follow from it, and stay as they are in clean view.
+    private var wideVideoLensRowHeight: CGFloat {
+        max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow)
+    }
+
+    /// Whether the lens row lies under the wide video's picture, not on its end
+    /// (``VideoPictureFrame/lensRowLiesUnderPicture(_:in:bottomInset:lensRowHeight:smallest:)``).
+    private var wideVideoLensRowLiesUnderPicture: Bool {
+        guard let dimensions = layoutVideoDimensions else { return false }
+        return VideoPictureFrame.lensRowLiesUnderPicture(
+            dimensions, in: size, bottomInset: bottomInset, lensRowHeight: wideVideoLensRowHeight, smallest: smallestShutterRowHeight)
     }
 
     /// The shutter row's height under a wide video's picture: its smallest height in Photo, or
@@ -774,8 +793,8 @@ struct CameraReadyView: View {
         let largest = CameraLayout.shutterRowHeight
         guard let dimensions = layoutVideoDimensions else { return largest }
         return VideoPictureFrame.shutterRowHeight(
-            under: dimensions, in: size, bottomInset: bottomInset, largest: largest,
-            smallest: largest - ShutterButton.diameter + VideoPictureFrame.smallestShutter)
+            under: dimensions, in: size, bottomInset: bottomInset, lensRowHeight: wideVideoLensRowHeight, largest: largest,
+            smallest: smallestShutterRowHeight)
     }
 
     /// The shutter's diameter in the layout in use: smaller under a wide video's picture where the
@@ -789,10 +808,17 @@ struct CameraReadyView: View {
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
     /// is hidden.
     private var wideVideoRowsHeight: CGFloat {
-        showsControls ? max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow) : 0
+        showsControls ? wideVideoLensRowHeight : 0
     }
 
-    /// The stacked layout for a video wider than a photo (issue #439; the maintainer's decision of
+    /// The lens row's margin at each side in the wide video's layout, in points: the row's usual one,
+    /// or more where the picture is narrower than the screen and the row lies on it, so the row's
+    /// end buttons are 8 points inside the picture and not beside it (seen on a 375 x 667 screen).
+    private var wideVideoLensRowMargin: CGFloat {
+        guard !wideVideoLensRowLiesUnderPicture else { return NopeSpace.m }
+        return max(NopeSpace.m, (size.width - wideVideoPictureSize.width) / 2 + NopeSpace.xs)
+    }
+
     /// 2026-12-29): the picture from the top of the space, as wide as the screen, with the lens row
     /// over its end and the shutter row under it, at its smallest height. The shutter is never on
     /// the picture: where the picture leaves the row too little of the space, the row is moved down
@@ -817,7 +843,7 @@ struct CameraReadyView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
-                            .padding(.horizontal, NopeSpace.m)
+                            .padding(.horizontal, wideVideoLensRowMargin)
                     }
                 }
                 // Q's panel covers the lens row, never the shutter row.

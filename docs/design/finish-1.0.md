@@ -196,6 +196,12 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
      their 52 points.
   3. The picture gets narrower: only on an iPhone with a Home button, which has no inset, where it is
      332 points of 375 (88%) over a 45 point shutter, against 75% in the 4:3 area.
+- **The lens row is wholly on the picture or wholly under it.** Where the room under the picture holds
+  the lens row and the row of the smallest shutter, the lens row lies under the picture and the shutter
+  row has what is left (`VideoPictureFrame.lensRowLiesUnderPicture`): open gate on 375 × 667 leaves 123
+  points, so the lens row is under the picture over a 55 point shutter, where the picture's edge cut
+  through the lens buttons. Elsewhere the lens row lies on the picture's end, and where the picture is
+  narrower than the screen its end buttons are 8 points inside the picture.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
