@@ -1239,11 +1239,12 @@ struct CameraReadyView: View {
     }
 
     /// Whether Video's status lies above the picture and its format line under it in the column
-    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:)``): both or neither,
+    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:isSideways:)``): both or neither,
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
         VideoPictureFrame.liesOutsidePicture(
-            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xxs)
+            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
+            isSideways: rotation.isSideways)
     }
 
     /// Whether Video's format line lies under the picture in the column layout: where the status

@@ -199,9 +199,12 @@ enum VideoPictureFrame {
     ///   - height: The part's measured height, in points; zero before it is measured.
     ///   - space: The space beside the picture, in points.
     ///   - margin: The space kept between the part and the picture.
-    /// - Returns: `false` where there is no such space, or it is too small.
-    static func liesOutsidePicture(height: CGFloat, space: CGFloat, margin: CGFloat) -> Bool {
-        space > 0 && space >= height + margin
+    ///   - isSideways: Whether the person holds an iPhone whose screen doesn't turn on its side:
+    ///     what lies on the picture turns upright there as one unit, and a row beside the picture
+    ///     would not, so the part stays on the picture. `false` by default.
+    /// - Returns: `false` where there is no such space, or it is too small, and held sideways.
+    static func liesOutsidePicture(height: CGFloat, space: CGFloat, margin: CGFloat, isSideways: Bool = false) -> Bool {
+        !isSideways && space > 0 && space >= height + margin
     }
 
     /// The gap between the picture and a part of Video's status that lies beside it, in points:

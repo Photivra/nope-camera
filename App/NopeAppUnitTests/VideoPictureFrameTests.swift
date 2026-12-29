@@ -183,6 +183,8 @@ struct VideoPictureFrameTests {
         // Before it is measured, in any space at all; never without space.
         #expect(VideoPictureFrame.liesOutsidePicture(height: 0, space: 8, margin: 8))
         #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
+        // Held sideways on a screen that doesn't turn, it stays on the picture, which turns upright.
+        #expect(!VideoPictureFrame.liesOutsidePicture(height: 44, space: 100, margin: 8, isSideways: true))
     }
 
     @Test func aVideosRatioIsItsLongSideOverItsShortSide() {
