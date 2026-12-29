@@ -1408,6 +1408,7 @@ struct CameraReadyView: View {
                     underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
                     maxLength: sidewaysQuickPanelMaxLength)
                 QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: beside.form)
+                    .hostsTurnedPopups(true)
                     // Within the window's width, less the padding on both sides; the tiles
                     // scroll where they are taller than that.
                     .uprightUnit(

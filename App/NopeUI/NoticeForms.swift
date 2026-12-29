@@ -44,6 +44,9 @@ struct NoticeChip: View {
     /// Presents a Help topic from the ready camera, or `nil` outside it.
     @Environment(\.cameraHelpTopicHost) private var cameraHelpTopicHost
 
+    /// Whether the chip is in a part of the camera the app turned upright.
+    @Environment(\.isInTurnedPopupHost) private var isInTurnedPopupHost
+
     /// How long the popover takes to close before Learn More's topic is presented: a popover
     /// can't stay under a sheet.
     static let popoverCloseDelay = Duration.milliseconds(400)
@@ -112,32 +115,40 @@ struct NoticeChip: View {
                 Image(systemName: severity.systemImage)
             }
         }
-        .popover(isPresented: $showsExplanation) {
-            VStack(alignment: .leading, spacing: NopeSpace.s) {
-                HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                    NoticeMark(severity)
-                    NoticeText(severity: severity, title: title, sentence: sentence)
-                }
-                if let learnMore {
-                    NoticeActions(primary: nil, learnMore: learnMore)
-                        .font(.subheadline)
+        // On an iPhone held sideways the system's popover would open in portrait, so the app draws the
+        // explanation there (``TurnedPopupHost``).
+        .turnedPopup(isPresented: $showsExplanation) { explanation }
+        .popover(isPresented: Binding(get: { showsExplanation && !isInTurnedPopupHost }, set: { showsExplanation = $0 })) {
+            explanation
+                .presentationCompactAdaptation(.popover)
+                .nightModeStyle(isNightMode)
+        }
+    }
+
+    /// The title, the sentence and Learn More.
+    private var explanation: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.s) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+                NoticeMark(severity)
+                NoticeText(severity: severity, title: title, sentence: sentence)
+            }
+            if let learnMore {
+                NoticeActions(primary: nil, learnMore: learnMore)
+                    .font(.subheadline)
+            }
+        }
+        .padding(NopeSpace.m)
+        .frame(idealWidth: NopeSize.panelMaxWidth)
+        // Learn More's topic opens from the ready camera once the popover has closed.
+        .environment(\.presentHelpTopic, cameraHelpTopicHost.map { host in
+            PresentHelpTopicAction { request in
+                showsExplanation = false
+                Task {
+                    try? await Task.sleep(for: Self.popoverCloseDelay)
+                    host(request)
                 }
             }
-            .padding(NopeSpace.m)
-            .frame(idealWidth: NopeSize.panelMaxWidth)
-            .presentationCompactAdaptation(.popover)
-            .nightModeStyle(isNightMode)
-            // Learn More's topic opens from the ready camera once the popover has closed.
-            .environment(\.presentHelpTopic, cameraHelpTopicHost.map { host in
-                PresentHelpTopicAction { request in
-                    showsExplanation = false
-                    Task {
-                        try? await Task.sleep(for: Self.popoverCloseDelay)
-                        host(request)
-                    }
-                }
-            })
-        }
+        })
     }
 }
 

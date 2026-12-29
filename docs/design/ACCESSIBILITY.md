@@ -63,6 +63,8 @@ Unchanged sentences, spoken at these moments: the lens on change; the drive mode
 
 Labels and values are the same. The Manual Controls button shows A or M and the drive strip shows symbols, so both have Large Content Viewer labels and the selected mode's name is shown in a pill on the picture.
 
+A menu or an explanation the app draws there (`UprightMenu`) acts as the system's: VoiceOver moves into it and stays in it until it closes, the escape gesture and Escape close it, and VoiceOver returns to a menu's button.
+
 ### Switch Control and Full Keyboard Access
 
 - Scanning groups, in order: status line, picture overlays, lens row, drive strip, shutter row. With Q open: the panel, then the shutter row.
