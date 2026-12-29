@@ -122,3 +122,71 @@ build, the camera pointed at the same still scene for 5 minutes per run:
 The check passes when each aid is within 10% of the baseline. If it isn't at a usable rate, the
 owner decides: a lower rate, zebras alone, or the next release (plan 1.1.0-final, 3.10).
 
+
+## The energy check of 1.3 (to be run)
+
+A reading of 1.3's code on 2026-12-29 found five places where the camera may use more energy
+than it needs. None is measured, so none is changed yet (AGENTS.md, rule 1). This check gives
+the numbers that decide which are worth changing, and the baseline every later change is
+compared with.
+
+### The candidates
+
+| | Candidate | Where in the code | The run that shows it |
+| --- | --- | --- | --- |
+| 1 | In Video the viewfinder's rate is never lowered while idle; until the idle pause the camera runs at the recording's size and rate | `CameraModel.isPreviewSeriesRunning` | V1 against P1 |
+| 2 | In Video a live aid without a LUT gets every frame at 1,600 pixels or more along the long side (10-bit while the camera records Log), for an analysis of about 160 × 120 cells four times a second | `LiveVideoFrameSize`, `LiveFrameFormat` | V2 against V1; V6 against V4 |
+| 3 | A viewfinder that draws through a LUT draws up to 60 frames a second, and in Video never slower while idle | `TableFrameRate` | V3 against V1; V7 against V4 |
+| 4 | The timecode in place of the clock is drawn up to 30 times a second while recording | `RecordingStatusView` | V5 against V4 |
+| 5 | Low Power Mode and the heat level are read for every frame | `FrameAnalysisDelegate`, `TableFrameRenderer` | Time Profiler in V6 and V7 |
+
+### Method
+
+On each test device: a Release build, the battery between 50% and 80%, Low Power Mode off, the
+same fixed screen brightness with Auto-Brightness off, nothing else running, the device on a
+tripod pointed at the same still, evenly lit scene, and cool (thermal state nominal) before each
+run. Instruments' Power Profiler records each run. A device that charges over its cable while
+it is measured may read differently from one on its battery; record how the device was
+connected, and prefer a recording made without the cable. This is an assumption to confirm
+against Apple's documentation of the Power Profiler when the check is run.
+
+Every run lasts 3 minutes and the screen is not touched after it starts. The default settings
+apply except where a run names a change. Video runs use the format a new install starts with;
+run V1 once more with the largest size at 60 frames a second where the device offers it.
+
+| Run | Mode | What is on |
+| --- | --- | --- |
+| P1 | Photo | Nothing: the rate lowers after 10 seconds, the camera pauses at 3 minutes |
+| P2 | Photo | The histogram |
+| V1 | Video, not recording | Nothing |
+| V1 again | Video, not recording | Nothing: the same run a second time, which gives the spread between two equal runs |
+| V2 | Video, not recording | The histogram |
+| V3 | Video, not recording | A LUT in the viewfinder |
+| V4 | Video, recording | Nothing, Show Timecode off |
+| V5 | Video, recording | Show Timecode on |
+| V6 | Video, recording | The histogram |
+| V7 | Video, recording | A LUT in the viewfinder |
+
+For each run record the average power of the whole run and of its CPU, GPU and display parts as
+the Power Profiler reports them, the thermal state at the end, and for P1 the average of the
+first 10 seconds apart from the rest. For V6 and V7 also record, with Time Profiler, the share
+of `FrameAnalysisDelegate.captureOutput` and `TableFrameRenderer.receive`.
+
+### Reading the results
+
+A candidate is taken up only when its run differs from the run it is compared with by more than
+the spread between the two V1 runs. Candidate 1 changes what a person sees while the camera
+waits in Video, so it also needs the maintainer's decision.
+
+| Device | Run | Average power | CPU | GPU | Display | Thermal state at the end | Connection | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | P1 | | | | | | | |
+| | P2 | | | | | | | |
+| | V1 | | | | | | | |
+| | V1 again | | | | | | | |
+| | V2 | | | | | | | |
+| | V3 | | | | | | | |
+| | V4 | | | | | | | |
+| | V5 | | | | | | | |
+| | V6 | | | | | | | |
+| | V7 | | | | | | | |
