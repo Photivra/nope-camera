@@ -97,11 +97,11 @@ struct VideoControlsTests {
     @Test func theWordNeedsRoomOnBothSidesOfTheCenteredLensButtons() {
         // The word decides: 12 points between it and the lens buttons, the same room mirrored after them.
         let wide = VideoLensRow.widthForWord(manual: 108, lenses: 148, flip: 0, mode: 44)
-        #expect(wide == 148 + 2 * 120)
+        #expect(wide == CGFloat(148 + 2 * 120))
         #expect(VideoLensRow.origins(manual: 108, lenses: 148, flip: 0, mode: 44, width: wide)[1] == 120)
         // The two buttons after the lens buttons decide: 12 points on each side of Switch Camera.
         let trailing = VideoLensRow.widthForWord(manual: 90, lenses: 148, flip: 44, mode: 44)
-        #expect(trailing == 148 + 2 * 112)
+        #expect(trailing == CGFloat(148 + 2 * 112))
         #expect(VideoLensRow.origins(manual: 90, lenses: 148, flip: 44, mode: 44, width: trailing) == [0, 112, 272, 328])
     }
 

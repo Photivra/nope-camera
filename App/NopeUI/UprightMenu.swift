@@ -35,6 +35,9 @@ struct TurnedPopup {
 
 /// The open popups of a turned part of the camera, for its host (``TurnedPopupHost``).
 struct TurnedPopups: PreferenceKey {
+    /// Creates the key. It holds no state.
+    init() {}
+
     /// None.
     static var defaultValue: [TurnedPopup] { [] }
 

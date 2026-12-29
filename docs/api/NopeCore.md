@@ -18484,8 +18484,8 @@ A copy of a saved file with only the plan's details.
 
 - Parameters:
   - file: The saved file, as it was added to Photos.
-  - plan: The plan of the copy: every optional detail removed, with the person's Standard
-    File Tags choice (``ShareWithoutDetails/settings(from:)``).
+  - plan: The plan of the copy: every optional detail removed, with the person's Color
+    Space Tags choice (``ShareWithoutDetails/settings(from:)``).
 - Returns: The copy, unsigned, or `nil` when it can't be made for this file.
 
 ## `DevelopedFileOptions`
@@ -35612,6 +35612,17 @@ case orientation
 
 Orientation.
 
+## `LockedMetadataItem/versionNumbers`
+
+public, declared in `Sources/NopeCore/MetadataSettingsPresentation.swift`
+
+```swift
+case versionNumbers
+```
+
+The version numbers of HEIF and JPEG files, `ExifVersion` and `FlashpixVersion`: fixed
+values the photo file standard asks for. The one item a photo opens without.
+
 ## `LookInputError`
 
 public, declared in `Sources/NopeCore/LookInputs.swift`
@@ -41805,29 +41816,26 @@ starts from an empty dictionary and copies in only the values of fields in the a
 future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 built from the same policy.
 
-## `MetadataPlan/addStandardFileTags(for:to:)`
+## `MetadataPlan/addFixedEXIFTags(to:)`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-func addStandardFileTags(for format: PhotoFormat, to result: inout [String : Any])
+func addFixedEXIFTags(to result: inout [String : Any])
 ```
 
-Adds the standard file tags (``MetadataSettings/writesStandardFileTags``) a file doesn't
-have yet: in a HEIF or JPEG the EXIF `ExifVersion`, `ComponentsConfiguration`,
-`FlashpixVersion` and `ColorSpace`, and in any file with a GPS directory its `GPSVersionID`. Each is a fixed
-value from the Exif standard on the allowlist (locked image structure, or the location
-item's GPS fields), so nothing identifying is added; a value the source already has is
-kept.
+Adds the fixed EXIF tags a HEIF or JPEG doesn't have yet: `ExifVersion` and
+`FlashpixVersion`, always (the maintainer's decision of 2026-12-28), and `ColorSpace` and
+`ComponentsConfiguration` with the color space tags on
+(``MetadataSettings/writesColorSpaceTags``). Each is a fixed value from the Exif standard on the allowlist (locked image
+structure), so nothing identifying is added; a value the source already has is kept.
 
 ImageIO writes no `YCbCrPositioning` (IFD0 `0x0213`): `CGImageProperties.h` has no key for
 it, and neither the `{TIFF}` dictionary nor an XMP `tiff:YCbCrPositioning` tag puts it in
 a JPEG's EXIF (macOS 27.2, 2026-11-16). It also drops `ColorSpace` from a Display P3
 JPEG; a Display P3 HEIF keeps it (`docs/TESTING.md`, "External validators").
 
-- Parameters:
-  - format: The file's format.
-  - result: The property dictionary being built.
+- Parameter result: The property dictionary being built.
 
 ## `MetadataPlan/allowlist(for:signed:developSettings:)`
 
@@ -42169,8 +42177,9 @@ Builds the ImageIO property dictionary to write a file with, from the system's m
 Privacy rule: the result starts empty, and only allowlisted values are copied in
 (AGENTS.md, "Build metadata from the allowlist"). The app's name, the generic camera model,
 the person's name and copyright, the ``location`` and a mirrored orientation
-(``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``, with an empty
-string for each one whose switch is off.
+(``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``: with their
+switch off, ``unknownDateTime`` for the date and an empty string for the others. A GPS
+directory always has its ``gpsVersion``, which the Exif standard requires there.
 
 - Parameters:
   - format: The file's format.
@@ -42222,9 +42231,9 @@ Measured on an iPhone 16 Pro Max with iOS 27.2.1 (issue #65):
 the replacement metadata's `{TIFF}` dictionary has all four keys. Leaving out any one of
 them fails; an empty string for each works; `NSNull` doesn't. Apple doesn't document the
 requirement. Privacy rule: when a field's switch is off, the app writes an empty string, never
-a made-up value, so the DNG still says nothing about the date, camera or software; with the
-standard file tags on, the date is the Exif standard's all-blank "unknown" form instead
-(``unknownDateTime``), which holds no date either.
+a made-up value, so the DNG still says nothing about the date, camera or software; the date is
+the Exif standard's all-blank "unknown" form instead (``unknownDateTime``), which holds no
+date either.
 
 ## `MetadataPlan/settings`
 
@@ -42313,8 +42322,7 @@ public, declared in `Sources/NopeCore/MetadataPlan.swift`
 static let unknownDateTime: String
 ```
 
-The `DateTime` a DNG carries when its date switch is off and the standard file tags are
-on: the Exif standard's form for an unknown date, "all the character spaces except colons
+The `DateTime` a DNG carries when its date switch is off: the Exif standard's form for an unknown date, "all the character spaces except colons
 filled with blank characters" (Exif 2.32 and 3.0, `DateTime`). It says nothing about when
 the photo was taken, and `exiftool -validate` accepts it, where it reports an empty string
 as an invalid date. It is still a value, so AVFoundation's need for the key (issue #65)
@@ -42758,6 +42766,28 @@ default (owner decision, issue #80): a signed photo names the app and its versio
 maker (the manifest's claim generator, `docs/PRIVACY.md`, "Content Credentials"), so
 signing is the person's choice. A stored value is kept as saved.
 
+## `MetadataSettings/writesColorSpaceTags`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var writesColorSpaceTags: Bool { get set }
+```
+
+Whether HEIF and JPEG files carry the EXIF tags that describe their colors: `ColorSpace`
+(sRGB, or uncalibrated for Display P3) and `ComponentsConfiguration` (Y, Cb, Cr). On by
+default, and outside the master switch, like ``signsPhotos`` (the maintainer's decision of
+2026-12-28). None of the values identifies anything.
+
+The Exif standard requires both tags in a JPEG; a picture opens without them. The color
+profile is not part of the choice: every file keeps its profile, because its colors are
+wrong without it. A DNG gets neither tag.
+
+In 1.2 the choice was `writesStandardFileTags` and covered four more values, which are now
+always written where they apply: `ExifVersion` and `FlashpixVersion` in every HEIF and
+JPEG, `GPSVersionID` with every location, and a DNG's blank date
+(``MetadataPlan/unknownDateTime``) whenever ``MetadataItem/dateAndTime`` is off.
+
 ## `MetadataSettings/writesRAWPreview`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -42781,16 +42811,7 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var writesStandardFileTags: Bool { get set }
 ```
 
-Whether files carry the tags the Exif standard requires that say nothing about the photo,
-the device or the person ("Standard File Tags", owner decision 2026-11-16): on by default,
-and outside the master switch, like ``signsPhotos``.
-
-When on, ``MetadataPlan`` writes into HEIF and JPEG files the EXIF `ExifVersion` (2.32),
-`ComponentsConfiguration` (Y, Cb, Cr), `FlashpixVersion` (1.0) and `ColorSpace` (sRGB, or
-uncalibrated for Display P3), into every file with a location the GPS `GPSVersionID`
-(2.3.0.0), and into a DNG whose date switch is off a `DateTime` of blanks and colons,
-the Exif standard's "unknown" form, instead of an empty string. Off writes the minimal set
-the app wrote before. None of the values identifies anything.
+The name of ``writesColorSpaceTags`` in 1.2, when it covered more tags.
 
 ## `MetadataTextOptions`
 
@@ -50233,6 +50254,18 @@ Factory Defaults change it.
 
 - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
 
+## `NopeSettings/setWritesColorSpaceTags(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setWritesColorSpaceTags(_ isOn: Bool)
+```
+
+Turns the color space tags on or off, and saves the change.
+
+- Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+
 ## `NopeSettings/setWritesRAWPreview(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50253,9 +50286,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setWritesStandardFileTags(_ isOn: Bool)
 ```
 
-Turns the standard file tags on or off, and saves the change.
+The name of ``setWritesColorSpaceTags(_:)`` in 1.2, when the choice covered more tags.
 
-- Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
+- Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
 
 ## `NopeSettings/setZebraLevel(_:)`
 
@@ -55308,6 +55341,17 @@ The generic camera model the files were written with
 (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from the
 exact one.
 
+## `PhotoDetails/hasHEIFOrJPEG`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+var hasHEIFOrJPEG: Bool { get }
+```
+
+Whether a HEIF or JPEG is among the files: the only formats the Color Space Tags are
+written into, so an interface shows their state only for a photo with one.
+
 ## `PhotoDetails/holds(_:_:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
@@ -55350,12 +55394,12 @@ let inPhotos: PhotosPairing?
 How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
 as its own.
 
-## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesColorSpaceTags:appName:genericCameraModel:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "", genericCameraModel: String)
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String)
 ```
 
 Creates details.
@@ -55373,10 +55417,36 @@ Creates details.
   - lensAndCamera: The lens and camera names in the files, or `nil`.
   - capture: What the camera reported, or `nil`.
   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
-  - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+  - writesColorSpaceTags: Whether the Color Space Tags were written. Defaults to `true`.
   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
     package has no default.
+
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool, appName: String = "", genericCameraModel: String)
+```
+
+Creates details as 1.2 did, with the Color Space Tags' earlier name.
+
+- Parameters:
+  - files: Each file's details.
+  - exposure: The exposure as written.
+  - items: What happened to each optional item.
+  - lockedItems: The locked items kept.
+  - signature: The signature status.
+  - timings: The timings.
+  - rawClipping: The RAW clipping, or `nil`.
+  - distortionCorrection: The lens's distortion correction, or `nil`.
+  - lensAndCamera: The lens and camera names in the files, or `nil`.
+  - capture: What the camera reported, or `nil`.
+  - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
+  - writesStandardFileTags: See ``writesColorSpaceTags``.
+  - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 
 ## `PhotoDetails/integer(_:in:directory:)`
 
@@ -55709,15 +55779,25 @@ The values of a tag in a directory, or none if the file doesn't have it.
   - directory: The directory. Defaults to IFD0.
 - Returns: The values.
 
+## `PhotoDetails/writesColorSpaceTags`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let writesColorSpaceTags: Bool
+```
+
+Whether the files were written with the Color Space Tags (``MetadataSettings/writesColorSpaceTags``).
+
 ## `PhotoDetails/writesStandardFileTags`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-let writesStandardFileTags: Bool
+var writesStandardFileTags: Bool { get }
 ```
 
-Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
+The name of ``writesColorSpaceTags`` in 1.2, when the choice covered more tags.
 
 ## `PhotoDetails/writtenItems`
 
@@ -56867,7 +56947,7 @@ actor.
 
 - Parameters:
   - files: The saved files, as they were added to Photos.
-  - metadata: The person's metadata choices now; only Standard File Tags is taken.
+  - metadata: The person's metadata choices now; only the choice about the color space tags is taken.
 - Returns: The copies, or why there are none.
 
 ## `PhotoSaver/dngLook`
@@ -68633,8 +68713,8 @@ static func settings(from current: MetadataSettings) -> MetadataSettings
 ```
 
 The metadata choices of a copy without optional details: exactly those of "Remove All
-Optional Details", with the person's Standard File Tags choice, and no signature (a
-signature doesn't survive a change to the file; string 32).
+Optional Details", with the person's Color Space Tags choice, and no
+signature (a signature doesn't survive a change to the file; string 32).
 
 A copy of a DNG keeps the preview the saved file has, whatever
 ``MetadataSettings/writesRAWPreview`` says now: it is part of the image data the copy must
