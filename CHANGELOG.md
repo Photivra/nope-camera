@@ -11,7 +11,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Site: the home page is shorter. Each section shows the main statements of the App Store description, still word for word, and links to Help for the rest of the limits.
 - Site: links to the source code repository and the App Store page open in a new tab, and say so to screen readers.
 - Site: the privacy policy, Help and support, and Accessibility pages are shorter. The policy says the same things in fewer words: nothing about what the app does with your data has changed. Its effective date is new because its text is.
-- Help: The Honesty screen is shorter, in the app and on the site.
 
 ## [1.2.0] - 2026-12-27
 
