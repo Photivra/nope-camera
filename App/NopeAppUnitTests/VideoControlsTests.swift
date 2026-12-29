@@ -9,7 +9,10 @@ import Testing
 /// (issue #22; docs/design/release-1.3.md, sections 1 to 3 and 8).
 @MainActor
 struct VideoControlsTests {
-    /// A plan for a format at 4K and 30 frames a second.
+    /// Every format the app offers, in the package's order: all but ProRes 422 Proxy (`VideoConfig`).
+    nonisolated static let offeredFormats = VideoFormat.allCases.filter(VideoConfig.options.offeredFormats.contains)
+
+    /// A plan for a format at 4K and 30 frames a second, or `nil` for one the app doesn't offer.
     static func plan(
         _ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilization: VideoStabilization = .off, timeLapse: TimeLapse? = nil
     ) -> VideoPlan? {
@@ -176,7 +179,7 @@ struct VideoControlsTests {
     @Test(arguments: [
         (VideoFormat.proResRAWHQ, "ProRes RAW HQ · 4K · 30 fps"), (.proResRAW, "ProRes RAW · 4K · 30 fps"),
         (.appleLog2ProRes, "Apple Log 2 · ProRes 422 HQ · 4K · 30 fps"), (.appleLog2ProResLT, "Apple Log 2 · ProRes 422 LT · 4K · 30 fps"),
-        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResProxy, "Apple Log · ProRes 422 Proxy · 4K · 30 fps"),
+        (.appleLogProRes422, "Apple Log · ProRes 422 · 4K · 30 fps"), (.appleLogProResLT, "Apple Log · ProRes 422 LT · 4K · 30 fps"),
         (.standardProRes, "ProRes 422 HQ · Processed · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
