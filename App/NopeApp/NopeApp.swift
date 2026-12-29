@@ -437,7 +437,7 @@ struct NopeApp: App {
         .environment(\.cameraGravitySource, Self.gravitySource)
         .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
         .environment(\.safeAreaShare, ViewfinderConfig.safeAreaShare)
-        .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
+        .environment(\.cameraPresentsSheet, SheetPresentationAction { [orientation] in AppDelegate.setSheetPresented($0, held: orientation.rotation) })
         // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
         // The Lock Screen camera has no Appearance sheet.
         .environment(\.colorPickerPresenter, Self.simulatesLockScreenCamera ? nil : SystemColorPicker.presenter)

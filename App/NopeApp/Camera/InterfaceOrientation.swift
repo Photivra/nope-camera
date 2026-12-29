@@ -12,9 +12,12 @@ import UIKit
 /// UIKit asks the app delegate for the window's orientations
 /// (`application(_:supportedInterfaceOrientationsFor:)`), which takes the place of the Info.plist
 /// list; the Info.plist still lists landscape so a sheet can turn. When a sheet opens or closes,
-/// ``setSheetPresented(_:)`` tells UIKit to ask again
+/// ``setSheetPresented(_:held:)`` tells UIKit to ask again
 /// (`UIViewController.setNeedsUpdateOfSupportedInterfaceOrientations()`, iOS 16), so the sheet
-/// turns to match the device, and the camera turns back to portrait when it closes.
+/// turns to match the device, and the camera turns back to portrait when it closes. With the iPhone
+/// lying flat the system has no way up to match and leaves the window in portrait, while the camera's
+/// controls keep the way the iPhone was held last (``DeviceOrientation``); so the window is asked to
+/// open the sheet that way too (`UIWindowScene.requestGeometryUpdate(_:errorHandler:)`).
 final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Whether a sheet is open over the iPhone camera, so the interface may turn.
     @MainActor private static var allowsLandscape = false
@@ -42,14 +45,58 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         traits?.horizontalSizeClass == .regular && traits?.verticalSizeClass == .regular
     }
 
+    /// Counts the changes, so a turn waiting for a sheet that has since closed or opened is dropped.
+    @MainActor private static var change = 0
+
+    /// How long a turn waits for the sheet to stand still, in milliseconds, before it goes ahead: far
+    /// longer than a sheet's own animation.
+    private static let longestWait = 2_000
+
     /// Lets the iPhone interface turn while a sheet is open, and returns it to portrait when the
-    /// sheet closes.
+    /// sheet closes. The turn waits until the sheet has finished opening or closing: a turn that began
+    /// during it was taken back by the system as the sheet arrived, and made again after that, so
+    /// Settings flipped three times.
     ///
-    /// - Parameter isPresented: Whether a sheet is open over the camera.
-    @MainActor static func setSheetPresented(_ isPresented: Bool) {
-        guard allowsLandscape != isPresented else { return }
-        allowsLandscape = isPresented
-        updateOrientations()
+    /// - Parameters:
+    ///   - isPresented: Whether a sheet is open over the camera.
+    ///   - rotation: The way the camera's controls are turned, which the sheet opens in.
+    @MainActor static func setSheetPresented(_ isPresented: Bool, held rotation: UprightRotation) {
+        change += 1
+        let thisChange = change
+        Task {
+            let start = ContinuousClock.now
+            while !isSheetStill(isPresented), ContinuousClock.now - start < .milliseconds(longestWait) {
+                try? await Task.sleep(for: .milliseconds(10))
+                guard change == thisChange else { return }
+            }
+            guard change == thisChange, allowsLandscape != isPresented else { return }
+            allowsLandscape = isPresented
+            updateOrientations()
+            if isPresented { openSideways(rotation) }
+        }
+    }
+
+    /// Whether the iPhone's sheet has finished opening, or closing.
+    ///
+    /// - Parameter isPresented: Whether a sheet is to be open.
+    @MainActor private static func isSheetStill(_ isPresented: Bool) -> Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let sheet = scenes.lazy.compactMap({ $0.keyWindow?.rootViewController?.presentedViewController }).first else {
+            return !isPresented
+        }
+        return isPresented && !sheet.isBeingPresented && !sheet.isBeingDismissed
+    }
+
+    /// Turns the iPhone's window the way the camera's controls are turned, for the sheet opening over
+    /// them. Upright nothing is asked: the window is in portrait already.
+    ///
+    /// - Parameter rotation: The way the camera's controls are turned.
+    @MainActor private static func openSideways(_ rotation: UprightRotation) {
+        guard UIDevice.current.userInterfaceIdiom == .phone, let orientations = rotation.interfaceOrientations else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes
+        where !rotatesFreely(scene.traitCollection) {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations))
+        }
     }
 
     /// Asks UIKit again for the orientations after the window's size classes change, as when a
@@ -74,6 +121,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+extension UprightRotation {
+    /// The orientation of a window that reads upright with the iPhone held this way, or `nil` upright.
+    /// The interface turns against the device: a device in landscape left has its interface in
+    /// landscape right (`UIInterfaceOrientation`).
+    fileprivate var interfaceOrientations: UIInterfaceOrientationMask? {
+        switch self {
+        case .portrait: nil
+        case .landscapeLeft: .landscapeRight
+        case .landscapeRight: .landscapeLeft
+        }
+    }
+}
+
 /// Tells the app delegate when the window's size classes change (``AppDelegate/windowSizeClassesChanged()``),
 /// so a foldable iPhone's outer display returns to portrait after folding.
 struct FollowsWindowSizeClasses: ViewModifier {
@@ -87,9 +147,12 @@ struct FollowsWindowSizeClasses: ViewModifier {
     ///
     /// - Parameter content: The content.
     func body(content: Content) -> some View {
-        content.onChange(of: [horizontalSizeClass, verticalSizeClass]) {
-            AppDelegate.windowSizeClassesChanged()
-        }
+        content
+            // An iPhone's camera is in portrait only: in a window turned for a sheet it isn't drawn.
+            .environment(\.hidesCameraInSidewaysWindow, UIDevice.current.userInterfaceIdiom == .phone)
+            .onChange(of: [horizontalSizeClass, verticalSizeClass]) {
+                AppDelegate.windowSizeClassesChanged()
+            }
     }
 }
 
