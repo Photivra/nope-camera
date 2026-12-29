@@ -70,7 +70,35 @@ struct WindowUprightRotation: ViewModifier {
     }
 }
 
+/// Leaves the camera undrawn, with only its background, in an iPhone window lying on its side
+/// (``SwiftUICore/EnvironmentValues/hidesCameraInSidewaysWindow``). The iPhone's camera is laid out in
+/// portrait only, and its window lies on its side only for a sheet. The window turns back once the
+/// sheet has closed; until then the camera behind it was laid out for the sideways window, with its
+/// controls squeezed and turned the wrong way.
+struct HidesCameraInSidewaysWindow: ViewModifier {
+    /// Whether the app keeps its camera in portrait.
+    @Environment(\.hidesCameraInSidewaysWindow) private var hidesCamera
+
+    /// The vertical size class: compact in an iPhone window lying on its side.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Creates the modifier. It reads everything from the environment.
+    init() {}
+
+    /// The camera, drawn or not.
+    ///
+    /// - Parameter content: The camera, without its background.
+    func body(content: Content) -> some View {
+        content.opacity(hidesCamera && verticalSizeClass == .compact ? 0 : 1)
+    }
+}
+
 extension EnvironmentValues {
+    /// Whether the camera isn't drawn while its window is compact in height, as an iPhone's window lying
+    /// on its side for a sheet. `false` by default, for an app whose camera turns with the window. The
+    /// app target sets it on iPhone.
+    @Entry public var hidesCameraInSidewaysWindow = false
+
     /// Whether the person chose the theme's color for recording (Theme Color for Recording in
     /// Settings, Video). `false` by default, so a drawing of the record button elsewhere, as in Quick
     /// Start, is red. ``CameraReadyView`` sets it.
