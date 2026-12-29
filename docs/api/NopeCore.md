@@ -20028,6 +20028,64 @@ case notDetermined
 
 The person hasn't been asked yet.
 
+## `DriveConcern`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum DriveConcern
+```
+
+A reason the system gives for not recommending a drive for recording (issue #251). Apple lists
+what it asks of a drive in "About Apple ProRes on iPhone" (https://support.apple.com/109041).
+
+The cases are in the order an interface shows them when it has room for one: what the person
+can change about the drive itself comes first.
+
+Stability: stable since 1.3.
+
+## `DriveConcern/encrypted`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+case encrypted
+```
+
+The drive is encrypted.
+
+## `DriveConcern/slow`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+case slow
+```
+
+The system finds that the drive writes too slowly.
+
+## `DriveConcern/speedUnknown`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+case speedUnknown
+```
+
+The system couldn't tell how fast the drive writes.
+
+## `DriveConcern/unsupportedFormat`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+case unsupportedFormat
+```
+
+The drive's file system isn't one the system supports for recording.
+
 ## `DriveFileName`
 
 public (SPI, not promised), declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
@@ -21836,6 +21894,17 @@ An external drive that is connected to the device and can take recordings and ph
 
 Stability: stable since 1.3.
 
+## `ExternalDrive/concerns`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+let concerns: Set<DriveConcern>
+```
+
+Why the system doesn't recommend the drive, empty when it gives no reason: iOS names its
+reasons from iOS 27 on, so a drive that isn't recommended can have none.
+
 ## `ExternalDrive/fits(bytes:)`
 
 internal, declared in `Sources/NopeCore/PhotoDrive.swift`
@@ -21869,12 +21938,12 @@ let id: String
 The drive's identifier, the same each time it is connected. ``VideoSettings/driveID`` stores
 it. It stays on the device and is never written into a file.
 
-## `ExternalDrive/init(id:name:freeBytes:isRecommended:)`
+## `ExternalDrive/init(id:name:freeBytes:isRecommended:concerns:)`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
 
 ```swift
-init(id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true)
+init(id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true, concerns: Set<DriveConcern> = [])
 ```
 
 Describes a drive.
@@ -21884,6 +21953,7 @@ Describes a drive.
   - name: The name as the system gives it.
   - freeBytes: The free space in bytes; a negative number counts as unknown.
   - isRecommended: Whether the system finds it suitable for recording.
+  - concerns: The system's reasons when it doesn't; none when it gives none.
 
 ## `ExternalDrive/isRecommended`
 
@@ -21895,6 +21965,17 @@ let isRecommended: Bool
 
 Whether the system finds the drive suitable for recording. An interface says so when it
 doesn't; the person may still use it.
+
+## `ExternalDrive/mainConcern`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+var mainConcern: DriveConcern? { get }
+```
+
+The one reason an interface with room for a single line shows: the first of ``concerns`` in
+the order of ``DriveConcern``'s cases, or `nil` when the system gave none.
 
 ## `ExternalDrive/maximumNameLength`
 

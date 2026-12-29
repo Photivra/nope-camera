@@ -3436,6 +3436,23 @@ iOS count as denied: the app must not assume access it can't confirm.
 
 - Parameter status: `AVExternalStorageDevice.authorizationStatus`.
 
+## `DriveConcern/init(_:)`
+
+internal, declared in `Sources/NopeCapture/DriveConcern+AVFoundation.swift`
+
+```swift
+init?(_ reason: AVExternalStorageDevice.ReasonNotRecommendedForCaptureUse)
+```
+
+Converts one of the system's reasons for not recommending a drive
+(https://developer.apple.com/documentation/avfoundation/avexternalstoragedevice/reasonnotrecommendedforcaptureuse).
+A reason added in a later iOS has no case, so it becomes `nil`: the interface then says only
+that the drive isn't recommended.
+
+Requires iOS 27, where the system first names its reasons.
+
+- Parameter reason: An element of `AVExternalStorageDevice.reasonsNotRecommendedForCaptureUse`.
+
 ## `FileRecording`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
@@ -8523,7 +8540,66 @@ Which devices record ProRes to their own storage only in Pro Video Storage.
 iOS has no value for it. Without the space, an iPhone 18 Pro raises "Capturing ProRes on this device
 requires Pro Video Storage" as the recording starts, which ends the app (2026-12-29). An iPhone 16 Pro
 Max has the space too, had none set up and saved ProRes inside (2026-12-29), so having it
-(`AVProVideoStorage.isSupported`) doesn't show that it is needed. The hardware model decides instead.
+(`AVProVideoStorage.isSupported`) doesn't show that it is needed. The hardware model is the first
+guess, and iOS's own refusal of a recording corrects it (``Refusals``).
+
+## `ReservedStorageRequirement/Refusals`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class Refusals
+```
+
+Whether iOS refused a ProRes recording to the device's own storage since the app started.
+
+The model list is a guess for every model that wasn't tried (issue #438 for iPads). Where it
+says a device doesn't need the space and iOS refuses the recording all the same, the refusal is
+remembered here, so the device counts as needing it from then on: the camera goes on in a
+format that records, and ProRes waits for the space or a drive. Kept in memory only, never
+stored or logged.
+
+## `ReservedStorageRequirement/Refusals/init()`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+init()
+```
+
+Creates it with nothing refused.
+
+## `ReservedStorageRequirement/Refusals/note()`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+func note()
+```
+
+Remembers that iOS refused a ProRes recording to the device.
+
+## `ReservedStorageRequirement/Refusals/shared`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static let shared: ReservedStorageRequirement.Refusals
+```
+
+The refusals of this run of the app.
+
+## `ReservedStorageRequirement/Refusals/wasNoted`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+var wasNoted: Bool { get }
+```
+
+Whether iOS refused a ProRes recording to the device.
 
 ## `ReservedStorageRequirement/applies(to:)`
 
@@ -8549,6 +8625,22 @@ static var deviceModel: String { get }
 
 This device's hardware model from `uname`, such as `iPhone19,2`. It is used for the rule only: never
 logged, stored or written to a file.
+
+## `ReservedStorageRequirement/isRequired(on:refusals:)`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static func isRequired(on model: String, refusals: Refusals = .shared) -> Bool
+```
+
+Whether this device records ProRes to its own storage only in the space.
+
+- Parameters:
+  - model: The hardware model, such as `iPhone19,2`.
+  - refusals: What iOS refused. Defaults to this run's.
+- Returns: `true` when the model list says so (``applies(to:)``), or iOS refused a ProRes
+  recording to the device.
 
 ## `ResourceStaging`
 
@@ -12239,12 +12331,12 @@ static let frameRates: [VideoFrameRate]
 The frame rates offered, in frames per second, where a format has them
 (docs/design/release-1.3.md, section 5).
 
-## `VideoCatalog/options(from:storageBytes:)`
+## `VideoCatalog/options(from:storageBytes:model:)`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil) -> [VideoFormatOption]
+static func options(from formats: [CameraVideoFormat], storageBytes: Int64? = nil, model: String = ReservedStorageRequirement.deviceModel) -> [VideoFormatOption]
 ```
 
 Everything a camera can record.
@@ -12257,6 +12349,8 @@ that with a drive the whole range is offered (`VideoPlan` takes the first that f
   - formats: The camera's formats.
   - storageBytes: The size of the device's own storage, in bytes, or `nil` when unknown, which
     counts as large.
+  - model: The hardware model, which decides what counts as little storage
+    (``smallStorageBytes(for:)``). Defaults to this device's.
 - Returns: The options, the least processed format first.
 
 ## `VideoCatalog/pixelFormats(for:)`
@@ -12315,6 +12409,35 @@ static let smallStorageBytes: Int64
 
 The storage below which a device counts as a 128 GB model, in bytes: between 128 GB and the
 next size iPhones are sold with, 256 GB.
+
+## `VideoCatalog/smallStorageBytes(for:)`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static func smallStorageBytes(for model: String) -> Int64
+```
+
+The storage below which a device records ProRes inside in 1080p only.
+
+- Parameter model: The hardware model, such as `iPad17,3`.
+- Returns: ``smallStorageBytesOnIPad`` for an iPad and ``smallStorageBytes`` for every other
+  model, in bytes.
+
+## `VideoCatalog/smallStorageBytesOnIPad`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let smallStorageBytesOnIPad: Int64
+```
+
+The storage below which an iPad counts as a small model, in bytes: between 256 GB and the next
+size iPad Pro is sold with, 512 GB. "ProRes video recording up to 4K at 30 fps (1080p at 30 fps
+for 256GB storage)" (Apple, iPad Pro technical specifications, read 2026-12-29).
+
+**Assumption** until an iPad Pro is tried: that iOS refuses 4K ProRes inside a 256 GB iPad as
+it does inside a 128 GB iPhone.
 
 ## `VideoCatalog/tenBit420`
 
