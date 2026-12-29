@@ -371,7 +371,7 @@ struct VideoPillTests {
     /// On an iPhone held sideways, at the smallest one's bar and at a large one's: no part covers another or
     /// leaves the line, and at the default text size the line keeps to the bar's 44 points, with every
     /// value a recording can have.
-    @Test(arguments: VideoFormat.allCases, [399.0, 640])
+    @Test(arguments: VideoControlsTests.offeredFormats, [399.0, 640])
     func theSidewaysStatusRowStaysInItsBar(format: VideoFormat, width: Double) async throws {
         let context = await context("VideoPillTests.sideways.\(format).\(width)")
         await context.model.send(.video(.setMode(.video)))

@@ -1380,10 +1380,6 @@
         }
       }
     },
-    "Photos and Video" : {
-      "comment" : "Section header on the LUTs page in Settings, above a list of the kinds of photos and videos and what a LUT does to each.",
-      "extractionState" : "manual"
-    },
     "Photos Couldn't Be Opened" : {
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
       "extractionState" : "manual"
