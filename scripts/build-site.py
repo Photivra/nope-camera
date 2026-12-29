@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds the public site, nope.photivra.com, into _site/ (docs/design/nope-site.md, section 14).
 
-Python standard library only. The one outside tool is the pinned Tailwind CLI in site/
-(`npm ci --ignore-scripts` in site/ first).
+Python standard library only. The outside tools are the pinned Tailwind CLI and highlight.js in
+site/ (`npm ci --ignore-scripts` in site/ first), and Node, which runs them.
 
     scripts/build-site.py [--out DIR] [--preview]
 
@@ -519,6 +519,15 @@ def tailwind():
         if result.returncode != 0:
             fail("the Tailwind CLI failed:\n" + result.stderr)
         return target.read_text(encoding="utf-8")
+
+
+def color_code(samples):
+    """The HTML of each (language, text) code sample, colored with highlight.js at build time."""
+    result = subprocess.run(["node", str(SITE / "tools" / "color-code.mjs")], cwd=ROOT, input=json.dumps(samples),
+                            capture_output=True, text=True, encoding="utf-8")
+    if result.returncode != 0:
+        fail("coloring the code samples failed:\n" + result.stderr)
+    return json.loads(result.stdout)
 
 
 def svg_size(path):
