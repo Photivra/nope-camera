@@ -73,7 +73,7 @@ extension NopeAppUITests {
     func leaveAllPhotoSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[Self.allPhotoSettingsTitle]
         guard bar.exists else { return }
-        bar.buttons["BackButton"].tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "Back didn't return to Settings", file: file, line: line)
     }
 
@@ -108,7 +108,7 @@ extension NopeAppUITests {
         guard Self.rowsOnAllPhotoSettings.contains(identifier) else { return }
         let bar = app.navigationBars[Self.allPhotoSettingsTitle]
         XCTAssertTrue(bar.appears(timeout: 10), "Back didn't return to All Photo Settings", file: file, line: line)
-        bar.buttons["BackButton"].tap()
+        app.backButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "Back didn't return to Settings", file: file, line: line)
     }
 

@@ -1709,6 +1709,23 @@ picture, turned to the new side. A turn the app never shows fails the test; it i
 so a sideways layout can't go untested while the run stays green. The one exception is the
 iPhone Duo Simulator, whose outer display doesn't pass the turn to the app: the test is skipped
 there, CI doesn't use it, and the turned layout is checked on a device ("iPhone Duo").
+`testAWideVideoIsAsWideAsTheScreen` turns the iPhone itself and leaves its two turns out on that
+Simulator, since the picture keeps its frame when the iPhone turns and so can't show whether the turn
+arrived; its upright checks still run. The same exception, only when the turn didn't arrive within 10
+seconds, have the sideways Settings tests, through
+`skipIfTheDuoDidNotTurn(_:)`: `testSettingsSearchFieldScrollsAwaySidewaysAtTheLargestSize`,
+`testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` and
+`testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize`. The Duo is known by its model identifier, iPhone19,4,
+not by the Simulator's name.
+
+On the closed iPhone Duo iOS draws a page's bar buttons (Back, "?") in a strip at the right edge of the
+screen, under the clock, and not in the navigation bar (iOS 27.2 Simulator, 2026-12-29). A test that goes
+back uses `backButton` (`UITestSupport.swift`), which finds the button in either place, not
+`navigationBars.buttons`.
+
+The time and the signal are in that strip too, so the camera is centered beside it, not across the
+window: `testVideoAtTheLargestTextSize` checks the format line against the Record button on every
+device, and against the middle of the window on every device but the iPhone Duo Simulator.
 
 A UI test that waits for something to change uses `waitUntil(timeout:poll:_:)`
 (`UITestSupport.swift`, issue #124), which checks a condition every 0.2 seconds against a
@@ -8238,6 +8255,10 @@ On a real iPhone Duo:
 
 - the outer display: the stacked layout in portrait, upright icons and text with the phone on
   its side, the bands over the picture's bottom, and the status bar strip not covering a control;
+- the outer display in Video, held sideways both ways round, while recording: the clock, the format,
+  the sound meter and the format line are at the picture's top as held and don't cover each other, and
+  the record button is under the picture (`testAWideVideoIsAsWideAsTheScreen` can't check it on the
+  Simulator);
 - the inner display held like a book and turned: the column layout, the interface turning with
   the phone, the preview and the saved photos upright (`AVCaptureDevice.RotationCoordinator`,
   with the inner display's own orientation), and the level's horizon and the grid's spiral in

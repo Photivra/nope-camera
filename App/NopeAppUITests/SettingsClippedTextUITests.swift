@@ -248,11 +248,12 @@ extension NopeAppUITests {
         // its scrolling panel, and this test is about Settings, not the way to it.
         let app = launchOnSettingsPage(
             "noRAW", page: "settings", title: "Settings", extraArguments: largest ? Self.largestTextSize : [], file: file, line: line)
+        defer { XCUIDevice.shared.orientation = .portrait }
         if sideways {
             XCUIDevice.shared.orientation = .landscapeLeft
+            try skipIfTheDuoDidNotTurn(app)
             settle()
         }
-        defer { XCUIDevice.shared.orientation = .portrait }
         try auditSettingsPage(app, largest: largest, measuredTexts: sideways && largest ? Self.systemSearchTexts : [], file: file, line: line)
         // Upright only: sideways, an element's screenshot comes back unrotated, so its lines of
         // ink can't be counted as rows.
@@ -271,7 +272,7 @@ extension NopeAppUITests {
                     + (!largest && !sideways ? Self.measuredDefaultTexts(onPad: isPad)[page.title] ?? [] : []),
                 auditsTop: sideways || Self.clippedTextTopsAuditedHere(largest: largest).contains(page.title),
                 file: file, line: line)
-            app.navigationBars[page.title].buttons["BackButton"].tap()
+            app.backButton.tap()
             leaveAllPhotoSettings(app, after: page.row, file: file, line: line)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
         }
@@ -316,6 +317,7 @@ extension NopeAppUITests {
         let app = launchOnSettingsPage("denied", page: "settings", title: "Settings", extraArguments: Self.largestTextSize)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
+        try skipIfTheDuoDidNotTurn(app)
         settle()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.exists, "the search field is shown at the list's top")
