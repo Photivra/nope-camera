@@ -38,7 +38,7 @@ line is beside the sound meter.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
 - [Lock exposure and white balance](topic:lock-exposure-white-balance).
 - [Photo while recording](topic:photo-while-recording).
-- **{ui:What Video Formats Still Process}** opens [Honesty](topic:honesty-screen).
+- **{ui:What Video Formats Still Process}** is a section of [Honesty](topic:honesty-screen).
 
 ## Stabilization {#stabilization}
 
