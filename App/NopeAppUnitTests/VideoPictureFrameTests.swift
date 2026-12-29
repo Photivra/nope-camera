@@ -25,26 +25,46 @@ struct VideoPictureFrameTests {
     }
 
     /// The spaces inside the safe area of docs/design/finish-1.0.md, 1.3, each with the inset below
-    /// it, and the picture of a 16:9 video there.
+    /// it, the picture of a 16:9 video there and the shutter's diameter under it.
     @Test(arguments: [
-        // 440 × 956: the screen's whole width.
-        (CGSize(width: 440, height: 860), 34.0, CGSize(width: 440, height: 782.22)),
-        // 402 × 874, 393 × 852, 375 × 812: a little narrower, so the shutter row stays under it.
-        (CGSize(width: 402, height: 778), 34.0, CGSize(width: 397.69, height: 707)),
-        (CGSize(width: 393, height: 759), 34.0, CGSize(width: 387, height: 688)),
-        (CGSize(width: 390, height: 763), 34.0, CGSize(width: 389.25, height: 692)),
-        (CGSize(width: 375, height: 728), 34.0, CGSize(width: 369.56, height: 657)),
-        // 375 × 667, with a Home button: no inset to reach into.
-        (CGSize(width: 375, height: 647), 0.0, CGSize(width: 314.44, height: 559)),
+        // 440 × 956: the screen's whole width over a full-size shutter.
+        (CGSize(width: 440, height: 860), 34.0, CGSize(width: 440, height: 782.22), 76.0),
+        // 402 × 874, 393 × 852, 390 × 844, 375 × 812: the whole width over a smaller shutter.
+        (CGSize(width: 402, height: 778), 34.0, CGSize(width: 402, height: 714.67), 68.33),
+        (CGSize(width: 393, height: 759), 34.0, CGSize(width: 393, height: 698.67), 65.33),
+        (CGSize(width: 390, height: 763), 34.0, CGSize(width: 390, height: 693.33), 74.67),
+        (CGSize(width: 375, height: 728), 34.0, CGSize(width: 375, height: 666.67), 66.33),
+        // 375 × 667, with a Home button: the smallest shutter, and a narrower picture.
+        (CGSize(width: 375, height: 647), 0.0, CGSize(width: 331.88, height: 590), 45.0),
     ])
-    func thePictureIsAsWideAsTheShutterRowAllows(space: CGSize, bottomInset: Double, expected: CGSize) {
-        let size = VideoPictureFrame.size(of: wide, in: space, shutterRowHeight: 88, bottomInset: bottomInset)
+    func theShutterGetsSmallerBeforeThePictureGetsNarrower(space: CGSize, bottomInset: Double, expected: CGSize, diameter: Double) {
+        let rowHeight = VideoPictureFrame.shutterRowHeight(under: wide, in: space, bottomInset: bottomInset, largest: 88, smallest: 57)
+        let size = VideoPictureFrame.size(of: wide, in: space, shutterRowHeight: rowHeight, bottomInset: bottomInset)
         #expect(abs(size.width - expected.width) < 0.01)
         #expect(abs(size.height - expected.height) < 0.01)
+        #expect(abs(VideoPictureFrame.shutterDiameter(rowHeight: rowHeight, largestRowHeight: 88, fullDiameter: 76) - diameter) < 0.01)
         // The shutter row, moved down, starts at or under the picture's end.
         let drop = VideoPictureFrame.shutterRowDrop(
-            pictureHeight: size.height, spaceHeight: space.height, shutterRowHeight: 88, bottomInset: bottomInset)
-        #expect(space.height + drop - 88 >= size.height - 0.01)
+            pictureHeight: size.height, spaceHeight: space.height, shutterRowHeight: rowHeight, bottomInset: bottomInset)
+        #expect(space.height + drop - rowHeight >= size.height - 0.01)
+    }
+
+    @Test func theShutterRowKeepsItsFullHeightForASizeWithoutAnArea() {
+        let none = PhotoDimensions(width: 0, height: 0)
+        #expect(VideoPictureFrame.shutterRowHeight(under: none, in: CGSize(width: 440, height: 860), bottomInset: 34, largest: 88, smallest: 57) == 88)
+    }
+
+    @Test func theShutterIsNeverUnderItsSmallestOrOverItsFullSize() {
+        #expect(VideoPictureFrame.smallestShutter == 45)
+        #expect(VideoPictureFrame.shutterDiameter(rowHeight: 40, largestRowHeight: 88, fullDiameter: 76) == 45)
+        #expect(VideoPictureFrame.shutterDiameter(rowHeight: 120, largestRowHeight: 88, fullDiameter: 76) == 76)
+    }
+
+    /// With the full-size shutter's row the picture gives way instead.
+    @Test func aRowThatKeepsItsHeightMakesThePictureNarrower() {
+        let size = VideoPictureFrame.size(of: wide, in: CGSize(width: 402, height: 778), shutterRowHeight: 88, bottomInset: 34)
+        #expect(abs(size.width - 397.69) < 0.01)
+        #expect(abs(size.height - 707) < 0.01)
     }
 
     @Test func aSizeOrASpaceWithoutAnAreaGivesNoPicture() {

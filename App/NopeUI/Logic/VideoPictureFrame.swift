@@ -57,6 +57,42 @@ enum VideoPictureFrame {
         max(bottomInset, 0) * reachIntoBottomInset
     }
 
+    /// The smallest the shutter gets under a wide video's picture, in points: 45 (the maintainer's
+    /// decision of 2026-12-29), one point over the smallest target (AGENTS.md, "Touch targets").
+    static let smallestShutter: CGFloat = 45
+
+    /// The shutter row's height under a wide video's picture, in points: the largest one where a
+    /// picture as wide as the space leaves that much, down to the smallest one where it leaves
+    /// less, so the shutter gets smaller before the picture gets narrower (the maintainer's
+    /// decision of 2026-12-29: "we can make record button smaller as needed"; issue #439).
+    ///
+    /// - Parameters:
+    ///   - dimensions: The recording's size, in pixels.
+    ///   - space: The camera's space inside the safe area, in points.
+    ///   - bottomInset: The safe area's inset below the space, in points.
+    ///   - largest: The row's height with the shutter at its full size, in points.
+    ///   - smallest: The row's height with the shutter at ``smallestShutter``, in points.
+    /// - Returns: The height, from `smallest` to `largest`; `largest` for a size without an area.
+    static func shutterRowHeight(
+        under dimensions: PhotoDimensions, in space: CGSize, bottomInset: CGFloat, largest: CGFloat, smallest: CGFloat
+    ) -> CGFloat {
+        guard let ratio = longToShort(dimensions) else { return largest }
+        let room = space.height + shutterRowReach(bottomInset: bottomInset) - space.width * ratio
+        return min(max(room, smallest), largest)
+    }
+
+    /// The shutter's diameter in a shutter row, in points: the row's height less the margin the
+    /// full-size shutter has in the largest row, and never under ``smallestShutter``.
+    ///
+    /// - Parameters:
+    ///   - rowHeight: The shutter row's height, in points.
+    ///   - largestRowHeight: The row's height with the shutter at its full size, in points.
+    ///   - fullDiameter: The shutter's full diameter, in points.
+    /// - Returns: The diameter, from ``smallestShutter`` to `fullDiameter`.
+    static func shutterDiameter(rowHeight: CGFloat, largestRowHeight: CGFloat, fullDiameter: CGFloat) -> CGFloat {
+        min(max(rowHeight - (largestRowHeight - fullDiameter), smallestShutter), fullDiameter)
+    }
+
     /// The picture's size: as wide as the space, in the recording's shape, standing on its shorter
     /// side, from the top of the space; narrower where that would reach into the shutter row, so the
     /// shutter never lies on the picture (the maintainer's decision of 2026-12-29, after a look on an
@@ -66,7 +102,8 @@ enum VideoPictureFrame {
     /// - Parameters:
     ///   - dimensions: The recording's size, in pixels.
     ///   - space: The camera's space inside the safe area, in points.
-    ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - shutterRowHeight: The shutter row's height, in points
+    ///     (``shutterRowHeight(under:in:bottomInset:largest:smallest:)``).
     ///   - bottomInset: The safe area's inset below the space, in points.
     /// - Returns: The size, in points; zero for a size or a space without an area, and where the
     ///   shutter row leaves no room.

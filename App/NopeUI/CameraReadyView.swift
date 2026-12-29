@@ -754,7 +754,7 @@ struct CameraReadyView: View {
     /// Video.
     private var wideVideoPictureSize: CGSize {
         layoutVideoDimensions.map {
-            VideoPictureFrame.size(of: $0, in: size, shutterRowHeight: CameraLayout.shutterRowHeight, bottomInset: bottomInset)
+            VideoPictureFrame.size(of: $0, in: size, shutterRowHeight: wideVideoShutterRowHeight, bottomInset: bottomInset)
         } ?? .zero
     }
 
@@ -763,8 +763,27 @@ struct CameraReadyView: View {
     /// (``VideoPictureFrame/shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:bottomInset:)``).
     private var wideVideoShutterRowDrop: CGFloat {
         VideoPictureFrame.shutterRowDrop(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: CameraLayout.shutterRowHeight,
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
             bottomInset: bottomInset)
+    }
+
+    /// The shutter row's height under a wide video's picture: its smallest height in Photo, or
+    /// less where a picture as wide as the screen leaves less, down to the row of the smallest
+    /// shutter (``VideoPictureFrame/shutterRowHeight(under:in:bottomInset:largest:smallest:)``).
+    private var wideVideoShutterRowHeight: CGFloat {
+        let largest = CameraLayout.shutterRowHeight
+        guard let dimensions = layoutVideoDimensions else { return largest }
+        return VideoPictureFrame.shutterRowHeight(
+            under: dimensions, in: size, bottomInset: bottomInset, largest: largest,
+            smallest: largest - ShutterButton.diameter + VideoPictureFrame.smallestShutter)
+    }
+
+    /// The shutter's diameter in the layout in use: smaller under a wide video's picture where the
+    /// row is lower than in Photo (``VideoPictureFrame/shutterDiameter(rowHeight:largestRowHeight:fullDiameter:)``).
+    private var shutterDiameter: CGFloat {
+        guard fillsWidthWithVideo else { return ShutterButton.diameter }
+        return VideoPictureFrame.shutterDiameter(
+            rowHeight: wideVideoShutterRowHeight, largestRowHeight: CameraLayout.shutterRowHeight, fullDiameter: ShutterButton.diameter)
     }
 
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
@@ -804,7 +823,7 @@ struct CameraReadyView: View {
                 // Q's panel covers the lens row, never the shutter row.
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
                 shutterRow(quickSize: NopeSize.quick)
-                    .frame(height: CameraLayout.shutterRowHeight)
+                    .frame(height: wideVideoShutterRowHeight)
                     .padding(.horizontal, NopeSpace.xl)
             }
             // The rows keep their heights and go down together, the shutter row to under the picture.
@@ -871,7 +890,7 @@ struct CameraReadyView: View {
             return VideoPictureFrame.rowsOverPicture(
                 pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height + wideVideoShutterRowDrop,
                 rowsHeight: wideVideoRowsHeight,
-                shutterRowHeight: CameraLayout.shutterRowHeight)
+                shutterRowHeight: wideVideoShutterRowHeight)
         }
         return CameraLayout.rowsOverPicture(in: stackedMiddleSpace, bandsHeight: stackedRowsHeight)
     }
@@ -1321,6 +1340,10 @@ struct CameraReadyView: View {
     private func shutterRow(quickSize: CGFloat) -> some View {
         ZStack {
             shutter
+                // Under a wide video's picture the shutter is smaller where the row is lower (issue
+                // #439): drawn to scale, in a frame of the smaller size, so its target is that size.
+                .scaleEffect(shutterDiameter / ShutterButton.diameter)
+                .frame(width: shutterDiameter, height: shutterDiameter)
                 .accessibilitySortPriority(1)
             HStack(spacing: 0) {
                 ZStack {
@@ -1335,7 +1358,7 @@ struct CameraReadyView: View {
                 .frame(maxWidth: .infinity)
                 // The shutter's place: it is drawn by the layer below, centered as in this row.
                 Color.clear
-                    .frame(width: ShutterButton.diameter, height: 1)
+                    .frame(width: shutterDiameter, height: 1)
                     .accessibilityHidden(true)
                 ZStack {
                     Color.clear.frame(width: 1, height: 1)
@@ -1554,7 +1577,7 @@ struct CameraReadyView: View {
     private var sidewaysQuickPanelMaxLength: CGFloat {
         let middle =
             fillsWidthWithVideo
-            ? max(size.height + wideVideoShutterRowDrop - CameraLayout.shutterRowHeight, 0)
+            ? max(size.height + wideVideoShutterRowDrop - wideVideoShutterRowHeight, 0)
             : min(CameraLayout.pictureHeight(forWidth: size.width) + stackedRowsHeight, stackedMiddleSpace.height)
         return max(middle - 3 * NopeSpace.xs - QuickPanelMetrics.sidewaysStatusRoom, 0)
     }

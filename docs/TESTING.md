@@ -8775,15 +8775,18 @@ camera lays the picture, the status and the lens row out that way is UI tested
 (`testAWideVideoIsAsWideAsTheScreen`). Neither has been compiled or run yet. The sizes below follow from
 the layout's rules and are not measured. On an iPhone, in Video with a 16:9 format:
 
-1. Upright, the picture starts at the top of the camera, under the clock. On a 440 point wide iPhone it
-   is as wide as the screen; on narrower ones it is a few points narrower, with an even margin on both
-   sides, and on an iPhone with a Home button about five sixths of the width.
+1. Upright, the picture starts at the top of the camera, under the clock, and is as wide as the screen. On
+   an iPhone with a Home button it is narrower, about seven eighths of the width, with an even margin on
+   both sides.
 2. The format and the pills are on the picture's top, the sound meter with the size, the frame rate and
    the time left under them. Each has its backing and reads over a bright scene and a dark one.
 3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
    own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
    picture: their row is under it, about midway between the picture's end and the Home indicator, and
-   nothing of it is cut off by the screen's edge or covered by the indicator.
+   nothing of it is cut off by the screen's edge or covered by the indicator. On iPhones narrower than
+   440 points the record button is smaller than Photo's shutter, 45 points across at the least, and its
+   ring, its disc and the stop square keep their proportions; VoiceOver's and Voice Control's frames
+   are the smaller button's.
 4. Every control takes its tap; a tap between two controls focuses.
 5. Held sideways both ways round, the picture keeps its place and size, the texts turn upright, and
    nothing lies outside the picture except the shutter row.
