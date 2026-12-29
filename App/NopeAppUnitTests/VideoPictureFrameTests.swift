@@ -194,4 +194,10 @@ struct VideoPictureFrameTests {
         #expect(!VideoPictureFrame.showsControlsWord(length: 85, rowHeight: 57))
         #expect(VideoPictureFrame.showsControlsWord(length: 0, rowHeight: 57))
     }
+
+    @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {
+        #expect(abs(VideoPictureFrame.meterRowLift(lensButtonGap: 21.4, overlayMargin: 8) - 13.4) < 0.01)
+        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 8, overlayMargin: 8) == 0)
+        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 0, overlayMargin: 8) == 0)
+    }
 }

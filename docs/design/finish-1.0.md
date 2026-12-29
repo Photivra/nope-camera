@@ -210,7 +210,8 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   itself and them: 8 points at 375 × 667, where they had 6.
 - **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
   maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
-  video. The format and the pills stay at the top. Upright, they stay under the format.
+  video, as far from that edge as the lens buttons are from the picture's end. The format and the pills
+  stay at the top. Upright, they stay under the format.
 - **iPad and the column layout: beside the picture where there is room** (the maintainer's decision of
   2026-12-29). In Video, where the space above and under the picture holds the status and the format line
   with 8 points from the picture, the status is above the picture as one row (format, sound meter,

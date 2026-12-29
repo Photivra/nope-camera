@@ -829,6 +829,22 @@ struct CameraReadyView: View {
             lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2, smallestGap: NopeSpace.xs)
     }
 
+    /// How much further than the rows' own 8 points the sound meter's row is from the picture's
+    /// lower edge as held sideways, on a wide video, in points
+    /// (``VideoPictureFrame/meterRowLift(lensButtonGap:overlayMargin:)``).
+    private var wideVideoMeterRowLift: CGFloat {
+        guard fillsWidthWithVideo else { return 0 }
+        let lensRowInset = (wideVideoLensRowHeight - lensControlsHeight) / 2
+        return VideoPictureFrame.meterRowLift(
+            lensButtonGap: wideVideoLensRowLiesUnderPicture ? 0 : lensRowInset + wideVideoLensRowLift - wideVideoShutterRowUnderPicture,
+            overlayMargin: NopeSpace.xs)
+    }
+
+    /// How far under the wide video's picture the shutter row starts, in points.
+    private var wideVideoShutterRowUnderPicture: CGFloat {
+        max(size.height + wideVideoShutterRowDrop - wideVideoShutterRowHeight - wideVideoPictureSize.height, 0)
+    }
+
     /// The lens row's margin at each side in the wide video's layout, in points: the row's usual one,
     /// or more where the picture is narrower than the screen and the row lies on it, so the row's
     /// end buttons are 8 points inside the picture and not beside it (seen on a 375 x 667 screen).
@@ -1971,6 +1987,9 @@ struct CameraReadyView: View {
                         // Only text while a recording is under way: a tap there focuses, as beside it.
                         .allowsHitTesting(!model.video.state.isActive)
                 }
+                // On a wide video as far from the picture's edge as the lens buttons are from
+                // its end, so both keep the same room from the red frame of a recording.
+                .padding(.bottom, wideVideoMeterRowLift)
             }
         }
     }

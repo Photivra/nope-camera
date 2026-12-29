@@ -176,6 +176,19 @@ enum VideoPictureFrame {
         return missing + (reach - missing) / 2
     }
 
+    /// How much further from the picture's edge than the overlay's own margin the sound meter's
+    /// row is, held sideways on a wide video, in points: so that it is as far from that edge as
+    /// the lens buttons are from the picture's end, and both keep the same room from the red
+    /// frame of a recording (the maintainer's decision of 2026-12-29).
+    ///
+    /// - Parameters:
+    ///   - lensButtonGap: The lens buttons' distance from the picture's end, in points.
+    ///   - overlayMargin: The margin the row already has from the picture's edge, in points.
+    /// - Returns: The lift; zero where the row's own margin is as much or more.
+    static func meterRowLift(lensButtonGap: CGFloat, overlayMargin: CGFloat) -> CGFloat {
+        max(lensButtonGap - overlayMargin, 0)
+    }
+
     /// Whether a part of Video's status lies beside the picture and not on it: where the space
     /// between the picture and the edge of the camera's safe space holds it with a margin from the
     /// picture, as above and under the picture of an iPad held upright (the maintainer's decision of
