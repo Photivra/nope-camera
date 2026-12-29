@@ -8744,6 +8744,20 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 11. **Little free space.** Apple asks for at least 10 percent of the device's storage free for ProRes
     (the same page). With less, record ProRes to the device and note what iOS does. The app has no
     rule for it.
+12. **On an iPad.** Nothing about ProRes was tried on an iPad. Apple lists ProRes recording for iPad
+    Pro only, "up to 4K at 30 fps (1080p at 30 fps for 256GB storage)" on the M5 model
+    (https://www.apple.com/ipad-pro/specs), and HEVC and H.264 only for iPad Air.
+    - On an iPad Air or iPad: Settings › Video › Format lists no ProRes format.
+    - On an iPad Pro: which formats the camera reports (ProRes 422, Apple Log, ProRes RAW), and each
+      records and is saved.
+    - On a 256 GB iPad Pro: whether 4K ProRes records to the device. The app's rule for small storage
+      is the iPhone's (under 200 GB, `VideoCatalog.smallStorageBytes`), so it offers 4K there; if iOS
+      refuses, the rule needs the iPad's size.
+    - Whether ProRes in 1080p at 60 fps records to an iPad Pro: Apple lists it for iPhone only.
+    - `AVExternalStorageDeviceDiscoverySession.isSupported` on each iPad, and with it whether Save To
+      shows. A 10th generation iPad reported `false`
+      (https://developer.apple.com/forums/thread/775194).
+    - Whether an iPad has Pro Video Storage in iPadOS Settings, and whether ProRes records without it.
 
 **Found on an iPhone 18 Pro, 2026-12-29** (a test build, 4K at 30 fps, a USB drive on a cable that is
 probably slow):
