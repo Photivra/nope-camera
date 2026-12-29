@@ -151,7 +151,9 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     func fillReservedVideoStorage() async {
         reservedFills += 1
         await whileFilling?()
-        reserved = reserved.map { ReservedVideoStorage(capacityBytes: $0.capacityBytes, remainingBytes: $0.capacityBytes) }
+        reserved = reserved.map {
+            ReservedVideoStorage(capacityBytes: $0.capacityBytes, remainingBytes: $0.capacityBytes, isRequired: $0.isRequired)
+        }
     }
     func openReservedVideoStorageSettings() async { reservedSettingsOpenings += 1 }
     func videoPhotoFormat() async -> CaptureFormat? { videoStarts.last?.photos == .off ? nil : photoFormat }

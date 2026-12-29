@@ -28,6 +28,10 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     /// Whether iOS is changing or using it now. No recording can start in it then.
     public let isBusy: Bool
 
+    /// Whether the device records ProRes to its own storage only in this space, so that without it ProRes
+    /// needs an external drive.
+    public let isRequired: Bool
+
     /// Creates a reading.
     ///
     /// - Parameters:
@@ -35,10 +39,12 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     ///     reports that it couldn't read it, counts as none.
     ///   - remainingBytes: What is left, in bytes; a negative number counts as nothing.
     ///   - isBusy: Whether iOS is changing or using it.
-    public init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false) {
+    ///   - isRequired: Whether the device records ProRes to its own storage only there. Defaults to `false`.
+    public init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false) {
         self.capacityBytes = max(capacityBytes, 0)
         self.remainingBytes = max(remainingBytes, 0)
         self.isBusy = isBusy
+        self.isRequired = isRequired
     }
 
     /// Whether the person has set any space aside.
@@ -52,6 +58,12 @@ public struct ReservedVideoStorage: Equatable, Sendable {
     /// - Returns: `false` for HEVC, while iOS is busy with the space, and while too little is left.
     public func isUsed(for codec: VideoFormat.Codec) -> Bool {
         codec != .hevc && !isBusy && remainingBytes >= Self.leastBytes
+    }
+
+    /// Whether ProRes can be recorded to the device's own storage. While iOS fills the space up again its
+    /// size counts, so that the camera doesn't change its format for that time.
+    var allowsProRes: Bool {
+        !isRequired || (isBusy ? capacityBytes : remainingBytes) >= Self.leastBytes
     }
 
     /// Whether iOS is to be asked to fill the space up again.

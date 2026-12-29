@@ -24,5 +24,6 @@ ProRes videos write a lot of data. Some iPhones can keep space free just for the
 - The time left on the camera is then that space's.
 - After each video the app asks iOS to fill the space again. It doesn't when too little free space would
   be left for photos.
-- With less than 10 GB left, ProRes videos go to the rest of the iPhone's storage.
-- HEVC videos, time-lapses and videos recorded to a [drive](topic:record-to-a-drive) don't use it.
+- An iPhone that has it records ProRes to its own storage only there. Without at least 10 GB, choose HEVC
+  or use a [drive](topic:record-to-a-drive).
+- HEVC videos, time-lapses and videos recorded to a drive don't use it.
