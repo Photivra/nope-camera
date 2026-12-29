@@ -206,6 +206,9 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   lens buttons are as far above it as Last Photo and Q are below it (`VideoPictureFrame.lensRowLift`):
   13 points each at 375 × 812, where the lens buttons had 6; 21 points each at 440 × 956, where they
   had 3. Worked out, not measured.
+- **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
+  maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
+  video. The format and the pills stay at the top. Upright, they stay under the format.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".

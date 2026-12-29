@@ -8257,8 +8257,9 @@ On a real iPhone Duo:
 
 - the outer display: the stacked layout in portrait, upright icons and text with the phone on
   its side, the bands over the picture's bottom, and the status bar strip not covering a control;
-- the outer display in Video, held sideways both ways round, while recording: the clock, the format,
-  the sound meter and the format line are at the picture's top as held and don't cover each other, and
+- the outer display in Video, held sideways both ways round, while recording: the clock and the format
+  are at the picture's top as held, the sound meter and the format line at its lower edge, none covers
+  another, and
   the record button is under the picture (`testAWideVideoIsAsWideAsTheScreen` can't check it on the
   Simulator);
 - the inner display held like a book and turned: the column layout, the interface turning with
@@ -8779,8 +8780,9 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 1. Upright, the picture starts at the top of the camera, under the clock, and is as wide as the screen. On
    an iPhone with a Home button it is narrower, about seven eighths of the width, with an even margin on
    both sides.
-2. The format and the pills are on the picture's top, the sound meter with the size, the frame rate and
-   the time left under them. Each has its backing and reads over a bright scene and a dark one.
+2. The format and the pills are on the picture's top. Upright, the sound meter with the size, the frame
+   rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
+   the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
 3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
    own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
    picture: their row is under it, about midway between the picture's end and the Home indicator, and

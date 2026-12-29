@@ -1662,12 +1662,14 @@ struct CameraReadyView: View {
                         }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
-                        // it, with the sound meter and the format line under it as one row, upright
-                        // and held sideways alike (issue #439). The lens row has the picture's other end.
+                        // it. Upright, the sound meter and the format line are under it as one row;
+                        // held sideways they are at the picture's lower edge as held, in the bottom
+                        // stack (the maintainer's decision of 2026-12-29: "Move audio and fps overlays
+                        // to bottom of screen"; issue #439). The lens row has the picture's other end.
                         VStack(alignment: .leading, spacing: NopeSpace.xs) {
                             wideVideoStatus
                                 .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-                            if showsControls {
+                            if showsControls, !showsMeterInBottomStack {
                                 SidewaysVideoBottomRow(isAtTop: true) {
                                     soundStatus
                                 } line: {
@@ -1807,11 +1809,11 @@ struct CameraReadyView: View {
 
     /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
     /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
-    /// its upright corner the meter lay on the status, which is on the picture then. A video as wide
-    /// as the screen keeps the meter under the status at the picture's top, since the lens row lies
-    /// on its end (issue #439).
+    /// its upright corner the meter lay on the status, which is on the picture then. So it is with a
+    /// video as wide as the screen too (the maintainer's decision of 2026-12-29; issue #439): held
+    /// upright, that video has the meter under the status at the picture's top.
     private var showsMeterInBottomStack: Bool {
-        rotation.isSideways && layout == .stacked && !fillsWidthWithVideo
+        rotation.isSideways && layout == .stacked
     }
 
     /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
