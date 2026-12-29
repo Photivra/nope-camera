@@ -8,6 +8,9 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let deviceID: String
     /// The camera format's place in `AVCaptureDevice.formats`.
     let formatIndex: Int
+    /// The camera format's pixel format (``CameraVideoFormat/pixelFormat``), which decides the codecs
+    /// the output can write.
+    let pixelFormat: String
     /// The size of the camera format's picture.
     let dimensions: PhotoDimensions
     /// What is recorded.
@@ -62,6 +65,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         guard let format = VideoCatalog.format(for: request.plan, from: formats) else { return nil }
         deviceID = request.lens.id
         formatIndex = format.index
+        pixelFormat = format.pixelFormat
         dimensions = format.dimensions
         self.format = request.plan.format
         frameRate = request.plan.frameRate
@@ -113,7 +117,7 @@ protocol VideoHardware: Sendable {
 
     /// The formats each camera was found not to write, by the camera's `uniqueID`: those whose codec
     /// its output didn't list when ``configureVideo(_:photoSwitches:)`` last configured it for their
-    /// picture (``VideoCatalog/unwrittenFormats(_:afterConfiguring:listed:)``). Empty before a camera
+    /// picture and pixels (``VideoCatalog/unwrittenFormats(_:afterConfiguring:from:listed:)``). Empty before a camera
     /// was configured for video.
     ///
     /// - Returns: The formats.

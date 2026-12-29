@@ -1395,8 +1395,11 @@ TN3104).
 Which ProRes codecs a camera writes can't be read ahead: the movie output lists them only once the camera
 runs in a format for them (TN3104, "Configuring the output"). So `VideoCatalog` offers all four ProRes 422
 codecs where a lens has a 10-bit 4:2:2 format, and both ProRes RAW codecs where it has the RAW one. When
-the camera is configured, `SystemVideo` keeps the formats whose codec the output doesn't list
-(`VideoCatalog.unwrittenFormats`), `videoCapabilities()` leaves them out from then on, and `CameraModel`
+the camera is configured, `SystemVideo` keeps the formats whose codec the output doesn't list, of those
+recorded from the pixels the camera then runs in (`VideoCatalog.unwrittenFormats`): in the 4:2:0 format HEVC
+is recorded from, the output lists no ProRes, though the same camera writes it from 4:2:2. HEVC in turn is
+never recorded from a 4:2:2 format, where the output lists only ProRes (iPhone 16 Pro Max, iOS 27.3.1,
+2026-12-29). `videoCapabilities()` leaves them out from then on, and `CameraModel`
 reads the capabilities again after every start in Video. A format the camera refuses is replaced by the
 nearest one (`VideoFormat.substitutes`: the same picture in another codec first) and the camera is started
 again, each format once. A 128 GB iPhone and a 256 GB iPad record ProRes inside in 1080p up to 30 frames a second only

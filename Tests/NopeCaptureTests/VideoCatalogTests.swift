@@ -49,10 +49,10 @@ struct VideoCatalogTests {
     @Test func aCameraWithLogOffersEachCodecThatFits() {
         let options = VideoCatalog.options(from: [videoFormat()])
         // Every ProRes 422 codec, in Log and in standard colors, each with fast 4K on a drive only;
-        // HEVC falls back to the 4:2:2 format; Apple Log 2 and RAW aren't there.
+        // HEVC isn't recorded from a 4:2:2 format; Apple Log 2 and RAW aren't there.
         let proRes = (VideoFormat.formats(with: .appleLog) + VideoFormat.formats(with: .standard)).filter { $0 != .standard }
         #expect(proRes.count == 8)
-        #expect(options.map(\.format) == proRes.flatMap { [$0, $0] } + [.standard])
+        #expect(options.map(\.format) == proRes.flatMap { [$0, $0] })
         #expect(options.allSatisfy { $0.resolution == .uhd4K && $0.stabilization == [.standard: $0.frameRates] })
         #expect(options.allSatisfy { $0.isoRange == 50...3000 && $0.exposureDurationRange == 0.0001...1 })
     }
@@ -88,7 +88,10 @@ struct VideoCatalogTests {
     /// The size of the device's storage decides it: under the threshold 4K ProRes is a drive's, and
     /// 1080p ProRes above 30 fps too. An unknown size counts as large.
     @Test func aSmallDeviceOffers4KProResOnADriveOnly() {
-        let formats = [videoFormat(0), videoFormat(1, width: 1920, height: 1080)]
+        let formats = [
+            videoFormat(0), videoFormat(1, width: 1920, height: 1080), videoFormat(2, pixels: "420v"),
+            videoFormat(3, width: 1920, height: 1080, pixels: "420v"),
+        ]
         let small = VideoCatalog.options(from: formats, storageBytes: VideoCatalog.smallStorageBytes - 1)
         let log = small.filter { $0.format == .appleLogProRes }
         #expect(log.map(\.resolution) == [.uhd4K, .hd1080, .hd1080])
@@ -155,7 +158,7 @@ struct VideoCatalogTests {
         } else if format.codec.isProRes422 {
             #expect(pixels == ["x422"])
         } else {
-            #expect(format == .standard && pixels == ["x420", "x422", "420v"])
+            #expect(format == .standard && pixels == ["x420", "420v"])
         }
     }
 
@@ -169,21 +172,30 @@ struct VideoCatalogTests {
 
     /// The formats of the configured picture whose codec the output doesn't list. HEVC is never one.
     @Test func aCodecTheOutputDoesNotListIsUnwritten() {
-        #expect(VideoCatalog.unwrittenFormats(with: .appleLog, listed: [.proRes422HQ, .proRes422]) == [.appleLogProResLT, .appleLogProResProxy])
-        #expect(VideoCatalog.unwrittenFormats(with: .standard, listed: []) == [.standardProRes, .standardProRes422, .standardProResLT, .standardProResProxy])
-        #expect(VideoCatalog.unwrittenFormats(with: .raw, listed: [.proResRAW]) == [.proResRAWHQ])
-        #expect(VideoCatalog.unwrittenFormats(with: .appleLog2, listed: Set(VideoFormat.Codec.allCases)).isEmpty)
+        #expect(VideoCatalog.unwrittenFormats(with: .appleLog, from: "x422", listed: [.proRes422HQ, .proRes422]) == [.appleLogProResLT, .appleLogProResProxy])
+        #expect(VideoCatalog.unwrittenFormats(with: .standard, from: "x422", listed: []) == [.standardProRes, .standardProRes422, .standardProResLT, .standardProResProxy])
+        #expect(VideoCatalog.unwrittenFormats(with: .raw, from: "btp2", listed: [.proResRAW]) == [.proResRAWHQ])
+        #expect(VideoCatalog.unwrittenFormats(with: .appleLog2, from: "x422", listed: Set(VideoFormat.Codec.allCases)).isEmpty)
     }
 
     /// A newer finding replaces the one for the same picture and keeps the others.
     @Test func theNewestFindingReplacesThePicturesOwn() {
         let known: Set<VideoFormat> = [.appleLogProResProxy, .standardProResLT]
         #expect(
-            VideoCatalog.unwrittenFormats(known, afterConfiguring: .appleLog, listed: [.proRes422HQ, .proRes422LT, .proRes422Proxy])
+            VideoCatalog.unwrittenFormats(known, afterConfiguring: .appleLog, from: "x422", listed: [.proRes422HQ, .proRes422LT, .proRes422Proxy])
                 == [.appleLogProRes422, .standardProResLT])
         #expect(
-            VideoCatalog.unwrittenFormats(known, afterConfiguring: .standard, listed: Set(VideoFormat.Codec.allCases))
+            VideoCatalog.unwrittenFormats(known, afterConfiguring: .standard, from: "x422", listed: Set(VideoFormat.Codec.allCases))
                 == [.appleLogProResProxy])
+    }
+
+    /// While HEVC is recorded from 4:2:0 pixels the output lists no ProRes. That says nothing of the
+    /// formats recorded from 4:2:2, so they stay as they were found.
+    @Test(arguments: ["420v", "x420"]) func theListOfOtherPixelsSaysNothingOfProRes(_ pixels: String) {
+        #expect(VideoCatalog.unwrittenFormats(with: .standard, from: pixels, listed: [.hevc]).isEmpty)
+        #expect(VideoCatalog.unwrittenFormats([], afterConfiguring: .standard, from: pixels, listed: [.hevc]).isEmpty)
+        let known: Set<VideoFormat> = [.standardProResLT, .appleLogProResProxy]
+        #expect(VideoCatalog.unwrittenFormats(known, afterConfiguring: .standard, from: pixels, listed: [.hevc]) == known)
     }
 
     @Test func aFormatWithoutAStandardRangeIsNotStandardVideo() {
@@ -215,8 +227,8 @@ struct VideoCatalogTests {
     /// Open gate covers several sizes. An option names one of them, so it offers only what the
     /// formats of that size take, and every rate it offers has a format to record with.
     @Test func anOpenGateOptionOffersOnlyItsOwnSize() throws {
-        let small = videoFormat(0, width: 4032, height: 3024, rates: [1...30], iso: 50...3000)
-        let large = videoFormat(1, width: 5712, height: 4284, rates: [1...60], stabilization: [], iso: 100...2000)
+        let small = videoFormat(0, width: 4032, height: 3024, pixels: "x420", rates: [1...30], iso: 50...3000)
+        let large = videoFormat(1, width: 5712, height: 4284, pixels: "x420", rates: [1...60], stabilization: [], iso: 100...2000)
         let option = try #require(VideoCatalog.options(from: [small, large]).first { $0.format == .standard })
         #expect(option.dimensions == small.dimensions && option.frameRates == [.fps23_98, 24, 25, .fps29_97, 30])
         #expect(option.stabilization == [.standard: option.frameRates] && option.isoRange == 50...3000)
@@ -284,6 +296,19 @@ struct VideoCatalogTests {
         settings.format = .standard
         let formats = [videoFormat(0), videoFormat(1, pixels: VideoCatalog.tenBit420)]
         #expect(VideoCatalog.format(for: try videoPlan(formats, settings: settings), from: formats)?.index == 1)
+    }
+
+    /// A rate only a 4:2:0 format has is recorded from it, not from a 4:2:2 format of the same rate,
+    /// from which the output writes no HEVC; one that only a 4:2:2 format has isn't offered in HEVC.
+    @Test func hevcIsNeverRecordedFrom422() throws {
+        var settings = VideoSettings.neutral
+        settings.format = .standard
+        settings.frameRate = 48
+        let formats = [videoFormat(0, rates: [1...120]), videoFormat(1, pixels: VideoCatalog.eightBit420, rates: [1...60])]
+        #expect(VideoCatalog.format(for: try videoPlan(formats, settings: settings), from: formats)?.index == 1)
+        let option = try #require(VideoCatalog.options(from: formats).first { $0.format == .standard })
+        #expect(option.frameRates.max() == 60)
+        #expect(VideoCatalog.options(from: [formats[0]]).allSatisfy { $0.format != .standard })
     }
 
     @Test func aFormatThatJoinsNoPixelsComesBeforeAWiderOne() throws {
@@ -377,7 +402,7 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     private(set) var pauseCalls: [String] = []
 
     init(
-        formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
+        formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat(), videoFormat(1, pixels: "420v")]], configureError: CaptureError? = nil,
         recordingError: RecordingError? = nil, photoOffer: VideoPhotoOffer? = nil, unwritten: [String: Set<VideoFormat>] = [:],
         storageBytes: Int64? = nil
     ) {
@@ -459,7 +484,8 @@ struct VideoBackendTests {
     }
 
     @Test func capabilitiesAreOfTheLensesTheAppOffers() async {
-        let hardware = FakeVideoHardware(formats: ["wide": [videoFormat()], "hidden": [videoFormat()]])
+        let hardware = FakeVideoHardware(
+            formats: ["wide": [videoFormat(), videoFormat(1, pixels: "420v")], "hidden": [videoFormat()]])
         let backend = Self.backend(hardware)
         #expect(await backend.videoCapabilities() == .none)
         _ = await backend.deviceCapabilities()
@@ -537,7 +563,7 @@ struct VideoBackendTests {
         try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
         let configuration = try #require(await hardware.configurations.last)
         #expect(configuration.deviceID == "wide")
-        #expect(configuration.formatIndex == 7)
+        #expect(configuration.formatIndex == 7 && configuration.pixelFormat == "x422")
         #expect(configuration.format == .appleLogProRes)
         #expect(configuration.frameRate == 24)
         #expect(configuration.timeLapse == nil)
@@ -566,7 +592,7 @@ struct VideoBackendTests {
 
     /// Which outputs make the files, and that a camera ready for other files records none of them.
     @Test func theOutputsFollowTheLook() throws {
-        let formats = [videoFormat(curves: [])]
+        let formats = [videoFormat(pixels: "x420", curves: [])]
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil)
         func configuration(_ use: RecordingLookUse, isTimeLapse: Bool = false) throws -> VideoSessionConfiguration {
             var settings = VideoSettings.neutral
@@ -591,7 +617,7 @@ struct VideoBackendTests {
     /// Without a look the movie output writes every format itself; a time-lapse is written from frames.
     @Test(arguments: [VideoFormat.appleLogProRes, .appleLogProResProxy, .standardProResLT, .standard])
     func everyFormatIsWrittenByTheMovieOutput(format: VideoFormat) throws {
-        let formats = [videoFormat()]
+        let formats = [videoFormat(), videoFormat(1, pixels: "420v")]
         var settings = VideoSettings.neutral
         settings.format = format
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil)
@@ -608,7 +634,7 @@ struct VideoBackendTests {
 
     /// The plan's data rate reaches the time-lapse's encoder, which takes it (V43).
     @Test func aTimeLapseIsEncodedAtThePlansDataRate() async throws {
-        let formats = [videoFormat(curves: [])]
+        let formats = [videoFormat(pixels: "x420", curves: [])]
         let hardware = FakeVideoHardware(formats: ["wide": formats])
         let backend = Self.backend(hardware)
         let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
