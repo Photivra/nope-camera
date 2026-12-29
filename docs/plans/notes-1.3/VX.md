@@ -40,7 +40,8 @@ video is saved to Photos until the drive is back, as a photo is. `RecordingPlace
 that now. The format line says "Saving to Photos", both Save To rows in Settings say "Photos · No
 drive", and the chosen format (ProRes RAW, or a size that needs a drive) returns with the drive, since
 the settings keep it. A drive pulled out during a recording still stops it, as before. `NopeCore`'s
-tests ran on Linux; the app's code and tests were not compiled.
+tests ran on Linux; the app's code and tests were not compiled. The maintainer approved the new texts and
+the cable note in Help as written on 2026-12-29.
 
 ## Not built
 
