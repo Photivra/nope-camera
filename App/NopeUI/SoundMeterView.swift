@@ -8,6 +8,9 @@ struct SoundStatusView: View {
     /// Video's state.
     let video: VideoModel
 
+    /// Whether the meter lies on the picture's lower edge, so a clipped meter's target grows upwards.
+    let isAtLowerEdge: Bool
+
     /// Removes the clip mark.
     let clearClipping: () -> Void
 
@@ -15,9 +18,11 @@ struct SoundStatusView: View {
     ///
     /// - Parameters:
     ///   - video: Video's state.
+    ///   - isAtLowerEdge: Whether the meter lies on the picture's lower edge.
     ///   - clearClipping: Removes the clip mark.
-    init(video: VideoModel, clearClipping: @escaping () -> Void) {
+    init(video: VideoModel, isAtLowerEdge: Bool = false, clearClipping: @escaping () -> Void) {
         self.video = video
+        self.isAtLowerEdge = isAtLowerEdge
         self.clearClipping = clearClipping
     }
 
@@ -48,7 +53,7 @@ struct SoundStatusView: View {
     var body: some View {
         switch Self.content(plan: video.plan, hasLevels: !video.sound.meter.channels.isEmpty) {
         case .nothing: EmptyView()
-        case .meter: SoundMeterView(meter: video.sound.meter, clearClipping: clearClipping)
+        case .meter: SoundMeterView(meter: video.sound.meter, isAtLowerEdge: isAtLowerEdge, clearClipping: clearClipping)
         case .noSound:
             Label { SoundText.noSound } icon: { Image(systemName: "microphone.slash") }
                 .font(NopeFont.pill)
@@ -68,6 +73,9 @@ struct SoundStatusView: View {
 struct SoundMeterView: View {
     /// The levels.
     let meter: SoundMeter
+
+    /// Whether the meter lies on the picture's lower edge, so a clipped meter's target grows upwards.
+    let isAtLowerEdge: Bool
 
     /// Removes the clip mark.
     let clearClipping: () -> Void
@@ -95,9 +103,11 @@ struct SoundMeterView: View {
     ///
     /// - Parameters:
     ///   - meter: The levels.
+    ///   - isAtLowerEdge: Whether the meter lies on the picture's lower edge.
     ///   - clearClipping: Removes the clip mark.
-    init(meter: SoundMeter, clearClipping: @escaping () -> Void) {
+    init(meter: SoundMeter, isAtLowerEdge: Bool = false, clearClipping: @escaping () -> Void) {
         self.meter = meter
+        self.isAtLowerEdge = isAtLowerEdge
         self.clearClipping = clearClipping
     }
 
@@ -119,7 +129,7 @@ struct SoundMeterView: View {
         .padding(.horizontal, NopeSpace.s)
         .frame(minHeight: NopeSize.pill)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .frame(minHeight: meter.isClipped ? NopeSize.minTarget : nil, alignment: .top)
+        .frame(minHeight: meter.isClipped ? NopeSize.minTarget : nil, alignment: isAtLowerEdge ? .bottom : .top)
         .contentShape(.rect)
         .onTapGesture(perform: clearClipping)
         .allowsHitTesting(meter.isClipped)

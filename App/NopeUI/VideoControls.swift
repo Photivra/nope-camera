@@ -584,9 +584,8 @@ struct TwoLineStatusText: View {
 /// 2026-12-28); the line names it only where it is the status too (``isFormatStatus``), and then
 /// nothing else.
 ///
-/// On an iPhone held sideways the values stack in a column beside the picture, between the lens
-/// buttons and the record button (``columnWidth``, ``SidewaysVideoColumn``; issue #425), so the line
-/// is in the same place however the iPhone is held and never on the picture.
+/// On an iPhone held sideways the line is in a pill beside the sound meter, along the picture's lower
+/// edge (``isBesideMeter``, ``SidewaysVideoBottomRow``; issue #425, the maintainer's decision of 2026-12-29).
 ///
 /// A tap opens Settings at the Format page. While a recording is under way, when the format can't
 /// change, it is only text.
@@ -604,9 +603,9 @@ struct VideoFormatLine: View {
     /// Whether it lies on the picture, on a backing of its own.
     let isOnPicture: Bool
 
-    /// The width of the column the values stack in, in points, beside the picture of an iPhone held
-    /// sideways (``SidewaysVideoColumn``), or `nil` for a line.
-    let columnWidth: CGFloat?
+    /// Whether it lies beside the sound meter of an iPhone held sideways (``SidewaysVideoBottomRow``):
+    /// in the pills' text size, on a backing of its own.
+    let isBesideMeter: Bool
 
     /// Opens Settings, or `nil` where it can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
@@ -618,16 +617,16 @@ struct VideoFormatLine: View {
     ///   - isFormatStatus: Whether it names the format and the LUT too.
     ///   - styleName: The LUT's name to show where it is the format status, or `nil` for none.
     ///   - isOnPicture: Whether it lies on the picture.
-    ///   - columnWidth: The width of the column the values stack in, in points, or `nil` for a line.
+    ///   - isBesideMeter: Whether it lies beside the sound meter of an iPhone held sideways.
     init(
         model: CameraModel, isFormatStatus: Bool = false, styleName: String? = nil, isOnPicture: Bool = false,
-        columnWidth: CGFloat? = nil
+        isBesideMeter: Bool = false
     ) {
         self.model = model
         self.isFormatStatus = isFormatStatus
         self.styleName = styleName
         self.isOnPicture = isOnPicture
-        self.columnWidth = columnWidth
+        self.isBesideMeter = isBesideMeter
     }
 
     /// The seconds between two readings of the time left while recording: it is shown in minutes.
@@ -668,7 +667,7 @@ struct VideoFormatLine: View {
     static let identifier = "videoFormatLine"
 
     /// The identifier of what is shown: the format status's where the line is the status, so the
-    /// column beside the picture is the only format line on the screen.
+    /// line beside the sound meter is the only format line on the screen.
     private var shownIdentifier: String {
         isFormatStatus ? VideoFormatStatus.identifier : Self.identifier
     }
@@ -680,8 +679,6 @@ struct VideoFormatLine: View {
     @ViewBuilder private func line(_ plan: VideoPlan) -> some View {
         if isFormatStatus {
             statusLine(plan)
-        } else if let columnWidth {
-            column(plan, width: columnWidth)
         } else {
             valuesLine(plan)
         }
@@ -694,7 +691,7 @@ struct VideoFormatLine: View {
 
     /// The line where it is the format status too: the format and the LUT's name, on at most two lines,
     /// without the LUT's name where both don't fit (``VideoText/statusLines(_:style:)``). The other
-    /// values are in the column beside the picture (issue #425).
+    /// values are beside the sound meter (``SidewaysVideoBottomRow``; issue #425).
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func statusLine(_ plan: VideoPlan) -> some View {
@@ -704,47 +701,8 @@ struct VideoFormatLine: View {
             .accessibilityIdentifier(VideoFormatStatus.identifier)
     }
 
-    /// The values under each other, each on lines of its own, for the column beside the picture of an
-    /// iPhone held sideways (``SidewaysVideoColumn``; issue #425). The caller turns it upright.
-    ///
-    /// The text is the pills' size and doesn't grow past the default size: the column is as wide as
-    /// the row it lies in is tall, and the Large Content Viewer shows the whole line instead
-    /// (AGENTS.md, "Larger Text"). VoiceOver reads the line as it does upright.
-    ///
-    /// - Parameters:
-    ///   - plan: What the camera is configured to record.
-    ///   - width: The column's width, in points.
-    private func column(_ plan: VideoPlan, width: CGFloat) -> some View {
-        let line = VideoText.formatLine(
-            plan, namesFormat: false, place: model.video.place, isRecording: isRecording,
-            keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
-            guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now))
-        let values = VideoText.columnValues(
-            plan, place: model.video.place, isRecording: isRecording, keepsLensData: model.keepsLensCorrectionDataInVideo,
-            photo: isRecording ? model.video.photoFormat : nil, guide: model.video.settings.frameGuide,
-            secondsLeft: model.recordingSecondsLeft(at: .now))
-        return VStack(spacing: NopeSpace.xxs) {
-            ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                Text(verbatim: value)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(SidewaysVideoColumn.mostLinesPerValue)
-                    .minimumScaleFactor(SidewaysVideoColumn.leastScale)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .font(NopeFont.pill)
-        .foregroundStyle(NopeColor.label)
-        .dynamicTypeSize(...DynamicTypeSize.large)
-        .frame(width: width)
-        .nopeHitTarget()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: line))
-        .accessibilityShowsLargeContentViewer { Text(verbatim: line) }
-        .accessibilityIdentifier(Self.identifier)
-    }
-
-    /// The line under the format status, which names the format: every other value, on as many lines
-    /// as it needs.
+    /// The line apart from the format status, which names the format: every other value, on as many
+    /// lines as it needs. Its text grows with the text size wherever it lies.
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func valuesLine(_ plan: VideoPlan) -> some View {
@@ -759,13 +717,16 @@ struct VideoFormatLine: View {
                     plan, namesFormat: false, place: model.video.place, isRecording: isRecording,
                     keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(isBesideMeter ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-            .font(NopeFont.status)
+            .font(isBesideMeter ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(NopeColor.label)
             .accessibilityElement(children: .combine)
-            .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+            .modifier(VideoFormatLineBacking(isShown: isOnPicture || isBesideMeter))
+            // Room for the target above and below the pill, the same however many lines it has, so the
+            // pill's lower edge stays level with the meter's.
+            .padding(.vertical, isBesideMeter ? SidewaysVideoRow.targetReach : 0)
             .nopeHitTarget()
             .accessibilityIdentifier(Self.identifier)
     }
@@ -907,6 +868,42 @@ struct VideoFormatStatus: View {
                 .accessibilityValue(value)
                 .accessibilityIdentifier(Self.identifier)
         }
+    }
+}
+
+/// The row along the picture's lower edge on an iPhone held sideways in Video: the sound meter, or "No
+/// sound", and beside it the format line's values (issue #425; the maintainer's decision of 2026-12-29).
+///
+/// The meter keeps its size and the line gets the rest of the row. Where its values don't fit on one
+/// line, as with larger text or a long name, they wrap beside the meter and the row grows upwards; no
+/// value is cut or left out.
+struct SidewaysVideoBottomRow<Meter: View, Line: View>: View {
+    /// The sound meter, or "No sound".
+    let meter: Meter
+
+    /// The format line.
+    let line: Line
+
+    /// Creates the row.
+    ///
+    /// - Parameters:
+    ///   - meter: The sound meter, or "No sound".
+    ///   - line: The format line, whose target reaches ``SidewaysVideoRow/targetReach`` past its pill.
+    init(@ViewBuilder meter: () -> Meter, @ViewBuilder line: () -> Line) {
+        self.meter = meter()
+        self.line = line()
+    }
+
+    /// The two parts from the leading edge, level at their lower edges.
+    var body: some View {
+        // No spacer: it would share the width with the line, which would then wrap before it has to.
+        HStack(alignment: .bottom, spacing: NopeSpace.xs) {
+            meter.fixedSize()
+            line
+                // The lower part of its target lies in the space the picture's rows keep from the edge.
+                .padding(.bottom, -SidewaysVideoRow.targetReach)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

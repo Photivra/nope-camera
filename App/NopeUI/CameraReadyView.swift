@@ -1070,20 +1070,13 @@ struct CameraReadyView: View {
     }
 
     /// The drive strip, or in Video the format line in its place. While the iPhone is on its side
-    /// the line's values stack in a column there, turned upright, between the lens buttons and the
-    /// record button (``SidewaysVideoColumn``; issue #425): nothing of them is on the picture. The
-    /// column lies over the row and the gap above it and takes no room of its own, so the row keeps
-    /// its height and nothing moves when the iPhone is turned.
+    /// the line is on the picture, beside the sound meter (``SidewaysVideoBottomRow``; issue #425). Its
+    /// row stays empty then and keeps its height, so nothing moves when the iPhone is turned.
     @ViewBuilder private var driveStripOrFormatLine: some View {
         if !model.video.isOn {
             driveStrip(rotation.isSideways ? .symbols : .words)
-        } else if SidewaysVideoColumn.isShown(isVideoOn: true, isSideways: rotation.isSideways, isStacked: layout == .stacked) {
+        } else if showsMeterInBottomStack {
             Color.clear.frame(height: 1)
-                .overlay {
-                    VideoFormatLine(model: model, columnWidth: SidewaysVideoColumn.width(rowGap: stackedRowGap))
-                        .uprightUnit()
-                        .offset(y: -SidewaysVideoColumn.lift(rowGap: stackedRowGap))
-                }
         } else {
             VideoFormatLine(model: model)
         }
@@ -1580,7 +1573,7 @@ struct CameraReadyView: View {
     /// with the LUT's name and the pills are one line in that bar (``SidewaysVideoBars``). It takes at
     /// most two lines, without the LUT's name where both don't fit, and the pills that don't fit fold
     /// into +n (``SidewaysVideoStatusRow``). The size, the frame rate, the time left and the line's
-    /// other values are beside the picture, never on it (``SidewaysVideoColumn``; issue #425).
+    /// other values are beside the sound meter (``SidewaysVideoBottomRow``; issue #425).
     @ViewBuilder private var pictureStatus: some View {
         if usesSidewaysBars {
             SidewaysVideoStatusRow(showsLine: showsControls, pills: showsStatePillsBesideQ ? shownPills : []) {
@@ -1602,16 +1595,17 @@ struct CameraReadyView: View {
         rotation.isSideways && layout == .stacked && SidewaysVideoBars.holdStatus(for: model.videoDimensions, in: pictureFrame.size)
     }
 
-    /// Whether the sound meter is at the end of the picture's bottom stack: on an iPhone held
-    /// sideways, where that is the bar below the picture, or its lower edge. In its upright corner it
-    /// lay on the status, which is on the picture then.
+    /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
+    /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
+    /// its upright corner the meter lay on the status, which is on the picture then.
     private var showsMeterInBottomStack: Bool {
         rotation.isSideways && layout == .stacked
     }
 
-    /// The sound meter, or "No sound".
+    /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
+    /// upwards, so the meter stays level with the format line beside it.
     private var soundStatus: some View {
-        SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
+        SoundStatusView(video: model.video, isAtLowerEdge: showsMeterInBottomStack) { Task { await model.send(.video(.clearClipping)) } }
     }
 
     /// As many state pills as fit the width the status row offers (StatePillRow folds the rest into
@@ -1628,7 +1622,7 @@ struct CameraReadyView: View {
     }
 
     /// The pills and, while the iPhone is on its side in Photo, the drive mode's name. Video's line
-    /// is beside the picture then (``SidewaysVideoColumn``).
+    /// is beside the sound meter then (``SidewaysVideoBottomRow``).
     private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
             statePills
@@ -1668,8 +1662,13 @@ struct CameraReadyView: View {
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
             if model.video.isOn, showsControls, showsMeterInBottomStack {
-                soundStatus
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                SidewaysVideoBottomRow {
+                    soundStatus
+                } line: {
+                    VideoFormatLine(model: model, isBesideMeter: true)
+                        // Only text while a recording is under way: a tap there focuses, as beside it.
+                        .allowsHitTesting(!model.video.state.isActive)
+                }
             }
         }
     }
