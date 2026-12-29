@@ -320,8 +320,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The entry The Shutter Sound, last in What iOS May Still Do on the Honesty page (issue
     /// #128). Search lists it, by "sound" and "silent" among others.
     case honestyShutterSound = "settings.honesty.shutterSound"
-    /// The section What Video Formats Still Process on the Honesty page (issue #22), which its row
-    /// on the Video page opens. Search doesn't list it: the Honesty row has its keywords.
+    /// The section What Video Formats Still Process on the Honesty page (issue #22), which Help's
+    /// links open. Search doesn't list it: the Honesty row has its keywords.
     case honestyVideo = "settings.honesty.video"
     /// The About and Licenses row and page.
     case about = "settings.about"
@@ -661,13 +661,6 @@ final class SettingsNavigation {
         if id.navigationPath.isEmpty { searchText = "" }
         path = id.navigationPath
         scrollTarget = id.scrollTarget
-    }
-
-    /// Pushes the Honesty page above the page shown, at its section on video, so Back returns to the
-    /// page the row is on (the Video page's last row; release-1.3-ux.md, section 6).
-    func pushHonestyVideoSection() {
-        scrollTarget = .honestyVideo
-        path.append(.honesty)
     }
 
     /// Whether Settings should open Quick Start over the list once it shows: set by

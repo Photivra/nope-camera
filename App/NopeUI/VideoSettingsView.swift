@@ -342,18 +342,9 @@ struct VideoSettingsView: View {
                     Text(VideoSettingsText.heading(of: group))
                 }
             }
-            // Details in Each File has one place, under Privacy on the Settings list (the maintainer's
-            // decision of 2026-12-29): a link here read as a second set of details for videos.
-            Section {
-                Button {
-                    navigation?.pushHonestyVideoSection()
-                } label: {
-                    SettingsValueRow(title: HonestyVideoText.heading, value: nil, mark: .chevron)
-                }
-                .foregroundStyle(.primary)
-                .modifier(SettingsRowButtonStyling())
-                .accessibilityIdentifier("settings.video.honesty")
-            }
+            // Details in Each File and Honesty each have one place on the Settings list, under Privacy
+            // and under More (the maintainer's decisions of 2026-12-29): a link to either here read as
+            // a second page for videos.
         }
         .navigationTitle(Text(SettingsText.video))
         .task(id: sceneActivity) {

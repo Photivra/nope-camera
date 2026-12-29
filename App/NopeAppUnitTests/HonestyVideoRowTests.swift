@@ -104,15 +104,15 @@ struct HonestyVideoRowTests {
         #expect(HonestyVideoRow.allCases.allSatisfy { $0.id == $0 })
     }
 
-    /// The row on the Video page opens the Honesty page at the section, and Back returns there.
+    /// A link to the section opens the Honesty page at it. The page has one place, under More on the
+    /// Settings list; the Video page holds no row for it (the maintainer's decision of 2026-12-29).
     @MainActor
-    @Test func theVideoPagesRowOpensTheSection() {
+    @Test func aLinkToTheSectionOpensTheHonestyPageAtIt() {
         let navigation = SettingsNavigation()
-        navigation.open(.video)
-        let before = navigation.path
-        navigation.pushHonestyVideoSection()
-        #expect(navigation.path == before + [.honesty])
+        navigation.open(.honestyVideo)
+        #expect(navigation.path == [.honesty])
         #expect(navigation.scrollTarget == .honestyVideo)
+        #expect(!VideoSettingsRows.Group.allCases.flatMap(VideoSettingsRows.all(in:)).contains(.honestyVideo))
         #expect(SettingsID.honestyVideo.page == .honesty)
         #expect(SettingsID.honestyVideo.group == .more)
         #expect(!SettingsSearch.searchable.contains(.honestyVideo))
