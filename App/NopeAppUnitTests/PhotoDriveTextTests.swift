@@ -204,7 +204,7 @@ struct PhotoDriveTextTests {
 
     /// The page draws in each state of the access, and with each kind of drive.
     @Test func thePageIsDrawnInEveryState() async {
-        let slow = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false)
+        let slow = ExternalDrive(id: "stick", name: "Stick", freeBytes: nil, isRecommended: false, concerns: [.slow])
         for access in DriveAccess.allCases {
             for drives in [[], [Self.drive, slow]] {
                 let context = await Self.context(drives, access: access, chosen: "other")

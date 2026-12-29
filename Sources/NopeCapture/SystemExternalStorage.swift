@@ -5,7 +5,8 @@ import os
 // Hardware adapter: every call here needs a drive on a device, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "External drives").
 // Decisions are made in tested files: ExternalDrive (which drive, and what its loss means),
-// DriveFileName (the file's name) and DriveAccess+AVFoundation (the access).
+// DriveFileName (the file's name), DriveAccess+AVFoundation (the access) and DriveConcern+AVFoundation
+// (why a drive isn't recommended).
 
 /// The external drives iOS lets a camera app record to (`AVExternalStorageDevice`).
 ///
@@ -81,8 +82,15 @@ public final class SystemExternalStorage: ExternalStorage {
         return Self.devices().map { id, device in
             ExternalDrive(
                 id: id, name: device.displayName ?? "", freeBytes: Int64(device.freeSize),
-                isRecommended: !device.isNotRecommendedForCaptureUse)
+                isRecommended: !device.isNotRecommendedForCaptureUse, concerns: Self.concerns(of: device))
         }
+    }
+
+    /// The system's reasons for not recommending a drive; none before iOS 27, which doesn't name
+    /// them.
+    private static func concerns(of device: AVExternalStorageDevice) -> Set<DriveConcern> {
+        guard #available(iOS 27.0, *) else { return [] }
+        return Set(device.reasonsNotRecommendedForCaptureUse.compactMap { DriveConcern($0) })
     }
 
     /// Asks iOS for the next file on a drive and starts the access to it.

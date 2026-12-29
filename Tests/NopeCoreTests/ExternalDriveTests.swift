@@ -52,6 +52,21 @@ struct ExternalDriveTests {
         #expect(ExternalDrive(id: "a", name: "", freeBytes: 0).freeBytes == 0)
     }
 
+    /// iOS names its reasons from iOS 27 on, so a drive that isn't recommended can have none.
+    @Test func aDriveHasTheSystemsReasonsAndShowsTheFirst() {
+        #expect(Self.other.concerns.isEmpty)
+        #expect(Self.other.mainConcern == nil)
+        #expect(DriveConcern.allCases == [.encrypted, .unsupportedFormat, .slow, .speedUnknown], "the order shown")
+        for concern in DriveConcern.allCases {
+            let drive = ExternalDrive(id: "a", name: "", freeBytes: nil, isRecommended: false, concerns: [concern])
+            #expect(drive.concerns == [concern])
+            #expect(drive.mainConcern == concern)
+        }
+        let both = ExternalDrive(id: "a", name: "", freeBytes: nil, isRecommended: false, concerns: [.slow, .encrypted])
+        #expect(both.mainConcern == .encrypted, "what the person can change about the drive comes first")
+        #expect(both != Self.other)
+    }
+
     @Test func thePlaceIsTheChosenDriveOrNothing() {
         let drives = ExternalDrivesModel()
         #expect(drives.place(for: Self.settings()) == .device, "a preset's drive on a device without drives")

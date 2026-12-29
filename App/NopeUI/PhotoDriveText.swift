@@ -208,8 +208,8 @@ struct SavePhotosToSettingsView: View {
         let drive = connected.first { $0.id == id }
         if id != nil, drive == nil {
             SettingLabel(title: name, explanation: Text(verbatim: PhotoDriveText.sentence(for: .notConnected)))
-        } else if drive?.isRecommended == false {
-            SettingLabel(title: name, explanation: ExternalDriveText.notRecommended)
+        } else if let drive, !drive.isRecommended {
+            SettingLabel(title: name, explanation: ExternalDriveText.notRecommended(drive))
         } else {
             name
         }

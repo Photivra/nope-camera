@@ -192,9 +192,24 @@ enum ExternalDriveText {
         Text("Connect a drive to choose it here.", bundle: .module, comment: "Under Save To, of photos and of videos: the app may use external drives, but none is connected (issue #251).")
     }
 
-    /// Under a drive the system finds unsuitable.
-    static var notRecommended: Text {
-        Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
+    /// Under a drive the system finds unsuitable: the system's reason, where it gives one the app
+    /// knows (iOS 27 and later), and otherwise only that the drive isn't recommended.
+    ///
+    /// - Parameter drive: The drive.
+    /// - Returns: The line under the drive's name.
+    static func notRecommended(_ drive: ExternalDrive) -> Text {
+        switch drive.mainConcern {
+        case .encrypted?:
+            Text("This drive is encrypted. iOS doesn't recommend it for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the drive is encrypted. It can still be chosen (issue #251).")
+        case .unsupportedFormat?:
+            Text("iOS doesn't recommend this drive's format for recording. Apple asks for exFAT.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because of its file system. exFAT is the name of a file system; don't translate it. It can still be chosen (issue #251).")
+        case .slow?:
+            Text("iOS finds this drive too slow for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because it writes too slowly. It can still be chosen (issue #251).")
+        case .speedUnknown?:
+            Text("iOS can't tell whether this drive is fast enough for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the system couldn't measure how fast it writes. It can still be chosen (issue #251).")
+        case nil:
+            Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
+        }
     }
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
@@ -283,7 +298,7 @@ struct RecordToSettingsView: View {
             if drive.isRecommended {
                 Text(verbatim: ExternalDriveText.name(of: drive))
             } else {
-                SettingLabel(title: Text(verbatim: ExternalDriveText.name(of: drive)), explanation: ExternalDriveText.notRecommended)
+                SettingLabel(title: Text(verbatim: ExternalDriveText.name(of: drive)), explanation: ExternalDriveText.notRecommended(drive))
             }
         } else {
             SettingLabel(

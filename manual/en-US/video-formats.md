@@ -22,6 +22,9 @@ tests: VideoFormatTests, VideoChoicesTests, VideoSettingsRowsTests, VideoCatalog
 
 In each group, the first format keeps the most detail and makes the largest files.
 
+ProRes RAW opens only in editors that develop it. On Windows, they need Apple's ProRes RAW for
+Windows.
+
 ## File sizes {#sizes}
 
 The line under a format says about how large its files are with your other choices. In 4K at 30 fps,

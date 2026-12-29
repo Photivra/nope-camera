@@ -205,6 +205,7 @@
         "photo-not-saved",
         "video-not-saved",
         "dropped-frames",
+        "drive-not-recommended",
         "cube-file-not-imported",
         "style-missing-in-editor",
         "not-signed",

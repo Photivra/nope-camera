@@ -8495,6 +8495,10 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
    suspected cause, not a proven one: repeat the recording with the drive's own cable.
 10. **File systems.** exFAT, APFS and a write-protected drive: each is listed or not, and what a
     recording does.
+    **Why a drive isn't recommended.** On iOS 27, with a drive of another file system, an encrypted
+    one and a slow one (or a slow cable): which of `reasonsNotRecommendedForCaptureUse` iOS gives, and
+    that Save To shows that reason's line under the drive's name, for photos and for videos. On iOS 26
+    the line names no reason. Whether a slow cable makes iOS report a slow drive isn't documented.
 11. **Leaving the app, a call and the lock button** while recording to a drive.
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
@@ -8726,6 +8730,20 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 HQ" and "ProRes 422 HQ ·
    Processed", in the format status at the top, upright and sideways, at the default and the largest
    text size: nothing is cut off.
+9. **Standard video in ProRes inside a newer iPhone.** Apple's Camera records ProRes inside an iPhone
+   16 Pro and later in HDR or Log only, and in SDR too on a 13 Pro to 15 Pro (Apple, "About Apple
+   ProRes on iPhone", https://support.apple.com/109041). Whether iOS holds other apps to that isn't
+   documented. On a 16 Pro or later, record standard video in each ProRes 422 codec to the device and
+   to a drive: note whether the camera starts, whether iOS lists the codecs, and that the file is
+   standard video and not HDR.
+10. **Live frames beside ProRes 422 on an older iPhone.** A developer reports that a movie file output
+    and a video data output fail together once the camera is in ProRes 422, on an iPhone 14 Pro with
+    iOS 26.0, with no answer from Apple (https://developer.apple.com/forums/thread/807734). The app
+    uses both for the histogram and a LUT's preview. On a 13 Pro, 14 Pro or 15 Pro, start Video in a
+    ProRes 422 format with the histogram on and record: an unproven risk until it is tried.
+11. **Little free space.** Apple asks for at least 10 percent of the device's storage free for ProRes
+    (the same page). With less, record ProRes to the device and note what iOS does. The app has no
+    rule for it.
 
 **Found on an iPhone 18 Pro, 2026-12-29** (a test build, 4K at 30 fps, a USB drive on a cable that is
 probably slow):

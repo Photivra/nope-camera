@@ -24,6 +24,16 @@ public struct ExternalDrive: Equatable, Identifiable, Sendable {
     /// doesn't; the person may still use it.
     public let isRecommended: Bool
 
+    /// Why the system doesn't recommend the drive, empty when it gives no reason: iOS names its
+    /// reasons from iOS 27 on, so a drive that isn't recommended can have none.
+    public let concerns: Set<DriveConcern>
+
+    /// The one reason an interface with room for a single line shows: the first of ``concerns`` in
+    /// the order of ``DriveConcern``'s cases, or `nil` when the system gave none.
+    public var mainConcern: DriveConcern? {
+        DriveConcern.allCases.first { concerns.contains($0) }
+    }
+
     /// Describes a drive.
     ///
     /// - Parameters:
@@ -31,13 +41,35 @@ public struct ExternalDrive: Equatable, Identifiable, Sendable {
     ///   - name: The name as the system gives it.
     ///   - freeBytes: The free space in bytes; a negative number counts as unknown.
     ///   - isRecommended: Whether the system finds it suitable for recording.
-    public init(id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true) {
+    ///   - concerns: The system's reasons when it doesn't; none when it gives none.
+    public init(
+        id: String, name: String, freeBytes: Int64?, isRecommended: Bool = true, concerns: Set<DriveConcern> = []
+    ) {
         self.id = id
         let shown = name.components(separatedBy: CharacterSet.controlCharacters.union(.newlines)).joined()
         self.name = String(shown.trimmingCharacters(in: .whitespaces).prefix(Self.maximumNameLength))
         self.freeBytes = freeBytes.flatMap { $0 < 0 ? nil : $0 }
         self.isRecommended = isRecommended
+        self.concerns = concerns
     }
+}
+
+/// A reason the system gives for not recommending a drive for recording (issue #251). Apple lists
+/// what it asks of a drive in "About Apple ProRes on iPhone" (https://support.apple.com/109041).
+///
+/// The cases are in the order an interface shows them when it has room for one: what the person
+/// can change about the drive itself comes first.
+///
+/// Stability: stable since 1.3.
+public enum DriveConcern: Equatable, Hashable, Sendable, CaseIterable {
+    /// The drive is encrypted.
+    case encrypted
+    /// The drive's file system isn't one the system supports for recording.
+    case unsupportedFormat
+    /// The system finds that the drive writes too slowly.
+    case slow
+    /// The system couldn't tell how fast the drive writes.
+    case speedUnknown
 }
 
 /// Whether the app may write to external drives.
