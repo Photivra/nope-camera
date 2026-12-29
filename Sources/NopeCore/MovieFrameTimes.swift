@@ -86,7 +86,7 @@ struct MovieFrameTimes: Equatable, Sendable {
     ///     largest gap near each isn't counted. Defaults to none.
     /// - Returns: The count, or `nil` when the times don't say: never take that for none.
     func droppedFrames(frameRate: VideoFrameRate, pauses: [Double] = []) -> Int? {
-        guard timescale > 0, let (times, end) = shownTimes(), times.count > 1 else { return nil }
+        guard timescale > 0, let (times, end) = shownTimes() else { return nil }
         let zero = start ?? times[0]
         /// Where each gap begins and ends, in seconds from the start, and the frames that fit in it.
         var gaps: [(range: ClosedRange<Double>, frames: Int)] = []
@@ -112,10 +112,10 @@ struct MovieFrameTimes: Equatable, Sendable {
 
     /// The time each frame is shown at, rising, and when the last one ends.
     ///
-    /// - Returns: The times and the end, or `nil` for more frames than are looked at, and when the
-    ///   two tables don't cover the same ones.
+    /// - Returns: The times, at least two, and the end, or `nil` for fewer, for more frames than are
+    ///   looked at, and when the two tables don't cover the same ones.
     private func shownTimes() -> (times: [Int], end: Int)? {
-        guard let count = Self.frameCount(durations) else { return nil }
+        guard let count = Self.frameCount(durations), count > 1 else { return nil }
         var times: [Int] = []
         times.reserveCapacity(count)
         var time = 0
@@ -136,7 +136,7 @@ struct MovieFrameTimes: Equatable, Sendable {
         }
         times.sort()
         // The frames together last as long in this order as in the other.
-        return (times, (times.first ?? 0) + time)
+        return (times, times[0] + time)
     }
 
     /// The frames a table covers.
