@@ -8740,7 +8740,8 @@ internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
 @MainActor func readReservedStorage() async
 ```
 
-Reads the space the device keeps free for ProRes recordings.
+Reads the space the device keeps free for ProRes recordings, and restarts the camera in another
+format when ProRes can, or can no longer, be recorded to the device.
 
 ## `CameraModel/recordingHoldsWhiteBalance`
 
@@ -21670,6 +21671,33 @@ let isAdjustingFocus: Bool
 
 Whether autofocus is moving the lens to find focus (`AVCaptureDevice.isAdjustingFocus`).
 
+## `ExposureReading/isMeasured`
+
+internal, declared in `Sources/NopeCore/ManualSettings.swift`
+
+```swift
+var isMeasured: Bool { get }
+```
+
+Whether the camera measured these values. A camera that is attached and sends no picture, such
+as one that couldn't start, reports ISO 0, f/0 and a shutter time that isn't a number (seen on an
+iPhone 18 Pro, 2026-12-29).
+
+## `ExposureReading/isMeasured(iso:exposureDuration:)`
+
+internal, declared in `Sources/NopeCore/ManualSettings.swift`
+
+```swift
+static func isMeasured(iso: Double, exposureDuration: Double) -> Bool
+```
+
+Whether an exposure is one a running camera reports.
+
+- Parameters:
+  - iso: The ISO.
+  - exposureDuration: The exposure duration, in seconds.
+- Returns: `true` when both are finite and above 0.
+
 ## `ExposureReading/iso`
 
 public, declared in `Sources/NopeCore/ManualSettings.swift`
@@ -34468,7 +34496,8 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 @MainActor func observeStats() async
 ```
 
-Applies the backend's readout values until its stream ends, while the readout is on.
+Applies the backend's readout values until its stream ends, while the readout is on. Values of a
+camera that sends no picture empty the readout (``ExposureReading/isMeasured(iso:exposureDuration:)``).
 
 ## `LiveViewModel/setFocusPeaking(color:strength:)`
 
@@ -34998,7 +35027,11 @@ Stability: stable since 1.2.
 The Lock Screen camera can't read the App Group, so the app hands it a copy after every
 change (``settingsDidChange()``), each time the app returns to the foreground
 (``returnedToForeground()``) and when the person taps Try Again (``tryAgain()``). Each
-hand-off is read back and compared with what was sent. Settings shows a notice while
+hand-off is read back and compared with what was sent. After one that wasn't received, it
+tries again by itself after each of the waits the app passes (`automaticRetryDelays`), then
+stops: iOS can refuse a hand-off for a while and accept the same one later, with no change of
+the app (seen on an iPhone in the minute after a restart, 2026-12-29; Apple documents no rule
+for it). Settings shows a notice while
 ``state`` is ``State/notReceived(_:)``; the notice is drawn from this object and holds no
 rule of its own.
 
@@ -35008,6 +35041,9 @@ rule of its own.
 - The state changes only when a hand-off has finished, never while it runs, so no notice
   flashes up on a change (``isChecking``).
 - A failed or oversized hand-off is never reported as current.
+- The automatic retries are few and end (AGENTS.md, "Battery": no timer that keeps running).
+  A change, a return to the foreground or Try Again starts them over; a copy over the limit
+  is never retried, as it would be over the limit again.
 
 ```swift
 let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
@@ -35216,26 +35252,44 @@ public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 
 The last announcement, or `nil` before the first.
 
-## `LockScreenCopyStatus/init(handOff:makeSnapshot:)`
+## `LockScreenCopyStatus/init(handOff:automaticRetryDelays:makeSnapshot:)`
 
 public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 
 ```swift
-@MainActor init(handOff: any LockScreenCopyHandOff, makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
+@MainActor convenience init(handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = [], makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
 ```
 
 Creates the status.
 
 - Parameters:
   - handOff: Sends the copy and reads it back.
+  - automaticRetryDelays: The wait before each automatic retry after a hand-off that wasn't
+    received, in order; empty, the package's own value, for none.
   - makeSnapshot: Makes the copy to hand over.
 
-## `LockScreenCopyStatus/init(settings:handOff:)`
+## `LockScreenCopyStatus/init(handOff:automaticRetryDelays:sleep:makeSnapshot:)`
+
+internal, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
+
+```swift
+@MainActor init(handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration], sleep: @escaping @Sendable (Duration) async throws -> Void, makeSnapshot: @escaping @MainActor () throws -> NopeSettingsSnapshot)
+```
+
+Creates the status with its own way to wait, for tests.
+
+- Parameters:
+  - handOff: Sends the copy and reads it back.
+  - automaticRetryDelays: The wait before each automatic retry, in order; empty for none.
+  - sleep: Waits that long, and throws when the wait is canceled.
+  - makeSnapshot: Makes the copy to hand over.
+
+## `LockScreenCopyStatus/init(settings:handOff:automaticRetryDelays:)`
 
 public, declared in `Sources/NopeCore/LockScreenCopyStatus.swift`
 
 ```swift
-@MainActor convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff)
+@MainActor convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff, automaticRetryDelays: [Duration] = [])
 ```
 
 Creates the status for a settings object.
@@ -35243,6 +35297,8 @@ Creates the status for a settings object.
 - Parameters:
   - settings: The settings to copy.
   - handOff: Sends the copy and reads it back.
+  - automaticRetryDelays: The wait before each automatic retry after a hand-off that wasn't
+    received, in order; empty, the package's own value, for none.
 
 ## `LockScreenCopyStatus/isChecking`
 
@@ -38427,7 +38483,8 @@ run it in a `.task` while the camera is visible. Returns at once without manual 
 
 ``reading`` shows a reading only while manual controls are on or the Light Meter page is
 open (issue #245); in full auto the readings drive the fast shutter rule and the hints
-(``record(_:)``).
+(``record(_:)``). Values of a camera that sends no picture are no reading: ``reading`` is `nil`
+until the camera measures again.
 
 ## `ManualControlsModel/reading`
 
@@ -44572,9 +44629,12 @@ A camera at a fixed rate gives each frame its time. A frame that never reached t
 gap there, whoever wrote it: iOS's movie output or the app. The movie output reports no dropped
 frames, so the finished file is the one place that shows them for every format.
 
-It finds only what the file shows. Frames missing before the first one or after the last leave no
-gap. **Assumption:** that iOS's movie output leaves a gap for every frame it drops, and none
-otherwise, isn't shown on a device yet (docs/TESTING.md, "Dropped frames on a device").
+Frames missing at the end leave no gap: the last frame that was written is shown until the sound
+ends, so a much too long last frame counts too (``shortestFreezeAtTheEnd``).
+
+It finds only what the file shows. Frames missing before the first one leave no trace.
+**Assumption:** that iOS's movie output leaves a gap for every frame it drops, and none otherwise, is
+supported by one recording only (docs/TESTING.md, "Dropped frames on a device").
 
 Where a recording was paused, the system may leave a gap of its own between the two parts it
 joins, so one gap near each pause isn't counted. A frame dropped just there may then go unsaid,
@@ -44634,10 +44694,10 @@ internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
 func droppedFrames(frameRate: VideoFrameRate, pauses: [Double] = []) -> Int?
 ```
 
-How many frames are missing between the first and the last.
+How many frames are missing after the first.
 
 A gap counts from one and a half frames on, so the camera's small variations aren't taken for
-missing frames.
+missing frames. After the last frame they count from ``shortestFreezeAtTheEnd`` on.
 
 - Parameters:
   - frameRate: The frames the camera gave each second.
@@ -44719,6 +44779,20 @@ static let pauseTolerance: Double
 How far from a pause its gap may lie, in seconds. The camera notes the pause by the length recorded
 so far, which needn't be the last frame's own time. The value is a choice, not a measurement
 (docs/TESTING.md, "Pause and resume on a device").
+
+## `MovieFrameTimes/shortestFreezeAtTheEnd`
+
+internal, declared in `Sources/NopeCore/MovieFrameTimes.swift`
+
+```swift
+static let shortestFreezeAtTheEnd: Double
+```
+
+How much too long the last frame must last before the frames after it count as missing, in
+seconds. Where a recording ends isn't tied to a frame, so the last one may last a little longer
+without a fault. The value is a choice, not a measurement. Measured is one case:
+on an iPhone 18 Pro, on 2026-12-29, a ProRes video on a slow drive ended with a frame that lasted
+25 frame times (docs/TESTING.md, "Dropped frames on a device").
 
 ## `MovieFrameTimes/start`
 
@@ -63094,6 +63168,17 @@ case drive(ExternalDrive)
 
 A connected drive. The recording is only on the drive (decision V7).
 
+## `RecordingPlace/isOnDevice`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+var isOnDevice: Bool { get }
+```
+
+Whether recordings are written to the device, and from there Photos: no drive is chosen, or
+the chosen one is missing.
+
 ## `RecordingPlace/missingDrive`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -63102,8 +63187,11 @@ public, declared in `Sources/NopeCore/ExternalDrive.swift`
 case missingDrive
 ```
 
-The chosen drive isn't connected. Nothing can be recorded, and nothing is recorded to the
-device instead.
+The chosen drive isn't connected, or the app may not use drives. Until it is, recordings are
+written to the device, and from there Photos, as photos are
+(``PhotoDriveProblem/notConnected``; the maintainer's decision of 2026-12-29), and an
+interface says so. A format that needs a drive isn't recorded meanwhile: ``VideoPlan`` goes
+to another, and back when the drive is connected again.
 
 ## `RecordingSaveStep`
 
@@ -63740,6 +63828,17 @@ A ProRes recording to the device is written there while ``isUsed(for:)`` says so
 the storage doesn't slow it down. The app never changes how much is kept free, and only asks iOS to
 fill it up again after a recording used some.
 
+## `ReservedVideoStorage/allowsProRes`
+
+internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+var allowsProRes: Bool { get }
+```
+
+Whether ProRes can be recorded to the device's own storage. While iOS fills the space up again its
+size counts, so that the camera doesn't change its format for that time.
+
 ## `ReservedVideoStorage/canBeFilled(freeBytes:)`
 
 internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
@@ -63764,12 +63863,12 @@ let capacityBytes: Int64
 
 The space the person set up, in bytes; 0 for none.
 
-## `ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:)`
+## `ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:isRequired:)`
 
 public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
 
 ```swift
-init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false)
+init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false, isRequired: Bool = false)
 ```
 
 Creates a reading.
@@ -63779,6 +63878,7 @@ Creates a reading.
     reports that it couldn't read it, counts as none.
   - remainingBytes: What is left, in bytes; a negative number counts as nothing.
   - isBusy: Whether iOS is changing or using it.
+  - isRequired: Whether the device records ProRes to its own storage only there. Defaults to `false`.
 
 ## `ReservedVideoStorage/isBusy`
 
@@ -63789,6 +63889,17 @@ let isBusy: Bool
 ```
 
 Whether iOS is changing or using it now. No recording can start in it then.
+
+## `ReservedVideoStorage/isRequired`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+let isRequired: Bool
+```
+
+Whether the device records ProRes to its own storage only in this space, so that without it ProRes
+needs an external drive.
 
 ## `ReservedVideoStorage/isSetUp`
 
@@ -76526,12 +76637,12 @@ let format: VideoFormat
 
 The format.
 
-## `VideoChoices/FormatChoice/init(format:needsDrive:estimatedBytesPerSecond:)`
+## `VideoChoices/FormatChoice/init(format:needsDrive:needsReservedStorage:estimatedBytesPerSecond:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(format: VideoFormat, needsDrive: Bool, estimatedBytesPerSecond: Double? = nil)
+init(format: VideoFormat, needsDrive: Bool, needsReservedStorage: Bool = false, estimatedBytesPerSecond: Double? = nil)
 ```
 
 Creates a choice.
@@ -76539,6 +76650,7 @@ Creates a choice.
 - Parameters:
   - format: The format.
   - needsDrive: Whether it needs an external drive and none is connected.
+  - needsReservedStorage: Whether space set aside on the device would do too. Defaults to `false`.
   - estimatedBytesPerSecond: About how many bytes a second it uses. Defaults to unknown.
 
 ## `VideoChoices/FormatChoice/needsDrive`
@@ -76551,6 +76663,18 @@ let needsDrive: Bool
 
 Whether it can be recorded only to an external drive, and none is connected. An
 interface shows it dimmed, with the reason (decision V35).
+
+## `VideoChoices/FormatChoice/needsReservedStorage`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let needsReservedStorage: Bool
+```
+
+Whether, instead of a drive, space set aside on the device would do
+(``ReservedVideoStorage/isRequired``). Only while ``needsDrive`` is `true`. An interface then
+names both.
 
 ## `VideoChoices/SlowMotion`
 
@@ -76628,12 +76752,12 @@ The frame rates of the format and size in use, in frames per second, rising. In 
 always records the largest size, every rate the format has in any size (``resolution(at:)``
 says which size a rate is recorded in).
 
-## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)`
+## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
+init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
 ```
 
 Works out the choices. The arguments are ``VideoPlan``'s.
@@ -76644,6 +76768,8 @@ Works out the choices. The arguments are ``VideoPlan``'s.
   - app: The app's own choices.
   - hasDrive: Whether the recording will be written to a connected external drive.
   - microphoneIsAllowed: Whether the app may use the microphone.
+  - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
+    space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
 
 ## `VideoChoices/largestSizes`
 
@@ -77716,6 +77842,21 @@ let exposureSupport: FormatExposureSupport?
 The apertures and priority modes the camera takes in this format, or `nil` when unknown: the
 manual controls then offer the photo format's.
 
+## `VideoFormatOption/fits(hasDrive:recordsProResInside:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+func fits(hasDrive: Bool, recordsProResInside: Bool) -> Bool
+```
+
+Whether the storage in use takes a recording of this option.
+
+- Parameters:
+  - hasDrive: Whether it will be written to a connected external drive.
+  - recordsProResInside: Whether the device's own storage takes ProRes now.
+- Returns: `false` when it needs a drive, or space on the device that isn't set aside.
+
 ## `VideoFormatOption/format`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -78530,20 +78671,29 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 
 Whether the camera is in Photo or Video.
 
-## `VideoModel/newRecordingFiles(_:)`
+## `VideoModel/newRecordingFiles(_:needsDrive:)`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
 
 ```swift
-@MainActor func newRecordingFiles(_ count: Int) async throws(RecordingError) -> [URL]
+@MainActor func newRecordingFiles(_ count: Int, needsDrive: Bool) async throws(RecordingError) -> [URL]
 ```
 
 Chooses the files of the recording that starts, and notes where they go.
 
-- Parameter count: How many it makes: two while the unmodified recording is made beside the one
-  with the picture style.
+A chosen drive that is missing gives the camera's own files, and the recording goes to Photos
+(``RecordingPlace/missingDrive``; the maintainer's decision of 2026-12-29). Only while the
+camera still runs in a format that needs a drive, because the drive left a moment ago,
+nothing is recorded: the camera then changes to a format the device can hold
+(``CameraModel/drivesDidChange()``), and the next press records.
+
+- Parameters:
+  - count: How many it makes: two while the unmodified recording is made beside the one
+    with the picture style.
+  - needsDrive: Whether the format the camera runs in can only be written to a drive
+    (``VideoFormatOption/StorageNeed/externalDrive``).
 - Returns: The files on the drive, or none for files of the camera's own.
-- Throws: ``RecordingError/driveNotConnected``, ``RecordingError/driveAccessDenied`` or
+- Throws: ``RecordingError/driveNotConnected`` for a format that needs the missing drive, or
   ``RecordingError/startFailed``.
 
 ## `VideoModel/noSoundReason`
@@ -79283,12 +79433,12 @@ var holdsWhiteBalance: Bool { get }
 Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
 leaves the white balance to the editor.
 
-## `VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:)`
+## `VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool)
+init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
 ```
 
 Works out the next recording.
@@ -79312,6 +79462,8 @@ strongest weaker level any size has.
   - app: The app's own choices.
   - hasDrive: Whether the recording will be written to a connected external drive.
   - microphoneIsAllowed: Whether the app may use the microphone.
+  - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
+    space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
 - Returns: `nil` when the lens can record nothing the app offers on this storage.
 
 ## `VideoPlan/isHighFrameRate`

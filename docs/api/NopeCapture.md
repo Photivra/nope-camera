@@ -4317,6 +4317,72 @@ or 0 to 1023) comes before video range, which ``LumaPlane`` converts.
   - offered: The formats the video output offers.
 - Returns: The format, or `nil` to leave the device's own.
 
+## `LiveVideoDelivery`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+enum LiveVideoDelivery
+```
+
+How the live frames are asked for in Video.
+
+## `LiveVideoDelivery/delivery(isRAW:size:rawRunsWithFrames:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+static func delivery(isRAW: Bool, size: PhotoDimensions, rawRunsWithFrames: Bool) -> LiveVideoDelivery
+```
+
+Chooses it.
+
+In ProRes RAW iOS scales no frame: asked for 2112 × 1512 of 4224 × 3024 pixels, the session
+doesn't start (measured on an iPhone 18 Pro, 2026-12-29: `AVError` -11800 under
+`scalingNeeded`). At full size the output offers only the packed Bayer data, which nothing here
+reads. So RAW asks for iOS's preview size. **Assumption** until a device check: that the camera
+runs with it. When it doesn't, the output is left out, with which it was measured to run. iOS's
+preview size also makes focus, exposure and white balance change faster
+(AVCaptureVideoDataOutput.h), so every other format keeps ``LiveVideoFrameSize``.
+
+- Parameters:
+  - isRAW: Whether the camera records ProRes RAW.
+  - size: The camera format's size.
+  - rawRunsWithFrames: `false` once the camera didn't run in RAW beside the frames.
+- Returns: How to ask.
+
+## `LiveVideoDelivery/leftOut`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+case leftOut
+```
+
+Not at all: the camera doesn't run beside them.
+
+## `LiveVideoDelivery/previewSized`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+case previewSized
+```
+
+At iOS's own preview size (`AVCaptureVideoDataOutput.deliversPreviewSizedOutputBuffers`).
+
+## `LiveVideoDelivery/sized(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+case sized(PhotoDimensions)
+```
+
+At a whole division of the recording's size.
+
 ## `LiveVideoFrameSize`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
@@ -4373,12 +4439,12 @@ enum LiveVideoOutputRule
 
 When the live view's one video data output belongs in the session.
 
-## `LiveVideoOutputRule/belongsInSession(isNeeded:hasCamera:isVideo:)`
+## `LiveVideoOutputRule/belongsInSession(isNeeded:hasCamera:delivery:)`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
-static func belongsInSession(isNeeded: Bool, hasCamera: Bool, isVideo: Bool) -> Bool
+static func belongsInSession(isNeeded: Bool, hasCamera: Bool, delivery: LiveVideoDelivery?) -> Bool
 ```
 
 Whether the output belongs in the session, whether or not its frames are needed now.
@@ -4393,7 +4459,7 @@ on or hiding the controls never ends a recording.
 - Parameters:
   - isNeeded: Whether its frames are needed (``isNeeded(needs:wantsFrames:hasCamera:)``).
   - hasCamera: Whether a camera is attached.
-  - isVideo: Whether the camera is configured for video.
+  - delivery: How the frames are asked for in Video, or `nil` in Photo.
 - Returns: Whether the output belongs in the session.
 
 ## `LiveVideoOutputRule/isNeeded(needs:wantsFrames:hasCamera:)`
@@ -8442,6 +8508,48 @@ Whether the reading scheduled with a ticket should be sent now, recorded.
   - time: The time now, in seconds on the same clock.
 - Returns: `true` when it is still the scheduled one: no reading was sent since.
 
+## `ReservedStorageRequirement`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum ReservedStorageRequirement
+```
+
+Which devices record ProRes to their own storage only in Pro Video Storage.
+
+iOS has no value for it. Without the space, an iPhone 18 Pro raises "Capturing ProRes on this device
+requires Pro Video Storage" as the recording starts, which ends the app (2026-12-29). An iPhone 16 Pro
+Max has the space too, had none set up and saved ProRes inside (2026-12-29), so having it
+(`AVProVideoStorage.isSupported`) doesn't show that it is needed. The hardware model decides instead.
+
+## `ReservedStorageRequirement/applies(to:)`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static func applies(to model: String) -> Bool
+```
+
+Whether a device records ProRes to its own storage only in the space.
+
+- Parameter model: The hardware model, such as `iPhone19,2`.
+- Returns: `true` for a newer or an unknown model as well: there ProRes then waits for the space or a
+  drive, rather than the app ending as a recording starts.
+
+## `ReservedStorageRequirement/deviceModel`
+
+internal, declared in `Sources/NopeCapture/ReservedStorageRequirement.swift`
+
+```swift
+static var deviceModel: String { get }
+```
+
+This device's hardware model from `uname`, such as `iPhone19,2`. It is used for the rule only: never
+logged, stored or written to a file.
+
 ## `ResourceStaging`
 
 internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
@@ -10614,12 +10722,12 @@ Follows a newly attached camera, or none. Call only on `queue`.
 
 - Parameter device: The attached camera, or `nil` after the teardown.
 
-## `SystemLiveView/enterVideo(_:signal:)`
+## `SystemLiveView/enterVideo(_:signal:isRAW:)`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 
 ```swift
-func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal)
+func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal, isRAW: Bool)
 ```
 
 Prepares the video output for a camera whose video format was just set. The output is taken
@@ -10629,6 +10737,8 @@ puts it back. Call only on `queue`, inside a configuration transaction.
 - Parameters:
   - device: The attached camera.
   - signal: What the frames hold (`VideoFormat.liveSignal`), which false color's bands follow.
+  - isRAW: Whether the camera records ProRes RAW, beside which iOS scales no frame
+    (``LiveVideoDelivery``).
 
 ## `SystemLiveView/frameAnalyses`
 
@@ -10670,6 +10780,20 @@ Creates the live view for a session.
     subsystem.
   - frameFeed: The preview handle's feed of frames to a viewfinder that draws the picture
     itself; while it wants frames, the video output stays in the session.
+
+## `SystemLiveView/leaveOutOfRAW()`
+
+internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
+
+```swift
+func leaveOutOfRAW() -> Bool
+```
+
+Takes the video output out of the session when the camera doesn't run in ProRes RAW beside it, so
+that the recording comes first. The histogram, focus peaking, zebras, false color and a color
+table then get no frames. Call only on `queue`, outside a configuration transaction.
+
+- Returns: Whether the output was taken out: only then is starting again worth a try.
 
 ## `SystemLiveView/leaveVideo()`
 
