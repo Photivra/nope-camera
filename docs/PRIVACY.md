@@ -620,8 +620,8 @@ Descriptions (written into the file in English; owner-approved wording pending):
 - A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes 422 HQ. The device's camera reduced
   noise and developed each frame." The codec is under Apple's name for it (ProRes RAW HQ, ProRes RAW,
-  ProRes 422 HQ, ProRes 422, ProRes 422 LT, ProRes 422 Proxy) or HEVC; the codec names in these
-  sentences await the maintainer's approval (2026-12-28). With stabilization on, it ends with the level, for
+  ProRes 422 HQ, ProRes 422, ProRes 422 LT) or HEVC; the codec names in these
+  sentences were approved by the maintainer on 2026-12-28. The app doesn't offer ProRes 422 Proxy. With stabilization on, it ends with the level, for
   example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
   reported it when the recording started. A recording that was paused and resumed ends with "The recording was
   paused and resumed, so it is not one unbroken take." (approved by the maintainer, 2026-12-28); how often and

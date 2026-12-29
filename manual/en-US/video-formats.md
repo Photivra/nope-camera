@@ -3,7 +3,7 @@ id: video-formats
 title: Video Formats
 summary: The formats a video can be recorded in, how they are grouped, and how large their files are.
 kind: reference
-keywords: video format, codec, ProRes, ProRes 422 HQ, ProRes 422, ProRes 422 LT, ProRes 422 Proxy, ProRes RAW, ProRes RAW HQ, Apple Log, Apple Log 2, HEVC, file size, data rate, bitrate, quality, default, proxy
+keywords: video format, codec, ProRes, ProRes 422 HQ, ProRes 422, ProRes 422 LT, ProRes RAW, ProRes RAW HQ, Apple Log, Apple Log 2, HEVC, file size, data rate, bitrate, quality, default, proxy
 index: Formats, video; ProRes; Apple Log; HEVC; File size, video
 needs: offersVideo
 since: 1.3.0
@@ -30,7 +30,6 @@ a minute takes about:
 - ProRes 422 HQ: 6.6 GB
 - ProRes 422: 4.4 GB
 - ProRes 422 LT: 3.1 GB
-- ProRes 422 Proxy: 1.4 GB
 - HEVC: 750 MB
 
 ## What the camera uses {#default}

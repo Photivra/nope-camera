@@ -1364,7 +1364,9 @@ again. Apple Log 2 and Video Only have none.
 **Every ProRes codec the device has** (the maintainer's decisions of 2026-12-28). `VideoFormat` is one
 list: ProRes RAW HQ and ProRes RAW; Apple Log 2, Apple Log and standard video, each in ProRes 422 HQ, 422,
 422 LT and 422 Proxy; and standard video in HEVC, which every lens that records has. `VideoFormat.picture`
-and `VideoFormat.codec` say what a format is made of. Apple Log is recorded in ProRes only: on an iPhone
+and `VideoFormat.codec` say what a format is made of. Which of them an app offers is its own choice
+(`VideoOptions.offeredFormats`): Photivra Nope Camera leaves out ProRes 422 Proxy, which keeps the least
+(the maintainer's decision of 2026-12-29), and records a stored choice of it in ProRes 422 LT. Apple Log is recorded in ProRes only: on an iPhone
 18 Pro the movie output refused it in HEVC every time (2026-12-28). ProRes 4444 and 4444 XQ are left out,
 because they need a 4:4:4 source or more than 10 bits a channel and no capture format has either (Apple,
 TN3104).

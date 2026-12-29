@@ -159,7 +159,20 @@ struct AppConfigurationTests {
     /// The largest size wins (the maintainer's decision of 2026-12-28): where ProRes inside the device
     /// is Full HD and HEVC is 4K, as on a 128 GB iPhone, video starts in HEVC.
     @Test func videoStartsInTheHighestQualityTheDeviceHas() {
-        #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
+        let proxy: Set<VideoFormat> = [.appleLog2ProResProxy, .appleLogProResProxy, .standardProResProxy]
+        #expect(
+            VideoConfig.options.offeredFormats == Set(VideoFormat.allCases).subtracting(proxy),
+            "no ProRes 422 Proxy (the maintainer's decision of 2026-12-29): Help lists the codecs")
+        var chosen = VideoSettings.neutral
+        chosen.format = .appleLogProResProxy
+        let stored = VideoPlan(
+            settings: chosen,
+            options: [.appleLogProRes, .appleLogProResLT, .appleLogProResProxy, .standard].map {
+                VideoFormatOption(
+                    format: $0, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+            }, app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
+        #expect(stored?.option.format == .appleLogProResLT, "a stored ProRes 422 Proxy is recorded in ProRes 422 LT")
+        #expect(stored?.replacesChosenFormat == true)
         #expect(
             VideoConfig.options.preferredFormats
                 == [.proResRAWHQ, .proResRAW, .appleLog2ProRes, .appleLogProRes, .standardProRes, .standard])
