@@ -46,7 +46,7 @@ extension NopeAppUITests {
     /// them (docs/design/release-1.1.md, 25.2): in one row whenever the readouts' narrowest forms
     /// fit, which an iPhone at least 402 points wide and the iPad's column layout always are,
     /// sharing the width equally except that a readout whose value needs more than its share
-    /// gets what it needs (the flexible row: ISO beside the others on a 375-point iPhone); and
+    /// gets what it needs (the flexible row); and
     /// only when even the narrowest forms don't fit, in two rows of four equal cells.
     @MainActor
     func testManualReadoutRow() throws {
