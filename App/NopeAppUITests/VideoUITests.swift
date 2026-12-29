@@ -180,7 +180,10 @@ extension NopeAppUITests {
         record.tap()
         XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
         let upright = area.frame
-        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+        // The iPhone Duo Simulator's outer display doesn't pass the turn to the app; the turned
+        // layout is checked on a device there (docs/TESTING.md, "iPhone Duo").
+        let turns: [UIDeviceOrientation] = isIPhoneDuoSimulator ? [] : [.landscapeLeft, .landscapeRight]
+        for orientation in turns {
             XCUIDevice.shared.orientation = orientation
             settle()
             // The camera screen stays upright, so the picture keeps its frame: the screen's height as held.
