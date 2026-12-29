@@ -23,11 +23,12 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 2. Read the format at the top: it says what is recorded. Tap it to change it.
 3. Press the shutter to start, and again to stop.
 
-While it records, a red dot, "{ui:REC}" and the time show, with a red frame around the picture.
+While it records, a red dot, "{ui:REC}" and the time show, in a red frame.
 The lens and the mode can't change. You can [pause](topic:pause-recording). Leaving the app stops the recording and saves
 it.
 
-After a recording, the camera says "{ui:Saving video…}" until the video is in Photos. With
+After a recording, the camera says "{ui:Saving video…}" and the shutter
+shows a spinner until it is saved. With
 [Sign Each File](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
 much is done. Signing needs as much free storage again as the video. Without it, the video is saved
 unsigned and the camera says so.

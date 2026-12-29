@@ -155,6 +155,20 @@ struct VideoControlsTests {
         #expect(ShutterButton.name(for: .photo) == ShutterButton.name(for: .stop))
     }
 
+    /// From the press that stops a recording until the video is saved, the button shows that it is
+    /// being saved and has that name: iOS took 29 seconds to finish a file on a slow drive, and the app
+    /// 48 more to save it (docs/TESTING.md, "Every ProRes codec on a device").
+    @Test(arguments: [false, true]) func theRecordButtonShowsThatAVideoIsStillBeingSaved(isTimeLapse: Bool) {
+        func face(_ state: RecordingState) -> ShutterButton.Face { .recording(state, isTimeLapse: isTimeLapse) }
+        for state in [RecordingState.idle, .failed(.recordingFailed, nil)] { #expect(face(state) == .record(isTimeLapse: isTimeLapse)) }
+        for state in [RecordingState.starting, .recording(since: .now), .paused(elapsed: .seconds(3))] {
+            #expect(face(state) == .stopRecording)
+        }
+        for state in [RecordingState.stopping, .saving] { #expect(face(state) == .savingRecording) }
+        #expect(ShutterButton.Face.savingRecording.records)
+        #expect(ShutterButton.name(for: .savingRecording) == Text(verbatim: "Saving video…"))
+    }
+
     // MARK: - The clock and the frame
 
     @Test func theClockCountsWholeSeconds() {

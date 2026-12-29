@@ -8659,7 +8659,7 @@ The row's layout is unit tested (`SidewaysVideoRowTests`), and which bar it lies
 
 ### Every ProRes codec on a device (issue #22, to be run)
 
-Not run yet: every line is an open question or an assumption until it is. The app offers ProRes RAW HQ and
+Not run in full: every line is an open question or an assumption until it is. The app offers ProRes RAW HQ and
 ProRes RAW, and ProRes 422 HQ, 422 and 422 LT in Apple Log 2, in Apple Log and as standard
 video (not ProRes 422 Proxy, which the package records but the app leaves out; the maintainer's decision
 of 2026-12-29), wherever a lens has the pixels for them, and finds out only when the camera is configured which
@@ -8706,6 +8706,20 @@ each kind of iPhone that records ProRes (13 Pro or 14 Pro, 15 Pro or 16 Pro, 17 
 8. **Held sideways.** The longest names, "Apple Log 2 · ProRes 422 HQ" and "ProRes 422 HQ ·
    Processed", in the format status at the top, upright and sideways, at the default and the largest
    text size: nothing is cut off.
+
+**Found on an iPhone 18 Pro, 2026-12-29** (a test build, 4K at 30 fps, a USB drive on a cable that is
+probably slow):
+
+- **ProRes RAW HQ and ProRes RAW don't start the camera:** "The camera couldn't start". The cause is
+  open. While the camera had no picture its exposure read 0, and the buttons showed "ISO 0", "1/NaN" and
+  "f/0". Such values are no reading now (`ExposureReading.isMeasured`), so the buttons show none.
+- **Apple Log · ProRes 422 HQ records,** but iOS estimated about 15 MB/s to the drive, where the format
+  needs about 110 MB/s, and dropped frames ("Dropped frames on a device").
+- **After Stop** iOS needed 29 seconds to empty its queue to the drive, and the app 48 more to check the
+  file and write its copy: 78 seconds for a 7 second video. The app takes no new recording in that time, and
+  only the small line "Saving video…" said so. The shutter now shows a spinner in its ring until the
+  video is saved. To check: it shows at once after Stop, in every theme and in Night Mode, and VoiceOver
+  reads the button as "Saving video…".
 
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 

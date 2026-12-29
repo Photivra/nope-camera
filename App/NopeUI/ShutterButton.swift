@@ -41,11 +41,31 @@ struct ShutterButton: View {
         /// A red rounded square: a recording runs, and a press stops it.
         case stopRecording
 
+        /// A spinner in the ring: a recording was stopped and is still being finished and saved, and
+        /// a press does nothing. That can take longer than the recording did: 78 seconds for a 7
+        /// second video on a slow drive (docs/TESTING.md, "Every ProRes codec on a device").
+        case savingRecording
+
+        /// What the record button shows.
+        ///
+        /// - Parameters:
+        ///   - state: The recording.
+        ///   - isTimeLapse: Whether a press records a time-lapse.
+        /// - Returns: The stop square from the press that starts a recording, the spinner from the
+        ///   press that stops it until the video is saved, otherwise the red disc.
+        static func recording(_ state: RecordingState, isTimeLapse: Bool) -> Face {
+            switch state {
+            case .starting, .recording, .paused: .stopRecording
+            case .stopping, .saving: .savingRecording
+            case .idle, .saved, .failed: .record(isTimeLapse: isTimeLapse)
+            }
+        }
+
         /// Whether the button records: its haptic is then the recording's own
         /// (``RecordingFeedback``), not the press's.
         var records: Bool {
             switch self {
-            case .record, .stopRecording: true
+            case .record, .stopRecording, .savingRecording: true
             case .photo, .timer, .stop: false
             }
         }
@@ -154,7 +174,8 @@ struct ShutterButton: View {
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     ///
     /// - Parameter face: What the disc shows.
-    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse" or "Stop Recording".
+    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse", "Stop Recording"
+    ///   or "Saving video…".
     static func name(for face: Face) -> Text {
         switch face {
         case .photo, .timer, .stop:
@@ -163,6 +184,8 @@ struct ShutterButton: View {
             Text(verbatim: VideoText.recordButtonName(.idle, isTimeLapse: isTimeLapse))
         case .stopRecording:
             Text(verbatim: VideoText.recordButtonName(.starting))
+        case .savingRecording:
+            Text(verbatim: VideoText.saving)
         }
     }
 
@@ -360,6 +383,12 @@ struct ShutterStyle: ButtonStyle {
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
                 .fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
+        case .savingRecording:
+            // In the text color, not the dimmed one: it is the sign that the video isn't saved yet.
+            ProgressView()
+                .controlSize(.large)
+                .tint(NopeColor.label)
+                .accessibilityHidden(true)
         }
     }
 }
