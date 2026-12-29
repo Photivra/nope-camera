@@ -421,6 +421,10 @@
       "comment" : "Explains Save To of photos in Settings (issue #251; the maintainer's decisions of 2026-12-26). The Photos app is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing or full, you can't record. The Lock Screen camera always saves to the Photos app." : {
+      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
     "The app doesn't sync or send presets. Device backups include them." : {
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -2454,10 +2458,6 @@
     },
     "Videos on a Drive" : {
       "comment" : "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
-    "Videos are saved to Photos. If you choose a drive, they are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
-      "comment" : "Explains Save To of the Video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
