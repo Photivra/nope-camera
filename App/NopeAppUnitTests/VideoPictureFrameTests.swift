@@ -155,4 +155,19 @@ struct VideoPictureFrameTests {
         // The same picture with the lens row on its end: the shutter row has room.
         #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
     }
+
+    /// The lens buttons are as far above the picture's end as Last Photo and Q are below it.
+    @Test func theLensRowIsAsFarFromThePicturesEndAsTheButtonsBesideTheShutter() {
+        // 375 × 812: the shutter row (78.3) starts at the picture's end; Q (52) is 13.2 under it.
+        let mini = VideoPictureFrame.lensRowLift(
+            pictureHeight: 666.67, spaceHeight: 728, shutterRowHeight: 78.33, shutterRowDrop: 17, sideButton: 52, lensRowInset: 6)
+        #expect(abs(mini - 7.17) < 0.01)
+        // 440 × 956: the row starts 3.4 under the picture's end; Q is 21.4 under it, the lens buttons were 2.6 over it.
+        let large = VideoPictureFrame.lensRowLift(
+            pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, shutterRowDrop: 13.61, sideButton: 52, lensRowInset: 6)
+        #expect(abs(large - 18.78) < 0.01)
+        // 375 × 667: the smallest row leaves Q 2.5 points; the lens row keeps its own 6.
+        #expect(VideoPictureFrame.lensRowLift(
+            pictureHeight: 590, spaceHeight: 647, shutterRowHeight: 57, shutterRowDrop: 0, sideButton: 52, lensRowInset: 6) == 0)
+    }
 }

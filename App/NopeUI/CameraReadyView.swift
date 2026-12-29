@@ -808,7 +808,18 @@ struct CameraReadyView: View {
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
     /// is hidden.
     private var wideVideoRowsHeight: CGFloat {
-        showsControls ? wideVideoLensRowHeight : 0
+        showsControls ? wideVideoLensRowHeight + wideVideoLensRowLift : 0
+    }
+
+    /// How far the lens row is lifted on the wide video's picture, in points
+    /// (``VideoPictureFrame/lensRowLift(pictureHeight:spaceHeight:shutterRowHeight:shutterRowDrop:sideButton:lensRowInset:)``);
+    /// zero where the row lies under the picture.
+    private var wideVideoLensRowLift: CGFloat {
+        guard !wideVideoLensRowLiesUnderPicture else { return 0 }
+        return VideoPictureFrame.lensRowLift(
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
+            shutterRowDrop: wideVideoShutterRowDrop, sideButton: NopeSize.quick,
+            lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2)
     }
 
     /// The lens row's margin at each side in the wide video's layout, in points: the row's usual one,
@@ -843,6 +854,7 @@ struct CameraReadyView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
+                            .padding(.bottom, wideVideoLensRowLift)
                             .padding(.horizontal, wideVideoLensRowMargin)
                     }
                 }

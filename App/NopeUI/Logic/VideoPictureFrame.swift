@@ -176,6 +176,30 @@ enum VideoPictureFrame {
         return missing + (reach - missing) / 2
     }
 
+    /// How far the lens row is lifted on a wide video's picture, in points, so that its buttons
+    /// are as far above the picture's end as the buttons beside the shutter (Last Photo and Q) are
+    /// below it, and the two rows look balanced around that edge (the maintainer's decision of
+    /// 2026-12-29: "match the spacing from the edge of the frame as the record button row").
+    ///
+    /// - Parameters:
+    ///   - pictureHeight: The picture's height, from the top of the space, in points.
+    ///   - spaceHeight: The height of the camera's space, in points.
+    ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - shutterRowDrop: How far the shutter row is moved below the foot of the space, in points
+    ///     (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
+    ///   - sideButton: The height of the buttons beside the shutter, in points.
+    ///   - lensRowInset: The space the lens row already has under its buttons, in points.
+    /// - Returns: The lift; zero where the lens row's own space is already as much or more.
+    static func lensRowLift(
+        pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, shutterRowDrop: CGFloat, sideButton: CGFloat,
+        lensRowInset: CGFloat
+    ) -> CGFloat {
+        // How far under the picture's end the shutter row starts.
+        let under = max(spaceHeight + shutterRowDrop - shutterRowHeight - pictureHeight, 0)
+        let sideButtonGap = under + (shutterRowHeight - sideButton) / 2
+        return max(sideButtonGap - (lensRowInset - under), 0)
+    }
+
     /// How far the rows at the foot of the camera's space reach up over the picture, in points: the
     /// lens row, which lies above the shutter row. What is drawn on the picture's lower edge stops
     /// above it. The shutter row itself is never on the picture.

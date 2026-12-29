@@ -202,6 +202,10 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   points, so the lens row is under the picture over a 55 point shutter, where the picture's edge cut
   through the lens buttons. Elsewhere the lens row lies on the picture's end, and where the picture is
   narrower than the screen its end buttons are 8 points inside the picture.
+- **The two rows are balanced around the picture's end** (the maintainer's decision of 2026-12-29). The
+  lens buttons are as far above it as Last Photo and Q are below it (`VideoPictureFrame.lensRowLift`):
+  13 points each at 375 × 812, where the lens buttons had 6; 21 points each at 440 × 956, where they
+  had 3. Worked out, not measured.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
