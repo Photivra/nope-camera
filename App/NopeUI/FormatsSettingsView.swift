@@ -98,11 +98,11 @@ struct FormatsSettingsView: View {
             Text(
                 "A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review."),
+                comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28."),
             Text(
                 "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft wording for the Honesty review."),
+                comment: "Under the file formats, after the note on why a RAW can look brighter than its copies: what the app does not add to the files. The copies are the HEIF and JPEG developed from the RAW. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28."),
         ]
     }
 
