@@ -82,9 +82,6 @@ struct NopeApp: App {
     /// the device, outside the settings themselves, so Factory Defaults doesn't bring the card back.
     private static let guideInvitation = GuideInvitation(settings: sharedSettings)
 
-    /// The one-time tip about the video format line (issue #22): one Boolean in the same store.
-    private static let videoLineTip = VideoLineTip(store: settingsStore)
-
     /// The link to the Apple Watch app (issue #63), whose commands go through ``shortcuts``.
     private static let watchSession = PhoneWatchSession()
 
@@ -422,8 +419,6 @@ struct NopeApp: App {
         // Quick Start's page about video: beside Photo, or first where the camera is in Video only
         // (issue #22).
         .environment(\.guideVideo, GuideVideo(isAvailable: model.video.isAvailable, offer: model.video.offer))
-        // The one-time tip about the video format line (issue #22).
-        .environment(\.videoLineTip, Self.simulatesLockScreenCamera ? nil : Self.videoLineTip)
         // The notice in Settings while the Lock Screen camera hasn't received a change (issue
         // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
         .environment(\.lockScreenCopyStatus, Self.simulatesLockScreenCamera ? nil : Self.lockScreenCopy)

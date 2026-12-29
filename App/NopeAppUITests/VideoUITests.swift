@@ -432,28 +432,6 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { frame.label == "Video 2 of 2" }, "to the video: \(frame.label)")
     }
 
-    /// The one-time tip about the format line shows the first time in Video and is gone for good once
-    /// closed. When it shows is unit tested (`VideoLineTipTests`); this checks that the camera shows it,
-    /// that Close works, and the tip's accessibility audit.
-    @MainActor
-    func testVideoLineTipIsClosedForGood() throws {
-        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedVideoTip"])
-        let mode = app.buttons["cameraModeButton"]
-        XCTAssertTrue(mode.appears(timeout: 20))
-        let close = app.buttons["videoLineTip.close"]
-        XCTAssertFalse(close.exists, "the tip waits for Video")
-        mode.tap()
-        XCTAssertTrue(close.appears(timeout: 10))
-        try app.performCompleteAccessibilityAudit { _ in false }
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        mode.tap()
-        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
-        mode.tap()
-        XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
-        XCTAssertFalse(close.exists)
-    }
-
     /// Quick Start has its page about video where the camera offers Video; its link opens Settings ›
     /// Video. The pages and their order are unit tested (`GuideTests`).
     @MainActor
