@@ -78,7 +78,7 @@ extension CameraModel {
     /// The seconds there is room for before a recording starts, or `nil` when unknown.
     private var estimatedRecordingSeconds: Double? {
         let isSigned = saveSettings.metadata.signsPhotos
-        if case .device = video.place, let plan = video.plan, plan.timeLapse == nil, let reserved = video.reservedStorage,
+        if video.place.isOnDevice, let plan = video.plan, plan.timeLapse == nil, let reserved = video.reservedStorage,
             reserved.isUsed(for: plan.format.codec), let rate = plan.estimatedBytesPerSecond
         {
             let seconds = { (free: Int64) in
@@ -90,12 +90,8 @@ extension CameraModel {
             }
             return seconds(reserved.remainingBytes).map { min($0, copy) }
         }
-        let bytes: Int64? =
-            switch video.place {
-            case .device: deviceStatus.availableStorageBytes
-            case .drive(let drive): drive.freeBytes
-            case .missingDrive: nil
-            }
+        // A chosen drive that is missing counts as the device: the recording goes there.
+        let bytes = if let drive = video.place.drive { drive.freeBytes } else { deviceStatus.availableStorageBytes }
         guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
         // Also Save Unmodified makes a second file of the same rate beside the one with the style.
         let files: Double = videoLook?.keepsUnmodified == true ? 2 : 1
@@ -536,7 +532,8 @@ extension CameraModel {
             guard video.state == .starting else { return }
         }
         do throws(RecordingError) {
-            let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
+            let files = try await video.newRecordingFiles(
+                look?.keepsUnmodified == true ? 2 : 1, needsDrive: runningVideoRequest?.plan.option.storageNeed == .externalDrive)
             video.secondsLeftAtStart = estimatedRecordingSeconds
             try await backend.startRecording(
                 metadata: details.items, to: files.first,
