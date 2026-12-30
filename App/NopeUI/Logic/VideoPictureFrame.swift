@@ -452,9 +452,9 @@ enum VideoPictureFrame {
     }
 
     /// Whether Show Controls is the round "C" and not its word: in the stacked layout of an iPhone
-    /// held sideways, always, in Video (the maintainer's decision of 2026-12-29) and in Photo (his
-    /// decision of 2026-12-30: "when the control button is tight like this just use the smaller
-    /// version"; on a 375 x 667 screen the turned word ended at the screen's edge, iOS 27.2
+    /// held sideways, always, in Video (the maintainer's decision of 2026-12-29) and in Photo (the
+    /// maintainer's decision of 2026-12-30: "when the control button is tight like this just use the
+    /// smaller version"; on a 375 x 667 screen the turned word ended at the screen's edge, iOS 27.2
     /// Simulator).
     ///
     /// - Parameters:

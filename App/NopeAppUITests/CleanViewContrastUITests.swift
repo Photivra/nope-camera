@@ -136,10 +136,12 @@ extension NopeAppUITests {
         guard let row = mostCommonColor(cornerBytes) else { return nil }
         let isTurned = height > width
         let edge = isTurned ? pixel(inset, height / 2) : pixel(width / 2, inset)
-        // The straight part: the long side less half the short side at each end.
+        // The straight part: the long side less half the short side at each end. A round button (the
+        // "C") has none: the middle half each way, which holds the letter and lies inside the circle.
         let short = min(width, height)
-        let xRange = isTurned ? inset..<(width - inset) : (short / 2)..<(width - short / 2)
-        let yRange = isTurned ? (short / 2)..<(height - short / 2) : inset..<(height - inset)
+        let isRound = CGFloat(abs(width - height)) <= scale
+        let xRange = isRound ? (short / 4)..<(width - short / 4) : isTurned ? inset..<(width - inset) : (short / 2)..<(width - short / 2)
+        let yRange = isRound ? (short / 4)..<(height - short / 4) : isTurned ? (short / 2)..<(height - short / 2) : inset..<(height - inset)
         guard !xRange.isEmpty, !yRange.isEmpty else { return nil }
         var inner: [UInt8] = []
         for y in yRange {
@@ -202,8 +204,8 @@ extension NopeAppUITests {
         let isRound = abs(frame.width - frame.height) <= 0.5
         XCTAssertEqual(isTurned ? frame.width : frame.height, isRound ? 52 : 44, accuracy: 0.5, "the button's height, \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        // The column layout (iPad, iPhone Duo) and Video with Pause have the round "C"; elsewhere
-        // it is a word.
+        // The column layout (iPad, iPhone Duo), an iPhone held sideways and Video with Pause have
+        // the round "C"; elsewhere it is a word.
         if !isRoundButton(show) {
             XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
         }
@@ -361,7 +363,8 @@ extension NopeAppUITests {
     private func checkDimmedPause(_ app: XCUIApplication, _ pause: XCUIElement, isNight: Bool, _ context: String) throws -> CGRect {
         XCTAssertFalse(pause.isEnabled, "nothing to pause, \(context)")
         let frame = pause.frame
-        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, context)
+        // A frame between whole pixels reads as 43.99… points (iPhone 402 points wide).
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 43.99, context)
         // The middle of the disc: the symbol on its fill, without the disc's own edge.
         let middle = frame.insetBy(dx: frame.width / 4, dy: frame.height / 4)
         let bytes = try XCTUnwrap(rgba(try XCTUnwrap(cutOut(app, pause, frame: middle))))
@@ -407,9 +410,8 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(largest, xxxl + 0.5, "capped at XXXL")
     }
 
-    /// On a sideways iPhone the capsule turns with the other symbols: 44 points wide, no taller
-    /// than the 88-point row, and the shutter where it is upright, at the default size and at
-    /// XXXL (the text size is capped at Large while sideways).
+    /// On a sideways iPhone the button is the round "C", inside the 88-point row, and the shutter is
+    /// where it is upright, at the default size and at XXXL (the text size is capped at Large while sideways).
     @MainActor
     func testShowControlsTurnsSidewaysOnIPhone() throws {
         try XCTSkipIf(isPad, "the iPad's window turns; its column is measured in testShowControlsSitsUnderTheShutterOnIPad")
