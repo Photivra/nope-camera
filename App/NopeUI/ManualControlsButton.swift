@@ -76,6 +76,9 @@ struct ManualControlsButton: View {
                 .labelStyle(NopePillLabelStyle())
             }
             .buttonStyle(NopeCapsuleStyle(isSelected: isOn, isCompact: presentation == .compactCapsule))
+            // Its own width: a scroll view offered a rounded width, a third of a point short, and
+            // the word broke ("Aut / o" on the open iPhone Duo, turned; iOS 27.2 Simulator).
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityShowsLargeContentViewer {
                 Label { Self.name } icon: { Image(systemName: Self.systemImage) }
             }

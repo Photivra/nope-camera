@@ -917,6 +917,23 @@ enum QuickPanelMetrics {
     /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
     static let columnInset = NopeSpace.xs
 
+    /// How far under the area's top the panel's own space starts in the column layout, in
+    /// points: under the status that lies above the picture, while the whole panel fits there
+    /// without scrolling. A panel too tall for that keeps the whole area, as before, and covers
+    /// the status (on the open iPhone Duo, turned, it cut through the format's text; iOS 27.2
+    /// Simulator).
+    ///
+    /// - Parameters:
+    ///   - statusHeight: The height at the area's top that the status above the picture takes,
+    ///     in points; zero where it is on the picture.
+    ///   - areaHeight: The picture area's height, in points.
+    ///   - panelHeight: The panel's height with all its content, in points.
+    /// - Returns: The status's height, or zero.
+    static func columnTopInset(statusHeight: CGFloat, areaHeight: CGFloat, panelHeight: CGFloat) -> CGFloat {
+        guard statusHeight > 0, panelHeight <= areaHeight - statusHeight - 2 * columnInset else { return 0 }
+        return statusHeight
+    }
+
     /// Where the panel sits in the column layout, measured down from the top of the picture area
     /// beside the control column (docs/design/release-1.1-final.md, section 23).
     ///
@@ -969,12 +986,20 @@ struct QuickPanelColumnLayout: Layout {
     /// The distance from the area's lower edge up to Q's bottom edge, in points.
     let quickLineInset: CGFloat
 
+    /// The height at the area's top that the status above the picture takes, in points, which
+    /// the panel leaves free while it fits under it; zero where the status is on the picture.
+    let statusHeight: CGFloat
+
     /// Creates the layout.
     ///
-    /// - Parameter quickLineInset: The distance from the area's lower edge up to Q's bottom
-    ///   edge, in points.
-    init(quickLineInset: CGFloat) {
+    /// - Parameters:
+    ///   - quickLineInset: The distance from the area's lower edge up to Q's bottom edge, in
+    ///     points.
+    ///   - statusHeight: The height at the area's top that the status above the picture takes,
+    ///     in points.
+    init(quickLineInset: CGFloat, statusHeight: CGFloat = 0) {
         self.quickLineInset = quickLineInset
+        self.statusHeight = statusHeight
     }
 
     /// The whole space offered.
@@ -998,10 +1023,12 @@ struct QuickPanelColumnLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for subview in subviews {
             let content = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            let top = QuickPanelMetrics.columnTopInset(
+                statusHeight: statusHeight, areaHeight: bounds.height, panelHeight: content.height)
             let placement = QuickPanelMetrics.columnPlacement(
-                areaHeight: bounds.height, quickLine: bounds.height - quickLineInset, panelHeight: content.height)
+                areaHeight: bounds.height - top, quickLine: bounds.height - top - quickLineInset, panelHeight: content.height)
             subview.place(
-                at: CGPoint(x: bounds.maxX, y: bounds.minY + placement.top), anchor: .topTrailing,
+                at: CGPoint(x: bounds.maxX, y: bounds.minY + top + placement.top), anchor: .topTrailing,
                 proposal: ProposedViewSize(width: bounds.width, height: placement.height))
         }
     }

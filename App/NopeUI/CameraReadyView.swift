@@ -1756,7 +1756,10 @@ struct CameraReadyView: View {
                                 LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
                                     .excludedFromCleanViewSwipe(in: swipeEdges)
                             }
-                            manualControlsButton(.compactCapsule)
+                            // In a side strip the word is wider than the strip ("Manual" is 90
+                            // points in a strip of 84 on the closed iPhone Duo; iOS 27.2
+                            // Simulator): the letter, as on an iPhone held sideways.
+                            manualControlsButton(hasSideStrip ? .letter : .compactCapsule)
                         }
                         // What a side strip's even spacing counts above the shutter.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
@@ -2348,7 +2351,10 @@ struct CameraReadyView: View {
             QuickPanelColumnLayout(
                 quickLineInset: max(
                     size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
-                    QuickPanelMetrics.columnInset)
+                    QuickPanelMetrics.columnInset),
+                // Under the status where it lies above the picture: the picture's top in the area.
+                statusHeight: columnStatusLiesOutside
+                    ? max((columnAreaSize.height - columnPictureHeight) / 2 + columnPictureDrop - QuickPanelMetrics.columnInset, 0) : 0
             ) {
                 if isQuickMenuOpen {
                     QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
