@@ -160,6 +160,15 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Approved by the maintainer, 2026-12-23."))
                 .accessibilityIdentifier("honesty.noAI")
+            // Honesty: how the app was made is said beside what the app does, so the two can't be
+            // confused (the maintainer's decision of 2026-12-29).
+            HonestyStatement(
+                title: Text("Built with the Help of LLMs", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app's code was written with the help of AI language models. LLM is the common abbreviation for large language model; use the usual term in this language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29."),
+                text: Text(
+                    "This app was built with the help of LLMs (AI language models). The app itself adds no AI processing to your photos or videos.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Honesty statement under Built with the Help of LLMs: how the app was made, apart from what the app does. Claims 33 and 34 in docs/store/README.md and docs/research/privacy-claims.md; the second sentence is kept true by scripts/check-no-ai.sh. Must not claim more than the English: nothing about the phone's own processing. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-29."))
+                .accessibilityIdentifier("honesty.builtWithLLMs")
             HonestyStatement(
                 title: Text("A Preview Inside RAW Files", tableName: "Honesty", bundle: .module, comment: "Honesty heading: each RAW file holds a small preview picture for file browsers (issue #131, string 147). RAW is a file format name."),
                 text: Text(

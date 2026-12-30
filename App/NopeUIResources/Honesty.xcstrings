@@ -1352,6 +1352,14 @@
       "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Built with the Help of LLMs" : {
+      "comment" : "Honesty heading: the app's code was written with the help of AI language models. LLM is the common abbreviation for large language model; use the usual term in this language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "This app was built with the help of LLMs (AI language models). The app itself adds no AI processing to your photos or videos." : {
+      "comment" : "Honesty statement under Built with the Help of LLMs: how the app was made, apart from what the app does. Claims 33 and 34 in docs/store/README.md and docs/research/privacy-claims.md; the second sentence is kept true by scripts/check-no-ai.sh. Must not claim more than the English: nothing about the phone's own processing. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
     "Photos on a Drive" : {
       "comment" : "Honesty heading: what happens to a photo saved to an external drive (issue #251), shown only on a device that saves photos to drives. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
