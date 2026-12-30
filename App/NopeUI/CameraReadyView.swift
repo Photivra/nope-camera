@@ -1210,6 +1210,17 @@ struct CameraReadyView: View {
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                     wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
                 }
+                // Held for the way the iPhone is held: turned during a recording, the places are
+                // worked out again, or two rows held above the picture stayed there beside a
+                // sideways picture, with the sound meter shown a second time at its lower edge
+                // (open gate on a 440 x 956 point iPhone; iOS 27.2 Simulator).
+                .onChange(of: rotation.isSideways) {
+                    guard model.video.state.isActive else { return }
+                    wideShutterRowDropWhileRecording = measuredWideVideoShutterRowDrop
+                    wideRowsAboveWhileRecording = measuredWideVideoRowsAbovePicture
+                    widePictureDropWhileRecording = measuredWideVideoPictureDrop
+                    wideLensRowRiseWhileRecording = measuredWideVideoLensRowRise
+                }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     // A spacer takes no touch, so a tap above the rows still reaches the picture.
