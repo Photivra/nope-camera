@@ -451,16 +451,17 @@ enum VideoPictureFrame {
         min(max((space - height) / 2, 0), largest)
     }
 
-    /// Whether Show Controls is the round "C" and not its word: in Video, in the stacked layout of
-    /// an iPhone held sideways, always (the maintainer's decision of 2026-12-29). The column layout
-    /// of an iPad turns with the device and keeps the word.
+    /// Whether Show Controls is the round "C" and not its word: in the stacked layout of an iPhone
+    /// held sideways, always, in Video (the maintainer's decision of 2026-12-29) and in Photo (his
+    /// decision of 2026-12-30: "when the control button is tight like this just use the smaller
+    /// version"; on a 375 x 667 screen the turned word ended at the screen's edge, iOS 27.2
+    /// Simulator).
     ///
     /// - Parameters:
-    ///   - isVideoOn: Whether the camera is in Video.
     ///   - isSideways: Whether the iPhone is held sideways.
     ///   - isStacked: Whether the camera uses the stacked layout.
-    static func showsControlsLetter(isVideoOn: Bool, isSideways: Bool, isStacked: Bool) -> Bool {
-        isVideoOn && isSideways && isStacked
+    static func showsControlsLetter(isSideways: Bool, isStacked: Bool) -> Bool {
+        isSideways && isStacked
     }
 
     /// How far the lens row is lifted on a wide video's picture, in points, so that its buttons

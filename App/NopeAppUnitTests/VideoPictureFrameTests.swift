@@ -368,10 +368,9 @@ struct VideoPictureFrameTests {
     }
 
     @Test func showControlsIsALetterInVideoHeldSideways() {
-        #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
-        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))
-        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: false, isStacked: true))
-        #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: false))
+        #expect(VideoPictureFrame.showsControlsLetter(isSideways: true, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isSideways: false, isStacked: true))
+        #expect(!VideoPictureFrame.showsControlsLetter(isSideways: true, isStacked: false))
     }
 
     @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {

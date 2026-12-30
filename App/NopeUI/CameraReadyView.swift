@@ -2196,8 +2196,8 @@ struct CameraReadyView: View {
         CameraLayout.sideStripLowerHeight(hasPause: showsPauseButton)
     }
 
-    /// Whether Show Controls is the round "C": in Video on an iPhone held sideways, always (the
-    /// maintainer's decision of 2026-12-29). Turned upright there, the word's capsule is 85 points
+    /// Whether Show Controls is the round "C": on an iPhone held sideways, always (the
+    /// maintainer's decisions of 2026-12-29 for Video and 2026-12-30 for Photo). Turned upright there, the word's capsule is 85 points
     /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
     /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
@@ -2209,8 +2209,7 @@ struct CameraReadyView: View {
         // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
         // controls hid (Simulator, 2026-12-30). The letter stands where Last Photo does.
         layout == .column || showsPauseButton
-            || VideoPictureFrame.showsControlsLetter(
-                isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
+            || VideoPictureFrame.showsControlsLetter(isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
 
     /// The shutter's diameter in the column: its own, or the smaller one of a side strip.

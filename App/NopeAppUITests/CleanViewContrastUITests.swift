@@ -424,7 +424,8 @@ extension NopeAppUITests {
             let shutter = app.buttons["Take Photo"].frame
             NSLog("Controls sideways %@: %@, shutter %@ (upright %@)", "\(arguments)", "\(frame)", "\(shutter)", "\(upright)")
             checkControlsButton(show, isTurned: true)
-            XCTAssertEqual(frame.width, 44, accuracy: 0.5, "turned: 44 wide")
+            // Held sideways the button is the round "C", as large as Last Photo.
+            XCTAssertEqual(frame.width, 52, accuracy: 0.5, "turned: the round C, 52 wide")
             XCTAssertLessThanOrEqual(frame.height, 88, "inside the 88-point row")
             XCTAssertEqual(shutter, upright, "the shutter doesn't move")
             XCTAssertFalse(frame.intersects(shutter))
