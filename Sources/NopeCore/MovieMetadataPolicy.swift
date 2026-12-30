@@ -77,7 +77,13 @@ extension MovieMetadataField {
     /// lists what its authors found in files, not by Apple's documentation: a Live Photo's pairing
     /// and scores, the Photos variation, the orientation, still image time and detected faces of
     /// timed metadata, the scene's light, and the spatial and style items.
+    ///
+    /// Three were read from an iPhone's own recordings before the app's copy removed them (iPhone17,2,
+    /// iOS 27.3.1, 2026-12-30): Apple's maker notes 74 and 97 on a track, and the segment identifier
+    /// of a timed metadata track.
     public static let knownIdentifiers: Set<String> = [
+        "com.apple.quicktime.apple-maker-note.74", "com.apple.quicktime.apple-maker-note.97",
+        "com.apple.quicktime.segment-identifier",
         "com.apple.quicktime.content.identifier", "com.apple.quicktime.camera.identifier",
         "com.apple.quicktime.location.name", "com.apple.quicktime.location.body",
         "com.apple.quicktime.location.note", "com.apple.quicktime.location.role",
