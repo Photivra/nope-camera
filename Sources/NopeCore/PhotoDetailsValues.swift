@@ -365,6 +365,10 @@ extension PhotoDetails {
             case alwaysSaved
             /// The app's Content Credentials signature.
             case signature
+            /// Nothing the app knows: the entry is neither on the app's metadata policy nor known
+            /// and blocked, and the file was saved with it (``UnrecognizedEntries/kept``). The app
+            /// can't say what it holds.
+            case notRecognized
         }
 
         /// A stable identifier: the entry's place and number or name.

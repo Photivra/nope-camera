@@ -163,6 +163,8 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         list.allowsHeaderDates = settings.isOn(.dateAndTime) && settings.isOn(.timeZone)
             && options.policy.fields.contains(.creationDate)
         if withTimecode, let timecode { list.allowTimecode(timecode) }
+        list.knownKeys = options.policy.knownKeys
+        list.unrecognizedEntries = options.policy.unrecognizedEntries
         return list
     }
 

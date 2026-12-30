@@ -96,7 +96,8 @@ struct RecordingSaverTests {
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .standard,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
         timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil,
-        hasLook: Bool = false, beside: Beside = .none, change: (inout SaveSettings) -> Void = { _ in }
+        hasLook: Bool = false, beside: Beside = .none, options: MovieMetadataOptions = MovieMetadataPlanTests.options(),
+        change: (inout SaveSettings) -> Void = { _ in }
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -110,7 +111,7 @@ struct RecordingSaverTests {
         var settings = SaveSettings()
         settings.metadata.signsPhotos = signs
         change(&settings)
-        var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
+        var details = MovieMetadataPlanTests.plan(items, options: options, codec: format.codec)
         details.timecode = timecode
         let second = folder.appendingPathComponent("b.mov")
         let movie = RecordedMovie(

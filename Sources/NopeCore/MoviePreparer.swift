@@ -151,12 +151,12 @@ struct MoviePreparer: Sendable {
     ) -> Prepared? {
         guard let file = try? MovieFile(url: url) else { return nil }
         var inventory = MovieInventory(reading: file)
-        var violations = allowlist.violations(in: inventory)
+        var violations = allowlist.blocking(in: inventory)
         if !violations.isEmpty, violations == inventory.datedHeaders.map(MovieViolation.unexpectedDate) {
             // A failed write shows in the second reading, and the file isn't saved.
             try? MovieHeaderTimes.blank(in: url)
             inventory = MovieInventory(reading: file)
-            violations = allowlist.violations(in: inventory)
+            violations = allowlist.blocking(in: inventory)
         }
         guard violations.isEmpty else { return nil }
         return Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: hasPlannedTimecode)

@@ -65,6 +65,23 @@ extension MovieMetadataField {
     public static let fullFrameRatePlaybackIntent = MovieMetadataField(
         "com.apple.quicktime.full-frame-rate-playback-intent", .highFrameRate)
 
+    /// Metadata items the package knows and no switch turns on: each ties a file to a device, a place
+    /// or another file, or is text iOS can fill in from the person's library.
+    ///
+    /// The `com.apple.quicktime` keys are those of Apple's `AVMetadataKey` for QuickTime metadata; the
+    /// four-character ones are the user data types of Apple's QuickTime File Format ("User data
+    /// atoms") that hold a place, a maker, a model, a program and a date. **Assumption:** the list
+    /// holds what the documentation names; which of them a camera writes is settled by the device
+    /// sweep (docs/TESTING.md, "Entry sweep").
+    public static let knownIdentifiers: Set<String> = [
+        "com.apple.quicktime.content.identifier", "com.apple.quicktime.camera.identifier",
+        "com.apple.quicktime.location.name", "com.apple.quicktime.location.body",
+        "com.apple.quicktime.location.note", "com.apple.quicktime.location.role",
+        "com.apple.quicktime.location.date", "com.apple.quicktime.direction.facing",
+        "com.apple.quicktime.direction.motion", "com.apple.quicktime.location.accuracy.horizontal",
+        "\u{A9}xyz", "\u{A9}mak", "\u{A9}mod", "\u{A9}swr", "\u{A9}day",
+    ]
+
     /// The fields whose text the app writes and the read-back compares; every other field's value
     /// is iOS's own, kept or removed.
     static let writtenByTheApp: Set<MovieMetadataField> = [
@@ -111,16 +128,37 @@ extension MovieMetadataField {
 public struct MovieMetadataPolicy: Equatable, Sendable {
     /// The fields.
     public var fields: [MovieMetadataField]
+    /// The keys of metadata items the policy knows and never saves, whatever the switches say:
+    /// identifiers and other items no field covers (``MovieMetadataField/knownIdentifiers``). A key
+    /// of ``fields`` whose switch is off is blocked too, without being listed here.
+    public var blockedKeys: Set<String>
+    /// What happens to a recording that holds an entry the policy doesn't name.
+    public var unrecognizedEntries: UnrecognizedEntries
 
     /// Creates a policy.
     ///
-    /// - Parameter fields: The fields a recording may carry.
-    public init(fields: [MovieMetadataField]) {
+    /// - Parameters:
+    ///   - fields: The fields a recording may carry.
+    ///   - blockedKeys: See ``blockedKeys``.
+    ///   - unrecognizedEntries: See ``unrecognizedEntries``. The built-in value refuses such a
+    ///     recording, the most private choice.
+    public init(
+        fields: [MovieMetadataField], blockedKeys: Set<String> = MovieMetadataField.knownIdentifiers,
+        unrecognizedEntries: UnrecognizedEntries = .refused
+    ) {
         self.fields = fields
+        self.blockedKeys = blockedKeys
+        self.unrecognizedEntries = unrecognizedEntries
     }
 
     /// The documented allowlist: ``MovieMetadataField/catalog``, listed in `docs/PRIVACY.md`.
     public static let documented = MovieMetadataPolicy(fields: MovieMetadataField.catalog)
+
+    /// Every key the policy knows and a recording may not hold while its switch is off, as
+    /// ``MovieInventory/Item/key`` names it: the fields' keys and ``blockedKeys``.
+    var knownKeys: Set<String> {
+        Set(fields.map(\.inventoryKey)).union(blockedKeys.map { $0.count == 4 ? $0 : "mdta:\($0)" })
+    }
 }
 
 /// What an app decides about the details of its recordings, for everyone (principle 211).
