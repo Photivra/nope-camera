@@ -321,6 +321,17 @@ struct QuickPanelTests {
     /// In the column layout a panel that fits above Q's line keeps its bottom level with Q's
     /// (design 23). The numbers are an iPad Air 11-inch held upright: an area 1180 points high
     /// with Q's bottom 504 points down, worked out, not measured.
+    @Test func theColumnsPanelStartsUnderTheStatusAboveThePictureWhileItFits() {
+        // No status above the picture.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 0, areaHeight: 834, panelHeight: 424.5) == 0)
+        // It fits under the status: 424.5 in 834 - 52 - 16.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 52, areaHeight: 834, panelHeight: 424.5) == 52)
+        // Exactly the room.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 52, areaHeight: 492.5, panelHeight: 424.5) == 52)
+        // Too tall: it keeps the whole area.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 52, areaHeight: 480, panelHeight: 424.5) == 0)
+    }
+
     @Test func columnPanelThatFitsSitsOnQsLine() {
         let placement = QuickPanelMetrics.columnPlacement(areaHeight: 1180, quickLine: 504, panelHeight: 424.5)
         #expect(placement == QuickPanelColumnPlacement(top: 79.5, height: 424.5))

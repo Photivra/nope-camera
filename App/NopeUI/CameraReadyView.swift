@@ -1210,6 +1210,17 @@ struct CameraReadyView: View {
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                     wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
                 }
+                // Held for the way the iPhone is held: turned during a recording, the places are
+                // worked out again, or two rows held above the picture stayed there beside a
+                // sideways picture, with the sound meter shown a second time at its lower edge
+                // (open gate on a 440 x 956 point iPhone; iOS 27.2 Simulator).
+                .onChange(of: rotation.isSideways) {
+                    guard model.video.state.isActive else { return }
+                    wideShutterRowDropWhileRecording = measuredWideVideoShutterRowDrop
+                    wideRowsAboveWhileRecording = measuredWideVideoRowsAbovePicture
+                    widePictureDropWhileRecording = measuredWideVideoPictureDrop
+                    wideLensRowRiseWhileRecording = measuredWideVideoLensRowRise
+                }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     // A spacer takes no touch, so a tap above the rows still reaches the picture.
@@ -1756,7 +1767,10 @@ struct CameraReadyView: View {
                                 LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
                                     .excludedFromCleanViewSwipe(in: swipeEdges)
                             }
-                            manualControlsButton(.compactCapsule)
+                            // In a side strip the word is wider than the strip ("Manual" is 90
+                            // points in a strip of 84 on the closed iPhone Duo; iOS 27.2
+                            // Simulator): the letter, as on an iPhone held sideways.
+                            manualControlsButton(hasSideStrip ? .letter : .compactCapsule)
                         }
                         // What a side strip's even spacing counts above the shutter.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
@@ -2348,7 +2362,10 @@ struct CameraReadyView: View {
             QuickPanelColumnLayout(
                 quickLineInset: max(
                     size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
-                    QuickPanelMetrics.columnInset)
+                    QuickPanelMetrics.columnInset),
+                // Under the status where it lies above the picture: the picture's top in the area.
+                statusHeight: columnStatusLiesOutside
+                    ? max((columnAreaSize.height - columnPictureHeight) / 2 + columnPictureDrop - QuickPanelMetrics.columnInset, 0) : 0
             ) {
                 if isQuickMenuOpen {
                     QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
