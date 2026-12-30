@@ -155,6 +155,16 @@ struct CameraReadyView: View {
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight: CGFloat = 0
+    /// The height of the column layout's picture, in points: its own size, measured where no
+    /// move of the picture reaches it. The picture's frame on the screen changes in its last
+    /// digits when the picture is moved (781.9999999999998 and 781.9999999999999 on an 11-inch
+    /// iPad), and a move worked out from that height then never came to rest: the app hung
+    /// (found in the Simulator, 2026-12-30). Whole points, for the same reason.
+    @State private var columnPictureHeight: CGFloat = 0
+    /// The tallest the status and the format line beside the column layout's picture have been,
+    /// in whole points: the room a video keeps for them. It only grows until the text size
+    /// changes, so the room can't go back and forth with the picture's width.
+    @State private var columnRoomHeight: CGFloat = 0
     /// The measured space beside the column of controls, in points.
     @State private var columnAreaSize = CGSize.zero
     /// The measured height of the drive strip in the column layout in Photo, in points.
@@ -1370,6 +1380,8 @@ struct CameraReadyView: View {
     private var columnPicture: some View {
         pictureArea(isColumn: true)
             .aspectRatio(columnPictureAspectRatio, contentMode: .fit)
+            // Its own height, which a move of the picture doesn't change (``columnPictureHeight``).
+            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { columnPictureHeight = $0 }
             // In Video, where the space above and below the picture holds them, the status
             // with the sound meter is above the picture and the format line under it, 8
             // points from its edge, and nothing of them lies on it (the maintainer's
@@ -1403,7 +1415,10 @@ struct CameraReadyView: View {
             // The row above the picture is measured only while it is there: after a
             // change of text size it is tried there again, so a height from a larger
             // size doesn't keep it on the picture.
-            .onChange(of: dynamicTypeSize) { columnStatusHeight = 0 }
+            .onChange(of: dynamicTypeSize) {
+                columnStatusHeight = 0
+                columnRoomHeight = 0
+            }
     }
 
     /// The column layout's status on the picture: the format with the pills, and in Video the
@@ -1439,7 +1454,10 @@ struct CameraReadyView: View {
             pillsAndDriveMode
         }
         .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnStatusHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            columnStatusHeight = height
+            if model.video.isOn { columnRoomHeight = max(columnRoomHeight, height.rounded(.up)) }
+        }
     }
 
     /// Whether the sound meter is on the picture while the rest of Video's status lies above it:
@@ -1459,7 +1477,10 @@ struct CameraReadyView: View {
     /// measured where it is shown, on the picture or under it; it is the same in both.
     private var columnFormatLine: some View {
         VideoFormatLine(model: model, isOnPicture: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnFormatLineHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                columnFormatLineHeight = height
+                columnRoomHeight = max(columnRoomHeight, height.rounded(.up))
+            }
     }
 
     /// The space above the picture in the column layout, and the same under it, in points: the
@@ -1467,8 +1488,8 @@ struct CameraReadyView: View {
     private var columnSpaceBesidePicture: CGFloat {
         // In Photo as in Video, on every device with this layout (the maintainer's requests of
         // 2026-12-30: the iPhone Duo closed and open, then "similar opportunities in other layouts").
-        guard layout == .column, pictureFrame.height > 0 else { return 0 }
-        return max((size.height - pictureFrame.height) / 2, 0)
+        guard layout == .column, columnPictureHeight > 0 else { return 0 }
+        return max((size.height - columnPictureHeight) / 2, 0)
     }
 
     /// The room kept above and under a video's picture in the column layout for its status and
@@ -1476,8 +1497,8 @@ struct CameraReadyView: View {
     /// the edge of the space. Zero before they are measured, and where the iPhone is held
     /// sideways on a screen that doesn't turn, where they are on the picture.
     private var columnStatusRoom: CGFloat {
-        guard columnOutsideHeight > 0, !rotation.isSideways else { return 0 }
-        return columnOutsideHeight + NopeSpace.xs + NopeSpace.xxs
+        guard columnRoomHeight > 0, !rotation.isSideways else { return 0 }
+        return columnRoomHeight + NopeSpace.xs + NopeSpace.xxs
     }
 
     /// Whether a video has all the space beside the column, with room above and under it for
@@ -1499,16 +1520,21 @@ struct CameraReadyView: View {
     /// smaller frame". The picture keeps its size, so it moves only as far as the space on that
     /// side reaches, less what stands there (the status above; the format line or the drive
     /// strip under): a picture as tall as the space stays where it is.
+    ///
+    /// Whole points, from the picture's own height and the insets, so the move never feeds the
+    /// values it is worked out from.
     private var columnPictureDrop: CGFloat {
-        guard layout == .column, pictureFrame.height > 0 else { return 0 }
+        guard layout == .column, columnPictureHeight > 0 else { return 0 }
         let outside = columnOutsideHeight + columnOutsideGap
         if bottomInset >= topInset {
             let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
             return VideoPictureFrame.centeringShift(
-                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture - (hangsUnder ? outside : 0))
+                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture - (hangsUnder ? outside : 0)
+            ).rounded(.down)
         }
         return -VideoPictureFrame.centeringShift(
-            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0))
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0)
+        ).rounded(.down)
     }
 
     /// The gap between the picture and Video's status beside it
