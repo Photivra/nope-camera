@@ -48,6 +48,31 @@ struct UnrecognizedEntryTextTests {
         #expect(UnrecognizedEntryText.note(forSaved: [photo], settings: settings()) == nil)
     }
 
+    /// Photos and videos are read alike: each unrecognized name once, in order, and no other entry.
+    @Test func theNamesComeFromPhotosAndVideos() throws {
+        func entry(_ name: String, _ control: PhotoDetails.TagEntry.Control) -> PhotoDetails.TagEntry {
+            PhotoDetails.TagEntry(id: name, name: name, place: .exif, value: .text("1"), tagNumber: nil, control: control, isIdentifying: false)
+        }
+        let file = PhotoDetails.File(
+            format: .heif, byteCount: 1, pixelWidth: 4032, pixelHeight: 3024, bitDepth: nil, colorFilterPattern: nil, blackLevels: [],
+            whiteLevels: [], storesLensCorrections: false, processing: .none, contentCredentials: nil, contents: [],
+            entries: [entry("Orientation", .alwaysSaved), entry("0xA499", .notRecognized)])
+        let photo = SavedPhoto(
+            formats: [.heif], isProcessedFallback: false, signature: .signed, metadata: [:], details: PhotoDetailsTextTests.details([file]))
+        let details = VideoFactsTests.details(entries: [
+            VideoDetails.Entry(id: 0, name: "csgm", place: .metadata, value: nil, control: .notRecognized),
+            VideoDetails.Entry(id: 1, name: "author", place: .metadata, value: "A", control: .alwaysSaved),
+            VideoDetails.Entry(id: 2, name: "0xA499", place: .metadata, value: nil, control: .notRecognized),
+        ])
+        let video = SavedPhoto(
+            video: VideoFactsTests.recording(
+                try VideoFactsTests.plan(), contents: RecordingContents(preview: nil, thumbnail: nil, details: details)))
+        #expect(UnrecognizedEntryText.names(in: [photo]) == ["0xA499"])
+        #expect(UnrecognizedEntryText.names(in: [photo, video]) == ["0xA499", "csgm"])
+        #expect(UnrecognizedEntryText.note(forSaved: [photo], settings: settings()) == UnrecognizedEntryText.note(count: 1, isVideo: false))
+        #expect(UnrecognizedEntryText.note(forSaved: [video], settings: settings()) == UnrecognizedEntryText.note(count: 2, isVideo: true))
+    }
+
     @Test func theLineCountsTheEntries() {
         #expect(
             UnrecognizedEntryText.line(count: 1)

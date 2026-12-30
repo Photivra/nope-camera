@@ -6,12 +6,6 @@ import NopeCore
 // builds each file's metadata from this policy and reads the file back against it. docs/PRIVACY.md documents MetadataPolicy.documented; an app that
 // passes another policy documents its own.
 
-    /// What happens to a photo or a video whose file holds an entry the policy doesn't name: it is
-    /// kept, as iOS wrote it, and marked "Not recognized" in What's in This Photo and What's in This
-    /// Video, with a note after saving (the maintainer's decision of 2026-12-30). An entry the
-    /// policy blocks still fails the file.
-    static let unrecognizedEntries = UnrecognizedEntries.kept
-
 /// Photivra Nope Camera's metadata choices.
 enum MetadataConfig {
     /// The fields a file may carry: the documented allowlist (`MetadataField.catalog`,
@@ -22,6 +16,12 @@ enum MetadataConfig {
         policy.unrecognizedEntries = MetadataConfig.unrecognizedEntries
         return policy
     }()
+
+    /// What happens to a photo or a video whose file holds an entry the policy doesn't name: it is
+    /// kept, as iOS wrote it, and marked "Not recognized" in What's in This Photo and What's in This
+    /// Video, with a note after saving (the maintainer's decision of 2026-12-30). An entry the
+    /// policy blocks still fails the file.
+    static let unrecognizedEntries = UnrecognizedEntries.kept
 
     /// The details that come on when the person turns off Remove All Optional Details: none
     /// (the maintainer's decision of 2026-12-21: the least metadata by default, and the person
