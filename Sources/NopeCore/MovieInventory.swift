@@ -44,6 +44,9 @@ import Foundation
         public let sound: VideoDetails.Sound?
         /// What the entry's `logs` box says, the name of the picture's log curve, or `nil` without one.
         public let logCurveName: String?
+        /// What each of the entry's `amve` boxes holds, the light of the room the picture is meant to be
+        /// seen in, byte for byte; empty bytes for a box that can't be read.
+        public let ambientViewingEnvironments: [[UInt8]]
 
         /// Creates an entry.
         ///
@@ -54,9 +57,11 @@ import Foundation
         ///   - timedKeys: See ``timedKeys``.
         ///   - sound: See ``sound``.
         ///   - logCurveName: See ``logCurveName``.
+        ///   - ambientViewingEnvironments: See ``ambientViewingEnvironments``.
         init(
             codec: String, compressorName: String, extensions: [String], timedKeys: [String],
-            sound: VideoDetails.Sound? = nil, logCurveName: String? = nil
+            sound: VideoDetails.Sound? = nil, logCurveName: String? = nil,
+            ambientViewingEnvironments: [[UInt8]] = []
         ) {
             self.codec = codec
             self.compressorName = compressorName
@@ -64,6 +69,7 @@ import Foundation
             self.timedKeys = timedKeys
             self.sound = sound
             self.logCurveName = logCurveName
+            self.ambientViewingEnvironments = ambientViewingEnvironments
         }
     }
 

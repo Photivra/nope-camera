@@ -50,6 +50,15 @@ import Foundation
     /// the box could hold any.
     public private(set) var logCurveName: String?
 
+    /// The one value an `amve` box may hold (``MovieInventory/SampleEntry/ambientViewingEnvironments``):
+    /// 314 lux, x 0.3127, y 0.3290, in units of 0.0001 lux and 0.00002 (ITU-T H.274, "Ambient viewing
+    /// environment SEI message").
+    ///
+    /// iOS wrote exactly this in every standard ProRes recording read so far (iPhone17,2, iOS 27.3.1).
+    /// It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
+    /// other value could tell about the place of recording, so a file that holds one isn't saved.
+    static let nominalViewingEnvironment: [UInt8] = [0x00, 0x2F, 0xE9, 0xA0, 0x3D, 0x13, 0x40, 0x42]
+
     /// Creates an allowlist.
     ///
     /// - Parameters:
@@ -84,7 +93,7 @@ import Foundation
     /// - Parameter codec: The codec recorded.
     /// - Returns: The allowlist.
     public static func playable(_ codec: VideoFormat.Codec) -> MovieAllowlist {
-        MovieAllowlist(
+        var list = MovieAllowlist(
             boxes: playableBoxes, handlers: ["vide", "soun"],
             codecs: codecs(of: codec).union(VideoDetails.Sound.linearPCM).union([VideoDetails.Sound.lossless, "mp4a"]),
             entryExtensions: [
@@ -93,6 +102,9 @@ import Foundation
                 // Sound: the decoder's setup and the channels' places.
                 "wave", "esds", "chan", VideoDetails.Sound.lossless,
             ], items: [], timedKeys: [], allowsHeaderDates: false)
+        // The room a picture is meant to be seen in, with one fixed value: see `nominalViewingEnvironment`.
+        if [.proRes422HQ, .proRes422, .proRes422LT, .proRes422Proxy].contains(codec) { list.entryExtensions.insert("amve") }
+        return list
     }
 
     /// The sample entry codes of a codec.
@@ -120,6 +132,9 @@ import Foundation
     private static let playableBoxes: Set<String> = {
         let sampleTable = [
             "stsd", "stts", "ctts", "cslg", "stss", "stps", "sdtp", "stsc", "stsz", "stco", "co64", "sgpd", "sbgp",
+            // QuickTime's compact form of `sbgp`, which samples belong to which group (mp4ra.org, "csgm").
+            // iOS writes it for HEVC at 60 frames a second and above (iPhone17,2, iOS 27.3.1).
+            "csgm",
         ]
         let media = [
             "mdhd", "hdlr", "minf", "minf/vmhd", "minf/smhd", "minf/hdlr", "minf/dinf", "minf/dinf/dref", "minf/stbl",
@@ -183,6 +198,10 @@ import Foundation
                     violations.append(.unexpectedName(entry.compressorName))
                 }
                 if let name = entry.logCurveName, let logCurveName, name != logCurveName { violations.append(.unexpectedName(name)) }
+                if entryExtensions.contains("amve"),
+                    entry.ambientViewingEnvironments.contains(where: { $0 != Self.nominalViewingEnvironment }) {
+                    violations.append(.unexpectedBox("amve"))
+                }
                 violations += entry.extensions.filter { !entryExtensions.contains($0) }.map(MovieViolation.unexpectedBox)
                 violations += entry.timedKeys.filter { !timedKeys.contains($0) }.map(MovieViolation.unexpectedItem)
             }
