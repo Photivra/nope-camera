@@ -2295,7 +2295,7 @@ reports (rounded to about half a point, so each check allows 1 point):
   the gap between it and the drive strip are the ones the spare height gives
   (`CameraLayout.lensRowTopGap(spareHeight:)`, `rowGap(spareHeight:)`); and on the screen sizes in
   `docs/design/finish-1.0.md`, sections 1.3 and 1.7, the picture's top edge, that space and the
-  gap match the table. Sideways, both ways, every target stands where it stands upright, and only
+  gap match the table. Sideways, both ways, every target stands as high as it stands upright, and only
   the picture moves, up into the empty status line without changing size. Each case is recorded in the result bundle with its measurements and a
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter

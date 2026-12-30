@@ -66,10 +66,10 @@ extension NopeAppUITests {
 
     /// How high a 70-point swipe down over a control starts: at the control's middle, or higher
     /// where the swipe would leave the screen before its 60 points are done. On a 375 × 667 point
-    /// iPhone the shutter's middle is 42 points above the lower edge.
+    /// iPhone the shutter's middle is 42 points above the lower edge. It always starts on the control.
     @MainActor
     func startOfSwipeDown(_ app: XCUIApplication, _ control: CGRect) -> CGFloat {
-        min(control.midY, app.windows.firstMatch.frame.maxY - 72)
+        min(control.midY, max(app.windows.firstMatch.frame.maxY - 72, control.minY + 4))
     }
 
     /// The camera with its controls, ready.
