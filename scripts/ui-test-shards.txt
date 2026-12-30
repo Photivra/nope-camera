@@ -956,3 +956,4 @@
 1 5 NopeAppUITests/testTheStatusIsShownOnceAfterATurnDuringARecording 150e 2e
 7 5 NopeAppUITests/testTheTextRuleTellsWholeTextsFromBrokenOnes 222e 134e
 7 3 NopeAppUITests/testTheTextRuleMeasuresAFindingByLaunchingAgain 119e 113e
+6 6 NopeAppUITests/testARecordingThatEndsAtAnotherTextSizeLeavesTheCameraInPlace 60e 2e

@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// UI tests for Video (issue #22; docs/design/release-1.3.md, sections 1 to 3) on the simulated
 /// camera (`-NopeSimulatedVideo`): the flow from Photo to a saved recording and back is wired end
@@ -227,6 +228,61 @@ extension NopeAppUITests {
                     XCTAssertTrue(waitUntil(timeout: .seconds(5)) { places().count == 1 }, "\(context): \(identifier) at \(places())")
                 }
                 app.terminate()
+            }
+        }
+    }
+
+    /// When an open gate recording ends at another text size than it began at, in the camera's other
+    /// arrangement, the picture and the shutter stand where they did before it once the size is back,
+    /// with the iPhone upright and held sideways. The places held for a recording were let go only by
+    /// the arrangement that held them, so they stayed held and were used for the other way of holding
+    /// the iPhone too. The arrangement follows the text size of the running app, which a unit test
+    /// can't change during a recording.
+    @MainActor
+    func testARecordingThatEndsAtAnotherTextSizeLeavesTheCameraInPlace() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "only an iPhone's camera holds places for a recording")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedOpenGate", "-NopeSimulatedTextSizes"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        mode.tap()
+        let record = app.buttons["Record"], stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(record.appears(timeout: 10))
+
+        /// The picture's and the shutter's frames with the iPhone upright and held sideways.
+        func places() -> [CGRect] {
+            [UIDeviceOrientation.landscapeLeft, .portrait].flatMap { orientation in
+                XCUIDevice.shared.orientation = orientation
+                settle()
+                let picture = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
+                return [picture.frame, record.frame]
+            }
+        }
+        /// Changes the running app's text size (`SimulatedTextSize`).
+        func change(to size: String) {
+            let applied = XCTDarwinNotificationExpectation(notificationName: "com.photivra.nope.debug.simulatedTextSizeApplied")
+            notify_post("com.photivra.nope.debug.simulatedTextSize." + size)
+            XCTAssertEqual(XCTWaiter().wait(for: [applied], timeout: 10), .completed, "the app didn't change to \(size)")
+            settle()
+        }
+
+        let before = places()
+        record.tap()
+        XCTAssertTrue(stop.appears(timeout: 10))
+        settle()
+        change(to: "AccessibilityXXXL")
+        XCTAssertTrue(stop.appears(timeout: 10))
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+        change(to: "L")
+        let after = places()
+        for (index, name) in ["picture, sideways", "shutter, sideways", "picture, upright", "shutter, upright"].enumerated() {
+            for (old, new) in [
+                (before[index].minX, after[index].minX), (before[index].minY, after[index].minY),
+                (before[index].width, after[index].width), (before[index].height, after[index].height),
+            ] {
+                XCTAssertEqual(new, old, accuracy: 0.5, "\(name): \(after[index]), before the recording \(before[index])")
             }
         }
     }
