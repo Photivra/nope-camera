@@ -232,6 +232,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - For developers: a workflow that hands a download straight to a shell fails its rules (#407). `scripts/dump-tags.swift --redact` also hides a location held in XMP or IPTC, the site's build compares its App Store ID with the app's, and the store check holds every listing text to the Honesty wording (#408).
 - For developers: a UI test run that starts no test, a gated file missing from the coverage report and an empty compatibility manifest now fail their checks (#406). A release pull request fails while a string in `Honesty.xcstrings` still waits for the Honesty review, and `scripts/check-honesty-review.sh --list` names each one (#404).
 - Site: the privacy policy, Help and support, and Accessibility pages are shorter. The policy says the same things in fewer words: nothing about what the app does with your data has changed. Its effective date is new because its text is.
+- Help: The Honesty screen is shorter, in the app and on the site.
 
 ## [1.2.0] - 2026-12-27
 

@@ -63,7 +63,7 @@ shows the app's Honesty entry "No AI Image Processing" word for word (issue #216
 2026-12-28 the page is shorter** (the maintainer's request): each section shows only the main
 statements of its group, still word for word, named by `show` in `site/content/home.json`; the lead
 is the site's own shorter one; only the Limits section keeps a sentence under its headline; and the
-Honesty entry is on `/help/honesty-screen/`, which the Limits section links. The outline
+Honesty entry is on `/help/honesty-screen/` (shortened there since 2026-12-29), which the Limits section links. The outline
 and draft copy of 4.1 and 4.2 are the 1.0.0 page, kept for the record. Pictures are WebP with a
 PNG fallback (no AVIF, the owner's decision of 2026-11-29 for the manual, applied here too), read
 from `site/assets/home/manifest.json`; until the store set is captured the sections show no
