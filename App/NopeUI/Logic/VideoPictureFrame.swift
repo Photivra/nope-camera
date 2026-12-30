@@ -377,22 +377,29 @@ enum VideoPictureFrame {
     /// How far the column of controls is moved sideways, in points, so that its buttons stand in
     /// the middle of the space between the picture's edge and the screen's edge (the maintainer's
     /// decision of 2026-12-30, of every iPad view: "i want the buttons centered in the column they
-    /// are in beside the frame. frame locations are fine"). The picture stays where it is.
+    /// are in beside the frame. frame locations are fine", then the same of every iPhone Duo
+    /// view). The picture stays where it is.
     ///
-    /// The picture is centered in its area and then moved toward the controls by `pictureShift`,
-    /// so its edge is `(areaWidth - pictureWidth) / 2 - pictureShift` from the column: the column
-    /// moves by half of that toward the picture, or away from it where the picture reaches into
-    /// the column's own margin.
+    /// A picture centered in its area and then moved toward the controls by `pictureShift` has
+    /// its edge `(areaWidth - pictureWidth) / 2 - pictureShift` from the column; one at the
+    /// area's leading edge, `areaWidth - pictureWidth - pictureShift`. The column moves by half
+    /// of that toward the picture, or away from it where the picture reaches into the column's
+    /// own margin.
     ///
     /// - Parameters:
     ///   - areaWidth: The width of the space beside the column, in points.
     ///   - pictureWidth: The picture's width, in points.
     ///   - pictureShift: How far the picture is moved toward the controls, in points.
+    ///   - pictureIsLeading: Whether the picture is at the area's leading edge (an iPhone Duo)
+    ///     rather than centered in it (an iPad).
     /// - Returns: The move in whole points: positive toward the picture, negative away from it;
     ///   zero before the picture is measured.
-    static func columnControlsShift(areaWidth: CGFloat, pictureWidth: CGFloat, pictureShift: CGFloat) -> CGFloat {
+    static func columnControlsShift(
+        areaWidth: CGFloat, pictureWidth: CGFloat, pictureShift: CGFloat, pictureIsLeading: Bool
+    ) -> CGFloat {
         guard areaWidth > 0, pictureWidth > 0 else { return 0 }
-        return ((max(areaWidth - pictureWidth, 0) / 2 - pictureShift) / 2).rounded()
+        let free = max(areaWidth - pictureWidth, 0)
+        return (((pictureIsLeading ? free : free / 2) - pictureShift) / 2).rounded()
     }
 
     /// The largest size a picture beside the column of controls may have, in points: a photo's
