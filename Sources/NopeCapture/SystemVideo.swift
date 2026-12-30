@@ -163,7 +163,7 @@ final class SystemVideo: @unchecked Sendable {
         for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
         try setMicrophone(
             configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection,
-            systemProcessing: configuration.usesSystemSoundProcessing)
+            usesFrontCamera: device.position == .front, systemProcessing: configuration.usesSystemSoundProcessing)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused(.format)
         }
@@ -388,10 +388,12 @@ final class SystemVideo: @unchecked Sendable {
     ///   - channels: The channels to record, or `nil` for no sound.
     ///   - id: The chosen microphone, or `nil` for iOS's choice.
     ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+    ///   - usesFrontCamera: Whether the camera in use faces the person holding the device.
     ///   - systemProcessing: Whether the system processes the sound as for a video recording.
     /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
     private func setMicrophone(
-        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?, systemProcessing: Bool
+        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?, usesFrontCamera: Bool,
+        systemProcessing: Bool
     ) throws(CaptureError) {
         guard let channels else {
             if let microphone { session.removeInput(microphone) }
@@ -399,7 +401,9 @@ final class SystemVideo: @unchecked Sendable {
             sound.detach()
             return
         }
-        sound.prepare(microphoneID: id, direction: direction, systemProcessing: systemProcessing)
+        sound.prepare(
+            microphoneID: id, direction: direction, channels: channels, usesFrontCamera: usesFrontCamera,
+            rearAngle: rotation.rearAngle, systemProcessing: systemProcessing)
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
@@ -506,6 +510,7 @@ final class SystemVideo: @unchecked Sendable {
             return
         }
         isRecording = true
+        sound.recordingWillStart(rearAngle: rotation.rearAngle)
         sound.recordingChanged(true)
         let finished: @Sendable () -> Void = { [weak self] in
             guard let self else { return }

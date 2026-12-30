@@ -212,4 +212,40 @@ enum SoundSessionRules {
     static func asksForStereo(_ channels: VideoSettings.SoundChannels, source: SoundSource?) -> Bool {
         channels == .stereo && source?.supportsStereo ?? true
     }
+
+    /// The data source that records stereo, which the app asks for by its polar pattern: the capture
+    /// input's stereo mode alone gives one channel (measured on an iPhone 16 Pro Max, iOS 27.3.1).
+    /// iOS lists the pattern only with its sound processing on
+    /// (``mode(systemProcessing:)``), so without it a recording stays mono.
+    ///
+    /// - Parameters:
+    ///   - channels: The person's choice.
+    ///   - direction: The chosen direction, or `nil` for the side of the camera in use.
+    ///   - usesFrontCamera: Whether the camera in use faces the person holding the device.
+    ///   - sources: The built-in input's data sources.
+    /// - Returns: Its place in the list, or `nil` for mono and for a direction without stereo.
+    static func stereoSource(
+        _ channels: VideoSettings.SoundChannels, direction: MicrophoneDirection?, usesFrontCamera: Bool, in sources: [SoundSource]
+    ) -> Int? {
+        guard channels == .stereo, let place = source(for: direction ?? (usesFrontCamera ? .front : .back), in: sources),
+            sources[place].supportsStereo
+        else { return nil }
+        return place
+    }
+
+    /// Which way the device is held, for left and right in stereo (`AVAudioSession.StereoOrientation`,
+    /// named after the side the connector is on).
+    ///
+    /// - Parameter rearAngle: The angle, in degrees, that makes a rear camera's video upright, or
+    ///   `nil` when it isn't known: 0 with the connector on the right, 90 with it at the bottom
+    ///   (`AVCaptureDevice.RotationCoordinator`).
+    /// - Returns: The orientation; portrait for an unknown angle.
+    static func stereoOrientation(rearAngle: Double?) -> AVAudioSession.StereoOrientation {
+        switch rearAngle {
+        case 0: .landscapeRight
+        case 180: .landscapeLeft
+        case 270: .portraitUpsideDown
+        default: .portrait
+        }
+    }
 }
