@@ -828,7 +828,7 @@ struct ThumbnailSlot: View {
             .overlay(RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(NopeColor.stripIdle, lineWidth: NopeSize.warningOutline))
             if let recording {
                 VideoLengthMark(length: VideoFacts.length(recording.duration))
-                    .frame(width: Self.side, height: Self.side, alignment: .topLeading)
+                    .frame(width: Self.side, height: Self.side, alignment: .bottom)
             }
             if let badge = photos.flatMap(Self.badge(for:)) {
                 Image(systemName: badge == .signed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
@@ -839,16 +839,19 @@ struct ThumbnailSlot: View {
                     .padding(NopeSpace.xxs / 2)
                     .background(NopeColor.background, in: .circle)
                     .padding(NopeSpace.xxs / 2)
+                    // A video's length is at the bottom, so its badge is at the top.
+                    .frame(width: Self.side, height: Self.side, alignment: recording == nil ? .bottomTrailing : .topTrailing)
             }
         }
         .accessibilityIgnoresInvertColors()
     }
 }
 
-/// The mark that tells a video from a photo in Last Photo: a video camera and the length, on a
-/// backing of its own at the top leading corner, away from the signature's badge (issue #22;
-/// docs/design/release-1.3-ux.md, section 7). VoiceOver reads the picture as one element, whose
-/// value says that a video was saved.
+/// The mark that tells a video from a photo in Last Photo: the length alone, on a backing of its
+/// own in the middle of the lower edge, with the signature's badge at the top (the maintainer's
+/// decision of 2026-12-30: "just put the time at the bottom in the center. no video icon"; before
+/// it a video camera and the length at the top leading corner, issue #22). VoiceOver reads the
+/// picture as one element, whose value says that a video was saved.
 struct VideoLengthMark: View {
     /// The length, such as "0:12".
     let length: String
@@ -860,19 +863,14 @@ struct VideoLengthMark: View {
         self.length = length
     }
 
-    /// The mark. The picture's size is fixed, so the first of these that fits its width is drawn: the
-    /// symbol and the length, the length alone, the length no larger than at the default text size.
+    /// The mark. The picture's size is fixed, so the first of these that fits its width is drawn:
+    /// the length, the length no larger than at the default text size.
     /// Each has its full size, because the accessibility audit reports a text that may shrink as
     /// clipped at larger text sizes. Only a length too wide for all of them, from ten hours,
     /// shrinks. The text grows to the largest size that leaves room for the signature's badge;
     /// What's in This Video has the length at every size.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: NopeSpace.xxs / 2) {
-                Image(systemName: "video.fill")
-                text
-            }
-            .fixedSize()
             text.fixedSize()
             text.fixedSize().dynamicTypeSize(...DynamicTypeSize.large)
             text.lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.large)
