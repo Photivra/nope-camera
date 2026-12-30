@@ -745,10 +745,13 @@ struct CameraReadyView: View {
                 width: size.width, bandsOverlayPicture: bandsOverlayPicture,
                 picture: { pictureArea(isColumn: false) },
                 bands: {
-                    if isQuickMenuOpen {
+                    if isQuickMenuOpen || !showsControls {
                         // Covered by Q's panel: their space is kept, and they leave the
                         // accessibility tree, which hiding them alone didn't do for the audit.
-                        Color.clear.frame(height: bandsHeight)
+                        // In clean view their space is kept too, so the shutter stays in place;
+                        // before they were ever shown (Start in Clean View), it is worked out.
+                        Color.clear.frame(
+                            height: bandsHeight > 0 ? bandsHeight : stackedRowsHeight + stackedRowGap + stackedLensRowTopGap)
                     } else {
                         rows
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandsHeight = $0 }
@@ -759,7 +762,7 @@ struct CameraReadyView: View {
             shutterRow(quickSize: NopeSize.quick)
                 // Keeps the shutter 8 points below the drive strip's targets where the row is too
                 // short to center it with that gap (a 4.7-inch iPhone).
-                .padding(.top, showsControls ? CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight) : 0)
+                .padding(.top, CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight))
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, NopeSpace.xl)
         }
@@ -922,12 +925,14 @@ struct CameraReadyView: View {
     }
 
     /// The height of the lens row and the drive strip without the gap between them and the space
-    /// the spare height adds above them, in points: zero in clean view, where they are hidden.
+    /// the spare height adds above them, in points. The same in clean view, where they are hidden
+    /// and their space is kept, so the shutter stays in place (the maintainer's decision of
+    /// 2026-12-30): with nothing for them the shutter row took their height, and the shutter went
+    /// up 52 points on a 402 point iPhone (filmed in the Simulator).
     /// Worked out from the measured controls and strip rather than from the stack that holds
     /// both, so neither feeds back into the spare height it comes from
     /// (docs/design/finish-1.0.md, 1.5).
     private var stackedRowsHeight: CGFloat {
-        guard showsControls else { return 0 }
         let lensRow = max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow)
         return lensRow + max(driveStripHeight, NopeSize.driveRow)
     }
@@ -937,16 +942,16 @@ struct CameraReadyView: View {
         CameraLayout.spareHeight(in: stackedMiddleSpace, bandsHeight: stackedRowsHeight)
     }
 
-    /// The gap between the lens row and the drive strip (``CameraLayout/rowGap(spareHeight:)``):
-    /// zero in clean view.
+    /// The gap between the lens row and the drive strip (``CameraLayout/rowGap(spareHeight:)``),
+    /// kept in clean view.
     private var stackedRowGap: CGFloat {
-        showsControls ? CameraLayout.rowGap(spareHeight: stackedSpareHeight) : 0
+        CameraLayout.rowGap(spareHeight: stackedSpareHeight)
     }
 
     /// The space the spare height adds between the picture and the lens row
-    /// (``CameraLayout/lensRowTopGap(spareHeight:)``): zero in clean view.
+    /// (``CameraLayout/lensRowTopGap(spareHeight:)``), kept in clean view.
     private var stackedLensRowTopGap: CGFloat {
-        showsControls ? CameraLayout.lensRowTopGap(spareHeight: stackedSpareHeight) : 0
+        CameraLayout.lensRowTopGap(spareHeight: stackedSpareHeight)
     }
 
     /// The shutter row's height in the stacked layout, in points: its smallest height and the
