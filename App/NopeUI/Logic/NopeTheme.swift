@@ -301,7 +301,7 @@ public struct NopeThemePalette: Hashable, Sendable {
 
     /// The opacity of the panel color over the picture that a theme's secondary text is worked
     /// out against: 90%, the highest value of the shared backing over the live picture in any
-    /// theme (`NopeMaterial.backingDimming(for:)` in DesignTokens.swift, issue #250). The rest is
+    /// theme (`NopeMaterial.passingDimming(for:)` in DesignTokens.swift, issue #250). The rest is
     /// the scene, so the worst cases are the panel at 90% over white and over black. Custom colors
     /// are drawn at this value; a provided theme drawn at a lower value is checked at its own value
     /// (`OverlayContrastTests`).

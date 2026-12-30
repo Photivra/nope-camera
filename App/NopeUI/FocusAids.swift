@@ -234,11 +234,14 @@ struct FocusSquareLayer: View {
         low <= high ? min(max(value, low), high) : nil
     }
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.focusSquare) private var strength
+
     /// The square: white with a dark edge on both sides.
     private var square: some View {
         Rectangle()
-            .strokeBorder(NopeColor.pictureGuideEdge.opacity(0.7), lineWidth: 4)
-            .overlay(Rectangle().inset(by: 1).strokeBorder(NopeColor.pictureGuide, lineWidth: 2))
+            .strokeBorder(NopeColor.pictureGuideEdge.opacity(0.7 * strength), lineWidth: 4)
+            .overlay(Rectangle().inset(by: 1).strokeBorder(NopeColor.pictureGuide.opacity(strength), lineWidth: 2))
             .frame(width: Self.side, height: Self.side)
     }
 }

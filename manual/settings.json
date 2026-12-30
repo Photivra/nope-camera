@@ -179,6 +179,10 @@
     "title": "Viewfinder Overlays",
     "place": "Screen"
   },
+  "settings.overlayOpacity": {
+    "title": "Overlay Opacity",
+    "place": "Screen"
+  },
   "settings.focusOnFaces": {
     "title": "Focus on Faces",
     "place": "Camera"

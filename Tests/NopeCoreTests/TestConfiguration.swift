@@ -126,7 +126,7 @@ enum TestConfiguration {
         overlays.showsFalseColor = false
         return FactorySettings(
             save: SaveSettings(), showsManualControls: false, startsInCleanView: false, lastPhotoOpens: .photos,
-            overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
+            overlays: overlays, overlayOpacity: .solid, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
             showsLiveActivity: false, followsFaces: false, smoothsPhotoFocus: false, stabilizesLens: false,
             captureControlItems: [], offersControlsLock: false,

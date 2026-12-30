@@ -195,12 +195,16 @@ struct GridOverlay: View {
         self.style = style
     }
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.grid) private var strength
+
     /// The lines: a dark outline under a white line, drawn as shapes (not a canvas), so they
     /// add nothing to the accessibility tree.
     var body: some View {
         let shape = GridShape(style: style)
-        shape.stroke(NopeColor.pictureGuide.opacity(0.9), lineWidth: Self.lineWidth)
-            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: Self.outlineWidth))
+        // The line and its edge fade each on its own: a view's opacity would put them in a group.
+        shape.stroke(NopeColor.pictureGuide.opacity(0.9 * strength), lineWidth: Self.lineWidth)
+            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: Self.outlineWidth))
     }
 
     /// The grid's lines at a size.
@@ -268,10 +272,13 @@ struct FocusPeakingOverlay: View {
         self.strength = strength
     }
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.focusPeaking) private var markStrength
+
     /// The highlighted cells, drawn as a shape so they add nothing to the accessibility tree.
     var body: some View {
         PeakingShape(map: map, strength: strength)
-            .fill(NopeColor.peaking(FocusPeakingText.drawn(color, isNightMode: isNightMode)).opacity(0.75))
+            .fill(NopeColor.peaking(FocusPeakingText.drawn(color, isNightMode: isNightMode)).opacity(0.75 * markStrength))
     }
 }
 
@@ -343,6 +350,9 @@ struct LevelOverlay: View {
     /// The farthest the inner circle moves, in points.
     static let maximumOffset: CGFloat = 60
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.level) private var strength
+
     /// Creates the level.
     ///
     /// - Parameters:
@@ -399,7 +409,7 @@ struct LevelOverlay: View {
                 .fill(NopeColor.pictureGuide)
                 .frame(width: length, height: isLevel ? 4 : 2)
                 .overlay(Capsule().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
-                .opacity(isLevel ? 1 : 0.8)
+                .opacity((isLevel ? 1 : 0.8) * strength)
                 .rotationEffect(.degrees(-rotation))
         }
     }
@@ -407,9 +417,9 @@ struct LevelOverlay: View {
     /// A short fixed mark beside the horizon bar.
     private var mark: some View {
         Rectangle()
-            .fill(NopeColor.pictureGuide)
+            .fill(NopeColor.pictureGuide.opacity(strength))
             .frame(width: 16, height: 2)
-            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
+            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 1))
     }
 
     /// The top-down and the up level: a fixed ring, and an inner circle that moves toward the
@@ -426,13 +436,13 @@ struct LevelOverlay: View {
             height: max(min(CGFloat(-pitch) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset))
         return ZStack {
             Circle()
-                .stroke(NopeColor.pictureGuide, lineWidth: 2)
-                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
+                .stroke(NopeColor.pictureGuide.opacity(strength), lineWidth: 2)
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 4))
                 .frame(width: 48, height: 48)
             Circle()
-                .fill(isLevel ? NopeColor.pictureGuide : Color.clear)
-                .overlay(Circle().stroke(NopeColor.pictureGuide, lineWidth: 2))
-                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
+                .fill(isLevel ? NopeColor.pictureGuide.opacity(strength) : Color.clear)
+                .overlay(Circle().stroke(NopeColor.pictureGuide.opacity(strength), lineWidth: 2))
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 4))
                 .frame(width: 24, height: 24)
                 .offset(offset)
         }

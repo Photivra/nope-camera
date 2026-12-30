@@ -108,6 +108,9 @@ struct FrameGuideOverlay: View {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// The strength of the marks on the picture. The shade follows it with the line.
+    @MarkStrength(.frameGuide) private var strength
+
     /// Creates the guide.
     ///
     /// - Parameters:
@@ -133,11 +136,12 @@ struct FrameGuideOverlay: View {
     var body: some View {
         let line = FrameGuideShape(place: place, inset: GridOverlay.outlineWidth / 2)
         FrameGuideShade(place: place)
-            .fill(NopeColor.pictureGuideEdge.opacity(isShaded ? Self.shadeOpacity : 0), style: FillStyle(eoFill: true))
-            .overlay(line.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: GridOverlay.outlineWidth))
+            .fill(NopeColor.pictureGuideEdge.opacity(isShaded ? Self.shadeOpacity * strength : 0), style: FillStyle(eoFill: true))
+            .overlay(line.stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: GridOverlay.outlineWidth))
             .overlay(
                 line.stroke(
-                    Self.lineColor(isNightMode: isNightMode, increasesContrast: contrast == .increased), lineWidth: GridOverlay.lineWidth))
+                    Self.lineColor(isNightMode: isNightMode, increasesContrast: contrast == .increased).opacity(strength),
+                    lineWidth: GridOverlay.lineWidth))
     }
 }
 

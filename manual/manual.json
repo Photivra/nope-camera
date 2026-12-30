@@ -54,6 +54,7 @@
         "waveform-and-vectorscope",
         "zebras-and-false-color",
         "viewfinder-overlays",
+        "overlay-opacity",
         "move-overlays",
         "focus-on-faces",
         "smooth-autofocus",

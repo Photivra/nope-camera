@@ -78,7 +78,7 @@ struct LensButtons: View {
         }
         // Each lens is 36 points high in its 44-point target, so the group is 44 points across
         // with the selected lens inset 4 points (docs/design/tokens.md, "lensItem").
-        .background(groupFill, in: Capsule())
+        .modifier(NopeOnPictureFill(color: groupFill, shape: Capsule()))
         .overlay {
             if isNightMode || contrast == .increased {
                 Capsule().strokeBorder(isNightMode ? NopeColor.nightOutlineUnderMultiply : NopeColor.labelSecondary, lineWidth: NopeSize.outline)

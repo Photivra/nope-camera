@@ -35,6 +35,9 @@ enum FactorySettingsConfig {
             startsInCleanView: false,
             lastPhotoOpens: .photos,
             overlays: overlays,
+            // 90% in every theme: the lowest one value at which every built-in theme's text passes
+            // (the maintainer's decision of 2026-12-30, issue #446; `NopeMaterial.passingDimming`).
+            overlayOpacity: OverlayOpacity(percent: 90),
             fastShutter: .handheld,
             flashMode: .off,
             torchLevel: 0.25,
