@@ -5565,6 +5565,17 @@ largest. Its width and height in points, from the default size (Large) to Access
 
 If a measuring test fails, the exception is withdrawn.
 
+#### The camera's texts behind Keep This Video?
+
+On iPhone the audit reported "Potentially inaccessible text", naming no element, while the alert "Keep This
+Video?" was open (402 point wide iPhone, iOS 27.2 Simulator, Xcode 27.3, 2026-12-30). The camera's own texts
+behind the alert cause it: with all of them drawn it came in three of three audits, with none in none, and with
+any one of them alone in none. While the alert is open only the alert can be reached, as iOS intends, so nothing is
+hidden from anyone. By the maintainer's decision of 2026-12-30 this one finding is set aside in
+`testAVideoThatHoldsADetailIsKeptOrDeleted`, on iPhone, only where it names no element and only while the
+alert is open. Every other finding still fails, and the camera's texts are audited without the alert in
+the other tests of Video.
+
 #### The texts of the Format page and under Record Run
 
 At the default text size the audit reported texts of Settings › Video › Format, and of Settings › Video with
