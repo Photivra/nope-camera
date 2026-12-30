@@ -470,10 +470,11 @@ extension NopeAppUITests {
     }
 
     /// Checks the rows of a sideways iPhone: every target stands as high as it stands upright, and
-    /// the shutter row's targets in the same place, within a point. The controls stay in place when the iPhone turns, and only the picture moves, up into
-    /// the empty status line (the maintainer's request of 2026-12-30). So the space between the
-    /// picture and the lens row grows by that move and isn't spare height to share: the shares are
-    /// checked upright only (``assertRowsShareTheSpareHeight(_:_:file:line:)``).
+    /// the shutter row's targets in the same place, within a point. The controls stay in place when
+    /// the iPhone turns, and only the picture moves, up into the empty status line (the maintainer's
+    /// request of 2026-12-30). So the space between the picture and the lens row grows by that move
+    /// and isn't spare height to share: the shares are checked upright only
+    /// (``assertRowsShareTheSpareHeight(_:_:file:line:)``).
     ///
     /// - Parameters:
     ///   - app: The app, sideways.
