@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: on a 4.7-inch iPhone launched with Start in Clean View and held sideways, the picture opened 10 points higher and moved when the controls first showed (#439; seen in the Simulator). A first top inset of zero is no longer taken for the status bar's.
 - With open gate on an iPhone the lens row takes a share of the empty space, in development for 1.3.0 (the maintainer's request of 2026-12-30, #439): the black beyond the picture's far end, between the picture and the lens buttons, and between the lens buttons and the shutter is the same, where the lens row sat on the shutter row. The shutter row keeps its place, and nothing moves during a recording. Not measured yet.
 - Beside the column of controls (iPad, iPhone Duo) the picture is moved toward the middle of the screen's height, in development for 1.3.0 (the maintainer's decisions of 2026-12-30, #439): by half the difference between the safe area's insets above and under it, as far as the empty space on that side reaches, and it keeps its size. Not measured yet.
 - With open gate on an iPhone held upright, the empty space is shared above and under the picture, in development for 1.3.0 (the maintainer's request of 2026-12-30, #439): there is as much black above Video's status as between the picture and the lens buttons, where the picture stood on the lens row with all the space above it. Held sideways it was already centered. Not measured yet.
