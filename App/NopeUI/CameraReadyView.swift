@@ -2089,7 +2089,8 @@ struct CameraReadyView: View {
         // And wherever Pause stands beside it: upright the word left 0 to 2 points on each side
         // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
         // controls hid (Simulator, 2026-12-30). The letter stands exactly where Last Photo does.
-        hasSideStrip || showsPauseButton
+        // The iPad's column has the word's width, with Pause above it, and keeps the word.
+        hasSideStrip || (showsPauseButton && layout != .column)
             || VideoPictureFrame.showsControlsLetter(
                 isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
