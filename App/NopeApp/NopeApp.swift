@@ -570,6 +570,8 @@ struct NopeApp: App {
             #if DEBUG
             // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
             .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
+            // `-NopeEntrySweep`: lists what the camera and the app write into files (FileEntrySweep).
+            .task { if FileEntrySweep.isRequested { await FileEntrySweep.run(model, backend: Self.backend, signer: Self.makeSigner()) } }
             // UI tests only: `-NopeSimulatedNightModeSwitch <seconds>` switches Night Mode from outside
             // the screens, as Siri or Control Center do.
             .task { await SimulatedNightModeSwitch.run(settings: settings) }

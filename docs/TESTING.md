@@ -10218,6 +10218,28 @@ fixed the blank frames.
   (`CameraModelTests`, the `blankPicture` scenario); the trigger itself can only be seen on a
   phone that delivers blank frames.
 
+### List every entry in the files (issue #22)
+
+`-NopeEntrySweep` (Debug builds only, `App/NopeApp/DebugTools/FileEntrySweep.swift`) records about two
+seconds in each video format the device offers, takes a photo with each lens and format, and changes one
+choice at a time from HEVC and from ProRes 422 HQ. It lists every box path, sample entry, metadata key,
+timed key, brand, handler name, compressor name and TIFF or EXIF tag, as the camera wrote the file
+("before") and as the app would save it ("after"). Nothing is added to Photos: each file is read, then
+deleted. Formats that need an external drive are named in the log and left out.
+
+In the Simulator, which has no camera, it gives the app's own writers and encoders drawn pictures and
+sound instead: a recording through a LUT, a time-lapse, the copy the app makes, and HEIF and JPEG.
+
+The results are in the app's temporary folder:
+
+- `entry-sweep.txt`: one line for each entry and format, `name<TAB>format`, sorted, each once.
+- `entry-sweep-unlisted.txt`: the entries that aren't on the app's lists, with their kind, length, first
+  format and first bytes. Boxes the app's own check doesn't look inside are listed here too.
+- `entry-sweep-log.txt`: each step, and anything that failed.
+
+`-NopeEntrySweepResume` with it goes on after a launch that ended early, and leaves out what that launch
+had begun.
+
 ### Debug runs for diagnosis
 
 These Debug-only tools stay for future diagnosis. **Before a run, check that no Mac is viewing
