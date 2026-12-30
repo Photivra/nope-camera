@@ -61,6 +61,26 @@ enum MovieOutputEnd {
         case other
     }
 
+    /// Whether a recording that iOS ended before it started is started once more, by itself.
+    ///
+    /// iOS can end one start and take the next, a moment later, with nothing changed (iPhone 16 Pro Max,
+    /// 2026-12-30). Nothing was recorded, so nothing is lost by trying. Once only: a second refusal is
+    /// what the person is told.
+    ///
+    /// - Parameters:
+    ///   - refusal: Why iOS ended it.
+    ///   - triesBefore: How often it was tried before this start.
+    ///   - isReady: Whether the camera still runs, set up as it was for this start.
+    /// - Returns: `false` where a new try can't help: no space, no memory, no camera, or more than the
+    ///   camera has.
+    static func triesAgain(after refusal: StartRefusal, triesBefore: Int, isReady: Bool) -> Bool {
+        guard triesBefore == 0, isReady else { return false }
+        return switch refusal {
+        case .notRunning, .reconfigured, .noEncoder, .gap, .noData, .unknown, .other: true
+        case .interrupted, .noCamera, .servicesReset, .tooMuch, .memory, .storageFull: false
+        }
+    }
+
     /// Reads why a recording ended before it started. Only the number is read, never the text.
     ///
     /// - Parameter error: The output's error, or `nil` when it gave none.

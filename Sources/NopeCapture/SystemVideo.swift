@@ -654,9 +654,50 @@ final class SystemVideo: @unchecked Sendable {
             }
             movieOutput.usesProVideoStorage = isUsed
         }
-        let recording = FileRecording(url, logger: logger, started: started, ended: ended)
-        self.recording = recording
         movieOutput.metadata = MovieMetadataMapping.items(metadata)
+        startMovieOutput(url, isOnDevice: isOnDevice, configuration: configuration, triesBefore: 0, started: started, ended: ended)
+    }
+
+    /// Starts the movie output, which is ready for this file, and starts it once more when iOS ends the
+    /// file before it started (``MovieOutputEnd/triesAgain(after:triesBefore:isReady:)``). Call only on
+    /// `queue`.
+    ///
+    /// - Parameters:
+    ///   - url: Where to write.
+    ///   - isOnDevice: Whether that is the app's own file on the device, not one on a drive.
+    ///   - configuration: What the camera is configured to record.
+    ///   - triesBefore: How often this file was tried before.
+    ///   - started: Called once, with an error when the file wasn't started.
+    ///   - ended: Called once with the end of a file that was started.
+    private func startMovieOutput(
+        _ url: URL, isOnDevice: Bool, configuration: VideoSessionConfiguration, triesBefore: Int,
+        started: @escaping @Sendable (RecordingError?) -> Void,
+        ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
+    ) {
+        let recording = FileRecording(
+            url, logger: logger, started: started,
+            refused: { [weak self] refusal, error in
+                guard let self else {
+                    TemporaryFiles.app.release(url)
+                    return started(error)
+                }
+                self.queue.async {
+                    self.recording = nil
+                    // iOS no longer uses the file: this is its last callback.
+                    let isReady = self.session.isRunning && self.configuration == configuration && !self.movieOutput.isRecording
+                    guard MovieOutputEnd.triesAgain(after: refusal, triesBefore: triesBefore, isReady: isReady) else {
+                        TemporaryFiles.app.release(url)
+                        return started(error)
+                    }
+                    self.logger.notice("Video: the recording is started once more")
+                    // The output writes only where no file is; the place stays reserved.
+                    try? FileManager.default.removeItem(at: url)
+                    self.startMovieOutput(
+                        url, isOnDevice: isOnDevice, configuration: configuration, triesBefore: triesBefore + 1, started: started,
+                        ended: ended)
+                }
+            }, ended: ended)
+        self.recording = recording
         // iOS raises an Objective-C exception here for a recording the device doesn't take, which no
         // value says beforehand ("Capturing ProRes on this device requires Pro Video Storage", iPhone 18
         // Pro, 2026-12-29). Uncaught it ends the app, so it is caught and the start fails instead.
@@ -742,6 +783,9 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     /// Called once with the start, until then; `nil` afterwards.
     private let started: OSAllocatedUnfairLock<(@Sendable (RecordingError?) -> Void)?>
 
+    /// Called instead of the start when iOS ends the file before it started.
+    private let refused: @Sendable (MovieOutputEnd.StartRefusal, RecordingError) -> Void
+
     /// Called once with the end of a file that was started.
     private let ended: @Sendable (Result<RecordedMovie, RecordingError>) -> Void
 
@@ -753,15 +797,19 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     /// - Parameters:
     ///   - url: The file.
     ///   - logger: The capture log.
-    ///   - started: Called once, with an error when no file was started.
+    ///   - started: Called once, when the file has started.
+    ///   - refused: Called instead, with iOS's reason and the start's error, when iOS ended the file
+    ///     before. What is left of the file is the caller's to delete.
     ///   - ended: Called once with the end of a file that was started.
     init(
         _ url: URL, logger: Logger, started: @escaping @Sendable (RecordingError?) -> Void,
+        refused: @escaping @Sendable (MovieOutputEnd.StartRefusal, RecordingError) -> Void,
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
         self.url = url
         self.logger = logger
         self.started = OSAllocatedUnfairLock(initialState: started)
+        self.refused = refused
         self.ended = ended
     }
 
@@ -809,7 +857,7 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     }
 
     /// Reports the end: a complete file as the recording, anything else as a failure, with the file
-    /// deleted. An end before the start was reported is the start's error.
+    /// deleted. An end before the start was reported is a refused start.
     func fileOutput(
         _ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection],
         error: (any Error)?
@@ -825,13 +873,13 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
                         url: url, duration: output.recordedDuration.seconds, byteCount: output.recordedFileSize, systemEnd: end,
                         pauses: pauses.withLock { $0 })))
         case .failed(let failure):
-            TemporaryFiles.app.release(url)
-            if let start {
-                logRefusal(MovieOutputEnd.startRefusal(of: error.map { $0 as NSError }))
-                start(failure == .storageFull ? .storageFull : .startFailed)
-            } else {
-                ended(.failure(failure))
+            guard start == nil else {
+                let refusal = MovieOutputEnd.startRefusal(of: error.map { $0 as NSError })
+                logRefusal(refusal)
+                return refused(refusal, failure == .storageFull ? .storageFull : .startFailed)
             }
+            TemporaryFiles.app.release(url)
+            ended(.failure(failure))
         }
     }
 }

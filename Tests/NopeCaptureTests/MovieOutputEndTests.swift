@@ -1,6 +1,7 @@
 import AVFoundation
 import NopeCore
 import Testing
+import os
 
 @testable import NopeCapture
 
@@ -44,6 +45,45 @@ struct MovieOutputEndTests {
             #expect(MovieOutputEnd.startRefusal(of: Self.error(code, finished: false)) == reason, "\(code.rawValue)")
         }
         #expect(Set(reasons.map(\.1)) == Set(MovieOutputEnd.StartRefusal.allCases))
+    }
+
+    /// A refused start is tried once more, only while the camera is as it was and only for a reason that
+    /// can pass.
+    @Test(arguments: MovieOutputEnd.StartRefusal.allCases)
+    func aRefusedStartIsTriedOnceMore(_ refusal: MovieOutputEnd.StartRefusal) {
+        let stays: Set<MovieOutputEnd.StartRefusal> = [.interrupted, .noCamera, .servicesReset, .tooMuch, .memory, .storageFull]
+        #expect(MovieOutputEnd.triesAgain(after: refusal, triesBefore: 0, isReady: true) == !stays.contains(refusal))
+        #expect(!MovieOutputEnd.triesAgain(after: refusal, triesBefore: 1, isReady: true))
+        #expect(!MovieOutputEnd.triesAgain(after: refusal, triesBefore: 0, isReady: false))
+    }
+
+    /// What a file reports to the recording.
+    private final class Reports: Sendable {
+        /// The calls, in order.
+        let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        /// The delegate of a file that notes its calls here.
+        func file(_ url: URL) -> FileRecording {
+            FileRecording(
+                url, logger: Logger(subsystem: "tests", category: "video"),
+                started: { error in self.calls.withLock { $0.append("started \(String(describing: error))") } },
+                refused: { refusal, error in self.calls.withLock { $0.append("refused \(refusal) \(error)") } },
+                ended: { result in self.calls.withLock { $0.append("ended \((try? result.get()) != nil)") } })
+        }
+    }
+
+    /// An end before the start is a refused start, never a start or an end; after it, it is the end.
+    @Test func anEndBeforeTheStartIsARefusedStart() {
+        let output = AVCaptureMovieFileOutput(), url = URL.temporaryDirectory.appending(path: "refused-\(UUID().uuidString).mov")
+        let refused = Reports(), full = Reports(), late = Reports()
+        refused.file(url).fileOutput(output, didFinishRecordingTo: url, from: [], error: Self.error(.unknown, finished: nil))
+        #expect(refused.calls.withLock { $0 } == ["refused unknown startFailed"])
+        full.file(url).fileOutput(output, didFinishRecordingTo: url, from: [], error: Self.error(.diskFull, finished: false))
+        #expect(full.calls.withLock { $0 } == ["refused storageFull storageFull"])
+        let file = late.file(url)
+        file.fileOutput(output, didStartRecordingTo: url, from: [])
+        file.fileOutput(output, didFinishRecordingTo: url, from: [], error: Self.error(.unknown, finished: nil))
+        #expect(late.calls.withLock { $0 } == ["started nil", "ended false"])
     }
 
     @Test func anErrorOfAnotherFrameworkHasNoNamedReason() {
