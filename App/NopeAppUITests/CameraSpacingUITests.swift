@@ -469,8 +469,8 @@ extension NopeAppUITests {
         assertNoOverlap(app, context, file: file, line: line)
     }
 
-    /// Checks the rows of a sideways iPhone: every target stands where it stands upright, within a
-    /// point. The controls stay in place when the iPhone turns, and only the picture moves, up into
+    /// Checks the rows of a sideways iPhone: every target stands as high as it stands upright, and
+    /// the shutter row's targets in the same place, within a point. The controls stay in place when the iPhone turns, and only the picture moves, up into
     /// the empty status line (the maintainer's request of 2026-12-30). So the space between the
     /// picture and the lens row grows by that move and isn't spare height to share: the shares are
     /// checked upright only (``assertRowsShareTheSpareHeight(_:_:file:line:)``).
@@ -489,13 +489,14 @@ extension NopeAppUITests {
         XCTAssertEqual(sideways.map(\.0), upright.map(\.0), "\(context): not the upright controls", file: file, line: line)
         for ((name, frame), (_, before)) in zip(sideways, upright) {
             let message = "\(context): \(name) is at \(frame), upright at \(before)"
-            XCTAssertEqual(frame.minX, before.minX, accuracy: Self.rounding, message, file: file, line: line)
-            // Sideways the button has its symbol alone, without "Auto" or "Manual": narrower, from the same edge.
-            if name != "ManualControlsButton" {
-                XCTAssertEqual(frame.maxX, before.maxX, accuracy: Self.rounding, message, file: file, line: line)
-            }
             XCTAssertEqual(frame.minY, before.minY, accuracy: Self.rounding, message, file: file, line: line)
             XCTAssertEqual(frame.maxY, before.maxY, accuracy: Self.rounding, message, file: file, line: line)
+            // Across, Manual Controls and the drive strip are their symbols alone sideways, without
+            // their words, so they are narrower and the strip closes up.
+            if rows.shutterRow.contains(where: { $0.0 == name }) {
+                XCTAssertEqual(frame.minX, before.minX, accuracy: Self.rounding, message, file: file, line: line)
+                XCTAssertEqual(frame.maxX, before.maxX, accuracy: Self.rounding, message, file: file, line: line)
+            }
         }
         recordRows(app, context, sideways.map { "\($0.0) \($0.1)" }.joined(separator: ", "))
         assertNoOverlap(app, context, file: file, line: line)
