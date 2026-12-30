@@ -83,10 +83,15 @@ extension NopeAppUITests {
         for (name, arguments) in [("default size", []), ("largest size", Self.largestTextSize)] {
             let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
             let record = changeToVideo(app)
-            XCTAssertFalse(app.buttons["pauseRecording"].exists, "nothing to pause before a recording, \(name)")
-            record.tap()
             let pause = app.buttons["pauseRecording"]
-            XCTAssertTrue(pause.appears(timeout: 5), name)
+            // In its place before a recording, dimmed (the maintainer's decision of 2026-12-30).
+            XCTAssertTrue(pause.appears(timeout: 5), "Pause keeps its place before a recording, \(name)")
+            XCTAssertFalse(pause.isEnabled, "nothing to pause before a recording, \(name)")
+            let placeBefore = pause.frame
+            record.tap()
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { pause.isEnabled }, name)
+            XCTAssertEqual(pause.frame.midX, placeBefore.midX, accuracy: 1, "Pause moved when the recording started, \(name)")
+            XCTAssertEqual(pause.frame.midY, placeBefore.midY, accuracy: 1, "Pause moved when the recording started, \(name)")
             XCTAssertEqual(pause.label, "Pause Recording", name)
             pause.tap()
             XCTAssertTrue(waitUntil(timeout: .seconds(5)) { pause.label == "Resume Recording" }, name)

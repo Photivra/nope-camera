@@ -38,6 +38,16 @@ extension CameraModel {
             && timingOptions.recordingPauseLimit > .zero
     }
 
+    /// Whether Video, as it is set up now, has a pause at all: the camera is in Video with a plan that
+    /// isn't a time-lapse, the camera can pause (``VideoCaptureBackend/pausesRecordings``), and the app
+    /// allows time paused (``TimingOptions/recordingPauseLimit``). An interface may keep its Pause
+    /// button in place while this is `true`, dimmed until ``offersRecordingPause``, so that the
+    /// button doesn't come and go with each recording.
+    public var hasRecordingPause: Bool {
+        guard let plan = video.plan, plan.timeLapse == nil else { return false }
+        return video.isOn && video.backend?.pausesRecordings == true && timingOptions.recordingPauseLimit > .zero
+    }
+
     /// Whether a recording is in progress while the battery is at or below the app's
     /// ``TimingOptions/seriesStopBatteryLevel`` and not charging (decision V37): an interface tells the
     /// person to stop soon, so that the recording is saved before the device turns off. Nothing stops

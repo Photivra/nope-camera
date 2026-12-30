@@ -107,6 +107,21 @@ struct RecordingPauseTests {
         #expect(await recording.backend.pauseCalls == [.pause, .resume])
     }
 
+    /// Video has a pause before, during and after a recording, so an interface can keep the button
+    /// in place; Photo has none.
+    @Test func videoHasAPauseAlsoWhileNothingRecords() async {
+        let recording = await Self.recording(starts: false)
+        defer { recording.events.cancel() }
+        let model = recording.model
+        #expect(model.hasRecordingPause && !model.offersRecordingPause)
+        await model.send(.video(.startRecording))
+        #expect(model.hasRecordingPause && model.offersRecordingPause)
+        await model.send(.video(.stopRecording))
+        #expect(model.hasRecordingPause && !model.offersRecordingPause)
+        await model.send(.video(.setMode(.photo)))
+        #expect(!model.hasRecordingPause)
+    }
+
     /// No pause in a time-lapse, with a camera that can't, or in an app that allows none.
     @Test func whereNoPauseIsOffered() async {
         var timeLapse = VideoSettings()
@@ -117,6 +132,7 @@ struct RecordingPauseTests {
         ]
         for recording in recordings {
             #expect(!recording.model.offersRecordingPause)
+            #expect(!recording.model.hasRecordingPause)
             await recording.model.send(.video(.pauseRecording))
             guard case .recording = recording.model.video.state else {
                 Issue.record("\(recording.model.video.state)")

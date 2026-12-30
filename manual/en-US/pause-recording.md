@@ -13,7 +13,7 @@ tests: RecordingPauseTests, VideoControlsTests
 ---
 
 1. While [Video](topic:photo-and-video) records, tap **{ui:Pause Recording}**, the round button beside the
-   shutter. The camera says "{ui:PAUSED}", the time stands still and the red frame goes away.
+   shutter. It is dimmed until a recording runs. The camera says "{ui:PAUSED}", the time stands still and the red frame goes away.
 2. Tap the button again, now **{ui:Resume Recording}**.
 
 The recording goes on in the same video, with no gap where you paused.

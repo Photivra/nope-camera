@@ -1924,11 +1924,20 @@ struct CameraReadyView: View {
             HStack(spacing: 0) {
                 ZStack {
                     Color.clear.frame(width: 1, height: 1)
-                    HStack(spacing: NopeSize.targetGap) {
+                    if showsPauseButton {
+                        // Pause stands between Last Photo and the shutter with the same space on
+                        // both sides of it, and as much again outside Last Photo (the maintainer's
+                        // request of 2026-12-30: the spacing "proportional"; on his iPhone Pause
+                        // was about 7 points from Last Photo and 21 from the shutter).
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            thumbnailOrShowControls
+                            Spacer(minLength: 0)
+                            pauseButton
+                            Spacer(minLength: 0)
+                        }
+                    } else {
                         thumbnailOrShowControls
-                        // Here and not beside Q: Last Photo's place changes when a recording starts
-                        // anyway, so nothing else on the screen moves.
-                        pauseButton
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1938,7 +1947,21 @@ struct CameraReadyView: View {
                     .accessibilityHidden(true)
                 ZStack {
                     Color.clear.frame(width: 1, height: 1)
-                    if showsControls {
+                    if showsPauseButton {
+                        // Q as far from the shutter as Last Photo is on the other side: the same
+                        // three spaces, around the empty place that mirrors Pause.
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            Color.clear.frame(width: NopeSize.minTarget, height: 1).accessibilityHidden(true)
+                            Spacer(minLength: 0)
+                            if showsControls {
+                                quickButton(size: quickSize)
+                            } else {
+                                Color.clear.frame(width: quickSize, height: 1).accessibilityHidden(true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    } else if showsControls {
                         quickButton(size: quickSize)
                     }
                 }
@@ -2021,15 +2044,24 @@ struct CameraReadyView: View {
         }
     }
 
-    /// Pause or Resume beside the shutter, while a recording can be paused; in clean view too, as the
-    /// shutter that stops it.
+    /// Pause or Resume beside the shutter, wherever Video has a pause: dimmed until a recording can
+    /// be paused, so it keeps its place (the maintainer's decision of 2026-12-30: "it should
+    /// always show and just be disabled when it can't be clicked"); in clean view too, as the
+    /// shutter that stops a recording. In a side strip only while a recording can be paused: the
+    /// strip's height holds it in place of the Photo and Video button and Switch Camera, which
+    /// leave during a recording (``showsColumnModeButtons``).
     @ViewBuilder private var pauseButton: some View {
-        if model.offersRecordingPause {
+        if showsPauseButton {
             RecordingPauseButton(model: model)
                 .uprightUnit()
                 .worksWhileControlsAreLocked(model.areControlsLocked)
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         }
+    }
+
+    /// Whether Pause is beside the shutter (``pauseButton``).
+    private var showsPauseButton: Bool {
+        hasSideStrip ? model.offersRecordingPause : model.hasRecordingPause
     }
 
     /// Whether Show Controls is the round "C": in Video on an iPhone held sideways, always (the

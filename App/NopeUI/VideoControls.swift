@@ -163,8 +163,9 @@ enum RecordingPhase: Equatable {
 }
 
 /// The round button beside the record button that pauses a recording and lets it go on in the same
-/// file. Shown only while the camera offers it (`CameraModel.offersRecordingPause`): never before a
-/// recording, and not for a time-lapse.
+/// file. It keeps its place wherever Video has a pause (`CameraModel.hasRecordingPause`), dimmed
+/// until a recording can be paused (`CameraModel.offersRecordingPause`), so it doesn't come and go
+/// with each recording (the maintainer's decision of 2026-12-30). Not for a time-lapse.
 struct RecordingPauseButton: View {
     /// The camera.
     let model: CameraModel
@@ -211,6 +212,7 @@ struct RecordingPauseButton: View {
                 .iconButtonSymbolSize()
         }
         .buttonStyle(NopeIconButtonStyle())
+        .disabled(!model.offersRecordingPause)
         .accessibilityShowsLargeContentViewer {
             Label { Text(verbatim: name) } icon: { Image(systemName: symbol) }
         }
