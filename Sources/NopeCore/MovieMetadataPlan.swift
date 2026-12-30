@@ -164,7 +164,9 @@ public struct MovieMetadataPlan: Equatable, Sendable {
             case .unexpectedItem(let key), .unexpectedText(let key): detail = heldDetail(forKey: key)
             case .unexpectedDate: detail = .setting(.dateAndTime)
             case .unexpectedTimecode: detail = .entry("tmcd")
-            case .unexpectedBox(let name), .unexpectedTrack(let name), .unexpectedName(let name): detail = .entry(name)
+            case .unexpectedBox(let name), .unexpectedValue(let name), .unexpectedTrack(let name),
+                .unexpectedName(let name):
+                detail = .entry(name)
             }
             if !details.contains(detail) { details.append(detail) }
         }

@@ -1055,7 +1055,8 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   seen in, in a box named `amve` (ITU-T H.274, "Ambient viewing environment"): 314 lux with the white point
   D65. It is a fixed reference, the same in every recording read so far (an iPhone 16 Pro Max with iOS
   27.3.1, 2026-12-30), not a measurement. Only exactly this value passes, and only in ProRes 422
-  (`MovieAllowlist.nominalViewingEnvironment`): a file with any other isn't saved.
+  (`MovieAllowlist.nominalViewingEnvironment`). Any other value, in any format, is treated as an entry the
+  app leaves out: the app asks before it keeps such a video.
 - **The sample groups.** From 60 frames a second, iOS lists which frames of an HEVC video belong together in
   a box named `csgm`, the compact form of `sbgp` (mp4ra.org). It holds numbers of frames and nothing about
   the person, the place or the device.

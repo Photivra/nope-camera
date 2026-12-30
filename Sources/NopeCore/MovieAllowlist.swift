@@ -67,7 +67,9 @@ import Foundation
     ///
     /// iOS wrote exactly this in every standard ProRes recording read so far (iPhone17,2, iOS 27.3.1).
     /// It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
-    /// other value could tell about the place of recording, so a file that holds one isn't saved.
+    /// other value could tell about the place of recording, so it is never kept as an entry the list
+    /// doesn't know: it stops the save, or the person is asked (``BlockedEntries/asked``), in every
+    /// codec.
     static let nominalViewingEnvironment: [UInt8] = [0x00, 0x2F, 0xE9, 0xA0, 0x3D, 0x13, 0x40, 0x42]
 
     /// Creates an allowlist.
@@ -209,9 +211,8 @@ import Foundation
                     violations.append(.unexpectedName(entry.compressorName))
                 }
                 if let name = entry.logCurveName, let logCurveName, name != logCurveName { violations.append(.unexpectedName(name)) }
-                if entryExtensions.contains("amve"),
-                    entry.ambientViewingEnvironments.contains(where: { $0 != Self.nominalViewingEnvironment }) {
-                    violations.append(.unexpectedBox("amve"))
+                if entry.ambientViewingEnvironments.contains(where: { $0 != Self.nominalViewingEnvironment }) {
+                    violations.append(.unexpectedValue("amve"))
                 }
                 violations += entry.extensions.filter { !entryExtensions.contains($0) }.map(MovieViolation.unexpectedBox)
                 violations += entry.timedKeys.filter { !timedKeys.contains($0) }.map(MovieViolation.unexpectedItem)
@@ -250,14 +251,14 @@ import Foundation
     ///
     /// - Parameter violation: The violation.
     /// - Returns: `true` for a box, a track, a codec, a name or an item no list names. A file that
-    ///   can't be read, a known item, a text or a timecode that isn't the app's, a date and a missing
-    ///   picture are never unrecognized.
+    ///   can't be read, a known item, a known box with another value than the list's, a text or a
+    ///   timecode that isn't the app's, a date and a missing picture are never unrecognized.
     func isUnrecognized(_ violation: MovieViolation) -> Bool {
         switch violation {
         case .unexpectedBox(let box): !Self.blockedEntryExtensions.contains(box)
         case .unexpectedItem(let key): !knownKeys.contains(key)
         case .unexpectedTrack, .unexpectedCodec, .unexpectedName: true
-        case .unreadable, .unexpectedText, .unexpectedTimecode, .unexpectedDate, .noPicture: false
+        case .unreadable, .unexpectedValue, .unexpectedText, .unexpectedTimecode, .unexpectedDate, .noPicture: false
         }
     }
 
@@ -281,6 +282,8 @@ import Foundation
     case unreadable(String)
     /// A box that isn't on the list, by path.
     case unexpectedBox(String)
+    /// A box the list knows holds another value than the one the list accepts, by type.
+    case unexpectedValue(String)
     /// A track of a kind that isn't on the list, by handler.
     case unexpectedTrack(String)
     /// A codec that isn't the one recorded.

@@ -71,6 +71,25 @@ struct UnrecognizedMovieEntriesTests {
         #expect(list.blocking(in: dated) == [.unexpectedDate("moov/mvhd")])
     }
 
+    /// A room light other than the nominal one could be a measurement of the place: it stops the
+    /// save also for an app that keeps entries its lists don't name, in a codec that lists the box
+    /// and in one that doesn't, and the person is asked about it by its name.
+    @Test(arguments: [VideoFormat.Codec.proRes422HQ, .hevc]) func aMeasuredRoomLightIsNeverKeptUnasked(codec: VideoFormat.Codec) {
+        var list = MovieAllowlist.playable(codec)
+        list.unrecognizedEntries = .kept
+        let code = MovieAllowlist.codecs(of: codec).sorted()[0]
+        func blocking(_ room: [UInt8]) -> [MovieViolation] {
+            let entry = B.videoEntry(code, compressor: "", B.box("amve", room))
+            return list.blocking(in: MovieReaderTests.read(B.movie(B.header("mvhd"), B.track("vide", entry: entry))))
+        }
+        #expect(blocking(MovieAllowlist.nominalViewingEnvironment).isEmpty)
+        var measured = MovieAllowlist.nominalViewingEnvironment
+        measured[3] += 1
+        #expect(blocking(measured) == [.unexpectedValue("amve")])
+        let plan = MovieMetadataPlanTests.plan([], options: MovieMetadataPlanTests.options(), codec: codec)
+        #expect(plan.heldDetails(for: blocking(measured)) == [.entry("amve")])
+    }
+
     @Test func aListedBoxWithAnotherValueIsNotAccepted() {
         var list = MovieAllowlist.playable(.proRes422HQ)
         func entry(_ name: String?, _ rooms: [[UInt8]] = []) -> MovieInventory.SampleEntry {
