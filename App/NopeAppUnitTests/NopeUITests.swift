@@ -247,10 +247,10 @@ struct CameraLayoutTests {
     }
 
     @Test func aTallerStripColumnSpacesItsControlsFurtherApart() {
-        // The open iPhone Duo, turned: 802 - 220 - 60 - 196 = 326 over 9 spaces.
+        // The open iPhone Duo, turned: 802 - 220 - 60 - 184 = 338 over 9 spaces.
         let gap = CameraLayout.sideStripGap(
             hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4, most: CameraLayout.tallStripMostGap)
-        #expect(abs(gap - 326.0 / 9) < 0.001)
+        #expect(abs(gap - 338.0 / 9) < 0.001)
         // Capped at 40, and at 16 without the larger cap.
         #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 2000, upperHeight: 220, upperCount: 4, most: 40) == 40)
         #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4) == 16)
