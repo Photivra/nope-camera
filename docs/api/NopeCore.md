@@ -72756,6 +72756,20 @@ let recordingError: RecordingError?
 
 The error ``startRecording(metadata:to:readableWhileLocked:look:)`` throws, or `nil` to succeed.
 
+## `SimulatedCaptureBackend/recordingFolder`
+
+internal, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
+
+```swift
+static let recordingFolder: String
+```
+
+The folder in the temporary directory that a simulated recording without a place of its own is
+written to: the one a camera's recordings are in, which the app empties at launch
+(`TemporaryFiles` in NopeCapture; a test there holds the two names together). In the temporary
+directory itself nothing deleted a file that a UI test left behind, and the later container
+scans found it (AGENTS.md, "Photos never linger").
+
 ## `SimulatedCaptureBackend/recordingInProgress`
 
 internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
