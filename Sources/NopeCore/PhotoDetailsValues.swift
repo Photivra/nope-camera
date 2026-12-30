@@ -560,7 +560,7 @@ extension PhotoDetails {
             return joined(software?.components(separatedBy: " (").first)
         case .nameAndCopyright:
             return joined(text(Tag.artist, .primary, in: inventories), text(Tag.copyright, .primary, in: inventories))
-        case .lensCorrections, .noiseData, .exposureSettings, .makerNotes:
+        case .lensCorrections, .noiseData, .exposureSettings, .makerNotes, .viewingEnvironment:
             return nil
         }
     }

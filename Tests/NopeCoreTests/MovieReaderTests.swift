@@ -414,7 +414,7 @@ struct MovieReaderTests {
     }
 
     /// iOS marks standard ProRes with the light of a nominal room, always the same. That value passes in
-    /// ProRes 422 only; any other could be a measurement of the place, so it doesn't.
+    /// ProRes 422 only; any other could be a measurement of the place, so it doesn't, in any codec.
     @Test(arguments: VideoFormat.Codec.allCases) func onlyTheNominalViewingEnvironmentPasses(codec: VideoFormat.Codec) {
         let list = MovieAllowlist.playable(codec)
         let code = MovieAllowlist.codecs(of: codec).sorted()[0]
@@ -430,11 +430,11 @@ struct MovieReaderTests {
         var measured = nominal
         measured[3] += 1
         for other in [measured, [], Array(nominal.dropLast()), nominal + [0]] {
-            #expect(violations(B.box("amve", other)) == [.unexpectedBox("amve")])
+            #expect(violations(B.box("amve", other)) == [.unexpectedValue("amve")] + (takesIt ? [] : [.unexpectedBox("amve")]))
         }
-        #expect(violations(B.box("amve", nominal), B.box("amve", measured)).contains(.unexpectedBox("amve")))
+        #expect(violations(B.box("amve", nominal), B.box("amve", measured)).contains(.unexpectedValue("amve")))
         let large = [UInt8](repeating: 0, count: MovieReader.maximumPayload + 1)
-        #expect(violations(B.box("amve", large)).contains(.unexpectedBox("amve")))
+        #expect(violations(B.box("amve", large)).contains(.unexpectedValue("amve")))
     }
 
     /// From 60 frames a second, iOS lists an HEVC picture's sample groups in QuickTime's compact form.

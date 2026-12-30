@@ -284,7 +284,13 @@ extension VideoDetails {
                 add(name, .tracks, entry.compressorName.isEmpty ? nil : entry.compressorName, listed(isKnown))
                 var seen: Set<String> = []
                 for box in entry.extensions where seen.insert(box).inserted {
-                    add("\(name)/\(box)", .tracks, nil, listed(allowlist.accepts(extension: box, of: entry)))
+                    // The viewing environment follows its switch once it holds more than the nominal room.
+                    let isMeasured = box == "amve"
+                        && entry.ambientViewingEnvironments.contains { $0 != MovieAllowlist.nominalViewingEnvironment }
+                    let control = isMeasured
+                        ? PhotoDetails.TagEntry.Control.setting(.viewingEnvironment)
+                        : listed(allowlist.accepts(extension: box, of: entry))
+                    add("\(name)/\(box)", .tracks, nil, control)
                 }
                 for key in entry.timedKeys where seen.insert(key).inserted {
                     add("\(name)/\(key)", .tracks, nil, listed(allowlist.timedKeys.contains(key)))

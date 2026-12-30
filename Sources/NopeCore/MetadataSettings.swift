@@ -46,6 +46,13 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     case nameAndCopyright
     /// The app's name and version: the app's ``NopeBrand/softwareName`` and its version number.
     case appNameAndVersion
+    /// The light of the room a video is meant to be seen in, as iOS writes it into the picture's
+    /// description (an `amve` box; ITU-T H.274, "Ambient viewing environment"). Off, only the
+    /// nominal value iOS writes into every standard ProRes video passes
+    /// (`MovieAllowlist.nominalViewingEnvironment`), and any other is a blocked entry
+    /// (``BlockedEntries``); on, the box is kept with whatever it holds. Videos only: no photo
+    /// holds it. Since 1.3.
+    case viewingEnvironment
 }
 
 /// The person's metadata choices: the master switch, one switch per optional item, and the

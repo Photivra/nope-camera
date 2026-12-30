@@ -239,6 +239,10 @@
     "title": "App Name and Version",
     "place": "Privacy › Details in Each File"
   },
+  "settings.details.viewingEnvironment": {
+    "title": "Room Light",
+    "place": "Privacy › Details in Each File"
+  },
   "settings.details.alwaysSaved": {
     "title": "Always Saved",
     "place": "Privacy › Details in Each File"
