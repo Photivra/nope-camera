@@ -1461,7 +1461,10 @@ struct CameraReadyView: View {
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
             // above the area's lower edge before it scrolls (design 23).
-            .overlay { quickMenu(.column) }
+            // It moves with the column's buttons where they stand midway between the picture and
+            // the screen's edge, or it lay on them (on the turned open iPhone Duo over 27 points
+            // of the lens buttons and of Q; iOS 27.2 Simulator).
+            .overlay { quickMenu(.column).offset(x: columnControlsOffset) }
             if hasSideStrip {
                 // In the strip beside the safe area, under the system's clock: as wide as the
                 // strip, so the picture keeps the whole safe area.
