@@ -1570,7 +1570,7 @@ struct CameraReadyView: View {
                 // Beside a side strip the picture is narrow: the status line's own row, which
                 // wraps, as on a wide video. Side by side, the format ran 10 points past the
                 // video while recording (iPhone Duo Simulator, closed).
-                if hasSideStrip, model.video.isOn { wideVideoStatus } else { pictureStatus }
+                if hasStripColumn, model.video.isOn { wideVideoStatus } else { pictureStatus }
             }
             .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
             if model.video.isOn, showsControls { soundStatus }
@@ -1613,6 +1613,18 @@ struct CameraReadyView: View {
     /// space beside its column.
     private var columnPictureKeepsLeadingEdge: Bool { hasSideStrip || !offersPopovers }
 
+    /// Whether the column is arranged as a side strip's: one run of evenly spaced controls, the
+    /// picture with all the space beside it and its status and rows on it. In a side strip (the
+    /// iPhone Duo closed, and open like a book), and on the open iPhone Duo, turned, which has
+    /// no strip beside its safe area but nearly the closed display's shape (the maintainer's
+    /// decision of 2026-12-30, of the turned pose's pictures under the closed one's: "can this
+    /// bottom row just match the top row?"). There the column keeps its own width and stands
+    /// inside the safe area, under the clock's band.
+    private var hasStripColumn: Bool { hasSideStrip || isTurnedDuoColumn }
+
+    /// Whether this is the column of the open iPhone Duo, turned: no side strip, and no popovers.
+    private var isTurnedDuoColumn: Bool { layout == .column && !hasSideStrip && !offersPopovers }
+
     /// Whether the row above the column layout's picture is too narrow for the sound meter.
     private var columnRowLacksRoomForMeter: Bool {
         hasSideStrip && horizontalSizeClass == .compact
@@ -1653,7 +1665,7 @@ struct CameraReadyView: View {
     /// maintainer's request of 2026-12-30: "there is room for the frame to be bigger", of a 16:9
     /// video upright on the open iPhone Duo).
     private var columnPictureLimit: CGSize {
-        guard !hasSideStrip else { return CGSize(width: CGFloat.infinity, height: .infinity) }
+        guard !hasStripColumn else { return CGSize(width: CGFloat.infinity, height: .infinity) }
         return VideoPictureFrame.columnPictureLimit(
             area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), room: columnStatusRoom,
             takesWholeSpace: columnVideoTakesWholeSpace)
@@ -1727,7 +1739,9 @@ struct CameraReadyView: View {
     /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:isSideways:)``): both or neither,
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
-        VideoPictureFrame.liesOutsidePicture(
+        // On the open iPhone Duo, turned, the status and the rows are on the picture, as on the
+        // closed one (``hasStripColumn``).
+        !isTurnedDuoColumn && VideoPictureFrame.liesOutsidePicture(
             // The rows' visible backing is 28 points in a 44 point target (measured), so with 2
             // points beside the target it has 10 on each side. 51.7 points hold it on the open
             // iPhone Duo, turned.
@@ -1770,13 +1784,13 @@ struct CameraReadyView: View {
     /// Controls then have 143.5 points and need 140, so all of them show without scrolling at the
     /// default text size.
     private var controlColumn: some View {
-        VStack(spacing: hasSideStrip ? sideStripGap : CameraLayout.columnShutterGap(columnHeight: size.height)) {
+        VStack(spacing: hasStripColumn ? sideStripGap : CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: columnGap) {
                 if showsControls {
                     SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
-                        VStack(spacing: hasSideStrip ? sideStripLensesGap : columnGap) {
+                        VStack(spacing: hasStripColumn ? sideStripLensesGap : columnGap) {
                             // No place on a device with one rear lens: Manual Controls then
                             // follows Settings (docs/design/one-rear-lens.md).
                             if LensButtons.isShown(shownLenses) {
@@ -1786,18 +1800,18 @@ struct CameraReadyView: View {
                             // In a side strip the word is wider than the strip ("Manual" is 90
                             // points in a strip of 84 on the closed iPhone Duo; iOS 27.2
                             // Simulator): the letter, as on an iPhone held sideways.
-                            manualControlsButton(hasSideStrip ? .letter : .compactCapsule)
+                            manualControlsButton(hasStripColumn ? .letter : .compactCapsule)
                         }
                         // What a side strip's even spacing counts above the shutter.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                            if hasSideStrip, $0 > 0 { sideStripLensesHeight = $0 }
+                            if hasStripColumn, $0 > 0 { sideStripLensesHeight = $0 }
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     // The scroll view takes the free height itself: a spacer here would only take
                     // 8 points more from it.
                     // In a side strip Q is 44 points, for the strip's height.
-                    quickButton(size: hasSideStrip ? NopeSize.minTarget : NopeSize.quick)
+                    quickButton(size: hasStripColumn ? NopeSize.minTarget : NopeSize.quick)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -1807,7 +1821,7 @@ struct CameraReadyView: View {
                 .scaleEffect(columnShutterDiameter / ShutterButton.diameter)
                 .frame(width: columnShutterDiameter, height: columnShutterDiameter)
             VStack(spacing: columnGap) {
-                if showsPauseButton, !hasSideStrip {
+                if showsPauseButton, !hasStripColumn {
                     // As far from Pause to Last Photo as from the shutter to Pause (16 and 8
                     // points on an 11-inch iPad before; the maintainer's request of 2026-12-30:
                     // the spacing "proportional").
@@ -1821,7 +1835,7 @@ struct CameraReadyView: View {
                 }
                 // In a side strip the lower part takes only its own height, so the upper part has
                 // the rest and the shutter is low, within the thumb's reach.
-                if !hasSideStrip { Spacer(minLength: 0) }
+                if !hasStripColumn { Spacer(minLength: 0) }
                 if showsControls, model.video.offersModeButton, showsColumnModeButtons {
                     CameraModeButton(model: model)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
@@ -1835,16 +1849,16 @@ struct CameraReadyView: View {
             // stays where it is when a recording starts and when the controls hide. Video with a
             // pause has one button more than Photo, so the shutter is higher there.
             .frame(
-                maxHeight: hasSideStrip ? sideStripLowerHeight : .infinity,
-                alignment: hasSideStrip ? .top : .bottom)
-            .frame(height: hasSideStrip ? sideStripLowerHeight : nil, alignment: .top)
+                maxHeight: hasStripColumn ? sideStripLowerHeight : .infinity,
+                alignment: hasStripColumn ? .top : .bottom)
+            .frame(height: hasStripColumn ? sideStripLowerHeight : nil, alignment: .top)
         }
         // In a side strip the column is as wide as the strip, with no margin of its own, and
         // starts right under the clock's 8 points: at 16 points above and below, the lenses and
         // Manual Controls had 60 points of the 140 they need (iPhone Duo Simulator, closed).
         .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
-        .padding(.top, hasSideStrip ? 0 : NopeSpace.m)
-        .padding(.bottom, hasSideStrip ? sideStripGap : NopeSpace.m)
+        .padding(.top, hasStripColumn ? 0 : NopeSpace.m)
+        .padding(.bottom, hasStripColumn ? sideStripGap : NopeSpace.m)
         .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
         // A side strip shares its free height between its controls (``sideStripGap``).
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideStripHeight = $0 }
@@ -2279,7 +2293,10 @@ struct CameraReadyView: View {
         return CameraLayout.sideStripGap(
             hasPause: showsPauseButton, stripHeight: sideStripHeight,
             upperHeight: sideStripLensesHeight > 0 ? lenses + 2 * NopeSize.minTarget : 0,
-            upperCount: hasLenses ? 4 : 3)
+            upperCount: hasLenses ? 4 : 3,
+            // The open iPhone Duo, turned, has more height than a strip: its controls stand
+            // further apart, still evenly.
+            most: isTurnedDuoColumn ? CameraLayout.tallStripMostGap : CameraLayout.sideStripMostGap)
     }
 
     /// The space between the lenses and Manual Controls in a side strip, in points: fixed at 8,
@@ -2290,7 +2307,7 @@ struct CameraReadyView: View {
 
     /// The space between the column's controls: 8 points, or a side strip's own.
     private var columnGap: CGFloat {
-        hasSideStrip ? sideStripGap : NopeSpace.xs
+        hasStripColumn ? sideStripGap : NopeSpace.xs
     }
 
     /// The height of a side strip's part under the shutter
@@ -2301,7 +2318,7 @@ struct CameraReadyView: View {
 
     /// The shutter's diameter in the column: its own, or the smaller one of a side strip.
     private var columnShutterDiameter: CGFloat {
-        guard hasSideStrip else { return ShutterButton.diameter }
+        guard hasStripColumn else { return ShutterButton.diameter }
         let hasLenses = LensButtons.isShown(shownLenses)
         let lenses = sideStripLensesHeight - (hasLenses ? sideStripLensesGap : 0)
         // Smaller where the strip's controls lack height, so none is cut off.
@@ -2314,7 +2331,7 @@ struct CameraReadyView: View {
     /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not
     /// during a recording, when neither can be used and Take Photo needs the place.
     private var showsColumnModeButtons: Bool {
-        !(hasSideStrip && model.video.state.isActive)
+        !(hasStripColumn && model.video.state.isActive)
     }
 
     /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
