@@ -12,7 +12,7 @@ related: color-space-tags
 tests: MetadataSettingsTests, MetadataPlanTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
-{ui:On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.}
+{ui:On: each photo and video keeps what it needs to open, plus what the separate switches below add. An entry the app doesn't recognize is kept and marked. Off: choose each item below.}
 
 ## Where it is {#where}
 

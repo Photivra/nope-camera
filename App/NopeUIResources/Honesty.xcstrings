@@ -1368,8 +1368,8 @@
       "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
-    "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
+    "On: each photo and video keeps what it needs to open, plus what the separate switches below add. An entry the app doesn't recognize is kept and marked. Off: choose each item below." : {
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-30: it now says that an entry the app doesn't recognize is kept and marked (1.3).",
       "extractionState" : "manual"
     },
     "Only for videos recorded since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {

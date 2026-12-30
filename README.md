@@ -4,7 +4,7 @@ A free, open-source camera app for iPhone and iPad, and the Swift package it is 
 
 - **As little processing as the camera allows.** Each RAW is a single Bayer frame (DNG), never several merged, and HEIF and JPEG copies are developed from that same frame. On a lens that can't save RAW, the app says so.
 - **Video, labeled for what it is.** Each format says what the camera still does to it.
-- **No network, no tracking.** No analytics, ads or accounts. Every saved file is read back to check that it holds only the details you allow.
+- **No network, no tracking.** No analytics, ads or accounts. Every saved file is read back, and the details you turned off are left out.
 - **Signed, if you choose.** Content Credentials (C2PA) are off by default.
 
 [App Store](https://apps.apple.com/us/app/id6838151647) · [Website](https://nope.photivra.com/) · [Help](https://nope.photivra.com/help/) · [Privacy](docs/PRIVACY.md) · [Changelog](CHANGELOG.md)

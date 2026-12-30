@@ -166,8 +166,8 @@ struct PrivacySettingsView: View {
             .settingsRow(.detailsRemoveAll)
         } footer: {
             Text(
-                "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
+                "On: each photo and video keeps what it needs to open, plus what the separate switches below add. An entry the app doesn't recognize is kept and marked. Off: choose each item below.", tableName: "Honesty", bundle: .module,
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-30: it now says that an entry the app doesn't recognize is kept and marked (1.3).")
         }
     }
 
