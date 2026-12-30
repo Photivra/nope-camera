@@ -950,15 +950,28 @@ struct CameraReadyView: View {
         let space = VideoPictureFrame.spaceAbovePicture(
             pictureHeight: pictureHeight, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
             shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: true)
-        let rows = VideoPictureFrame.rowsAbovePicture(
-            heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
-        let rise = VideoPictureFrame.lensRowRise(
-            space: space,
-            rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(heights: wideVideoRowHeights, count: rows, gap: NopeSpace.xs),
-            topInset: topInset, lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset,
-            isSideways: rotation.isSideways)
-        return VideoPictureFrame.shutterRowDrop(
-            least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
+        func rows(in space: CGFloat) -> Int {
+            VideoPictureFrame.rowsAbovePicture(
+                heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
+        }
+        func drop(rows: Int) -> CGFloat {
+            let rise = VideoPictureFrame.lensRowRise(
+                space: space,
+                rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(heights: wideVideoRowHeights, count: rows, gap: NopeSpace.xs),
+                topInset: topInset, lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset,
+                isSideways: rotation.isSideways)
+            return VideoPictureFrame.shutterRowDrop(
+                least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
+        }
+        let first = rows(in: space)
+        let firstDrop = drop(rows: first)
+        // The move adds space above the picture, and another row of the status may then fit
+        // there. The move is worked out again for that many rows, or it would be shared as if
+        // the row were still on the picture: open gate on a 440 x 956 point iPhone then stood 7,
+        // 12 and 27 points apart (picture, lens buttons, shutter, screen's edge; iOS 27.2
+        // Simulator). More rows never make the move smaller, so they still fit after it.
+        let second = rows(in: space + firstDrop)
+        return second == first ? firstDrop : drop(rows: second)
     }
 
     /// The shutter row's height with the smallest shutter, in points.
