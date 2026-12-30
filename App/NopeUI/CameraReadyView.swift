@@ -1283,12 +1283,16 @@ struct CameraReadyView: View {
             ZStack {
                 if hasSideStrip {
                     columnPicture
+                } else if model.video.isOn {
+                    // A video has its own shape in all the space beside the column, less the
+                    // room its status needs above it and its format line under it, so both stay
+                    // off the picture (the maintainer's request of 2026-12-30: "there is room
+                    // for the frame to be bigger", of a 16:9 video upright on the open iPhone
+                    // Duo, which was fitted inside a photo's area and filled 0.61 of the height).
+                    columnPicture
+                        .padding(.vertical, columnStatusRoom)
                 } else {
-                    // The picture's area keeps a photo's shape, and a video is fitted in it with
-                    // its own shape: the picture's frame, the red frame of a recording and the
-                    // status are then the video's, and the bars it leaves are room beside it. As
-                    // one area with the video drawn inside, the red frame went around the bars
-                    // (seen on the iPad Simulators).
+                    // The picture's area keeps a photo's shape.
                     Color.clear
                         .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
                         .overlay { columnPicture }
@@ -1424,6 +1428,15 @@ struct CameraReadyView: View {
         // 2026-12-30: the iPhone Duo closed and open, then "similar opportunities in other layouts").
         guard layout == .column, pictureFrame.height > 0 else { return 0 }
         return max((size.height - pictureFrame.height) / 2, 0)
+    }
+
+    /// The room kept above and under a video's picture in the column layout for its status and
+    /// its format line, in points: the taller of the two, with 8 points to the picture and 4 to
+    /// the edge of the space. Zero before they are measured, and where the iPhone is held
+    /// sideways on a screen that doesn't turn, where they are on the picture.
+    private var columnStatusRoom: CGFloat {
+        guard columnOutsideHeight > 0, !rotation.isSideways else { return 0 }
+        return columnOutsideHeight + NopeSpace.xs + NopeSpace.xxs
     }
 
     /// The gap between the picture and Video's status beside it
