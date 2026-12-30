@@ -126,12 +126,19 @@ struct CameraReadyView: View {
     /// The layout direction: the column of controls is at the trailing side.
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// Whether popovers are offered: on iPad. The column layout on an iPhone Duo places its
+    /// picture differently (``columnPictureKeepsLeadingEdge``).
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// How far a wide video's picture was moved down when the recording under way started, or
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
     /// during a recording. So an open gate recording started upright keeps the upright place
     /// when the iPhone is turned (on purpose: nothing moves while recording), and takes the
     /// sideways place, with equal space on both sides, when the recording ends.
     @State private var widePictureDropWhileRecording: CGFloat?
+    /// How far a wide video's shutter row is moved below the foot of the space, kept for the
+    /// length of a recording.
+    @State private var wideShutterRowDropWhileRecording: CGFloat?
     /// The lens row's rise from the shutter row under a wide video's picture, kept for the
     /// length of a recording.
     @State private var wideLensRowRiseWhileRecording: CGFloat?
@@ -828,8 +835,10 @@ struct CameraReadyView: View {
                 // short to center it with that gap (a 4.7-inch iPhone).
                 .padding(.top, CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight))
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
-                .padding(.horizontal, NopeSpace.xl)
+                .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
         }
+        // The rows reach into the upper half of the Home indicator's inset (``stackedShutterRowReach``).
+        .padding(.bottom, -stackedShutterRowReach)
     }
 
     /// How far the photo area's picture is moved up, toward the screen's far end as an iPhone is
@@ -856,7 +865,7 @@ struct CameraReadyView: View {
     /// so the picture's area, centered beside the column, had that much more black on the
     /// controls' side. Not beside a side strip, where the picture keeps to the safe area.
     private var columnPictureShift: CGFloat {
-        guard !hasSideStrip else { return 0 }
+        guard !columnPictureKeepsLeadingEdge else { return 0 }
         let controlsInset = (NopeSize.column - CameraLayout.sideStripShutter) / 2
         let shift = VideoPictureFrame.centeringShift(larger: controlsInset, smaller: 0, limit: controlsInset)
         return layoutDirection == .rightToLeft ? -shift : shift
@@ -888,13 +897,46 @@ struct CameraReadyView: View {
         } ?? .zero
     }
 
-    /// How far below the foot of the space the shutter row of a wide video is moved, so that it lies
-    /// under the picture and the shutter is never on it
-    /// (``VideoPictureFrame/shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:bottomInset:)``).
+    /// How far below the foot of the space the shutter row of a wide video is moved: kept for the
+    /// length of a recording, so no control moves during one.
     private var wideVideoShutterRowDrop: CGFloat {
-        VideoPictureFrame.shutterRowDrop(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
-            lensRowUnderPicture: wideVideoLensRowLiesUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+        wideShutterRowDropWhileRecording ?? measuredWideVideoShutterRowDrop
+    }
+
+    /// The shutter row's move by how the iPhone is held now, so that it lies under the picture,
+    /// the shutter is never on it, and the empty space above the shutter is as large as the
+    /// space under it, the Home indicator's inset included
+    /// (``VideoPictureFrame/shutterRowDrop(least:above:below:shares:reach:)``; the maintainer's
+    /// decision of 2026-12-30). It is worked out from the space without a move, so the move never
+    /// feeds the values it comes from.
+    private var measuredWideVideoShutterRowDrop: CGFloat {
+        let lensRowUnderPicture = wideVideoLensRowLiesUnderPicture
+        let pictureHeight = wideVideoPictureSize.height
+        let least = VideoPictureFrame.shutterRowLeastDrop(
+            pictureHeight: pictureHeight, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
+            lensRowUnderPicture: lensRowUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+        let reach = VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
+        let shutterInset = max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0)
+        let below = bottomInset + shutterInset
+        guard lensRowUnderPicture else {
+            // One gap: from the picture's end to the shutter.
+            let above = size.height - wideVideoShutterRowHeight - pictureHeight + shutterInset
+            return VideoPictureFrame.shutterRowDrop(least: least, above: above, below: below, shares: 1, reach: reach)
+        }
+        // Three gaps share the move: above the status, above the lens buttons, above the shutter.
+        let lensButtonInset = max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0)
+        let space = VideoPictureFrame.spaceAbovePicture(
+            pictureHeight: pictureHeight, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+            shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: true)
+        let rows = VideoPictureFrame.rowsAbovePicture(
+            heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
+        let rise = VideoPictureFrame.lensRowRise(
+            space: space,
+            rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(heights: wideVideoRowHeights, count: rows, gap: NopeSpace.xs),
+            topInset: topInset, lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset,
+            isSideways: rotation.isSideways)
+        return VideoPictureFrame.shutterRowDrop(
+            least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
     }
 
     /// The shutter row's height with the smallest shutter, in points.
@@ -939,8 +981,10 @@ struct CameraReadyView: View {
     /// (``VideoPictureFrame/spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
     private var wideVideoSpaceAbovePicture: CGFloat {
         guard fillsWidthWithVideo else { return 0 }
+        // With what the shutter row's move adds, which the picture, the lens row and the status share.
         return VideoPictureFrame.spaceAbovePicture(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height + wideVideoShutterRowDrop,
+            lensRowHeight: wideVideoLensRowHeight,
             shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture)
     }
 
@@ -1116,6 +1160,7 @@ struct CameraReadyView: View {
                 // their heights from before, and a row that then wraps grows upwards above the
                 // picture rather than going onto it.
                 .onChange(of: model.video.state.isActive) { _, isActive in
+                    wideShutterRowDropWhileRecording = isActive ? measuredWideVideoShutterRowDrop : nil
                     wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                     wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
@@ -1140,7 +1185,7 @@ struct CameraReadyView: View {
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
                 shutterRow(quickSize: NopeSize.quick)
                     .frame(height: wideVideoShutterRowHeight)
-                    .padding(.horizontal, NopeSpace.xl)
+                    .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
             }
             // The rows keep their heights and go down together, the shutter row to under the picture.
             // The part below the safe area takes its touches because the camera's own view reaches
@@ -1189,7 +1234,21 @@ struct CameraReadyView: View {
     /// The space between the status line and the shutter row at its smallest height, in the
     /// stacked layout.
     private var stackedMiddleSpace: CGSize {
-        CGSize(width: size.width, height: max(size.height - statusLineHeight - CameraLayout.shutterRowHeight, 0))
+        CGSize(
+            width: size.width,
+            height: max(size.height + stackedShutterRowReach - statusLineHeight - CameraLayout.shutterRowHeight, 0))
+    }
+
+    /// How far the stacked layout's rows reach below the safe area, in points: the upper half of
+    /// the Home indicator's inset (``VideoPictureFrame/shutterRowReach(bottomInset:)``), as under a
+    /// wide video. The inset is empty space under the shutter, so the rows share it: the lens row
+    /// is further from the picture and the shutter lower (the maintainer's decision of 2026-12-30:
+    /// "since there is dead space under the record button and the row with the lenses is tight
+    /// against the frame, even out the space above and below the controls"). The part below the
+    /// safe area takes its touches because the camera's own view reaches the screen's lower edge
+    /// (`reachingLowerEdge(wrap:)`).
+    private var stackedShutterRowReach: CGFloat {
+        VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
     }
 
     /// Whether the lens row and drive strip overlay the bottom of the picture in the stacked
@@ -1236,7 +1295,7 @@ struct CameraReadyView: View {
             // The pinned row is drawn from the start, so the shutter and Q are in reach during a
             // slow start; its top edge tells the indicator how much room it has (13.2, decision 10).
             shutterRow(quickSize: NopeSize.scrollingRowButton)
-                .padding(.horizontal, NopeSpace.m)
+                .padding(.horizontal, shutterRowMargin(NopeSpace.m))
                 .padding(.vertical, NopeSpace.xs)
                 .background {
                     GeometryReader { proxy in
@@ -1340,7 +1399,12 @@ struct CameraReadyView: View {
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
             .offset(x: columnPictureShift, y: columnPictureDrop)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // On an iPhone Duo (closed, open like a book, open and turned) the picture starts
+            // at the screen's leading edge in Photo and in every video shape, so the black is
+            // all on the controls' side (the maintainer's decisions of 2026-12-30: "move the
+            // left edge of the frame to the very left side of the screen. keep this column
+            // consistent", then the same for the other two).
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: columnPictureKeepsLeadingEdge ? .leading : .center)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { columnAreaSize = $0 }
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
@@ -1458,6 +1522,12 @@ struct CameraReadyView: View {
         columnRowLacksRoomForMeter && model.video.isOn && showsControls
     }
 
+    /// Whether the column layout's picture starts at the screen's leading edge and is not
+    /// centered beside the controls: on an iPhone Duo, closed, open like a book and open and
+    /// turned (the maintainer's decisions of 2026-12-30). An iPad's picture stays centered in the
+    /// space beside its column.
+    private var columnPictureKeepsLeadingEdge: Bool { hasSideStrip || !offersPopovers }
+
     /// Whether the row above the column layout's picture is too narrow for the sound meter.
     private var columnRowLacksRoomForMeter: Bool {
         hasSideStrip && horizontalSizeClass == .compact
@@ -1531,12 +1601,21 @@ struct CameraReadyView: View {
         let outside = columnOutsideHeight + columnOutsideGap
         if bottomInset >= topInset {
             let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
+            // Beside a side strip the picture may go down into the Home indicator's inset, so a
+            // picture as tall as the safe area is centered in the screen's height too (the
+            // maintainer's decision of 2026-12-30, of the closed iPhone Duo: "vertically center
+            // the frame"). Half the difference of the insets ends above the indicator.
+            let reach = hasSideStrip ? bottomInset : 0
             return VideoPictureFrame.centeringShift(
-                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture - (hangsUnder ? outside : 0)
+                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (hangsUnder ? outside : 0)
             ).rounded(.down)
         }
+        // On the open iPhone Duo, turned, the picture may go up with its status into the lower
+        // half of the clock's band, so it is centered in the screen's height (the maintainer's
+        // decision of 2026-12-30: "same rule here as previous columns about frame positioning").
+        let reach = !hasSideStrip && !offersPopovers ? topInset / 2 : 0
         return -VideoPictureFrame.centeringShift(
-            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0)
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture + reach - (columnStatusLiesOutside ? outside : 0)
         ).rounded(.down)
     }
 
@@ -1941,16 +2020,20 @@ struct CameraReadyView: View {
                     Color.clear.frame(width: 1, height: 1)
                     if showsPauseButton {
                         // Pause stands between Last Photo and the shutter with the same space on
-                        // both sides of it, and as much again outside Last Photo (the maintainer's
-                        // request of 2026-12-30: the spacing "proportional"; on his iPhone Pause
-                        // was about 7 points from Last Photo and 21 from the shutter).
+                        // both sides of it, and as much again from Last Photo to the screen's edge:
+                        // the row has no margin of its own then (``shutterRowMargin(_:)``). The
+                        // maintainer's requests of 2026-12-30: the spacing "proportional", and of
+                        // the row with a 32 point margin and 10 point spaces, "tight and
+                        // inconsistent".
                         HStack(spacing: 0) {
                             Spacer(minLength: 0)
                             // One width for Last Photo, the photo button of a recording and
                             // Show Controls, so Pause doesn't move when one takes another's
-                            // place (the photo button is narrower: Pause moved 1 point).
+                            // place (the photo button is narrower: Pause moved 1 point). Each
+                            // stands at the place's end toward Pause, so the space to Pause is
+                            // the same for all three; the round C is as wide as Last Photo.
                             thumbnailOrShowControls
-                                .frame(width: NopeSize.thumbnail)
+                                .frame(width: NopeSize.thumbnail, alignment: .trailing)
                             Spacer(minLength: 0)
                             pauseButton
                             Spacer(minLength: 0)
@@ -1989,6 +2072,15 @@ struct CameraReadyView: View {
         }
         // The row is one container, so the shutter's priority orders it within the row only.
         .accessibilityElement(children: .contain)
+    }
+
+    /// The shutter row's margin at each end: none where Pause stands in it, so that the space
+    /// from the screen's edge to Last Photo is the same as beside Pause; else the layout's own.
+    ///
+    /// - Parameter margin: The layout's margin, in points.
+    /// - Returns: The margin to use, in points.
+    private func shutterRowMargin(_ margin: CGFloat) -> CGFloat {
+        showsPauseButton ? 0 : margin
     }
 
     /// Q: opens and closes the quick menu.
@@ -2103,12 +2195,14 @@ struct CameraReadyView: View {
     /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
     /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
-        // In a side strip always: the word is 85 points wide and the strip 84 (Simulator).
+        // In the column layout always: the word is 85 points wide, the strip beside a closed
+        // iPhone Duo 84 and the column about 98, so the word nearly fills it (Simulator; the
+        // maintainer's request of 2026-12-30 for the open iPhone Duo, turned: "just do the small
+        // controls button here"). The iPad's column has the same width and follows.
         // And wherever Pause stands beside it: upright the word left 0 to 2 points on each side
         // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
-        // controls hid (Simulator, 2026-12-30). The letter stands exactly where Last Photo does.
-        // The iPad's column has the word's width, with Pause above it, and keeps the word.
-        hasSideStrip || (showsPauseButton && layout != .column)
+        // controls hid (Simulator, 2026-12-30). The letter stands where Last Photo does.
+        layout == .column || showsPauseButton
             || VideoPictureFrame.showsControlsLetter(
                 isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
@@ -3392,7 +3486,11 @@ struct ShowControlsButton: View {
                 // letters; the same in every language.
                 Text(verbatim: "C").font(NopeFont.status)
             }
-            .buttonStyle(NopeIconButtonStyle(prominence: .filled))
+            // As large as Last Photo, whose place it takes, so what stands beside it (Pause, the
+            // shutter) is as far from it as from Last Photo (the maintainer's decision of
+            // 2026-12-30: "the controls button is a different size than the last saved button...
+            // the pause button spacing looks off").
+            .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
         } else {
             Button(action: action) {
                 Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")

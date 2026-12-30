@@ -310,16 +310,19 @@ extension NopeAppUITests {
     /// 1.3 and 1.7: the picture is where it was before issue #116, below the safe area's top
     /// inset and the status line, as measured on the iOS 27.2 Simulators. Screens not listed are
     /// checked against the rule alone.
+    /// Since the rows reach into the upper half of the Home indicator's inset (the maintainer's
+    /// decision of 2026-12-30), the spare height of a screen with that inset is 17 points more:
+    /// the gaps are worked out from the rule, and are not measured yet.
     private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat, topGap: CGFloat)] = [
         (CGSize(width: 375, height: 667), 64, 0, 0),
-        (CGSize(width: 375, height: 812), 94, 0, 0),
-        (CGSize(width: 393, height: 852), 103, 2, 0),
-        (CGSize(width: 402, height: 874), 106, 4, 0),
-        (CGSize(width: 390, height: 844), 91, 5, 0),
-        (CGSize(width: 414, height: 896), 92, 9, 7),
-        (CGSize(width: 430, height: 932), 103, 9, 7),
-        (CGSize(width: 440, height: 956), 106, 11, 9),
-        (CGSize(width: 428, height: 926), 91, 12, 10),
+        (CGSize(width: 375, height: 812), 94, 5, 0),
+        (CGSize(width: 393, height: 852), 103, 8, 0),
+        (CGSize(width: 402, height: 874), 106, 8, 6),
+        (CGSize(width: 390, height: 844), 91, 8, 6),
+        (CGSize(width: 414, height: 896), 92, 13, 11),
+        (CGSize(width: 430, height: 932), 103, 14, 12),
+        (CGSize(width: 440, height: 956), 106, 16, 14),
+        (CGSize(width: 428, height: 926), 91, 16, 14),
     ]
 
     /// `CameraLayout.roomyStackedSpareHeight`: the least spare height at which the lens row gets
@@ -467,7 +470,7 @@ extension NopeAppUITests {
     }
 
     /// Issue #116 on iPhone: the spare height below the picture is shared between the gap under
-    /// the lens row and the shutter row; the picture keeps its size and place; every target is 44
+    /// the lens row and the shutter row; the picture keeps its size, and its place while upright; every target is 44
     /// points and 8 points from the next row. Checked in full auto, with manual controls on,
     /// sideways both ways, right to left and in night mode, each with an accessibility audit.
     @MainActor
@@ -492,7 +495,15 @@ extension NopeAppUITests {
             for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
                 try turnSideways(app, to: orientation)
                 let context = "\(testCase.name), sideways \(orientation.rawValue)"
-                XCTAssertEqual(app.otherElements["Viewfinder"].frame, portraitPicture, "\(context): the picture moved when the iPhone turned")
+                // Held sideways the picture keeps its size and moves up into the empty status
+                // line, at most by that line's height (testCameraSpacingSideways; the maintainer's
+                // request of 2026-12-30: 106 to 62 points on a 402 point wide iPhone).
+                let picture = app.otherElements["Viewfinder"].frame
+                XCTAssertEqual(picture.width, portraitPicture.width, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+                XCTAssertEqual(picture.height, portraitPicture.height, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+                XCTAssertEqual(picture.minX, portraitPicture.minX, accuracy: Self.rounding, "\(context): the picture moved sideways when the iPhone turned")
+                XCTAssertLessThanOrEqual(picture.minY, portraitPicture.minY + Self.rounding, "\(context): the picture moved toward the rows when the iPhone turned")
+                XCTAssertGreaterThanOrEqual(picture.minY, portraitPicture.minY - Self.statusRow - Self.rounding, "\(context): the picture moved further than the status line's height")
                 assertRowsShareTheSpareHeight(app, context)
             }
             XCUIDevice.shared.orientation = .portrait

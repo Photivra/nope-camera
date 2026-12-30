@@ -187,8 +187,8 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   an iPhone: "Make record button not be on scene"). Where the picture leaves it less than its 88 points
   inside the safe area, three things give way, in this order:
   1. The row goes down into the upper half of the inset under the space, 17 of 34 points, clear of the
-     Home indicator (`VideoPictureFrame.shutterRowDrop`): 13.6 points on a 440 × 956 screen, where the
-     shutter is then midway between the picture and the lowest place it may have.
+     Home indicator (`VideoPictureFrame.shutterRowLeastDrop`), and from 2026-12-30 as far as evens the empty space
+     above and under the shutter (section 1.13): all 17 points on a 440 × 956 screen, by the rule, not measured.
   2. The shutter gets smaller, with its row, down to 45 points across (the maintainer's decision of
      2026-12-29: "we can make record button smaller as needed.. 45 pix wide is min";
      `VideoPictureFrame.shutterRowHeight`, `shutterDiameter`): 68 points on 402 × 874, 65 on 393 × 852,
@@ -262,6 +262,31 @@ Video button and Switch Camera leave during a recording. Show Controls is the ro
 362 × 644 pt there (measured in the Simulator; 340 × 604 before).
 At accessibility text sizes the scrolling layout stays. Not compiled, run or seen on a device; whether the
 column's controls all fit in the strip's height, and how the screen reads held sideways, is open.
+
+### 1.13 Even space above and under the controls (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-30, of Photo on a 375 × 812 screen: "since there is dead space under
+the record button and the row with the lenses is tight against the frame, even out the space above and
+below the controls to be proportional as possible. that would be an overall rule for all views". The Home
+indicator's inset counts as empty space under the shutter. The picture is never smaller for it. Nothing
+here is compiled or measured yet; the numbers are worked out from the rules.
+
+- **Photo, stacked layout.** The rows reach into the upper half of the inset (17 of 34 points, as a wide
+  video's shutter row does), so the spare height of 1.2 and 1.7 is 17 points more and is shared by the same
+  rule. This replaces "Only make changes on devices that have enough room" of 1.7 for screens with the
+  inset. Row gap and space above the lens row: 375 × 812: 5 and 0, and the rows no longer overlay the
+  picture; 393 × 852: 8, 0; 402 × 874 and 390 × 844: 8, 6; 414 × 896: 13, 11; 430 × 932: 14, 12; 440 × 956
+  and 428 × 926: 16, 14. A 375 × 667 screen has no inset and stays as it is.
+- **A wide video.** The shutter row goes down until the space above the shutter equals the space under it,
+  down to the screen's end, never less than the picture needs and never past the upper half of the inset
+  (`VideoPictureFrame.shutterRowDrop(least:above:below:shares:reach:)`). With the lens row under the
+  picture (open gate), what the move adds is shared by the three gaps above the status, above the lens
+  buttons and above the shutter. The move is kept for the length of a recording.
+- **iPhone Duo.** The picture starts at the screen's leading edge and is centered in the screen's height,
+  closed, open like a book, and open and turned (the maintainer's decisions of 2026-12-30). Beside a side
+  strip a picture as tall as the safe area goes half of the Home indicator's inset down; open and turned
+  it goes up with its status into the lower half of the clock's band. An iPad's picture stays centered in
+  the space beside its column.
 
 ## 2. The how-to-use guide (issue 117)
 
