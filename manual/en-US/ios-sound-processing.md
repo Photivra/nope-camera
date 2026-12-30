@@ -26,6 +26,3 @@ A change during a recording isn't possible: the switch is dimmed.
 - Apple says that iOS then records with the device's main microphone where there are several. So
   **{ui:Stereo}** and the microphone's direction may not apply while the switch is off. The video is
   then recorded in mono.
-- Off, the sound may also be quieter. Set the [Input Gain](topic:video-sound#microphone), or raise
-  the level when you edit.
-- On, iOS chooses the microphone nearest the camera in use and processes the sound for video.
