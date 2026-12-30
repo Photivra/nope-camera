@@ -328,7 +328,10 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
-- **Touch targets** are at least 44 × 44 points. The shutter is larger and reachable one-handed
+- **Touch targets** are 44 × 44 points as the standard. Where a control truly can't be that
+  large, it may be smaller, but never under 32 × 32 points (the maintainer's decision of
+  2026-12-30); the pull request names the control and says why. WCAG 2.2 AA's own minimum is
+  24 × 24 CSS pixels (success criterion 2.5.8). The shutter is larger and reachable one-handed
   in both orientations.
 - **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
   Shutter Sound is on unless the person turns it off. The app asks for silence only while it is
