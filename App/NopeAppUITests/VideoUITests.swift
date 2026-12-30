@@ -121,8 +121,10 @@ extension NopeAppUITests {
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5))
-        XCTAssertFalse(mode.isEnabled, "the mode can't change while recording")
-        XCTAssertFalse(app.buttons["Switch Camera"].isEnabled, "nor the lens")
+        // On an iPhone Duo with its controls beside the picture both buttons leave for a recording.
+        XCTAssertFalse(mode.exists && mode.isEnabled, "the mode can't change while recording")
+        let flip = app.buttons["Switch Camera"]
+        XCTAssertFalse(flip.exists && flip.isEnabled, "nor the lens")
         let photo = app.buttons["photoWhileRecording"]
         XCTAssertTrue(photo.appears(timeout: 5))
         XCTAssertEqual(photo.label, "Take Photo")

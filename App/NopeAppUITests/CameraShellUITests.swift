@@ -67,7 +67,9 @@ extension NopeAppUITests {
     func testStackedLayoutRowOrder() throws {
         let app = launch("allow")
         continuePastFirstRun(app)
-        guard !isPad else { throw XCTSkip("The stacked layout is the iPhone's; the column is tested in testColumnLayoutOrder.") }
+        guard !hasControlsBesideThePicture(app) else {
+            throw XCTSkip("The controls are beside the picture here; the column is tested in testColumnLayoutOrder.")
+        }
         let status = app.buttons["Photo Format"].frame
         let picture = app.otherElements["Viewfinder"].frame
         let manual = app.buttons["ManualControlsButton"].frame
@@ -114,13 +116,15 @@ extension NopeAppUITests {
     /// strip on the picture's lower edge.
     @MainActor
     func testColumnLayoutOrder() throws {
-        guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
         let app = launch("allow")
         continuePastFirstRun(app)
-        // Both orientations: the picture is 3:4 or 4:3, and the column is on the trailing edge.
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+        guard hasControlsBesideThePicture(app) else { throw XCTSkip("The controls are under the picture here.") }
+        // Both orientations on iPad: the picture is 3:4 or 4:3, and the column is on the trailing
+        // edge. An iPhone Duo is tested as it is held.
+        let orientations: [UIDeviceOrientation?] = isPad ? [.portrait, .landscapeLeft] : [nil]
+        for orientation in orientations {
             // Waits until the window has the new shape, not a fixed time.
-            rotate(app, to: orientation)
+            if let orientation { rotate(app, to: orientation) }
             let picture = app.otherElements["Viewfinder"].frame
             let settings = app.buttons["Settings"].frame
             let manual = app.buttons["ManualControlsButton"].frame
@@ -141,7 +145,7 @@ extension NopeAppUITests {
             app.buttons["Quick Menu"].tap()
             XCTAssertTrue(waitForDisappearance(app.buttons["Hide Controls"]))
         }
-        XCUIDevice.shared.orientation = .portrait
+        if isPad { XCUIDevice.shared.orientation = .portrait }
     }
 
     /// From full auto, one tap turns manual controls on and shows the readouts; another turns
@@ -256,9 +260,9 @@ extension NopeAppUITests {
         shutter.tap()
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.appears(timeout: 5))
-        if isPad {
-            // On iPad the mode switch is set aside while the countdown runs; the card takes its
-            // place (issue #224).
+        if hasControlsBesideThePicture(app) {
+            // Beside the picture the mode switch is set aside while the countdown runs; the card
+            // takes its place (issue #224).
             XCTAssertTrue(app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
         } else {
             XCTAssertFalse(app.buttons["Burst"].isEnabled)
@@ -364,7 +368,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.rightToLeft)
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 20))
-        if !isPad {
+        if !hasControlsBesideThePicture(app) {
             XCTAssertLessThan(app.buttons["Quick Menu"].frame.maxX, shutter.frame.minX)
             XCTAssertLessThan(app.buttons["Switch Camera"].frame.maxX, app.buttons["ManualControlsButton"].frame.minX)
             XCTAssertLessThanOrEqual(app.buttons["Timer"].frame.maxX, app.buttons["Single"].frame.minX)

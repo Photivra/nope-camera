@@ -105,7 +105,11 @@ extension NopeAppUITests {
         let hide = app.buttons["quick.hideControls"], settings = app.buttons["quick.settings"]
         XCTAssertTrue(hide.exists && settings.exists)
         XCTAssertGreaterThan(hide.frame.minY, quickTile(app, shown.last!).frame.maxY)
-        XCTAssertLessThanOrEqual(panel.frame.maxY, app.buttons["Take Photo"].frame.minY)
+        let shutter = app.buttons["Take Photo"].frame
+        // Beside the picture the shutter may be level with the panel, never under it.
+        XCTAssertTrue(
+            hasControlsBesideThePicture(app) ? !panel.frame.intersects(shutter) : panel.frame.maxY <= shutter.minY,
+            "Q's panel \(panel.frame) runs into the shutter \(shutter)")
         attachQuickScreenshot("Q, full auto")
         try audit(app)
         // Q closes it again; so do the shutter and a tap on the picture above the panel.
@@ -115,10 +119,15 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         let reopened = openQuickMenu(app)
-        // Halfway between the picture's top and the panel's.
-        let viewfinder = app.otherElements["Viewfinder"].frame
-        let y = (max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY) + reopened.frame.minY) / 2
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: viewfinder.midX, dy: y)).tap()
+        // Halfway between the picture's top and the panel's; under the panel where it reaches past
+        // the picture's top (an iPhone Duo with its controls beside the picture).
+        let viewfinder = app.otherElements["Viewfinder"].frame, panelFrame = reopened.frame
+        let top = max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY)
+        let y = panelFrame.minY > top ? (top + panelFrame.minY) / 2 : (panelFrame.maxY + viewfinder.maxY) / 2
+        // From the picture's own origin: on the iPhone Duo Simulator held turned, a point from the
+        // app's origin lands elsewhere (iOS 27.2).
+        app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: viewfinder.width / 2, dy: y - viewfinder.minY)).tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
     }
 

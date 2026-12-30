@@ -136,6 +136,15 @@ final class NopeAppUITests: XCTestCase {
         return environment["SIMULATOR_DEVICE_NAME"]?.localizedCaseInsensitiveContains("duo") == true
     }
 
+    /// Whether the camera's controls are in a column beside the picture, as on an iPad and an
+    /// iPhone Duo, rather than in rows under it: read from the viewfinder's identifier.
+    ///
+    /// - Parameter app: The app, showing the camera.
+    @MainActor
+    func hasControlsBesideThePicture(_ app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout.column'")).firstMatch.exists
+    }
+
     /// Skips a test of a sideways page on the iPhone Duo Simulator, only if the window hasn't turned
     /// within 10 seconds (``isIPhoneDuoSimulator``). It does nothing on any other device, where the
     /// test itself fails if the turn doesn't come.

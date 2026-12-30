@@ -136,10 +136,12 @@ extension NopeAppUITests {
     /// picture and the readouts stay above them.
     @MainActor
     func testCameraSpacingPortrait() throws {
-        guard !isPad else { throw XCTSkip("The stacked layout is the iPhone's; testCameraSpacingOnIPad checks the column.") }
         let app = launch("manual")
         let manual = app.buttons["ManualControlsButton"]
         XCTAssertTrue(manual.appears(timeout: 20))
+        guard !hasControlsBesideThePicture(app) else {
+            throw XCTSkip("The controls are beside the picture here; testCameraSpacingOnIPad checks the column.")
+        }
         settle()
         assertStackedSpacing(app, "full auto")
         try audit(app)
