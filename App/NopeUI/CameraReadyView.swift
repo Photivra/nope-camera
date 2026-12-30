@@ -111,6 +111,16 @@ struct CameraReadyView: View {
     /// as wide as the screen may reach into (``VideoPictureFrame/shutterRowReach(bottomInset:)``).
     @State private var bottomInset: CGFloat = 0
 
+    /// The safe area's inset above the camera's space, in points: the black around the clock,
+    /// which counts as empty space beside a wide video's picture held sideways
+    /// (``VideoPictureFrame/pictureDrop(space:topInset:isSideways:)``).
+    @State private var topInset: CGFloat = 0
+
+    /// How far a wide video's picture was moved down when the recording under way started, or
+    /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
+    /// during a recording.
+    @State private var widePictureDropWhileRecording: CGFloat?
+
     /// The safe area's inset at the trailing side of the camera's space, in points: the strip the
     /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
     @State private var trailingInset: CGFloat = 0
@@ -522,6 +532,7 @@ struct CameraReadyView: View {
         .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
         .background {
             // Over the whole screen: the system's areas are listed only for a view they reach into.
@@ -868,6 +879,19 @@ struct CameraReadyView: View {
             shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture)
     }
 
+    /// How far the wide video's picture is moved down from the top of the camera's space: kept for
+    /// the length of a recording.
+    private var wideVideoPictureDrop: CGFloat {
+        widePictureDropWhileRecording ?? measuredWideVideoPictureDrop
+    }
+
+    /// The picture's place by how the iPhone is held now
+    /// (``VideoPictureFrame/pictureDrop(space:topInset:isSideways:)``).
+    private var measuredWideVideoPictureDrop: CGFloat {
+        VideoPictureFrame.pictureDrop(
+            space: wideVideoSpaceAbovePicture, topInset: topInset, isSideways: rotation.isSideways)
+    }
+
     /// How many of a wide video's status rows lie above the picture: the status first, then the
     /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:margin:isSideways:)``).
     private var wideVideoRowsAbovePicture: Int {
@@ -981,7 +1005,9 @@ struct CameraReadyView: View {
                 }
                 // Down to the lens row where that lies under the picture, so the empty space is
                 // above the picture, for its status, and not between the picture and the controls.
-                .padding(.top, wideVideoSpaceAbovePicture)
+                .padding(.top, wideVideoPictureDrop)
+                // A calm move when the iPhone is turned; none with Reduce Motion.
+                .animation(reduceMotion ? nil : NopeMotion.panel, value: wideVideoPictureDrop)
                 // Tried above the picture again after a change of text size.
                 .onChange(of: dynamicTypeSize) {
                     wideStatusHeight = 0
@@ -993,6 +1019,7 @@ struct CameraReadyView: View {
                 // picture rather than going onto it.
                 .onChange(of: model.video.state.isActive) { _, isActive in
                     wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
+                    widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                 }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {

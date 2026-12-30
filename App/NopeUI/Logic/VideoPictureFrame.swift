@@ -228,6 +228,26 @@ enum VideoPictureFrame {
         return max(spaceHeight - pictureHeight - lensRowHeight - shutterRowHeight, 0)
     }
 
+    /// How far a wide video's picture is moved down from the top of the camera's space, in points.
+    /// Upright it is the whole space above the picture, so the picture stands on the lens row and
+    /// the status has the space. Held sideways the status lies on the picture, so the picture is
+    /// centered between the lens row and the screen's far edge as the eye sees it: the black above
+    /// the camera's space, around the clock, counts as part of the far side (the maintainer's
+    /// request of 2026-12-30: the empty space left and right of an open gate picture held
+    /// sideways "is proportional").
+    ///
+    /// - Parameters:
+    ///   - space: The space above the picture when it stands on the lens row
+    ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
+    ///   - topInset: The safe area's inset above the camera's space, in points.
+    ///   - isSideways: Whether the iPhone is held sideways.
+    /// - Returns: The whole space upright; sideways half of what the space is larger than the
+    ///   inset by, and zero where the inset alone is as large or larger.
+    static func pictureDrop(space: CGFloat, topInset: CGFloat, isSideways: Bool) -> CGFloat {
+        guard isSideways else { return space }
+        return max((space - topInset) / 2, 0)
+    }
+
     /// How many of the status's rows lie above a wide video's picture, counted from the first: as
     /// many as the space holds with the gap between them and to the picture, and a margin left
     /// free at the space's far edge, so that no row is squeezed in (the maintainer's request of
