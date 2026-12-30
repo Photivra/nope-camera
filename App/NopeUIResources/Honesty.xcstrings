@@ -541,6 +541,10 @@
         }
       }
     },
+    "Photivra Nope Camera reads a file's entries and structure. It doesn't read inside the picture and sound data itself." : {
+      "comment" : "Line at the bottom of the Every Tag page of What's in This Photo and What's in This Video: what the list can't show. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. The sentence of the site's page that the maintainer approved on 2026-12-30; for this place: Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Share Entry Names" : {
       "comment" : "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"

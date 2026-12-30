@@ -82,4 +82,10 @@ struct UnrecognizedEntryTextTests {
         #expect(chip?.id == "unrecognized" && chip?.title == "Not recognized" && chip?.severity == .information)
         #expect(chip?.explanation == "1 entry not recognized. Open What's in This Photo to see it.")
     }
+
+    @Test func everyTagSaysWhatItCannotShow() {
+        #expect(
+            UnrecognizedEntryText.notRead
+                == "Photivra Nope Camera reads a file's entries and structure. It doesn't read inside the picture and sound data itself.")
+    }
 }

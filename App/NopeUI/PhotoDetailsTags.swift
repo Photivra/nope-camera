@@ -122,6 +122,7 @@ struct EveryTagPage: View {
                     }
                 }
             }
+            Section { NotReadLine() }
         }
         // The system field, or the red one in Night Mode (issue #98), named as the system field
         // is: "Search".
@@ -264,6 +265,17 @@ struct TagRow: View {
         case .signature:
             Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         }
+    }
+}
+
+/// The line at the bottom of Every Tag that says what the list can't show.
+struct NotReadLine: View {
+    /// The line, as a footnote.
+    var body: some View {
+        Text(verbatim: UnrecognizedEntryText.notRead)
+            .font(.footnote)
+            .foregroundStyle(CameraStyle.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
