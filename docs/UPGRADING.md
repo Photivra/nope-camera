@@ -19,7 +19,7 @@ of 1.3.0.
 - An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
 - An app that reads or sets `writesStandardFileTags` sees a deprecation warning: the choice now
   covers the color space tags only.
-- An app that switches over one of 19 enumerations without a `default` handles their new cases.
+- An app that switches over one of 20 enumerations without a `default` handles their new cases.
 - An app that also depends on swift-crypto allows version 5.
 - Everything else compiles as before. Video is new, and stays off until an app turns it on.
 
@@ -33,7 +33,7 @@ advisories (issue #409).
 | --- | --- | --- |
 | `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…showsSteadyHint:showsCloseUpHint:…showsNoRAWOnLensButtons:showsFocalLengths:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, the close-up hint on, focal lengths on the lens buttons off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
 | `MetadataSettings.writesStandardFileTags`, `NopeSettings.setWritesStandardFileTags(_:)`, `PhotoDetails.writesStandardFileTags` and the `PhotoDetails` initializer that takes it | Deprecated. `writesColorSpaceTags` and `setWritesColorSpaceTags(_:)` replace them. The old names read and set the same choice. | Nothing, unless your app treats warnings as errors. Rename them, and change the text beside your switch: it no longer decides the version numbers ("Changes in what the package does"). |
-| 19 enumerations (next table) | 69 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| 20 enumerations (next table) | 75 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -41,16 +41,17 @@ The new cases:
 | Enumeration | New cases |
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
-| `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
-| `CameraIntent` | `setAddedFormat(_:)`, `setCaptureControlItems(_:)`, `setLensStabilization(_:)`, `setRedEyeReduction(_:)`, `video(_:)` |
+| `AutoControlIntent` | `dismissFlickerHint`, `dismissTooBrightHint`, `setSmoothsPhotoFocus(_:)` |
+| `CameraIntent` | `setAddedFormat(_:)`, `setCaptureControlItems(_:)`, `setControlsLocked(_:)`, `setLensStabilization(_:)`, `setRedEyeReduction(_:)`, `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
 | `LensChangeBlocker` | `recording` |
 | `LockedMetadataItem` | `versionNumbers` |
-| `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `takeWhiteBalanceMeasurement` |
+| `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `matchShutterToFrameRate`, `takeWhiteBalanceMeasurement` |
 | `MetadataItem` | `noiseData` |
 | `MovableOverlay` | `vectorscope`, `waveform` |
+| `PhotoDetails.TagEntry.Control` | `notRecognized` |
 | `ShortcutOutcome` | `alreadyRecording`, `cameraIsInPhoto`, `cameraIsInVideo`, `cameraIsPhotoOnly`, `cameraIsVideoOnly`, `cameraModeLockedByRecording`, `cameraModeSet(_:)`, `noRecording`, `recordingCancelled`, `recordingNotStarted(_:)`, `recordingStarted`, `recordingTimerStarted(seconds:)`, `soundSet(isOn:)`, `videoNotSaved(_:)`, `videoSaved(_:lacksMicrophone:missesFrames:)`, `videoStillSaving`, `videoUnavailable`, `whiteBalanceMeasured(isAtCameraLimit:)`, `whiteBalanceMeasurementUnavailable`, `whiteBalanceNotMeasured` |
 | `ShortcutRequest` | `measureWhiteBalance`, `setCameraMode(_:)`, `setSound(isOn:)`, `startRecording(delaySeconds:)`, `stopRecording` |
 | `WatchCommand` | `startRecording(delay:)`, `stopRecording` |
