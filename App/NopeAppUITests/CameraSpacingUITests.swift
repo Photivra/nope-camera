@@ -312,10 +312,11 @@ extension NopeAppUITests {
     /// checked against the rule alone.
     /// Since the rows reach through the whole Home indicator's inset and the spare height is
     /// shared in quarters (the maintainer's decisions of 2026-12-30), the gaps are those of
-    /// `CameraShellTests`' table, worked out from the rule, and are not measured yet.
+    /// `CameraShellTests`' table. Measured on the iOS 27.2 Simulators: 375 x 667, 375 x 812,
+    /// 402 x 874, 430 x 932 and 440 x 956; the others are worked out from the rule.
     private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat, topGap: CGFloat)] = [
         (CGSize(width: 375, height: 667), 64, 0, 0),
-        (CGSize(width: 375, height: 812), 94, 5, 0),
+        (CGSize(width: 375, height: 812), 94, 7, 7),
         (CGSize(width: 393, height: 852), 103, 9, 9),
         (CGSize(width: 402, height: 874), 106, 11, 11),
         (CGSize(width: 390, height: 844), 91, 11, 11),

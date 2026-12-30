@@ -87,9 +87,10 @@ struct CameraShellTests {
         #expect(CameraLayout.rowGap(spareHeight: spare) == screen.gap)
         #expect(CameraLayout.lensRowTopGap(spareHeight: spare) == screen.top)
         // The shutter row takes what the two leave: half of the spare height, a quarter above
-        // the shutter and a quarter under it, within a point of the other two gaps.
+        // the shutter and a quarter under it. The other two are rounded down, each by less than a
+        // point, so half of the rest is less than 2 points more than either (at most 3.99 / 2).
         let rest = spare - screen.gap - screen.top
-        #expect(abs(rest / 2 - screen.gap) <= 1, "rest \(rest)")
+        #expect(rest / 2 >= screen.gap && rest / 2 - screen.gap < 2, "rest \(rest)")
         // The picture keeps its size: the rows and the gap fit below the whole picture.
         #expect(!CameraLayout.bandsOverlayPicture(in: space, bandsHeight: Self.rowsHeight))
         #expect(CameraLayout.lensRowLift(rowGap: screen.gap) == 0)
