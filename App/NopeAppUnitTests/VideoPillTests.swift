@@ -344,6 +344,39 @@ struct VideoPillTests {
         }
     }
 
+    /// A row that stays while the text size changes takes the form a new row takes at that size, on
+    /// every width and in both directions: nothing of the form before stays.
+    @Test(arguments: [VideoFormat.standard, .appleLog2ProRes, .proResRAWHQ], [320.0, 343, 370, 408, 640])
+    func aRowThatStaysTakesTheFormOfEachTextSize(format: VideoFormat, width: Double) async {
+        let context = await context("VideoPillTests.resized.\(format).\(width)")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let row = VideoStatusRow(format: format, styleName: "Presetpro - Golden Hour", isRecording: true, pills: pills) {
+                RecordingStatusView(state: .paused(elapsed: .seconds(3)), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))
+            }
+            .environment(\.layoutDirection, direction)
+            let frames = Frames()
+            // One renderer, so the row stays the same view while the size changes.
+            let renderer = ImageRenderer(
+                content: Self.reporting(row.environment(\.dynamicTypeSize, .large), width: width, to: frames))
+            for size in [DynamicTypeSize.xSmall, .large, .xLarge, .xxxLarge, .accessibility1, .xxxLarge, .large, .xSmall, .large] {
+                renderer.content = Self.reporting(row.environment(\.dynamicTypeSize, size), width: width, to: frames)
+                _ = renderer.uiImage
+                let new = Self.frames(of: row.environment(\.dynamicTypeSize, size), width: width)
+                #expect(new.count == VideoStatusRowPart.allCases.count)
+                #expect(frames.parts.count == new.count, "\(size), \(direction)")
+                for (part, frame) in new {
+                    let kept = frames.parts[part] ?? .null
+                    #expect(
+                        abs(kept.minX - frame.minX) <= 0.5 && abs(kept.minY - frame.minY) <= 0.5
+                            && abs(kept.width - frame.width) <= 0.5 && abs(kept.height - frame.height) <= 0.5,
+                        "\(part) at \(size), \(direction): \(kept) in the row that stays, \(frame) in a new row")
+                }
+            }
+        }
+    }
+
     /// Under the clock a format keeps one line where it fits, also with a long LUT name, which is cut. Only a
     /// name wider than the line takes two.
     @Test(arguments: [(VideoFormat.standard, 1), (.proResRAW, 1), (.proResRAWHQ, 1), (.appleLog2ProResProxy, 2)])
@@ -448,14 +481,18 @@ struct VideoPillTests {
     /// The frames the parts of a row are drawn in, at a width.
     private static func frames(of row: some View, width: CGFloat) -> [VideoStatusRowPart: CGRect] {
         let frames = Frames()
-        let view = row.frame(width: width).overlayPreferenceValue(VideoStatusRowParts.self) { parts in
+        _ = ImageRenderer(content: reporting(row, width: width, to: frames)).uiImage
+        return frames.parts
+    }
+
+    /// A row at a width that writes down the frames its parts are drawn in.
+    private static func reporting(_ row: some View, width: CGFloat, to frames: Frames) -> some View {
+        row.frame(width: width).overlayPreferenceValue(VideoStatusRowParts.self) { parts in
             GeometryReader { proxy in
                 let _ = frames.parts = parts.mapValues { proxy[$0] }
                 Color.clear
             }
         }
-        _ = ImageRenderer(content: view).uiImage
-        return frames.parts
     }
 
     /// Asked how narrow it can be, the format answers with its whole name's width, as a button and while

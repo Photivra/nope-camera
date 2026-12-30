@@ -416,6 +416,10 @@ struct VideoStatusRow<Clock: View>: View {
                 }
                 underEachOther(.twoLines)
             }
+            // A row of its own for each text size: a change of the size then swaps the whole line at once.
+            // Without this the accessibility audit, which changes the size, found cut text in the form
+            // that no longer fits (closed iPhone Duo, 6 of 6 audits; with it 0 of 6).
+            .id(dynamicTypeSize)
         }
     }
 
