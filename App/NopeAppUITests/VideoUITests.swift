@@ -136,6 +136,44 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
+    /// When an iPhone is turned during a recording, the sound meter, the format, the format line and the
+    /// recording's clock are each shown once, in 16:9 and in open gate, whichever way the recording
+    /// started: on a 440 × 956 point iPhone the meter and the line of an open gate recording started
+    /// upright were beside the picture and on it after the turn (iOS 27.2 Simulator, 2026-12-30). Which
+    /// rows are drawn where follows the turn of the running app, which a unit test can't make.
+    @MainActor
+    func testTheStatusIsShownOnceAfterATurnDuringARecording() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera has one place for the status")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for (format, arguments) in [("16:9", []), ("open gate", ["-NopeSimulatedOpenGate"])] {
+            for (start, end) in [(UIDeviceOrientation.portrait, UIDeviceOrientation.landscapeLeft), (.landscapeLeft, .portrait)] {
+                let context = "\(format), started \(start == .portrait ? "upright" : "sideways")"
+                XCUIDevice.shared.orientation = start
+                let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+                let mode = app.buttons["cameraModeButton"]
+                XCTAssertTrue(mode.appears(timeout: 20), context)
+                mode.tap()
+                let record = app.buttons["Record"]
+                XCTAssertTrue(record.appears(timeout: 10), context)
+                record.tap()
+                XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 10), context)
+                XCUIDevice.shared.orientation = end
+                settle()
+                for identifier in ["soundMeter", "videoFormatLine", "videoFormatStatus", "recordingClock"] {
+                    let shown = app.descendants(matching: .any).matching(identifier: identifier)
+                    /// The elements' frames, one for each place on the screen.
+                    func places() -> [CGRect] {
+                        shown.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }.reduce(into: []) { found, frame in
+                            if !found.contains(where: { $0.intersects(frame) }) { found.append(frame) }
+                        }
+                    }
+                    XCTAssertTrue(waitUntil(timeout: .seconds(5)) { places().count == 1 }, "\(context): \(identifier) at \(places())")
+                }
+                app.terminate()
+            }
+        }
+    }
+
     /// A video wider than a photo is as wide as the screen on an iPhone, upright and held sideways, with
     /// the format, the sound meter, the format line and the lens row on it (issue #439; the maintainer's
     /// decision of 2026-12-29). The size and what lies on the picture's end are unit tested
