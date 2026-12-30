@@ -1395,7 +1395,12 @@ struct CameraReadyView: View {
             // its height last, and the rows were placed by a height that was no longer there (on
             // the turned open iPhone Duo they lay on the picture; seen in the Simulator).
             columnPicture
-                .frame(maxWidth: columnPictureLimit.width, maxHeight: columnPictureLimit.height)
+                // The frame fills the width it is given, so a picture narrower than that needs the
+                // leading place in here too (seen on the closed iPhone Duo in the Simulator: a wide
+                // video started 10 points from the screen's edge).
+                .frame(
+                    maxWidth: columnPictureLimit.width, maxHeight: columnPictureLimit.height,
+                    alignment: columnPictureKeepsLeadingEdge ? .leading : .center)
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
             .offset(x: columnPictureShift, y: columnPictureDrop)
