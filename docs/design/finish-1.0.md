@@ -298,6 +298,11 @@ here is compiled or measured yet; the numbers are worked out from the rules.
   shutter had 11 points to the picture and 22 to the edge; the picture stays where it is. On an iPhone Duo the
   picture is at the leading edge, so the buttons move by half of the black beside it; not measured yet.
 
+Held sideways in Video the row may take the whole inset (`VideoPictureFrame.shutterRowCenteringReach`), so the
+shutter stands midway between the picture's end and the screen's edge (the maintainer's decision of 2026-12-30:
+"center the buttons horizontally in the column beside the frame"). The picture's size still comes from half the
+inset, so it is the same upright and sideways; the row moves a few points when the iPhone is turned. Not measured.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.
