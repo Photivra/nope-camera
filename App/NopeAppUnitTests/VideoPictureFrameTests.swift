@@ -312,6 +312,19 @@ struct VideoPictureFrameTests {
     /// An iPad's column: 22 points more on the controls' side, so 11 toward them. A photo on a
     /// 440 point wide iPhone held sideways: 106 points at the far end and 14 at the lens row, with
     /// the status line's 44 points free.
+    @Test func theColumnsButtonsStandMidwayBetweenThePictureAndTheScreensEdge() {
+        // A 13-inch iPad: the picture fills its area and is moved 11 points toward the controls,
+        // so the column moves 5.5 points away from it (6, in whole points).
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1278, pictureWidth: 1278, pictureShift: 11) == -6)
+        // An 11-inch iPad: 23.5 points free on each side of the picture; the column moves 6 toward it.
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1112, pictureWidth: 1065, pictureShift: 11) == 6)
+        // A picture wider than its area counts as filling it.
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 640, pictureShift: 0) == 0)
+        // Before the picture or its area is measured: no move.
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 0, pictureWidth: 500, pictureShift: 11) == 0)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 0, pictureShift: 11) == 0)
+    }
+
     @Test func thePictureMovesHalfTheDifferenceTowardTheLargerSpace() {
         #expect(VideoPictureFrame.centeringShift(larger: 22, smaller: 0, limit: 22) == 11)
         #expect(VideoPictureFrame.centeringShift(larger: 106, smaller: 14, limit: 44) == 44)
