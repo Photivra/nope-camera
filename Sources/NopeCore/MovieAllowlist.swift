@@ -69,7 +69,7 @@ import Foundation
     /// It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
     /// other value could tell about the place of recording, so it is never kept as an entry the list
     /// doesn't know: it stops the save, or the person is asked (``BlockedEntries/asked``), in every
-    /// codec.
+    /// codec, unless the person keeps the detail (``allowViewingEnvironment()``).
     static let nominalViewingEnvironment: [UInt8] = [0x00, 0x2F, 0xE9, 0xA0, 0x3D, 0x13, 0x40, 0x42]
 
     /// Creates an allowlist.
@@ -179,6 +179,19 @@ import Foundation
         logCurveName = curve.movieName
     }
 
+    /// Whether an `amve` box passes with any value, in every codec: the person keeps
+    /// ``MetadataItem/viewingEnvironment``. `false` accepts the nominal value only.
+    var allowsAnyViewingEnvironment = false
+
+    /// Lets an `amve` box pass with whatever it holds, in every codec.
+    ///
+    /// Privacy rule (AGENTS.md, "Honesty"): a detail that could tie a file to a place is off until
+    /// its switch turns it on. Call this only for ``MetadataItem/viewingEnvironment`` turned on.
+    mutating func allowViewingEnvironment() {
+        allowsAnyViewingEnvironment = true
+        entryExtensions.insert("amve")
+    }
+
     /// Asks for one timecode track that starts at a timecode: the track, the picture's reference to
     /// it, and its own media header (Apple's QuickTime File Format, "Timecode media").
     ///
@@ -211,7 +224,8 @@ import Foundation
                     violations.append(.unexpectedName(entry.compressorName))
                 }
                 if let name = entry.logCurveName, let logCurveName, name != logCurveName { violations.append(.unexpectedName(name)) }
-                if entry.ambientViewingEnvironments.contains(where: { $0 != Self.nominalViewingEnvironment }) {
+                if !allowsAnyViewingEnvironment,
+                    entry.ambientViewingEnvironments.contains(where: { $0 != Self.nominalViewingEnvironment }) {
                     violations.append(.unexpectedValue("amve"))
                 }
                 violations += entry.extensions.filter { !entryExtensions.contains($0) }.map(MovieViolation.unexpectedBox)
@@ -268,11 +282,13 @@ import Foundation
     ///   - box: The box's four-character type.
     ///   - entry: The sample entry that holds it.
     /// - Returns: `false` for a type that isn't listed, for a `logs` box that names another curve, and
-    ///   for an `amve` box that holds anything but the nominal room.
+    ///   for an `amve` box that holds anything but the nominal room while the person doesn't keep
+    ///   that detail.
     func accepts(extension box: String, of entry: MovieInventory.SampleEntry) -> Bool {
         guard entryExtensions.contains(box) else { return false }
         if box == "logs", let name = entry.logCurveName, let logCurveName, name != logCurveName { return false }
-        return box != "amve" || entry.ambientViewingEnvironments.allSatisfy { $0 == Self.nominalViewingEnvironment }
+        return box != "amve" || allowsAnyViewingEnvironment
+            || entry.ambientViewingEnvironments.allSatisfy { $0 == Self.nominalViewingEnvironment }
     }
 }
 

@@ -73,7 +73,8 @@ struct UnrecognizedMovieEntriesTests {
 
     /// A room light other than the nominal one could be a measurement of the place: it stops the
     /// save also for an app that keeps entries its lists don't name, in a codec that lists the box
-    /// and in one that doesn't, and the person is asked about it by its name.
+    /// and in one that doesn't, and the person is asked about it by its switch. With the switch on
+    /// it passes in both, and the details show it under that switch either way.
     @Test(arguments: [VideoFormat.Codec.proRes422HQ, .hevc]) func aMeasuredRoomLightIsNeverKeptUnasked(codec: VideoFormat.Codec) {
         var list = MovieAllowlist.playable(codec)
         list.unrecognizedEntries = .kept
@@ -86,8 +87,25 @@ struct UnrecognizedMovieEntriesTests {
         var measured = MovieAllowlist.nominalViewingEnvironment
         measured[3] += 1
         #expect(blocking(measured) == [.unexpectedValue("amve")])
-        let plan = MovieMetadataPlanTests.plan([], options: MovieMetadataPlanTests.options(), codec: codec)
-        #expect(plan.heldDetails(for: blocking(measured)) == [.entry("amve")])
+        let plan = MovieMetadataPlanTests.plan([], codec: codec)
+        #expect(plan.heldDetails(for: blocking(measured)) == [.setting(.viewingEnvironment)])
+        let entry = MovieInventory.SampleEntry(
+            codec: code, compressorName: "", extensions: ["amve"], timedKeys: [], logCurveName: nil,
+            ambientViewingEnvironments: [measured])
+        #expect(!plan.allowlist().accepts(extension: "amve", of: entry))
+
+        let keeping = MovieMetadataPlanTests.plan([.viewingEnvironment], codec: codec)
+        let file = MovieReaderTests.read(B.movie(B.header("mvhd"), B.track("vide", entry: B.videoEntry(code, compressor: "", B.box("amve", measured)))))
+        #expect(keeping.allowlist().violations(in: file).isEmpty)
+        #expect(keeping.allowlist().accepts(extension: "amve", of: entry))
+        for plan in [plan, keeping] {
+            let shown = VideoDetails(file, plan: plan, hasTimecode: false).entries.first { $0.name.hasSuffix("/amve") }
+            #expect(shown?.control == .setting(.viewingEnvironment))
+        }
+        let nominal = MovieReaderTests.read(
+            B.movie(B.header("mvhd"), B.track("vide", entry: B.videoEntry(code, compressor: "", B.box("amve", MovieAllowlist.nominalViewingEnvironment)))))
+        let plain = VideoDetails(nominal, plan: keeping, hasTimecode: false).entries.first { $0.name.hasSuffix("/amve") }
+        #expect(plain?.control == .alwaysSaved)
     }
 
     @Test func aListedBoxWithAnotherValueIsNotAccepted() {

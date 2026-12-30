@@ -55,7 +55,10 @@ struct MovieMetadataPlanTests {
         #expect(plan.items.isEmpty && plan.keptKeys.isEmpty)
         #expect(plan.allowlist() == Self.playable(plan))
         let empty = Self.plan(Set(MetadataItem.allCases), options: .nothing)
-        #expect(empty.items.isEmpty && empty.allowlist() == Self.playable(empty))
+        // The one detail that is no metadata item, the viewing environment, still follows its switch.
+        var withAnyRoom = Self.playable(empty)
+        withAnyRoom.allowViewingEnvironment()
+        #expect(empty.items.isEmpty && empty.allowlist() == withAnyRoom)
     }
 
     /// Exactly these keys for each switch alone.
@@ -70,7 +73,7 @@ struct MovieMetadataPlanTests {
                 "org.smpte.rdd18.camera.shutterspeed_time", "org.smpte.rdd18.camera.whitebalance",
             ]
         ), (.systemVersion, ["software"]), (.appNameAndVersion, ["software"]), (.nameAndCopyright, ["author", "copyright"]),
-        (.lensCorrections, []), (.noiseData, []), (.makerNotes, []),
+        (.lensCorrections, []), (.noiseData, []), (.makerNotes, []), (.viewingEnvironment, []),
     ])
     func eachSwitchKeepsItsOwnKeys(item: MetadataItem, keys: [String]) {
         let plan = Self.plan([item])

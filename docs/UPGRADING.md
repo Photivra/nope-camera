@@ -33,7 +33,7 @@ advisories (issue #409).
 | --- | --- | --- |
 | `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:…showsSteadyHint:showsCloseUpHint:…showsNoRAWOnLensButtons:showsFocalLengths:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: smooth autofocus off, lens stabilization off, no settings on the capture button, no lock of the controls, the close-up hint on, focal lengths on the lens buttons off, `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
 | `MetadataSettings.writesStandardFileTags`, `NopeSettings.setWritesStandardFileTags(_:)`, `PhotoDetails.writesStandardFileTags` and the `PhotoDetails` initializer that takes it | Deprecated. `writesColorSpaceTags` and `setWritesColorSpaceTags(_:)` replace them. The old names read and set the same choice. | Nothing, unless your app treats warnings as errors. Rename them, and change the text beside your switch: it no longer decides the version numbers ("Changes in what the package does"). |
-| 20 enumerations (next table) | 75 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| 20 enumerations (next table) | 76 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
 | swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
 
 The new cases:
@@ -49,7 +49,7 @@ The new cases:
 | `LensChangeBlocker` | `recording` |
 | `LockedMetadataItem` | `versionNumbers` |
 | `ManualControlIntent` | `beginWhiteBalanceMeasurement`, `cancelWhiteBalanceMeasurement`, `matchShutterToFrameRate`, `takeWhiteBalanceMeasurement` |
-| `MetadataItem` | `noiseData` |
+| `MetadataItem` | `noiseData`, `viewingEnvironment` |
 | `MovableOverlay` | `vectorscope`, `waveform` |
 | `PhotoDetails.TagEntry.Control` | `notRecognized` |
 | `ShortcutOutcome` | `alreadyRecording`, `cameraIsInPhoto`, `cameraIsInVideo`, `cameraIsPhotoOnly`, `cameraIsVideoOnly`, `cameraModeLockedByRecording`, `cameraModeSet(_:)`, `noRecording`, `recordingCancelled`, `recordingNotStarted(_:)`, `recordingStarted`, `recordingTimerStarted(seconds:)`, `soundSet(isOn:)`, `videoNotSaved(_:)`, `videoSaved(_:lacksMicrophone:missesFrames:)`, `videoStillSaving`, `videoUnavailable`, `whiteBalanceMeasured(isAtCameraLimit:)`, `whiteBalanceMeasurementUnavailable`, `whiteBalanceNotMeasured` |
@@ -103,7 +103,9 @@ Photo then shows a video without its picture).
   it was `"Style"`. Pass `recoveredName: "Style"` to keep the 1.2 name for a table recovered
   without one.
 - `MetadataItem.allCases` has a new item, `noiseData`. A list of switches built from `allCases`
-  shows it; it is off unless the person or the app's factory settings turn it on.
+  shows it; it is off unless the person or the app's factory settings turn it on. So has
+  `viewingEnvironment`, for videos: off, an `amve` box passes only with the nominal value iOS
+  writes into standard ProRes, and any other is a blocked entry; on, the box is kept as written.
 - The fixed tags the Exif standard asks for no longer hang on one choice. `ExifVersion` and
   `FlashpixVersion` are always in HEIF and JPEG copies, `GPSVersionID` in every file with a
   location, and the standard's blank `DateTime` in a DNG saved without its date.

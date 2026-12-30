@@ -887,6 +887,7 @@ turning it off always starts from these defaults.
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
 | Copyright line (your name and copyright) | Off | Nothing; only written if you enter it. The text can link files to the person | Not written by the system; written by the app |
 | App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
+| Room light (videos; from 1.3) | Off | Nothing known. iOS's one fixed value in standard ProRes stays either way; any other value is kept only with the switch on, or when the person says so | Present in standard ProRes (`amve`), with the fixed value in every recording read so far |
 | Preview in RAW Files (outside the master switch) | On (switch from 1.3) | Some apps may show no thumbnail for a RAW file. The RAW data is the same either way (see "The DNG's preview for file browsers") | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
@@ -1055,8 +1056,9 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   seen in, in a box named `amve` (ITU-T H.274, "Ambient viewing environment"): 314 lux with the white point
   D65. It is a fixed reference, the same in every recording read so far (an iPhone 16 Pro Max with iOS
   27.3.1, 2026-12-30), not a measurement. Only exactly this value passes, and only in ProRes 422
-  (`MovieAllowlist.nominalViewingEnvironment`). Any other value, in any format, is treated as an entry the
-  app leaves out: the app asks before it keeps such a video.
+  (`MovieAllowlist.nominalViewingEnvironment`). Any other value, in any format, follows the Room Light
+  switch of Details in Each File (`MetadataItem.viewingEnvironment`, off by default): off, it is an entry
+  the app leaves out, and the app asks before it keeps such a video; on, the box is saved as iOS wrote it.
 - **The sample groups.** From 60 frames a second, iOS lists which frames of an HEVC video belong together in
   a box named `csgm`, the compact form of `sbgp` (mp4ra.org). It holds numbers of frames and nothing about
   the person, the place or the device.
