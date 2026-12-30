@@ -23,7 +23,7 @@ extension MetadataField {
         ]
         let primary: [UInt16: String] = [
             0x000B: "ProcessingSoftware", 0x010D: "DocumentName", 0x010E: "ImageDescription", 0x011D: "PageName",
-            0x013C: "HostComputer", 0x02BC: "XMP", 0x800D: "ImageID", 0x83BB: "IPTC", 0x8649: "Photoshop",
+            0x02BC: "XMP", 0x800D: "ImageID", 0x83BB: "IPTC", 0x8649: "Photoshop",
             0x9C9B: "XPTitle", 0x9C9C: "XPComment", 0x9C9D: "XPAuthor", 0x9C9E: "XPKeywords", 0x9C9F: "XPSubject",
             0xC573: "OriginalFileName", 0xC615: "LocalizedCameraModel", 0xC62F: "CameraSerialNumber",
             0xC634: "DNGPrivateData", 0xC635: "MakerNoteSafety", 0xC65D: "RawDataUniqueID",

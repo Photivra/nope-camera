@@ -1,5 +1,5 @@
 {
- "format": 1,
+ "format": 2,
  "photos": {
   "allowed": [
    {
@@ -1436,11 +1436,6 @@
     },
     {
      "directory": "primary",
-     "name": "HostComputer",
-     "tag": "0x013C"
-    },
-    {
-     "directory": "primary",
      "name": "XMP",
      "tag": "0x02BC"
     },
@@ -1595,6 +1590,62 @@
      "tag": "0xC7A7"
     }
    ]
+  },
+  "structure": {
+   "heif": [
+    "heif:box:ftyp",
+    "heif:box:mdat",
+    "heif:box:meta",
+    "heif:item:Exif",
+    "heif:item:grid",
+    "heif:item:hvc1",
+    "heif:meta:dinf",
+    "heif:meta:hdlr",
+    "heif:meta:idat",
+    "heif:meta:iinf",
+    "heif:meta:iloc",
+    "heif:meta:iprp",
+    "heif:meta:iref",
+    "heif:meta:pitm",
+    "heif:property:clli",
+    "heif:property:colr",
+    "heif:property:hvcC",
+    "heif:property:imir",
+    "heif:property:irot",
+    "heif:property:ispe",
+    "heif:property:pixi",
+    "heif:reference:cdsc",
+    "heif:reference:dimg"
+   ],
+   "heifWithADetailWrittenAsXMP": [
+    "heif:item:mime:application/rdf+xml"
+   ],
+   "jpeg": [
+    "jpeg:APP0:JFIF",
+    "jpeg:APP13:empty-IPTC",
+    "jpeg:APP1:Exif",
+    "jpeg:APP2:ICC",
+    "jpeg:DHT",
+    "jpeg:DQT",
+    "jpeg:DRI",
+    "jpeg:EOI",
+    "jpeg:SOF",
+    "jpeg:SOS"
+   ],
+   "rawWithALUT": [
+    "primary 0x02BC"
+   ],
+   "whenSigned": {
+    "heif": [
+     "heif:box:uuid"
+    ],
+    "jpeg": [
+     "jpeg:APP11"
+    ],
+    "raw": [
+     "primary 0xCD41"
+    ]
+   }
   }
  },
  "videos": {
@@ -1793,6 +1844,145 @@
     "©swr",
     "©too",
     "©xyz"
+   ],
+   "sampleEntryBoxes": [
+    "name"
+   ]
+  },
+  "structure": {
+   "boxes": [
+    "free",
+    "ftyp",
+    "mdat",
+    "moov",
+    "moov/mvhd",
+    "moov/trak",
+    "moov/trak/edts",
+    "moov/trak/edts/elst",
+    "moov/trak/mdia",
+    "moov/trak/mdia/hdlr",
+    "moov/trak/mdia/mdhd",
+    "moov/trak/mdia/minf",
+    "moov/trak/mdia/minf/dinf",
+    "moov/trak/mdia/minf/dinf/dref",
+    "moov/trak/mdia/minf/hdlr",
+    "moov/trak/mdia/minf/smhd",
+    "moov/trak/mdia/minf/stbl",
+    "moov/trak/mdia/minf/stbl/co64",
+    "moov/trak/mdia/minf/stbl/csgm",
+    "moov/trak/mdia/minf/stbl/cslg",
+    "moov/trak/mdia/minf/stbl/ctts",
+    "moov/trak/mdia/minf/stbl/sbgp",
+    "moov/trak/mdia/minf/stbl/sdtp",
+    "moov/trak/mdia/minf/stbl/sgpd",
+    "moov/trak/mdia/minf/stbl/stco",
+    "moov/trak/mdia/minf/stbl/stps",
+    "moov/trak/mdia/minf/stbl/stsc",
+    "moov/trak/mdia/minf/stbl/stsd",
+    "moov/trak/mdia/minf/stbl/stss",
+    "moov/trak/mdia/minf/stbl/stsz",
+    "moov/trak/mdia/minf/stbl/stts",
+    "moov/trak/mdia/minf/vmhd",
+    "moov/trak/tapt",
+    "moov/trak/tapt/clef",
+    "moov/trak/tapt/enof",
+    "moov/trak/tapt/prof",
+    "moov/trak/tkhd",
+    "skip",
+    "wide"
+   ],
+   "brands": "shown, compared with no list",
+   "compressorNames": [
+    "Apple ProRes 422",
+    "Apple ProRes 422 HQ",
+    "Apple ProRes 422 LT",
+    "Apple ProRes 422 Proxy",
+    "Apple ProRes RAW",
+    "Apple ProRes RAW HQ",
+    "HEVC"
+   ],
+   "handlerNames": [
+    "Core Media Audio",
+    "Core Media Data Handler",
+    "Core Media Metadata",
+    "Core Media Time Code",
+    "Core Media Video"
+   ],
+   "inLog": [
+    "logs"
+   ],
+   "pictureSampleEntries": {
+    "hevc": [
+     "hev1",
+     "hvc1"
+    ],
+    "proRes422": [
+     "apcn"
+    ],
+    "proRes422HQ": [
+     "apch"
+    ],
+    "proRes422LT": [
+     "apcs"
+    ],
+    "proRes422Proxy": [
+     "apco"
+    ],
+    "proResRAW": [
+     "aprn"
+    ],
+    "proResRAWHQ": [
+     "aprh"
+    ]
+   },
+   "sampleEntryBoxes": [
+    "alac",
+    "chan",
+    "clap",
+    "colr",
+    "esds",
+    "fiel",
+    "gama",
+    "hvcC",
+    "pasp",
+    "wave"
+   ],
+   "sampleEntryBoxesInProRes": [
+    "amve"
+   ],
+   "soundSampleEntries": [
+    "alac",
+    "fl32",
+    "fl64",
+    "in24",
+    "in32",
+    "lpcm",
+    "mp4a",
+    "sowt",
+    "twos"
+   ],
+   "tracks": [
+    "soun",
+    "vide"
+   ],
+   "withADetail": [
+    "moov/meta",
+    "moov/meta/hdlr",
+    "moov/meta/ilst",
+    "moov/meta/keys",
+    "moov/trak/meta",
+    "moov/trak/meta/hdlr",
+    "moov/trak/meta/ilst",
+    "moov/trak/meta/keys"
+   ],
+   "withATimecode": [
+    "moov/trak/mdia/minf/gmhd",
+    "moov/trak/mdia/minf/gmhd/gmin",
+    "moov/trak/mdia/minf/gmhd/tmcd",
+    "moov/trak/mdia/minf/gmhd/tmcd/tcmi",
+    "moov/trak/tref",
+    "moov/trak/tref/tmcd",
+    "track tmcd"
    ]
   }
  }
