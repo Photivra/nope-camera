@@ -1807,18 +1807,7 @@ struct CameraReadyView: View {
                     SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
-                        VStack(spacing: hasStripColumn ? sideStripLensesGap : columnGap) {
-                            // No place on a device with one rear lens: Manual Controls then
-                            // follows Settings (docs/design/one-rear-lens.md).
-                            if LensButtons.isShown(shownLenses) {
-                                LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
-                                    .excludedFromCleanViewSwipe(in: swipeEdges)
-                            }
-                            // In a side strip the word is wider than the strip ("Manual" is 90
-                            // points in a strip of 84 on the closed iPhone Duo; iOS 27.2
-                            // Simulator): the letter, as on an iPhone held sideways.
-                            manualControlsButton(hasStripColumn ? .letter : .compactCapsule)
-                        }
+                        columnLenses
                         // What a side strip's even spacing counts above the shutter.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                             if hasStripColumn, $0 > 0 { sideStripLensesHeight = $0 }
@@ -1877,11 +1866,38 @@ struct CameraReadyView: View {
         .padding(.top, hasStripColumn ? 0 : NopeSpace.m)
         .padding(.bottom, hasStripColumn ? sideStripGap : NopeSpace.m)
         .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
+        // At a start in clean view the lenses and Manual Controls were never shown. Laid out once, not
+        // drawn, they give the strip its spaces, so the shutter is where it is with the controls: on the
+        // open iPhone Duo, turned, it was 200 points lower, and moved when they came.
+        .background {
+            if hasStripColumn, !showsControls, sideStripLensesHeight == 0 {
+                columnLenses
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideStripLensesHeight = $0 }
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+        }
         // A side strip shares its free height between its controls (``sideStripGap``).
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideStripHeight = $0 }
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    /// The lenses above Manual Controls in the column.
+    private var columnLenses: some View {
+        VStack(spacing: hasStripColumn ? sideStripLensesGap : columnGap) {
+            // No place on a device with one rear lens: Manual Controls then follows Settings
+            // (docs/design/one-rear-lens.md).
+            if LensButtons.isShown(shownLenses) {
+                LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
+                    .excludedFromCleanViewSwipe(in: swipeEdges)
+            }
+            // In a side strip the word is wider than the strip ("Manual" is 90 points in a strip of 84 on
+            // the closed iPhone Duo; iOS 27.2 Simulator): the letter, as on an iPhone held sideways.
+            manualControlsButton(hasStripColumn ? .letter : .compactCapsule)
+        }
     }
 
     // MARK: - Rows

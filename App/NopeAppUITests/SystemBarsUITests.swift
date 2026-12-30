@@ -107,17 +107,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10), "the controls didn't come back")
     }
 
-    /// Start in Clean View opens with the status bar hidden, the picture where it is with the
-    /// controls.
+    /// Start in Clean View opens with the status bar hidden, the picture and the shutter where they
+    /// are with the controls.
     @MainActor
     func testStartInCleanViewOpensWithoutTheStatusBar() throws {
         let app = launch("manual", extraArguments: ["-NopeSettings.startsInCleanView", "YES"])
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false), "the status bar is shown in clean view")
-        let clean = pictureFrame(app)
+        let clean = pictureFrame(app), shutter = app.buttons["Take Photo"].frame
         app.buttons["Show Controls"].tap()
         XCTAssertTrue(statusBar(isShown: true))
         XCTAssertEqual(pictureFrame(app), clean, "the picture moved when the controls came back")
+        let shown = app.buttons["Take Photo"].frame
+        XCTAssertTrue(
+            abs(shown.midX - shutter.midX) <= 1 && abs(shown.midY - shutter.midY) <= 1,
+            "the shutter moved when the controls came back: \(shutter), then \(shown)")
     }
 
     /// A warning about the photo stays on the picture when the bar hides; it doesn't move into the
