@@ -829,7 +829,10 @@ struct CameraReadyView: View {
     private var wideVideoStatusRow: some View {
         wideVideoStatus
             .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideStatusHeight = $0 }
+            // The tallest it has been at this text size: a row that wrapped once, as when a
+            // recording starts, keeps the place its wrapped height allows, so it changes place at
+            // most once and has its room above it from then on.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideStatusHeight = max(wideStatusHeight, $0) }
     }
 
     /// A wide video's row of the sound meter with the format line beside it, measured where it
@@ -842,7 +845,7 @@ struct CameraReadyView: View {
                 // Only text while a recording is under way: a tap there focuses.
                 .allowsHitTesting(!model.video.state.isActive)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideMeterRowHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideMeterRowHeight = max(wideMeterRowHeight, $0) }
     }
 
     /// The space above a wide video's picture, which is moved down to the lens row
@@ -855,7 +858,7 @@ struct CameraReadyView: View {
     }
 
     /// How many of a wide video's status rows lie above the picture: the status first, then the
-    /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:isSideways:)``).
+    /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:margin:isSideways:)``).
     private var wideVideoRowsAbovePicture: Int {
         wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
     }
@@ -864,7 +867,7 @@ struct CameraReadyView: View {
     private var measuredWideVideoRowsAbovePicture: Int {
         VideoPictureFrame.rowsAbovePicture(
             heights: [wideStatusHeight, wideMeterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
-            isSideways: rotation.isSideways)
+            margin: NopeSpace.xs, isSideways: rotation.isSideways)
     }
 
     /// Whether the lens row lies under the wide video's picture, not on its end
@@ -1315,8 +1318,8 @@ struct CameraReadyView: View {
     }
 
     /// The gap between the picture and Video's status beside it
-    /// (``VideoPictureFrame/gapOutsidePicture(height:space:largest:)``): 8 points, or what a
-    /// tighter space leaves, at least 4.
+    /// (``VideoPictureFrame/gapOutsidePicture(height:space:largest:)``): 8 points, or in a
+    /// tighter space half of what is left, at least 4, the same toward the picture and the edge.
     private var columnOutsideGap: CGFloat {
         VideoPictureFrame.gapOutsidePicture(
             height: columnOutsideHeight, space: columnSpaceBesidePicture, largest: NopeSpace.xs)
@@ -1337,7 +1340,7 @@ struct CameraReadyView: View {
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
         VideoPictureFrame.liesOutsidePicture(
-            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
+            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: 2 * NopeSpace.xxs,
             isSideways: rotation.isSideways)
     }
 

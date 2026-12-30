@@ -195,7 +195,7 @@ struct VideoPictureFrameTests {
 
     /// The open iPhone Duo, turned: 51.5 points above the picture and a 44 point row.
     @Test func theGapBesideThePictureIsWhatTheSpaceLeavesUpToTheMargin() {
-        #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 51.5, largest: 8) == 7.5)
+        #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 51.5, largest: 8) == 3.75)
         #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 100, largest: 8) == 8)
         #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 40, largest: 8) == 0)
     }
@@ -214,15 +214,18 @@ struct VideoPictureFrameTests {
     }
 
     @Test func asManyStatusRowsLieAboveThePictureAsTheSpaceHolds() {
-        // 44 + 8 + 30 + 8 = 90.
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, isSideways: false) == 2)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 90, gap: 8, isSideways: false) == 2)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 72, gap: 8, isSideways: false) == 1)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 51, gap: 8, isSideways: false) == 0)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 0, gap: 8, isSideways: false) == 0)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, isSideways: true) == 0)
-        // Not measured yet: tried above first.
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 20, gap: 8, isSideways: false) == 2)
+        // 8 + 44 + 8 + 30 + 8 = 98.
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8, isSideways: false) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 98, gap: 8, margin: 8, isSideways: false) == 2)
+        // 94 points (a 430 point wide iPhone): the second row would have 4 points above it.
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 94, gap: 8, margin: 8, isSideways: false) == 1)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 60, gap: 8, margin: 8, isSideways: false) == 1)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 59, gap: 8, margin: 8, isSideways: false) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 0, gap: 8, margin: 8, isSideways: false) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8, isSideways: true) == 0)
+        // Not measured yet: tried above first, where the gaps and the margin leave any room.
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 30, gap: 8, margin: 8, isSideways: false) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8, isSideways: false) == 0)
     }
 
     @Test func showControlsIsALetterInVideoHeldSideways() {

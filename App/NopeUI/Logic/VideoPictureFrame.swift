@@ -229,19 +229,22 @@ enum VideoPictureFrame {
     }
 
     /// How many of the status's rows lie above a wide video's picture, counted from the first: as
-    /// many as the space holds with the gap between them and to the picture. A row not measured
-    /// yet counts as fitting, so it is tried there first.
+    /// many as the space holds with the gap between them and to the picture, and a margin left
+    /// free at the space's far edge, so that no row is squeezed in (the maintainer's request of
+    /// 2026-12-30: "have some breathing room"). A row not measured yet counts as fitting where
+    /// there is any room beyond the gap and the margin, so it is tried there first.
     ///
     /// - Parameters:
     ///   - heights: The rows' measured heights from the top, in points.
     ///   - space: The space above the picture, in points.
     ///   - gap: The gap between rows, and from the last row to the picture, in points.
+    ///   - margin: The space left free above the first row, in points.
     ///   - isSideways: Whether the iPhone is held sideways: what lies on the picture turns upright
     ///     there and a row above it would not, so none lies above.
     /// - Returns: The number of rows above the picture, from zero to `heights.count`.
-    static func rowsAbovePicture(heights: [CGFloat], space: CGFloat, gap: CGFloat, isSideways: Bool) -> Int {
+    static func rowsAbovePicture(heights: [CGFloat], space: CGFloat, gap: CGFloat, margin: CGFloat, isSideways: Bool) -> Int {
         guard !isSideways, space > 0 else { return 0 }
-        var used: CGFloat = 0
+        var used = margin
         var count = 0
         for height in heights {
             used += height + gap
@@ -251,8 +254,10 @@ enum VideoPictureFrame {
         return count
     }
 
-    /// The gap between the picture and a part of Video's status that lies beside it, in points:
-    /// what the space leaves after the part, at most the usual margin.
+    /// The gap between the picture and a part of the status that lies beside it, in points: the
+    /// usual margin, or in a tighter space half of what the part leaves, so that it has as much
+    /// room toward the picture as toward the screen's edge and isn't pressed against either (the
+    /// maintainer's request of 2026-12-30: "have some breathing room").
     ///
     /// - Parameters:
     ///   - height: The part's measured height, in points.
@@ -260,7 +265,7 @@ enum VideoPictureFrame {
     ///   - largest: The usual margin, in points.
     /// - Returns: The gap, from zero to `largest`.
     static func gapOutsidePicture(height: CGFloat, space: CGFloat, largest: CGFloat) -> CGFloat {
-        min(max(space - height, 0), largest)
+        min(max((space - height) / 2, 0), largest)
     }
 
     /// Whether Show Controls is the round "C" and not its word: in Video, in the stacked layout of
