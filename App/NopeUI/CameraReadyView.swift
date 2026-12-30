@@ -554,6 +554,18 @@ struct CameraReadyView: View {
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         // Keep This Video?: a video that still holds a detail the app normally leaves out.
         .modifier(HeldRecordingAlert(model: model))
+        // The places held for a recording are let go here too. Each layout holds and lets go its
+        // own, but a recording can end in another layout than it began in (a text size changed, a
+        // folding iPhone opened), and that one's handlers aren't on screen then: the places would
+        // stay held until the next recording.
+        .onChange(of: model.video.state.isActive) { _, isActive in
+            guard !isActive else { return }
+            stackedRiseWhileRecording = nil
+            wideShutterRowDropWhileRecording = nil
+            wideRowsAboveWhileRecording = nil
+            widePictureDropWhileRecording = nil
+            wideLensRowRiseWhileRecording = nil
+        }
         .environment(\.noticeArrivals, noticeArrivals)
         // Lock Controls (issue #22): while locked, only the shutter and the pill take a touch.
         .modifier(
