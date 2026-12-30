@@ -55,6 +55,9 @@ import Foundation
                 violations.append(.unexpectedValue(id))
             } else if let expected = DNGPreviewRules.tagValues[id], tag.values != expected {
                 violations.append(.unexpectedValue(id))
+            } else if allowlist.unknownRationalTags.contains(id), !tag.isUnknownRational {
+                // Privacy rule: with its switch off, this tag may only say "unknown".
+                violations.append(.unexpectedValue(id))
             }
         }
         let present = Set(inventory.tags.map { MetadataAllowlist.TagID($0.directory, $0.tag) })

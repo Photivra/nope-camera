@@ -46,6 +46,9 @@ public struct MetadataInventory: Equatable, Sendable {
         /// ``TIFFReader/maximumRecordedValues`` values. The "What's in this photo" details
         /// (``PhotoDetails``) read the exposure, size and levels from them.
         public let values: [Double]
+        /// Whether the tag is exactly one RATIONAL of 0/0, the DNG specification's form for "this
+        /// parameter is unknown" (DNG 1.7, `NoiseReductionApplied`). Such a tag holds no figure.
+        public let isUnknownRational: Bool
 
         /// Creates a tag record.
         ///
@@ -54,11 +57,15 @@ public struct MetadataInventory: Equatable, Sendable {
         ///   - tag: The tag number.
         ///   - text: The ASCII value, or `nil`.
         ///   - values: The numeric values, or none.
-        public init(directory: TIFFDirectory, tag: UInt16, text: String? = nil, values: [Double] = []) {
+        ///   - isUnknownRational: See ``isUnknownRational``.
+        public init(
+            directory: TIFFDirectory, tag: UInt16, text: String? = nil, values: [Double] = [], isUnknownRational: Bool = false
+        ) {
             self.directory = directory
             self.tag = tag
             self.text = text
             self.values = values
+            self.isUnknownRational = isUnknownRational
         }
     }
 

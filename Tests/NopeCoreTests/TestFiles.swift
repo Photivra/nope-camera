@@ -159,6 +159,8 @@ enum CleanFiles {
         for id in allowlist.tags where !pointers.contains(id.tag) && id.directory != .subImage {
             let rule = allowlist.textRules[id]
             var value: TIFFBuilder.Value = rule == nil ? .short([1]) : .ascii(text(for: rule))
+            // A tag that may only say "unknown" is one RATIONAL of 0/0, as iOS writes it.
+            if allowlist.unknownRationalTags.contains(id) { value = .raw(type: 5, count: 1, bytes: [UInt8](repeating: 0, count: 8)) }
             if id == MetadataAllowlist.TagID(.primary, 0x02BC), let packet = allowlist.developSettings {
                 value = .raw(type: 1, count: UInt32(packet.count), bytes: [UInt8](packet))
             }
