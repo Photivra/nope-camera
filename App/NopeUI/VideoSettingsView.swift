@@ -623,32 +623,35 @@ struct VideoFormatSettingsView: View {
     ///   - choice: The format.
     ///   - isSelected: Whether it is recorded.
     private func row(_ choice: VideoChoices.FormatChoice, isSelected: Bool) -> some View {
-        Button {
-            settings.changeVideo { $0.format = choice.format }
-        } label: {
-            CheckmarkRow(isSelected: isSelected) {
-                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                    Text(verbatim: VideoText.name(of: choice.format.codec))
-                        .nopeRowLabel()
-                    if let caption = caption(for: choice) {
-                        Text(verbatim: caption)
-                            .font(.footnote)
-                            .foregroundStyle(CameraStyle.secondaryText)
+        RowTarget { height in
+            Button {
+                settings.changeVideo { $0.format = choice.format }
+            } label: {
+                CheckmarkRow(isSelected: isSelected) {
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        Text(verbatim: VideoText.name(of: choice.format.codec))
+                            .nopeRowLabel()
+                        if let caption = caption(for: choice) {
+                            Text(verbatim: caption)
+                                .font(.footnote)
+                                .foregroundStyle(CameraStyle.secondaryText)
+                        }
                     }
                 }
+                .rowTargetLabel(height)
             }
+            // Not `.plain`, which fades a disabled row: the disabled color replaces that.
+            .buttonStyle(NopeRowButtonStyle())
+            .disabled(choice.needsDrive)
+            // The codec alone names two rows alike, one under each Log curve: VoiceOver and Voice Control
+            // get the whole name, as the camera's format line has it.
+            .accessibilityLabel(Text(verbatim: VideoText.name(of: choice.format)))
+            // Voice Control takes the name on the row, and the whole name where two rows share it.
+            .accessibilityInputLabels([Text(verbatim: VideoText.name(of: choice.format.codec)), Text(verbatim: VideoText.name(of: choice.format))])
+            .accessibilityValue(Text(verbatim: caption(for: choice) ?? ""))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
         }
-        // Not `.plain`, which fades a disabled row: the disabled color replaces that.
-        .buttonStyle(NopeRowButtonStyle())
-        .disabled(choice.needsDrive)
-        // The codec alone names two rows alike, one under each Log curve: VoiceOver and Voice Control
-        // get the whole name, as the camera's format line has it.
-        .accessibilityLabel(Text(verbatim: VideoText.name(of: choice.format)))
-        // Voice Control takes the name on the row, and the whole name where two rows share it.
-        .accessibilityInputLabels([Text(verbatim: VideoText.name(of: choice.format.codec)), Text(verbatim: VideoText.name(of: choice.format))])
-        .accessibilityValue(Text(verbatim: caption(for: choice) ?? ""))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
     }
 
     /// The line under a format's name: why it can't be chosen, or about how large its files are.

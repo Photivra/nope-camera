@@ -309,8 +309,10 @@ extension NopeAppUITests {
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
         }
         XCTAssertTrue(show.isHittable)
-        show.tap()
-        XCTAssertTrue(element(app, containing: "0.5°").appears(timeout: 5))
+        assertTargetSize(show, "Show Value")
+        nearTargetLowerEdge(app, of: show.frame).tap()
+        XCTAssertTrue(
+            element(app, containing: "0.5°").appears(timeout: 5), "Show Value didn't answer a tap 3 points inside its target's lower edge")
         XCTAssertFalse(show.exists)
         // Closed and opened again: hidden again. Done returns to the Last Photo viewer, Close to
         // the camera, and the thumbnail opens the viewer again.

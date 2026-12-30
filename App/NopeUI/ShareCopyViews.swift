@@ -454,28 +454,30 @@ struct ShareOptionRow: View {
 
     /// The row.
     var body: some View {
-        Button(action: choose) {
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                    title
-                        .foregroundStyle(NopeColor.label)
-                        .fixedSize(horizontal: false, vertical: true)
-                    explanation
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+        RowTarget { height in
+            Button(action: choose) {
+                HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        title
+                            .foregroundStyle(NopeColor.label)
+                            .fixedSize(horizontal: false, vertical: true)
+                        explanation
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: NopeSpace.xs)
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .opacity(isSelected ? 1 : 0)
+                        .accessibilityHidden(true)
                 }
-                Spacer(minLength: NopeSpace.xs)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .opacity(isSelected ? 1 : 0)
-                    .accessibilityHidden(true)
+                .rowTargetLabel(height)
             }
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

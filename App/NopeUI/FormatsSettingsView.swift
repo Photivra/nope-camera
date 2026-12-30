@@ -156,28 +156,31 @@ struct FormatsSettingsView: View {
     private func row(for format: PhotoFormat) -> some View {
         let isAvailable = NopeSettings.isAvailable(format, deviceSupportsBayerRAW: deviceSupportsBayerRAW)
         let isSelected = settings.selectedFormats(deviceSupportsBayerRAW: deviceSupportsBayerRAW).contains(format)
-        return Button {
-            settings.setFormat(format, isSelected: !isSelected)
-        } label: {
-            CheckmarkRow(isSelected: isSelected) {
-                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                    // Disabled (not on this device, or the last format, which can't be turned
-                    // off), the name takes the disabled color; the caption is the reason and
-                    // keeps the secondary color (issue #142).
-                    Text(verbatim: Self.name(of: format))
-                        .nopeRowLabel()
-                    if let caption = caption(for: format, isAvailable: isAvailable) {
-                        caption
-                            .font(.footnote)
-                            .foregroundStyle(CameraStyle.secondaryText)
+        return RowTarget { height in
+            Button {
+                settings.setFormat(format, isSelected: !isSelected)
+            } label: {
+                CheckmarkRow(isSelected: isSelected) {
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        // Disabled (not on this device, or the last format, which can't be turned
+                        // off), the name takes the disabled color; the caption is the reason and
+                        // keeps the secondary color (issue #142).
+                        Text(verbatim: Self.name(of: format))
+                            .nopeRowLabel()
+                        if let caption = caption(for: format, isAvailable: isAvailable) {
+                            caption
+                                .font(.footnote)
+                                .foregroundStyle(CameraStyle.secondaryText)
+                        }
                     }
                 }
+                .rowTargetLabel(height)
             }
+            // Not `.plain`, which fades a disabled row: the disabled color replaces that.
+            .buttonStyle(NopeRowButtonStyle())
+            .disabled(!isAvailable || (isSelected && !settings.canTurnOff(format, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
-        // Not `.plain`, which fades a disabled row: the disabled color replaces that.
-        .buttonStyle(NopeRowButtonStyle())
-        .disabled(!isAvailable || (isSelected && !settings.canTurnOff(format, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     /// Why a format's row is unavailable, or `nil`.

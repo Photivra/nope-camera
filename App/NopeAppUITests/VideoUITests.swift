@@ -100,6 +100,7 @@ extension NopeAppUITests {
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogProRes"]
         XCTAssertTrue(format.appears(timeout: 5))
+        assertTargetSize(format, "a video format's row")
         // This page's text size is checked at the largest size instead
         // (`testVideoFormatPageAtTheLargestTextSize`; docs/TESTING.md, "The texts of the Format page and under
         // Record Run").

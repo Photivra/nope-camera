@@ -1578,8 +1578,9 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(heif.isSelected)
         XCTAssertFalse(app.buttons["JPEG"].isSelected)
         XCTAssertTrue(raw.isEnabled)
-        heif.tap()
-        XCTAssertFalse(heif.isSelected)
+        for (row, name) in [(raw, "RAW"), (heif, "HEIF"), (app.buttons["JPEG"], "JPEG")] { assertTargetSize(row, "\(name)'s row") }
+        nearTargetLowerEdge(app, of: heif.frame).tap()
+        XCTAssertFalse(heif.isSelected, "HEIF's row didn't answer a tap 3 points inside its target's lower edge")
         XCTAssertFalse(raw.isEnabled)
         goBack(app)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
