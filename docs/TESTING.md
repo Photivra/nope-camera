@@ -10050,6 +10050,38 @@ read the new SDK's `AVCapturePhotoSettings.h`, `AVCapturePhotoOutput.h`, `AVCapt
 check that `ProcessingSwitches.bayerRAWPhoto(_:)` and `NeutralDevelopment` set each one to its
 least-processing value.
 
+### Entry sweep (1.3.0, to be run)
+
+From 1.3.0 Photivra Nope Camera keeps a photo or a video whose file holds an entry its policy
+doesn't name, marks the entry "Not recognized" on Every Tag and says so once after saving. The
+sweep makes the lists complete before a release, so that a person is told only about an entry a
+later iOS version adds. It is a release step: 1.3.0 is not released until it passes.
+
+1. **SDK comparison, on each iOS and iPadOS beta and major release.** Compare the new SDK's
+   ImageIO image property keys (`CGImageProperties.h`) and AVFoundation metadata keys and
+   identifiers (`AVMetadataIdentifiers.h`, `AVMetadataFormat.h`) with the previous version's. Each
+   new name is placed: allowed, under a switch, or blocked.
+2. **Simulator check, on each installed iOS version.** Save a HEIF and a JPEG copy, a video with a
+   LUT, a time-lapse and a video the app copied to remove an entry, and list the entries marked
+   "Not recognized". The Simulator has no camera, so it shows neither a RAW nor a recording.
+3. **Device sweep.** On every device the release is tested on, an iPad among them, take one photo
+   in each photo format and one video in each video format, size and frame rate the device
+   offers, with every switch off and again with every switch on. For each file, list the entries
+   marked "Not recognized", with the format only, never a value.
+4. **Blocked names first.** Compare the entries of the files that were refused with the names the
+   package always blocks (`MetadataField.knownIdentifiers`, `MovieMetadataField.knownIdentifiers`,
+   the blocked blocks of `MetadataVerifier`). A blocked name that iOS itself writes stops every
+   file of that kind from saving, so it is settled before anything else: moved under a switch,
+   or kept blocked with the format withdrawn.
+5. **Place every unrecognized entry.** Each entry of step 3 is read (what it holds, whether it
+   differs between two recordings and between two devices) and placed: allowed, under a switch,
+   or blocked. The sweep passes when no file of any format holds an entry marked "Not
+   recognized".
+6. Rerun steps 1 to 5 on each iOS and iPadOS beta.
+
+Where the read-back doesn't look, the sweep can't either, and Every Tag says so: the data inside
+video frames, and bytes of a photo that no tag points to.
+
 ### What the capture mode does
 
 The code is in `App/NopeApp/DebugTools/` (`TagCheckScreen.swift`, `TagCheckRunner.swift`,

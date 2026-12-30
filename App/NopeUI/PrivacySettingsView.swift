@@ -286,7 +286,7 @@ struct PrivacySettingsView: View {
                     explanation: Text(
                         "After saving, says when a file holds an entry Photivra Nope Camera doesn't recognize, once for each new entry. The entry is marked in What's in This Photo and What's in This Video either way.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Awaiting the maintainer's approval."))
+                        comment: "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-30."))
             }
             .settingsRow(.detailsNoteUnrecognizedEntries, learnMore: nil)
         }

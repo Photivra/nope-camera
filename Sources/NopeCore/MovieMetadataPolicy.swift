@@ -98,6 +98,12 @@ extension MovieMetadataField {
         "com.apple.quicktime.comment", "com.apple.quicktime.description", "com.apple.quicktime.title",
         "com.apple.quicktime.keywords", "com.apple.quicktime.displayname", "com.apple.quicktime.rating.user",
         "com.apple.quicktime.collection.user",
+        // User data and item list types that hold a name, a text, a place, a device or another
+        // file, by their four-character codes in ExifTool's QuickTime UserData and ItemList tables.
+        "\u{A9}cpy", "cprt", "\u{A9}ART", "auth", "\u{A9}aut", "\u{A9}cmt", "\u{A9}nam", "titl", "\u{A9}des", "dscp",
+        "desc", "\u{A9}inf", "\u{A9}too", "\u{A9}enc", "\u{A9}fmt", "loci", "clid", "cmid", "cmnm", "clfn", "date", "manu",
+        "modl", "reel", "slno", "scen", "shot", "kywd", "keyw", "coll", "urat", "rtng", "XMP_", "fsid", "finm", "ownr",
+        "GUID", "tnal", "snal", "cust", "Xtra",
     ]
 
     /// The fields whose text the app writes and the read-back compares; every other field's value

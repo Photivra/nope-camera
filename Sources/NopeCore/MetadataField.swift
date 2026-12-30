@@ -393,5 +393,9 @@ extension MetadataField {
         exposure("WhiteBalance", 0xA403),
         exposure("FocalLengthIn35mmFilm", 0xA405, key: "FocalLenIn35mmFilm"),
         exposure("SceneCaptureType", 0xA406),
+        // The light the camera took the photo in, and the flash's energy: exposure facts like the
+        // ones above, so they follow the same switch (Exif 2.32, 4.6.5, tags 37384 and 41483).
+        exposure("LightSource", 0x9208),
+        exposure("FlashEnergy", 0xA20B),
     ]
 }
