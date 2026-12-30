@@ -8796,12 +8796,12 @@ sideways both ways round:
 7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
 8. With another frame rate or Stabilization than the defaults, no pill names them.
 
-### A wide video as wide as the screen (issue #439, to be run)
+### A wide video as wide as the screen (issue #439)
 
 The picture's size and what lies on its end are unit tested (`VideoPictureFrameTests`), and that the
 camera lays the picture, the status and the lens row out that way is UI tested
-(`testAWideVideoIsAsWideAsTheScreen`). Neither has been compiled or run yet. The sizes below follow from
-the layout's rules and are not measured. On an iPhone, in Video with a 16:9 format:
+(`testAWideVideoIsAsWideAsTheScreen`); both pass in the iOS 27.2 Simulator. The sizes were measured there
+too, not on a device. On an iPhone, in Video with a 16:9 format:
 
 1. Upright, the picture starts at the top of the camera, under the clock, and is as wide as the screen. On
    an iPhone with a Home button it is narrower, about seven eighths of the width, with an even margin on
