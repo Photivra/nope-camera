@@ -8,7 +8,7 @@ What each screen of the design must do for VoiceOver, Voice Control, Switch Cont
 
 - Every control has a label, a value where it has one, and a hint only where the result is not obvious.
 - Voice Control names match the visible words. A control drawn as a symbol or a letter gets `accessibilityInputLabels` with its spoken name first.
-- Every target is at least 44 × 44 pt, with at least 8 pt between targets (4 pt inside the lens group).
+- A target is 44 × 44 pt as the standard, and never under 32 × 32 pt where it truly can't be that large (`AGENTS.md`, "Accessibility"), with at least 8 pt between targets (4 pt inside the lens group).
 - State is never color alone: on is filled and says On or its value; warnings have a triangle and words; verified facts have a seal and words.
 - A gesture is never the only way: each has a button or a VoiceOver action.
 - No message, failure or warning leaves on a timer. Two markers do: the focus square with Lock, three seconds after a tap, and never while VoiceOver or Switch Control is on, while it has focus, or while it is locked. Its action always has a way that needs no timing: touch and hold, and the viewfinder's VoiceOver action ([device-feedback-1.0.md](device-feedback-1.0.md), section 5). And the pinch's lens label, 0.8 seconds after the fingers lift (`LensPinchSwitcher.labelSeconds`): the lens row keeps the lens in use, VoiceOver hears the lens change, and a pinch isn't delivered while VoiceOver is on ([pinch-lens.md](pinch-lens.md)). Failures stay until dismissed. Announcements are queued, not interrupted.
