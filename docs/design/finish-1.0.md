@@ -298,10 +298,10 @@ here is compiled or measured yet; the numbers are worked out from the rules.
   shutter had 11 points to the picture and 22 to the edge; the picture stays where it is. On an iPhone Duo the
   picture is at the leading edge, so the buttons move by half of the black beside it; not measured yet.
 
-Held sideways in Video the row may take the whole inset (`VideoPictureFrame.shutterRowCenteringReach`), so the
-shutter stands midway between the picture's end and the screen's edge (the maintainer's decision of 2026-12-30:
-"center the buttons horizontally in the column beside the frame"). The picture's size still comes from half the
-inset, so it is the same upright and sideways; the row moves a few points when the iPhone is turned. Not measured.
+In Video the row may take the whole inset (`VideoPictureFrame.shutterRowCenteringReach`), so the shutter stands
+midway between the picture's end and the screen's edge, upright and held sideways (the maintainer's decisions of
+2026-12-30: "center the buttons horizontally in the column beside the frame", then "center them vertically in the
+row under the frames"). The picture's size still comes from half the inset, so it does not change. Not measured.
 
 ## 2. The how-to-use guide (issue 117)
 
