@@ -457,7 +457,7 @@ public final class VideoModel {
                 }
                 var keeps: (@Sendable ([HeldDetail]) async -> Bool)?
                 if details.options.policy.blockedEntries == .asked {
-                    keeps = { [weak self] held in await self?.askToKeep(held) ?? false }
+                    keeps = { held in await self.askToKeep(held) }
                 }
                 let saved = try await saver.save(
                     movie, plan: recorded, end: end, settings: settings, details: details, to: destination, keeps: keeps,
