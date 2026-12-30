@@ -2031,8 +2031,7 @@ struct CameraReadyView: View {
                             // Show Controls, so Pause doesn't move when one takes another's
                             // place (the photo button is narrower: Pause moved 1 point). Each
                             // stands at the place's end toward Pause, so the space to Pause is
-                            // the same for all three (the round C is 44 points wide: centered,
-                            // it was 4 points farther from Pause than Pause from the shutter).
+                            // the same for all three; the round C is as wide as Last Photo.
                             thumbnailOrShowControls
                                 .frame(width: NopeSize.thumbnail, alignment: .trailing)
                             Spacer(minLength: 0)
@@ -3487,7 +3486,11 @@ struct ShowControlsButton: View {
                 // letters; the same in every language.
                 Text(verbatim: "C").font(NopeFont.status)
             }
-            .buttonStyle(NopeIconButtonStyle(prominence: .filled))
+            // As large as Last Photo, whose place it takes, so what stands beside it (Pause, the
+            // shutter) is as far from it as from Last Photo (the maintainer's decision of
+            // 2026-12-30: "the controls button is a different size than the last saved button...
+            // the pause button spacing looks off").
+            .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
         } else {
             Button(action: action) {
                 Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")

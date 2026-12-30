@@ -198,7 +198,9 @@ extension NopeAppUITests {
     ) {
         XCTAssertEqual(show.label, "Show Controls", file: file, line: line)
         let frame = show.frame
-        XCTAssertEqual(isTurned ? frame.width : frame.height, 44, accuracy: 0.5, "the capsule's height, \(frame)", file: file, line: line)
+        // The round "C" is as large as Last Photo, whose place it takes (52 points, `NopeSize.thumbnail`).
+        let isRound = abs(frame.width - frame.height) <= 0.5
+        XCTAssertEqual(isTurned ? frame.width : frame.height, isRound ? 52 : 44, accuracy: 0.5, "the button's height, \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
         // In a side strip (the closed iPhone Duo) the button is the round "C": its word is wider
         // than the strip.
