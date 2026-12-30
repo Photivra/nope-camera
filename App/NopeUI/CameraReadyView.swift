@@ -136,6 +136,9 @@ struct CameraReadyView: View {
     /// when the iPhone is turned (on purpose: nothing moves while recording), and takes the
     /// sideways place, with equal space on both sides, when the recording ends.
     @State private var widePictureDropWhileRecording: CGFloat?
+    /// How far a wide video's shutter row is moved below the foot of the space, kept for the
+    /// length of a recording.
+    @State private var wideShutterRowDropWhileRecording: CGFloat?
     /// The lens row's rise from the shutter row under a wide video's picture, kept for the
     /// length of a recording.
     @State private var wideLensRowRiseWhileRecording: CGFloat?
@@ -834,6 +837,8 @@ struct CameraReadyView: View {
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
         }
+        // The rows reach into the upper half of the Home indicator's inset (``stackedShutterRowReach``).
+        .padding(.bottom, -stackedShutterRowReach)
     }
 
     /// How far the photo area's picture is moved up, toward the screen's far end as an iPhone is
@@ -892,13 +897,46 @@ struct CameraReadyView: View {
         } ?? .zero
     }
 
-    /// How far below the foot of the space the shutter row of a wide video is moved, so that it lies
-    /// under the picture and the shutter is never on it
-    /// (``VideoPictureFrame/shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:bottomInset:)``).
+    /// How far below the foot of the space the shutter row of a wide video is moved: kept for the
+    /// length of a recording, so no control moves during one.
     private var wideVideoShutterRowDrop: CGFloat {
-        VideoPictureFrame.shutterRowDrop(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
-            lensRowUnderPicture: wideVideoLensRowLiesUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+        wideShutterRowDropWhileRecording ?? measuredWideVideoShutterRowDrop
+    }
+
+    /// The shutter row's move by how the iPhone is held now, so that it lies under the picture,
+    /// the shutter is never on it, and the empty space above the shutter is as large as the
+    /// space under it, the Home indicator's inset included
+    /// (``VideoPictureFrame/shutterRowDrop(least:above:below:shares:reach:)``; the maintainer's
+    /// decision of 2026-12-30). It is worked out from the space without a move, so the move never
+    /// feeds the values it comes from.
+    private var measuredWideVideoShutterRowDrop: CGFloat {
+        let lensRowUnderPicture = wideVideoLensRowLiesUnderPicture
+        let pictureHeight = wideVideoPictureSize.height
+        let least = VideoPictureFrame.shutterRowLeastDrop(
+            pictureHeight: pictureHeight, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
+            lensRowUnderPicture: lensRowUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
+        let reach = VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
+        let shutterInset = max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0)
+        let below = bottomInset + shutterInset
+        guard lensRowUnderPicture else {
+            // One gap: from the picture's end to the shutter.
+            let above = size.height - wideVideoShutterRowHeight - pictureHeight + shutterInset
+            return VideoPictureFrame.shutterRowDrop(least: least, above: above, below: below, shares: 1, reach: reach)
+        }
+        // Three gaps share the move: above the status, above the lens buttons, above the shutter.
+        let lensButtonInset = max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0)
+        let space = VideoPictureFrame.spaceAbovePicture(
+            pictureHeight: pictureHeight, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+            shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: true)
+        let rows = VideoPictureFrame.rowsAbovePicture(
+            heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
+        let rise = VideoPictureFrame.lensRowRise(
+            space: space,
+            rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(heights: wideVideoRowHeights, count: rows, gap: NopeSpace.xs),
+            topInset: topInset, lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset,
+            isSideways: rotation.isSideways)
+        return VideoPictureFrame.shutterRowDrop(
+            least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
     }
 
     /// The shutter row's height with the smallest shutter, in points.
@@ -943,8 +981,10 @@ struct CameraReadyView: View {
     /// (``VideoPictureFrame/spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
     private var wideVideoSpaceAbovePicture: CGFloat {
         guard fillsWidthWithVideo else { return 0 }
+        // With what the shutter row's move adds, which the picture, the lens row and the status share.
         return VideoPictureFrame.spaceAbovePicture(
-            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height + wideVideoShutterRowDrop,
+            lensRowHeight: wideVideoLensRowHeight,
             shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture)
     }
 
@@ -1120,6 +1160,7 @@ struct CameraReadyView: View {
                 // their heights from before, and a row that then wraps grows upwards above the
                 // picture rather than going onto it.
                 .onChange(of: model.video.state.isActive) { _, isActive in
+                    wideShutterRowDropWhileRecording = isActive ? measuredWideVideoShutterRowDrop : nil
                     wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                     wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
@@ -1193,7 +1234,21 @@ struct CameraReadyView: View {
     /// The space between the status line and the shutter row at its smallest height, in the
     /// stacked layout.
     private var stackedMiddleSpace: CGSize {
-        CGSize(width: size.width, height: max(size.height - statusLineHeight - CameraLayout.shutterRowHeight, 0))
+        CGSize(
+            width: size.width,
+            height: max(size.height + stackedShutterRowReach - statusLineHeight - CameraLayout.shutterRowHeight, 0))
+    }
+
+    /// How far the stacked layout's rows reach below the safe area, in points: the upper half of
+    /// the Home indicator's inset (``VideoPictureFrame/shutterRowReach(bottomInset:)``), as under a
+    /// wide video. The inset is empty space under the shutter, so the rows share it: the lens row
+    /// is further from the picture and the shutter lower (the maintainer's decision of 2026-12-30:
+    /// "since there is dead space under the record button and the row with the lenses is tight
+    /// against the frame, even out the space above and below the controls"). The part below the
+    /// safe area takes its touches because the camera's own view reaches the screen's lower edge
+    /// (`reachingLowerEdge(wrap:)`).
+    private var stackedShutterRowReach: CGFloat {
+        VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
     }
 
     /// Whether the lens row and drive strip overlay the bottom of the picture in the stacked

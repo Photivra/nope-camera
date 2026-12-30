@@ -45,7 +45,7 @@ struct VideoPictureFrameTests {
         #expect(abs(size.height - expected.height) < 0.01)
         #expect(abs(VideoPictureFrame.shutterDiameter(rowHeight: rowHeight, largestRowHeight: 88, fullDiameter: 76) - diameter) < 0.01)
         // The shutter row, moved down, starts at or under the picture's end.
-        let drop = VideoPictureFrame.shutterRowDrop(
+        let drop = VideoPictureFrame.shutterRowLeastDrop(
             pictureHeight: size.height, spaceHeight: space.height, shutterRowHeight: rowHeight, bottomInset: bottomInset)
         #expect(space.height + drop - rowHeight >= size.height - 0.01)
     }
@@ -84,16 +84,32 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.shutterRowReach(bottomInset: -4) == 0)
     }
 
-    @Test func theShutterRowGoesDownOnlyWhereThePictureNeedsIt() {
-        // 440 × 956: the picture leaves 77.78 points; 10.22 are missing, and half of the other 6.78 is added.
-        let drop = VideoPictureFrame.shutterRowDrop(pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34)
-        #expect(abs(drop - 13.61) < 0.01)
+    @Test func theShutterRowGoesDownAtLeastByWhatThePictureNeeds() {
+        // 440 × 956: the picture leaves 77.78 points; 10.22 are missing.
+        let drop = VideoPictureFrame.shutterRowLeastDrop(pictureHeight: 782.22, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34)
+        #expect(abs(drop - 10.22) < 0.01)
         // A picture that takes all the room: the row is at its lowest.
-        #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 707, spaceHeight: 778, shutterRowHeight: 88, bottomInset: 34) == 17)
-        // Open gate ends far above the row, which keeps its place.
-        #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 614.6, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
+        #expect(VideoPictureFrame.shutterRowLeastDrop(pictureHeight: 707, spaceHeight: 778, shutterRowHeight: 88, bottomInset: 34) == 17)
+        // Open gate ends far above the row.
+        #expect(VideoPictureFrame.shutterRowLeastDrop(pictureHeight: 614.6, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
         // No inset: nowhere to go.
-        #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 559, spaceHeight: 647, shutterRowHeight: 88, bottomInset: 0) == 0)
+        #expect(VideoPictureFrame.shutterRowLeastDrop(pictureHeight: 559, spaceHeight: 647, shutterRowHeight: 88, bottomInset: 0) == 0)
+    }
+
+    @Test func theShutterRowEvensTheSpaceAboveAndUnderTheShutter() {
+        // The lens row on the picture: 6 points above the shutter and 40 under it meet at 23.
+        #expect(VideoPictureFrame.shutterRowDrop(least: 0, above: 6, below: 40, shares: 1, reach: 17) == 17)
+        #expect(VideoPictureFrame.shutterRowDrop(least: 0, above: 20, below: 40, shares: 1, reach: 17) == 10)
+        // The lens row under the picture: three gaps of 22.5 points share the move, 40 under the shutter.
+        let drop = VideoPictureFrame.shutterRowDrop(least: 0, above: 22.5, below: 40, shares: 3, reach: 17)
+        #expect(abs(drop - 13.125) < 0.001)
+        #expect(abs((22.5 + drop / 3) - (40 - drop)) < 0.001)
+        // More above than under: nothing moves up.
+        #expect(VideoPictureFrame.shutterRowDrop(least: 0, above: 50, below: 40, shares: 3, reach: 17) == 0)
+        // Never less than the picture needs, never more than the row may go.
+        #expect(VideoPictureFrame.shutterRowDrop(least: 12, above: 38, below: 40, shares: 1, reach: 17) == 12)
+        #expect(VideoPictureFrame.shutterRowDrop(least: 0, above: -4, below: 40, shares: 1, reach: 0) == 0)
+        #expect(VideoPictureFrame.shutterRowDrop(least: 0, above: -4, below: 40, shares: 1, reach: -1) == 0)
     }
 
     @Test func theLensRowReachesUpOverThePicturesEnd() {
@@ -149,11 +165,11 @@ struct VideoPictureFrameTests {
 
     @Test func theRowsGoDownTogetherWhereTheLensRowIsUnderThePicture() {
         // The picture leaves 130 points inside the space for a 56-point lens row and an 88-point shutter row.
-        let drop = VideoPictureFrame.shutterRowDrop(
+        let drop = VideoPictureFrame.shutterRowLeastDrop(
             pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, lensRowUnderPicture: 56, bottomInset: 34)
-        #expect(abs(drop - 15.5) < 0.01)
+        #expect(drop == 14)
         // The same picture with the lens row on its end: the shutter row has room.
-        #expect(VideoPictureFrame.shutterRowDrop(pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
+        #expect(VideoPictureFrame.shutterRowLeastDrop(pictureHeight: 730, spaceHeight: 860, shutterRowHeight: 88, bottomInset: 34) == 0)
     }
 
     /// The lens buttons are as far above the picture's end as Last Photo and Q are below it.

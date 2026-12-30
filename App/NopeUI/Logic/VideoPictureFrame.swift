@@ -152,11 +152,10 @@ enum VideoPictureFrame {
         return CGSize(width: width, height: width * ratio)
     }
 
-    /// How far below the foot of the camera's space the shutter row is moved, in points, so that it
-    /// starts at or under the picture's end, with the lens row above it where that lies under the
-    /// picture too. Where the picture leaves them their height inside the space, nothing is moved.
-    /// Where it doesn't, the rows go down by what is missing and by half of what they could go
-    /// further, so the shutter is midway between the picture's end and the lowest place it may have.
+    /// The least distance below the foot of the camera's space the shutter row is moved, in points,
+    /// so that it starts at or under the picture's end, with the lens row above it where that lies
+    /// under the picture too: what the rows lack inside the space. Zero where the picture leaves
+    /// them their height.
     ///
     /// - Parameters:
     ///   - pictureHeight: The picture's height, from the top of the space, in points
@@ -167,13 +166,35 @@ enum VideoPictureFrame {
     ///     zero where it lies on the picture's end.
     ///   - bottomInset: The safe area's inset below the space, in points.
     /// - Returns: The distance, from zero to ``shutterRowReach(bottomInset:)``.
-    static func shutterRowDrop(
+    static func shutterRowLeastDrop(
         pictureHeight: CGFloat, spaceHeight: CGFloat, shutterRowHeight: CGFloat, lensRowUnderPicture: CGFloat = 0, bottomInset: CGFloat
     ) -> CGFloat {
-        let reach = shutterRowReach(bottomInset: bottomInset)
-        let missing = min(max(shutterRowHeight + lensRowUnderPicture - (spaceHeight - pictureHeight), 0), reach)
-        guard missing > 0 else { return 0 }
-        return missing + (reach - missing) / 2
+        min(max(shutterRowHeight + lensRowUnderPicture - (spaceHeight - pictureHeight), 0), shutterRowReach(bottomInset: bottomInset))
+    }
+
+    /// How far below the foot of the camera's space the shutter row is moved, in points, so that
+    /// the empty space above the shutter is as large as the empty space under it, down to the
+    /// screen's end (the maintainer's decision of 2026-12-30: "even out the space above and below
+    /// the controls to be proportional as possible. that would be an overall rule for all views").
+    /// The Home indicator's inset counts as empty space under the shutter. What the row gives up
+    /// under it is shared by the gaps above it, so the move is `shares / (shares + 1)` of the
+    /// difference. It is never less than the rows need to lie under the picture, and never more
+    /// than the row may go.
+    ///
+    /// - Parameters:
+    ///   - least: The least move, in points (``shutterRowLeastDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
+    ///   - above: The empty space above the shutter without a move, in points: to the lens
+    ///     buttons, or to the picture's end where the lens row lies on the picture. Negative where
+    ///     the shutter would lie on the picture.
+    ///   - below: The empty space under the shutter without a move, down to the screen's end, in points.
+    ///   - shares: How many equal gaps above the shutter share what the move adds: one where the
+    ///     lens row lies on the picture, three where it lies under it (above the status, above
+    ///     the lens buttons and above the shutter).
+    ///   - reach: The furthest the row may go, in points (``shutterRowReach(bottomInset:)``).
+    /// - Returns: The distance, from `least` to `reach`.
+    static func shutterRowDrop(least: CGFloat, above: CGFloat, below: CGFloat, shares: CGFloat, reach: CGFloat) -> CGFloat {
+        let even = (below - above) * shares / (shares + 1)
+        return min(max(even, least), max(reach, 0))
     }
 
     /// How much further from the picture's edge than the overlay's own margin the sound meter's
@@ -452,7 +473,7 @@ enum VideoPictureFrame {
     ///   - spaceHeight: The height of the camera's space, in points.
     ///   - shutterRowHeight: The shutter row's height, in points.
     ///   - shutterRowDrop: How far the shutter row is moved below the foot of the space, in points
-    ///     (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
+    ///     (``shutterRowDrop(least:above:below:shares:reach:)``).
     ///   - sideButton: The height of the buttons beside the shutter, in points.
     ///   - lensRowInset: The space the lens row already has under its buttons, in points.
     ///   - smallestGap: The least the lens buttons keep from the picture's end, in points: what
@@ -477,7 +498,7 @@ enum VideoPictureFrame {
     /// - Parameters:
     ///   - pictureHeight: The picture's height, from the top of the space, in points.
     ///   - spaceHeight: The height of the camera's space, in points, with how far the shutter row is
-    ///     moved below it (``shutterRowDrop(pictureHeight:spaceHeight:shutterRowHeight:lensRowUnderPicture:bottomInset:)``).
+    ///     moved below it (``shutterRowDrop(least:above:below:shares:reach:)``).
     ///   - rowsHeight: The height of the rows above the shutter row, in points.
     ///   - shutterRowHeight: The shutter row's height, in points.
     /// - Returns: The height of the picture under the rows, in points; zero where the picture ends

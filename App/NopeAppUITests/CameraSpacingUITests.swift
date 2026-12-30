@@ -310,16 +310,19 @@ extension NopeAppUITests {
     /// 1.3 and 1.7: the picture is where it was before issue #116, below the safe area's top
     /// inset and the status line, as measured on the iOS 27.2 Simulators. Screens not listed are
     /// checked against the rule alone.
+    /// Since the rows reach into the upper half of the Home indicator's inset (the maintainer's
+    /// decision of 2026-12-30), the spare height of a screen with that inset is 17 points more:
+    /// the gaps are worked out from the rule, and are not measured yet.
     private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat, topGap: CGFloat)] = [
         (CGSize(width: 375, height: 667), 64, 0, 0),
-        (CGSize(width: 375, height: 812), 94, 0, 0),
-        (CGSize(width: 393, height: 852), 103, 2, 0),
-        (CGSize(width: 402, height: 874), 106, 4, 0),
-        (CGSize(width: 390, height: 844), 91, 5, 0),
-        (CGSize(width: 414, height: 896), 92, 9, 7),
-        (CGSize(width: 430, height: 932), 103, 9, 7),
-        (CGSize(width: 440, height: 956), 106, 11, 9),
-        (CGSize(width: 428, height: 926), 91, 12, 10),
+        (CGSize(width: 375, height: 812), 94, 5, 0),
+        (CGSize(width: 393, height: 852), 103, 8, 0),
+        (CGSize(width: 402, height: 874), 106, 8, 6),
+        (CGSize(width: 390, height: 844), 91, 8, 6),
+        (CGSize(width: 414, height: 896), 92, 13, 11),
+        (CGSize(width: 430, height: 932), 103, 14, 12),
+        (CGSize(width: 440, height: 956), 106, 16, 14),
+        (CGSize(width: 428, height: 926), 91, 16, 14),
     ]
 
     /// `CameraLayout.roomyStackedSpareHeight`: the least spare height at which the lens row gets
