@@ -184,7 +184,15 @@ enum DetailedTestDNG {
         let special: Set<UInt16> = [0x8769, 0x8825, 0x0111, 0x0117, 0x0144, 0x0145, 0x014A, 0xCD41]
         for id in allowlist.tags where !special.contains(id.tag) && id.directory != .subImage {
             let value: CopyTestTIFF.Value =
-                if let text = texts[id] { .ascii(text) } else if allowlist.textRules[id] != nil { .ascii("text") } else { .short([1]) }
+                if let text = texts[id] {
+                    .ascii(text)
+                } else if allowlist.textRules[id] != nil {
+                    .ascii("text")
+                } else if allowlist.unknownRationalTags.contains(id) {
+                    .raw(type: 5, count: 1, bytes: Array(repeating: 0, count: 8))
+                } else {
+                    .short([1])
+                }
             byDirectory[id.directory, default: []].append((id.tag, value))
         }
         var primary = byDirectory[.primary] ?? []
@@ -275,6 +283,28 @@ struct DNGDetailFreeWriterTests {
             #expect(account.unaccountedByteCount == 0)
             #expect(account.imageData == savedAccount.imageData)
             #expect(account.imageData.count == (preview ? 2 : 1))
+        }
+    }
+
+    /// `NoiseReductionApplied` goes into the copy only as one RATIONAL of 0/0, "unknown": any
+    /// figure, and any other form, is left out, and the copy passes its check.
+    @Test func noiseReductionAppliedStaysOnlyAsUnknown() throws {
+        let plan = DetailedTestDNG.copyPlan()
+        let tree = DetailedTestDNG.tree(for: plan.allowlist(for: .raw, signed: false), preview: nil, signed: false)
+        let values: [(value: Value, isKept: Bool)] = [
+            (.raw(type: 5, count: 1, bytes: Array(repeating: 0, count: 8)), true),
+            (.raw(type: 5, count: 1, bytes: [1, 0, 0, 0, 2, 0, 0, 0]), false),
+            (.raw(type: 5, count: 1, bytes: [0, 0, 0, 0, 1, 0, 0, 0]), false),
+            (.raw(type: 5, count: 2, bytes: Array(repeating: 0, count: 16)), false),
+            (.raw(type: 10, count: 1, bytes: Array(repeating: 0, count: 8)), false),
+        ]
+        for (value, isKept) in values {
+            let saved = CopyTestTIFF.build(Directory(tree.entries.map { ($0.0, $0.0 == 0xC6F7 ? value : $0.1) }))
+            let copy = try #require(DNGDetailFreeWriter.copy(of: saved, plan: plan))
+            let tag = MetadataFileReader.read(copy, format: .raw).inventory.tags.first { $0.tag == 0xC6F7 }
+            #expect((tag != nil) == isKept, "\(value)")
+            #expect(tag?.isUnknownRational ?? true)
+            #expect(DetailedTestDNG.violations(of: copy, saved: saved, plan: plan) == [])
         }
     }
 

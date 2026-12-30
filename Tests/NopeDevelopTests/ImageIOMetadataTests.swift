@@ -68,6 +68,7 @@ extension ImageIOTests {
                 kCGImagePropertyDNGCalibrationIlluminant1, kCGImagePropertyDNGCalibrationIlluminant2,
                 kCGImagePropertyDNGActiveArea, kCGImagePropertyDNGNoiseReductionApplied, kCGImagePropertyDNGNoiseProfile,
                 kCGImagePropertyDNGOpcodeList1, kCGImagePropertyDNGOpcodeList2, kCGImagePropertyDNGOpcodeList3,
+                kCGImagePropertyExifLightSource, kCGImagePropertyExifFlashEnergy,
                 kCGImagePropertyDNGLensInfo, kCGImagePropertyIPTCByline, kCGImagePropertyIPTCCopyrightNotice,
                 kCGImagePropertyGPSVersion, kCGImagePropertyGPSLatitudeRef, kCGImagePropertyGPSLatitude,
                 kCGImagePropertyGPSLongitudeRef, kCGImagePropertyGPSLongitude, kCGImagePropertyGPSAltitudeRef,
