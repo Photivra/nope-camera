@@ -151,6 +151,13 @@ struct MoviePreparer: Sendable {
 
     /// Reads a recording that didn't pass and names what it holds against its plan.
     ///
+    /// The times in its headers can be set to zero in any file (``MovieHeaderTimes``), so where the
+    /// plan leaves them out they are, before the person is asked: the question names only what
+    /// couldn't be removed, and a recording the person keeps doesn't hold them.
+    ///
+    /// Side effects: writes zeros over the header times of the recording where the plan leaves them
+    /// out. Called only for an app that asks (``BlockedEntries/asked``).
+    ///
     /// - Parameters:
     ///   - url: The recording.
     ///   - plan: Its metadata plan.
@@ -158,8 +165,18 @@ struct MoviePreparer: Sendable {
     ///   can't be read or what it holds can't be named (``MovieMetadataPlan/heldDetails(for:)``).
     private static func held(_ url: URL, _ plan: MovieMetadataPlan) -> Prepared? {
         guard let file = try? MovieFile(url: url) else { return nil }
-        let inventory = MovieInventory(reading: file)
-        guard let details = plan.heldDetails(for: plan.allowlist(withTimecode: false).blocking(in: inventory)) else { return nil }
+        let allowlist = plan.allowlist(withTimecode: false)
+        var inventory = MovieInventory(reading: file)
+        var violations = allowlist.blocking(in: inventory)
+        // Privacy rule (AGENTS.md, "Prevention first"): the header times are removed here as in a
+        // recording that passes otherwise. A failed write shows in the second reading, and the
+        // person is then asked about the date too.
+        if !inventory.datedHeaders.isEmpty, !allowlist.allowsHeaderDates {
+            try? MovieHeaderTimes.blank(in: url)
+            inventory = MovieInventory(reading: file)
+            violations = allowlist.blocking(in: inventory)
+        }
+        guard let details = plan.heldDetails(for: violations) else { return nil }
         var prepared = Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: false)
         prepared.heldDetails = details
         return prepared
