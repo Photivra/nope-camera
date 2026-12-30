@@ -417,7 +417,9 @@ enum CameraLayout: Equatable {
     /// - ``stacked``: the viewer's row of actions takes the height that centers it on Last Photo,
     ///   from Last Photo's middle to the bottom of the safe area and the same again above it, as
     ///   the camera's shutter row centers Last Photo in itself; Close is as far from the leading
-    ///   edge as Last Photo.
+    ///   edge as Last Photo. The camera's row reaches into the Home indicator's inset, so where
+    ///   Last Photo leaves less than half a shutter row above the safe area's bottom, this row
+    ///   reaches into the inset too, by what is missing and at most the whole inset.
     /// - ``column``: the viewer's column is as wide as the camera's, centered on Last Photo, and
     ///   Close is as far from the top as Last Photo, below the column's other actions.
     /// - ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
@@ -426,26 +428,32 @@ enum CameraLayout: Equatable {
     ///   - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
     ///   - container: The viewer's frame inside the safe area, in the window's coordinates.
     ///   - layout: The viewer's arrangement.
+    ///   - bottomInset: The safe area's inset below the viewer, in points.
     ///   - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
     /// - Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
     ///   arrangement (a frame from another window size, measured before the camera laid itself
     ///   out again); the viewer then keeps its own places.
     static func viewerClosePlacement(
-        lastPhoto: CGRect, in container: CGRect, layout: CameraLayout, isRightToLeft: Bool
+        lastPhoto: CGRect, in container: CGRect, bottomInset: CGFloat, layout: CameraLayout, isRightToLeft: Bool
     ) -> ViewerClosePlacement? {
         // Half a point of slack for the frames' rounding to pixels.
         let slack: CGFloat = 0.5
+        // Only the stacked rows reach into the inset below.
+        var space = container
+        if layout == .stacked { space.size.height += max(bottomInset, 0) }
         guard !lastPhoto.isEmpty, container.width > 0, container.height > 0,
-            container.insetBy(dx: -slack, dy: -slack).contains(lastPhoto)
+            space.insetBy(dx: -slack, dy: -slack).contains(lastPhoto)
         else { return nil }
         switch layout {
         case .scrolling:
             return nil
         case .stacked:
             let leading = isRightToLeft ? container.maxX - lastPhoto.maxX : lastPhoto.minX - container.minX
-            let rowHeight = 2 * (container.maxY - lastPhoto.midY)
+            let below = container.maxY - lastPhoto.midY
+            let reach = min(max(NopeSize.shutterRowMin / 2 - below, 0), max(bottomInset, 0))
+            let rowHeight = 2 * (below + reach)
             guard leading <= container.width / 2, lastPhoto.midY > container.midY, rowHeight >= lastPhoto.height else { return nil }
-            return .stacked(leadingInset: max(leading, 0), rowHeight: rowHeight)
+            return .stacked(leadingInset: max(leading, 0), rowHeight: rowHeight, reach: reach)
         case .column:
             let width = 2 * (isRightToLeft ? lastPhoto.midX - container.minX : container.maxX - lastPhoto.midX)
             guard width >= lastPhoto.width, width <= container.width / 2 else { return nil }
@@ -454,11 +462,11 @@ enum CameraLayout: Equatable {
     }
 }
 
-/// Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``).
+/// Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:layout:isRightToLeft:)``).
 enum ViewerClosePlacement: Equatable {
-    /// The stacked row: Close this far from the leading edge, in a row this tall at the bottom of
-    /// the safe area, centered on Close. In points.
-    case stacked(leadingInset: CGFloat, rowHeight: CGFloat)
+    /// The stacked row: Close this far from the leading edge, in a row this tall, centered on
+    /// Close, whose lower edge is this far (`reach`) below the safe area. In points.
+    case stacked(leadingInset: CGFloat, rowHeight: CGFloat, reach: CGFloat)
 
     /// The trailing column: this wide, with Close's top edge this far below the top of the safe
     /// area. In points.
@@ -466,7 +474,7 @@ enum ViewerClosePlacement: Equatable {
 }
 
 /// Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
-/// (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``). ``ThumbnailSlot``
+/// (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:layout:isRightToLeft:)``). ``ThumbnailSlot``
 /// sets it; only the viewer reads it.
 ///
 /// An object, not a preference or view state, so a new frame redraws the viewer and nothing

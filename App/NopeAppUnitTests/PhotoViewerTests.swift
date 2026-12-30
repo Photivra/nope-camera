@@ -369,13 +369,33 @@ struct PhotoViewerTests {
         // leading edge, centered 47 points above the safe area's bottom in a 94-point row.
         let container = CGRect(x: 0, y: 62, width: 402, height: 778)
         let lastPhoto = CGRect(x: 47, y: 767, width: 52, height: 52)
-        let placement = CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .stacked, isRightToLeft: false)
-        #expect(placement == .stacked(leadingInset: 47, rowHeight: 2 * (840 - 793)))
+        let placement = CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false)
+        #expect(placement == .stacked(leadingInset: 47, rowHeight: 2 * (840 - 793), reach: 0))
         // Right to left, Last Photo is on the right; leading is measured from the right edge.
         let mirrored = CGRect(x: 402 - 47 - 52, y: 767, width: 52, height: 52)
         #expect(
-            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, layout: .stacked, isRightToLeft: true)
-                == .stacked(leadingInset: 47, rowHeight: 94))
+            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, bottomInset: 34, layout: .stacked, isRightToLeft: true)
+                == .stacked(leadingInset: 47, rowHeight: 94, reach: 0))
+    }
+
+    @Test func stackedCloseFollowsLastPhotoIntoTheHomeIndicatorsInset() {
+        // The camera's shutter row reaches into the inset (1.3): Last Photo's middle is 18 points
+        // above the safe area's bottom and its lower edge 8 points below it.
+        let container = CGRect(x: 0, y: 62, width: 402, height: 778)
+        let lastPhoto = CGRect(x: 72, y: 796, width: 52, height: 52)
+        func placement(bottomInset: CGFloat, layout: CameraLayout = .stacked, lastPhoto: CGRect) -> ViewerClosePlacement? {
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: lastPhoto, in: container, bottomInset: bottomInset, layout: layout, isRightToLeft: false)
+        }
+        // A whole shutter row, 88 points, centered on Last Photo.
+        #expect(placement(bottomInset: 34, lastPhoto: lastPhoto) == .stacked(leadingInset: 72, rowHeight: 88, reach: 26))
+        // Never further than the inset: the row is then lower than a shutter row.
+        #expect(
+            placement(bottomInset: 34, lastPhoto: lastPhoto.offsetBy(dx: 0, dy: 20))
+                == .stacked(leadingInset: 72, rowHeight: 64, reach: 34))
+        // No inset, or an arrangement that doesn't reach into it: the viewer's own place.
+        #expect(placement(bottomInset: 0, lastPhoto: lastPhoto) == nil)
+        #expect(placement(bottomInset: 34, layout: .column, lastPhoto: lastPhoto) == nil)
     }
 
     @Test func columnCloseTakesLastPhotosPlace() {
@@ -384,11 +404,11 @@ struct PhotoViewerTests {
         let container = CGRect(x: 0, y: 24, width: 1180, height: 776)
         let lastPhoto = CGRect(x: 1180 - 60 - 26, y: 24 + 388 + 38 + 16, width: 52, height: 52)
         #expect(
-            CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .column, isRightToLeft: false)
+            CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, bottomInset: 34, layout: .column, isRightToLeft: false)
                 == .column(width: 120, closeTop: 388 + 38 + 16))
         let mirrored = CGRect(x: 60 - 26, y: lastPhoto.minY, width: 52, height: 52)
         #expect(
-            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, layout: .column, isRightToLeft: true)
+            CameraLayout.viewerClosePlacement(lastPhoto: mirrored, in: container, bottomInset: 34, layout: .column, isRightToLeft: true)
                 == .column(width: 120, closeTop: 388 + 38 + 16))
     }
 
@@ -396,27 +416,27 @@ struct PhotoViewerTests {
         let container = CGRect(x: 0, y: 62, width: 402, height: 778)
         let lastPhoto = CGRect(x: 47, y: 767, width: 52, height: 52)
         // Full-width rows at accessibility sizes.
-        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .scrolling, isRightToLeft: false) == nil)
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, bottomInset: 34, layout: .scrolling, isRightToLeft: false) == nil)
         // No frame, or one outside the viewer (measured in another window size).
-        #expect(CameraLayout.viewerClosePlacement(lastPhoto: .zero, in: container, layout: .stacked, isRightToLeft: false) == nil)
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: .zero, in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false) == nil)
         #expect(
             CameraLayout.viewerClosePlacement(
-                lastPhoto: lastPhoto.offsetBy(dx: 0, dy: 200), in: container, layout: .stacked, isRightToLeft: false) == nil)
-        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: .zero, layout: .stacked, isRightToLeft: false) == nil)
+                lastPhoto: lastPhoto.offsetBy(dx: 0, dy: 200), in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false) == nil)
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: .zero, bottomInset: 34, layout: .stacked, isRightToLeft: false) == nil)
         // A stacked frame in the upper half, or past the middle of the width, isn't a shutter row's.
         #expect(
             CameraLayout.viewerClosePlacement(
-                lastPhoto: CGRect(x: 47, y: 100, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false) == nil)
+                lastPhoto: CGRect(x: 47, y: 100, width: 52, height: 52), in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false) == nil)
         #expect(
             CameraLayout.viewerClosePlacement(
-                lastPhoto: CGRect(x: 300, y: 767, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false) == nil)
+                lastPhoto: CGRect(x: 300, y: 767, width: 52, height: 52), in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false) == nil)
         // A column frame from the stacked camera: the column would be wider than half the window.
-        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, layout: .column, isRightToLeft: false) == nil)
+        #expect(CameraLayout.viewerClosePlacement(lastPhoto: lastPhoto, in: container, bottomInset: 34, layout: .column, isRightToLeft: false) == nil)
         // Half a point of rounding still counts as inside.
         #expect(
             CameraLayout.viewerClosePlacement(
-                lastPhoto: CGRect(x: -0.4, y: 780, width: 52, height: 52), in: container, layout: .stacked, isRightToLeft: false)
-                == .stacked(leadingInset: 0, rowHeight: 2 * (840 - 806)))
+                lastPhoto: CGRect(x: -0.4, y: 780, width: 52, height: 52), in: container, bottomInset: 34, layout: .stacked, isRightToLeft: false)
+                == .stacked(leadingInset: 0, rowHeight: 88, reach: 10))
     }
 
     // MARK: - Voice Control names and the held-files note
