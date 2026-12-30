@@ -32,3 +32,6 @@ says so after saving, once for each new entry.
 
 In the rare case an entry that is left out can't be removed from a video, the app asks you
 first. **{ui:Keep Video}** saves the video as it is. **{ui:Delete Video}** deletes it.
+
+If the app closes before you answer, a video on the device is deleted, and a video on a drive
+stays there as it was recorded.

@@ -65,9 +65,9 @@ SUMMARY_MIN, SUMMARY_MAX = 70, 150
 TOPIC_WORDS_MAX = 250
 TASK_STEPS_MAX = 9
 ALT_MIN, ALT_MAX = 20, 250
-# The text limit is raised as the app gains features (250 KB in 1.1.0, now 380 KB). Text and pictures
+# The text limit is raised as the app gains features (250 KB in 1.1.0, now 400 KB). Text and pictures
 # together stay far below the 2.25 MB the design allows Help in the app.
-TEXT_BYTES_MAX = 380 * 1024
+TEXT_BYTES_MAX = 400 * 1024
 PICTURE_BYTES_MAX = 60 * 1024
 PICTURES_BYTES_MAX = 2 * 1024 * 1024
 PICTURES_MAX = 50
