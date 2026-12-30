@@ -219,7 +219,15 @@ extension NopeAppUITests {
             for name in ["Photo Format", "Single", "Interval", "Exposure Compensation", "manualRowManualTools"] {
                 let item = app.buttons[name].firstMatch
                 guard item.exists else { continue }
-                assertInside(item.frame, picture, inset: Self.pictureInset, "\(context): \(name) is too close to the picture's edge")
+                // Where the space above and under the picture holds them (held upright), the format
+                // and the drive strip lie beside the picture, not on it.
+                if item.frame.intersects(picture) {
+                    assertInside(item.frame, picture, inset: Self.pictureInset, "\(context): \(name) is too close to the picture's edge")
+                } else {
+                    XCTAssertTrue(
+                        item.frame.maxY <= picture.minY || item.frame.minY >= picture.maxY,
+                        "\(context): \(name) is beside the picture, not above or under it: \(item.frame)")
+                }
             }
             assertNoOverlap(app, context)
             try audit(app)

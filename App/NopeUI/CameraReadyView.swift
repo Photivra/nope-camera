@@ -1385,11 +1385,11 @@ struct CameraReadyView: View {
         LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
             HStack(spacing: NopeSpace.xs) {
                 formatChip
-                // Beside a side strip the row is only as wide as the picture: with REC, the
-                // format and the meter it ran past it, under the front camera (closed iPhone Duo,
-                // open gate). There the meter is on the picture in every state, so it never
-                // changes place (``columnMeterOnPicture``).
-                if showsControls, model.video.isOn, !hasSideStrip { soundStatus }
+                // Beside a side strip in a narrow window the row is only as wide as the picture:
+                // with REC, the format and the meter it ran past it, under the front camera
+                // (closed iPhone Duo, open gate). There the meter is on the picture in every
+                // state, so it never changes place (``columnMeterOnPicture``).
+                if showsControls, model.video.isOn, !columnRowLacksRoomForMeter { soundStatus }
             }
             pillsAndDriveMode
         }
@@ -1398,9 +1398,16 @@ struct CameraReadyView: View {
     }
 
     /// Whether the sound meter is on the picture while the rest of Video's status lies above it:
-    /// beside a side strip, where the row above the picture has no room for it.
+    /// beside a side strip in a window of compact width, where the row above the picture has no
+    /// room for it with REC and the format (the closed iPhone Duo, 362 points). The open one has
+    /// a side strip too, and a row more than twice as wide, so its meter stays in the row.
     private var columnMeterOnPicture: Bool {
-        hasSideStrip && model.video.isOn && showsControls
+        columnRowLacksRoomForMeter && model.video.isOn && showsControls
+    }
+
+    /// Whether the row above the column layout's picture is too narrow for the sound meter.
+    private var columnRowLacksRoomForMeter: Bool {
+        hasSideStrip && horizontalSizeClass == .compact
     }
 
     /// The column layout's format line in Video: size, frame rate and time left. Its height is

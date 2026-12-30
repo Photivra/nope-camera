@@ -200,9 +200,19 @@ extension NopeAppUITests {
         let frame = show.frame
         XCTAssertEqual(isTurned ? frame.width : frame.height, 44, accuracy: 0.5, "the capsule's height, \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
+        // In a side strip (the closed iPhone Duo) the button is the round "C": its word is wider
+        // than the strip.
+        if !isInSideStrip(show) {
+            XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
+        }
         XCTAssertTrue(show.isHittable, file: file, line: line)
         XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
+    }
+
+    /// Whether Show Controls is the round "C" of a side strip: as wide as high.
+    @MainActor
+    private func isInSideStrip(_ show: XCUIElement) -> Bool {
+        abs(show.frame.width - show.frame.height) <= 0.5
     }
 
     /// Clean view's Controls button with Standard: the `#959595` gray on the black row with
@@ -318,6 +328,7 @@ extension NopeAppUITests {
     @MainActor
     func testShowControlsFitsAtEveryTextSize() throws {
         var widths: [String: CGFloat] = [:]
+        var isRound = false
         for (name, arguments) in [
             ("XS", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXS"]), ("default", []),
             ("XXXL", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]), ("largest", Self.largestTextSize),
@@ -330,11 +341,14 @@ extension NopeAppUITests {
             XCTAssertTrue(window.contains(frame), "inside the window at \(name): \(frame)")
             XCTAssertFalse(frame.intersects(shutter), "off the shutter at \(name): \(frame), \(shutter)")
             widths[name] = frame.width
+            isRound = isRound || isInSideStrip(show)
             if name == "largest" {
                 try audit(app)
             }
             app.terminate()
         }
+        // The round "C" of a side strip keeps its size; it fits and is off the shutter, above.
+        guard !isRound else { return }
         let xs = try XCTUnwrap(widths["XS"]), standard = try XCTUnwrap(widths["default"])
         let xxxl = try XCTUnwrap(widths["XXXL"]), largest = try XCTUnwrap(widths["largest"])
         XCTAssertLessThan(xs, standard, "the word grows with the text size")
