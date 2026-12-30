@@ -58,6 +58,11 @@ struct CameraReadyView: View {
 
     /// The current text size; accessibility sizes switch to the scrolling layout.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The text size the camera was last laid out at, or `nil` before the first layout: rows are
+    /// measured for this one. In the first layout after a change of size the rows can still have
+    /// the height of the size before (117 and 227 points for 36 and 44, back from the largest one;
+    /// iPhone, iOS 27.2 Simulator), and that height must not count for the new size.
+    @State private var laidOutTextSize: DynamicTypeSize?
 
     /// The layout's direction: Q's panel is at the picture's trailing side (``pictureInsets(isColumn:)``).
     @Environment(\.layoutDirection) private var layoutDirection
@@ -557,6 +562,8 @@ struct CameraReadyView: View {
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
         // Keep This Video?: a video that still holds a detail the app normally leaves out.
         .modifier(HeldRecordingAlert(model: model))
+        // Heights measured from now on count for this text size (``laidOutTextSize``).
+        .onChange(of: dynamicTypeSize, initial: true) { laidOutTextSize = dynamicTypeSize }
         // The places held for a recording are let go here too. Each layout holds and lets go its
         // own, but a recording can end in another layout than it began in (a text size changed, a
         // folding iPhone opened), and that one's handlers aren't on screen then: the places would
@@ -1017,7 +1024,7 @@ struct CameraReadyView: View {
             // The tallest it has been at this text size: a row that wrapped once, as when a
             // recording starts, keeps the place its wrapped height allows, so it changes place at
             // most once and has its room above it from then on.
-            .measuresHeight(at: dynamicTypeSize) { wideStatusHeight.raise(to: $0, at: $1) }
+            .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { wideStatusHeight.raise(to: $0, at: $1) }
     }
 
     /// A wide video's row of the sound meter with the format line beside it, measured where it
@@ -1030,7 +1037,7 @@ struct CameraReadyView: View {
                 // Only text while a recording is under way: a tap there focuses.
                 .allowsHitTesting(!model.video.state.isActive)
         }
-        .measuresHeight(at: dynamicTypeSize) { height, textSize in
+        .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
             wideMeterRowHeight.raise(to: height, at: textSize)
             if !model.video.state.isActive { wideMeterRowRestingHeight.set(height, at: textSize) }
         }
@@ -1601,7 +1608,7 @@ struct CameraReadyView: View {
             pillsAndDriveMode
         }
         .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-        .measuresHeight(at: dynamicTypeSize) { height, textSize in
+        .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
             columnStatusHeight.set(height, at: textSize)
             if model.video.isOn { columnRoomHeight.raise(to: height.rounded(.up), at: textSize) }
         }
@@ -1642,7 +1649,7 @@ struct CameraReadyView: View {
     /// measured where it is shown, on the picture or under it; it is the same in both.
     private var columnFormatLine: some View {
         VideoFormatLine(model: model, isOnPicture: true)
-            .measuresHeight(at: dynamicTypeSize) { height, textSize in
+            .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
                 columnFormatLineHeight.set(height, at: textSize)
                 columnRoomHeight.raise(to: height.rounded(.up), at: textSize)
             }
