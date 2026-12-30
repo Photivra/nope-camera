@@ -871,16 +871,17 @@ struct CameraReadyView: View {
         return layoutDirection == .rightToLeft ? -shift : shift
     }
 
-    /// How far an iPad's column of controls is moved sideways, in points, so that its buttons are
+    /// How far the column of controls is moved sideways, in points, so that its buttons are
     /// in the middle of the space between the picture's edge and the screen's edge
     /// (``VideoPictureFrame/columnControlsShift(areaWidth:pictureWidth:pictureShift:)``; the
     /// maintainer's decision of 2026-12-30). From the picture's own height, which no move changes.
-    /// Not on an iPhone Duo, where the picture is at the screen's leading edge.
+    /// On an iPhone Duo too (the maintainer's decision of 2026-12-30), where the picture is at the
+    /// screen's leading edge and all the black is on the controls' side.
     private var columnControlsOffset: CGFloat {
-        guard layout == .column, offersPopovers, !hasSideStrip else { return 0 }
+        guard layout == .column else { return 0 }
         let toward = VideoPictureFrame.columnControlsShift(
             areaWidth: columnAreaSize.width, pictureWidth: columnPictureHeight * columnPictureAspectRatio,
-            pictureShift: abs(columnPictureShift))
+            pictureShift: abs(columnPictureShift), pictureIsLeading: columnPictureKeepsLeadingEdge)
         return layoutDirection == .rightToLeft ? toward : -toward
     }
 
@@ -1437,9 +1438,10 @@ struct CameraReadyView: View {
                 controlColumn
                     .frame(width: trailingInset)
                     .padding(.top, sideStripStatusHeight)
+                    // The buttons stand midway between the picture and the screen's edge.
+                    .offset(x: columnControlsOffset)
             } else {
                 controlColumn
-                    // On an iPad the buttons stand midway between the picture and the screen's edge.
                     .offset(x: columnControlsOffset)
             }
         }

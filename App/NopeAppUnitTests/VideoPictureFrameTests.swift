@@ -315,14 +315,18 @@ struct VideoPictureFrameTests {
     @Test func theColumnsButtonsStandMidwayBetweenThePictureAndTheScreensEdge() {
         // A 13-inch iPad: the picture fills its area and is moved 11 points toward the controls,
         // so the column moves 5.5 points away from it (6, in whole points).
-        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1278, pictureWidth: 1278, pictureShift: 11) == -6)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1278, pictureWidth: 1278, pictureShift: 11, pictureIsLeading: false) == -6)
         // An 11-inch iPad: 23.5 points free on each side of the picture; the column moves 6 toward it.
-        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1112, pictureWidth: 1065, pictureShift: 11) == 6)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 1112, pictureWidth: 1065, pictureShift: 11, pictureIsLeading: false) == 6)
+        // An iPhone Duo: the picture is at the leading edge, so all 100 free points are on the
+        // controls' side and the column moves 50 toward the picture; a picture that fills, none.
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 500, pictureShift: 0, pictureIsLeading: true) == 50)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 600, pictureShift: 0, pictureIsLeading: true) == 0)
         // A picture wider than its area counts as filling it.
-        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 640, pictureShift: 0) == 0)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 640, pictureShift: 0, pictureIsLeading: false) == 0)
         // Before the picture or its area is measured: no move.
-        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 0, pictureWidth: 500, pictureShift: 11) == 0)
-        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 0, pictureShift: 11) == 0)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 0, pictureWidth: 500, pictureShift: 11, pictureIsLeading: false) == 0)
+        #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 0, pictureShift: 11, pictureIsLeading: false) == 0)
     }
 
     @Test func thePictureMovesHalfTheDifferenceTowardTheLargerSpace() {
