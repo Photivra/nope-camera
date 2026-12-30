@@ -236,6 +236,28 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 0, topInset: 62, lensButtonInset: 6, isSideways: false) == 0)
     }
 
+    /// 440 points wide: 101 points of space, lens buttons 6 points inside their row and 12
+    /// points from the shutter. Upright with a 52 point status row: (101 − 52 + 6 + 12) / 3, so
+    /// 22⅓ points of black three times and the lens row 10⅓ higher; the picture then drops
+    /// 74⅓ points. Sideways with a 62 point inset: 60⅓ points three times.
+    @Test func theLensRowTakesItsShareOfTheEmptySpace() {
+        let upright = VideoPictureFrame.lensRowRise(
+            space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12, isSideways: false)
+        #expect(abs(upright - 31.0 / 3) < 0.001)
+        let drop = VideoPictureFrame.pictureDrop(
+            space: 101 - upright, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false)
+        #expect(abs((drop - 52) - 67.0 / 3) < 0.001)
+        #expect(abs((101 - upright - drop + 6) - 67.0 / 3) < 0.001)
+        let sideways = VideoPictureFrame.lensRowRise(
+            space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12, isSideways: true)
+        #expect(abs(sideways - (181.0 / 3 - 12)) < 0.001)
+        // Too little space to share: the row stays on the shutter row.
+        #expect(VideoPictureFrame.lensRowRise(space: 10, rowsHeight: 0, topInset: 0, lensButtonInset: 6, shutterGap: 12, isSideways: false) == 0)
+        // Never more than the space.
+        #expect(VideoPictureFrame.lensRowRise(space: 20, rowsHeight: 0, topInset: 200, lensButtonInset: 6, shutterGap: 12, isSideways: true) == 20)
+        #expect(VideoPictureFrame.lensRowRise(space: -4, rowsHeight: 0, topInset: 200, lensButtonInset: 6, shutterGap: 12, isSideways: true) == 0)
+    }
+
     @Test func theRowsAboveThePictureTakeTheirHeightsAndGaps() {
         #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 0, gap: 8) == 0)
         #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 1, gap: 8) == 52)

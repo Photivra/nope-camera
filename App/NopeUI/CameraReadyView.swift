@@ -127,6 +127,9 @@ struct CameraReadyView: View {
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
     /// during a recording.
     @State private var widePictureDropWhileRecording: CGFloat?
+    /// The lens row's rise from the shutter row under a wide video's picture, kept for the
+    /// length of a recording.
+    @State private var wideLensRowRiseWhileRecording: CGFloat?
 
     /// The safe area's inset at the trailing side of the camera's space, in points: the strip the
     /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
@@ -937,11 +940,34 @@ struct CameraReadyView: View {
     /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
     private var measuredWideVideoPictureDrop: CGFloat {
         VideoPictureFrame.pictureDrop(
-            space: wideVideoSpaceAbovePicture,
-            rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(
-                heights: wideVideoRowHeights, count: measuredWideVideoRowsAbovePicture, gap: NopeSpace.xs),
+            space: wideVideoSpaceAbovePicture - measuredWideVideoLensRowRise,
+            rowsHeight: measuredWideVideoRowsHeightAbovePicture,
             topInset: topInset,
             lensButtonInset: max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0), isSideways: rotation.isSideways)
+    }
+
+    /// The height the status's rows above the picture take as measured now
+    /// (``VideoPictureFrame/heightOfRowsAbovePicture(heights:count:gap:)``).
+    private var measuredWideVideoRowsHeightAbovePicture: CGFloat {
+        VideoPictureFrame.heightOfRowsAbovePicture(
+            heights: wideVideoRowHeights, count: measuredWideVideoRowsAbovePicture, gap: NopeSpace.xs)
+    }
+
+    /// How far the lens row is raised from the shutter row under a wide video's picture: kept
+    /// for the length of a recording, so no control moves during one.
+    private var wideVideoLensRowRise: CGFloat {
+        wideLensRowRiseWhileRecording ?? measuredWideVideoLensRowRise
+    }
+
+    /// The lens row's share of the empty space by how the iPhone is held now
+    /// (``VideoPictureFrame/lensRowRise(space:rowsHeight:topInset:lensButtonInset:shutterGap:isSideways:)``).
+    private var measuredWideVideoLensRowRise: CGFloat {
+        let lensButtonInset = max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0)
+        return VideoPictureFrame.lensRowRise(
+            space: wideVideoSpaceAbovePicture, rowsHeight: measuredWideVideoRowsHeightAbovePicture, topInset: topInset,
+            lensButtonInset: lensButtonInset,
+            shutterGap: lensButtonInset + max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0),
+            isSideways: rotation.isSideways)
     }
 
     /// How many of a wide video's status rows lie above the picture: the status first, then the
@@ -997,7 +1023,7 @@ struct CameraReadyView: View {
     /// The lens row's height over a wide video's picture, in points: zero in clean view, where it
     /// is hidden.
     private var wideVideoRowsHeight: CGFloat {
-        showsControls ? wideVideoLensRowHeight + wideVideoLensRowLift : 0
+        showsControls ? wideVideoLensRowHeight + wideVideoLensRowLift + wideVideoLensRowRise : 0
     }
 
     /// How far the lens row is lifted on the wide video's picture, in points
@@ -1078,6 +1104,7 @@ struct CameraReadyView: View {
                 .onChange(of: model.video.state.isActive) { _, isActive in
                     wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
+                    wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
                 }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -1091,7 +1118,7 @@ struct CameraReadyView: View {
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
-                            .padding(.bottom, wideVideoLensRowLift)
+                            .padding(.bottom, wideVideoLensRowLift + wideVideoLensRowRise)
                             .padding(.horizontal, wideVideoLensRowMargin)
                     }
                 }

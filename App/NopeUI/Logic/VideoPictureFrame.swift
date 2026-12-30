@@ -228,6 +228,34 @@ enum VideoPictureFrame {
         return max(spaceHeight - pictureHeight - lensRowHeight - shutterRowHeight, 0)
     }
 
+    /// How far the lens row is raised from the shutter row where it lies under a wide video's
+    /// picture, in points: its share of the empty space, so that the black beyond the picture's
+    /// far end, the black between the picture and the lens buttons and the black between the
+    /// lens buttons and the shutter are the same, where the lens row sat on the shutter row with
+    /// all the space on the picture's sides (the maintainer's request of 2026-12-30: "as space
+    /// allows rows can get more proportional breathing room on all layouts"). The picture's
+    /// place follows from the space the rise leaves
+    /// (``pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
+    ///
+    /// - Parameters:
+    ///   - space: The empty space the picture and the rows leave
+    ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
+    ///   - rowsHeight: The height the status's rows above the picture take; used upright only.
+    ///   - topInset: The safe area's inset above the camera's space; used sideways only, where
+    ///     it is black the eye adds to the far side.
+    ///   - lensButtonInset: How far inside their row the lens buttons begin, in points.
+    ///   - shutterGap: The black between the lens buttons and the shutter before any rise, in
+    ///     points.
+    ///   - isSideways: Whether the iPhone is held sideways.
+    /// - Returns: The rise, from zero to the whole space.
+    static func lensRowRise(
+        space: CGFloat, rowsHeight: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, shutterGap: CGFloat, isSideways: Bool
+    ) -> CGFloat {
+        let farSide = isSideways ? topInset : -rowsHeight
+        let share = (space + farSide + lensButtonInset + shutterGap) / 3
+        return min(max(share - shutterGap, 0), max(space, 0))
+    }
+
     /// How far a wide video's picture is moved down from the top of the camera's space, in points.
     /// Upright the status's rows lie above the picture and the lens row under it, and the space
     /// they leave is shared: as much black above the first row as between the picture and the
