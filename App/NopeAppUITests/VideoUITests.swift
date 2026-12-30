@@ -173,14 +173,7 @@ extension NopeAppUITests {
                 app.activate()
                 XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the background")
             } else {
-                // One finding is set aside on iPhone, by the maintainer's decision of 2026-12-30, only while the
-                // alert is open: "Potentially inaccessible text" that names no element. It is the camera's dimmed
-                // texts behind the alert, which VoiceOver rightly doesn't reach (docs/TESTING.md, "The camera's
-                // texts behind Keep This Video?").
-                let isPhone = UIDevice.current.userInterfaceIdiom == .phone
-                try audit(app, alsoIgnoring: {
-                    isPhone && $0.auditType == .elementDetection && $0.element == nil && alert.exists
-                })
+                try audit(app)
                 // Longer than the pause before a closed alert shows again.
                 settle()
                 XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the text size changed")

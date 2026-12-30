@@ -6,7 +6,7 @@ import SwiftUI
 /// (`VideoModel.heldDetails`). The video stays where it was recorded until the person answers:
 /// Keep Video saves it as it is, Delete Video deletes it. Escape is Keep Video, the answer that loses
 /// nothing. If iOS closes the alert without a press, it shows again (``HeldRecordingQuestion``). The alert
-/// is the system's.
+/// is the system's. While it waits, the camera shows its picture without its controls.
 struct HeldRecordingAlert: ViewModifier {
     /// The camera model.
     let model: CameraModel
@@ -27,7 +27,10 @@ struct HeldRecordingAlert: ViewModifier {
     /// - Returns: The view.
     func body(content: Content) -> some View {
         let isHeld = model.video.heldDetails != nil
-        content.alert(
+        // Behind the alert only the live picture stays: the controls can't be used while it waits, and
+        // Apple's audit reported their dimmed texts, which nothing can reach, as inaccessible
+        // (docs/TESTING.md, "The camera's texts behind Keep This Video?"). They keep their places.
+        content.opacity(isHeld ? 0 : 1).alert(
             Text(verbatim: HeldRecordingText.title),
             isPresented: $question.isShown,
             presenting: model.video.heldDetails
