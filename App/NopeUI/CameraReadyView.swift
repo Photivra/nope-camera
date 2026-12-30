@@ -1389,7 +1389,7 @@ struct CameraReadyView: View {
 
     /// Whether Video's format line lies under the picture in the column layout: where the status
     /// lies above it.
-    private var columnFormatLineLiesOutside: Bool { columnStatusLiesOutside }
+    private var columnFormatLineLiesOutside: Bool { model.video.isOn && columnStatusLiesOutside }
 
     /// Whether Photo's drive strip lies under the picture in the column layout: where the status
     /// lies above the picture.
