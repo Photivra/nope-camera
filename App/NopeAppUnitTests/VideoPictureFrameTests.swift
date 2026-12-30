@@ -315,6 +315,22 @@ struct VideoPictureFrameTests {
     /// An iPad's column: 22 points more on the controls' side, so 11 toward them. A photo on a
     /// 440 point wide iPhone held sideways: 106 points at the far end and 14 at the lens row, with
     /// the status line's 44 points free.
+    @Test func aTallVideosRowsLieBesideItWhereThatMakesItLarger() {
+        let area = CGSize(width: 564, height: 834)
+        #expect(VideoPictureFrame.rowsBesidePictureWidth == 132)
+        // 16:9 upright: 722 points tall with 56 points of room above and under it, 768 with the band.
+        #expect(VideoPictureFrame.rowsLieBesidePicture(area: area, videoRatio: 9.0 / 16, room: 56, band: 132))
+        // Open gate (3024 x 4224): 722 tall with the room, 603 with the band.
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: area, videoRatio: 3024.0 / 4224, room: 56, band: 132))
+        // A negative room counts as none: the picture is then as tall with it as with the band.
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: CGSize(width: 900, height: 600), videoRatio: 9.0 / 16, room: -8, band: 132))
+        // Before the space, the shape or the band is known.
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: CGSize(width: 0, height: 834), videoRatio: 0.5, room: 56, band: 132))
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: CGSize(width: 564, height: 0), videoRatio: 0.5, room: 56, band: 132))
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: area, videoRatio: 0, room: 56, band: 132))
+        #expect(!VideoPictureFrame.rowsLieBesidePicture(area: area, videoRatio: 0.5, room: 56, band: 0))
+    }
+
     @Test func theColumnsButtonsStandMidwayBetweenThePictureAndTheScreensEdge() {
         // A 13-inch iPad: the picture fills its area and is moved 11 points toward the controls,
         // so the column moves 5.5 points away from it (6, in whole points).

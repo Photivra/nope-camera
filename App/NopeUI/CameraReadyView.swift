@@ -843,7 +843,7 @@ struct CameraReadyView: View {
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
         }
-        // The rows reach into the upper half of the Home indicator's inset (``stackedShutterRowReach``).
+        // The rows reach into the Home indicator's inset (``stackedShutterRowReach``).
         .padding(.bottom, -stackedShutterRowReach)
     }
 
@@ -884,7 +884,8 @@ struct CameraReadyView: View {
     /// On an iPhone Duo too (the maintainer's decision of 2026-12-30), where the picture is at the
     /// screen's leading edge and all the black is on the controls' side.
     private var columnControlsOffset: CGFloat {
-        guard layout == .column else { return 0 }
+        // With the rows in a band beside the picture, the column stays beside the band.
+        guard layout == .column, !columnRowsLieBesidePicture else { return 0 }
         let toward = VideoPictureFrame.columnControlsShift(
             areaWidth: columnAreaSize.width, pictureWidth: columnPictureHeight * columnPictureAspectRatio,
             pictureShift: abs(columnPictureShift), pictureIsLeading: columnPictureKeepsLeadingEdge)
@@ -1269,8 +1270,8 @@ struct CameraReadyView: View {
             height: max(size.height + stackedShutterRowReach - statusLineHeight - CameraLayout.shutterRowHeight, 0))
     }
 
-    /// How far the stacked layout's rows reach below the safe area, in points: the upper half of
-    /// the Home indicator's inset (``VideoPictureFrame/shutterRowReach(bottomInset:)``), as under a
+    /// How far the stacked layout's rows reach below the safe area, in points: the Home
+    /// indicator's inset (``VideoPictureFrame/shutterRowCenteringReach(bottomInset:)``), as under a
     /// wide video. The inset is empty space under the shutter, so the rows share it: the lens row
     /// is further from the picture and the shutter lower (the maintainer's decision of 2026-12-30:
     /// "since there is dead space under the record button and the row with the lenses is tight
@@ -1278,7 +1279,9 @@ struct CameraReadyView: View {
     /// safe area takes its touches because the camera's own view reaches the screen's lower edge
     /// (`reachingLowerEdge(wrap:)`).
     private var stackedShutterRowReach: CGFloat {
-        VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
+        // The whole inset, as a wide video's row, so the shutter is as far from the screen's edge
+        // as from the drive strip (the maintainer's decisions of 2026-12-30).
+        VideoPictureFrame.shutterRowCenteringReach(bottomInset: bottomInset)
     }
 
     /// Whether the lens row and drive strip overlay the bottom of the picture in the stacked
@@ -1489,6 +1492,15 @@ struct CameraReadyView: View {
                         .frame(height: 0, alignment: .bottom)
                 }
             }
+            // Or both in a band beside the picture, as tall as it, where that makes it larger
+            // (``columnRowsLieBesidePicture``): a frame without width at the picture's trailing
+            // edge, with the band starting on it.
+            .overlay(alignment: .trailing) {
+                if columnRowsLieBesidePicture {
+                    columnRowsBesidePicture
+                        .frame(width: 0, alignment: .leading)
+                }
+            }
             .overlay(alignment: .bottom) {
                 if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
                     // The same at the lower edge, with the line hanging from it.
@@ -1607,6 +1619,11 @@ struct CameraReadyView: View {
     /// video upright on the open iPhone Duo).
     private var columnPictureLimit: CGSize {
         guard !hasSideStrip else { return CGSize(width: CGFloat.infinity, height: .infinity) }
+        if columnRowsLieBesidePicture {
+            // All the height, and the width the band beside it leaves.
+            return CGSize(
+                width: max(columnAreaSize.width - VideoPictureFrame.rowsBesidePictureWidth, 0), height: columnAreaSize.height)
+        }
         return VideoPictureFrame.columnPictureLimit(
             area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), room: columnStatusRoom,
             takesWholeSpace: columnVideoTakesWholeSpace)
@@ -1680,12 +1697,49 @@ struct CameraReadyView: View {
     /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:isSideways:)``): both or neither,
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
-        VideoPictureFrame.liesOutsidePicture(
+        !columnRowsLieBesidePicture && VideoPictureFrame.liesOutsidePicture(
             // The rows' visible backing is 28 points in a 44 point target (measured), so with 2
             // points beside the target it has 10 on each side. 51.7 points hold it on the open
             // iPhone Duo, turned.
             height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
             isSideways: rotation.isSideways)
+    }
+
+    /// Whether Video's status and format line lie in a band beside the picture
+    /// (``VideoPictureFrame/rowsLieBesidePicture(area:videoRatio:room:band:)``): on the open
+    /// iPhone Duo, turned, with a video that is larger that way, as 16:9 is (the maintainer's
+    /// decision of 2026-12-30: "Rows beside the frame"). The column of controls then stays in
+    /// its place, beside the band (``columnControlsOffset``).
+    private var columnRowsLieBesidePicture: Bool {
+        guard layout == .column, !hasSideStrip, columnPictureKeepsLeadingEdge, model.video.isOn, !rotation.isSideways else {
+            return false
+        }
+        return VideoPictureFrame.rowsLieBesidePicture(
+            area: columnAreaSize, videoRatio: columnPictureAspectRatio, room: columnStatusRoom,
+            band: VideoPictureFrame.rowsBesidePictureWidth)
+    }
+
+    /// Video's status, sound meter and state pills at the top of the band beside the picture and
+    /// its format line at the foot, each under the other and wrapped to the band's width.
+    private var columnRowsBesidePicture: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                recordingStatus
+                if showsControls, let plan = model.video.plan {
+                    VideoFormatStatus(format: plan.format, styleName: shownStyleName, isRecording: model.video.state.isActive)
+                }
+                if showsControls { soundStatus }
+                statePills
+            }
+            Spacer(minLength: NopeSpace.xs)
+            if showsControls, !isQuickMenuOpen {
+                VideoFormatLine(model: model, isBesideMeter: true)
+                    // Only text while a recording is under way.
+                    .allowsHitTesting(!model.video.state.isActive)
+            }
+        }
+        .padding(NopeSpace.xs)
+        .frame(width: VideoPictureFrame.rowsBesidePictureWidth, alignment: .leading)
     }
 
     /// Whether Video's format line lies under the picture in the column layout: where the status
@@ -2420,7 +2474,14 @@ struct CameraReadyView: View {
                 ) {
                     if isColumn {
                         // Above the picture where the space there holds it (``columnStatusLiesOutside``).
-                        if !columnStatusLiesOutside { columnStatus } else if columnMeterOnPicture { soundStatus }
+                        // In the band beside it, nothing of the status is on the picture.
+                        if columnRowsLieBesidePicture {
+                            EmptyView()
+                        } else if !columnStatusLiesOutside {
+                            columnStatus
+                        } else if columnMeterOnPicture {
+                            soundStatus
+                        }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
                         // it. Upright, the sound meter and the format line are under it as one row;
@@ -2470,7 +2531,7 @@ struct CameraReadyView: View {
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
                                     // Under the picture where the space there holds it.
-                                    if !columnFormatLineLiesOutside { columnFormatLine }
+                                    if !columnFormatLineLiesOutside, !columnRowsLieBesidePicture { columnFormatLine }
                                 } else if showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
                                     columnDriveStrip
                                         .transition(.opacity)

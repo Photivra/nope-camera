@@ -310,44 +310,33 @@ extension NopeAppUITests {
     /// 1.3 and 1.7: the picture is where it was before issue #116, below the safe area's top
     /// inset and the status line, as measured on the iOS 27.2 Simulators. Screens not listed are
     /// checked against the rule alone.
-    /// Since the rows reach into the upper half of the Home indicator's inset (the maintainer's
-    /// decision of 2026-12-30), the spare height of a screen with that inset is 17 points more:
-    /// the gaps are worked out from the rule, and are not measured yet.
+    /// Since the rows reach through the whole Home indicator's inset and the spare height is
+    /// shared in quarters (the maintainer's decisions of 2026-12-30), the gaps are those of
+    /// `CameraShellTests`' table, worked out from the rule, and are not measured yet.
     private static let designedRows: [(size: CGSize, pictureTop: CGFloat, rowGap: CGFloat, topGap: CGFloat)] = [
         (CGSize(width: 375, height: 667), 64, 0, 0),
         (CGSize(width: 375, height: 812), 94, 5, 0),
-        (CGSize(width: 393, height: 852), 103, 8, 0),
-        (CGSize(width: 402, height: 874), 106, 8, 6),
-        (CGSize(width: 390, height: 844), 91, 8, 6),
-        (CGSize(width: 414, height: 896), 92, 13, 11),
-        (CGSize(width: 430, height: 932), 103, 14, 12),
-        (CGSize(width: 440, height: 956), 106, 16, 14),
-        (CGSize(width: 428, height: 926), 91, 16, 14),
+        (CGSize(width: 393, height: 852), 103, 9, 9),
+        (CGSize(width: 402, height: 874), 106, 11, 11),
+        (CGSize(width: 390, height: 844), 91, 11, 11),
+        (CGSize(width: 414, height: 896), 92, 16, 16),
+        (CGSize(width: 430, height: 932), 103, 16, 16),
+        (CGSize(width: 440, height: 956), 106, 18, 18),
+        (CGSize(width: 428, height: 926), 91, 19, 19),
     ]
 
-    /// `CameraLayout.roomyStackedSpareHeight`: the least spare height at which the lens row gets
-    /// space above it.
-    private static let roomySpare: CGFloat = 24
-
-    /// `CameraLayout.rowShare(spareHeight:)`: the part of the spare height, after its first 2
-    /// points, that goes under the lens row: a third, or a quarter on a screen with room, where
-    /// another quarter goes above the row.
-    private static func rowShare(spareHeight: CGFloat) -> CGFloat {
-        spareHeight >= roomySpare ? 0.25 : 1.0 / 3.0
-    }
-
-    /// The gap the design gives a spare height (`CameraLayout.rowGap(spareHeight:)`).
+    /// The gap the design gives a spare height (`CameraLayout.rowGap(spareHeight:)`): a quarter
+    /// of it, and at least its first 2 points.
     private static func designedRowGap(spareHeight: CGFloat) -> CGFloat {
         guard spareHeight > 0 else { return 0 }
-        let rest = max(spareHeight - rowGapFirst, 0) * rowShare(spareHeight: spareHeight)
-        return min((min(spareHeight, rowGapFirst) + rest).rounded(.down), rowGapCap)
+        return min(max(min(spareHeight, rowGapFirst), spareHeight / 4).rounded(.down), rowGapCap)
     }
 
     /// The space the design adds above the lens row for a spare height
-    /// (`CameraLayout.lensRowTopGap(spareHeight:)`).
+    /// (`CameraLayout.lensRowTopGap(spareHeight:)`): a quarter of it.
     private static func designedTopGap(spareHeight: CGFloat) -> CGFloat {
-        guard spareHeight >= roomySpare else { return 0 }
-        return min(((spareHeight - rowGapFirst) * 0.25).rounded(.down), rowGapCap)
+        guard spareHeight > 0 else { return 0 }
+        return min((spareHeight / 4).rounded(.down), rowGapCap)
     }
 
     /// The frames of every target in the stacked layout's rows, by name.

@@ -376,6 +376,32 @@ enum VideoPictureFrame {
         return withRoom >= inPhotoArea
     }
 
+    /// The width of the band beside a video's picture that holds its status and its format line,
+    /// one under the other, in points: 132, which is 116 for the rows with 8 on each side. An
+    /// approximation: the recording time's pill was read as about 120 points wide and the sound
+    /// meter as about 97 from an iOS 27.2 Simulator picture, so the time's pill may need to
+    /// shrink; to be measured.
+    static let rowsBesidePictureWidth: CGFloat = 132
+
+    /// Whether a video's status and format line lie in a band beside its picture, not above and
+    /// under it: where the picture is then larger (the maintainer's decision of 2026-12-30, of a
+    /// 16:9 video upright on the open iPhone Duo, turned: "Rows beside the frame"). A video
+    /// taller than the space is wide gains height from the rows' room; a squarer one, such as
+    /// open gate, would lose width to the band and keeps its rows above and under it.
+    ///
+    /// - Parameters:
+    ///   - area: The space beside the column, in points.
+    ///   - videoRatio: The video's shape as the space lies, width to height.
+    ///   - room: The room kept above the picture, and the same under it, for the rows, in points.
+    ///   - band: The band's width, in points (``rowsBesidePictureWidth``).
+    /// - Returns: Whether the picture is taller with the band; `false` before the space is measured.
+    static func rowsLieBesidePicture(area: CGSize, videoRatio: CGFloat, room: CGFloat, band: CGFloat) -> Bool {
+        guard area.width > 0, area.height > 0, videoRatio > 0, band > 0 else { return false }
+        let withRoom = min(area.height - 2 * max(room, 0), area.width / videoRatio)
+        let withBand = min(area.height, (area.width - band) / videoRatio)
+        return withBand > withRoom
+    }
+
     /// How far the picture is moved toward the side with more empty space, in points, so that
     /// the space on both sides of it looks the same (the maintainer's request of 2026-12-30:
     /// "Where possible in photo and video mode try to keep dead space on either side of the frame

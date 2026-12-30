@@ -303,6 +303,23 @@ midway between the picture's end and the screen's edge, upright and held sideway
 2026-12-30: "center the buttons horizontally in the column beside the frame", then "center them vertically in the
 row under the frames"). The picture's size still comes from half the inset, so it does not change. Not measured.
 
+**Photo's rows, from 2026-12-30.** This replaces the shares of 1.2 and 1.7. The rows reach into the whole Home
+indicator inset, and the spare height is shared in quarters: above the lens row, between the lens row and the
+drive strip, above the shutter and under it (`CameraLayout.rowGap`, `lensRowTopGap`), on every iPhone with spare
+height, so the picture's end, the lens controls, the strip, the shutter and the screen's edge stand evenly apart
+(the maintainer: "keep the spacing around the button columns proportional"). Measured before, in points, iOS 27.2
+Simulator: 6, 11, 10, 27 at 375 × 812; 12, 14, 13, 29 at 402 × 874; 18, 20, 18, 35 at 430 × 932; 20, 22, 20, 37
+at 440 × 956. By the rule, not measured: about 13, 17, 23 and 25 points each. A 375 × 667 screen has no spare
+height and is unchanged.
+
+**Rows beside the picture, open iPhone Duo, turned (2026-12-30).** A 16:9 video upright there was held back by
+the room for its status above it and its format line under it. Where the picture is larger that way
+(`VideoPictureFrame.rowsLieBesidePicture`), the status, the sound meter, the pills and the format line stand in a
+band of 132 points beside the picture, one under the other, and the picture takes the camera's full height (the
+maintainer's decision: "Rows beside the frame"). The column of controls then stays beside the band and is not
+centered. Open gate keeps its rows above and under it. The band's width is an approximation from a Simulator
+picture; the gain, about 5% each way by the rule, is not measured.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.
