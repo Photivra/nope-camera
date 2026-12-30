@@ -490,7 +490,10 @@ extension NopeAppUITests {
         for ((name, frame), (_, before)) in zip(sideways, upright) {
             let message = "\(context): \(name) is at \(frame), upright at \(before)"
             XCTAssertEqual(frame.minX, before.minX, accuracy: Self.rounding, message, file: file, line: line)
-            XCTAssertEqual(frame.maxX, before.maxX, accuracy: Self.rounding, message, file: file, line: line)
+            // Sideways the button has its symbol alone, without "Auto" or "Manual": narrower, from the same edge.
+            if name != "ManualControlsButton" {
+                XCTAssertEqual(frame.maxX, before.maxX, accuracy: Self.rounding, message, file: file, line: line)
+            }
             XCTAssertEqual(frame.minY, before.minY, accuracy: Self.rounding, message, file: file, line: line)
             XCTAssertEqual(frame.maxY, before.maxY, accuracy: Self.rounding, message, file: file, line: line)
         }
