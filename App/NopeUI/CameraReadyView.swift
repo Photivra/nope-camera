@@ -1060,8 +1060,17 @@ struct CameraReadyView: View {
     private var wideVideoRowHeights: [CGFloat] {
         let meterRowHeight = wideMeterRowRestingHeight > 0
             ? max(wideMeterRowHeight, wideMeterRowRestingHeight + wideMeterRowWrapAllowance) : 0
-        return [wideStatusHeight, meterRowHeight]
+        // The meter's row stands closer under the status than the rows' gap, so it counts for less.
+        let tightened = max(meterRowHeight - (NopeSpace.xs - wideVideoStatusRowGap), 0)
+        return [wideStatusHeight, tightened]
     }
+
+    /// The space between a wide video's status and the sound meter's row under it, in points:
+    /// none. Each row's backing is 28 points in a 44 point row, so the pills are then 16 points
+    /// apart, not 24 (the maintainer's request of 2026-12-30: "when there are 2 levels of these
+    /// info pills have the rows be tighter"; 24 read from an iOS 27.2 Simulator picture). The
+    /// rows' touch areas meet and don't overlap.
+    private var wideVideoStatusRowGap: CGFloat { 0 }
 
     /// The rows the space above the picture holds: the status at the tallest it has been, the
     /// sound meter's row at its height during a recording, which is the tallest it has been or
@@ -1156,7 +1165,7 @@ struct CameraReadyView: View {
                 // picture's upper edge (a frame without height, as in the column layout).
                 .overlay(alignment: .topLeading) {
                     if wideVideoRowsAbovePicture > 0 {
-                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                        VStack(alignment: .leading, spacing: wideVideoStatusRowGap) {
                             wideVideoStatusRow
                             if wideVideoRowsAbovePicture > 1, showsControls { wideVideoMeterRow }
                         }
@@ -2418,7 +2427,7 @@ struct CameraReadyView: View {
                         // held sideways they are at the picture's lower edge as held, in the bottom
                         // stack (the maintainer's decision of 2026-12-29: "Move audio and fps overlays
                         // to bottom of screen"; issue #439). The lens row has the picture's other end.
-                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                        VStack(alignment: .leading, spacing: wideVideoStatusRowGap) {
                             // Each row is here only where the space above the picture doesn't
                             // hold it (``wideVideoRowsAbovePicture``).
                             if wideVideoRowsAbovePicture < 1 { wideVideoStatusRow }
