@@ -467,7 +467,7 @@ extension NopeAppUITests {
     }
 
     /// Issue #116 on iPhone: the spare height below the picture is shared between the gap under
-    /// the lens row and the shutter row; the picture keeps its size and place; every target is 44
+    /// the lens row and the shutter row; the picture keeps its size, and its place while upright; every target is 44
     /// points and 8 points from the next row. Checked in full auto, with manual controls on,
     /// sideways both ways, right to left and in night mode, each with an accessibility audit.
     @MainActor
@@ -492,7 +492,15 @@ extension NopeAppUITests {
             for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
                 try turnSideways(app, to: orientation)
                 let context = "\(testCase.name), sideways \(orientation.rawValue)"
-                XCTAssertEqual(app.otherElements["Viewfinder"].frame, portraitPicture, "\(context): the picture moved when the iPhone turned")
+                // Held sideways the picture keeps its size and moves up into the empty status
+                // line, at most by that line's height (testCameraSpacingSideways; the maintainer's
+                // request of 2026-12-30: 106 to 62 points on a 402 point wide iPhone).
+                let picture = app.otherElements["Viewfinder"].frame
+                XCTAssertEqual(picture.width, portraitPicture.width, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+                XCTAssertEqual(picture.height, portraitPicture.height, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+                XCTAssertEqual(picture.minX, portraitPicture.minX, accuracy: Self.rounding, "\(context): the picture moved sideways when the iPhone turned")
+                XCTAssertLessThanOrEqual(picture.minY, portraitPicture.minY + Self.rounding, "\(context): the picture moved toward the rows when the iPhone turned")
+                XCTAssertGreaterThanOrEqual(picture.minY, portraitPicture.minY - Self.statusRow - Self.rounding, "\(context): the picture moved further than the status line's height")
                 assertRowsShareTheSpareHeight(app, context)
             }
             XCUIDevice.shared.orientation = .portrait
