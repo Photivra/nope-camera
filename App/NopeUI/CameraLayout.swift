@@ -116,27 +116,57 @@ enum CameraLayout: Equatable {
     static var sideStripShutter: CGFloat { 60 }
 
     /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
-    /// the Photo and Video button and Switch Camera, 8 points apart; where Video has a pause,
-    /// Pause above them, all 4 points apart (``sideStripGap(hasPause:)``). It is kept in every
-    /// state of a mode (ready, recording, controls hidden), so the shutter never moves there.
+    /// the Photo and Video button and Switch Camera, and where Video has a pause, Pause above
+    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``).
+    /// It is kept in every state of a mode (ready, recording, controls hidden), so the shutter
+    /// never moves there.
     ///
-    /// - Parameter hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
-    /// - Returns: 156 points without Pause, 196 with it.
-    static func sideStripLowerHeight(hasPause: Bool) -> CGFloat {
-        let gap = sideStripGap(hasPause: hasPause)
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    ///   - gap: The space between the strip's controls, in points.
+    /// - Returns: 156 points without Pause at 8 points apart, 196 with it at 4.
+    static func sideStripLowerHeight(hasPause: Bool, gap: CGFloat) -> CGFloat {
         let buttons = NopeSize.quick + 2 * (gap + NopeSize.minTarget)
         return hasPause ? buttons + gap + NopeSize.minTarget : buttons
     }
 
-    /// The space between the controls of a side strip, in points: 8, and 4 where Pause stands in
-    /// it too, so that one more button fits the strip's height (the maintainer's rule of
-    /// 2026-12-30 that Pause always shows where a recording can be paused). Every button keeps
-    /// its 44 point touch area.
+    /// The least space between the controls of a side strip, in points: 4, so that every control
+    /// fits the strip of a closed iPhone Duo with Pause in it (the maintainer's rule of
+    /// 2026-12-30 that Pause always shows where a recording can be paused).
+    static var sideStripLeastGap: CGFloat { NopeSpace.xxs }
+
+    /// The most space between the controls of a side strip, in points: 16, the widest the
+    /// column's controls stand apart anywhere (``columnShutterGap(columnHeight:)``).
+    static var sideStripMostGap: CGFloat { NopeSpace.m }
+
+    /// The space between the controls of a side strip, and under the last one, in points: the
+    /// strip's free height shared evenly between them, so that no two controls touch where
+    /// others have room (the maintainer's request of 2026-12-30: "give them proportional space
+    /// between them so they have breathing room"). Every button keeps its 44 point touch area.
     ///
-    /// - Parameter hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
-    /// - Returns: The space, in points.
-    static func sideStripGap(hasPause: Bool) -> CGFloat {
-        hasPause ? NopeSpace.xxs : NopeSpace.xs
+    /// The controls counted are those of the ready camera, in every state: Settings, the lenses,
+    /// Manual Controls and Q above the shutter (`upperHeight`, `upperCount`), the shutter, Pause
+    /// where Video has one, Last Photo, the Photo and Video button and Switch Camera. So the
+    /// space is the same while recording and with the controls hidden, and the shutter stays.
+    ///
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    ///   - stripHeight: The strip's height under the system's clock, in points; zero before it
+    ///     is measured.
+    ///   - upperHeight: The heights of the controls above the shutter together, without the
+    ///     space between them, in points; zero before they are measured.
+    ///   - upperCount: How many controls stand above the shutter.
+    /// - Returns: The space, between 4 and 16 points; before the strip is measured, 4 with
+    ///   Pause and 8 without.
+    static func sideStripGap(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+        guard stripHeight > 0, upperHeight > 0, upperCount > 0 else {
+            return hasPause ? sideStripLeastGap : NopeSpace.xs
+        }
+        let lower = sideStripLowerHeight(hasPause: hasPause, gap: 0)
+        // One space after every control: between them, and under the last.
+        let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0))
+        let free = stripHeight - upperHeight - sideStripShutter - lower
+        return min(max(free / count, sideStripLeastGap), sideStripMostGap)
     }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the
