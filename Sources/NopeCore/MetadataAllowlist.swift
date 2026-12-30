@@ -123,6 +123,15 @@ public struct MetadataAllowlist: Equatable, Sendable {
     /// Whether XMP dates may carry a time zone.
     public let allowsTimeZoneDates: Bool
 
+    /// The tags the app's policy knows (``MetadataPolicy/knownTags``): one of them in a file without
+    /// being allowed is blocked, not unrecognized.
+    public var knownTags: Set<TagID> = []
+    /// The ImageIO properties of the policy's fields, which are known in the same way.
+    public var knownImageIOKeys: Set<ImageIOKey> = []
+    /// What happens to a file with an entry that is neither allowed nor known and blocked
+    /// (``MetadataPolicy/unrecognizedEntries``).
+    public var unrecognizedEntries: UnrecognizedEntries = .refused
+
     /// Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
     ///
     /// - Parameters:

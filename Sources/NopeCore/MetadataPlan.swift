@@ -287,7 +287,7 @@ public struct MetadataPlan: Equatable, Sendable {
         }
         if settings.isOn(.makerNotes) { wildcardDictionaries.insert(MetadataField.makerApple) }
         let imageIOKeys = Set(fields.flatMap(\.imageIOKeys) + derivedKeys.map { ImageIOKey(nil, $0) })
-        return MetadataAllowlist(
+        var list = MetadataAllowlist(
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
@@ -297,6 +297,10 @@ public struct MetadataPlan: Equatable, Sendable {
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),
             ],
             allowsSubSecondDates: settings.isOn(.subSecondTime), allowsTimeZoneDates: settings.isOn(.timeZone))
+        list.knownTags = policy.knownTags
+        list.knownImageIOKeys = Set(policy.fields.flatMap(\.imageIOKeys))
+        list.unrecognizedEntries = policy.unrecognizedEntries
+        return list
     }
 
     /// Builds the ImageIO property dictionary to write a file with, from the system's metadata.

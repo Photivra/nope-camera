@@ -130,6 +130,21 @@ extension MetadataField {
     static let gps = "{GPS}"
     /// ImageIO's Apple maker note dictionary, `kCGImagePropertyMakerAppleDictionary`.
     static let makerApple = "{MakerApple}"
+
+    /// Tags the package knows and no switch turns on: each can tie a file to a person, a device or
+    /// another file. By their names in Exif 2.32 (4.6.5 and 4.6.6), TIFF 6.0 and DNG 1.7:
+    /// `UserComment`, `ImageUniqueID`, `CameraOwnerName`, `BodySerialNumber` and `LensSerialNumber`
+    /// in the Exif directory; `DocumentName`, `HostComputer`, the IPTC and Photoshop resource tags,
+    /// `CameraSerialNumber`, `DNGPrivateData`, `RawDataUniqueID`, `OriginalRawFileName` and
+    /// `OriginalRawFileData` in the first directory.
+    ///
+    /// **Assumption:** the list holds what the standards name; which of them a camera writes is
+    /// settled by the device sweep (docs/TESTING.md, "Entry sweep").
+    public static let knownIdentifiers: Set<MetadataAllowlist.TagID> = Set(
+        [0x9286, 0xA420, 0xA430, 0xA431, 0xA435].map { MetadataAllowlist.TagID(.exif, $0) }
+            + [0x010D, 0x013C, 0x83BB, 0x8649, 0xC62F, 0xC634, 0xC65D, 0xC68B, 0xC68C].map {
+                MetadataAllowlist.TagID(.primary, $0)
+            })
     /// ImageIO's IPTC dictionary, `kCGImagePropertyIPTCDictionary`. ImageIO mirrors the artist
     /// and copyright into it when it writes a HEIF.
     static let iptc = "{IPTC}"

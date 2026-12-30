@@ -693,7 +693,7 @@ public struct PhotoSaver: Sendable {
             }
             return readBack
         }
-        let violations = MetadataVerifier.violations(
+        let violations = MetadataVerifier.blocking(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed, developSettings: developSettings),
             expectedRawImageData: rawImageData)
         guard violations.isEmpty else { throw .metadataNotAllowed }

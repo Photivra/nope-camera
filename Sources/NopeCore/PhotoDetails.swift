@@ -597,7 +597,8 @@ extension PhotoDetails {
             files: files.map {
                 fileDetails(
                     $0, options: options, appName: plan.softwareName,
-                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields,
+                    unrecognized: unrecognizedEntries(in: $0, plan: plan))
             },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
@@ -615,6 +616,33 @@ extension PhotoDetails {
             genericCameraModel: plan.metadataText.genericCameraModel)
     }
 
+    /// The entries a saved file holds although its allowlist doesn't name them: what a policy that
+    /// keeps unrecognized entries let pass (``UnrecognizedEntries/kept``).
+    ///
+    /// - Parameters:
+    ///   - checked: The saved file with its read-back.
+    ///   - plan: The plan it was written with.
+    /// - Returns: The identifiers of those entries, as ``MetadataComparison`` names its items; empty
+    ///   under a policy that refuses them, whose files hold none.
+    static func unrecognizedEntries(in checked: CheckedFile, plan: MetadataPlan) -> Set<String> {
+        let file = checked.readBack.file
+        // The file passed its check, so its own develop settings and RAW data are the expected ones.
+        let allowlist = plan.allowlist(
+            for: checked.file.format, signed: checked.file.contentCredentials != nil,
+            developSettings: file.developSettings.first)
+        let violations = MetadataVerifier.violations(
+            in: checked.readBack, allowlist: allowlist, expectedRawImageData: file.rawImageData)
+        return Set(
+            violations.filter { MetadataVerifier.isUnrecognized($0, allowlist: allowlist) }.compactMap { violation in
+                switch violation {
+                case .unexpectedTag(let id): "tag:\(id.directory.rawValue):\(id.tag)"
+                case .unexpectedBlock(let block): "block:\(block)"
+                case .unexpectedXMPProperty(let name): "xmp:\(name.namespace)\(name.name)"
+                default: nil
+                }
+            })
+    }
+
     /// One file's details.
     ///
     /// - Parameters:
@@ -623,10 +651,12 @@ extension PhotoDetails {
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
     ///   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
+    ///   - unrecognized: The entries the file was saved with although no list names them
+    ///     (``unrecognizedEntries(in:plan:)``).
     /// - Returns: The details.
     static func fileDetails(
         _ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(),
-        appName: String, genericCameraModel: String, fields: [MetadataField]
+        appName: String, genericCameraModel: String, fields: [MetadataField], unrecognized: Set<String> = []
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -645,7 +675,8 @@ extension PhotoDetails {
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
             processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory, fields: fields),
-            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
+            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel, unrecognized: unrecognized),
+            rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
             preview: isRAW ? Preview(inventory.previews.first) : nil,
