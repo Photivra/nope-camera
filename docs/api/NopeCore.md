@@ -45974,6 +45974,10 @@ lists what its authors found in files, not by Apple's documentation: a Live Phot
 and scores, the Photos variation, the orientation, still image time and detected faces of
 timed metadata, the scene's light, and the spatial and style items.
 
+Three were read from an iPhone's own recordings before the app's copy removed them (iPhone17,2,
+iOS 27.3.1, 2026-12-30): Apple's maker notes 74 and 97 on a track, and the segment identifier
+of a timed metadata track.
+
 ## `MovieMetadataField/lensModel`
 
 public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
