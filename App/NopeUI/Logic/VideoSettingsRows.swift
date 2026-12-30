@@ -70,7 +70,7 @@ enum VideoSettingsRows {
         switch group {
         case .whatIsRecorded: [.videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
-        case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring]
+        case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly:
@@ -111,6 +111,7 @@ enum VideoSettingsRows {
         case .videoSmoothFocus: \.smoothsFocus
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .videoUncompressedSound: \.recordsUncompressedSound
+        case .videoSoundProcessing: \.usesSystemSoundProcessing
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
         case .videoNormalContrast: \.showsNormalContrast

@@ -45,12 +45,19 @@ hold for this app, and the values behind them are set in its configuration folde
      multi-frame capture. For Photivra Nope Camera this is set in its capture configuration
      file, `App/NopeUI/Configs/CaptureConfig.swift`. The package's RAW is single-frame Bayer RAW
      only, for every app ("The package's guarantees").
+   - Where iOS lets an app turn processing off, the app turns it off. A setting, off by default
+     and labeled as processing, turns it on only where off breaks something people need (the
+     maintainer's decision of 2026-12-29).
    - Video (from 1.3.0) offers the least processed format the device has, and each format says what
-     it processes. Frames are never merged. Stabilization is off unless the person turns it on, and
-     is labeled as processing. "Single-frame Bayer RAW" is said of photos only.
+     it processes. The app never merges frames; the camera's own noise reduction may.
+     Stabilization is off unless the person turns it on, and is labeled as processing.
+     "Single-frame Bayer RAW" is said of photos only.
    - Signing is the person's choice and off by default. When it is on, every photo and video is
      signed, with a fresh key per file, and one that could not be signed says so.
    - Nothing in the app or its files can track the user.
+   - Anything in a file that could tie it to a person, a device or another file is off by
+     default; a setting turns it on. What can't be removed is said plainly (the maintainer's
+     decision of 2026-12-29).
    - User-facing wording never claims more than is true. Say "as little processing as the camera
      allows", never "zero processing". "Unprocessed RAW" may name the single-frame Bayer RAW file
      in a headline, a subtitle or a caption, but only with "one frame" or "as little processing as

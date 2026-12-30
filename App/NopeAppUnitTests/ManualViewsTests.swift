@@ -213,8 +213,8 @@ struct ManualViewsTests {
             offersAssistantAccessPage: true, offersRateOrReview: true, offersVideo: true, offersSlowMotion: true, offersFlickerHint: true,
             offersCleanMonitor: true, offersDrives: true,
             offersPhotoDrives: true, offersReservedStorage: true, offersWatchHaptics: true,
-            offersVideoSmoothFocus: true, offersOpticalStabilization: true, offersCameraControl: true,
-            offersTooCloseHint: true, offersLensFocalLengths: true)
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true,
+            offersCameraControl: true, offersTooCloseHint: true, offersLensFocalLengths: true)
         for name in names {
             #expect(!none.has(name), "\(name)")
             #expect(all.has(name), "\(name)")

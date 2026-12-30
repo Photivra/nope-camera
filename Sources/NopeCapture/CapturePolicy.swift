@@ -307,6 +307,12 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``,
     /// ``PhotoSettingsFactory/stabilizesBracket(_:supported:)``).
     let stabilizesLens: Bool
+    /// Whether a processed photo taken with the flash lets the camera reduce red eyes
+    /// (`CaptureRequest.reducesRedEye`). A processing switch of one photo, not of the session:
+    /// the camera changes the eyes in the picture where it finds red ones. ``PhotoSettingsFactory``
+    /// sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled` from it on every photo
+    /// (``PhotoSettingsFactory/reducesRedEye(_:supported:)``), so the camera never decides.
+    let reducesRedEye: Bool
 
     /// Creates a photo plan.
     ///
@@ -319,9 +325,11 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     ///     `CaptureRequest.silent` does.
     ///   - stabilizesLens: Whether the photo asks for lens stabilization. Defaults to `false`, as
     ///     `CaptureRequest.stabilizesLens` does.
+    ///   - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    ///     Defaults to `false`, as `CaptureRequest.reducesRedEye` does.
     init(
         rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches,
-        deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false
+        deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false, reducesRedEye: Bool = false
     ) {
         self.rawPixelFormat = rawPixelFormat
         self.processedFormat = processedFormat
@@ -329,6 +337,7 @@ struct PhotoSettingsPlan: Equatable, Sendable {
         self.deviceID = deviceID
         self.silent = silent
         self.stabilizesLens = stabilizesLens
+        self.reducesRedEye = reducesRedEye
     }
 
     /// The same plan, made for one camera.
@@ -338,7 +347,7 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func forCamera(_ deviceID: String) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent, stabilizesLens: stabilizesLens)
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
     }
 
     /// The same plan, asking for silence or not.
@@ -348,7 +357,7 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent, stabilizesLens: stabilizesLens)
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
     }
 
     /// The same plan, asking for lens stabilization or not.
@@ -359,7 +368,18 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func askingForLensStabilization(_ stabilizesLens: Bool) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent, stabilizesLens: stabilizesLens)
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
+    }
+
+    /// The same plan, letting the camera reduce red eyes or not.
+    ///
+    /// - Parameter reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes
+    ///   (`CaptureRequest.reducesRedEye`).
+    /// - Returns: The plan with ``reducesRedEye`` set.
+    func allowingRedEyeReduction(_ reducesRedEye: Bool) -> PhotoSettingsPlan {
+        PhotoSettingsPlan(
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
     }
 }
 
@@ -561,7 +581,7 @@ enum CapturePolicy {
         PhotoSettingsPlan(
             rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
             switches: plan.switches.withFlashMode(flashMode.captureFlashMode), deviceID: plan.deviceID,
-            silent: plan.silent, stabilizesLens: plan.stabilizesLens)
+            silent: plan.silent, stabilizesLens: plan.stabilizesLens, reducesRedEye: plan.reducesRedEye)
     }
 
     /// What a photo taken during a recording asks for (decision V18): the least processed photo the

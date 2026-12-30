@@ -23,8 +23,8 @@ enum MetadataConfig {
     /// Correction Instructions (the maintainer's decision of 2026-12-21) and Noise Data (the
     /// maintainer's decision of 2026-12-24), which every DNG held before it had a switch. Privacy rule:
     /// Lens Correction Instructions starts off in `FactorySettingsConfig` (the decision of 2026-12-25),
-    /// because the camera's values may be the same in every RAW from one device; Noise Data starts on
-    /// there. For another app: any set of `MetadataItem`s, or none.
+    /// because the camera's values may be the same in every RAW from one device; Noise Data starts off
+    /// there too (the decision of 2026-12-29: a detail a file opens without starts off). For another app: any set of `MetadataItem`s, or none.
     static let itemsOutsideRemoveAll: Set<MetadataItem> = [.lensCorrections, .noiseData]
 
     /// The texts written in the app's words (decision 211, item A14): "Generic camera", the

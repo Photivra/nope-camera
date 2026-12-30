@@ -559,6 +559,8 @@ struct VideoBackendTests {
         var settings = VideoSettings.neutral
         settings.stabilization = .standard
         settings.recordsUncompressedSound = true
+        settings.usesSystemSoundProcessing = true
+        settings.reducesLowLightNoise = true
         settings.frameRate = 24
         try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
         let configuration = try #require(await hardware.configurations.last)
@@ -571,6 +573,7 @@ struct VideoBackendTests {
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
         #expect(configuration.recordsUncompressedSound)
+        #expect(configuration.usesSystemSoundProcessing && configuration.reducesLowLightNoise)
         #expect(configuration.microphoneID == "mic" && configuration.microphoneDirection == .front)
     }
 
@@ -588,6 +591,8 @@ struct VideoBackendTests {
         #expect(configuration.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
         #expect(configuration.frameRate == 25)
         #expect(configuration.soundChannels == nil && !configuration.recordsUncompressedSound)
+        // Nothing is asked for that the settings don't ask for.
+        #expect(!configuration.usesSystemSoundProcessing && !configuration.reducesLowLightNoise)
     }
 
     /// Which outputs make the files, and that a camera ready for other files records none of them.

@@ -42,7 +42,7 @@ The new cases:
 | --- | --- |
 | `AssistantAction` | `measureWhiteBalance`, `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
 | `AutoControlIntent` | `setSmoothsPhotoFocus(_:)` |
-| `CameraIntent` | `setAddedFormat(_:)`, `setCaptureControlItems(_:)`, `setLensStabilization(_:)`, `video(_:)` |
+| `CameraIntent` | `setAddedFormat(_:)`, `setCaptureControlItems(_:)`, `setLensStabilization(_:)`, `setRedEyeReduction(_:)`, `video(_:)` |
 | `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
 | `CaptureFormat` | `added(_:)` |
 | `ExposureMode` | `aperturePriority` |
@@ -69,7 +69,7 @@ name.
 | 1.2 | 1.3 |
 | --- | --- |
 | `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default. A second initializer, `init(brand:capture:addedFormats:makeRenderer:)`, takes an app's capture step for the photo formats it adds |
-| `CaptureRequest.init(…correctsDistortion:preference:)` | `init(…correctsDistortion:stabilizesLens:preference:addedFormat:)`; `stabilizesLens` is `false` by default, and `addedFormat` is `nil` by default, the package's own formats |
+| `CaptureRequest.init(…correctsDistortion:preference:)` | `init(…correctsDistortion:stabilizesLens:reducesRedEye:preference:addedFormat:)`; `stabilizesLens` and `reducesRedEye` are `false` by default, and `addedFormat` is `nil` by default, the package's own formats |
 | `AssistSettings.init(…followsFaces:)` | `init(…followsFaces:smoothsFocus:holdsAutomaticValues:)`; both new parameters are `false` by default |
 | `DeviceControls.init(…meteringSpot:)` | `init(…meteringSpot:smoothsFocus:holdsExposure:holdsWhiteBalance:)`; the three new parameters are `false` by default |
 | `ManualCapabilities.init(…supportsNearFocusLimit:)` | `init(…supportsNearFocusLimit:supportsSmoothFocus:)`; `supportsSmoothFocus` is `false` by default |
@@ -203,6 +203,23 @@ Photo then shows a video without its picture).
   `CaptureRequest.stabilizesLens` then asks for it. The package's backend takes such a photo as a
   bracket of one frame, without the flash, on a lens with `Lens.reportsStabilization`. A capture
   backend of your own reads the request's value.
+- **Red-eye reduction is off unless you turn it on.** Up to 1.2 the package left
+  `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled` unset, so the camera decided. From 1.3 every
+  photo's settings say no. An app that offers the choice keeps the person's value itself and sends
+  it with `CameraIntent.setRedEyeReduction(_:)`; each photo's `CaptureRequest.reducesRedEye` then
+  allows it, for a processed photo, where the photo output supports it. A capture backend of your
+  own reads the request's value.
+- **Low light noise reduction for video.** `VideoSettings.reducesLowLightNoise`, off unless an app's
+  factory settings or a setting of its own (`VideoSwitch.lowLightNoiseReduction`) turn it on. From iOS 27 the system turns the camera's low light noise reduction
+  on by itself for a movie output; the package's camera turns that off and sets it from
+  `VideoPlan.reducesLowLightNoise`, where the connection supports it. A `VideoCaptureBackend` of
+  your own reads the plan's value.
+- **The system's sound processing.** `VideoSettings.usesSystemSoundProcessing`, off unless an app's
+  factory settings turn it on. Off, the package's camera sets the audio session's mode to
+  `.measurement`, the least processing the system has; on, to `.videoRecording`, as 1.3's test
+  builds did. With `.measurement` the system may record with one microphone, so read
+  `SoundStatus.supportsStereo` and `directions` before you offer them.
+  `VideoPlan.usesSystemSoundProcessing` tells a `VideoCaptureBackend` of your own.
 - **Smooth autofocus.** `VideoSettings.smoothsFocus` and `NopeSettings.smoothsPhotoFocus`, both off
   unless an app's factory settings turn them on, for a lens with
   `ManualCapabilities.supportsSmoothFocus`. A capture backend of your own applies

@@ -98,6 +98,7 @@
         "too-bright-hint",
         "video-sound",
         "uncompressed-sound",
+        "ios-sound-processing",
         "headphone-monitoring",
         "record-to-a-drive",
         "clip-names",

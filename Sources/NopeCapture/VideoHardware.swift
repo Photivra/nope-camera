@@ -29,6 +29,13 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let soundChannels: VideoSettings.SoundChannels?
     /// Whether to ask for the sound without compression; `false` without sound.
     let recordsUncompressedSound: Bool
+    /// Whether the system processes the sound as for a video recording; `false` asks for the least
+    /// processing the system has (``SoundSessionRules/mode(systemProcessing:)``), and without sound.
+    let usesSystemSoundProcessing: Bool
+    /// Whether the camera may reduce the recording's noise in low light, where it can. `false`
+    /// turns it off and keeps the system from turning it on
+    /// (`AVCaptureConnection.automaticallyEnablesLowLightVideoNoiseReduction`).
+    let reducesLowLightNoise: Bool
     /// The microphone to record with, or `nil` for iOS's choice. Never written into a file.
     let microphoneID: String?
     /// The direction the built-in microphones record from, or `nil` for iOS's choice.
@@ -75,6 +82,8 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
         recordsUncompressedSound = request.plan.recordsUncompressedSound
+        usesSystemSoundProcessing = request.plan.usesSystemSoundProcessing
+        reducesLowLightNoise = request.plan.reducesLowLightNoise
         microphoneID = request.microphoneID
         microphoneDirection = request.microphoneDirection
         lookUse = request.lookUse

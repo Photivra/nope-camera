@@ -8388,6 +8388,22 @@
     "It couldn't be filled up again: there is too little free space." : {
       "comment" : "Second line under Pro Video Storage on the Video page in Settings (issue #22), shown after a video used some of the space iOS keeps free for ProRes and the device has too little free space to fill it up again. \"It\" is Pro Video Storage, named on the row above. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
+    },
+    "iOS Sound Processing" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: lets iOS process the sound of videos as it does for video recording; off by default, so the app asks iOS for the least sound processing it has (issue #22). iOS is the system's name. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: iOS Sound Processing" : {
+      "comment" : "Settings search keywords for iOS Sound Processing on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how much iOS processes the sound of videos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, audio, sound, microphone, processing, raw sound, measurement, flat, level, stereo, mono"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -34,6 +34,6 @@ It is {fact:details.removeAllDefault} until you change it.
   every detail off again.
 - The details under **{ui:Always Saved}** stay in every photo either way. See
   [Choose the details in each file](topic:details-in-each-photo#always).
-- This switch doesn't change {ui:Lens Correction Instructions}, off until you turn it on,
-  {ui:Noise Data} or {ui:Preview in RAW Files}, on until you turn them off,
+- This switch doesn't change {ui:Lens Correction Instructions} or {ui:Noise Data}, off until you
+  turn them on, {ui:Preview in RAW Files}, on until you turn it off,
   [Color Space Tags](topic:color-space-tags) or [Sign Each File](topic:sign-each-photo).

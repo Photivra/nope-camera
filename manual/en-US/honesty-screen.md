@@ -21,6 +21,7 @@ What it never does, and what it does only if you turn it on. The main points:
 
 - **{ui:No Network}**: the app contains no networking code and makes no network connections. You can [check that yourself](topic:no-connections).
 - **{ui:No AI Image Processing}**: the app adds no AI image processing: no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed from that same frame, with none merged. On a lens that can't save RAW, the phone processes the photo first; the app can't turn that off or say what it includes. The camera also processes video before the app receives it. The comparison shot is the phone's fully processed photo, on purpose.
+- **{ui:Built with the Help of LLMs}**: how the app was made.
 
 ## What Video Formats Still Process {#video}
 

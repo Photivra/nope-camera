@@ -7,6 +7,7 @@ keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution,
 index: Video settings = settings.video; Format, video > #format = settings.video.format; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Theme Color for Recording > #screen = settings.video.themeColor; Time left, video > #line
 settings: settings.video, settings.video.format, settings.video.frameRate, settings.video.sound, settings.video.redFrame, settings.video.themeColor
 screens: settings.video, settings.video.format
+claims: C34
 needs: offersVideo
 since: 1.3.0
 related: video-formats, video-size, video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
@@ -47,7 +48,7 @@ rate and about how much time is left. Tap either to choose another format.
 ## Sound {#sound}
 
 **{ui:Video: Sound}**, [Microphone](topic:video-sound),
-[Uncompressed Sound](topic:uncompressed-sound) and
+[Uncompressed Sound](topic:uncompressed-sound), [iOS Sound Processing](topic:ios-sound-processing) and
 [Headphone Monitoring](topic:headphone-monitoring).
 
 ## On the screen only {#screen}

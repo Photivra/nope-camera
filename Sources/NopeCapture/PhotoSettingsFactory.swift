@@ -26,9 +26,12 @@ enum PhotoSettingsFactory {
     ///     default.
     ///   - shutterSoundSuppressionSupported: The photo output's
     ///     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
+    ///   - redEyeReductionSupported: The photo output's `isAutoRedEyeReductionSupported`.
+    ///     Defaults to `false`, which never asks for red-eye reduction.
     /// - Returns: New settings.
     static func makeSettings(
-        for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false
+        for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false,
+        redEyeReductionSupported: Bool = false
     ) -> AVCapturePhotoSettings {
         let settings: AVCapturePhotoSettings
         if let raw = plan.rawPixelFormat {
@@ -45,6 +48,9 @@ enum PhotoSettingsFactory {
         settings.flashMode = plan.switches.flashMode
         settings.isAutoContentAwareDistortionCorrectionEnabled = plan.switches.contentAwareDistortionCorrection
         settings.isConstantColorEnabled = plan.switches.constantColor
+        // Honesty: red-eye reduction changes the eyes in the picture, so every photo says whether
+        // it is wanted; the camera never decides (``reducesRedEye(_:supported:)``).
+        settings.isAutoRedEyeReductionEnabled = reducesRedEye(plan, supported: redEyeReductionSupported)
         settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
             plan, supported: shutterSoundSuppressionSupported)
         if let maxPhotoDimensions {
@@ -52,6 +58,24 @@ enum PhotoSettingsFactory {
                 width: Int32(maxPhotoDimensions.width), height: Int32(maxPhotoDimensions.height))
         }
         return settings
+    }
+
+    /// Whether a photo's settings let the camera reduce red eyes (Red-Eye Reduction; new in 1.3):
+    /// only for a processed photo whose plan allows it (``PhotoSettingsPlan/reducesRedEye``), and
+    /// only where the photo output supports it. A Bayer RAW photo never asks.
+    ///
+    /// Apple's documentation of `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled`: "A Boolean
+    /// value that determines whether to use auto red-eye reduction on flash captures", and of
+    /// `AVCapturePhotoOutput.isAutoRedEyeReductionSupported`: "AVFoundation applies a red-eye
+    /// reduction effect only when needed." Before 1.3 the package left the value unset, so the
+    /// camera chose; now every photo's settings carry the answer.
+    ///
+    /// - Parameters:
+    ///   - plan: The photo's plan.
+    ///   - supported: The photo output's `isAutoRedEyeReductionSupported`.
+    /// - Returns: The value for `isAutoRedEyeReductionEnabled`.
+    static func reducesRedEye(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool {
+        plan.reducesRedEye && plan.rawPixelFormat == nil && supported
     }
 
     /// Whether a photo's settings suppress the shutter sound (Shutter Sound, issue #128): only
@@ -113,6 +137,8 @@ enum PhotoSettingsFactory {
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
         settings.isAutoContentAwareDistortionCorrectionEnabled = plan.switches.contentAwareDistortionCorrection
         settings.isConstantColorEnabled = plan.switches.constantColor
+        // A bracket never fires the flash here, so it never asks for red-eye reduction.
+        settings.isAutoRedEyeReductionEnabled = false
         settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
             plan, supported: shutterSoundSuppressionSupported)
         settings.isLensStabilizationEnabled = stabilizesBracket(plan, supported: lensStabilizationSupported)

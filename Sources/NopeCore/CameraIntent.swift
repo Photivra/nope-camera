@@ -100,6 +100,16 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isOn: Whether photos ask for lens stabilization.
     case setLensStabilization(Bool)
 
+    /// Let the camera reduce red eyes in a processed photo taken with the flash, or not. New in
+    /// 1.3. The package asks every photo for no red-eye reduction until an app sends `true`; an
+    /// app that offers the choice keeps the person's value itself and sends it when the camera
+    /// screen appears and whenever it changes. It applies from the next photo
+    /// (``CaptureRequest/reducesRedEye``) and never restarts the camera. A Bayer RAW photo is
+    /// never changed by it.
+    ///
+    /// - Parameter isOn: Whether a processed flash photo lets the camera reduce red eyes.
+    case setRedEyeReduction(Bool)
+
     /// Choose what a light press of the capture button offers (the Camera Control;
     /// ``CaptureControlItem``; ``NopeSettings/captureControlItems``). New in 1.3. Send it when the
     /// camera screen appears and whenever the choice changes. With no item, the default, nothing
@@ -223,6 +233,7 @@ extension CameraIntent {
         case .video(.setOffer), .video(.setSettings), .video(.findMicrophones):
             false
         case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setLensStabilization,
+            .setRedEyeReduction,
             .setCaptureControlItems, .setAddedFormat,
             .setInForeground,
             .releasePhotoPreviews,

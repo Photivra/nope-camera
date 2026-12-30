@@ -317,6 +317,8 @@ enum VideoOption: String, AppEnum {
     case lockExposureAndWhiteBalance
     /// Uncompressed Sound.
     case uncompressedSound
+    /// iOS Sound Processing.
+    case systemSoundProcessing
     /// Show Timecode.
     case showTimecode
     /// Show Shutter Angle.
@@ -342,6 +344,8 @@ enum VideoOption: String, AppEnum {
     static let caseDisplayRepresentations: [VideoOption: DisplayRepresentation] = [
         .stabilization: DisplayRepresentation(
             title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
+        .systemSoundProcessing: DisplayRepresentation(
+            title: LocalizedStringResource("iOS Sound Processing", comment: "A choice of nope.'s Set Video Option action: lets iOS process the sound of videos as it does for video recording (issue #22). iOS is the system's name. The name of the switch in nope.'s Settings.")),
         .smoothFocus: DisplayRepresentation(
             title: LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")),
         .keepShutterAngle: DisplayRepresentation(
@@ -373,6 +377,8 @@ enum VideoOption: String, AppEnum {
         switch self {
         case .stabilization:
             LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
+        case .systemSoundProcessing:
+            LocalizedStringResource("iOS Sound Processing", comment: "A choice of nope.'s Set Video Option action: lets iOS process the sound of videos as it does for video recording (issue #22). iOS is the system's name. The name of the switch in nope.'s Settings.")
         case .smoothFocus:
             LocalizedStringResource("Smooth Autofocus", comment: "A choice of nope.'s Set Video Option action: autofocus moves the lens more slowly while the camera is in Video. The name of the switch in nope.'s Settings.")
         case .keepShutterAngle:
@@ -404,6 +410,7 @@ enum VideoOption: String, AppEnum {
     var videoSwitch: VideoSwitch {
         switch self {
         case .stabilization: .stabilization
+        case .systemSoundProcessing: .systemSoundProcessing
         case .smoothFocus: .smoothFocus
         case .keepShutterAngle: .keepShutterAngle
         case .lockExposureAndWhiteBalance: .lockExposureAndWhiteBalance

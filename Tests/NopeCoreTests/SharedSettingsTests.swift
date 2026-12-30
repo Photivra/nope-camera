@@ -599,11 +599,13 @@ struct NopeSettingsSnapshotTests {
         video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
         video.stabilization = Self.longest(VideoStabilization.self)
+        video.reducesLowLightNoise.toggle()
         video.smoothsFocus.toggle()
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
         video.soundChannels = .mono
         video.recordsUncompressedSound.toggle()
+        video.usesSystemSoundProcessing.toggle()
         // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
         video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
         video.microphoneDirection = .bottom

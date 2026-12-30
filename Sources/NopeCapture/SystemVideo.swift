@@ -161,7 +161,9 @@ final class SystemVideo: @unchecked Sendable {
         // recording asked for sooner waits for that (AVCaptureOutput.isDeferredStartEnabled; Apple's
         // engineers, Apple Developer Forums, thread 839021). Video opens to record, so nothing is put off.
         for output in outputs where output.isDeferredStartSupported { output.isDeferredStartEnabled = false }
-        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection)
+        try setMicrophone(
+            configuration.soundChannels, id: configuration.microphoneID, direction: configuration.microphoneDirection,
+            systemProcessing: configuration.usesSystemSoundProcessing)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused(.format)
         }
@@ -260,6 +262,17 @@ final class SystemVideo: @unchecked Sendable {
         for connection in connections {
             if connection.isVideoStabilizationSupported {
                 connection.preferredVideoStabilizationMode = configuration.stabilization.captureMode
+            }
+            // Honesty: low light noise reduction changes the picture, so it is the app's choice
+            // and never the system's. After the stabilization level, which decides whether the
+            // connection has it.
+            if #available(iOS 27.0, *) {
+                // Apple: "defaults to true for movie file output connections"; setting it where the
+                // connection has no noise reduction "is permitted" and does nothing.
+                connection.automaticallyEnablesLowLightVideoNoiseReduction = false
+                if connection.isLowLightVideoNoiseReductionSupported {
+                    connection.isLowLightVideoNoiseReductionEnabled = configuration.reducesLowLightNoise
+                }
             }
             // As a front photo, a front recording starts unmirrored (issue #45).
             if connection.isVideoMirroringSupported {
@@ -375,9 +388,10 @@ final class SystemVideo: @unchecked Sendable {
     ///   - channels: The channels to record, or `nil` for no sound.
     ///   - id: The chosen microphone, or `nil` for iOS's choice.
     ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+    ///   - systemProcessing: Whether the system processes the sound as for a video recording.
     /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
     private func setMicrophone(
-        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?
+        _ channels: VideoSettings.SoundChannels?, id: String?, direction: MicrophoneDirection?, systemProcessing: Bool
     ) throws(CaptureError) {
         guard let channels else {
             if let microphone { session.removeInput(microphone) }
@@ -385,7 +399,7 @@ final class SystemVideo: @unchecked Sendable {
             sound.detach()
             return
         }
-        sound.prepare(microphoneID: id, direction: direction)
+        sound.prepare(microphoneID: id, direction: direction, systemProcessing: systemProcessing)
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)

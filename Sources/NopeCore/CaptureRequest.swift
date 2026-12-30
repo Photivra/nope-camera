@@ -78,6 +78,18 @@ public struct CaptureRequest: Equatable, Sendable {
     /// session is never configured by it.
     public let stabilizesLens: Bool
 
+    /// Whether a processed photo taken with the flash lets the camera reduce red eyes (new in
+    /// 1.3): the app's choice, which ``CameraModel`` passes from
+    /// ``CameraIntent/setRedEyeReduction(_:)``.
+    ///
+    /// The package's AVFoundation backend sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled`
+    /// from it on every photo, so the camera never decides by itself: `false` asks for none, and
+    /// `true` asks only where the photo output supports it. Apple's documentation: "AVFoundation
+    /// applies a red-eye reduction effect only when needed", on flash captures, and with a RAW
+    /// and a processed photo together only to the processed one
+    /// (`AVCapturePhotoOutput.isAutoRedEyeReductionSupported`). A Bayer RAW request never asks.
+    public let reducesRedEye: Bool
+
     /// Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
     ///
     /// - Parameters:
@@ -94,6 +106,9 @@ public struct CaptureRequest: Equatable, Sendable {
     ///     the app's value (``CameraModel/correctsDistortion``).
     ///   - stabilizesLens: Whether the photo asks the camera to hold its lens steady. Defaults to
     ///     `false`; ``CameraModel`` always passes the app's value (``CameraModel/stabilizesLens``).
+    ///   - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    ///     Defaults to `false`; ``CameraModel`` always passes the app's value
+    ///     (``CameraModel/reducesRedEye``).
     ///   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     ///     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     ///     no default (decision 209).
@@ -104,7 +119,7 @@ public struct CaptureRequest: Equatable, Sendable {
     public init(
         lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
         silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false,
-        preference: CapturePreference, addedFormat: AddedFormatChoice? = nil
+        reducesRedEye: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil
     ) {
         self.lens = lens
         if let added = lens.addedFormat(withID: addedFormat?.id) {
@@ -119,6 +134,7 @@ public struct CaptureRequest: Equatable, Sendable {
         self.silent = silent
         self.correctsDistortion = correctsDistortion
         self.stabilizesLens = stabilizesLens
+        self.reducesRedEye = reducesRedEye
     }
 
     /// The same request in another format: a photo during a recording, whose format the camera
@@ -136,6 +152,7 @@ public struct CaptureRequest: Equatable, Sendable {
         silent = request.silent
         correctsDistortion = request.correctsDistortion
         stabilizesLens = request.stabilizesLens
+        reducesRedEye = request.reducesRedEye
     }
 
     /// Creates a request for a lens with an explicit format.
@@ -151,7 +168,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///
     /// The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
     /// capture makes no sound where the system allows that, for no distortion correction
-    /// (``correctsDistortion``) and for no lens stabilization (``stabilizesLens``).
+    /// (``correctsDistortion``) for no lens stabilization (``stabilizesLens``) and for no red-eye reduction
+    /// (``reducesRedEye``).
     public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan) {
         self.lens = lens
         self.format = format
@@ -161,5 +179,6 @@ public struct CaptureRequest: Equatable, Sendable {
         self.silent = true
         self.correctsDistortion = false
         self.stabilizesLens = false
+        self.reducesRedEye = false
     }
 }
