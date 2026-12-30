@@ -273,7 +273,11 @@ struct CameraLayoutTests {
         #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == 182)
         #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 466) == 182)
         #expect(CameraLayout.sideStripShutter == 60)
-        #expect(CameraLayout.sideStripLowerHeight == 156)
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: false) == 156)
+        // With Pause in the strip the controls are 4 points apart, and the part is one button taller.
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: true) == 196)
+        #expect(CameraLayout.sideStripGap(hasPause: false) == 8)
+        #expect(CameraLayout.sideStripGap(hasPause: true) == 4)
     }
 
     @Test func bandsFitBelowThePictureOnALargePhoneButOverlayOnA47InchPhone() {
