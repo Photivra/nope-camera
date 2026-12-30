@@ -115,6 +115,31 @@ enum CameraLayout: Equatable {
     /// strip's height.
     static var sideStripShutter: CGFloat { 60 }
 
+    /// The smallest shutter of a side strip, in points: 45, the least the maintainer allows a
+    /// record button (2026-12-29: "45 pix wide is min").
+    static var sideStripSmallestShutter: CGFloat { 45 }
+
+    /// The shutter's diameter in a side strip, in points: 60, or less by what the strip's
+    /// controls lack in height at their least space, so that none is cut off. On the closed
+    /// iPhone Duo in Video the controls above the shutter needed 136 points and had 132, and the
+    /// round Manual Controls button was cut by 4 (iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip.
+    ///   - stripHeight: The strip's height, in points; zero before it is measured.
+    ///   - upperHeight: The height of the controls above the shutter, without the spaces between
+    ///     them, in points; zero before it is measured.
+    ///   - upperCount: How many controls stand above the shutter.
+    /// - Returns: The diameter, from 45 to 60 points; 60 before the strip is measured.
+    static func sideStripShutter(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+        guard stripHeight > 0, upperHeight > 0, upperCount > 0 else { return sideStripShutter }
+        // One space after every control above the shutter and after the shutter; the part under
+        // it holds its own.
+        let spaces = CGFloat(upperCount + 2) * sideStripLeastGap
+        let needed = upperHeight + spaces + sideStripShutter + sideStripLowerHeight(hasPause: hasPause, gap: sideStripLeastGap)
+        return min(max(sideStripShutter - max(needed - stripHeight, 0), sideStripSmallestShutter), sideStripShutter)
+    }
+
     /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
     /// the Photo and Video button and Switch Camera, and where Video has a pause, Pause above
     /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``).

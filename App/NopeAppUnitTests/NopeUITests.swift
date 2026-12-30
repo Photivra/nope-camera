@@ -246,6 +246,20 @@ struct CameraLayoutTests {
         #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false) == .scrolling)
     }
 
+    @Test func aSideStripsShutterGivesWayWhereItsControlsLackHeight() {
+        // Before the strip is measured.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 0, upperHeight: 220, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 0, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 0) == 60)
+        // The closed iPhone Duo in Video: 220 + 6 x 4 + 60 + 196 = 500 in 496.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 4) == 56)
+        // With room: Photo, without Pause (220 + 24 + 60 + 148 = 452).
+        #expect(CameraLayout.sideStripShutter(hasPause: false, stripHeight: 496, upperHeight: 220, upperCount: 4) == 60)
+        // Never under 45.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 400, upperHeight: 220, upperCount: 4) == 45)
+        #expect(CameraLayout.sideStripSmallestShutter == 45)
+    }
+
     @Test func wideSpaceOrFullIPadUsesTheColumn() {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)

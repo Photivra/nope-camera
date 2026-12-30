@@ -964,15 +964,8 @@ struct CameraReadyView: View {
             return VideoPictureFrame.shutterRowDrop(
                 least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
         }
-        let first = rows(in: space)
-        let firstDrop = drop(rows: first)
-        // The move adds space above the picture, and another row of the status may then fit
-        // there. The move is worked out again for that many rows, or it would be shared as if
-        // the row were still on the picture: open gate on a 440 x 956 point iPhone then stood 7,
-        // 12 and 27 points apart (picture, lens buttons, shutter, screen's edge; iOS 27.2
-        // Simulator). More rows never make the move smaller, so they still fit after it.
-        let second = rows(in: space + firstDrop)
-        return second == first ? firstDrop : drop(rows: second)
+        // The rows are counted in the space without the move (``measuredWideVideoRowsAbovePicture``).
+        return drop(rows: rows(in: space))
     }
 
     /// The shutter row's height with the smallest shutter, in points.
@@ -1091,9 +1084,17 @@ struct CameraReadyView: View {
     /// sound meter's row at its height during a recording, which is the tallest it has been or
     /// its height before one with a line more.
     private var measuredWideVideoRowsAbovePicture: Int {
+        // Counted in the space without the shutter row's move, as the move itself counts them
+        // (``measuredWideVideoShutterRowDrop``): a row that fits only in the space the move adds
+        // stays on the picture, and the spacing stays even. With it above, open gate on a
+        // 440 x 956 point iPhone stood 11, 12 and 19 points apart; without, 25 and 25 (iOS 27.2
+        // Simulator).
         VideoPictureFrame.rowsAbovePicture(
-            heights: wideVideoRowHeights, space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
-            margin: NopeSpace.xs, isSideways: rotation.isSideways)
+            heights: wideVideoRowHeights,
+            space: VideoPictureFrame.spaceAbovePicture(
+                pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+                shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture),
+            gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
     }
 
     /// Whether the lens row lies under the wide video's picture, not on its end
@@ -2285,7 +2286,14 @@ struct CameraReadyView: View {
 
     /// The shutter's diameter in the column: its own, or the smaller one of a side strip.
     private var columnShutterDiameter: CGFloat {
-        hasSideStrip ? CameraLayout.sideStripShutter : ShutterButton.diameter
+        guard hasSideStrip else { return ShutterButton.diameter }
+        let hasLenses = LensButtons.isShown(shownLenses)
+        let lenses = sideStripLensesHeight - (hasLenses ? sideStripLensesGap : 0)
+        // Smaller where the strip's controls lack height, so none is cut off.
+        return CameraLayout.sideStripShutter(
+            hasPause: showsPauseButton, stripHeight: sideStripHeight,
+            upperHeight: sideStripLensesHeight > 0 ? lenses + 2 * NopeSize.minTarget : 0,
+            upperCount: hasLenses ? 4 : 3)
     }
 
     /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not
@@ -2369,7 +2377,16 @@ struct CameraReadyView: View {
             ) {
                 if isQuickMenuOpen {
                     QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
-                        .frame(maxWidth: NopeSize.panelMaxWidth)
+                        // Moved with the column's buttons, it is as much narrower as it would
+                        // pass the area's leading edge (8 points off the closed iPhone Duo's
+                        // screen in 16:9; iOS 27.2 Simulator).
+                        .frame(
+                            maxWidth: columnAreaSize.width > 0
+                                ? min(
+                                    NopeSize.panelMaxWidth,
+                                    max(columnAreaSize.width + columnControlsOffset - 2 * QuickPanelMetrics.columnInset, NopeSize.minTarget))
+                                : NopeSize.panelMaxWidth
+                        )
                         .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                         .padding(.trailing, QuickPanelMetrics.columnInset)
                         .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
