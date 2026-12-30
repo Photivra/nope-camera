@@ -1307,17 +1307,12 @@ struct CameraReadyView: View {
                         .overlay { columnPicture }
                 }
             }
-            // As much black on the picture's far side as up to the controls.
-            .offset(x: columnPictureShift)
+            // As much black on the picture's far side as up to the controls, and above it as
+            // under it.
+            .offset(x: columnPictureShift, y: sideStripPictureDrop)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
-            // And as much is kept free above it as the Home indicator takes under it, so the
-            // picture is centered in the screen's height and not in the safe area's (the
-            // maintainer's decision of 2026-12-30, of a 16:9 video on the closed iPhone Duo,
-            // which reached the screen's upper edge with black only under it: "the frame should
-            // be vertically centered").
-            .padding(.top, hasSideStrip ? max(bottomInset - topInset, 0) : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
@@ -1452,6 +1447,20 @@ struct CameraReadyView: View {
     private var columnStatusRoom: CGFloat {
         guard columnOutsideHeight > 0, !rotation.isSideways else { return 0 }
         return columnOutsideHeight + NopeSpace.xs + NopeSpace.xxs
+    }
+
+    /// How far the picture beside a side strip is moved down, in points, toward the middle of
+    /// the screen's height: the Home indicator's inset is black under the picture that the space
+    /// above it doesn't have (the maintainer's decision of 2026-12-30: "the frame should be
+    /// vertically centered in the dead space around it", and "don't do it at the cost of a
+    /// smaller frame"). The picture keeps its size, so it moves only as far as the space under
+    /// it reaches, less what hangs there (the format line, the drive strip): a picture as tall
+    /// as the space stays where it is.
+    private var sideStripPictureDrop: CGFloat {
+        guard hasSideStrip, pictureFrame.height > 0 else { return 0 }
+        let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
+        let free = (size.height - pictureFrame.height) / 2 - (hangsUnder ? columnOutsideHeight + columnOutsideGap : 0)
+        return VideoPictureFrame.centeringShift(larger: bottomInset, smaller: topInset, limit: free)
     }
 
     /// The gap between the picture and Video's status beside it
