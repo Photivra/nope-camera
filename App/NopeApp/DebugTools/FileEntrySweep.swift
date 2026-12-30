@@ -56,6 +56,7 @@ enum FileEntrySweep {
         await photos(model, backend, results, signer: signer)
         #endif
         await results.log("SWEEP END")
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     // MARK: - Videos
@@ -66,6 +67,9 @@ enum FileEntrySweep {
         var lens: Lens.ID?
         var video: VideoSettings
         var save: SaveSettings
+        /// Whether the size is what the take is for: the app records the largest size a rate has, so it
+        /// is left out where that is another one.
+        var isForItsSize = false
     }
 
     /// Records every take.
@@ -95,9 +99,10 @@ enum FileEntrySweep {
         var save = SaveSettings()
         for item in MetadataItem.allCases { save.metadata.set(item, isOn: false) }
         var takes: [Take] = []
-        func add(_ name: String, lens: Lens.ID? = nil, _ change: (inout VideoSettings, inout SaveSettings) -> Void = { _, _ in }) {
+        func add(_ name: String, lens: Lens.ID? = nil, isForItsSize: Bool = false, _ change: (inout VideoSettings, inout SaveSettings) -> Void = { _, _ in }) {
             var take = Take(name: name, lens: lens ?? main.id, video: video, save: save)
             change(&take.video, &take.save)
+            take.isForItsSize = isForItsSize
             if !takes.contains(where: { $0.name == name }) { takes.append(take) }
         }
         func options(_ lens: Lens.ID) -> [VideoFormatOption] {
@@ -110,14 +115,14 @@ enum FileEntrySweep {
         // The codecs and sizes at the first rate that is at least 30, then the rates.
         for option in offered {
             guard let rate = option.frameRates.first(where: { $0.framesPerSecond >= 29.5 }) ?? option.frameRates.last else { continue }
-            add("\(option.format) \(option.resolution) \(rate.framesPerSecond)") {
+            add("\(option.format) \(option.resolution) \(rate.framesPerSecond)", isForItsSize: true) {
                 ($0.format, $0.resolution, $0.frameRate) = (option.format, option.resolution, rate)
                 _ = $1
             }
         }
         for option in offered where option.format == .standard || (option.format == .standardProRes && option.resolution == .uhd4K) {
             for rate in option.frameRates {
-                add("\(option.format) \(option.resolution) \(rate.framesPerSecond)") {
+                add("\(option.format) \(option.resolution) \(rate.framesPerSecond)", isForItsSize: true) {
                     ($0.format, $0.resolution, $0.frameRate) = (option.format, option.resolution, rate)
                     _ = $1
                 }
@@ -188,13 +193,16 @@ enum FileEntrySweep {
         await model.send(.video(.setSettings(take.video)))
         let isReady = await wait(8) {
             model.sessionStatus == .running && model.canStartRecording && model.video.plan?.format == take.video.format
-                && model.video.plan?.option.resolution == take.video.resolution
                 && (model.video.plan?.timeLapse != nil) == take.video.isTimeLapse
                 && (take.video.isTimeLapse || model.video.plan?.fileFrameRate.framesPerSecond == take.video.frameRate.framesPerSecond)
         }
         guard isReady else {
-            await results.log("\(take.name): not ready, status \(model.sessionStatus)")
+            await results.log("\(take.name): not offered or not ready, status \(model.sessionStatus), plan \(model.video.plan.map { "\($0.format) \($0.option.resolution) \($0.fileFrameRate.framesPerSecond)" } ?? "none")")
             return
+        }
+        if let resolution = model.video.plan?.option.resolution, resolution != take.video.resolution {
+            await results.log("\(take.name): the app records \(resolution) here\(take.isForItsSize ? ", left out" : "")")
+            if take.isForItsSize { return }
         }
         // The first frames and the exposure settle; a tool setting.
         try? await Task.sleep(for: .milliseconds(700))
