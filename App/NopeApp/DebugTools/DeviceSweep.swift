@@ -90,7 +90,7 @@ struct DeviceSweepReport: Codable {
     /// The iOS version and build.
     let system: String
 
-    /// Whether the sweep went through every run.
+    /// Whether the sweep ended by itself: after every run, or because the camera didn't start.
     var isFinished = false
 
     /// The runs, in order.
@@ -175,8 +175,10 @@ final class DeviceSweep {
         if model.state == .needsPermission { await model.send(.requestPermission) }
         guard await waits(until: { self.model.capabilities != nil }), let lenses = model.capabilities?.lenses else {
             add(DeviceSweepRow(run: "camera", hasEveryDetail: false, result: "the camera didn't start"))
+            report.isFinished = true
             return finish()
         }
+        let lensBefore = model.selectedLensID
         let style = importedStyle()
         for hasEveryDetail in [false, true] {
             setDetails(hasEveryDetail)
@@ -192,6 +194,10 @@ final class DeviceSweep {
         if let before { settings.apply(before) }
         settings.setChosenPictureStyle(styleBefore)
         settings.setCameraMode(mode)
+        if let lensBefore {
+            _ = await waits(until: { self.model.video.isOn == (mode == .video) })
+            await model.send(.selectLens(lensBefore))
+        }
         if let style { pictureStyles.delete(style) }
         report.isFinished = true
         finish()
