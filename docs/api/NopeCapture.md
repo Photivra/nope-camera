@@ -3500,18 +3500,19 @@ func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL,
 
 Reports the start.
 
-## `FileRecording/init(_:started:ended:)`
+## `FileRecording/init(_:logger:started:ended:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 
 ```swift
-init(_ url: URL, started: @escaping @Sendable (RecordingError?) -> Void, ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
+init(_ url: URL, logger: Logger, started: @escaping @Sendable (RecordingError?) -> Void, ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
 ```
 
 Creates the delegate of one recording.
 
 - Parameters:
   - url: The file.
+  - logger: The capture log.
   - started: Called once, with an error when no file was started.
   - ended: Called once with the end of a file that was started.
 
@@ -5818,6 +5819,148 @@ case finished(RecordingEnd?)
 The file is complete: save it. The reason is the system's own, or `nil` when the app
 asked for the end.
 
+## `MovieOutputEnd/StartRefusal`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+Conforms to: `BitwiseCopyable`, `CaseIterable`, `Equatable`, `Hashable`, `Sendable`.
+
+```swift
+enum StartRefusal
+```
+
+Why iOS ended a recording before it started, for the log.
+
+## `MovieOutputEnd/StartRefusal/gap`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case gap
+```
+
+The frames or the sound had a gap.
+
+## `MovieOutputEnd/StartRefusal/interrupted`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case interrupted
+```
+
+Something else took the camera from the session.
+
+## `MovieOutputEnd/StartRefusal/memory`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case memory
+```
+
+There was too little memory.
+
+## `MovieOutputEnd/StartRefusal/noCamera`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case noCamera
+```
+
+The camera was gone, or another app had it.
+
+## `MovieOutputEnd/StartRefusal/noData`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case noData
+```
+
+No frame came.
+
+## `MovieOutputEnd/StartRefusal/noEncoder`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case noEncoder
+```
+
+There was no encoder for it, or not now.
+
+## `MovieOutputEnd/StartRefusal/notRunning`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case notRunning
+```
+
+The session wasn't running.
+
+## `MovieOutputEnd/StartRefusal/other`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case other
+```
+
+An error this list doesn't have, or of another framework.
+
+## `MovieOutputEnd/StartRefusal/reconfigured`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case reconfigured
+```
+
+The session was configured again meanwhile.
+
+## `MovieOutputEnd/StartRefusal/servicesReset`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case servicesReset
+```
+
+The media services were restarted.
+
+## `MovieOutputEnd/StartRefusal/storageFull`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case storageFull
+```
+
+The device had no space left.
+
+## `MovieOutputEnd/StartRefusal/tooMuch`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case tooMuch
+```
+
+The outputs cost more than the camera has.
+
+## `MovieOutputEnd/StartRefusal/unknown`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+case unknown
+```
+
+AVFoundation gives no reason.
+
 ## `MovieOutputEnd/outcome(of:)`
 
 internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
@@ -5834,6 +5977,19 @@ disk is full.
 
 - Parameter error: The error, or `nil` for an end the app asked for.
 - Returns: The outcome.
+
+## `MovieOutputEnd/startRefusal(of:)`
+
+internal, declared in `Sources/NopeCapture/MovieOutputEnd.swift`
+
+```swift
+static func startRefusal(of error: NSError?) -> StartRefusal
+```
+
+Reads why a recording ended before it started. Only the number is read, never the text.
+
+- Parameter error: The output's error, or `nil` when it gave none.
+- Returns: The reason.
 
 ## `OlderSystemFallbacks`
 
