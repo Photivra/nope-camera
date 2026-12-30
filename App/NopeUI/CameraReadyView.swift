@@ -126,6 +126,10 @@ struct CameraReadyView: View {
     /// The layout direction: the column of controls is at the trailing side.
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// Whether popovers are offered: on iPad. The column layout on an iPhone Duo places its
+    /// picture differently (``columnPictureKeepsLeadingEdge``).
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// How far a wide video's picture was moved down when the recording under way started, or
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
     /// during a recording. So an open gate recording started upright keeps the upright place
@@ -856,7 +860,7 @@ struct CameraReadyView: View {
     /// so the picture's area, centered beside the column, had that much more black on the
     /// controls' side. Not beside a side strip, where the picture keeps to the safe area.
     private var columnPictureShift: CGFloat {
-        guard !hasSideStrip else { return 0 }
+        guard !columnPictureKeepsLeadingEdge else { return 0 }
         let controlsInset = (NopeSize.column - CameraLayout.sideStripShutter) / 2
         let shift = VideoPictureFrame.centeringShift(larger: controlsInset, smaller: 0, limit: controlsInset)
         return layoutDirection == .rightToLeft ? -shift : shift
@@ -1340,11 +1344,11 @@ struct CameraReadyView: View {
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
             .offset(x: columnPictureShift, y: columnPictureDrop)
-            // Beside a side strip (the iPhone Duo closed, and open like a book) the picture
-            // starts at the screen's leading edge in Photo and in every video shape, so the black
-            // is all on the controls' side (the maintainer's decisions of 2026-12-30: "move the
+            // On an iPhone Duo (closed, open like a book, open and turned) the picture starts
+            // at the screen's leading edge in Photo and in every video shape, so the black is
+            // all on the controls' side (the maintainer's decisions of 2026-12-30: "move the
             // left edge of the frame to the very left side of the screen. keep this column
-            // consistent", then the same for the open one).
+            // consistent", then the same for the other two).
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: columnPictureKeepsLeadingEdge ? .leading : .center)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { columnAreaSize = $0 }
             // The picture keeps the safe area's height where the row reaches under it.
@@ -1464,9 +1468,10 @@ struct CameraReadyView: View {
     }
 
     /// Whether the column layout's picture starts at the screen's leading edge and is not
-    /// centered beside the controls: beside a side strip, so on the iPhone Duo closed and open
-    /// like a book (the maintainer's decisions of 2026-12-30).
-    private var columnPictureKeepsLeadingEdge: Bool { hasSideStrip }
+    /// centered beside the controls: on an iPhone Duo, closed, open like a book and open and
+    /// turned (the maintainer's decisions of 2026-12-30). An iPad's picture stays centered in the
+    /// space beside its column.
+    private var columnPictureKeepsLeadingEdge: Bool { hasSideStrip || !offersPopovers }
 
     /// Whether the row above the column layout's picture is too narrow for the sound meter.
     private var columnRowLacksRoomForMeter: Bool {
@@ -1550,8 +1555,12 @@ struct CameraReadyView: View {
                 larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (hangsUnder ? outside : 0)
             ).rounded(.down)
         }
+        // On the open iPhone Duo, turned, the picture may go up with its status into the lower
+        // half of the clock's band, so it is centered in the screen's height (the maintainer's
+        // decision of 2026-12-30: "same rule here as previous columns about frame positioning").
+        let reach = !hasSideStrip && !offersPopovers ? topInset / 2 : 0
         return -VideoPictureFrame.centeringShift(
-            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0)
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture + reach - (columnStatusLiesOutside ? outside : 0)
         ).rounded(.down)
     }
 
