@@ -47,6 +47,25 @@ struct HeldRecordingTests {
         #expect(!isLeft)
     }
 
+    /// The times in the headers can be removed from any file, so they are before the person is
+    /// asked: the question names only what couldn't be removed, and the kept file has no times.
+    /// With both of the date's switches on the times stay, as in every recording.
+    @Test func aKeptRecordingHasNoHeaderTimesUnlessTheDateIsKept() async throws {
+        let location = MovieBuilder.metadata([("com.apple.quicktime.location.ISO6709", "+1+1/")]), time = 3_900_000_000
+        let recorded = RecordingSaverTests.timed(time, location)
+        let library = RecordingSaverTests.FakeMovieLibrary(), asked = Asked(answer: true)
+        _ = try await RecordingSaverTests.save(recorded, library: library, keeps: asked.keeps).result.get()
+        #expect(await library.added == [Data(RecordingSaverTests.timed(0, location))])
+        #expect(asked.details.withLock { $0 } == [[.setting(.location)]])
+
+        let dated = RecordingSaverTests.FakeMovieLibrary(), askedWithDate = Asked(answer: true)
+        _ = try await RecordingSaverTests.save(
+            recorded, library: dated, items: [.dateAndTime, .timeZone], keeps: askedWithDate.keeps
+        ).result.get()
+        #expect(await dated.added == [Data(recorded)])
+        #expect(askedWithDate.details.withLock { $0 } == [[.setting(.location)]])
+    }
+
     /// The copy comes first: a recording whose copy passes is never asked about.
     @Test func aRecordingWhoseCopyPassesIsNotAskedAbout() async throws {
         let library = RecordingSaverTests.FakeMovieLibrary(), asked = Asked(answer: false)
