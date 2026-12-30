@@ -3739,6 +3739,7 @@ NopeCore	MetadataItem/offeredInSettings	static var offeredInSettings: [MetadataI
 NopeCore	MetadataItem/subSecondTime	case subSecondTime
 NopeCore	MetadataItem/systemVersion	case systemVersion
 NopeCore	MetadataItem/timeZone	case timeZone
+NopeCore	MetadataItem/viewingEnvironment	case viewingEnvironment
 NopeCore	MetadataPlan	: Equatable
 NopeCore	MetadataPlan	: Sendable
 NopeCore	MetadataPlan	: SendableMetatype

@@ -2296,7 +2296,7 @@ struct CameraReadyView: View {
     }
 
     /// The space between a side strip's controls: its free height shared evenly
-    /// (``CameraLayout/sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``), from the
+    /// (``CameraLayout/sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:most:)``), from the
     /// ready camera's controls, so it is the same while recording and with the controls hidden.
     private var sideStripGap: CGFloat {
         let hasLenses = LensButtons.isShown(shownLenses)

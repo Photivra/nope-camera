@@ -142,7 +142,7 @@ enum CameraLayout: Equatable {
 
     /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
     /// the Photo and Video button and Switch Camera, and where Video has a pause, Pause above
-    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``).
+    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:most:)``).
     /// It is kept in every state of a mode (ready, recording, controls hidden), so the shutter
     /// never moves there.
     ///

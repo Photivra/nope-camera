@@ -42242,6 +42242,21 @@ case timeZone
 
 The time zone offset of each timestamp.
 
+## `MetadataItem/viewingEnvironment`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+case viewingEnvironment
+```
+
+The light of the room a video is meant to be seen in, as iOS writes it into the picture's
+description (an `amve` box; ITU-T H.274, "Ambient viewing environment"). Off, only the
+nominal value iOS writes into every standard ProRes video passes
+(`MovieAllowlist.nominalViewingEnvironment`), and any other is a blocked entry
+(``BlockedEntries``); on, the box is kept with whatever it holds. Videos only: no photo
+holds it. Since 1.3.
+
 ## `MetadataPlan`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -44601,7 +44616,8 @@ Whether a box inside a sample entry is on the list with a value the list accepts
   - box: The box's four-character type.
   - entry: The sample entry that holds it.
 - Returns: `false` for a type that isn't listed, for a `logs` box that names another curve, and
-  for an `amve` box that holds anything but the nominal room.
+  for an `amve` box that holds anything but the nominal room while the person doesn't keep
+  that detail.
 
 ## `MovieAllowlist/allowLogCurve(_:)`
 
@@ -44642,6 +44658,30 @@ it, and its own media header (Apple's QuickTime File Format, "Timecode media").
 The sample description's `name` box, which can hold a reel's name, stays off the list.
 
 - Parameter timecode: The timecode.
+
+## `MovieAllowlist/allowViewingEnvironment()`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+mutating func allowViewingEnvironment()
+```
+
+Lets an `amve` box pass with whatever it holds, in every codec.
+
+Privacy rule (AGENTS.md, "Honesty"): a detail that could tie a file to a place is off until
+its switch turns it on. Call this only for ``MetadataItem/viewingEnvironment`` turned on.
+
+## `MovieAllowlist/allowsAnyViewingEnvironment`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var allowsAnyViewingEnvironment: Bool
+```
+
+Whether an `amve` box passes with any value, in every codec: the person keeps
+``MetadataItem/viewingEnvironment``. `false` accepts the nominal value only.
 
 ## `MovieAllowlist/allowsHeaderDates`
 
@@ -44800,8 +44840,8 @@ Whether a violation is an entry the list doesn't know, and not one it knows and 
 
 - Parameter violation: The violation.
 - Returns: `true` for a box, a track, a codec, a name or an item no list names. A file that
-  can't be read, a known item, a text or a timecode that isn't the app's, a date and a missing
-  picture are never unrecognized.
+  can't be read, a known item, a known box with another value than the list's, a text or a
+  timecode that isn't the app's, a date and a missing picture are never unrecognized.
 
 ## `MovieAllowlist/items`
 
@@ -44850,7 +44890,9 @@ environment SEI message").
 
 iOS wrote exactly this in every standard ProRes recording read so far (iPhone17,2, iOS 27.3.1).
 It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
-other value could tell about the place of recording, so a file that holds one isn't saved.
+other value could tell about the place of recording, so it is never kept as an entry the list
+doesn't know: it stops the save, or the person is asked (``BlockedEntries/asked``), in every
+codec, unless the person keeps the detail (``allowViewingEnvironment()``).
 
 ## `MovieAllowlist/playable(_:)`
 
@@ -47540,6 +47582,16 @@ case unexpectedTrack(String)
 ```
 
 A track of a kind that isn't on the list, by handler.
+
+## `MovieViolation/unexpectedValue(_:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+case unexpectedValue(String)
+```
+
+A box the list knows holds another value than the one the list accepts, by type.
 
 ## `MovieViolation/unreadable(_:)`
 
