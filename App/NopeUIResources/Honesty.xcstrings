@@ -182,7 +182,7 @@
       "extractionState" : "manual"
     },
     "After saving, says when a file holds an entry Photivra Nope Camera doesn't recognize, once for each new entry. The entry is marked in What's in This Photo and What's in This Video either way." : {
-      "comment" : "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
     },
     "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same." : {
