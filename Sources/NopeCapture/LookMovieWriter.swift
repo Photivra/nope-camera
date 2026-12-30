@@ -10,6 +10,9 @@ import AVFoundation
 /// A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
 /// before it stays longer: the video keeps its length and its sound in step.
 ///
+/// Where one drawing takes longer than a frame lasts, frames can be drawn beside each other
+/// (`framesAtOnce`). They are still written one by one and in order, and never more are held than that.
+///
 /// While the recording is paused nothing is written. The first frame after it takes the place right
 /// after the last one before it, and every later frame and sound moves by as much, so the file has no
 /// gap and the two stay in step. Sound is kept or left out in the parts the microphone gives, so up to
@@ -58,6 +61,12 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private var taken = 0
     /// How many frames in a row couldn't be drawn.
     private var failures = 0
+    /// How many frames may be drawn beside each other.
+    private let framesAtOnce: Int
+    /// The frames being drawn, in order: at most ``framesAtOnce``, and none where that is 1.
+    private var drawings: [MovieFrameDrawing] = []
+    /// Where frames are drawn beside each other.
+    private let drawingQueue = DispatchQueue(label: "LookMovieWriter.drawing", qos: .userInitiated, attributes: .concurrent)
 
     /// Starts the file.
     ///
@@ -71,13 +80,16 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - frameRate: The frames the camera gives each second.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
+    ///   - framesAtOnce: How many frames may be drawn beside each other: each holds one of the camera's
+    ///     frames and one drawing in memory. Defaults to 1, one after the other.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
     ///   - prepare: Called once with the writer, set up and not yet started, to set what only the
     ///     device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [[String: Any]],
-        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?,
+        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], framesAtOnce: Int = 1,
+        freeBytes: @escaping () -> Int64?,
         prepare: (AVAssetWriter) -> Void = { _ in }
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
@@ -106,6 +118,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         self.sound = sound
         self.frameRate = frameRate
         self.freeBytes = freeBytes
+        self.framesAtOnce = max(1, framesAtOnce)
         drawer = MovieFrameDrawer(render: render)
     }
 
@@ -140,13 +153,50 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         if taken.isMultiple(of: frameRate.countedFrames), let free = freeBytes(), free < TimeLapseWriter.reservedBytes {
             return .full(.storageFull)
         }
-        guard picture.isReadyForMoreMediaData else { return .skipped }
+        guard framesAtOnce > 1 else {
+            guard picture.isReadyForMoreMediaData else { return .skipped }
+            return write(try? drawer.drawn(frame))
+        }
+        let step = writeDrawings { $0.isDone || self.drawings.count >= self.framesAtOnce }
+        if case .full = step { return step }
+        guard let drawing = try? drawer.begin(frame, on: drawingQueue) else {
+            let refusal = write(nil)
+            return refusal == .skipped ? step : refusal
+        }
+        drawings.append(drawing)
+        return step
+    }
+
+    /// Writes the frames that were drawn beside each other, in order. One that comes while the encoder is
+    /// busy is left out.
+    ///
+    /// - Parameter isDue: Whether to write the next one, waiting for it where it isn't drawn yet.
+    /// - Returns: ``FrameStep/written`` when one was written, or why the recording must end.
+    @discardableResult
+    private func writeDrawings(while isDue: (MovieFrameDrawing) -> Bool) -> FrameStep {
+        var step = FrameStep.skipped
+        while let next = drawings.first, isDue(next) {
+            let drawn = try? next.result()
+            drawings.removeFirst()
+            guard drawn == nil || picture.isReadyForMoreMediaData else { continue }
+            switch write(drawn) {
+            case .full(let end): return .full(end)
+            case .written: step = .written
+            case .skipped: break
+            }
+        }
+        return step
+    }
+
+    /// Writes a drawn frame after the last one, and the sound that waited for it.
+    ///
+    /// - Parameter frame: The frame at the camera's time, or `nil` when it couldn't be drawn.
+    /// - Returns: What became of it.
+    private func write(_ frame: CMSampleBuffer?) -> FrameStep {
         // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
         let length = CMTime(frameAt: frameRate)
-        let earlier = joins ? frame.presentationTimeStamp - end : shift
-        // One pool per frame: a 4K frame is about 25 MB.
-        let result = autoreleasepool { try? drawer.drawn(frame).lasting(length, earlierBy: earlier) }
-        guard let drawn = result else {
+        let earlier = frame.map { joins ? $0.presentationTimeStamp - end : shift } ?? shift
+        guard let drawn = try? frame?.lasting(length, earlierBy: earlier) else {
             failures += 1
             return failures < frameRate.countedFrames ? .skipped : .full(.cameraStopped)
         }
@@ -173,6 +223,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// Leaves out what comes from now on. Sound that was heard before the pause and arrives after it is
     /// still taken.
     func pause() {
+        // What came before the pause belongs to the file, and the sound is measured by the last frame.
+        if writer.status == .writing { writeDrawings { _ in true } }
         isPaused = true
         early = []
         waiting.removeAll { $0.presentationTimeStamp + $0.duration > end }
@@ -228,6 +280,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
     ///   - finished: Called once on a queue of AVFoundation's, or at once when there is no recording.
     func finish(end: RecordingEnd?, _ finished: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void) {
+        if writer.status == .writing { writeDrawings { _ in true } }
         guard let start, writer.status == .writing else {
             let error = TimeLapseWriter.error(for: writer.error)
             writer.cancelWriting()

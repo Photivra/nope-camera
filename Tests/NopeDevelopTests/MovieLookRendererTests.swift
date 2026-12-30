@@ -55,6 +55,35 @@ struct MovieLookRendererTests {
         }
     }
 
+    /// Every value of a frame, without the padding of its rows.
+    private static func values(_ buffer: CVPixelBuffer) throws -> [UInt16] {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        return try (0..<2).flatMap { plane in
+            let base = try #require(CVPixelBufferGetBaseAddressOfPlane(buffer, plane))
+            let row = CVPixelBufferGetBytesPerRowOfPlane(buffer, plane)
+            // Two values a color pixel, which is half as wide.
+            return (0..<CVPixelBufferGetHeightOfPlane(buffer, plane)).flatMap { line in
+                (0..<CVPixelBufferGetWidth(buffer)).map { base.load(fromByteOffset: line * row + $0 * 2, as: UInt16.self) }
+            }
+        }
+    }
+
+    /// Frames drawn at the same time by one renderer are the same, value for value, as one after the other.
+    @Test func framesDrawnAtOnceAreTheSame() throws {
+        let look = CopyLook(toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .sRGB)
+        let renderer = MovieLookRenderer(look: look), lumas = (0..<48).map { UInt16(80 + $0 * 17) }
+        nonisolated(unsafe) let frames = try lumas.map { try Self.frame(luma: $0) }
+        nonisolated(unsafe) let single = try lumas.map { _ in try Self.frame(luma: 100) }
+        nonisolated(unsafe) let beside = try lumas.map { _ in try Self.frame(luma: 100) }
+        for index in frames.indices { try renderer.render(frames[index], into: single[index]) }
+        DispatchQueue.concurrentPerform(iterations: 3) { lane in
+            for index in stride(from: lane, to: frames.count, by: 3) { try? renderer.render(frames[index], into: beside[index]) }
+        }
+        for index in frames.indices { #expect(try Self.values(beside[index]) == Self.values(single[index]), "frame \(index)") }
+        #expect(try Set(single.map { try Self.luma($0) }).count == lumas.count)
+    }
+
     /// The table is applied in the look's space, as on a photo's copy: half of every sRGB value.
     @Test func theTableIsAppliedInItsSpace() throws {
         let look = CopyLook(toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .sRGB)

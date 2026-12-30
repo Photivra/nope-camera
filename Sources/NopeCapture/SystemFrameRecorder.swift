@@ -148,6 +148,7 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             return LookMovieWriter(
                 url, render: render, settings: settings,
                 soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
+                framesAtOnce: Self.framesAtOnce(at: configuration.frameRate),
                 freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : Self.freeBytes(at: url) },
                 prepare: { writer in
                     let took = inStorage && Self.useReservedStorage(writer)
@@ -162,6 +163,18 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
         logger.error("Video: the look's file didn't start in Pro Video Storage")
         try? FileManager.default.removeItem(at: url)
         return writer(false)
+    }
+
+    /// How many frames are drawn through a look beside each other.
+    ///
+    /// Above 30 frames a second a 4K frame can take longer to draw than it lasts, and the camera then
+    /// leaves frames out. **Assumption** until it is measured on a device (docs/TESTING.md): that two at
+    /// once keep up, and that the camera has frames enough while two are in use.
+    ///
+    /// - Parameter frameRate: The frames the camera gives each second.
+    /// - Returns: 2 above 30 frames a second, else 1.
+    private static func framesAtOnce(at frameRate: VideoFrameRate) -> Int {
+        frameRate.countedFrames > 30 ? 2 : 1
     }
 
     /// Has a writer put its file in Pro Video Storage, where it can (`AVAssetWriter.usesProVideoStorage`).

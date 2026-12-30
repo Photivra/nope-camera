@@ -15,7 +15,8 @@ public typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ targe
 /// one keeps its bits. The camera's own buffer is free again as soon as it is drawn: the camera has
 /// only a few, and leaves frames out when they are all in use.
 ///
-/// Not `Sendable`: one recording uses it, from one queue.
+/// Not `Sendable`: one recording uses it, from one queue. Only the drawing itself may be on another
+/// (``begin(_:on:)``).
 final class MovieFrameDrawer {
     /// Draws a frame through the look.
     private let render: MovieFrameRenderer
@@ -35,6 +36,30 @@ final class MovieFrameDrawer {
     /// - Returns: The drawn frame, at the same time.
     /// - Throws: Core Video's or Core Media's error, or the renderer's: there is no frame then.
     func drawn(_ sample: CMSampleBuffer) throws -> CMSampleBuffer {
+        let drawing = try prepared(sample)
+        drawing.draw(render)
+        return try drawing.result()
+    }
+
+    /// Begins to draw a frame into a new buffer, beside others that are being drawn.
+    ///
+    /// - Parameters:
+    ///   - sample: The camera's frame, which is in use until it is drawn.
+    ///   - queue: Where to draw it: a concurrent queue, as the drawing waits for the GPU.
+    /// - Returns: The drawing, whose ``MovieFrameDrawing/result()`` waits for its end.
+    /// - Throws: Core Video's error: nothing is drawn then.
+    func begin(_ sample: CMSampleBuffer, on queue: DispatchQueue) throws -> MovieFrameDrawing {
+        let drawing = try prepared(sample)
+        queue.async { [render] in drawing.draw(render) }
+        return drawing
+    }
+
+    /// Makes the buffer a frame is drawn into.
+    ///
+    /// - Parameter sample: The camera's frame.
+    /// - Returns: The drawing, not yet begun.
+    /// - Throws: Core Video's error.
+    private func prepared(_ sample: CMSampleBuffer) throws -> MovieFrameDrawing {
         let frame = try Self.required(sample.imageBuffer, kCMSampleBufferError_RequiredParameterMissing)
         let pool = try pool ?? Self.makePool(for: frame)
         self.pool = pool
@@ -43,10 +68,7 @@ final class MovieFrameDrawer {
         let drawing = try Self.required(target, status)
         // The color the frame is in: the drawing, the encoder and every player read it from here.
         CVBufferPropagateAttachments(frame, drawing)
-        try render(frame, drawing)
-        return try CMSampleBuffer(
-            imageBuffer: drawing, formatDescription: CMVideoFormatDescription(imageBuffer: drawing),
-            sampleTiming: sample.sampleTimingInfo(at: 0))
+        return MovieFrameDrawing(frame: frame, drawing: drawing, timing: try sample.sampleTimingInfo(at: 0))
     }
 
     /// Makes the pool of buffers of a frame's size.
@@ -103,5 +125,65 @@ final class MovieFrameDrawer {
         compression[AVVideoProfileLevelKey] = hevcMain10
         settings[AVVideoCompressionPropertiesKey] = compression
         return settings
+    }
+}
+
+/// One frame on its way through the look (``MovieFrameDrawer/begin(_:on:)``).
+///
+/// `@unchecked Sendable`: the frame and the drawing are used by ``draw(_:)`` alone until it has ended,
+/// and by ``result()`` afterwards.
+final class MovieFrameDrawing: @unchecked Sendable {
+    /// The camera's frame, let go as soon as it is drawn: the camera has only a few.
+    private var frame: CVPixelBuffer?
+    /// What it is drawn into.
+    private let drawing: CVPixelBuffer
+    /// When the frame plays.
+    private let timing: CMSampleTimingInfo
+    /// Why it couldn't be drawn, or `nil`.
+    private var failure: (any Error)?
+    /// Entered until the drawing has ended.
+    private let group = DispatchGroup()
+
+    /// Creates a drawing that hasn't begun.
+    ///
+    /// - Parameters:
+    ///   - frame: The camera's frame.
+    ///   - drawing: What to draw into.
+    ///   - timing: When the frame plays.
+    init(frame: CVPixelBuffer, drawing: CVPixelBuffer, timing: CMSampleTimingInfo) {
+        self.frame = frame
+        self.drawing = drawing
+        self.timing = timing
+        group.enter()
+    }
+
+    /// Whether the drawing has ended.
+    var isDone: Bool { group.wait(timeout: .now()) == .success }
+
+    /// Draws the frame. Call it once.
+    ///
+    /// - Parameter render: Draws a frame through the look.
+    func draw(_ render: MovieFrameRenderer) {
+        // One pool per frame: a 4K frame is about 25 MB.
+        autoreleasepool {
+            do {
+                if let frame { try render(frame, drawing) }
+            } catch {
+                failure = error
+            }
+            frame = nil
+        }
+        group.leave()
+    }
+
+    /// Waits for the drawing.
+    ///
+    /// - Returns: The drawn frame, at the time of the camera's.
+    /// - Throws: The renderer's or Core Media's error: there is no frame then.
+    func result() throws -> CMSampleBuffer {
+        group.wait()
+        if let failure { throw failure }
+        return try CMSampleBuffer(
+            imageBuffer: drawing, formatDescription: CMVideoFormatDescription(imageBuffer: drawing), sampleTiming: timing)
     }
 }

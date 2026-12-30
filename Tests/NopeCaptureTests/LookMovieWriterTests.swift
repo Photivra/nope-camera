@@ -22,12 +22,13 @@ struct LookMovieWriterTests {
     /// A writer into a new file, whose look makes every frame the brightest gray.
     static func writer(
         _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [[String: Any]] = [soundSettings],
-        rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
+        rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], framesAtOnce: Int = 1,
+        render: @escaping MovieFrameRenderer = Movies.whiten,
         freeBytes: @escaping () -> Int64? = { nil }, prepare: (AVAssetWriter) -> Void = { _ in }
     ) -> LookMovieWriter? {
         LookMovieWriter(
             url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
-            metadata: metadata, freeBytes: freeBytes, prepare: prepare)
+            metadata: metadata, framesAtOnce: framesAtOnce, freeBytes: freeBytes, prepare: prepare)
     }
 
     static func finish(_ writer: LookMovieWriter, end: RecordingEnd? = nil) async -> Result<RecordedMovie, RecordingError> {
@@ -333,5 +334,93 @@ struct LookMovieWriterTests {
         #expect(last == .skipped)
         _ = try await Self.finish(writer).get()
         #expect(try await TimeLapseWriterTests.times(url, rate: 30).count == written)
+    }
+
+    // MARK: - Frames drawn beside each other
+
+    /// How many frames are being drawn, and the most there were.
+    private struct Busy { var now = 0, most = 0 }
+
+    /// Draws a frame as a gray that says its number, which is in its first byte, some much faster than
+    /// others, so that later ones are done first.
+    private static func numbering(_ busy: borrowing Mutex<Busy>, _ frame: CVPixelBuffer, _ target: CVPixelBuffer) {
+        busy.withLock { $0.now += 1; $0.most = max($0.most, $0.now) }
+        CVPixelBufferLockBaseAddress(frame, .readOnly)
+        let number = CVPixelBufferGetBaseAddress(frame).map { Int($0.load(as: UInt8.self)) } ?? 0
+        CVPixelBufferUnlockBaseAddress(frame, .readOnly)
+        usleep([9000, 1000, 5000, 200][number % 4])
+        CVPixelBufferLockBaseAddress(target, [])
+        for plane in 0..<2 {
+            guard let base = CVPixelBufferGetBaseAddressOfPlane(target, plane) else { continue }
+            let count = CVPixelBufferGetBytesPerRowOfPlane(target, plane) * CVPixelBufferGetHeightOfPlane(target, plane) / 2
+            for index in 0..<count {
+                base.storeBytes(of: UInt16(plane == 0 ? 100 + number * 20 : 512) << 6, toByteOffset: index * 2, as: UInt16.self)
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(target, [])
+        busy.withLock { $0.now -= 1 }
+    }
+
+    /// A camera frame that carries its number.
+    private static func numbered(_ number: Int, at time: Double) throws -> CMSampleBuffer {
+        let frame = try TimeLapseWriterTests.frame(at: time), buffer = try #require(frame.imageBuffer)
+        CVPixelBufferLockBaseAddress(buffer, [])
+        CVPixelBufferGetBaseAddress(buffer)?.storeBytes(of: UInt8(number), as: UInt8.self)
+        CVPixelBufferUnlockBaseAddress(buffer, [])
+        return frame
+    }
+
+    /// Drawn beside each other, frames are written in order, each at its time and none lost, across a
+    /// pause too, and never more are drawn at once than allowed.
+    @Test(arguments: [1, 2, 3]) func framesDrawnAtOnceStayInOrder(framesAtOnce: Int) async throws {
+        let url = Movies.newFile(), busy = Mutex(Busy())
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(url, rate: 60, framesAtOnce: framesAtOnce) { frame, target in Self.numbering(busy, frame, target) })
+        for index in 0..<40 {
+            if index == 20 {
+                writer.pause()
+                #expect(writer.append(try Self.numbered(41, at: 8)) == .skipped)
+                writer.resume()
+            }
+            // Ten seconds later after the pause.
+            _ = writer.append(try Self.numbered(index, at: (index < 20 ? 5 : 15) + Double(index) / 60))
+            try await Task.sleep(for: .milliseconds(16))
+        }
+        #expect(abs(try await Self.finish(writer).get().duration - 40.0 / 60) < 0.001)
+        let frames = try await Movies.frames(url)
+        #expect(frames.count == 40)
+        #expect(frames.enumerated().allSatisfy { abs($1.time - Double($0) / 60) < 0.001 }, "\(frames.map(\.time))")
+        #expect(frames.enumerated().allSatisfy { abs($1.luma - (100 + $0 * 20)) < 10 }, "\(frames.map(\.luma))")
+        #expect(busy.withLock { $0.most <= framesAtOnce && $0.now == 0 })
+    }
+
+    /// Frames that come faster than they are drawn wait: no more are held than allowed.
+    @Test func noMoreFramesAreHeldThanAllowed() async throws {
+        let url = Movies.newFile(), busy = Mutex(Busy())
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(url, rate: 60, framesAtOnce: 3) { frame, target in Self.numbering(busy, frame, target) })
+        for index in 0..<40 { _ = writer.append(try Self.numbered(index, at: Double(index) / 60)) }
+        _ = try await Self.finish(writer).get()
+        #expect(busy.withLock { $0.most } == 3)
+    }
+
+    /// Beside others too, a frame that can't be drawn is left out, and a second of them ends the recording.
+    @Test func framesThatCannotBeDrawnAtOnceAreLeftOut() async throws {
+        let url = Movies.newFile(), drawn = Mutex(0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(url, rate: 3, framesAtOnce: 2) { _, _ in
+                if drawn.withLock({ $0 += 1; return $0 }) > 2 { throw SystemMovieRewriter.Failure.refused }
+            })
+        var steps: [FrameStep] = []
+        for index in 0..<12 where steps.last != .full(.cameraStopped) {
+            steps.append(writer.append(try TimeLapseWriterTests.frame(at: Double(index) / 3)))
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(steps.last == .full(.cameraStopped) && steps.count < 12)
+        #expect(try await Self.finish(writer, end: .cameraStopped).get().systemEnd == .cameraStopped)
+        #expect(try await TimeLapseWriterTests.times(url, rate: 3) == [0, 1])
     }
 }
