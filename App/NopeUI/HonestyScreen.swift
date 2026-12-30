@@ -22,6 +22,9 @@ struct HonestyScreen: View {
     /// The entries on video this device shows, or none where the camera can't record.
     let videoRows: [HonestyVideoRow]
 
+    /// Whether this device saves photos to an external drive, so Photos on a Drive is shown.
+    let offersPhotoDrives: Bool
+
     /// Where Settings is, for the entry to scroll to and focus, or `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
@@ -37,7 +40,13 @@ struct HonestyScreen: View {
     ///     known.
     ///   - videoRows: The entries on video (``HonestyVideoRow/rows(capabilities:offersDrives:)``).
     ///     Defaults to none, which leaves the section out.
-    init(closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true, videoRows: [HonestyVideoRow] = []) {
+    ///   - offersPhotoDrives: Whether this device saves photos to an external drive. Defaults to
+    ///     `false`, which leaves Photos on a Drive out.
+    init(
+        closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true, videoRows: [HonestyVideoRow] = [],
+        offersPhotoDrives: Bool = false
+    ) {
+        self.offersPhotoDrives = offersPhotoDrives
         self.closeUpLensLabel = closeUpLensLabel
         self.allowsSilentCapture = allowsSilentCapture
         self.videoRows = videoRows
@@ -256,6 +265,16 @@ struct HonestyScreen: View {
                     "Photos keeps its own record of when each photo or video was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+            if offersPhotoDrives {
+                // Privacy: what the app can't remove is said plainly (the maintainer's decision of
+                // 2026-12-29). A drive's file system keeps its own times, outside the file.
+                HonestyStatement(
+                    title: Text("Photos on a Drive", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what happens to a photo saved to an external drive (issue #251), shown only on a device that saves photos to drives. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29."),
+                    text: Text(
+                        "A photo saved to a drive is written only there. A drive can keep its own date and time for each file, also while Date and Time Taken is off.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Issue #251. Honesty statement under Photos on a Drive, shown only on a device that saves photos to external drives. Date and Time Taken is a switch in Settings: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29."))
+            }
             HonestyStatement(
                 title: Text("Share with App Developers", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(

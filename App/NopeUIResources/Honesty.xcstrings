@@ -1352,6 +1352,14 @@
       "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Photos on a Drive" : {
+      "comment" : "Honesty heading: what happens to a photo saved to an external drive (issue #251), shown only on a device that saves photos to drives. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "A photo saved to a drive is written only there. A drive can keep its own date and time for each file, also while Date and Time Taken is off." : {
+      "comment" : "Issue #251. Honesty statement under Photos on a Drive, shown only on a device that saves photos to external drives. Date and Time Taken is a switch in Settings: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
     "Photos keeps its own record of when each photo or video was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
       "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
