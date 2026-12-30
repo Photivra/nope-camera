@@ -35,11 +35,16 @@ extension NopeAppUITests {
     ///   - app: The app on screen.
     ///   - element: The element to cut out.
     ///   - frame: The element's frame, read once by the caller.
+    ///   - isUpsideDown: Whether to turn the iPhone Duo's picture by 180 degrees first.
     /// - Returns: The cut image, or `nil` when it can't be made.
     @MainActor
-    private func cutOut(_ app: XCUIApplication, _ element: XCUIElement, frame: CGRect) -> CGImage? {
-        let appFrame = app.frame
-        guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
+    private func cutOut(_ app: XCUIApplication, _ element: XCUIElement, frame: CGRect, isUpsideDown: Bool = false) -> CGImage? {
+        let isFoldable = XCUIScreen.screens.count > 1
+        // Held like a book, the open iPhone Duo's app frame stays upright; its window's is as it is held.
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
+        guard !frame.isEmpty, appFrame.width > 0,
+            let whole = isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: isUpsideDown) : app.screenshot().image.cgImage
+        else { return nil }
         let scale = CGFloat(whole.width) / appFrame.width
         let cut = CGRect(
             x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
@@ -53,6 +58,33 @@ extension NopeAppUITests {
             add(attachment)
         }
         return image
+    }
+
+    /// The picture of the iPhone Duo's display that shows a window of this size, the way it is held.
+    ///
+    /// `XCUIApplication.screenshot()` gives the outer display there, which is dark while the iPhone is open
+    /// (iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - size: The window's size, in points.
+    ///   - isUpsideDown: Whether to turn the picture by 180 degrees.
+    /// - Returns: The picture, or `nil` when no display has that size.
+    @MainActor
+    private func pictureOfTheDisplay(showing size: CGSize, isUpsideDown: Bool) -> CGImage? {
+        for screen in XCUIScreen.screens {
+            let picture = screen.screenshot().image, own = picture.size
+            guard abs(own.width - size.width) < 2, abs(own.height - size.height) < 2 else { continue }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = picture.scale
+            return UIGraphicsImageRenderer(size: own, format: format).image { context in
+                if isUpsideDown {
+                    context.cgContext.translateBy(x: own.width, y: own.height)
+                    context.cgContext.rotate(by: .pi)
+                }
+                picture.draw(at: .zero)
+            }.cgImage
+        }
+        return nil
     }
 
     /// An image's pixels as 8-bit sRGB, four bytes each (red, green, blue, alpha).
@@ -164,11 +196,17 @@ extension NopeAppUITests {
     @MainActor
     private func measureCapsule(_ app: XCUIApplication, _ element: XCUIElement) throws -> (CapsuleMeasure, [UInt8]) {
         let frame = element.frame
-        let image = try XCTUnwrap(cutOut(app, element, frame: frame))
-        let bytes = try XCTUnwrap(rgba(image))
-        let measure = try XCTUnwrap(
-            measureCapsule(bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width))
-        return (measure, bytes)
+        // XCTest gives the open iPhone Duo's picture upside down in one of the two ways to turn it upright
+        // (iOS 27.2 Simulator), so there the button is looked for both ways.
+        for isUpsideDown in XCUIScreen.screens.count > 1 ? [false, true] : [false] {
+            let image = try XCTUnwrap(cutOut(app, element, frame: frame, isUpsideDown: isUpsideDown))
+            let bytes = try XCTUnwrap(rgba(image))
+            if let measure = measureCapsule(
+                bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width) {
+                return (measure, bytes)
+            }
+        }
+        return try XCTUnwrap(nil, "no filled button in the picture at \(frame)")
     }
 
     /// Whether two colors are within `tolerance` of each other in each component.
