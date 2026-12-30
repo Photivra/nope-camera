@@ -1156,6 +1156,14 @@
       "comment" : "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
+    "Room Light" : {
+      "comment" : "Metadata item, for videos: the light of the room a video is meant to be seen in, which iOS writes into a ProRes video. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "The room light a ProRes video is meant to be seen in. Off: only iOS's standard value is kept, and the app asks before keeping a video with any other. On: saved as iOS writes it." : {
+      "comment" : "What the Room Light item is, what off keeps and what on saves. ProRes is a video format name. The standard value is one fixed value iOS writes into every such video. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
     "Noise Data" : {
       "comment" : "Metadata item: the figures iOS writes into a RAW file about the noise in it. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"

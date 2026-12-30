@@ -164,6 +164,8 @@ public struct MovieMetadataPlan: Equatable, Sendable {
             case .unexpectedItem(let key), .unexpectedText(let key): detail = heldDetail(forKey: key)
             case .unexpectedDate: detail = .setting(.dateAndTime)
             case .unexpectedTimecode: detail = .entry("tmcd")
+            // The one box with a value rule is the viewing environment, which has a switch.
+            case .unexpectedValue: detail = .setting(.viewingEnvironment)
             case .unexpectedBox(let name), .unexpectedTrack(let name), .unexpectedName(let name): detail = .entry(name)
             }
             if !details.contains(detail) { details.append(detail) }
@@ -205,6 +207,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         list.allowsHeaderDates = settings.isOn(.dateAndTime) && settings.isOn(.timeZone)
             && options.policy.fields.contains(.creationDate)
         if withTimecode, let timecode { list.allowTimecode(timecode) }
+        if settings.isOn(.viewingEnvironment) { list.allowViewingEnvironment() }
         list.knownKeys = options.policy.knownKeys
         list.unrecognizedEntries = options.policy.unrecognizedEntries
         return list

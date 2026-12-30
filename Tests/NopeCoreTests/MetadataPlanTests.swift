@@ -59,6 +59,7 @@ enum ExpectedTags {
         case .exactCameraModel: []  // A DNG always has it (locked above); only its value changes.
         case .lensCorrections: format == .raw ? ids(.primary, [0xC740, 0xC741, 0xC74E]) : []
         case .noiseData: format == .raw ? ids(.primary, [0xC6F7, 0xC761]) : []
+        case .viewingEnvironment: []  // A video's detail: no photo holds it.
         case .exposureSettings:
             ids(
                 .exif,

@@ -211,6 +211,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsCopyrightLine = "settings.details.copyrightLine"
     /// App Name and Version.
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
+    /// Room Light.
+    case detailsViewingEnvironment = "settings.details.viewingEnvironment"
     /// Color Space Tags.
     case detailsColorSpaceTags = "settings.details.colorSpaceTags"
     /// The Neutral File Names switch (issue #133), last under Date and Time (decision 40).
@@ -368,6 +370,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .makerNotes: .detailsMakerNotes
         case .nameAndCopyright: .detailsCopyrightLine
         case .appNameAndVersion: .detailsAppNameAndVersion
+        case .viewingEnvironment: .detailsViewingEnvironment
         }
     }
 
@@ -399,7 +402,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsCopyrightLine, .detailsAppNameAndVersion,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsViewingEnvironment,
             .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
@@ -431,7 +434,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsViewingEnvironment, .detailsColorSpaceTags, .detailsNeutralFileNames,
+            .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection:
@@ -1138,6 +1142,7 @@ enum SettingsText {
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
         case .detailsCopyrightLine: PrivacySettingsView.title(of: .nameAndCopyright)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
+        case .detailsViewingEnvironment: PrivacySettingsView.title(of: .viewingEnvironment)
         case .detailsColorSpaceTags: colorSpaceTags
         case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
