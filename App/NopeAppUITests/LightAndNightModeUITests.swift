@@ -492,6 +492,32 @@ extension NopeAppUITests {
         return count
     }
 
+    /// How far apart the lightest and the darkest pixel in a place are, on the display of a size, sampled
+    /// every point.
+    ///
+    /// - Parameters:
+    ///   - frame: The place, in the display's points.
+    ///   - size: The display's size in points; the iPhone Duo has two displays.
+    /// - Returns: The difference, from 0 to 255, or `nil` when no display has the size.
+    @MainActor
+    func brightnessRange(in frame: CGRect, ofTheScreenSized size: CGSize) -> Int? {
+        for screen in XCUIScreen.screens {
+            let image = screen.screenshot().image
+            guard abs(image.size.width - size.width) < 2, abs(image.size.height - size.height) < 2, let pixels = Pixels(image) else {
+                continue
+            }
+            var values: [Int] = []
+            for y in stride(from: frame.minY, to: frame.maxY, by: 1) {
+                for x in stride(from: frame.minX, to: frame.maxX, by: 1) {
+                    let (red, green, blue) = pixels.color(x: Int(x * image.scale), y: Int(y * image.scale))
+                    values.append(max(Int(red), Int(green), Int(blue)))
+                }
+            }
+            return (values.max() ?? 0) - (values.min() ?? 0)
+        }
+        return nil
+    }
+
     /// Counts the pixels inside a frame that match a test, sampled every point.
     @MainActor
     private func countPixels(_ app: XCUIApplication, inside frame: CGRect, test: (Int, Int, Int) -> Bool) -> Int {

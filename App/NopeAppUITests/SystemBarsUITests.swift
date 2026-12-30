@@ -24,11 +24,28 @@ extension NopeAppUITests {
     /// frame, and only its items go (iPhone 17 Pro and iPad Air 11-inch (M4) Simulators), so
     /// the element's existence alone says nothing there.
     ///
+    /// The iPhone Duo has a bar for each display, and SpringBoard lists the items of both with the
+    /// same frames whether they are drawn or not (iOS 27.2 Simulator). There the test looks at the
+    /// screen instead (``drawsTheTime()``).
+    ///
     /// - Parameter shown: The state to wait for.
     @MainActor
     func statusBar(isShown shown: Bool) -> Bool {
         let items = springboard.statusBars.descendants(matching: .any)
+        if XCUIScreen.screens.count > 1 { return waitUntil(timeout: .seconds(5)) { self.drawsTheTime() == shown } }
         return waitUntil(timeout: .seconds(5)) { items.firstMatch.exists == shown }
+    }
+
+    /// Whether a display shows the system's time where SpringBoard says its bar has it: light and dark
+    /// pixels side by side. Without the time the place has the plain color behind it. The display that is
+    /// off is black, so it never counts.
+    @MainActor
+    private func drawsTheTime() -> Bool {
+        springboard.statusBars.allElementsBoundByIndex.contains { bar in
+            let time = bar.staticTexts.firstMatch
+            guard time.exists else { return false }
+            return (brightnessRange(in: time.frame, ofTheScreenSized: bar.frame.size) ?? 0) > 100
+        }
     }
 
     /// The night status element.
@@ -311,20 +328,34 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(bar.frame.maxY, section.frame.minY + 1, "the bar \(bar.frame) is over \(section.frame)")
     }
 
-    /// The indicator stays in clean view, and with Settings open as a sheet over the camera.
+    /// Whether the display has no band above the picture for Night Mode's time and battery: the iPhone
+    /// Duo closed (466 points wide), and open and held like a book. The system's own stand beside the
+    /// picture there.
+    @MainActor
+    private func hasNoBandAboveThePicture(_ app: XCUIApplication) -> Bool {
+        guard XCUIScreen.screens.count > 1 else { return false }
+        let size = app.windows.firstMatch.frame.size
+        return size.width > size.height || size.width < 500
+    }
+
+    /// The indicator stays in clean view, and with Settings open as a sheet over the camera. On a display
+    /// without a band above the picture there is none in any of these states, and no status bar either.
     @MainActor
     func testNightStatusStaysInCleanViewAndUnderSettings() throws {
         let app = launch("manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"])
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.appears(timeout: 20))
+        let isExpected = !hasNoBandAboveThePicture(app)
+        XCTAssertEqual(indicator.appears(timeout: isExpected ? 20 : 2), isExpected)
+        XCTAssertTrue(statusBar(isShown: false))
         quickControl(app, "Hide Controls")
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
-        XCTAssertTrue(indicator.exists, "the indicator is gone in clean view")
+        XCTAssertEqual(indicator.exists, isExpected, "the indicator in clean view")
         XCTAssertTrue(statusBar(isShown: false))
         try audit(app)
         app.buttons["Show Controls"].tap()
         openSettings(app)
-        XCTAssertTrue(indicator.exists, "the indicator is gone under Settings")
+        XCTAssertEqual(indicator.exists, isExpected, "the indicator under Settings")
         XCTAssertTrue(statusBar(isShown: false), "the status bar shows under Settings in Night Mode")
     }
 
