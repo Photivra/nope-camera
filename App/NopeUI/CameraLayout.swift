@@ -164,6 +164,12 @@ enum CameraLayout: Equatable {
     /// column's controls stand apart anywhere (``columnShutterGap(columnHeight:)``).
     static var sideStripMostGap: CGFloat { NopeSpace.m }
 
+    /// The most space between the controls of a column arranged as a side strip's where it has
+    /// more height than a strip, in points: 40, on the open iPhone Duo, turned, so that its
+    /// controls fill the column's height evenly and none stands apart from the others. An
+    /// approximation: about 34 points are expected there; not measured.
+    static var tallStripMostGap: CGFloat { 40 }
+
     /// The space between the controls of a side strip, and under the last one, in points: the
     /// strip's free height shared evenly between them, so that no two controls touch where
     /// others have room (the maintainer's request of 2026-12-30: "give them proportional space
@@ -181,9 +187,12 @@ enum CameraLayout: Equatable {
     ///   - upperHeight: The heights of the controls above the shutter together, without the
     ///     space between them, in points; zero before they are measured.
     ///   - upperCount: How many controls stand above the shutter.
-    /// - Returns: The space, between 4 and 16 points; before the strip is measured, 4 with
+    ///   - most: The most space, in points: 16, or ``tallStripMostGap`` in a taller column.
+    /// - Returns: The space, between 4 points and `most`; before the strip is measured, 4 with
     ///   Pause and 8 without.
-    static func sideStripGap(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+    static func sideStripGap(
+        hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int, most: CGFloat = sideStripMostGap
+    ) -> CGFloat {
         guard stripHeight > 0, upperHeight > 0, upperCount > 0 else {
             return hasPause ? sideStripLeastGap : NopeSpace.xs
         }
@@ -191,7 +200,7 @@ enum CameraLayout: Equatable {
         // One space after every control: between them, and under the last.
         let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0))
         let free = stripHeight - upperHeight - sideStripShutter - lower
-        return min(max(free / count, sideStripLeastGap), sideStripMostGap)
+        return min(max(free / count, sideStripLeastGap), max(most, sideStripLeastGap))
     }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the

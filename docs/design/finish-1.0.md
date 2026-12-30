@@ -312,6 +312,16 @@ Simulator: 6, 11, 10, 27 at 375 × 812; 12, 14, 13, 29 at 402 × 874; 18, 20, 18
 at 440 × 956. By the rule, not measured: about 13, 17, 23 and 25 points each. A 375 × 667 screen has no spare
 height and is unchanged.
 
+**The open iPhone Duo, turned, as the closed one (2026-12-30).** The maintainer's decision, of the turned pose's
+pictures under the closed one's: "can this bottom row just match the top row?" It replaces the earlier choice to
+keep the rows off the picture there. The picture has all the space beside the column, so a 16:9 video takes the
+safe area's full height (about 469 x 834 points by the rule, against 411.7 x 732 measured before; not measured
+yet), and the status, the sound meter, the format line and Photo's drive strip are on the picture. The column's
+controls are one evenly spaced run as in the side strip: Manual Controls as the letter, Q at 44 points, the
+shutter at 60, Pause, Last Photo, the Photo and Video button and Switch Camera, which leave during a recording.
+The column keeps its own width, stands inside the safe area under the clock's band, and its controls may stand
+up to 40 points apart (an approximation). Not compiled, run or seen.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.
