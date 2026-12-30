@@ -339,8 +339,10 @@ final class SystemSound: @unchecked Sendable {
             attempt("the microphone's pattern was not given back") { try old.setPreferredPolarPattern(pattern) }
             stereoSource = nil
         }
-        guard let source, source.preferredPolarPattern != .stereo else { return }
-        if stereoSource == nil { stereoSource = (source, source.preferredPolarPattern) }
+        guard let source else { return }
+        let pattern = source.preferredPolarPattern
+        if stereoSource == nil { stereoSource = (source, pattern == .stereo ? nil : pattern) }
+        guard pattern != .stereo else { return }
         attempt("stereo was not chosen") { try source.setPreferredPolarPattern(.stereo) }
     }
 
