@@ -502,18 +502,30 @@ extension NopeAppUITests {
     @MainActor
     func brightnessRange(in frame: CGRect, ofTheScreenSized size: CGSize) -> Int? {
         for screen in XCUIScreen.screens {
-            let image = screen.screenshot().image
-            guard abs(image.size.width - size.width) < 2, abs(image.size.height - size.height) < 2, let pixels = Pixels(image) else {
-                continue
-            }
-            var values: [Int] = []
-            for y in stride(from: frame.minY, to: frame.maxY, by: 1) {
-                for x in stride(from: frame.minX, to: frame.maxX, by: 1) {
-                    let (red, green, blue) = pixels.color(x: Int(x * image.scale), y: Int(y * image.scale))
-                    values.append(max(Int(red), Int(green), Int(blue)))
+            let screenshot = screen.screenshot().image, own = screenshot.size
+            // The bar's size stays upright while the open iPhone Duo is held like a book.
+            guard abs(min(own.width, own.height) - min(size.width, size.height)) < 2,
+                abs(max(own.width, own.height) - max(size.width, size.height)) < 2
+            else { continue }
+            // Drawn upright first, so the place is where the person sees it.
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = screenshot.scale
+            let image = UIGraphicsImageRenderer(size: own, format: format).image { _ in screenshot.draw(at: .zero) }
+            guard let pixels = Pixels(image) else { continue }
+            // XCTest gives the picture of the open iPhone Duo held upright upside down (iOS 27.2 Simulator),
+            // so the place is looked up there from the other end too.
+            let isOpenAndUpright = XCUIScreen.screens.count > 1 && own.width > 500 && own.height > own.width
+            let turned = CGRect(x: own.width - frame.maxX, y: own.height - frame.maxY, width: frame.width, height: frame.height)
+            return (isOpenAndUpright ? [frame, turned] : [frame]).map { place in
+                var values: [Int] = []
+                for y in stride(from: place.minY, to: place.maxY, by: 1) {
+                    for x in stride(from: place.minX, to: place.maxX, by: 1) {
+                        let (red, green, blue) = pixels.color(x: Int(x * image.scale), y: Int(y * image.scale))
+                        values.append(max(Int(red), Int(green), Int(blue)))
+                    }
                 }
-            }
-            return (values.max() ?? 0) - (values.min() ?? 0)
+                return (values.max() ?? 0) - (values.min() ?? 0)
+            }.max()
         }
         return nil
     }
