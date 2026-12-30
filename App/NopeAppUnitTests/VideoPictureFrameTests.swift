@@ -332,6 +332,21 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.columnControlsShift(areaWidth: 600, pictureWidth: 0, pictureShift: 11, pictureIsLeading: false) == 0)
     }
 
+    @Test func theAidsKeepClearOfTheWholeSideWithQsPanel() {
+        // An iPad mini: the panel ends 13 points before the picture does.
+        let picture = CGRect(x: 11, y: 155, width: 636, height: 848)
+        let panel = CGRect(x: 262, y: 170.5, width: 372, height: 360.5)
+        #expect(VideoPictureFrame.panelInset(picture: picture, panel: panel, isRightToLeft: false) == 385)
+        let mirrored = CGRect(x: 109, y: 155, width: 636, height: 848)
+        let mirroredPanel = CGRect(x: 122, y: 170.5, width: 372, height: 360.5)
+        #expect(VideoPictureFrame.panelInset(picture: mirrored, panel: mirroredPanel, isRightToLeft: true) == 385)
+        // A panel that starts before the picture covers all of it; one beside or only touching it, none.
+        #expect(VideoPictureFrame.panelInset(picture: picture, panel: CGRect(x: 0, y: 160, width: 640, height: 300), isRightToLeft: false) == 636)
+        #expect(VideoPictureFrame.panelInset(picture: picture, panel: CGRect(x: 700, y: 160, width: 100, height: 300), isRightToLeft: false) == 0)
+        #expect(VideoPictureFrame.panelInset(picture: picture, panel: CGRect(x: 647, y: 160, width: 100, height: 300), isRightToLeft: false) == 0)
+        #expect(VideoPictureFrame.panelInset(picture: picture, panel: CGRect(x: 262, y: 55, width: 372, height: 100), isRightToLeft: false) == 0)
+    }
+
     @Test func thePictureMovesHalfTheDifferenceTowardTheLargerSpace() {
         #expect(VideoPictureFrame.centeringShift(larger: 22, smaller: 0, limit: 22) == 11)
         #expect(VideoPictureFrame.centeringShift(larger: 106, smaller: 14, limit: 44) == 44)

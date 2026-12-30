@@ -418,6 +418,24 @@ enum VideoPictureFrame {
         return (((pictureIsLeading ? free : free / 2) - pictureShift) / 2).rounded()
     }
 
+    /// How much of a picture beside the column of controls its aids and pills keep clear of while
+    /// Q's panel lies over it: from the panel's leading edge to the picture's trailing edge. The
+    /// panel can end before the picture does, and what is left there is too narrow for an aid, so
+    /// the width the panel covers alone was too little (on an iPad mini the histogram lay 5 points
+    /// under the panel; iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - picture: The picture's frame, in points.
+    ///   - panel: The panel's frame, in the same space.
+    ///   - isRightToLeft: Whether the layout runs right to left, so the panel is at the left.
+    /// - Returns: The width in points, at most the picture's; zero where the panel doesn't reach
+    ///   the picture.
+    static func panelInset(picture: CGRect, panel: CGRect, isRightToLeft: Bool) -> CGFloat {
+        let covered = picture.intersection(panel)
+        guard !covered.isNull, covered.width > 0, covered.height > 0 else { return 0 }
+        return isRightToLeft ? covered.maxX - picture.minX : picture.maxX - covered.minX
+    }
+
     /// The largest size a picture beside the column of controls may have, in points: a photo's
     /// area as large as the space allows, or all the space less the room for a video's rows.
     ///

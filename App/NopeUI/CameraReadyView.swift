@@ -59,6 +59,9 @@ struct CameraReadyView: View {
     /// The current text size; accessibility sizes switch to the scrolling layout.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// The layout's direction: Q's panel is at the picture's trailing side (``pictureInsets(isColumn:)``).
+    @Environment(\.layoutDirection) private var layoutDirection
+
     /// The horizontal size class; regular with a regular vertical class is a full-size iPad
     /// window.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -2505,8 +2508,9 @@ struct CameraReadyView: View {
 
     /// What covers the picture's edges, which ``PictureOverlay`` keeps clear of, in the layout's
     /// direction: in the stacked layout the part of the picture under the lens row and drive
-    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: its
-    /// width beside the column, or its height over the lower edge (stacked, sideways). Aids and
+    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: from
+    /// its leading edge on beside the column (``VideoPictureFrame/panelInset(picture:panel:isRightToLeft:)``),
+    /// or its height over the lower edge (stacked, sideways). Aids and
     /// pills move clear of the panel or are removed, so nothing is left under it.
     ///
     /// - Parameter isColumn: Whether this is the column layout.
@@ -2516,7 +2520,8 @@ struct CameraReadyView: View {
         let covered = pictureFrame.intersection(panel)
         guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
         if isColumn {
-            insets.trailing = covered.width
+            insets.trailing = VideoPictureFrame.panelInset(
+                picture: pictureFrame, panel: panel, isRightToLeft: layoutDirection == .rightToLeft)
         } else {
             insets.bottom = max(insets.bottom, pictureFrame.maxY - panel.minY)
         }
