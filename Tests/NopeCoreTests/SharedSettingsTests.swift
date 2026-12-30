@@ -566,6 +566,8 @@ struct NopeSettingsSnapshotTests {
         // (docs/STORED-DATA.md); Photivra Nope Camera has none.
         let notSettings: Set<String> = [
             "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "factoryVideo", "appValues",
+            // Kept outside the settings' prefix, so no copy holds them (`UnrecognizedEntryNotesTests`).
+            "notesUnrecognizedEntries", "notedUnrecognizedEntries",
         ]
         let properties = Mirror(reflecting: settings).children.compactMap { child in
             child.label.map { (name: $0.hasPrefix("_") ? String($0.dropFirst()) : $0, type: type(of: child.value)) }

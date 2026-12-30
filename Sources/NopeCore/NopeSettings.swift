@@ -104,6 +104,18 @@ public final class NopeSettings {
     /// Factory Defaults and the Lock Screen camera's copy don't carry it.
     public private(set) var recordRun: RecordRun
 
+    /// Whether the app says, after saving, that a file holds an entry it doesn't recognize, once for
+    /// each new entry name (``noteUnrecognizedEntries(_:)``). On unless the person turned it off. The
+    /// entry is marked in the file's details either way
+    /// (``PhotoDetails/TagEntry/Control/notRecognized``).
+    public private(set) var notesUnrecognizedEntries: Bool
+
+    /// The names of the unrecognized entries the person was already told about, so each is said once.
+    ///
+    /// Privacy: these are names of parts of a file format, such as `moov/trak/abcd` or
+    /// `primary 0xC7FF`, never a value from a photo or a video. Factory Defaults forgets them.
+    public private(set) var notedUnrecognizedEntries: Set<String>
+
     /// Whether night mode also tints the live viewfinder red. Off by default: the viewfinder
     /// keeps its natural colors. Only the preview on screen is tinted; photos never change.
     public private(set) var tintsViewfinderInNightMode: Bool
@@ -443,6 +455,10 @@ public final class NopeSettings {
         // A missing or unreadable count starts at zero.
         recordRun = reader.data(forKey: Key.recordRun)
             .flatMap { try? JSONDecoder().decode(RecordRun.self, from: $0) } ?? .zero
+        // A missing value is the default, on; a missing or unreadable list is empty.
+        notesUnrecognizedEntries =
+            reader.object(forKey: Key.notesUnrecognizedEntries) == nil || reader.bool(forKey: Key.notesUnrecognizedEntries)
+        notedUnrecognizedEntries = Set(reader.object(forKey: Key.notedUnrecognizedEntries) as? [String] ?? [])
         showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
@@ -979,6 +995,8 @@ public final class NopeSettings {
             update(\.keepsNightModeAfterAstro, from: stored),
             update(\.isNightModeFromAstro, from: stored),
             update(\.recordRun, from: stored),
+            update(\.notesUnrecognizedEntries, from: stored),
+            update(\.notedUnrecognizedEntries, from: stored),
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
             update(\.smoothsPhotoFocus, from: stored),
@@ -1036,6 +1054,39 @@ public final class NopeSettings {
         self.video = video.clamped
         // Encoding a struct of numbers, strings and string-backed cases can't fail.
         store.set(try? JSONEncoder().encode(self.video), forKey: Key.video)
+    }
+
+    /// Turns the note about unrecognized entries on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the app says so after saving.
+    public func setNotesUnrecognizedEntries(_ isOn: Bool) {
+        notesUnrecognizedEntries = isOn
+        store.set(isOn, forKey: Key.notesUnrecognizedEntries)
+    }
+
+    /// Says which of a saved file's unrecognized entries the person hasn't been told about, and
+    /// remembers them as told.
+    ///
+    /// - Parameter names: The names of the file's unrecognized entries
+    ///   (``PhotoDetails/unrecognizedEntryNames``, ``VideoDetails/unrecognizedEntryNames``).
+    /// - Returns: The new names, in the order given; empty when there are none or the note is off,
+    ///   in which case nothing is remembered, so the note comes once it is turned on again.
+    public func noteUnrecognizedEntries(_ names: [String]) -> [String] {
+        guard notesUnrecognizedEntries else { return [] }
+        var seen = notedUnrecognizedEntries
+        let new = names.filter { seen.insert($0).inserted }
+        guard !new.isEmpty else { return [] }
+        notedUnrecognizedEntries = seen
+        store.set(seen.sorted(), forKey: Key.notedUnrecognizedEntries)
+        return new
+    }
+
+    /// Turns the note about unrecognized entries on again and forgets which entries were already
+    /// noted: what Factory Defaults does. Undo doesn't bring the list back, so a note may come again.
+    public func resetUnrecognizedEntryNotes() {
+        setNotesUnrecognizedEntries(true)
+        notedUnrecognizedEntries = []
+        store.set([String](), forKey: Key.notedUnrecognizedEntries)
     }
 
     /// Keeps where the next recording's timecode starts with Record Run, for the next launch.
@@ -1536,6 +1587,11 @@ public final class NopeSettings {
         /// Where Record Run's next timecode starts, as JSON (``RecordRun``). Not a setting, so outside
         /// ``SharedSettingsStore/keyPrefix``.
         static let recordRun = "NopeRecordRun.end"
+        /// Whether the note about unrecognized entries is on, a Boolean. Not a camera setting, so
+        /// outside ``SharedSettingsStore/keyPrefix``: no preset or snapshot holds it.
+        static let notesUnrecognizedEntries = "NopeUnrecognizedEntries.notes"
+        /// The names of the entries already noted, sorted strings; outside the prefix for the same reason.
+        static let notedUnrecognizedEntries = "NopeUnrecognizedEntries.noted"
         /// Whether the Live Activity is on, a Boolean.
         static let showsLiveActivity = "NopeSettings.showsLiveActivity"
         /// Whether detected faces steer autofocus and auto exposure, a Boolean.

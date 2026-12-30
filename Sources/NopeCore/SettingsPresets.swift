@@ -519,6 +519,9 @@ public final class SettingsPresets {
         // Record Run's count is no setting, so no preset holds it; Factory Defaults starts it again.
         recordRunBeforeLastApply = choice == .factoryDefaults ? settings.recordRun : nil
         if choice == .factoryDefaults { settings.setRecordRun(.zero) }
+        // Neither is the note about unrecognized entries: Factory Defaults turns it on and forgets the
+        // entries already noted.
+        if choice == .factoryDefaults { settings.resetUnrecognizedEntryNotes() }
         undoRestoresShutterSound = !keepsShutterSound
         undoRestoresWhenSharing = !keepsWhenSharing
         return finish(
