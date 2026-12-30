@@ -249,12 +249,17 @@ struct VideoPictureFrameTests {
         #expect(abs((drop - 52) - 67.0 / 3) < 0.001)
         #expect(abs((101 - upright - drop + 6) - 67.0 / 3) < 0.001)
         let sideways = VideoPictureFrame.lensRowRise(
-            space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12, isSideways: true)
-        #expect(abs(sideways - (181.0 / 3 - 12)) < 0.001)
+            space: 101, rowsHeight: 52, topInset: 50, lensButtonInset: 6, shutterGap: 12, isSideways: true)
+        #expect(abs(sideways - (169.0 / 3 - 12)) < 0.001)
+        // The clock's band alone is more than a third (a 402 point wide iPhone, where the lens
+        // buttons had 40 points to the picture and 51 to the shutter): both sides get half.
+        let half = VideoPictureFrame.lensRowRise(
+            space: 72.3, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12.7, isSideways: true)
+        #expect(abs((72.3 - half + 6) - (half + 12.7)) < 0.001)
         // Too little space to share: the row stays on the shutter row.
         #expect(VideoPictureFrame.lensRowRise(space: 10, rowsHeight: 0, topInset: 0, lensButtonInset: 6, shutterGap: 12, isSideways: false) == 0)
         // Never more than the space.
-        #expect(VideoPictureFrame.lensRowRise(space: 20, rowsHeight: 0, topInset: 200, lensButtonInset: 6, shutterGap: 12, isSideways: true) == 20)
+        #expect(VideoPictureFrame.lensRowRise(space: 20, rowsHeight: 0, topInset: 200, lensButtonInset: 40, shutterGap: 0, isSideways: true) == 20)
         #expect(VideoPictureFrame.lensRowRise(space: -4, rowsHeight: 0, topInset: 200, lensButtonInset: 6, shutterGap: 12, isSideways: true) == 0)
     }
 
@@ -312,6 +317,25 @@ struct VideoPictureFrameTests {
         // Not measured yet: tried above first, where the gaps and the margin leave any room.
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 30, gap: 8, margin: 8, isSideways: false) == 2)
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8, isSideways: false) == 0)
+    }
+
+    /// The space beside the column on the open iPhone Duo, turned: 549 × 835 points.
+    @Test func theColumnPictureStaysInAPhotosAreaOrTheSpaceBesideItsRows() {
+        let area = CGSize(width: 549, height: 835)
+        #expect(
+            VideoPictureFrame.columnPictureLimit(area: area, photoRatio: 3.0 / 4, room: 56, takesWholeSpace: false)
+                == CGSize(width: 549, height: 732))
+        #expect(
+            VideoPictureFrame.columnPictureLimit(area: area, photoRatio: 3.0 / 4, room: 56, takesWholeSpace: true)
+                == CGSize(width: 549, height: 723))
+        // A space too flat for a photo as wide as it.
+        #expect(
+            VideoPictureFrame.columnPictureLimit(
+                area: CGSize(width: 1038, height: 600), photoRatio: 4.0 / 3, room: 56, takesWholeSpace: false)
+                == CGSize(width: 800, height: 600))
+        // Rows taller than the space leave none; a space not measured yet sets no limit.
+        #expect(VideoPictureFrame.columnPictureLimit(area: area, photoRatio: 3.0 / 4, room: 500, takesWholeSpace: true).height == 0)
+        #expect(VideoPictureFrame.columnPictureLimit(area: .zero, photoRatio: 3.0 / 4, room: 56, takesWholeSpace: true).height == .infinity)
     }
 
     @Test func aRoundingErrorIsNoNewFrame() {

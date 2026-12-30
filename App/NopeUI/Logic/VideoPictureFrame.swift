@@ -252,7 +252,10 @@ enum VideoPictureFrame {
         space: CGFloat, rowsHeight: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, shutterGap: CGFloat, isSideways: Bool
     ) -> CGFloat {
         let farSide = isSideways ? topInset : -rowsHeight
-        let share = (space + farSide + lensButtonInset + shutterGap) / 3
+        let evenShare = (space + farSide + lensButtonInset + shutterGap) / 3
+        // Sideways the black around the clock can be more than a third of it all, and the picture
+        // can't move into it: the space is then shared by the lens buttons' two sides alone.
+        let share = isSideways ? min(evenShare, (space + lensButtonInset + shutterGap) / 2) : evenShare
         return min(max(share - shutterGap, 0), max(space, 0))
     }
 
@@ -335,6 +338,25 @@ enum VideoPictureFrame {
     /// - Returns: Half the difference, from zero to `limit`.
     static func centeringShift(larger: CGFloat, smaller: CGFloat, limit: CGFloat) -> CGFloat {
         min(max((larger - smaller) / 2, 0), max(limit, 0))
+    }
+
+    /// The largest size a picture beside the column of controls may have, in points: a photo's
+    /// area as large as the space allows, or all the space less the room for a video's rows.
+    ///
+    /// - Parameters:
+    ///   - area: The space beside the column, in points.
+    ///   - photoRatio: A photo's shape as the space lies, width to height.
+    ///   - room: The room kept above a video's picture, and the same under it, in points.
+    ///   - takesWholeSpace: Whether the video has all the space
+    ///     (``columnVideoTakesWholeSpace(area:photoRatio:videoRatio:room:)``).
+    /// - Returns: The size, without a limit before the space is measured.
+    static func columnPictureLimit(area: CGSize, photoRatio: CGFloat, room: CGFloat, takesWholeSpace: Bool) -> CGSize {
+        guard area.width > 0, area.height > 0, photoRatio > 0 else {
+            return CGSize(width: CGFloat.infinity, height: .infinity)
+        }
+        if takesWholeSpace { return CGSize(width: area.width, height: max(area.height - 2 * max(room, 0), 0)) }
+        let height = min(area.height, area.width / photoRatio)
+        return CGSize(width: height * photoRatio, height: height)
     }
 
     /// Whether a measured frame of the picture differs from the last one by more than a rounding

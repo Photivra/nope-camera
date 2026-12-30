@@ -163,8 +163,9 @@ struct CameraReadyView: View {
     @State private var columnPictureHeight: CGFloat = 0
     /// The tallest the status and the format line beside the column layout's picture have been,
     /// in whole points: the room a video keeps for them. It only grows until the text size
-    /// changes, so the room can't go back and forth with the picture's width.
-    @State private var columnRoomHeight: CGFloat = 0
+    /// changes, so the room can't go back and forth with the picture's width. Both rows are at
+    /// least a touch target tall, so it starts there: the picture has its size at once.
+    @State private var columnRoomHeight: CGFloat = NopeSize.minTarget
     /// The measured space beside the column of controls, in points.
     @State private var columnAreaSize = CGSize.zero
     /// The measured height of the drive strip in the column layout in Photo, in points.
@@ -1328,25 +1329,11 @@ struct CameraReadyView: View {
     /// wide windows).
     private var column: some View {
         HStack(spacing: 0) {
-            ZStack {
-                if hasSideStrip {
-                    columnPicture
-                } else if columnVideoTakesWholeSpace {
-                    // A video has its own shape in all the space beside the column, less the
-                    // room its status needs above it and its format line under it, so both stay
-                    // off the picture (the maintainer's request of 2026-12-30: "there is room
-                    // for the frame to be bigger", of a 16:9 video upright on the open iPhone
-                    // Duo, which was fitted inside a photo's area and filled 0.61 of the height),
-                    // where that makes it no smaller (``columnVideoTakesWholeSpace``).
-                    columnPicture
-                        .padding(.vertical, columnStatusRoom)
-                } else {
-                    // The picture's area keeps a photo's shape.
-                    Color.clear
-                        .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
-                        .overlay { columnPicture }
-                }
-            }
+            // One view in both of its sizes: as two branches, the picture that went away reported
+            // its height last, and the rows were placed by a height that was no longer there (on
+            // the turned open iPhone Duo they lay on the picture; seen in the Simulator).
+            columnPicture
+                .frame(maxWidth: columnPictureLimit.width, maxHeight: columnPictureLimit.height)
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
             .offset(x: columnPictureShift, y: columnPictureDrop)
@@ -1417,7 +1404,7 @@ struct CameraReadyView: View {
             // size doesn't keep it on the picture.
             .onChange(of: dynamicTypeSize) {
                 columnStatusHeight = 0
-                columnRoomHeight = 0
+                columnRoomHeight = NopeSize.minTarget
             }
     }
 
@@ -1499,6 +1486,19 @@ struct CameraReadyView: View {
     private var columnStatusRoom: CGFloat {
         guard columnRoomHeight > 0, !rotation.isSideways else { return 0 }
         return columnRoomHeight + NopeSpace.xs + NopeSpace.xxs
+    }
+
+    /// The largest size the picture may have beside the column: all the space beside a side
+    /// strip, and else what ``VideoPictureFrame/columnPictureLimit(area:photoRatio:room:takesWholeSpace:)``
+    /// gives it. A video with all the space has its own shape in it, less the room its status
+    /// needs above it and its format line under it, so both stay off the picture (the
+    /// maintainer's request of 2026-12-30: "there is room for the frame to be bigger", of a 16:9
+    /// video upright on the open iPhone Duo).
+    private var columnPictureLimit: CGSize {
+        guard !hasSideStrip else { return CGSize(width: CGFloat.infinity, height: .infinity) }
+        return VideoPictureFrame.columnPictureLimit(
+            area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), room: columnStatusRoom,
+            takesWholeSpace: columnVideoTakesWholeSpace)
     }
 
     /// Whether a video has all the space beside the column, with room above and under it for

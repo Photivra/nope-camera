@@ -69,6 +69,27 @@ extension NopeAppUITests {
         XCTAssertEqual(pictureFrame(app), before, "the picture moved when the bar came back")
     }
 
+    /// Held sideways, where a photo's picture on an 11-inch iPad is as tall as the space, the app
+    /// still answers after the controls are hidden, and the picture is where it was. The picture's
+    /// place once followed from its measured height, whose last digit changed with the place: the
+    /// layout never came to rest, and the app hung with its controls hidden.
+    @MainActor
+    func testCleanViewHeldSidewaysStillAnswers() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("manual")
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        settle()
+        let before = pictureFrame(app)
+        quickControl(app, "Hide Controls")
+        let show = app.buttons["Show Controls"]
+        XCTAssertTrue(show.appears(timeout: 10), "the app doesn't answer with its controls hidden")
+        settle()
+        XCTAssertEqual(pictureFrame(app), before, "the picture moved when the controls hid")
+        show.tap()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10), "the controls didn't come back")
+    }
+
     /// Start in Clean View opens with the status bar hidden, the picture where it is with the
     /// controls.
     @MainActor
