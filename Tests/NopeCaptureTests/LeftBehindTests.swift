@@ -1,8 +1,8 @@
 import Foundation
-import NopeCore
 import Testing
 
 @_spi(NopeInternals) @testable import NopeCapture
+@testable import NopeCore
 
 /// Leave less behind (issue #135): the app's two temporary folders, the sweep at launch, and the
 /// staged file of a RAW pair, each in a temporary directory of the test's own.
@@ -51,6 +51,21 @@ struct LeftBehindTests {
     @Test func theAppsFoldersAreInTheSystemsTemporaryDirectory() {
         #expect(TemporaryFiles.app.root == FileManager.default.temporaryDirectory)
         #expect(TemporaryFiles().root == FileManager.default.temporaryDirectory)
+    }
+
+    /// A recording of the simulated camera is in the folder the sweep empties, so one that a UI test
+    /// leaves behind is gone at the next launch.
+    @Test func aSimulatedRecordingIsInTheSweptFolder() async throws {
+        #expect(SimulatedCaptureBackend.recordingFolder == TemporaryFiles.Folder.recording.rawValue)
+        let backend = SimulatedCaptureBackend(permission: .authorized)
+        var events = backend.events.makeAsyncIterator()
+        try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil)
+        await backend.stopRecording()
+        guard case .recordingFinished(let movie) = await events.next() else { Issue.record("no recording"); return }
+        #expect(Self.exists(movie.url))
+        #expect(TemporaryFiles.app.isInAFolder(movie.url))
+        TemporaryFiles.app.release(movie.url)
+        #expect(!Self.exists(movie.url))
     }
 
     /// The staging folder can be written while the device is locked (a RAW pair from the Lock

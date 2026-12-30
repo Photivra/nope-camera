@@ -453,6 +453,8 @@ struct VideoModelTests {
             #expect(movie.hasLook && movie.files.count == (keeps ? 2 : 1))
             if let file { #expect(movie.unmodified == .recorded(file, selection: nil)) }
             for url in movie.files {
+                // Without a place of its own, in the folder the app empties at launch.
+                #expect(url == place || url.deletingLastPathComponent().lastPathComponent == SimulatedCaptureBackend.recordingFolder)
                 #expect(try Data(contentsOf: url) == SimulatedCaptureBackend.placeholderMovieData)
                 try FileManager.default.removeItem(at: url)
             }

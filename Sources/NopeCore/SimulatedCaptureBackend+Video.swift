@@ -9,6 +9,13 @@ extension SimulatedCaptureBackend {
     /// The length reported for every simulated recording, in seconds.
     public static let placeholderMovieDuration = 3.0
 
+    /// The folder in the temporary directory that a simulated recording without a place of its own is
+    /// written to: the one a camera's recordings are in, which the app empties at launch
+    /// (`TemporaryFiles` in NopeCapture; a test there holds the two names together). In the temporary
+    /// directory itself nothing deleted a file that a UI test left behind, and the later container
+    /// scans found it (AGENTS.md, "Photos never linger").
+    static let recordingFolder = "NopeRecording"
+
     /// Returns ``recordable``.
     public func videoCapabilities() async -> VideoCapabilities {
         recordable
@@ -102,10 +109,17 @@ extension SimulatedCaptureBackend {
 
     /// Writes one simulated recording.
     ///
-    /// - Parameter file: Where, or `nil` for a new temporary file.
+    /// - Parameter file: Where, or `nil` for a new file in ``recordingFolder``, which is made if it
+    ///   isn't there.
     /// - Returns: The file.
     private static func placeholderMovie(at file: URL?) -> URL {
-        let url = file ?? FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        let folder = FileManager.default.temporaryDirectory.appending(path: recordingFolder, directoryHint: .isDirectory)
+        let url = file ?? folder.appending(path: "\(UUID().uuidString).mov")
+        if file == nil {
+            // With the protection `TemporaryFiles` gives the folder, whichever makes it first.
+            try? FileManager.default.createDirectory(
+                at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUnlessOpen])
+        }
         _ = FileManager.default.createFile(atPath: url.path, contents: placeholderMovieData)
         return url
     }
