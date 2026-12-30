@@ -845,6 +845,8 @@ extension PhotoDetails {
             return item == .appNameAndVersion
                 ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text, appName: appName) != nil
         default:
+            // A tag that only says "unknown" (0/0) holds no detail, whatever its switch.
+            guard !tag.isUnknownRational else { return false }
             return fields.contains { field in
                 field.directory == tag.directory && field.tag == tag.tag && field.group == .optional([item])
             }
