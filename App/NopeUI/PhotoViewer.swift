@@ -1272,8 +1272,10 @@ struct PhotoViewerScreen: View {
                 if case .strip(let top, let edgeInset) = closePlacement {
                     ViewerCloseButton(close: closeAnimated)
                         .padding(.top, top)
-                        // A negative inset: out of the safe area, into the strip.
-                        .padding(.trailing, edgeInset - trailingInset)
+                        // Out of the safe area, into the strip, and mirrored right to left. Not a
+                        // negative inset, which moves a view by its own width at most: Close stood
+                        // 16 points beside its place (closed iPhone Duo, iOS 27.2 Simulator).
+                        .offset(x: trailingInset - edgeInset)
                         .controlsVisibility(showsControls)
                 }
             }
