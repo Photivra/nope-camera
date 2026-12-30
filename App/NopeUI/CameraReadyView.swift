@@ -828,7 +828,7 @@ struct CameraReadyView: View {
                 // short to center it with that gap (a 4.7-inch iPhone).
                 .padding(.top, CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight))
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
-                .padding(.horizontal, NopeSpace.xl)
+                .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
         }
     }
 
@@ -1140,7 +1140,7 @@ struct CameraReadyView: View {
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
                 shutterRow(quickSize: NopeSize.quick)
                     .frame(height: wideVideoShutterRowHeight)
-                    .padding(.horizontal, NopeSpace.xl)
+                    .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
             }
             // The rows keep their heights and go down together, the shutter row to under the picture.
             // The part below the safe area takes its touches because the camera's own view reaches
@@ -1236,7 +1236,7 @@ struct CameraReadyView: View {
             // The pinned row is drawn from the start, so the shutter and Q are in reach during a
             // slow start; its top edge tells the indicator how much room it has (13.2, decision 10).
             shutterRow(quickSize: NopeSize.scrollingRowButton)
-                .padding(.horizontal, NopeSpace.m)
+                .padding(.horizontal, shutterRowMargin(NopeSpace.m))
                 .padding(.vertical, NopeSpace.xs)
                 .background {
                     GeometryReader { proxy in
@@ -1941,16 +1941,21 @@ struct CameraReadyView: View {
                     Color.clear.frame(width: 1, height: 1)
                     if showsPauseButton {
                         // Pause stands between Last Photo and the shutter with the same space on
-                        // both sides of it, and as much again outside Last Photo (the maintainer's
-                        // request of 2026-12-30: the spacing "proportional"; on his iPhone Pause
-                        // was about 7 points from Last Photo and 21 from the shutter).
+                        // both sides of it, and as much again from Last Photo to the screen's edge:
+                        // the row has no margin of its own then (``shutterRowMargin(_:)``). The
+                        // maintainer's requests of 2026-12-30: the spacing "proportional", and of
+                        // the row with a 32 point margin and 10 point spaces, "tight and
+                        // inconsistent".
                         HStack(spacing: 0) {
                             Spacer(minLength: 0)
                             // One width for Last Photo, the photo button of a recording and
                             // Show Controls, so Pause doesn't move when one takes another's
-                            // place (the photo button is narrower: Pause moved 1 point).
+                            // place (the photo button is narrower: Pause moved 1 point). Each
+                            // stands at the place's end toward Pause, so the space to Pause is
+                            // the same for all three (the round C is 44 points wide: centered,
+                            // it was 4 points farther from Pause than Pause from the shutter).
                             thumbnailOrShowControls
-                                .frame(width: NopeSize.thumbnail)
+                                .frame(width: NopeSize.thumbnail, alignment: .trailing)
                             Spacer(minLength: 0)
                             pauseButton
                             Spacer(minLength: 0)
@@ -1989,6 +1994,15 @@ struct CameraReadyView: View {
         }
         // The row is one container, so the shutter's priority orders it within the row only.
         .accessibilityElement(children: .contain)
+    }
+
+    /// The shutter row's margin at each end: none where Pause stands in it, so that the space
+    /// from the screen's edge to Last Photo is the same as beside Pause; else the layout's own.
+    ///
+    /// - Parameter margin: The layout's margin, in points.
+    /// - Returns: The margin to use, in points.
+    private func shutterRowMargin(_ margin: CGFloat) -> CGFloat {
+        showsPauseButton ? 0 : margin
     }
 
     /// Q: opens and closes the quick menu.
