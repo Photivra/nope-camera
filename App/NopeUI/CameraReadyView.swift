@@ -2239,22 +2239,6 @@ struct CameraReadyView: View {
         CameraLayout.sideStripLowerHeight(hasPause: showsPauseButton, gap: sideStripGap)
     }
 
-    /// Whether Show Controls is the round "C": on an iPhone held sideways, always (the
-    /// maintainer's decisions of 2026-12-29 for Video and 2026-12-30 for Photo). Turned upright there, the word's capsule is 85 points
-    /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
-    /// or past the screen's edge in a lower one (measured in the Simulator).
-    private var showsControlsLetter: Bool {
-        // In the column layout always: the word is 85 points wide, the strip beside a closed
-        // iPhone Duo 84 and the column about 98, so the word nearly fills it (Simulator; the
-        // maintainer's request of 2026-12-30 for the open iPhone Duo, turned: "just do the small
-        // controls button here"). The iPad's column has the same width and follows.
-        // And wherever Pause stands beside it: upright the word left 0 to 2 points on each side
-        // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
-        // controls hid (Simulator, 2026-12-30). The letter stands where Last Photo does.
-        layout == .column || showsPauseButton
-            || VideoPictureFrame.showsControlsLetter(isSideways: rotation.isSideways, isStacked: layout == .stacked)
-    }
-
     /// The shutter's diameter in the column: its own, or the smaller one of a side strip.
     private var columnShutterDiameter: CGFloat {
         hasSideStrip ? CameraLayout.sideStripShutter : ShutterButton.diameter
@@ -2270,7 +2254,7 @@ struct CameraReadyView: View {
     /// the photo button.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
-            ShowControlsButton(isLetter: showsControlsLetter) { Task { await model.send(.setCleanView(false)) } }
+            ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
@@ -3468,86 +3452,53 @@ struct SettingsGear: View {
 /// Brings back the controls hidden by clean view. It sits in the thumbnail's place, so Show
 /// Controls is always a visible button, not only a gesture.
 ///
-/// It is a capsule that reads "Controls", with no symbol (issue #231; release-1.1-final.md,
-/// 2C), drawn filled (``NopeControlProminence/filled``,
+/// It is the round "C", the first letter of "Controls", as large as Last Photo, whose place it
+/// takes (``NopeSize/thumbnail``, 52 points), in every layout (the maintainer's decision of
+/// 2026-12-30: "get rid of the control button version with the word written and replace it with
+/// the other version everywhere in the app"; before, a capsule with the word, issue #231). It is
+/// drawn filled (``NopeControlProminence/filled``,
 /// ``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``): a `#959595` gray
 /// with black text with Standard (7.01:1 each way), white with black text with Increase
 /// Contrast, the night red with black text in night mode, and the theme's own filled pair in
-/// another theme; no ring, and not selected for VoiceOver. It is ``NopeSize/capsuleLarge`` (44
-/// points) high with ``NopeSpace/s`` on each side of the word: 85 points wide at the default
-/// text size. The word grows with the text size up to XXXL; beside the shutter there is no room
-/// for more, so larger sizes show it in the Large Content Viewer. While the iPhone is sideways the
-/// capsule is turned upright and the cap is Large, so it stays inside the 88-point row.
+/// another theme; no ring, and not selected for VoiceOver. The Large Content Viewer shows its
+/// name at the larger text sizes.
 ///
-/// VoiceOver reads it as Show Controls, which contains the visible word; Voice Control answers
-/// to "Controls" and "Show Controls". Its spot is on the solid row: below the picture in the
-/// stacked layout and the scrolling layout's pinned row, in the trailing column of the column
-/// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
-/// layouts.
+/// VoiceOver reads it as Show Controls; Voice Control answers to "Controls" and "Show
+/// Controls". Its spot is on the solid row: below the picture in the stacked layout and the
+/// scrolling layout's pinned row, in the trailing column of the column layout, and so in the
+/// Lock Screen camera and on the iPhone Duo's displays, which use the same layouts.
 struct ShowControlsButton: View {
-    /// Whether the button is the round "C" and not the word: in Video on an iPhone held sideways
-    /// (the maintainer's decision of 2026-12-29). VoiceOver and Voice Control names stay the same.
-    let isLetter: Bool
-
     /// Turns clean view off.
     let action: () -> Void
 
-    /// How far the device is turned from portrait, which sets the text size cap.
-    @Environment(\.cameraUprightRotation) private var rotation
-
     /// Creates the button.
     ///
-    /// - Parameters:
-    ///   - isLetter: Whether the button is the round "C". Defaults to the word.
-    ///   - action: Turns clean view off.
-    init(isLetter: Bool = false, action: @escaping () -> Void) {
-        self.isLetter = isLetter
+    /// - Parameter action: Turns clean view off.
+    init(action: @escaping () -> Void) {
         self.action = action
-    }
-
-    /// The largest text size the word is drawn at: XXXL upright, Large while the iPhone is
-    /// sideways, where the turned capsule's length must fit the 88-point row (85 points at
-    /// Large). Larger sizes are shown in the Large Content Viewer.
-    static func largestTextSize(isSideways: Bool) -> DynamicTypeSize {
-        isSideways ? .large : .xxxLarge
     }
 
     /// The button.
     var body: some View {
-        styled
-            .accessibilityShowsLargeContentViewer {
-                Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
-            }
+        Button(action: action) {
+            // The first letter of "Controls", as Q and the A and M of Manual Controls are
+            // letters; the same in every language.
+            Text(verbatim: "C").font(NopeFont.status)
+        }
+        // As large as Last Photo, whose place it takes, so what stands beside it (Pause, the
+        // shutter) is as far from it as from Last Photo (the maintainer's decision of
+        // 2026-12-30: "the controls button is a different size than the last saved button...
+        // the pause button spacing looks off").
+        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
+        .accessibilityShowsLargeContentViewer {
+            Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
+        }
         .accessibilityLabel(
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."))
         .accessibilityInputLabels([
-            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls."),
+            Text("Controls", bundle: .module, comment: "Voice Control name of the round C button that brings back the controls hidden by clean view. VoiceOver reads the button as Show Controls."),
             Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."),
         ])
-    }
-
-    /// The word's capsule, or the round letter.
-    @ViewBuilder private var styled: some View {
-        if isLetter {
-            Button(action: action) {
-                // The first letter of "Controls", as Q and the A and M of Manual Controls are
-                // letters; the same in every language.
-                Text(verbatim: "C").font(NopeFont.status)
-            }
-            // As large as Last Photo, whose place it takes, so what stands beside it (Pause, the
-            // shutter) is as far from it as from Last Photo (the maintainer's decision of
-            // 2026-12-30: "the controls button is a different size than the last saved button...
-            // the pause button spacing looks off").
-            .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
-        } else {
-            Button(action: action) {
-                Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
-            .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
-        }
     }
 }
 
