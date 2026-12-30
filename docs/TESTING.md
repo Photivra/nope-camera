@@ -2129,7 +2129,8 @@ the device turned to another side during the audit; a device lying face up or fa
 alone, and one turned during three audits fails the test. Checked on the iPhone 18 Pro Simulator
 with the device set to landscape before the test; not yet on a real iPhone turned by hand.
 
-On iPad the format status sits on the picture, and the audit measures its 44-point frame, which
+On an iPad held sideways the format status sits on the picture (held upright it lies above the picture
+since 1.3.0), and the audit measures its 44-point frame, which
 takes in strips of the picture above and below the 28-point capsule. Over false color the audit
 reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
 Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
@@ -8783,6 +8784,10 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 2. The format and the pills are on the picture's top. Upright, the sound meter with the size, the frame
    rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
    the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
+   With open gate, upright, the picture stands on the lens row and the format is above it where the space
+   holds it with 8 points free; held sideways the picture is centered in the empty space, and so is a
+   photo's picture as far as the empty status line lets it move. Nothing changes place when a recording
+   starts or when the iPhone is turned during one.
 3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
    own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
    picture: their row is under it, about midway between the picture's end and the Home indicator, and
