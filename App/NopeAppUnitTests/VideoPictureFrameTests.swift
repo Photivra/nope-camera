@@ -363,4 +363,13 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 8, overlayMargin: 8) == 0)
         #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 0, overlayMargin: 8) == 0)
     }
+
+    /// The rows beside the column's picture count as 44 points until they are measured, and as the taller
+    /// of the two from then on.
+    @Test func theRowsBesideTheColumnsPictureHaveATargetsHeightBeforeTheyAreMeasured() {
+        #expect(VideoPictureFrame.outsideRowHeight(above: 0, under: 0) == 44)
+        #expect(VideoPictureFrame.outsideRowHeight(above: 28, under: 44) == 44)
+        #expect(VideoPictureFrame.outsideRowHeight(above: 61, under: 44) == 61)
+        #expect(VideoPictureFrame.outsideRowHeight(above: 44, under: 53.5) == 53.5)
+    }
 }
