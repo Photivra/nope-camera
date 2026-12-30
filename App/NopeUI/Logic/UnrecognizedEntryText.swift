@@ -62,11 +62,11 @@ enum UnrecognizedEntryText {
         if isVideo {
             return String(
                 localized: "\(count) entries not recognized. Open What's in This Video to see them.", table: "Honesty", bundle: .module,
-                comment: "Note after a video was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Video is the name of the app's own screen; use its translation. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.")
+                comment: "Note after a video was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Video is the name of the app's own screen; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
         }
         return String(
             localized: "\(count) entries not recognized. Open What's in This Photo to see them.", table: "Honesty", bundle: .module,
-            comment: "Note after a photo was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Photo is the name of the app's own screen; use its translation. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.")
+            comment: "Note after a photo was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Photo is the name of the app's own screen; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     }
 
     /// The line at the bottom of Every Tag that says what the list can't show: the app reads a
@@ -86,7 +86,7 @@ enum UnrecognizedEntryText {
         String(
             localized: "Photivra Nope Camera doesn't recognize \(count) entries in this file. They were saved as iOS wrote them.", table: "Honesty",
             bundle: .module,
-            comment: "Line at the top of the Every Tag page of What's in This Photo and What's in This Video: the file holds entries the app doesn't recognize; they are marked Not recognized in the list. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.")
+            comment: "Line at the top of the Every Tag page of What's in This Photo and What's in This Video: the file holds entries the app doesn't recognize; they are marked Not recognized in the list. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     }
 
     /// The names of a file's entries that are marked as not recognized, each once, in file order.
