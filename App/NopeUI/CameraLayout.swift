@@ -116,9 +116,28 @@ enum CameraLayout: Equatable {
     static var sideStripShutter: CGFloat { 60 }
 
     /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
-    /// the Photo and Video button and Switch Camera, 8 points apart. It is kept in every state
-    /// (ready, recording, controls hidden), so the shutter never moves.
-    static var sideStripLowerHeight: CGFloat { NopeSize.quick + 2 * (NopeSpace.xs + NopeSize.minTarget) }
+    /// the Photo and Video button and Switch Camera, 8 points apart; where Video has a pause,
+    /// Pause above them, all 4 points apart (``sideStripGap(hasPause:)``). It is kept in every
+    /// state of a mode (ready, recording, controls hidden), so the shutter never moves there.
+    ///
+    /// - Parameter hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    /// - Returns: 156 points without Pause, 196 with it.
+    static func sideStripLowerHeight(hasPause: Bool) -> CGFloat {
+        let gap = sideStripGap(hasPause: hasPause)
+        let buttons = NopeSize.quick + 2 * (gap + NopeSize.minTarget)
+        return hasPause ? buttons + gap + NopeSize.minTarget : buttons
+    }
+
+    /// The space between the controls of a side strip, in points: 8, and 4 where Pause stands in
+    /// it too, so that one more button fits the strip's height (the maintainer's rule of
+    /// 2026-12-30 that Pause always shows where a recording can be paused). Every button keeps
+    /// its 44 point touch area.
+    ///
+    /// - Parameter hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    /// - Returns: The space, in points.
+    static func sideStripGap(hasPause: Bool) -> CGFloat {
+        hasPause ? NopeSpace.xxs : NopeSpace.xs
+    }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the
     /// unfolded inner display of a foldable iPhone. Such a window rotates with the device, so

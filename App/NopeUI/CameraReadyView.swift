@@ -128,7 +128,9 @@ struct CameraReadyView: View {
 
     /// How far a wide video's picture was moved down when the recording under way started, or
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
-    /// during a recording.
+    /// during a recording. So an open gate recording started upright keeps the upright place
+    /// when the iPhone is turned (on purpose: nothing moves while recording), and takes the
+    /// sideways place, with equal space on both sides, when the recording ends.
     @State private var widePictureDropWhileRecording: CGFloat?
     /// The lens row's rise from the shutter row under a wide video's picture, kept for the
     /// length of a recording.
@@ -1603,13 +1605,13 @@ struct CameraReadyView: View {
     /// Controls then have 143.5 points and need 140, so all of them show without scrolling at the
     /// default text size.
     private var controlColumn: some View {
-        VStack(spacing: hasSideStrip ? NopeSpace.xs : CameraLayout.columnShutterGap(columnHeight: size.height)) {
-            VStack(spacing: NopeSpace.xs) {
+        VStack(spacing: hasSideStrip ? sideStripGap : CameraLayout.columnShutterGap(columnHeight: size.height)) {
+            VStack(spacing: columnGap) {
                 if showsControls {
                     SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
-                        VStack(spacing: NopeSpace.xs) {
+                        VStack(spacing: columnGap) {
                             // No place on a device with one rear lens: Manual Controls then
                             // follows Settings (docs/design/one-rear-lens.md).
                             if LensButtons.isShown(shownLenses) {
@@ -1632,7 +1634,7 @@ struct CameraReadyView: View {
                 // wide video's picture.
                 .scaleEffect(columnShutterDiameter / ShutterButton.diameter)
                 .frame(width: columnShutterDiameter, height: columnShutterDiameter)
-            VStack(spacing: NopeSpace.xs) {
+            VStack(spacing: columnGap) {
                 if showsPauseButton, !hasSideStrip {
                     // As far from Pause to Last Photo as from the shutter to Pause (16 and 8
                     // points on an 11-inch iPad before; the maintainer's request of 2026-12-30:
@@ -1657,19 +1659,20 @@ struct CameraReadyView: View {
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
-            // In a side strip this part keeps one height in every state, so the shutter stays
-            // where it is when a recording starts and when the controls hide.
+            // In a side strip this part keeps one height in every state of a mode, so the shutter
+            // stays where it is when a recording starts and when the controls hide. Video with a
+            // pause has one button more than Photo, so the shutter is higher there.
             .frame(
-                maxHeight: hasSideStrip ? CameraLayout.sideStripLowerHeight : .infinity,
+                maxHeight: hasSideStrip ? sideStripLowerHeight : .infinity,
                 alignment: hasSideStrip ? .top : .bottom)
-            .frame(height: hasSideStrip ? CameraLayout.sideStripLowerHeight : nil, alignment: .top)
+            .frame(height: hasSideStrip ? sideStripLowerHeight : nil, alignment: .top)
         }
         // In a side strip the column is as wide as the strip, with no margin of its own, and
         // starts right under the clock's 8 points: at 16 points above and below, the lenses and
         // Manual Controls had 60 points of the 140 they need (iPhone Duo Simulator, closed).
         .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
         .padding(.top, hasSideStrip ? 0 : NopeSpace.m)
-        .padding(.bottom, hasSideStrip ? NopeSpace.xs : NopeSpace.m)
+        .padding(.bottom, hasSideStrip ? sideStripGap : NopeSpace.m)
         .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
@@ -2063,9 +2066,8 @@ struct CameraReadyView: View {
     /// Pause or Resume beside the shutter, wherever Video has a pause: dimmed until a recording can
     /// be paused, so it keeps its place (the maintainer's decision of 2026-12-30: "it should
     /// always show and just be disabled when it can't be clicked"); in clean view too, as the
-    /// shutter that stops a recording. In a side strip only while a recording can be paused: the
-    /// strip's height holds it in place of the Photo and Video button and Switch Camera, which
-    /// leave during a recording (``showsColumnModeButtons``).
+    /// shutter that stops a recording. In a side strip too, where the controls then stand 4 points
+    /// apart (``CameraLayout/sideStripGap(hasPause:)``).
     @ViewBuilder private var pauseButton: some View {
         if showsPauseButton {
             RecordingPauseButton(model: model)
@@ -2077,7 +2079,23 @@ struct CameraReadyView: View {
 
     /// Whether Pause is beside the shutter (``pauseButton``).
     private var showsPauseButton: Bool {
-        hasSideStrip ? model.offersRecordingPause : model.hasRecordingPause
+        model.hasRecordingPause
+    }
+
+    /// The space between a side strip's controls (``CameraLayout/sideStripGap(hasPause:)``).
+    private var sideStripGap: CGFloat {
+        CameraLayout.sideStripGap(hasPause: showsPauseButton)
+    }
+
+    /// The space between the column's controls: 8 points, or a side strip's own.
+    private var columnGap: CGFloat {
+        hasSideStrip ? sideStripGap : NopeSpace.xs
+    }
+
+    /// The height of a side strip's part under the shutter
+    /// (``CameraLayout/sideStripLowerHeight(hasPause:)``).
+    private var sideStripLowerHeight: CGFloat {
+        CameraLayout.sideStripLowerHeight(hasPause: showsPauseButton)
     }
 
     /// Whether Show Controls is the round "C": in Video on an iPhone held sideways, always (the
@@ -2101,7 +2119,7 @@ struct CameraReadyView: View {
     }
 
     /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not
-    /// during a recording, when neither can be used and Pause and Take Photo need their place.
+    /// during a recording, when neither can be used and Take Photo needs the place.
     private var showsColumnModeButtons: Bool {
         !(hasSideStrip && model.video.state.isActive)
     }
