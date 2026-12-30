@@ -321,6 +321,55 @@ extension NopeAppUITests {
         }
     }
 
+    /// Pause in Video before a recording: dimmed in its place, soon after the shutter in VoiceOver's
+    /// order, with controls shown and hidden. Its symbol is at least 3:1 against its disc,
+    /// in Night Mode too, and 4.5:1 with Increase Contrast outside Night Mode (AGENTS.md, "Vision
+    /// settings"). Increase Contrast is the Simulator's own setting (`xcrun simctl ui`), which the
+    /// test reads. An audit doesn't measure a disabled control.
+    @MainActor
+    func testDimmedPauseIsReadable() throws {
+        for (name, arguments) in [("Standard", []), ("Night Mode", Self.nightModeOn)] {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+            let mode = app.buttons["cameraModeButton"]
+            XCTAssertTrue(mode.appears(timeout: 20), name)
+            mode.tap()
+            let pause = app.buttons["pauseRecording"]
+            XCTAssertTrue(pause.appears(timeout: 10), name)
+            settle()
+            let place = try checkDimmedPause(app, pause, isNight: !arguments.isEmpty, "\(name), controls shown")
+            let order = app.buttons.allElementsBoundByIndex.map { $0.identifier.isEmpty ? $0.label : $0.identifier }
+            let pauseIndex = try XCTUnwrap(order.firstIndex(of: "pauseRecording"), name)
+            let recordIndex = try XCTUnwrap(order.firstIndex { $0 == "Record" || $0 == "shutter" }, "\(name): \(order)")
+            // The shutter comes first, then what is beside it: on an iPhone Last Photo and then Pause.
+            XCTAssertTrue((1...2).contains(pauseIndex - recordIndex), "Pause follows the shutter in VoiceOver's order, \(name): \(order)")
+            openQuickMenu(app)
+            app.buttons["Hide Controls"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5), name)
+            settle()
+            let placeInCleanView = try checkDimmedPause(app, pause, isNight: !arguments.isEmpty, "\(name), controls hidden")
+            XCTAssertEqual(placeInCleanView.midX, place.midX, accuracy: 1, "Pause moved when the controls were hidden, \(name)")
+            XCTAssertEqual(placeInCleanView.midY, place.midY, accuracy: 1, "Pause moved when the controls were hidden, \(name)")
+            app.terminate()
+        }
+    }
+
+    /// Checks that Pause is disabled, its target at least 44 points and its symbol readable, and returns
+    /// its frame.
+    @MainActor
+    private func checkDimmedPause(_ app: XCUIApplication, _ pause: XCUIElement, isNight: Bool, _ context: String) throws -> CGRect {
+        XCTAssertFalse(pause.isEnabled, "nothing to pause, \(context)")
+        let frame = pause.frame
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, context)
+        // The middle of the disc: the symbol on its fill, without the disc's own edge.
+        let middle = frame.insetBy(dx: frame.width / 4, dy: frame.height / 4)
+        let bytes = try XCTUnwrap(rgba(try XCTUnwrap(cutOut(app, pause, frame: middle))))
+        let ratio = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
+        let isIncreased = UIAccessibility.isDarkerSystemColorsEnabled
+        NSLog("Dimmed Pause, %@%@: %.2f:1", context, isIncreased ? ", Increase Contrast" : "", ratio)
+        XCTAssertGreaterThanOrEqual(ratio, isIncreased && !isNight ? 4.5 : 3, context)
+        return frame
+    }
+
     /// The word grows with the text size up to XXXL and stops there (the Large Content Viewer
     /// shows it larger): at XS, the default, XXXL and the largest accessibility size the button
     /// stays inside the window, off the shutter and 44 points high, and at the largest size it is

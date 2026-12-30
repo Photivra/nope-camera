@@ -104,7 +104,7 @@ extension NopeAppUITests {
             XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clock.label == "Recording paused" }, name)
             app.buttons["Stop Recording"].tap()
             XCTAssertTrue(record.appears(timeout: 10), name)
-            XCTAssertTrue(pause.waitForNonExistence(timeout: 5), name)
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { pause.exists && !pause.isEnabled }, "Pause stays, dimmed, \(name)")
             app.terminate()
         }
     }
