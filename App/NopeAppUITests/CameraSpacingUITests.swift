@@ -459,6 +459,46 @@ extension NopeAppUITests {
         assertNoOverlap(app, context, file: file, line: line)
     }
 
+    /// On an iPad the column's shutter stands in the middle between the picture and the screen's
+    /// edge, within a point, and the picture and the column's buttons are inside the screen, left to
+    /// right and right to left, in Photo and in Video (the maintainer's decision of 2026-12-30). A UI
+    /// test, because how SwiftUI mirrors a moved view shows only in the laid-out frames: right to
+    /// left the column once ran off the screen in Video.
+    @MainActor
+    func testColumnControlsAreCenteredBesideThePictureOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone has no column beside the picture")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for (direction, arguments) in [("left to right", []), ("right to left", Self.rightToLeft)] {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+            let mode = app.buttons["cameraModeButton"].firstMatch
+            XCTAssertTrue(mode.appears(timeout: 20), direction)
+            for (name, shutterName) in [("Photo", "Take Photo"), ("Video", "Record")] {
+                if name == "Video" { mode.tap() }
+                let shutter = app.buttons[shutterName].firstMatch
+                XCTAssertTrue(shutter.appears(timeout: 10), "\(name), \(direction)")
+                for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                    XCUIDevice.shared.orientation = orientation
+                    settle()
+                    let window = app.windows.firstMatch.frame
+                    let picture = app.otherElements["Viewfinder"].firstMatch.frame
+                    let frame = shutter.frame
+                    let context = "\(name), \(direction), \(orientation == .portrait ? "upright" : "sideways"): shutter \(frame), picture \(picture), window \(window)"
+                    let isTrailing = frame.midX > picture.midX
+                    let toPicture = isTrailing ? frame.minX - picture.maxX : picture.minX - frame.maxX
+                    let toEdge = isTrailing ? window.maxX - frame.maxX : frame.minX - window.minX
+                    XCTAssertEqual(toPicture, toEdge, accuracy: 1 + Self.rounding / 2, context)
+                    XCTAssertTrue(window.insetBy(dx: -Self.rounding, dy: -Self.rounding).contains(picture), context)
+                    for control in ["quickMenuButton", "ManualControlsButton", "cameraModeButton"] {
+                        XCTAssertTrue(window.contains(app.buttons[control].firstMatch.frame), "\(control), \(context)")
+                    }
+                }
+                XCUIDevice.shared.orientation = .portrait
+                settle()
+            }
+            app.terminate()
+        }
+    }
+
     /// Checks the rows of a sideways iPhone: every target stands as high as it stands upright, and
     /// the shutter row's targets in the same place, within a point. The controls stay in place when
     /// the iPhone turns, and only the picture moves, up into the empty status line (the maintainer's

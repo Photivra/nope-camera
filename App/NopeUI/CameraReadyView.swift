@@ -123,9 +123,6 @@ struct CameraReadyView: View {
     /// `nil` while none is under way (``stackedPictureRise``).
     @State private var stackedRiseWhileRecording: CGFloat?
 
-    /// The layout direction: the column of controls is at the trailing side.
-    @Environment(\.layoutDirection) private var layoutDirection
-
     /// Whether popovers are offered: on iPad. The column layout on an iPhone Duo places its
     /// picture differently (``columnPictureKeepsLeadingEdge``).
     @Environment(\.offersPopovers) private var offersPopovers
@@ -873,8 +870,9 @@ struct CameraReadyView: View {
     private var columnPictureShift: CGFloat {
         guard !columnPictureKeepsLeadingEdge else { return 0 }
         let controlsInset = (NopeSize.column - CameraLayout.sideStripShutter) / 2
-        let shift = VideoPictureFrame.centeringShift(larger: controlsInset, smaller: 0, limit: controlsInset)
-        return layoutDirection == .rightToLeft ? -shift : shift
+        // `offset(x:)` is mirrored right to left, so the same value moves the picture toward the
+        // controls there too (iOS 27.2 Simulator, iPad: a negated one moved it off the screen).
+        return VideoPictureFrame.centeringShift(larger: controlsInset, smaller: 0, limit: controlsInset)
     }
 
     /// How far the column of controls is moved sideways, in points, so that its buttons are
@@ -889,7 +887,8 @@ struct CameraReadyView: View {
         let toward = VideoPictureFrame.columnControlsShift(
             areaWidth: columnAreaSize.width, pictureWidth: columnPictureHeight * columnPictureAspectRatio,
             pictureShift: abs(columnPictureShift), pictureIsLeading: columnPictureKeepsLeadingEdge)
-        return layoutDirection == .rightToLeft ? toward : -toward
+        // `offset(x:)` is mirrored right to left, as for ``columnPictureShift``.
+        return -toward
     }
 
     /// Whether the picture takes the screen's width for a video wider than a photo, as 16:9 is
