@@ -164,9 +164,9 @@ struct CameraReadyView: View {
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
     /// The measured height of the column layout's status, in points (``columnStatus``).
-    @State private var columnStatusHeight: CGFloat = 0
+    @State private var columnStatusHeight = HeightAtTextSize()
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
-    @State private var columnFormatLineHeight: CGFloat = 0
+    @State private var columnFormatLineHeight = HeightAtTextSize()
     /// The height of the column layout's picture, in points: its own size, measured where no
     /// move of the picture reaches it. The picture's frame on the screen changes in its last
     /// digits when the picture is moved (781.9999999999998 and 781.9999999999999 on an 11-inch
@@ -174,10 +174,9 @@ struct CameraReadyView: View {
     /// (found in the Simulator, 2026-12-30). Whole points, for the same reason.
     @State private var columnPictureHeight: CGFloat = 0
     /// The tallest the status and the format line beside the column layout's picture have been,
-    /// in whole points: the room a video keeps for them. It only grows until the text size
-    /// changes, so the room can't go back and forth with the picture's width. Both rows are at
+    /// in whole points: the room a video keeps for them. At one text size it only grows, so the room can't go back and forth with the picture's width. Both rows are at
     /// least a touch target tall, so it starts there: the picture has its size at once.
-    @State private var columnRoomHeight: CGFloat = NopeSize.minTarget
+    @State private var columnRoomHeight = HeightAtTextSize(least: NopeSize.minTarget)
     /// The measured space beside the column of controls, in points.
     @State private var columnAreaSize = CGSize.zero
     /// The side strip's height under the system's clock, in points; zero before it is measured
@@ -189,11 +188,11 @@ struct CameraReadyView: View {
     /// The measured height of the drive strip in the column layout in Photo, in points.
     @State private var columnDriveStripHeight: CGFloat = 0
     /// The measured height of a wide video's status row, in points (``wideVideoStatus``).
-    @State private var wideStatusHeight: CGFloat = 0
+    @State private var wideStatusHeight = HeightAtTextSize()
     /// The measured height of a wide video's sound meter row, in points (``wideVideoMeterRow``).
-    @State private var wideMeterRowHeight: CGFloat = 0
+    @State private var wideMeterRowHeight = HeightAtTextSize()
     /// The height of a wide video's sound meter row while no recording is under way, in points.
-    @State private var wideMeterRowRestingHeight: CGFloat = 0
+    @State private var wideMeterRowRestingHeight = HeightAtTextSize()
     /// The room kept for one more line of the sound meter row's format line, in points: the row's
     /// place is decided from its form during a recording, when the line names more and can wrap
     /// (seen at 402 points wide), so the row never changes place or grows toward the clock as a
@@ -1014,7 +1013,7 @@ struct CameraReadyView: View {
             // The tallest it has been at this text size: a row that wrapped once, as when a
             // recording starts, keeps the place its wrapped height allows, so it changes place at
             // most once and has its room above it from then on.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideStatusHeight = max(wideStatusHeight, $0) }
+            .measuresHeight(at: dynamicTypeSize) { wideStatusHeight.raise(to: $0, at: $1) }
     }
 
     /// A wide video's row of the sound meter with the format line beside it, measured where it
@@ -1027,9 +1026,9 @@ struct CameraReadyView: View {
                 // Only text while a recording is under way: a tap there focuses.
                 .allowsHitTesting(!model.video.state.isActive)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            wideMeterRowHeight = max(wideMeterRowHeight, height)
-            if !model.video.state.isActive { wideMeterRowRestingHeight = height }
+        .measuresHeight(at: dynamicTypeSize) { height, textSize in
+            wideMeterRowHeight.raise(to: height, at: textSize)
+            if !model.video.state.isActive { wideMeterRowRestingHeight.set(height, at: textSize) }
         }
     }
 
@@ -1093,11 +1092,12 @@ struct CameraReadyView: View {
     /// The heights of a wide video's status rows, from the top: the status at the tallest it has
     /// been, then the sound meter's row at its height during a recording.
     private var wideVideoRowHeights: [CGFloat] {
-        let meterRowHeight = wideMeterRowRestingHeight > 0
-            ? max(wideMeterRowHeight, wideMeterRowRestingHeight + wideMeterRowWrapAllowance) : 0
+        let resting = wideMeterRowRestingHeight.height(at: dynamicTypeSize)
+        let meterRowHeight = resting > 0
+            ? max(wideMeterRowHeight.height(at: dynamicTypeSize), resting + wideMeterRowWrapAllowance) : 0
         // The meter's row stands closer under the status than the rows' gap, so it counts for less.
         let tightened = max(meterRowHeight - (NopeSpace.xs - wideVideoStatusRowGap), 0)
-        return [wideStatusHeight, tightened]
+        return [wideStatusHeight.height(at: dynamicTypeSize), tightened]
     }
 
     /// The space between a wide video's status and the sound meter's row under it, in points:
@@ -1223,12 +1223,6 @@ struct CameraReadyView: View {
                 .padding(.top, wideVideoPictureDrop)
                 // A calm move when the iPhone is turned; none with Reduce Motion.
                 .animation(reduceMotion ? nil : NopeMotion.panel, value: wideVideoPictureDrop)
-                // Tried above the picture again after a change of text size.
-                .onChange(of: dynamicTypeSize) {
-                    wideStatusHeight = 0
-                    wideMeterRowHeight = 0
-                    wideMeterRowRestingHeight = 0
-                }
                 // The rows keep their places for a whole recording: at its start they still have
                 // their heights from before, and a row that then wraps grows upwards above the
                 // picture rather than going onto it.
@@ -1563,13 +1557,6 @@ struct CameraReadyView: View {
                         .frame(height: 0, alignment: .top)
                 }
             }
-            // The row above the picture is measured only while it is there: after a
-            // change of text size it is tried there again, so a height from a larger
-            // size doesn't keep it on the picture.
-            .onChange(of: dynamicTypeSize) {
-                columnStatusHeight = 0
-                columnRoomHeight = NopeSize.minTarget
-            }
     }
 
     /// The column layout's status on the picture: the format with the pills, and in Video the
@@ -1591,7 +1578,8 @@ struct CameraReadyView: View {
 
     /// Video's status above the picture in the column layout: one row, the format with the sound
     /// meter beside it and the pills at the other end, so it needs little height. Its height is
-    /// measured here and kept while it is on the picture.
+    /// measured here and kept while it is on the picture, for this text size only: at another
+    /// one the row is tried above the picture again.
     private var columnOuterStatus: some View {
         LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
             HStack(spacing: NopeSpace.xs) {
@@ -1605,9 +1593,9 @@ struct CameraReadyView: View {
             pillsAndDriveMode
         }
         .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            columnStatusHeight = height
-            if model.video.isOn { columnRoomHeight = max(columnRoomHeight, height.rounded(.up)) }
+        .measuresHeight(at: dynamicTypeSize) { height, textSize in
+            columnStatusHeight.set(height, at: textSize)
+            if model.video.isOn { columnRoomHeight.raise(to: height.rounded(.up), at: textSize) }
         }
     }
 
@@ -1646,9 +1634,9 @@ struct CameraReadyView: View {
     /// measured where it is shown, on the picture or under it; it is the same in both.
     private var columnFormatLine: some View {
         VideoFormatLine(model: model, isOnPicture: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                columnFormatLineHeight = height
-                columnRoomHeight = max(columnRoomHeight, height.rounded(.up))
+            .measuresHeight(at: dynamicTypeSize) { height, textSize in
+                columnFormatLineHeight.set(height, at: textSize)
+                columnRoomHeight.raise(to: height.rounded(.up), at: textSize)
             }
     }
 
@@ -1666,8 +1654,9 @@ struct CameraReadyView: View {
     /// the edge of the space. Zero before they are measured, and where the iPhone is held
     /// sideways on a screen that doesn't turn, where they are on the picture.
     private var columnStatusRoom: CGFloat {
-        guard columnRoomHeight > 0, !rotation.isSideways else { return 0 }
-        return columnRoomHeight + NopeSpace.xs + NopeSpace.xxs
+        let room = columnRoomHeight.height(at: dynamicTypeSize)
+        guard room > 0, !rotation.isSideways else { return 0 }
+        return room + NopeSpace.xs + NopeSpace.xxs
     }
 
     /// The largest size the picture may have beside the column: all the space beside a side
@@ -1773,7 +1762,8 @@ struct CameraReadyView: View {
     /// Photo's drive strip (``VideoPictureFrame/outsideRowHeight(above:under:)``).
     private var columnOutsideHeight: CGFloat {
         VideoPictureFrame.outsideRowHeight(
-            above: columnStatusHeight, under: model.video.isOn ? columnFormatLineHeight : columnDriveStripHeight)
+            above: columnStatusHeight.height(at: dynamicTypeSize),
+            under: model.video.isOn ? columnFormatLineHeight.height(at: dynamicTypeSize) : columnDriveStripHeight)
     }
 
     /// The column layout's drive strip in Photo, measured where it is shown: on the picture or
@@ -3724,5 +3714,24 @@ struct QuickPanelFrameReader: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
                 frame = $0
             }
+    }
+}
+
+extension View {
+    /// Measures the view's height, and measures it again when the text size changes, also if the
+    /// height is the same at both sizes: `onGeometryChange` alone tells of a new height only.
+    ///
+    /// - Parameters:
+    ///   - textSize: The text size the view is shown at.
+    ///   - action: Takes the height, in points, and the text size it was measured at.
+    fileprivate func measuresHeight(
+        at textSize: DynamicTypeSize, perform action: @escaping (CGFloat, DynamicTypeSize) -> Void
+    ) -> some View {
+        background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { action($0, textSize) }
+                // A new view for each text size, which tells its first height.
+                .id(textSize)
+        }
     }
 }
