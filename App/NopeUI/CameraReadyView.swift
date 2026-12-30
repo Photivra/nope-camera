@@ -1615,12 +1615,13 @@ struct CameraReadyView: View {
                 larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (hangsUnder ? outside : 0)
             ).rounded(.down)
         }
-        // On the open iPhone Duo, turned, the picture may go up with its status into the lower
-        // half of the clock's band, so it is centered in the screen's height (the maintainer's
-        // decision of 2026-12-30: "same rule here as previous columns about frame positioning").
-        let reach = !hasSideStrip && !offersPopovers ? topInset / 2 : 0
+        // The status above the picture stays inside the safe area: in the clock's band its
+        // button took no touches above the safe area's edge (the open iPhone Duo, turned; iOS
+        // 27.2 Simulator, 2026-12-30), so there the picture is as near the middle of the
+        // screen's height as its status allows (the maintainer, 2026-12-30: "do the best you
+        // can but don't force it").
         return -VideoPictureFrame.centeringShift(
-            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture + reach - (columnStatusLiesOutside ? outside : 0)
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0)
         ).rounded(.down)
     }
 
