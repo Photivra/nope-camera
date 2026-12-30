@@ -935,7 +935,8 @@ struct CameraReadyView: View {
         let least = VideoPictureFrame.shutterRowLeastDrop(
             pictureHeight: pictureHeight, spaceHeight: size.height, shutterRowHeight: wideVideoShutterRowHeight,
             lensRowUnderPicture: lensRowUnderPicture ? wideVideoLensRowHeight : 0, bottomInset: bottomInset)
-        let reach = VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
+        // Held sideways the row may take the whole inset, so the shutter is centered beside the picture.
+        let reach = VideoPictureFrame.shutterRowCenteringReach(bottomInset: bottomInset, isSideways: rotation.isSideways)
         let shutterInset = max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0)
         let below = bottomInset + shutterInset
         guard lensRowUnderPicture else {

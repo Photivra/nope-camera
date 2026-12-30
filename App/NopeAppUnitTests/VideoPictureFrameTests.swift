@@ -82,6 +82,10 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.shutterRowReach(bottomInset: 34) == 17)
         #expect(VideoPictureFrame.shutterRowReach(bottomInset: 0) == 0)
         #expect(VideoPictureFrame.shutterRowReach(bottomInset: -4) == 0)
+        // To center the shutter beside the picture, the row may take the whole inset sideways.
+        #expect(VideoPictureFrame.shutterRowCenteringReach(bottomInset: 34, isSideways: false) == 17)
+        #expect(VideoPictureFrame.shutterRowCenteringReach(bottomInset: 34, isSideways: true) == 34)
+        #expect(VideoPictureFrame.shutterRowCenteringReach(bottomInset: -4, isSideways: true) == 0)
     }
 
     @Test func theShutterRowGoesDownAtLeastByWhatThePictureNeeds() {
