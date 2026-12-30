@@ -1056,6 +1056,10 @@ struct PhotoViewerScreen: View {
     /// The viewer's frame inside the safe area, in the window's coordinates, for Close's place.
     @State private var frameInWindow = CGRect.zero
 
+    /// The safe area's inset below the viewer, in points: the Home indicator's, which the row of
+    /// actions may reach into, as the camera's rows do.
+    @State private var bottomInset: CGFloat = 0
+
     /// The page's space.
     @State private var pageSize = CGSize.zero
 
@@ -1182,7 +1186,7 @@ struct PhotoViewerScreen: View {
     private var closePlacement: ViewerClosePlacement? {
         guard let lastPhoto = lastPhotoFrame.frame else { return nil }
         return CameraLayout.viewerClosePlacement(
-            lastPhoto: lastPhoto, in: frameInWindow, layout: layout, isRightToLeft: layoutDirection == .rightToLeft)
+            lastPhoto: lastPhoto, in: frameInWindow, bottomInset: bottomInset, layout: layout, isRightToLeft: layoutDirection == .rightToLeft)
     }
 
     /// How far a swipe down moves the viewer now (``PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)``),
@@ -1261,6 +1265,7 @@ struct PhotoViewerScreen: View {
         .accessibilityElement(children: .contain)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInWindow = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .background { keyCommands }
         // Privacy: no photo in the app switcher's snapshot while the scene isn't active (AGENTS.md,
         // "Photos never linger"; issue #136).
@@ -2759,12 +2764,15 @@ struct ViewerActions: View {
     private var row: some View {
         let leading: CGFloat
         let rowHeight: CGFloat?
-        if case .stacked(let inset, let height) = closePlacement {
+        let reach: CGFloat
+        if case .stacked(let inset, let height, let below) = closePlacement {
             leading = inset
             rowHeight = height
+            reach = below
         } else {
             leading = NopeSpace.xl
             rowHeight = nil
+            reach = 0
         }
         return VStack(spacing: 0) {
             facts()
@@ -2803,6 +2811,8 @@ struct ViewerActions: View {
             .padding(.trailing, NopeSpace.xl)
             .frame(minHeight: rowHeight ?? NopeSize.shutterRowMin)
         }
+        // Into the Home indicator's inset, as far as the camera's shutter row needs it.
+        .padding(.bottom, -reach)
     }
 
     /// The column: the facts and the actions above Close, Close at Last Photo's height where it
