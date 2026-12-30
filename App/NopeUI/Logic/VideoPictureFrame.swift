@@ -229,26 +229,47 @@ enum VideoPictureFrame {
     }
 
     /// How far a wide video's picture is moved down from the top of the camera's space, in points.
-    /// Upright it is the whole space above the picture, so the picture stands on the lens row and
-    /// the status has the space. Held sideways the status lies on the picture, so the picture is
-    /// centered between the lens row and the screen's far edge as the eye sees it: the black above
-    /// the camera's space, around the clock, counts as part of the far side (the maintainer's
-    /// request of 2026-12-30: the empty space left and right of an open gate picture held
-    /// sideways "is proportional").
+    /// Upright the status's rows lie above the picture and the lens row under it, and the space
+    /// they leave is shared: as much black above the first row as between the picture and the
+    /// lens buttons, so the picture isn't pressed against the lens row under a band of empty
+    /// space (the maintainer's request of 2026-12-30: "even the spacing out"). Held sideways the
+    /// status lies on the picture, so the picture is centered between the lens row and the
+    /// screen's far edge as the eye sees it: the black above the camera's space, around the clock,
+    /// counts as part of the far side (the maintainer's request of 2026-12-30: the empty space
+    /// left and right of an open gate picture held sideways "is proportional").
     ///
     /// - Parameters:
     ///   - space: The space above the picture when it stands on the lens row
     ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
-    ///   - topInset: The safe area's inset above the camera's space, in points.
+    ///   - rowsHeight: The height the status's rows above the picture take with their gaps, down
+    ///     to the picture (``heightOfRowsAbovePicture(heights:count:gap:)``); used upright only.
+    ///   - topInset: The safe area's inset above the camera's space, in points; used sideways only.
     ///   - lensButtonInset: How far inside their row the lens buttons begin, in points: black the
     ///     eye adds to the lens row's side (6 points measured in the Simulator, where the black
     ///     was that much wider on that side without it).
     ///   - isSideways: Whether the iPhone is held sideways.
-    /// - Returns: The whole space upright; sideways the drop that leaves as much black up to the
-    ///   lens buttons as up to the screen's far edge, from zero to the whole space.
-    static func pictureDrop(space: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, isSideways: Bool) -> CGFloat {
-        guard isSideways else { return space }
+    /// - Returns: The drop that leaves as much black on both sides: upright never more than the whole space, where the
+    ///   picture stands on the lens row; sideways from zero to the whole space.
+    static func pictureDrop(
+        space: CGFloat, rowsHeight: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, isSideways: Bool
+    ) -> CGFloat {
+        guard isSideways else {
+            return min((space + rowsHeight + lensButtonInset) / 2, space)
+        }
         return min(max((space + lensButtonInset - topInset) / 2, 0), space)
+    }
+
+    /// The height the status's rows above a wide video's picture take, in points: each row with
+    /// the gap under it, down to the picture.
+    ///
+    /// - Parameters:
+    ///   - heights: The rows' measured heights from the top, in points.
+    ///   - count: How many of them lie above the picture
+    ///     (``rowsAbovePicture(heights:space:gap:margin:isSideways:)``).
+    ///   - gap: The gap between rows, and from the last row to the picture, in points.
+    /// - Returns: The height, zero when no row lies above the picture.
+    static func heightOfRowsAbovePicture(heights: [CGFloat], count: Int, gap: CGFloat) -> CGFloat {
+        heights.prefix(max(count, 0)).reduce(0) { $0 + $1 + gap }
     }
 
     /// How far the picture is moved toward the side with more empty space, in points, so that

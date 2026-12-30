@@ -113,7 +113,7 @@ struct CameraReadyView: View {
 
     /// The safe area's inset above the camera's space, in points: the black around the clock,
     /// which counts as empty space beside a wide video's picture held sideways
-    /// (``VideoPictureFrame/pictureDrop(space:topInset:lensButtonInset:isSideways:)``).
+    /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
     @State private var topInset: CGFloat = 0
 
     /// How far the photo area's picture was moved up when the recording under way started, or
@@ -932,10 +932,13 @@ struct CameraReadyView: View {
     }
 
     /// The picture's place by how the iPhone is held now
-    /// (``VideoPictureFrame/pictureDrop(space:topInset:lensButtonInset:isSideways:)``).
+    /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
     private var measuredWideVideoPictureDrop: CGFloat {
         VideoPictureFrame.pictureDrop(
-            space: wideVideoSpaceAbovePicture, topInset: topInset,
+            space: wideVideoSpaceAbovePicture,
+            rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(
+                heights: wideVideoRowHeights, count: measuredWideVideoRowsAbovePicture, gap: NopeSpace.xs),
+            topInset: topInset,
             lensButtonInset: max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0), isSideways: rotation.isSideways)
     }
 
@@ -945,14 +948,20 @@ struct CameraReadyView: View {
         wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
     }
 
+    /// The heights of a wide video's status rows, from the top: the status at the tallest it has
+    /// been, then the sound meter's row at its height during a recording.
+    private var wideVideoRowHeights: [CGFloat] {
+        let meterRowHeight = wideMeterRowRestingHeight > 0
+            ? max(wideMeterRowHeight, wideMeterRowRestingHeight + wideMeterRowWrapAllowance) : 0
+        return [wideStatusHeight, meterRowHeight]
+    }
+
     /// The rows the space above the picture holds: the status at the tallest it has been, the
     /// sound meter's row at its height during a recording, which is the tallest it has been or
     /// its height before one with a line more.
     private var measuredWideVideoRowsAbovePicture: Int {
-        let meterRowHeight = wideMeterRowRestingHeight > 0
-            ? max(wideMeterRowHeight, wideMeterRowRestingHeight + wideMeterRowWrapAllowance) : 0
-        return VideoPictureFrame.rowsAbovePicture(
-            heights: [wideStatusHeight, meterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
+        VideoPictureFrame.rowsAbovePicture(
+            heights: wideVideoRowHeights, space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
             margin: NopeSpace.xs, isSideways: rotation.isSideways)
     }
 

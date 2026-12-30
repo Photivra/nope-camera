@@ -8784,7 +8784,7 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 2. The format and the pills are on the picture's top. Upright, the sound meter with the size, the frame
    rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
    the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
-   With open gate, upright, the picture stands on the lens row and the format is above it where the space
+   With open gate, upright, the picture is above the lens row with as much black to the lens buttons as above the format, and the format is above it where the space
    holds it with 8 points free; held sideways the picture is centered in the empty space, and so is a
    photo's picture as far as the empty status line lets it move. Nothing changes place when a recording
    starts or when the iPhone is turned during one.

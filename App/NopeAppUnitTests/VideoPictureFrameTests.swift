@@ -216,13 +216,32 @@ struct VideoPictureFrameTests {
     /// 440 points wide: 101 points of space, a 62 point inset and lens buttons 6 points inside
     /// their row, so 84.5 points of black on each side of the picture held sideways.
     @Test func heldSidewaysThePictureIsCenteredInTheBlackAroundIt() {
-        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, lensButtonInset: 6, isSideways: false) == 101)
-        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, lensButtonInset: 6, isSideways: true) == 22.5)
-        #expect(VideoPictureFrame.pictureDrop(space: 60, topInset: 50, lensButtonInset: 6, isSideways: true) == 8)
-        #expect(VideoPictureFrame.pictureDrop(space: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 0)
-        #expect(VideoPictureFrame.pictureDrop(space: 0, topInset: 20, lensButtonInset: 6, isSideways: true) == 0)
+        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 0, topInset: 62, lensButtonInset: 6, isSideways: false) == 53.5)
+        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 22.5)
+        #expect(VideoPictureFrame.pictureDrop(space: 60, rowsHeight: 40, topInset: 50, lensButtonInset: 6, isSideways: true) == 8)
+        #expect(VideoPictureFrame.pictureDrop(space: 40, rowsHeight: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 0)
+        #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 40, topInset: 20, lensButtonInset: 6, isSideways: true) == 0)
         // Never further down than onto the lens row.
-        #expect(VideoPictureFrame.pictureDrop(space: 2, topInset: 0, lensButtonInset: 6, isSideways: true) == 2)
+        #expect(VideoPictureFrame.pictureDrop(space: 2, rowsHeight: 40, topInset: 0, lensButtonInset: 6, isSideways: true) == 2)
+    }
+
+    /// 440 points wide, upright: 101 points of space and a 52 point status row with its gap, so
+    /// 27.5 points of black above the status and 27.5 from the picture to the lens buttons, which
+    /// begin 6 points inside their row.
+    @Test func uprightTheSpaceAboveAndUnderThePictureIsShared() {
+        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 79.5)
+        // Never past the lens row.
+        #expect(VideoPictureFrame.pictureDrop(space: 54, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 54)
+        #expect(VideoPictureFrame.pictureDrop(space: 40, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 40)
+        #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 0, topInset: 62, lensButtonInset: 6, isSideways: false) == 0)
+    }
+
+    @Test func theRowsAboveThePictureTakeTheirHeightsAndGaps() {
+        #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 0, gap: 8) == 0)
+        #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 1, gap: 8) == 52)
+        #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 2, gap: 8) == 90)
+        #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: 3, gap: 8) == 90)
+        #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: -1, gap: 8) == 0)
     }
 
     /// An iPad's column: 22 points more on the controls' side, so 11 toward them. A photo on a
