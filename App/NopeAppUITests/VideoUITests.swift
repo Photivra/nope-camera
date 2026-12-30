@@ -168,6 +168,24 @@ extension NopeAppUITests {
             return !frame.isEmpty && area.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
 
+        // With the controls in a strip beside the picture, as on the closed iPhone Duo, the video has
+        // its own shape in all the space beside the strip: as wide as that space or as tall as the
+        // window, whichever it reaches first (362 x 644 of 382 x 678 measured, inside the safe area).
+        // The record button is beside it, never on it. The stacked layout's rows are not there.
+        if record.frame.minX >= area.frame.maxX - 0.5 {
+            let besideStrip = record.frame.minX - window.minX
+            let fillsTheSpace = {
+                area.frame.width >= besideStrip * 0.87 || area.frame.height >= window.height * 0.87
+            }
+            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { fillsTheSpace() }, "\(area.frame) in \(window), the record button \(record.frame)")
+            XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
+            XCTAssertGreaterThanOrEqual(record.frame.width, 44.5, "the record button is too small: \(record.frame)")
+            XCTAssertLessThanOrEqual(record.frame.maxX, window.maxX, "the record button leaves the screen")
+            XCTAssertTrue(record.isHittable)
+            try app.performCompleteAccessibilityAudit { _ in false }
+            return
+        }
+
         // Upright: the screen's width, or on an iPhone with a Home button as much of it as leaves the
         // smallest record button its row under the picture (0.88 of it), in the video's 16:9 shape.
         // On a lower screen, such as the closed iPhone Duo's, it is narrower still, but only where the record
