@@ -716,6 +716,11 @@ extension NopeAppUITests {
             settle()
             XCTAssertEqual(driveWordFrames(app).count, Self.driveWords.count, "every word is offered")
             XCTAssertFalse(app.scrollViews["driveStripScroll"].exists, "the iPad's drive strip scrolls")
+            // On the picture or under it (upright, where the space holds it), the strip is there
+            // and takes touches: it was once left out where the format lies above the picture.
+            for name in Self.driveWords {
+                XCTAssertTrue(driveStripWord(app, name).isHittable, "\(name) isn't hittable")
+            }
             return
         }
         // With five words (issue #214: Astro left the row) the strip fits wider iPhones at the
