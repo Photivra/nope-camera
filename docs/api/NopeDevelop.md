@@ -997,6 +997,17 @@ Creates the value.
   - children: The directories it points to, by index into ``Source/directories``, for a pointer.
   - blocks: The image data it points to, for an offsets tag.
 
+## `DNGDetailFreeWriter/SourceEntry/isUnknownRational`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+var isUnknownRational: Bool { get }
+```
+
+Whether it is exactly one RATIONAL of 0/0, the DNG specification's "unknown" (DNG 1.7,
+`NoiseReductionApplied`), which holds no figure.
+
 ## `DNGDetailFreeWriter/SourceEntry/tag`
 
 internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
@@ -1108,6 +1119,16 @@ static let maximumFileSize: Int
 ```
 
 The largest file a classic TIFF can address: its offsets are 32-bit (TIFF 6.0, section 2).
+
+## `DNGDetailFreeWriter/rationalType`
+
+internal, declared in `Sources/NopeDevelop/DNGDetailFreeWriter.swift`
+
+```swift
+static let rationalType: Int
+```
+
+The TIFF field type RATIONAL: two LONGs, a numerator and a denominator.
 
 ## `DNGDetailFreeWriter/shortType`
 

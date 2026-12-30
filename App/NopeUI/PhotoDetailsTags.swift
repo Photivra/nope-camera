@@ -273,6 +273,13 @@ struct UnrecognizedEntriesLine: View {
     /// The names of the entries marked "Not recognized".
     let names: [String]
 
+    /// Creates the line.
+    ///
+    /// - Parameter names: The names of the entries marked "Not recognized".
+    init(names: [String]) {
+        self.names = names
+    }
+
     /// The line with the information mark and the share button, or nothing.
     var body: some View {
         if !names.isEmpty {

@@ -289,7 +289,7 @@ final class SystemSound: @unchecked Sendable {
         attempt("the microphone's direction was not chosen") { try input.setPreferredDataSource(source) }
     }
 
-    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:systemProcessing:)``.
     ///
     /// - Parameter channels: The person's choice.
     /// - Returns: `false` where the chosen direction has none.

@@ -9,6 +9,13 @@ struct HeldRecordingAlert: ViewModifier {
     /// The camera model.
     let model: CameraModel
 
+    /// Creates the modifier.
+    ///
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
     /// The content with the alert.
     ///
     /// - Parameter content: The camera screen.

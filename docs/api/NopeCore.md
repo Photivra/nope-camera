@@ -3076,6 +3076,45 @@ let percent: Int
 
 The charge, in percent.
 
+## `BlockedEntries`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum BlockedEntries
+```
+
+What happens to a recording that still holds an entry the policy blocks after the copy that was
+to remove it couldn't be made or didn't pass.
+
+Stability: stable since 1.3.
+
+Privacy rule (AGENTS.md, "Fail closed"): the built-in value refuses the recording. An app that
+asks shows the person what the recording holds and saves it only when they say so.
+
+## `BlockedEntries/asked`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+```swift
+case asked
+```
+
+The person is asked whether to keep the recording (``VideoModel/heldDetails``). Until they
+answer, the file stays where it was recorded; it is deleted when they say so.
+
+## `BlockedEntries/refused`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+```swift
+case refused
+```
+
+The recording is not saved.
+
 ## `BracketFrame`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -5405,6 +5444,23 @@ waits and is applied once the camera is free, so the photos already asked for ar
 lost.
 
 - Parameter sizes: The chosen size for each lens.
+
+## `CameraIntent/setRedEyeReduction(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setRedEyeReduction(Bool)
+```
+
+Let the camera reduce red eyes in a processed photo taken with the flash, or not. New in
+1.3. The package asks every photo for no red-eye reduction until an app sends `true`; an
+app that offers the choice keeps the person's value itself and sends it when the camera
+screen appears and whenever it changes. It applies from the next photo
+(``CaptureRequest/reducesRedEye``) and never restarts the camera. A Bayer RAW photo is
+never changed by it.
+
+- Parameter isOn: Whether a processed flash photo lets the camera reduce red eyes.
 
 ## `CameraIntent/setViewerOpen(_:)`
 
@@ -8770,6 +8826,19 @@ read again and again (AGENTS.md, "Battery").
 
 - Parameter instant: Now, on the monotonic clock.
 - Returns: The seconds, never below 0.
+
+## `CameraModel/reducesRedEye`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var reducesRedEye: Bool { get set }
+```
+
+Whether a processed photo taken with the flash lets the camera reduce red eyes
+(``CameraIntent/setRedEyeReduction(_:)``; ``CaptureRequest/reducesRedEye``). Off until the
+app sends its value: the package asks every photo for no red-eye reduction unless told
+otherwise.
 
 ## `CameraModel/rememberedDrive`
 
@@ -13450,14 +13519,15 @@ has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
 
 The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
 capture makes no sound where the system allows that, for no distortion correction
-(``correctsDistortion``) and for no lens stabilization (``stabilizesLens``).
+(``correctsDistortion``) for no lens stabilization (``stabilizesLens``) and for no red-eye reduction
+(``reducesRedEye``).
 
-## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:preference:addedFormat:)`
+## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:reducesRedEye:preference:addedFormat:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
+init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, reducesRedEye: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
 ```
 
 Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
@@ -13476,6 +13546,9 @@ Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:
     the app's value (``CameraModel/correctsDistortion``).
   - stabilizesLens: Whether the photo asks the camera to hold its lens steady. Defaults to
     `false`; ``CameraModel`` always passes the app's value (``CameraModel/stabilizesLens``).
+  - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    Defaults to `false`; ``CameraModel`` always passes the app's value
+    (``CameraModel/reducesRedEye``).
   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     no default (decision 209).
@@ -13518,6 +13591,25 @@ The photo size to configure (`AVCapturePhotoOutput.maxPhotoDimensions`): one of 
 ``Lens/photoDimensions``, from ``Lens/photoSize(for:)``. `nil` for the lens's default. For
 a format the app added, one of the format's ``AddedPhotoFormat/sizes``, or `nil` to leave
 the size to the app's capture code.
+
+## `CaptureRequest/reducesRedEye`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+let reducesRedEye: Bool
+```
+
+Whether a processed photo taken with the flash lets the camera reduce red eyes (new in
+1.3): the app's choice, which ``CameraModel`` passes from
+``CameraIntent/setRedEyeReduction(_:)``.
+
+The package's AVFoundation backend sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled`
+from it on every photo, so the camera never decides by itself: `false` asks for none, and
+`true` asks only where the photo output supports it. Apple's documentation: "AVFoundation
+applies a red-eye reduction effect only when needed", on flash captures, and with a RAW
+and a processed photo together only to the processed one
+(`AVCapturePhotoOutput.isAutoRedEyeReductionSupported`). A Bayer RAW request never asks.
 
 ## `CaptureRequest/silent`
 
@@ -27250,6 +27342,42 @@ case serious
 
 High; the system may reduce performance.
 
+## `HeldDetail`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum HeldDetail
+```
+
+A detail a recording holds although its plan leaves it out, named for the person who decides
+whether to keep the recording.
+
+Stability: stable since 1.3.
+
+## `HeldDetail/entry(_:)`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+```swift
+case entry(String)
+```
+
+An entry no switch covers, by its own name in the file, such as
+`com.apple.quicktime.content.identifier`. A name, never a value.
+
+## `HeldDetail/setting(_:)`
+
+public, declared in `Sources/NopeCore/HeldRecording.swift`
+
+```swift
+case setting(MetadataItem)
+```
+
+A detail with a switch, which is off.
+
 ## `Histogram`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -40299,6 +40427,27 @@ Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
   - allowsSubSecondDates: Whether XMP dates may have a fraction.
   - allowsTimeZoneDates: Whether XMP dates may have a time zone.
 
+## `MetadataAllowlist/knownImageIOKeys`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+var knownImageIOKeys: Set<ImageIOKey>
+```
+
+The ImageIO properties of the policy's fields, which are known in the same way.
+
+## `MetadataAllowlist/knownTags`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+var knownTags: Set<TagID>
+```
+
+The tags the app's policy knows (``MetadataPolicy/knownTags``): one of them in a file without
+being allowed is blocked, not unrecognized.
+
 ## `MetadataAllowlist/requiredTags`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
@@ -40330,6 +40479,29 @@ let textRules: [TagID : TextRule]
 ```
 
 Required values for ASCII tags, such as the generic `UniqueCameraModel`.
+
+## `MetadataAllowlist/unknownRationalTags`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+var unknownRationalTags: Set<TagID>
+```
+
+Tags the file may hold only as one RATIONAL of 0/0, the DNG specification's "unknown"
+(``MetadataInventory/Tag/isUnknownRational``): iOS writes `NoiseReductionApplied` that way
+into every DNG, also while Noise Data is off, and such a tag holds no figure.
+
+## `MetadataAllowlist/unrecognizedEntries`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+var unrecognizedEntries: UnrecognizedEntries
+```
+
+What happens to a file with an entry that is neither allowed nor known and blocked
+(``MetadataPolicy/unrecognizedEntries``).
 
 ## `MetadataAllowlist/wildcardDirectories`
 
@@ -41173,6 +41345,54 @@ static let iptc: String
 ImageIO's IPTC dictionary, `kCGImagePropertyIPTCDictionary`. ImageIO mirrors the artist
 and copyright into it when it writes a HEIF.
 
+## `MetadataField/knownIdentifierNames`
+
+public, declared in `Sources/NopeCore/BlockedTagNames.swift`
+
+```swift
+static let knownIdentifierNames: [MetadataAllowlist.TagID : String]
+```
+
+The name of each tag of ``knownIdentifiers``, as its specification writes it: EXIF 3.0
+(4.6.5, the Exif directory), TIFF 6.0 and TIFF/EP for the first directory's general tags, and
+DNG 1.7.1 for the DNG tags. The published list of what the app leaves out
+(`docs/file-data.json`) names each tag from here, and What's in This Photo can.
+
+Three tags have no name in those documents and carry the name ExifTool's EXIF tag table gives
+them (exiftool.org/TagNames/EXIF.html, read 2026-12-30): `ProcessingSoftware`,
+`OriginalFileName` and `ReelName`; the five `XP` tags are Windows' own.
+
+## `MetadataField/knownIdentifiers`
+
+public, declared in `Sources/NopeCore/MetadataField.swift`
+
+```swift
+static let knownIdentifiers: Set<MetadataAllowlist.TagID>
+```
+
+Tags the package knows and no switch turns on: each can tie a file to a person, a device or
+another file. By their names in Exif 2.32 (4.6.5 and 4.6.6), TIFF 6.0 and DNG 1.7:
+`UserComment`, `ImageUniqueID`, `CameraOwnerName`, `BodySerialNumber` and `LensSerialNumber`
+in the Exif directory; `DocumentName`, `HostComputer`, the IPTC and Photoshop resource tags,
+`CameraSerialNumber`, `DNGPrivateData`, `RawDataUniqueID`, `OriginalRawFileName` and
+`OriginalRawFileData` in the first directory.
+
+Added after reading Apple's ImageIO key lists (Exif, TIFF and DNG dictionary keys, read
+2026-12-30), each by its tag number in the standard: `SubjectDistance`, `ImageNumber`,
+`SecurityClassification`, `ImageHistory`, `RelatedSoundFile`, `SubjectLocation`,
+`DeviceSettingDescription`, `SubjectDistanceRange` and the three `CompositeImage` tags in the
+Exif directory; `ImageDescription`, `PageName`, the XMP packet tag, `LocalizedCameraModel`,
+`MakerNoteSafety`, the two calibration signatures, the profile's names and copyright, the
+preview's program, settings and date, and the three digests of the RAW data in the first
+directory. Added from the names of ExifTool's EXIF tag table (exiftool.org/TagNames/EXIF.html,
+read 2026-12-30): the people and programs of Exif 3.0 (`Photographer`, `ImageEditor`,
+`CameraFirmware` and the three software tags), the surroundings (`AmbientTemperature` to
+`CameraElevationAngle`), and `ProcessingSoftware`, `ImageID`, the five Windows `XP` text
+tags, `OriginalFileName` and `ReelName` in the first directory.
+
+**Assumption:** the list holds what the standards name; which of them a camera writes is
+settled by the device sweep (docs/TESTING.md, "Entry sweep").
+
 ## `MetadataField/make`
 
 public, declared in `Sources/NopeCore/MetadataField.swift`
@@ -41611,12 +41831,12 @@ let directory: TIFFDirectory
 
 The directory the tag is in.
 
-## `MetadataInventory/Tag/init(directory:tag:text:values:)`
+## `MetadataInventory/Tag/init(directory:tag:text:values:isUnknownRational:)`
 
 public, declared in `Sources/NopeCore/MetadataInventory.swift`
 
 ```swift
-init(directory: TIFFDirectory, tag: UInt16, text: String? = nil, values: [Double] = [])
+init(directory: TIFFDirectory, tag: UInt16, text: String? = nil, values: [Double] = [], isUnknownRational: Bool = false)
 ```
 
 Creates a tag record.
@@ -41626,6 +41846,18 @@ Creates a tag record.
   - tag: The tag number.
   - text: The ASCII value, or `nil`.
   - values: The numeric values, or none.
+  - isUnknownRational: See ``isUnknownRational``.
+
+## `MetadataInventory/Tag/isUnknownRational`
+
+public, declared in `Sources/NopeCore/MetadataInventory.swift`
+
+```swift
+let isUnknownRational: Bool
+```
+
+Whether the tag is exactly one RATIONAL of 0/0, the DNG specification's form for "this
+parameter is unknown" (DNG 1.7, `NoiseReductionApplied`). Such a tag holds no figure.
 
 ## `MetadataInventory/Tag/tag`
 
@@ -42343,6 +42575,16 @@ Whether the photo is saved mirrored left to right: a front camera photo with
 the orientation value (``mirroredOrientation(_:)``): the sensor data is never changed.
 ``CameraModel`` sets it for each capture. Off by default.
 
+## `MetadataPlan/noiseReductionAppliedTag`
+
+internal, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+static let noiseReductionAppliedTag: MetadataAllowlist.TagID
+```
+
+`NoiseReductionApplied` (DNG 1.7, tag 51191), which iOS writes into every DNG.
+
 ## `MetadataPlan/photoshopNamespace`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -42626,6 +42868,18 @@ There is no default policy (decision 209, question 1 (a)): an app names one in i
 another policy states its own allowlist, and a privacy statement about metadata is true only
 for the policy the app passes.
 
+## `MetadataPolicy/blockedTags`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+var blockedTags: Set<MetadataAllowlist.TagID>
+```
+
+The tags the policy knows and never saves, whatever the switches say: identifiers and other
+tags no field covers (``MetadataField/knownIdentifiers``). A tag of ``fields`` whose switch
+is off is blocked too, without being listed here, and so is every tag of the GPS directory.
+
 ## `MetadataPolicy/documented`
 
 public, declared in `Sources/NopeCore/MetadataPolicy.swift`
@@ -42649,17 +42903,42 @@ var fields: [MetadataField]
 The fields, in the order they are written. A lookup by tag number finds the first field
 with that number.
 
-## `MetadataPolicy/init(fields:)`
+## `MetadataPolicy/init(fields:blockedTags:unrecognizedEntries:)`
 
 public, declared in `Sources/NopeCore/MetadataPolicy.swift`
 
 ```swift
-init(fields: [MetadataField])
+init(fields: [MetadataField], blockedTags: Set<MetadataAllowlist.TagID> = MetadataField.knownIdentifiers, unrecognizedEntries: UnrecognizedEntries = .refused)
 ```
 
 Creates a policy.
 
-- Parameter fields: The fields a file may carry, in the order they are written.
+- Parameters:
+  - fields: The fields a file may carry, in the order they are written.
+  - blockedTags: See ``blockedTags``.
+  - unrecognizedEntries: See ``unrecognizedEntries``. The built-in value refuses such a
+    photo, the most private choice.
+
+## `MetadataPolicy/knownTags`
+
+internal, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+var knownTags: Set<MetadataAllowlist.TagID> { get }
+```
+
+Every tag the policy knows: its fields' tags and ``blockedTags``.
+
+## `MetadataPolicy/unrecognizedEntries`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+var unrecognizedEntries: UnrecognizedEntries
+```
+
+What happens to a photo that holds an entry the policy doesn't name. It decides nothing
+about a copy shared without details, which is always refused.
 
 ## `MetadataReadBack`
 
@@ -43140,6 +43419,82 @@ switches are on.
   - name: Its name.
   - allowlist: The allowlist.
 - Returns: `true` if the value is allowed.
+
+## `MetadataVerifier/blockedBlocks`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let blockedBlocks: Set<String>
+```
+
+The blocks the package knows and never allows beyond a format's own: a JPEG comment, an XMP
+packet where none is written, a HEIF thumbnail or auxiliary image (depth, disparity, an HDR
+gain map and the mattes of Apple's "Individual image properties"), and a JPEG's second
+application segment that isn't the color profile, where a multi-picture file keeps its
+index of further pictures such as a gain map (CIPA DC-007, Multi-Picture Format).
+
+## `MetadataVerifier/blockedImageIODictionaries`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let blockedImageIODictionaries: Set<String>
+```
+
+The ImageIO dictionaries whose every property is known and blocked unless allowed: the
+location, Apple's maker note, IPTC and the auxiliary Exif dictionary, which holds serial
+numbers, an owner's name, a firmware name and an image number
+(`kCGImagePropertyExifAuxDictionary`).
+
+## `MetadataVerifier/blocking(in:allowlist:expectedRawImageData:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static func blocking(in readBack: MetadataReadBack, allowlist: MetadataAllowlist, expectedRawImageData: Data?) -> [MetadataViolation]
+```
+
+What stops a file from being saved: every violation, or with ``UnrecognizedEntries/kept``
+only those that aren't an entry the allowlist has never heard of.
+
+Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is
+never kept. Only an entry no list names passes, and the photo's details mark it.
+
+- Parameters:
+  - readBack: What the read-back found in the file.
+  - allowlist: What the file may carry.
+  - expectedRawImageData: For a DNG, the RAW image data the camera returned.
+- Returns: The violations that stop the save; empty means the file is saved.
+
+## `MetadataVerifier/isUnrecognized(_:allowlist:)`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static func isUnrecognized(_ violation: MetadataViolation, allowlist: MetadataAllowlist) -> Bool
+```
+
+Whether a violation is an entry the allowlist doesn't know, and not one it knows and blocks.
+
+- Parameters:
+  - violation: The violation.
+  - allowlist: The file's allowlist.
+- Returns: `true` for a tag, a block, an XMP property or an ImageIO property no list names.
+  A tag of the GPS directory, a known tag, block or dictionary, a value that isn't the
+  app's, a missing tag, a preview, changed RAW data and a part that can't be read are never
+  unrecognized.
+
+## `MetadataVerifier/knownXMPProperties`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let knownXMPProperties: Set<MetadataAllowlist.XMPName>
+```
+
+The XMP properties the package writes for a detail, which are known whether or not they are
+allowed: the mirrors of the fields and the three dates.
 
 ## `MetadataVerifier/previewViolations(_:format:dngPreview:)`
 
@@ -44216,6 +44571,22 @@ What one recording may carry, and the check of a read-back movie against it (AGE
 ``playable(_:)`` is what a file needs to play. Everything else, such as a location or a device
 model, is added only for the details the person turned on.
 
+## `MovieAllowlist/accepts(extension:of:)`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+func accepts(extension box: String, of entry: MovieInventory.SampleEntry) -> Bool
+```
+
+Whether a box inside a sample entry is on the list with a value the list accepts.
+
+- Parameters:
+  - box: The box's four-character type.
+  - entry: The sample entry that holds it.
+- Returns: `false` for a type that isn't listed, for a `logs` box that names another curve, and
+  for an `amve` box that holds anything but the nominal room.
+
 ## `MovieAllowlist/allowLogCurve(_:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
@@ -44266,6 +44637,34 @@ var allowsHeaderDates: Bool
 
 Whether the movie, track and media headers may hold the time of recording: only while the
 person's date detail is on.
+
+## `MovieAllowlist/blockedEntryExtensions`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+static let blockedEntryExtensions: Set<String>
+```
+
+The boxes inside a sample entry the list knows and never allows: `name`, a timecode track's
+reel name (Apple's QuickTime File Format, "Timecode sample description").
+
+## `MovieAllowlist/blocking(in:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+func blocking(in inventory: MovieInventory) -> [MovieViolation]
+```
+
+What stops a file from being saved: every violation, or with ``UnrecognizedEntries/kept`` only
+those that aren't an entry the list has never heard of.
+
+Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is never
+kept. Only an entry no list names passes, and the file's details mark it.
+
+- Parameter inventory: What the read-back found.
+- Returns: The violations that stop the save; empty means the file is saved.
 
 ## `MovieAllowlist/boxes`
 
@@ -44373,6 +44772,21 @@ Creates an allowlist.
   - timedKeys: See ``timedKeys``.
   - allowsHeaderDates: See ``allowsHeaderDates``.
 
+## `MovieAllowlist/isUnrecognized(_:)`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+func isUnrecognized(_ violation: MovieViolation) -> Bool
+```
+
+Whether a violation is an entry the list doesn't know, and not one it knows and blocks.
+
+- Parameter violation: The violation.
+- Returns: `true` for a box, a track, a codec, a name or an item no list names. A file that
+  can't be read, a known item, a text or a timecode that isn't the app's, a date and a missing
+  picture are never unrecognized.
+
 ## `MovieAllowlist/items`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
@@ -44382,6 +44796,17 @@ var items: Set<String>
 ```
 
 The metadata items, by key (``MovieInventory/Item/key``), wherever they are.
+
+## `MovieAllowlist/knownKeys`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var knownKeys: Set<String>
+```
+
+The keys of metadata items the app's policy knows (``MovieMetadataPolicy/knownKeys``): one of
+them in a file without being on ``items`` is blocked, not unrecognized.
 
 ## `MovieAllowlist/logCurveName`
 
@@ -44394,6 +44819,22 @@ var logCurveName: String? { get }
 The name of the log curve the picture's `logs` box must hold (``MovieInventory/SampleEntry/logCurveName``),
 or `nil` for a recording that isn't Log, which may have no such box. The text is compared, because
 the box could hold any.
+
+## `MovieAllowlist/nominalViewingEnvironment`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+static let nominalViewingEnvironment: [UInt8]
+```
+
+The one value an `amve` box may hold (``MovieInventory/SampleEntry/ambientViewingEnvironments``):
+314 lux, x 0.3127, y 0.3290, in units of 0.0001 lux and 0.00002 (ITU-T H.274, "Ambient viewing
+environment SEI message").
+
+iOS wrote exactly this in every standard ProRes recording read so far (iPhone17,2, iOS 27.3.1).
+It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
+other value could tell about the place of recording, so a file that holds one isn't saved.
 
 ## `MovieAllowlist/playable(_:)`
 
@@ -44454,6 +44895,17 @@ var timedKeys: Set<String>
 ```
 
 The keys timed metadata tracks may declare.
+
+## `MovieAllowlist/unrecognizedEntries`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var unrecognizedEntries: UnrecognizedEntries
+```
+
+What happens to a file with an entry that is neither on the list nor known and blocked
+(``MovieMetadataPolicy/unrecognizedEntries``).
 
 ## `MovieAllowlist/violations(in:)`
 
@@ -45034,6 +45486,17 @@ struct SampleEntry
 
 One way a track's samples are coded: an entry of its `stsd` box.
 
+## `MovieInventory/SampleEntry/ambientViewingEnvironments`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
+
+```swift
+let ambientViewingEnvironments: [[UInt8]]
+```
+
+What each of the entry's `amve` boxes holds, the light of the room the picture is meant to be
+seen in, byte for byte; empty bytes for a box that can't be read.
+
 ## `MovieInventory/SampleEntry/codec`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
@@ -45064,12 +45527,12 @@ let extensions: [String]
 
 The four-character types of the boxes inside, in file order, such as `hvcC` and `colr`.
 
-## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:logCurveName:)`
+## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:logCurveName:ambientViewingEnvironments:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
 
 ```swift
-init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil, logCurveName: String? = nil)
+init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil, logCurveName: String? = nil, ambientViewingEnvironments: [[UInt8]] = [])
 ```
 
 Creates an entry.
@@ -45081,6 +45544,7 @@ Creates an entry.
   - timedKeys: See ``timedKeys``.
   - sound: See ``sound``.
   - logCurveName: See ``logCurveName``.
+  - ambientViewingEnvironments: See ``ambientViewingEnvironments``.
 
 ## `MovieInventory/SampleEntry/logCurveName`
 
@@ -45488,6 +45952,27 @@ let key: String
 ```
 
 The key without its namespace, such as `com.apple.quicktime.make`.
+
+## `MovieMetadataField/knownIdentifiers`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+static let knownIdentifiers: Set<String>
+```
+
+Metadata items the package knows and no switch turns on: each ties a file to a device, a place
+or another file, or is text iOS can fill in from the person's library.
+
+The `com.apple.quicktime` keys are those of Apple's `AVMetadataKey` for QuickTime metadata; the
+four-character ones are the user data types of Apple's QuickTime File Format ("User data
+atoms") that hold a place, a maker, a model, a program and a date. **Assumption:** the list
+holds what the documentation names; which of them a camera writes is settled by the device
+sweep (docs/TESTING.md, "Entry sweep"). The keys from `live-photo.auto` on are named by
+ExifTool's QuickTime Keys table (exiftool.org/TagNames/QuickTime.html, read 2026-12-30), which
+lists what its authors found in files, not by Apple's documentation: a Live Photo's pairing
+and scores, the Photos variation, the orientation, still image time and detected faces of
+timed metadata, the scene's light, and the spatial and style items.
 
 ## `MovieMetadataField/lensModel`
 
@@ -45897,6 +46382,22 @@ var fields: [MovieMetadataField] { get }
 
 The fields this recording may carry.
 
+## `MovieMetadataPlan/heldDetails(for:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieMetadataPlan.swift`
+
+```swift
+func heldDetails(for violations: [MovieViolation]) -> [HeldDetail]?
+```
+
+Names what a recording holds against its plan, for the person who decides whether to keep
+it, or `nil` when the recording can't be kept at all.
+
+- Parameter violations: What the read-back found that isn't allowed.
+- Returns: The details, each once, in file order; `nil` when there is nothing to name or a
+  violation is not an entry: a part that can't be read, a file without a picture, or a
+  picture in another codec than the plan's.
+
 ## `MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:logCurve:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
@@ -46075,6 +46576,29 @@ Stability: stable since 1.3.
 
 What a file needs to play, and the read-back itself, are fixed whatever a policy holds.
 
+## `MovieMetadataPolicy/blockedEntries`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+var blockedEntries: BlockedEntries
+```
+
+What happens to a recording that still holds a blocked entry that couldn't be removed. The
+built-in value refuses it.
+
+## `MovieMetadataPolicy/blockedKeys`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+var blockedKeys: Set<String>
+```
+
+The keys of metadata items the policy knows and never saves, whatever the switches say:
+identifiers and other items no field covers (``MovieMetadataField/knownIdentifiers``). A key
+of ``fields`` whose switch is off is blocked too, without being listed here.
+
 ## `MovieMetadataPolicy/documented`
 
 public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
@@ -46095,17 +46619,42 @@ var fields: [MovieMetadataField]
 
 The fields.
 
-## `MovieMetadataPolicy/init(fields:)`
+## `MovieMetadataPolicy/init(fields:blockedKeys:unrecognizedEntries:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
 
 ```swift
-init(fields: [MovieMetadataField])
+init(fields: [MovieMetadataField], blockedKeys: Set<String> = MovieMetadataField.knownIdentifiers, unrecognizedEntries: UnrecognizedEntries = .refused)
 ```
 
 Creates a policy.
 
-- Parameter fields: The fields a recording may carry.
+- Parameters:
+  - fields: The fields a recording may carry.
+  - blockedKeys: See ``blockedKeys``.
+  - unrecognizedEntries: See ``unrecognizedEntries``. The built-in value refuses such a
+    recording, the most private choice.
+
+## `MovieMetadataPolicy/knownKeys`
+
+internal, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+var knownKeys: Set<String> { get }
+```
+
+Every key the policy knows and a recording may not hold while its switch is off, as
+``MovieInventory/Item/key`` names it: the fields' keys and ``blockedKeys``.
+
+## `MovieMetadataPolicy/unrecognizedEntries`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+var unrecognizedEntries: UnrecognizedEntries
+```
+
+What happens to a recording that holds an entry the policy doesn't name.
 
 ## `MoviePictures`
 
@@ -46199,6 +46748,17 @@ let hasPlannedTimecode: Bool
 
 Whether it holds the plan's timecode, or the plan has none.
 
+## `MoviePreparer/Prepared/heldDetails`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+var heldDetails: [HeldDetail]
+```
+
+What it holds against its plan, when the person chose to keep it all the same; empty
+for a recording that passed.
+
 ## `MoviePreparer/Prepared/init(url:inventory:byteCount:hasPlannedTimecode:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
@@ -46257,12 +46817,12 @@ Creates a preparer.
 
 - Parameter rewriter: Makes the copy, or `nil` when the app has no way to.
 
-## `MoviePreparer/prepare(_:plan:selection:files:)`
+## `MoviePreparer/prepare(_:plan:selection:files:keeps:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-func prepare(_ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles) async throws(RecordingError) -> Prepared
+func prepare(_ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil) async throws(RecordingError) -> Prepared
 ```
 
 Checks a recording. One that already passes is used as it is; otherwise a copy without what
@@ -46280,8 +46840,11 @@ The recording itself is left when an error is thrown.
   - plan: Its metadata plan.
   - selection: The frames to keep, or `nil` for all.
   - files: Where the copy goes.
+  - keeps: Asks the person whether to keep a recording that holds the details it is given,
+    or `nil`, the default, to refuse such a recording.
 - Returns: The file to save.
-- Throws: ``RecordingError/metadataNotAllowed`` when neither passes.
+- Throws: ``RecordingError/metadataNotAllowed`` when neither passes and the recording isn't
+  kept by the person's choice.
 
 ## `MoviePreparer/rewriter`
 
@@ -48336,6 +48899,27 @@ static let neutralFileNames: String
 
 Whether Neutral File Names is on, a Boolean. In the snapshot; presets leave it out.
 
+## `NopeSettings/Key/notedUnrecognizedEntries`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let notedUnrecognizedEntries: String
+```
+
+The names of the entries already noted, sorted strings; outside the prefix for the same reason.
+
+## `NopeSettings/Key/notesUnrecognizedEntries`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let notesUnrecognizedEntries: String
+```
+
+Whether the note about unrecognized entries is on, a Boolean. Not a camera setting, so
+outside ``SharedSettingsStore/keyPrefix``: no preset or snapshot holds it.
+
 ## `NopeSettings/Key/offersControlsLock`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -49308,6 +49892,48 @@ helper turned it on, the person hasn't changed it since, and
 ``keepsNightModeAfterAstro`` is off. Otherwise night mode stays as it is. Either way, the
 helper no longer owns it.
 
+## `NopeSettings/noteUnrecognizedEntries(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func noteUnrecognizedEntries(_ names: [String]) -> [String]
+```
+
+Says which of a saved file's unrecognized entries the person hasn't been told about, and
+remembers them as told.
+
+- Parameter names: The names of the file's unrecognized entries
+  (``PhotoDetails/unrecognizedEntryNames``, ``VideoDetails/unrecognizedEntryNames``).
+- Returns: The new names, in the order given; empty when there are none or the note is off,
+  in which case nothing is remembered, so the note comes once it is turned on again.
+
+## `NopeSettings/notedUnrecognizedEntries`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var notedUnrecognizedEntries: Set<String> { get set }
+```
+
+The names of the unrecognized entries the person was already told about, so each is said once.
+
+Privacy: these are names of parts of a file format, such as `moov/trak/abcd` or
+`primary 0xC7FF`, never a value from a photo or a video. Factory Defaults forgets them.
+
+## `NopeSettings/notesUnrecognizedEntries`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var notesUnrecognizedEntries: Bool { get set }
+```
+
+Whether the app says, after saving, that a file holds an entry it doesn't recognize, once for
+each new entry name (``noteUnrecognizedEntries(_:)``). On unless the person turned it off. The
+entry is marked in the file's details either way
+(``PhotoDetails/TagEntry/Control/notRecognized``).
+
 ## `NopeSettings/offersControlsLock`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -49459,6 +50085,17 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 The Timer, Burst and Interval choices as stored (issues #265 and #274).
+
+## `NopeSettings/resetUnrecognizedEntryNotes()`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func resetUnrecognizedEntryNotes()
+```
+
+Turns the note about unrecognized entries on again and forgets which entries were already
+noted: what Factory Defaults does. Undo doesn't bring the list back, so a note may come again.
 
 ## `NopeSettings/resetValue(of:)`
 
@@ -49950,6 +50587,18 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Records whether the astro helper turned night mode on, and saves it.
 
 - Parameter isOn: The new ``isNightModeFromAstro``.
+
+## `NopeSettings/setNotesUnrecognizedEntries(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setNotesUnrecognizedEntries(_ isOn: Bool)
+```
+
+Turns the note about unrecognized entries on or off, and saves the change.
+
+- Parameter isOn: Whether the app says so after saving.
 
 ## `NopeSettings/setOffersControlsLock(_:)`
 
@@ -55184,6 +55833,18 @@ case alwaysSaved
 
 Nothing: every file of this format holds it.
 
+## `PhotoDetails/TagEntry/Control/notRecognized`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+case notRecognized
+```
+
+Nothing the app knows: the entry is neither on the app's metadata policy nor known
+and blocked, and the file was saved with it (``UnrecognizedEntries/kept``). The app
+can't say what it holds.
+
 ## `PhotoDetails/TagEntry/Control/setting(_:)`
 
 public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
@@ -55543,12 +56204,12 @@ For a lens's processed fallback, whether the app could turn off the camera's geo
 distortion correction on that lens, as the camera reported it (issue #80); `nil` for a
 photo with RAW, whose files never have the correction (``DistortionCorrection``).
 
-## `PhotoDetails/entries(of:appName:genericCameraModel:)`
+## `PhotoDetails/entries(of:appName:genericCameraModel:unrecognized:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [TagEntry]
+static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String, unrecognized: Set<String> = []) -> [TagEntry]
 ```
 
 Every entry of a read-back, from ``MetadataComparison/items(in:appName:genericCameraModel:)``.
@@ -55558,6 +56219,7 @@ Every entry of a read-back, from ``MetadataComparison/items(in:appName:genericCa
   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
     `CreatorTool` belongs to.
   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+  - unrecognized: The identifiers of the entries no list names, which are marked so.
 - Returns: The entries, in file order.
 
 ## `PhotoDetails/exposure`
@@ -55596,12 +56258,12 @@ The shutter and ISO the camera reported, shown marked "Not in the files" when th
 hold no exposure (Exposure Settings off); `nil` when the files hold the exposure or the
 camera reported neither (`docs/design/BUILD-SPEC.md`, 3.15, P2).
 
-## `PhotoDetails/fileDetails(_:options:appName:genericCameraModel:fields:)`
+## `PhotoDetails/fileDetails(_:options:appName:genericCameraModel:fields:unrecognized:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func fileDetails(_ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
+static func fileDetails(_ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField], unrecognized: Set<String> = []) -> File
 ```
 
 One file's details.
@@ -55612,6 +56274,8 @@ One file's details.
   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
+  - unrecognized: The entries the file was saved with although no list names them
+    (``unrecognizedEntries(in:plan:)``).
 - Returns: The details.
 
 ## `PhotoDetails/files`
@@ -56024,6 +56688,34 @@ let timings: SaveTimings
 ```
 
 How long each step took.
+
+## `PhotoDetails/unrecognizedEntries(in:plan:)`
+
+internal, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+static func unrecognizedEntries(in checked: CheckedFile, plan: MetadataPlan) -> Set<String>
+```
+
+The entries a saved file holds although its allowlist doesn't name them: what a policy that
+keeps unrecognized entries let pass (``UnrecognizedEntries/kept``).
+
+- Parameters:
+  - checked: The saved file with its read-back.
+  - plan: The plan it was written with.
+- Returns: The identifiers of those entries, as ``MetadataComparison`` names its items; empty
+  under a policy that refuses them, whose files hold none.
+
+## `PhotoDetails/unrecognizedEntryNames`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+var unrecognizedEntryNames: [String] { get }
+```
+
+The names of the entries the app doesn't recognize in any of the photo's files, once each, in
+file order: what a note after saving and the details' summary count.
 
 ## `PhotoDetails/value(_:in:directory:)`
 
@@ -63445,6 +64137,31 @@ after `ftyp` and nothing else added, lost or changed.
   - source: The checked file's, which has passed its allowlist.
 - Returns: `false` for any other difference.
 
+## `RecordingSaver/save(_:plan:end:settings:details:to:keeps:progress:)`
+
+public, declared in `Sources/NopeCore/RecordingSaver.swift`
+
+```swift
+func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
+```
+
+Saves a recording as ``save(_:plan:end:settings:details:to:progress:)`` does, asking the
+person about a recording that still holds what its plan leaves out.
+
+- Parameters:
+  - movie: The recording.
+  - plan: What was recorded.
+  - end: Why it ended.
+  - settings: The person's signing and naming choices when the recording started.
+  - details: What the file may say about the recording.
+  - destination: Where to keep it.
+  - keeps: Asks the person whether to keep a recording that holds the details it is given,
+    or `nil` to refuse such a recording. Asked at most once for each file; the file stays
+    where it was recorded until the answer, and is deleted after a "no".
+  - progress: Called when the step changes.
+- Returns: What was saved.
+- Throws: Why it wasn't saved.
+
 ## `RecordingSaver/save(_:plan:end:settings:details:to:progress:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -63487,6 +64204,29 @@ protocol RecordingSaving : Sendable
 Checks, signs and saves a finished recording.
 
 Stability: stable since 1.3.
+
+## `RecordingSaving/save(_:plan:end:settings:details:to:keeps:progress:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
+```
+
+Saves the recording without asking: a saver that has no way to hold a recording refuses one
+that holds what its plan leaves out.
+
+- Parameters:
+  - movie: The recording.
+  - plan: What was recorded.
+  - end: Why it ended.
+  - settings: The person's signing and naming choices when the recording started.
+  - details: What the file may say about the recording.
+  - destination: Where to keep it.
+  - keeps: Not used.
+  - progress: Called when the step changes.
+- Returns: What was saved.
+- Throws: Why it wasn't saved.
 
 ## `RecordingSaving/save(_:plan:end:settings:details:to:progress:)`
 
@@ -74804,6 +75544,16 @@ embedded JPEG), so they change whenever the layout does. They mean nothing to a 
 and aren't recorded, so a change of layout alone, such as the signer inserting its tag,
 leaves the recorded tags as they were.
 
+## `TIFFReader/rationalType`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let rationalType: UInt16
+```
+
+The unsigned RATIONAL field type (TIFF 6.0, "Types").
+
 ## `TIFFReader/read(_:extractImageData:)`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -76068,6 +76818,50 @@ case saved(RecordingSignature)
 ```
 
 Saved, in the same place as the styled one, signed or not.
+
+## `UnrecognizedEntries`
+
+public, declared in `Sources/NopeCore/UnrecognizedEntries.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum UnrecognizedEntries
+```
+
+What happens to a file that holds an entry the app's metadata policy doesn't name: a tag, a box
+or a metadata item that is neither allowed nor known and blocked, such as one a new version of
+iOS adds.
+
+Stability: stable since 1.3.
+
+An app chooses it in its ``MetadataPolicy`` and its ``MovieMetadataPolicy``. The package's own
+policies refuse. An entry the policy knows and the person turned off is never kept, whatever this
+says.
+
+Privacy: with ``kept``, a file can hold something the app has never seen, and the app can't tell
+whether it points to a person or a device. An app that keeps such entries shows them
+(``PhotoDetails/TagEntry/Control/notRecognized``) and says so in its privacy statements.
+
+## `UnrecognizedEntries/kept`
+
+public, declared in `Sources/NopeCore/UnrecognizedEntries.swift`
+
+```swift
+case kept
+```
+
+The file is saved with the entry, which the file's details mark as not recognized.
+
+## `UnrecognizedEntries/refused`
+
+public, declared in `Sources/NopeCore/UnrecognizedEntries.swift`
+
+```swift
+case refused
+```
+
+The file isn't saved (AGENTS.md, "Fail closed").
 
 ## `UserDefaultsSettingsStore`
 
@@ -77501,6 +78295,17 @@ let timecode: MovieTimecode?
 
 The first frame's timecode, or `nil` for a recording without one.
 
+## `VideoDetails/unrecognizedEntryNames`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+var unrecognizedEntryNames: [String] { get }
+```
+
+The names of the entries the app doesn't recognize, once each, in file order: what a note
+after saving and the details' summary count.
+
 ## `VideoFormat`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -78384,6 +79189,17 @@ What an interface asks of the camera in Video. Sent as ``CameraIntent/video(_:)`
 
 Stability: stable since 1.3.
 
+## `VideoIntent/answerHeldRecording(keep:)`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+case answerHeldRecording(keep: Bool)
+```
+
+The person's answer about a recording that holds what its plan leaves out
+(``VideoModel/heldDetails``): keep it, or delete it. Ignored while nothing is held.
+
 ## `VideoIntent/clearClipping`
 
 public, declared in `Sources/NopeCore/VideoModel.swift`
@@ -78588,6 +79404,32 @@ Stability: stable since 1.3.
 
 ``CameraModel/video`` owns one. An interface reads it and sends ``VideoIntent`` values; only
 the camera model changes it.
+
+## `VideoModel/answerHeldRecording(keep:)`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor func answerHeldRecording(keep: Bool)
+```
+
+Takes the person's answer about the held recording. Does nothing while none is held.
+
+- Parameter keep: Whether to keep it.
+
+## `VideoModel/askToKeep(_:)`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor func askToKeep(_ details: [HeldDetail]) async -> Bool
+```
+
+Asks the person whether to keep a recording that holds what its plan leaves out, and waits
+for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer.
+
+- Parameter details: What the recording holds.
+- Returns: Whether to keep it.
 
 ## `VideoModel/backend`
 
@@ -78804,6 +79646,20 @@ internal, declared in `Sources/NopeCore/ExternalDrive.swift`
 ```
 
 Whether the drive being recorded to is gone, by the drives as last read.
+
+## `VideoModel/heldDetails`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var heldDetails: [HeldDetail]? { get set }
+```
+
+What the recording being saved holds although its plan leaves it out, while the person is
+asked whether to keep it; `nil` otherwise. An interface shows the details and sends
+``VideoIntent/answerHeldRecording(keep:)``. Only an app whose policy asks
+(``MovieMetadataPolicy/blockedEntries``) sees a value. Privacy: the recording stays where it
+was recorded until the answer, and is deleted after a "no".
 
 ## `VideoModel/init(backend:)`
 
@@ -79804,6 +80660,18 @@ let recordsUncompressedSound: Bool
 Whether the sound is asked for without compression
 (``VideoSettings/recordsUncompressedSound``); `false` for a recording without sound.
 
+## `VideoPlan/reducesLowLightNoise`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let reducesLowLightNoise: Bool
+```
+
+Whether the camera may reduce the noise of the recording in low light
+(``VideoSettings/reducesLowLightNoise``). A backend turns it on only where the camera has
+it, and turns it off everywhere else.
+
 ## `VideoPlan/replacesChosenFormat`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -79898,6 +80766,18 @@ static let uncompressedSoundBytesPerSecond: Double
 ```
 
 The bytes a second of one channel of Linear PCM takes: 48,000 samples of 24 bits.
+
+## `VideoPlan/usesSystemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let usesSystemSoundProcessing: Bool
+```
+
+Whether the system processes the sound as it does for a video recording
+(``VideoSettings/usesSystemSoundProcessing``); `false` for a recording without sound, and
+while the least processed sound is asked for.
 
 ## `VideoPlan/wasPausedAndResumed`
 
@@ -80352,6 +81232,16 @@ case recordsUncompressedSound
 
 ``VideoSettings/recordsUncompressedSound``, stored short for the Lock Screen camera's copy.
 
+## `VideoSettings/CodingKeys/reducesLowLightNoise`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case reducesLowLightNoise
+```
+
+``VideoSettings/reducesLowLightNoise``, stored short for the Lock Screen camera's copy.
+
 ## `VideoSettings/CodingKeys/resolution`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -80502,6 +81392,16 @@ case timecode
 ```
 
 ``VideoSettings/timecode``.
+
+## `VideoSettings/CodingKeys/usesSystemSoundProcessing`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case usesSystemSoundProcessing
+```
+
+``VideoSettings/usesSystemSoundProcessing``, stored short for the Lock Screen camera's copy.
 
 ## `VideoSettings/CodingKeys/viewfinderLook`
 
@@ -81263,6 +82163,22 @@ microphone's own samples. Where the system refuses
 takes is recorded: Apple Lossless, else AAC at its encoder's highest bit rate, else the system's own
 choice. ``VideoDetails/Sound/codec`` says what a file holds.
 
+## `VideoSettings/reducesLowLightNoise`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var reducesLowLightNoise: Bool
+```
+
+Whether the camera may reduce the noise of a recording in low light
+(`AVCaptureConnection.isLowLightVideoNoiseReductionEnabled`, iOS 27), where the format, the
+frame rate and the stabilization level have it. It is processing: the camera changes the
+picture, and Apple doesn't say how. While `false`, the package turns it off, and also
+keeps the system from turning it on by itself
+(`automaticallyEnablesLowLightVideoNoiseReduction`, which "defaults to true for movie file
+output connections"). Read when the camera is configured for video.
+
 ## `VideoSettings/resolution`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -81468,6 +82384,23 @@ var timecode: VideoSettings.TimecodeSource
 ```
 
 What the timecode counts from.
+
+## `VideoSettings/usesSystemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var usesSystemSoundProcessing: Bool
+```
+
+Whether the system processes the sound as it does for a video recording
+(`AVAudioSession.Mode.videoRecording`: "Use this mode to ensure that the system provides
+appropriate audio-signal processing"). While `false`, the package asks for the least
+processing the system has (`AVAudioSession.Mode.measurement`: "minimize the amount of
+system-supplied signal processing to input and output signals"). Apple's documentation of
+that mode says the session then "uses the primary microphone" on a device with more than
+one, and that the level is lower; what a device gives for stereo and for a direction is
+read back and reported (``SoundStatus``). Read when the camera is configured for video.
 
 ## `VideoSettings/viewfinderLook`
 
@@ -81676,6 +82609,17 @@ case lockExposureAndWhiteBalance
 
 Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
 
+## `VideoSwitch/lowLightNoiseReduction`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case lowLightNoiseReduction
+```
+
+Low Light Noise Reduction (``VideoSettings/reducesLowLightNoise``), used where the camera
+has it.
+
 ## `VideoSwitch/redFrame`
 
 public, declared in `Sources/NopeCore/VideoSwitch.swift`
@@ -81736,6 +82680,17 @@ case stabilization
 
 Stabilization (``VideoSettings/stabilizes``), used where the format allows it. On gives the
 Standard level, unless a level is already chosen.
+
+## `VideoSwitch/systemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case systemSoundProcessing
+```
+
+The system's sound processing (``VideoSettings/usesSystemSoundProcessing``), used where
+sound is recorded.
 
 ## `VideoSwitch/tooBrightHint`
 
