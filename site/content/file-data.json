@@ -1,0 +1,31 @@
+{
+  "about": "Site-only sentences of the page that lists what a file may hold and what is left out (/file-data/). The lists come from docs/file-data.json, which the package's tests hold to the code, and the switches' names from the app. \"claims\" as in home.json. The sentences were approved by the maintainer on 2026-12-30. lastUpdated is checked against the last change to this file and to docs/file-data.json.",
+  "lastUpdated": "2026-12-30",
+  "title": {"md": "What’s in a file · Photivra Nope Camera", "claims": ["none"]},
+  "description": {"md": "Every entry a photo or video from Photivra Nope Camera may hold, what a switch turns on, and what is left out.", "claims": ["none"]},
+  "llmsHeading": {"md": "Data", "claims": ["none"]},
+  "llmsData": {"md": "What’s in a file, as data", "claims": ["none"]},
+  "llmsDataLine": {"md": "Every entry a photo or video may hold and every entry left out, as JSON written from the app’s code: each photo tag with its directory, number, formats and the switch that turns it on, each video key, and what is left out.", "claims": ["none"]},
+  "text": {
+    "h1": {"md": "What’s in a file", "claims": ["none"]},
+    "intro": {"md": "Every photo and video holds what it needs to open, plus the details you turn on in Settings. Entries we know could tie a file to you, your device or another file are left out.", "claims": ["none"]},
+    "alwaysHeading": {"md": "Always kept", "claims": ["none"]},
+    "alwaysText": {"md": "What a file needs to open and look right.", "claims": ["none"]},
+    "switchedHeading": {"md": "Kept when you turn it on", "claims": ["none"]},
+    "switchedText": {"md": "Each entry, under its switch in Details in Each File.", "claims": ["none"]},
+    "leftOutHeading": {"md": "Left out", "claims": ["none"]},
+    "leftOutText": {"md": "Entries Photivra Nope Camera knows and leaves out. In the rare case one can’t be removed from a video, the app asks you first.", "claims": ["none"]},
+    "notRecognizedHeading": {"md": "Not recognized", "claims": ["none"]},
+    "notRecognized": {"md": "An entry that isn’t on this page is saved as iOS wrote it and marked “Not recognized” in What’s in This Photo and What’s in This Video.", "claims": ["none"]},
+    "notReadHeading": {"md": "What isn’t read", "claims": ["none"]},
+    "notRead": {"md": "Photivra Nope Camera reads a file’s entries and structure. It doesn’t read inside the picture and sound data itself, so nothing there is on this list.", "claims": ["none"]},
+    "howHeading": {"md": "How this list is made", "claims": ["none"]},
+    "how": {"md": "We build this list mainly by testing Photivra Nope Camera on our own devices before each release. The app doesn’t collect this information from you. If you find an entry we’ve missed, you can choose to send us its name.", "claims": ["none"]},
+    "data": {"md": "The same list is available [as data](/file-data.json) for programs and language models.", "claims": ["none"]},
+    "photos": {"md": "Photos", "claims": ["none"]},
+    "videos": {"md": "Videos", "claims": ["none"]},
+    "photoTags": {"md": "Photo tags", "claims": ["none"]},
+    "photoParts": {"md": "Other parts of a photo", "claims": ["none"]},
+    "videoKeys": {"md": "Video entries", "claims": ["none"]}
+  }
+}

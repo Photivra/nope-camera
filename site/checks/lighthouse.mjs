@@ -17,7 +17,7 @@ const root = path.resolve(process.argv[2] || "_site");
 // /help/, one task topic (with a picture once one is captured) and /help/a-z/.
 // The API reference (decision 197) has one template: the guide with pictures and the largest
 // declaration run.
-const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/help/", lighthouseTopic(root), "/help/a-z/",
+const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/file-data/", "/help/", lighthouseTopic(root), "/help/a-z/",
   "/developers/api/building-your-own-camera/", "/developers/api/nopecore/cameramodel/", "/404.html"];
 
 const floors = { performance: 95, accessibility: 100, "best-practices": 95, seo: 100 };

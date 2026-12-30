@@ -19,7 +19,7 @@
 # (ui_test_plan.py, test_ui_test_plan.py), the check of main's run (main_passed.py, test_main_passed.py), the hot release choice (hot_release.py,
 # hot-release-rules.txt, hot-release-probe.sh, test-hot-release.sh; issue #384), and
 # the scripts that only the website and the store text use (build-site.py, check-site.sh,
-# preview-site.sh, site_api.py, site_checks.py, site_manual.py, site_release_guard.py, site_style_chart.py, test-check-site.sh,
+# preview-site.sh, site_api.py, site_checks.py, site_manual.py, site_release_guard.py, site_style_chart.py, site_file_data.py, test-check-site.sh,
 # test_check_site.py, check-store.sh, test-check-store.sh; issue #280). None of them changes what
 # the full UI suite runs. The workflow files, the documentation and these scripts are not inputs,
 # so a change to them alone keeps the key.
@@ -40,7 +40,7 @@ rev=${1:-HEAD}
 git rev-parse --verify --quiet "$rev^{commit}" >/dev/null || { echo "error: $rev is not a commit" >&2; exit 2; }
 
 paths=(App Sources Tests Config Vendor Tools c2pa-lib Package.swift Package.resolved)
-not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key|mac-proof-probe|test-mac-proof-probe|ui-smoke-tests|test-affected-tests)\.sh$|^scripts/(ui-smoke-tests|affected-tests-rules|hot-release-rules)\.txt$|^scripts/(affected_tests|test_affected_tests|changed_tests|test_changed_tests|test_only_fix|hot_release|ui_test_plan|test_ui_test_plan|main_passed|test_main_passed)\.py$|^scripts/(test-test-only-fix|hot-release-probe|test-hot-release)\.sh$|^scripts/(preview-site|check-site|test-check-site|check-store|test-check-store)\.sh$|^scripts/(build-site|site_api|site_checks|site_manual|site_release_guard|site_style_chart|test_check_site|test_site_api|test_site_style_chart)\.py$'
+not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key|mac-proof-probe|test-mac-proof-probe|ui-smoke-tests|test-affected-tests)\.sh$|^scripts/(ui-smoke-tests|affected-tests-rules|hot-release-rules)\.txt$|^scripts/(affected_tests|test_affected_tests|changed_tests|test_changed_tests|test_only_fix|hot_release|ui_test_plan|test_ui_test_plan|main_passed|test_main_passed|sdk_metadata_keys|test_sdk_metadata_keys)\.py$|^scripts/(test-test-only-fix|hot-release-probe|test-hot-release)\.sh$|^scripts/(preview-site|check-site|test-check-site|check-store|test-check-store)\.sh$|^scripts/(build-site|site_api|site_checks|site_manual|site_release_guard|site_style_chart|site_file_data|test_check_site|test_site_api|test_site_style_chart|test_site_file_data)\.py$'
 
 test_sources='^(Tests|App/NopeAppUnitTests|App/NopeAppUITests|App/NopeAppIntentsUITests|App/NopeWatchUITests)$|^scripts/(ui-test-shards|audit-coverage-baseline)\.txt$'
 

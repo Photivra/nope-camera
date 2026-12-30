@@ -140,6 +140,20 @@ Photo then shows a video without its picture).
 
 ### New in 1.3
 
+- **Entries a policy doesn't name.** `MetadataPolicy` and `MovieMetadataPolicy` take
+  `unrecognizedEntries`: `.refused`, the default, saves no file that holds an entry outside the
+  policy, as 1.2 did; `.kept` saves it, and the entry is marked `Control.notRecognized` in
+  `PhotoDetails` and `VideoDetails` so that an interface can show it. An app that keeps such
+  entries tells the person: `NopeSettings.notesUnrecognizedEntries` stores whether it does.
+  `blockedTags` and `blockedKeys` are the entries a policy knows and never saves, whatever
+  `unrecognizedEntries` says. A `switch` over `PhotoDetails.TagEntry.Control` needs the new case.
+- **A recording that still holds a blocked entry.** `MovieMetadataPolicy.blockedEntries` is
+  `.refused` by default. With `.asked`, `VideoModel.heldDetails` names what the recording holds
+  (`HeldDetail`) while the model waits for `VideoIntent.answerHeldRecording(keep:)`. An app's own
+  `RecordingSaving` needs no change: `save(...keeps:progress:)` has a default that refuses. A
+  `switch` over `VideoIntent` needs the new case.
+- **The published list.** `docs/file-data.json` holds the documented policies as data, and
+  `MetadataField.knownIdentifierNames` the names of the tags left out.
 - **Video.** `CameraModel.video` (`VideoModel`), `VideoOptions`, `VideoSettings`,
   `CameraIntent.video(_:)`, `CameraMode` and `CameraModeOffer`, recording to Photos or to an
   external drive, sound, and signing of videos (`RecordingSigning`). An app that turns video on

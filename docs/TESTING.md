@@ -4216,7 +4216,7 @@ code block, at most 200) and the reason for the result.
 | ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
-| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `site_style_chart.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py`, `test_site_style_chart.py` (issue #280; the pages workflow runs them) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `site_style_chart.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py`, `test_site_style_chart.py`, `site_file_data.py`, `test_site_file_data.py` (issue #280; the pages workflow runs them) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:
@@ -10059,8 +10059,13 @@ later iOS version adds. It is a release step: 1.3.0 is not released until it pas
 
 1. **SDK comparison, on each iOS and iPadOS beta and major release.** Compare the new SDK's
    ImageIO image property keys (`CGImageProperties.h`) and AVFoundation metadata keys and
-   identifiers (`AVMetadataIdentifiers.h`, `AVMetadataFormat.h`) with the previous version's. Each
-   new name is placed: allowed, under a switch, or blocked.
+   identifiers (`AVMetadataIdentifiers.h`, `AVMetadataFormat.h`) with the previous version's:
+   `scripts/sdk_metadata_keys.py` lists the names the newest installed SDK declares that
+   `security/sdk-metadata-keys.txt` lacks, and fails while there is one. Each new name is placed:
+   allowed, under a switch, or blocked; then `scripts/sdk_metadata_keys.py --write` writes the list
+   again, in the same pull request. The list is first written on the Mac for 1.3.0 (to be done).
+   After a change to the package's lists, `NOPE_WRITE_FILE_DATA=1 swift test --filter
+   FileDataDocumentTests` writes `docs/file-data.json`, the published list, again.
 2. **Simulator check, on each installed iOS version.** Save a HEIF and a JPEG copy, a video with a
    LUT, a time-lapse and a video the app copied to remove an entry, and list the entries marked
    "Not recognized". The Simulator has no camera, so it shows neither a RAW nor a recording.

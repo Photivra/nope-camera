@@ -15,4 +15,5 @@ node --test --experimental-test-coverage --test-coverage-include=site/checks/pag
   site/checks/page-rules.test.mjs site/checks/api-sample.test.mjs site/tools/code-colors.test.mjs
 python3 scripts/test_site_api.py
 python3 scripts/test_site_style_chart.py
+python3 scripts/test_site_file_data.py
 python3 scripts/test_check_site.py

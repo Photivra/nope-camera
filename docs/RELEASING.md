@@ -23,6 +23,8 @@ each publication of the website. None of these steps needs a coding agent.
   picture isn't captured for this version, or the app's manual file
   (`App/NopeUIResources/Manual/`) is missing. Fix each item it lists, in a pull request,
   before the release pull request's last push.
+- The entry sweep has passed (`docs/TESTING.md`, "Entry sweep"): `scripts/sdk_metadata_keys.py`
+  finds no new name in the newest installed SDK, and every entry the devices' files hold is placed.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
 - The App Store screenshots are captured from the release commit, after it is final and before
   the version is submitted for review, so they show the screens that ship: on the Simulator, as
