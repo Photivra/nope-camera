@@ -398,6 +398,45 @@ struct PhotoViewerTests {
         #expect(placement(bottomInset: 34, layout: .column, lastPhoto: lastPhoto) == nil)
     }
 
+    @Test func closeStandsInTheStripBesideTheSafeAreaWhereLastPhotoDoes() {
+        // The iPhone Duo's outer display: the camera's controls stand in the strip beside the safe
+        // area, 84 points wide (the Simulator's), and Last Photo is in it.
+        let container = CGRect(x: 0, y: 20, width: 366, height: 600)
+        let lastPhoto = CGRect(x: 382, y: 510, width: 52, height: 52)
+        func placement(
+            _ lastPhoto: CGRect, in container: CGRect = container, trailingInset: CGFloat = 84, layout: CameraLayout = .stacked,
+            isRightToLeft: Bool = false
+        ) -> ViewerClosePlacement? {
+            CameraLayout.viewerClosePlacement(
+                lastPhoto: lastPhoto, in: container, bottomInset: 21, trailingInset: trailingInset, layout: layout,
+                isRightToLeft: isRightToLeft)
+        }
+        // Closed, the viewer's row; open like a book, its column: Close alone on Last Photo's frame.
+        #expect(placement(lastPhoto) == .strip(top: 490, edgeInset: 16))
+        #expect(placement(lastPhoto, layout: .column) == .strip(top: 490, edgeInset: 16))
+        // The strip reaches to the screen's lower edge, as the camera's.
+        #expect(placement(lastPhoto.offsetBy(dx: 0, dy: 75)) == .strip(top: 565, edgeInset: 16))
+        // Half a point past the screen's edge is rounding.
+        #expect(placement(lastPhoto.offsetBy(dx: 16.4, dy: 0)) == .strip(top: 490, edgeInset: 0))
+        // Right to left, the strip is before the viewer's left edge.
+        let mirrored = CGRect(x: 100, y: 20, width: 366, height: 600)
+        #expect(placement(CGRect(x: 32, y: 510, width: 52, height: 52), in: mirrored, isRightToLeft: true) == .strip(top: 490, edgeInset: 16))
+        // Full-width rows at accessibility sizes, no frame and no viewer: the viewer's own places.
+        #expect(placement(lastPhoto, layout: .scrolling) == nil)
+        #expect(placement(.zero) == nil)
+        #expect(placement(lastPhoto, in: CGRect(x: 0, y: 20, width: 0, height: 600)) == nil)
+        #expect(placement(lastPhoto, in: CGRect(x: 0, y: 20, width: 366, height: 0)) == nil)
+        // An inset too narrow for the controls is no strip, and a frame outside the strip isn't
+        // placed in it: the arrangement's own rule decides, as without a strip.
+        #expect(placement(lastPhoto, trailingInset: 59) == nil)
+        #expect(placement(lastPhoto.offsetBy(dx: 0, dy: 200)) == nil)
+        #expect(
+            placement(CGRect(x: 47, y: 547, width: 52, height: 52))
+                == CameraLayout.viewerClosePlacement(
+                    lastPhoto: CGRect(x: 47, y: 547, width: 52, height: 52), in: container, bottomInset: 21, layout: .stacked,
+                    isRightToLeft: false))
+    }
+
     @Test func columnCloseTakesLastPhotosPlace() {
         // An 11-inch iPad sideways: a 120-point column on the trailing edge, Last Photo 16 points
         // below the 76-point shutter centered in the column.

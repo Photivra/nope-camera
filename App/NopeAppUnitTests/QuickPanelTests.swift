@@ -332,6 +332,19 @@ struct QuickPanelTests {
         #expect(QuickPanelMetrics.columnTopInset(statusHeight: 52, areaHeight: 480, panelHeight: 424.5) == 0)
     }
 
+    @Test func theColumnsPanelClearsTheStatusOnThePictureToo() {
+        // Above the picture: down to the picture's top, less the panel's own inset.
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: 60, statusHeight: 0, isOnPicture: false) == 52)
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: 4, statusHeight: 0, isOnPicture: false) == 0)
+        // On the picture: its 8 points of margin and its height.
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: 0, statusHeight: 78, isOnPicture: true) == 86)
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: 20, statusHeight: 78, isOnPicture: true) == 106)
+        // Not measured, or not to be cleared: the panel keeps the whole area.
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: 20, statusHeight: 0, isOnPicture: true) == 0)
+        // A picture moved up past the area's top never gives a negative height.
+        #expect(QuickPanelMetrics.columnStatusReach(pictureTop: -200, statusHeight: 78, isOnPicture: true) == 0)
+    }
+
     @Test func columnPanelThatFitsSitsOnQsLine() {
         let placement = QuickPanelMetrics.columnPlacement(areaHeight: 1180, quickLine: 504, panelHeight: 424.5)
         #expect(placement == QuickPanelColumnPlacement(top: 79.5, height: 424.5))
