@@ -23,6 +23,11 @@ enum MetadataConfig {
     /// policy blocks still fails the file.
     static let unrecognizedEntries = UnrecognizedEntries.kept
 
+    /// What happens to a video that still holds an entry the policy blocks, after the copy that
+    /// was to remove it couldn't be made: the person is told what it holds and chooses to keep or
+    /// delete it (the maintainer's decision of 2026-12-30). A photo with such an entry is not saved.
+    static let blockedEntriesInVideo = BlockedEntries.asked
+
     /// The details that come on when the person turns off Remove All Optional Details: none
     /// (the maintainer's decision of 2026-12-21: the least metadata by default, and the person
     /// turns on each detail they want). Until 1.2 it was 1.1.0's seven. For another app: any set

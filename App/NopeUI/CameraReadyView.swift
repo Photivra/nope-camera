@@ -468,6 +468,8 @@ struct CameraReadyView: View {
                 isWanted: wantsTooBrightHint, isShown: $showsTooBrightHint, announcement: TooBrightHint.announcement))
         // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
         .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
+        // Keep This Video?: a video that still holds a detail the app normally leaves out.
+        .modifier(HeldRecordingAlert(model: model))
         .environment(\.noticeArrivals, noticeArrivals)
         // Lock Controls (issue #22): while locked, only the shutter and the pill take a touch.
         .modifier(

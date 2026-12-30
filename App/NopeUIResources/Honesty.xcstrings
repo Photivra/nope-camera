@@ -189,6 +189,10 @@
       "comment" : "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "Delete Video" : {
+      "comment" : "Button of the Keep This Video? alert: deletes the video that was just recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
     "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you." : {
       "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -475,6 +479,18 @@
     },
     "In Night Mode, shows the live picture in red too. Photos and videos keep their colors." : {
       "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "It holds %@, which Photivra Nope Camera normally leaves out, and it couldn't be removed." : {
+      "comment" : "Message of the Keep This Video? alert. The placeholder is the name of a detail, or a list of them, such as \"Location\" or \"Location and Date and Time Taken\": the titles of the app's own switches on Details in Each File, or an entry's own name in the file. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Keep This Video?" : {
+      "comment" : "Title of the alert shown after recording when the video still holds a detail the app normally leaves out and couldn't remove. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Keep Video" : {
+      "comment" : "Button of the Keep This Video? alert: saves the video as it is, with the detail in it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
     },
     "Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows." : {

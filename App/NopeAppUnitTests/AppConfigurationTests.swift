@@ -221,6 +221,10 @@ struct AppConfigurationTests {
         let options = VideoConfig.metadata(appVersion: "1.3.0")
         var documented = MovieMetadataPolicy.documented
         documented.unrecognizedEntries = .kept
+        // A video that still holds a blocked entry is the person's to keep or delete
+        // (`HeldRecordingText`): change the alert's words with the value.
+        documented.blockedEntries = .asked
+        #expect(MetadataConfig.blockedEntriesInVideo == .asked)
         #expect(options.policy == documented && options.policy.fields == MovieMetadataField.catalog)
         #expect(options.policy.blockedKeys == MovieMetadataField.knownIdentifiers)
         #expect(options.softwareName == TestBrand.softwareName && options.appVersion == "1.3.0")

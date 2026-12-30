@@ -147,6 +147,30 @@ public struct RecordingSaver: RecordingSaving {
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
+        try await save(movie, plan: plan, end: end, settings: settings, details: details, to: destination, keeps: nil, progress: progress)
+    }
+
+    /// Saves a recording as ``save(_:plan:end:settings:details:to:progress:)`` does, asking the
+    /// person about a recording that still holds what its plan leaves out.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: The person's signing and naming choices when the recording started.
+    ///   - details: What the file may say about the recording.
+    ///   - destination: Where to keep it.
+    ///   - keeps: Asks the person whether to keep a recording that holds the details it is given,
+    ///     or `nil` to refuse such a recording. Asked at most once for each file; the file stays
+    ///     where it was recorded until the answer, and is deleted after a "no".
+    ///   - progress: Called when the step changes.
+    /// - Returns: What was saved.
+    /// - Throws: Why it wasn't saved.
+    public func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+        to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+    ) async throws(RecordingError) -> SavedRecording {
         let files: RecordingFiles
         switch destination {
         case .photos:
@@ -160,7 +184,7 @@ public struct RecordingSaver: RecordingSaving {
         }
         let job = Job(
             duration: movie.duration, missedFrames: movie.missedFrames, pauses: movie.pauses, plan: plan, end: end, settings: settings,
-            details: details, destination: destination, files: files, progress: progress)
+            details: details, destination: destination, files: files, progress: progress, keeps: keeps)
         // The files a drive keeps; discarding never touches them.
         var kept: Set<URL> = []
         defer { for file in movie.files where !kept.contains(file) { files.discard(file) } }
@@ -260,6 +284,8 @@ public struct RecordingSaver: RecordingSaving {
         let files: RecordingFiles
         /// Called when the step changes.
         let progress: @Sendable (RecordingSaveStep) -> Void
+        /// Asks the person whether to keep a recording that holds the details it is given, or `nil`.
+        let keeps: (@Sendable ([HeldDetail]) async -> Bool)?
     }
 
     /// One saved file.
@@ -296,7 +322,7 @@ public struct RecordingSaver: RecordingSaving {
         _ recorded: URL, selection: MovieFrameSelection?, style: RecordingStyle, of job: Job
     ) async throws(RecordingError) -> Stored {
         let files = job.files
-        let prepared = try await preparer.prepare(recorded, plan: job.details, selection: selection, files: files)
+        let prepared = try await preparer.prepare(recorded, plan: job.details, selection: selection, files: files, keeps: job.keeps)
         // Before the file is signed and moved. A frame that can't be read is only missing.
         let frame = await pictures?.pictures(of: prepared.url)
         let droppedFrames = Self.droppedFrames(in: prepared.url, of: job)
