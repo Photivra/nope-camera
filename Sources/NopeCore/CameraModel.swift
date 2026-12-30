@@ -355,6 +355,12 @@ public final class CameraModel {
     /// the app sends its value, as the package took photos before the choice existed.
     public internal(set) var stabilizesLens = false
 
+    /// Whether a processed photo taken with the flash lets the camera reduce red eyes
+    /// (``CameraIntent/setRedEyeReduction(_:)``; ``CaptureRequest/reducesRedEye``). Off until the
+    /// app sends its value: the package asks every photo for no red-eye reduction unless told
+    /// otherwise.
+    public internal(set) var reducesRedEye = false
+
     /// A Distortion Correction value that arrived while the camera was busy and would have
     /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
     /// waits. The newest wins.
@@ -747,6 +753,8 @@ public final class CameraModel {
         case .setLensStabilization(let isOn):
             stabilizesLens = isOn
             manual.setStabilizesLens(isOn)
+        case .setRedEyeReduction(let isOn):
+            reducesRedEye = isOn
         case .setCaptureControlItems(let items):
             captureControls.items = CaptureControlItem.ordered(items)
         case .setAddedFormat(let choice):
@@ -1057,7 +1065,8 @@ public final class CameraModel {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
             silent: !shutterSoundIsOn || video.isOn, correctsDistortion: correctsDistortion,
-            stabilizesLens: stabilizesLens && !video.isOn, preference: backend.capturePreference,
+            stabilizesLens: stabilizesLens && !video.isOn, reducesRedEye: reducesRedEye,
+            preference: backend.capturePreference,
             // Video takes its photos in the format the camera reports for the recording.
             addedFormat: video.isOn ? nil : addedFormatChoice)
     }

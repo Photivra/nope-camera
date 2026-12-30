@@ -113,6 +113,20 @@ enum SoundSessionRules {
         bluetoothMicrophone ? .allowBluetoothHFP : .allowBluetoothA2DP
     }
 
+    /// The audio session's mode for a recording.
+    ///
+    /// Honesty: the least processed sound is what the package asks for unless the app's settings
+    /// ask for the system's processing (`VideoSettings.usesSystemSoundProcessing`). Apple's
+    /// documentation: `measurement` is for apps "that need to minimize the amount of
+    /// system-supplied signal processing to input and output signals"; `videoRecording` is used
+    /// "to ensure that the system provides appropriate audio-signal processing".
+    ///
+    /// - Parameter systemProcessing: Whether the system's processing for video is asked for.
+    /// - Returns: `videoRecording` when it is, else `measurement`.
+    static func mode(systemProcessing: Bool) -> AVAudioSession.Mode {
+        systemProcessing ? .videoRecording : .measurement
+    }
+
     /// The headphones among the outputs in use.
     ///
     /// iOS doesn't tell headphones from a speaker on the same USB or Bluetooth connection.

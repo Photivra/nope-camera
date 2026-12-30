@@ -208,7 +208,7 @@ struct ManualCoverageTests {
             "offersPictureStyles", "hasPictureStyles", "offersLightMeter",
             "offersVideo", "hasVideoFormat", "offersUncompressedSound", "offersVideoStabilization", "offersSlowMotion", "offersVideoPictureStyles", "offersNormalContrast", "offersFlickerHint", "offersCleanMonitor", "offersDrives",
             "offersReservedStorage", "offersFinishSaving",
-            "offersWatchHaptics", "offersPhotoDrives", "offersVideoSmoothFocus",
+            "offersWatchHaptics", "offersPhotoDrives", "offersVideoSmoothFocus", "offersLowLightNoiseReduction",
             "offersOpticalStabilization", "offersCameraControl", "offersTooCloseHint", "offersLensFocalLengths",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.

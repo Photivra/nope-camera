@@ -9483,6 +9483,78 @@ plan). Use an iPhone with the app in Video.
 7. **The first recording.** The first press of the record button after the app opens starts at once: the
    camera's outputs are told not to start late (`isDeferredStartEnabled`).
 
+### Sound processing on a device (issue #22, to be run)
+
+Not run yet. This check settles the default of Settings › Video › iOS Sound Processing before 1.3.0 is
+released (the maintainer's decision of 2026-12-29). Off, the default, the audio session's mode is
+`.measurement`; on, it is `.videoRecording`. From Apple's documentation: `.measurement` is for apps that
+"need to minimize the amount of system-supplied signal processing to input and output signals", and
+"if recording on devices with more than one built-in microphone, the session uses the primary
+microphone"; `.videoRecording` uses "the microphone closest to the video camera" and "appropriate
+audio-signal processing". Whether a chosen data source, its stereo pattern and the capture input's
+stereo still apply with `.measurement` isn't documented. On an iPhone, with the built-in microphones:
+
+1. **Channels.** With the switch off and then on, record ten seconds with Stereo and with Mono, on the
+   back and the front camera. What's in This Video names the channels of each. Clap on the left and on
+   the right of the phone and listen on headphones: note whether the off recordings have two different
+   channels.
+2. **Direction.** With the switch off and then on, Settings › Video › Microphone lists Direction or
+   doesn't. Choose Front, Back and Bottom, record a voice from each side, and note whether the choice
+   is heard.
+3. **Level.** Record the same sound at the same distance with the switch off and on, with Input Gain
+   untouched. Note the meter's reading and the level of the two files in an editor.
+4. **What changes.** Compare the two recordings of a voice in a quiet room and outdoors in wind: noise,
+   tone, and loud sounds (a clap at arm's length). The app says only that iOS "shapes the sound".
+5. **Other microphones.** With a USB, a wired headset and a Bluetooth microphone, the switch changes
+   nothing that stops a recording, and Input Gain and Headphone Monitoring work in both positions.
+6. **A change of the switch.** Change it with Video open: the camera goes on, the meter moves, and the
+   next recording has the new mode. The switch is dimmed while recording.
+7. **Uncompressed sound and signing.** A recording with the switch off still has Linear PCM where the
+   format has it, passes the read-back and is signed.
+
+If stereo or Direction is lost with the switch off, the maintainer decides between this default with
+the rows hidden while it is off, and iOS's processing as the default.
+
+### Low light noise reduction on a device (issue #22, to be run)
+
+Not run yet. From iOS 27, `AVCaptureConnection.automaticallyEnablesLowLightVideoNoiseReduction`
+"defaults to true for movie file output connections", and the app sets it to false and sets
+`isLowLightVideoNoiseReductionEnabled` from Settings › Video › Low Light Noise Reduction, off by default
+(the maintainer's decision of 2026-12-29), only where `isLowLightVideoNoiseReductionSupported`. Apple
+doesn't say which formats have it or how it works. On an iPhone with iOS 27, with a debugger attached:
+
+1. **Where it exists.** For HEVC, ProRes 422 HQ, Apple Log and Apple Log 2 in ProRes, and ProRes RAW, at
+   24, 30 and 60 frames a second, with Stabilization off and at each level, on each rear lens and the
+   front camera: read the movie connection's `isLowLightVideoNoiseReductionSupported`. Record the table.
+2. **Off means off.** With the switch off, `automaticallyEnablesLowLightVideoNoiseReduction` and
+   `isLowLightVideoNoiseReductionEnabled` are both `false` after the camera is configured, and still
+   `false` while recording in a dark room.
+3. **On means on.** With the switch on, `isLowLightVideoNoiseReductionEnabled` is `true` wherever step 1
+   found support, and `false` elsewhere, and a recording starts in every format.
+4. **The picture.** In a dim room, on a tripod, record the same scene with the switch off and on in each
+   format that has it. Compare frames at 100%: noise, fine detail, and trails behind a moving hand
+   (which would show that frames are combined).
+5. **A LUT and a time-lapse.** With a LUT in use and in a time-lapse, where the app writes the frames
+   itself, note whether the switch changes the picture.
+6. **A change of the switch.** Change it with Video open: the camera goes on and the next recording
+   follows it. The switch is dimmed while recording.
+7. **iOS 26.** The row isn't shown, and a recording is as before.
+
+### Red-eye reduction on a device (1.3.0, to be run)
+
+Not run yet. Every photo's settings now set `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled` to
+`false` (the maintainer's decision of 2026-12-29); up to 1.2 the app left it unset. Apple's
+documentation: it applies to flash captures, "only when needed", and with a RAW and a processed photo
+only to the processed one. On an iPhone:
+
+1. **Nothing is refused.** With the flash on Auto and On, take a photo on every lens, RAW and processed,
+   a bracket, a burst, a photo in Video and a photo during a recording: each is saved.
+2. **The value.** With a debugger attached, the resolved settings of a flash photo on a lens without
+   Bayer RAW report `isRedEyeReductionEnabled` as `false`. Read the photo output's
+   `isAutoRedEyeReductionSupported` on each lens and record it.
+3. **The picture.** In a dark room, take a flash photo of a person looking at the lens on a lens
+   without Bayer RAW. Note whether the eyes are red, and compare with the same photo from 1.2.
+
 ### Pro Video Storage on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
@@ -9544,7 +9616,11 @@ HEVC. To check:
 5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
    saved.
 6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the
-   device locks while it is saved, and nothing is left behind.
+   device locks while it is saved, and nothing is left behind. With a debugger attached, read the
+   recording file's protection (`URLResourceValues.fileProtection`) while it records with the space
+   and without: it is the folder's. End the app from the app switcher during a ProRes recording, open
+   it again, and check that the temporary folder is empty and that the space's remaining capacity
+   in iOS Settings is back to what it was.
 7. **Faster formats.** Whether 4K ProRes above 30 frames a second, open gate and ProRes RAW can then be
    recorded without a drive. The app offers them only with one (`VideoCatalog.canRecordInside`).
 8. **The Lock Screen camera.** Whether a capture extension can use it.
@@ -9618,8 +9694,15 @@ whose front camera has Center Stage:
    picture's edges stay where they are, and the saved video shows the same.
 3. **From another app.** Turn Center Stage on in another camera or video call app, then open Photivra Nope
    Camera: 1 and 2 still hold.
-4. **The other effects.** Note which effects Control Center offers while the app is open, such as Portrait
-   or reactions, and whether one of them changes the picture. The app sets nothing for them.
+4. **The other effects.** Note which effects Control Center offers while the app is open, such as Portrait,
+   Studio Light, a replaced background or reactions, and whether one of them changes the picture, in
+   Photo and in Video, also after it was turned on in another app. The app sets nothing for them. From
+   Apple's documentation (read 2026-12-29): reactions are on by default in iOS "only for video
+   conferencing apps (apps that enable the Voice over IP option)", and another app has them only with
+   `NSCameraReactionEffectsEnabled` in its Info.plist; the app has neither. The pages of Portrait
+   (`AVCaptureDevice.isPortraitEffectEnabled`), Studio Light and Background Replacement say that the
+   person turns each on in Control Center and name no such condition, so this step decides. If one
+   can be turned on, read `isPortraitEffectActive` and `isStudioLightActive` while it is.
 
 ### The viewfinder's smoothness with a LUT on a device (to be run)
 

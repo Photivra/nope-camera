@@ -134,6 +134,16 @@ public struct VideoPlan: Equatable, Sendable {
     /// (``VideoSettings/recordsUncompressedSound``); `false` for a recording without sound.
     public let recordsUncompressedSound: Bool
 
+    /// Whether the system processes the sound as it does for a video recording
+    /// (``VideoSettings/usesSystemSoundProcessing``); `false` for a recording without sound, and
+    /// while the least processed sound is asked for.
+    public let usesSystemSoundProcessing: Bool
+
+    /// Whether the camera may reduce the noise of the recording in low light
+    /// (``VideoSettings/reducesLowLightNoise``). A backend turns it on only where the camera has
+    /// it, and turns it off everywhere else.
+    public let reducesLowLightNoise: Bool
+
     /// Whether the person chose another format, which this lens or storage doesn't have. The
     /// format line then says which one is recorded instead.
     public let replacesChosenFormat: Bool
@@ -231,6 +241,8 @@ public struct VideoPlan: Equatable, Sendable {
         recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
         recordsUncompressedSound = recordsSound && settings.recordsUncompressedSound
+        usesSystemSoundProcessing = recordsSound && settings.usesSystemSoundProcessing
+        reducesLowLightNoise = settings.reducesLowLightNoise
         replacesChosenFormat = settings.format != nil && settings.format != format
         bitsPerSecond =
             option.format.codec == .hevc

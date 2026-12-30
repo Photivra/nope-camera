@@ -32,7 +32,8 @@ struct VideoSettingsRowsTests {
             Self.shown(Self.choices()) == [
                 [.videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode],
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
-                [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring], [.videoFinishSavingWhileLocked],
+                [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring],
+                [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
                 [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
@@ -240,7 +241,7 @@ struct VideoSettingsRowsTests {
             let choices = VideoChoices(
                 settings: settings, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: microphoneIsAllowed)
             let silent = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true)
-            #expect(VideoSettingsRows.rows(in: .sound, availability: silent) == [.videoSound, .videoMicrophone, .videoMonitoring])
+            #expect(VideoSettingsRows.rows(in: .sound, availability: silent) == [.videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring])
             #expect(!SettingsSearch.settings(matching: "PCM", availability: silent).contains(.videoUncompressedSound))
         }
         #expect(SettingsID.videoUncompressedSound.navigationPath == [.video])
@@ -518,6 +519,7 @@ struct VideoSettingsRowsTests {
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
             (.videoNormalContrast, \.showsNormalContrast),
             (.videoSafeArea, \.showsSafeArea), (.videoUncompressedSound, \.recordsUncompressedSound),
+            (.videoSoundProcessing, \.usesSystemSoundProcessing), (.videoLowLightNoiseReduction, \.reducesLowLightNoise),
             (.videoShowTimecode, \.showsTimecode),
             (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),

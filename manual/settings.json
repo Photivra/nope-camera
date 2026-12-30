@@ -351,6 +351,10 @@
     "title": "Stabilization",
     "place": "Video › All Video Settings"
   },
+  "settings.video.lowLightNoiseReduction": {
+    "title": "Low Light Noise Reduction",
+    "place": "Video › All Video Settings"
+  },
   "settings.video.smoothFocus": {
     "title": "Smooth Autofocus",
     "place": "Video › All Video Settings"
@@ -377,6 +381,10 @@
   },
   "settings.video.uncompressedSound": {
     "title": "Uncompressed Sound",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.soundProcessing": {
+    "title": "iOS Sound Processing",
     "place": "Video › All Video Settings"
   },
   "settings.video.monitoring": {

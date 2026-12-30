@@ -1359,7 +1359,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
         let settings = PhotoSettingsFactory.makeSettings(
             for: plan, maxPhotoDimensions: appliedMaxDimensions,
-            shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)
+            shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported,
+            redEyeReductionSupported: photoOutput.isAutoRedEyeReductionSupported)
         startCapture(settings, device: device, plan: plan, bracketFrameCount: nil, metadata: metadata) { result in
             completion(result.flatMap { photos in photos.first.map { .success($0) } ?? .failure(.captureFailed) })
         }

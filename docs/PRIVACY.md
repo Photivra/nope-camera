@@ -38,6 +38,10 @@ for any user-facing claim comes from
   measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
   microphones are shown in Settings only. The chosen microphone's identifier and
   direction are stored with the app's settings, and in a preset; no name, identifier or direction is written into a video or a log.
+  iOS processes the sound before the app receives it. The app asks for the least of that
+  (`AVAudioSession.Mode.measurement`) unless the person turns on Settings › Video › iOS Sound
+  Processing, off by default (the maintainer's decision of 2026-12-29), which asks for iOS's
+  processing for video recording; the app can ask, and can't check what iOS then does.
 - **External drives (1.3.0, in development; issue #251):** with Settings › Video › Save To set to a
   drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
   iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
@@ -85,7 +89,12 @@ for any user-facing claim comes from
   read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
   and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
   add-only access, and any other is deleted. Whatever happens, no file is kept, and the folder is
-  emptied when the app is next opened.
+  emptied when the app is next opened. A ProRes recording that uses Pro Video Storage, the space
+  set aside in iOS Settings, is asked for at the same file address in the same folder, and is
+  checked, signed, moved and removed in the same way. **Assumption:** that iOS then keeps the
+  file's protection and frees the space when the file is removed, also after the app was ended
+  during a recording; Apple's documentation doesn't say, and it isn't checked on a device yet
+  (docs/TESTING.md, "Pro Video Storage on a device").
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. Each file is its own Photos
   asset, unless the person pairs a copy with the RAW in Settings › Format › Paired with RAW (None by

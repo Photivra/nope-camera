@@ -118,6 +118,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoStabilization = "settings.video.stabilization"
     /// Smooth Autofocus, on Video, where a lens can.
     case videoSmoothFocus = "settings.video.smoothFocus"
+    /// Low Light Noise Reduction, on Video, where the system has it (iOS 27).
+    case videoLowLightNoiseReduction = "settings.video.lowLightNoiseReduction"
     /// Lock Exposure and White Balance, on Video.
     case videoLockExposureAndWhiteBalance = "settings.video.lockExposureAndWhiteBalance"
     /// Also Save Unmodified, on Video, where the format takes a LUT.
@@ -130,6 +132,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMicrophone = "settings.video.microphone"
     /// Uncompressed Sound, on Video, while videos have sound.
     case videoUncompressedSound = "settings.video.uncompressedSound"
+    /// iOS Sound Processing, on Video.
+    case videoSoundProcessing = "settings.video.soundProcessing"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
     /// The Save To row, on Video where the device can record to a drive, and its page (issue #251).
@@ -401,8 +405,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram,
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
+        case .videoKeepShutterAngle, .videoStabilization, .videoLowLightNoiseReduction, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
+            .videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
@@ -446,8 +450,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:
             nil
         case .video, .videoFormat, .videoFrameRate,
-            .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
-            .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
+            .videoKeepShutterAngle, .videoStabilization, .videoLowLightNoiseReduction, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
+            .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
@@ -917,6 +921,10 @@ enum SettingsText {
     static let videoCleanMonitor = LocalizedStringResource("Clean Picture on Monitor", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: in Video, a monitor or television connected to the iPhone shows only the camera's picture, without the controls. \"Clean\" is the film and broadcast term for a picture with nothing drawn over it (clean feed). Approved by the maintainer, 2026-12-28.")
     /// "Smooth Autofocus".
     static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
+    /// "Low Light Noise Reduction".
+    static let videoLowLightNoiseReduction = LocalizedStringResource("Low Light Noise Reduction", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: lets iOS reduce the noise of a video in low light, where the camera can; off by default, so the camera's noise reduction for low light is turned off (issue #22). The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Awaiting the maintainer's approval.")
+    /// "iOS Sound Processing".
+    static let videoSoundProcessing = LocalizedStringResource("iOS Sound Processing", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: lets iOS process the sound of videos as it does for video recording; off by default, so the app asks iOS for the least sound processing it has (issue #22). iOS is the system's name. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Awaiting the maintainer's approval.")
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Setting on the Video page in Settings and its Voice Control name: how strongly the recorded picture is steadied, Off by default (issue #22).")
     /// "Lock Exposure and White Balance".
@@ -1148,6 +1156,8 @@ enum SettingsText {
         case .videoKeepShutterAngle: videoKeepShutterAngle
         case .videoStabilization: videoStabilization
         case .videoSmoothFocus: videoSmoothFocus
+        case .videoLowLightNoiseReduction: videoLowLightNoiseReduction
+        case .videoSoundProcessing: videoSoundProcessing
         case .videoLockExposureAndWhiteBalance: videoLockExposureAndWhiteBalance
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
@@ -1295,6 +1305,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo, size, resolution, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion, and for a video's size, which follows the frame rate (issue #22).")
         case .videoSmoothFocus:
             LocalizedStringResource("Search keywords: Video Smooth Autofocus", defaultValue: "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.")
+        case .videoLowLightNoiseReduction:
+            LocalizedStringResource("Search keywords: Low Light Noise Reduction", defaultValue: "video, noise, grain, dark, night, low light, denoise, NR, processing", bundle: bundle, comment: "Settings search keywords for Low Light Noise Reduction on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how noise in dark videos is handled. NR is short for noise reduction.")
+        case .videoSoundProcessing:
+            LocalizedStringResource("Search keywords: iOS Sound Processing", defaultValue: "video, audio, sound, microphone, processing, raw sound, measurement, flat, level, stereo, mono", bundle: bundle, comment: "Settings search keywords for iOS Sound Processing on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how much iOS processes the sound of videos.")
         case .videoKeepShutterAngle:
             LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
@@ -1681,6 +1695,9 @@ enum SettingsSearch {
         var offersWatchHaptics = false
         /// Whether the camera records video and a lens can move more slowly while it autofocuses.
         var offersVideoSmoothFocus = false
+        /// Whether the camera records video and the system lets an app turn the camera's low light
+        /// noise reduction on and off (``LowLightNoiseReductionRule/isOffered(systemMajorVersion:)``).
+        var offersLowLightNoiseReduction = false
         /// Whether a lens reports stabilization (``offersOpticalStabilization(on:)``), so Lens
         /// Stabilization applies.
         var offersOpticalStabilization = false
@@ -1731,6 +1748,8 @@ enum SettingsSearch {
         ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         ///   - offersVideoSmoothFocus: Whether the camera records video and a lens can autofocus more slowly.
+        ///   - offersLowLightNoiseReduction: Whether the camera records video and the system has low
+        ///     light noise reduction an app can switch.
         ///   - offersOpticalStabilization: Whether a lens reports stabilization.
         ///   - offersCameraControl: Whether the device's Camera Control can show settings.
         ///   - offersTooCloseHint: Whether the ultra wide lens can autofocus.
@@ -1755,6 +1774,7 @@ enum SettingsSearch {
             offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false,
             offersVideoSmoothFocus: Bool = false,
+            offersLowLightNoiseReduction: Bool = false,
             offersOpticalStabilization: Bool = false,
             offersCameraControl: Bool = false,
             offersTooCloseHint: Bool = false,
@@ -1793,6 +1813,7 @@ enum SettingsSearch {
             self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
             self.offersVideoSmoothFocus = offersVideoSmoothFocus
+            self.offersLowLightNoiseReduction = offersLowLightNoiseReduction
             self.offersOpticalStabilization = offersOpticalStabilization
             self.offersCameraControl = offersCameraControl
             self.offersTooCloseHint = offersTooCloseHint
@@ -1866,7 +1887,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+            case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo
@@ -1884,6 +1905,7 @@ enum SettingsSearch {
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics
             case .videoSmoothFocus: offersVideoSmoothFocus
+            case .videoLowLightNoiseReduction: offersLowLightNoiseReduction
             case .opticalStabilization: offersOpticalStabilization
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,

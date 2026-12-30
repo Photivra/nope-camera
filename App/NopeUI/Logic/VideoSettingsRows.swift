@@ -68,9 +68,9 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
+        case .whatIsRecorded: [.videoStabilization, .videoLowLightNoiseReduction, .videoAlsoSaveUnmodified, .videoTimecode]
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
-        case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring]
+        case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly:
@@ -111,6 +111,8 @@ enum VideoSettingsRows {
         case .videoSmoothFocus: \.smoothsFocus
         case .videoLockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .videoUncompressedSound: \.recordsUncompressedSound
+        case .videoSoundProcessing: \.usesSystemSoundProcessing
+        case .videoLowLightNoiseReduction: \.reducesLowLightNoise
         case .videoAlsoSaveUnmodified: \.alsoSavesUnmodified
         case .videoFinishSavingWhileLocked: \.finishesSavingWhileLocked
         case .videoNormalContrast: \.showsNormalContrast
@@ -181,11 +183,14 @@ extension SettingsSearch.Availability {
     ///     (`SoundModel.formatsWithoutUncompressedSound`).
     ///   - showsMonitorPicture: Whether this system can show a picture of the app's own on a
     ///     connected monitor (``CleanMonitorRule/isOffered(systemMajorVersion:)``).
+    ///   - switchesLowLightNoiseReduction: Whether this system lets an app turn the camera's low
+    ///     light noise reduction on and off (``LowLightNoiseReductionRule/isOffered(systemMajorVersion:)``).
     /// - Returns: The availability.
     func withVideo(
         _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
         runsOverLockScreen: Bool = false, reportsFlicker: Bool = false, smoothsFocus: Bool = false,
-        withoutUncompressedSound: Set<VideoFormat> = [], showsMonitorPicture: Bool = false
+        withoutUncompressedSound: Set<VideoFormat> = [], showsMonitorPicture: Bool = false,
+        switchesLowLightNoiseReduction: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
@@ -204,6 +209,7 @@ extension SettingsSearch.Availability {
         result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
         result.offersVideoSmoothFocus = choices != nil && smoothsFocus
+        result.offersLowLightNoiseReduction = choices != nil && switchesLowLightNoiseReduction
         return result
     }
 }

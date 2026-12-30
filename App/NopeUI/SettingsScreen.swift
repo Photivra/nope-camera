@@ -251,7 +251,8 @@ public struct SettingsScreen: View {
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
             smoothsFocus: SettingsSearch.Availability.offersSmoothFocus(on: lenses),
             withoutUncompressedSound: camera?.video.sound.formatsWithoutUncompressedSound ?? [],
-            showsMonitorPicture: CleanMonitorRule.isOffered())
+            showsMonitorPicture: CleanMonitorRule.isOffered(),
+            switchesLowLightNoiseReduction: LowLightNoiseReductionRule.isOffered())
     }
 
     /// The list or the search results, in the navigation stack.

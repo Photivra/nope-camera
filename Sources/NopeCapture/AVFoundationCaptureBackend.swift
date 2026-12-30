@@ -204,7 +204,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Throws: `CaptureError.blankPicture` for a zero-filled buffer, or the hardware's error.
     func takePhoto(_ settings: PhotoSettingsPlan, request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         let plan = CapturePolicy.photoSettings(settings, flashMode: request.flashMode).askingForSilence(request.silent)
-            .askingForLensStabilization(request.stabilizesLens)
+            .askingForLensStabilization(request.stabilizesLens).allowingRedEyeReduction(request.reducesRedEye)
         let photo = try await hardware.capture(plan, metadata: request.metadata)
         guard !PictureCheck.isBlank(photo.pixelSample) else { throw .blankPicture }
         return CapturedPhoto(

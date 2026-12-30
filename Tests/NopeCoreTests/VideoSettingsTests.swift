@@ -14,11 +14,13 @@ struct VideoSettingsTests {
         video.frameRate = 24
         video.keepsShutterAngle = true
         video.stabilization = .cinematicExtendedEnhanced
+        video.reducesLowLightNoise = true
         video.smoothsFocus = true
         video.locksExposureAndWhiteBalance = true
         video.recordsSound = false
         video.soundChannels = .mono
         video.recordsUncompressedSound = true
+        video.usesSystemSoundProcessing = true
         video.microphoneID = "usb"
         video.microphoneDirection = .back
         video.inputGain = 0.5
@@ -61,10 +63,11 @@ struct VideoSettingsTests {
         #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
         #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
         let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
-        // Seven names are stored short, for the Lock Screen camera's copy, and one is the switch's it replaced.
+        // Nine names are stored short, for the Lock Screen camera's copy, and one is the switch's it replaced.
         let short = [
             "locksExposureAndWhiteBalance": "locksAEWB", "showsShutterAngle": "showsAngle",
             "showsCleanMonitorPicture": "cleanMonitor", "showsTooBrightHint": "tooBright",
+            "reducesLowLightNoise": "lowLightNR", "usesSystemSoundProcessing": "soundProc",
             "recordsUncompressedSound": "pcmSound", "microphoneDirection": "micSide", "stabilization": "stabilizes", "showsSafeArea": "safeArea",
         ]
         let stored = names.map { short[$0] ?? $0 }

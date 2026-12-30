@@ -107,6 +107,14 @@
     "text": "on",
     "compare": "VideoConfig.settings.recordsUncompressedSound, true (App/NopeUI/Configs/VideoConfig.swift)"
   },
+  "lowLightNoiseReduction.default": {
+    "text": "off",
+    "compare": "VideoConfig.settings.reducesLowLightNoise, false (App/NopeUI/Configs/VideoConfig.swift)"
+  },
+  "soundProcessing.default": {
+    "text": "off",
+    "compare": "VideoConfig.settings.usesSystemSoundProcessing, false (App/NopeUI/Configs/VideoConfig.swift)"
+  },
   "smoothFocus.videoDefault": {
     "text": "on",
     "compare": "VideoConfig.settings.smoothsFocus, true (App/NopeUI/Configs/VideoConfig.swift)"

@@ -146,6 +146,30 @@ struct VideoPlanTests {
         #expect(!(try #require(Self.plan()).recordsUncompressedSound))
     }
 
+    /// The least processed sound is asked for unless the settings ask for the system's processing,
+    /// and only a recording with sound asks for that (the maintainer's decision of 2026-12-29).
+    @Test func theSystemsSoundProcessingNeedsTheSettingAndSound() throws {
+        #expect(!(try #require(Self.plan()).usesSystemSoundProcessing))
+        let processed = Self.settings { $0.usesSystemSoundProcessing = true }
+        #expect(try #require(Self.plan(processed)).usesSystemSoundProcessing)
+        #expect(!(try #require(Self.plan(processed, microphone: false)).usesSystemSoundProcessing))
+        let silent = Self.settings {
+            $0.usesSystemSoundProcessing = true
+            $0.recordsSound = false
+        }
+        #expect(!(try #require(Self.plan(silent)).usesSystemSoundProcessing))
+    }
+
+    /// Low light noise reduction is off unless the settings turn it on (the maintainer's decision
+    /// of 2026-12-29), and a change of it is a change of the plan, so the camera is configured again.
+    @Test func lowLightNoiseReductionFollowsTheSetting() throws {
+        let off = try #require(Self.plan())
+        let on = try #require(Self.plan(Self.settings { $0.reducesLowLightNoise = true }))
+        #expect(!off.reducesLowLightNoise)
+        #expect(on.reducesLowLightNoise)
+        #expect(off != on)
+    }
+
     /// Slow motion is a frame rate: the file plays at the rate recorded (V16).
     @Test(arguments: [120, 240] as [VideoFrameRate]) func slowMotionPlaysAtTheRateRecorded(_ rate: VideoFrameRate) throws {
         let options = [VideoFixture.option(.appleLogProRes422, rates: [24, 30, 60, 120, 240])]
