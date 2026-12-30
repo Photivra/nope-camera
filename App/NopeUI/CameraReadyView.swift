@@ -1340,7 +1340,12 @@ struct CameraReadyView: View {
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
             .offset(x: columnPictureShift, y: columnPictureDrop)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Beside a side strip (the iPhone Duo closed, and open like a book) the picture
+            // starts at the screen's leading edge in Photo and in every video shape, so the black
+            // is all on the controls' side (the maintainer's decisions of 2026-12-30: "move the
+            // left edge of the frame to the very left side of the screen. keep this column
+            // consistent", then the same for the open one).
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: columnPictureKeepsLeadingEdge ? .leading : .center)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { columnAreaSize = $0 }
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
@@ -1458,6 +1463,11 @@ struct CameraReadyView: View {
         columnRowLacksRoomForMeter && model.video.isOn && showsControls
     }
 
+    /// Whether the column layout's picture starts at the screen's leading edge and is not
+    /// centered beside the controls: beside a side strip, so on the iPhone Duo closed and open
+    /// like a book (the maintainer's decisions of 2026-12-30).
+    private var columnPictureKeepsLeadingEdge: Bool { hasSideStrip }
+
     /// Whether the row above the column layout's picture is too narrow for the sound meter.
     private var columnRowLacksRoomForMeter: Bool {
         hasSideStrip && horizontalSizeClass == .compact
@@ -1531,8 +1541,13 @@ struct CameraReadyView: View {
         let outside = columnOutsideHeight + columnOutsideGap
         if bottomInset >= topInset {
             let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
+            // Beside a side strip the picture may go down into the Home indicator's inset, so a
+            // picture as tall as the safe area is centered in the screen's height too (the
+            // maintainer's decision of 2026-12-30, of the closed iPhone Duo: "vertically center
+            // the frame"). Half the difference of the insets ends above the indicator.
+            let reach = hasSideStrip ? bottomInset : 0
             return VideoPictureFrame.centeringShift(
-                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture - (hangsUnder ? outside : 0)
+                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (hangsUnder ? outside : 0)
             ).rounded(.down)
         }
         return -VideoPictureFrame.centeringShift(
