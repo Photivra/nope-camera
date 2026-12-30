@@ -2117,12 +2117,14 @@ struct CameraReadyView: View {
     /// long: 5 points from a wide video's picture in the tallest shutter row, and onto the picture
     /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
-        // In a side strip always: the word is 85 points wide and the strip 84 (Simulator).
+        // In the column layout always: the word is 85 points wide, the strip beside a closed
+        // iPhone Duo 84 and the column about 98, so the word nearly fills it (Simulator; the
+        // maintainer's request of 2026-12-30 for the open iPhone Duo, turned: "just do the small
+        // controls button here"). The iPad's column has the same width and follows.
         // And wherever Pause stands beside it: upright the word left 0 to 2 points on each side
         // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
-        // controls hid (Simulator, 2026-12-30). The letter stands exactly where Last Photo does.
-        // The iPad's column has the word's width, with Pause above it, and keeps the word.
-        hasSideStrip || (showsPauseButton && layout != .column)
+        // controls hid (Simulator, 2026-12-30). The letter stands where Last Photo does.
+        layout == .column || showsPauseButton
             || VideoPictureFrame.showsControlsLetter(
                 isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
