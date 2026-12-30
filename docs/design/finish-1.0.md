@@ -284,8 +284,10 @@ here is compiled or measured yet; the numbers are worked out from the rules.
   buttons and above the shutter. The move is kept for the length of a recording.
 - **iPhone Duo.** The picture starts at the screen's leading edge and is centered in the screen's height,
   closed, open like a book, and open and turned (the maintainer's decisions of 2026-12-30). Beside a side
-  strip a picture as tall as the safe area goes half of the Home indicator's inset down; open and turned
-  it goes up with its status into the lower half of the clock's band. An iPad's picture stays centered in
+  strip a picture as tall as the safe area goes half of the Home indicator's inset down (measured in the
+  iOS 27.2 Simulator: closed 16:9 17 points above and under, open gate 72 and 72). Open and turned, the
+  status above the picture stays inside the safe area: in the clock's band its button took no touches
+  above the safe area's edge, so the picture is only as near the middle as its status allows. An iPad's picture stays centered in
   the space beside its column.
 
 ## 2. The how-to-use guide (issue 117)
