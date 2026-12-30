@@ -10,12 +10,12 @@ enum FactorySettingsConfig {
     /// maintainer's decision of 2026-12-23: a picture style shows on the copies only, so new
     /// installs start with one; a person updating from 1.1 who never chose formats keeps RAW
     /// only, `SharedSettingsStore.keepEarlierFormats`), and outside Remove All Optional Details
-    /// (`MetadataConfig.itemsOutsideRemoveAll`) Lens Correction Instructions off and Noise Data on.
+    /// (`MetadataConfig.itemsOutsideRemoveAll`) Lens Correction Instructions and Noise Data off.
     static var save: SaveSettings {
         var save = SaveSettings()
         save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
-        save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
+        save.metadata.set(.noiseData, isOn: false, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
         return save
     }
 
@@ -24,9 +24,9 @@ enum FactorySettingsConfig {
     /// each, such as night mode on or JPEG added to the formats.
     static var values: FactorySettings {
         FactorySettings(
-            // RAW and HEIF, every optional detail removed but Noise Data, which has its own switch and
-            // starts on (the maintainer's decision of 2026-12-24); Lens Correction Instructions, which
-            // has its own switch too, is off (the decision of 2026-12-25); signing
+            // RAW and HEIF, every optional detail removed; Noise Data and Lens Correction
+            // Instructions, which have switches of their own, are off too (the maintainer's
+            // decisions of 2026-12-29 and 2026-12-25); signing
             // off; the RAW pairing (none: each file is its own photo), front-camera mirroring and
             // the copies' file options unset, so each reads as its built-in value and is stored
             // only once the person changes it.

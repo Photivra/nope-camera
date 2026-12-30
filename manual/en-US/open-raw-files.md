@@ -40,4 +40,4 @@ Three switches on [Details in Each File](settings:settings.details) help RAW edi
   {ui:Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.}
 - [Lens Correction Instructions](settings:settings.details.lensCorrections), off by default.
   {ui:Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way.}
-- [Noise Data](settings:settings.details.noiseData), on by default.
+- [Noise Data](settings:settings.details.noiseData), off by default.

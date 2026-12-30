@@ -854,7 +854,7 @@ every file is read back against it before it is saved.
   File Tags (on), Preview in RAW Files (on; a switch from 1.3), and the details Photivra Nope
   Camera keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`): Lens Correction
   Instructions (off, from 1.2; the maintainer's decisions of 2026-12-21 and 2026-12-25) and Noise
-  Data (on, a switch from 1.3; the decision of 2026-12-24). The Settings row then shows "Fewest
+  Data (off, a switch from 1.3; the decisions of 2026-12-24 and 2026-12-29). The Settings row then shows "Fewest
   Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
@@ -878,7 +878,7 @@ turning it off always starts from these defaults.
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
 | Lens correction instructions (DNG opcodes) | Off, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as off until the switch is set. The values might help link RAW files from one device | Editors can't use them to correct this lens's vignetting (darker corners). The pixels are never corrected either way | Present (`OpcodeList3`) |
-| Noise data (`NoiseProfile`, `NoiseReductionApplied`) | On, with a switch of its own outside the master (from 1.3; before, every DNG held it); settings and presets saved earlier read it as on until the switch is set | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`); that iOS leaves both out with the switch off is a device check |
+| Noise data (`NoiseProfile`, `NoiseReductionApplied`) | Off, with a switch of its own outside the master (from 1.3; before, every DNG held it; the maintainer's decision of 2026-12-29); settings saved earlier read it as off until the switch is set. The figures change with the ISO; whether they differ between two devices of one model isn't checked | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`); that iOS leaves both out with the switch off is a device check |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
@@ -1263,7 +1263,12 @@ Simulator has no camera and no real DNG can be made in a unit test:
 - the reference RAW image data matches the saved DNG's (the two flattenings give identical
   sensor data);
 - AVFoundation writes the noise tags only when they are in the replacement dictionary: with Noise
-  Data off a RAW is still saved, holds neither tag, and opens in Photos and a RAW editor;
+  Data off a RAW is still saved, holds neither tag, and opens in Photos and a RAW editor. Checked
+  off a device on 2026-12-30: three of the app's own DNGs with both tags taken out of the first
+  directory open in LibRaw 0.22, dcraw 9.28 and darktable 4.6.1 with the same sensor data and the
+  same developed picture as with them, and pass `exiftool -validate`. Not checked: Apple's RAW
+  decoder, Lightroom, Camera Raw and Capture One, and a file the app itself saved with the switch
+  off;
 - with Lens Correction Instructions on, the saved DNG's `OpcodeList3` equals the one in the system's
   own DNG byte for byte, and with it off the saved DNG has none ("Lens correction instructions"
   above);

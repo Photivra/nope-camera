@@ -46,21 +46,22 @@ struct AppConfigurationTests {
         #expect(settings.itemsOutsideRemoveAll == [.lensCorrections, .noiseData])
     }
 
-    /// Noise Data has a switch of its own too, on for a new install and for a person whose settings
-    /// were stored before it existed (the maintainer's decision of 2026-12-24).
-    @Test func noiseDataIsOutsideTheMasterAndStartsOn() throws {
+    /// Noise Data has a switch of its own too, off for a new install and for a person whose settings
+    /// were stored before it existed (the maintainer's decision of 2026-12-29: a detail a file
+    /// opens without starts off).
+    @Test func noiseDataIsOutsideTheMasterAndStartsOff() throws {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
-        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.isOn(.noiseData))
-        settings.setMetadataItem(.noiseData, isIncluded: false)
         #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.enabledItems.isEmpty)
         settings.setMetadataItem(.noiseData, isIncluded: true)
-        #expect(settings.metadata.removesAllOptionalDetails)
+        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.enabledItems == [.noiseData])
+        settings.setMetadataItem(.noiseData, isIncluded: false)
+        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.enabledItems.isEmpty)
         // 1.2.0 stored only Lens Correction Instructions as chosen, here turned on.
         var stored = SaveSettings()
         stored.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         let store = InMemorySettingsStore()
         store.set(try JSONEncoder().encode(stored), forKey: "NopeSettings.save")
-        #expect(NopeSettings(store: store, configuration: .app).metadata.enabledItems == [.lensCorrections, .noiseData])
+        #expect(NopeSettings(store: store, configuration: .app).metadata.enabledItems == [.lensCorrections])
     }
 
     /// The RAW preview is on until the person turns it off (the maintainer's decision of
@@ -76,13 +77,13 @@ struct AppConfigurationTests {
 
     /// No detail comes on when the master is turned off: the person turns on each one
     /// (the maintainer's decision of 2026-12-21). Lens Correction Instructions and Noise
-    /// Data, which have switches of their own, stay as they were: off and on.
+    /// Data, which have switches of their own, stay as they were: off.
     @Test func noDetailComesOnWhenCustomizing() {
         #expect(NopeConfiguration.app.itemsOnWhenCustomizing.isEmpty)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.setRemovesAllOptionalDetails(false)
         #expect(settings.metadata.isCustom)
-        #expect(settings.metadata.enabledItems == [.noiseData])
+        #expect(settings.metadata.enabledItems.isEmpty)
     }
 
     // MARK: - Factory settings
@@ -93,13 +94,13 @@ struct AppConfigurationTests {
         var save = SaveSettings()
         save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
-        save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
+        save.metadata.set(.noiseData, isOn: false, outsideRemoveAll: [.noiseData])
         #expect(values.save == save)
         #expect(values.save.metadata.removesAllOptionalDetails && !values.save.metadata.isOn(.lensCorrections))
         // RAW and HEIF from 1.2 (the maintainer's decision of 2026-12-23).
         #expect(values.save.formats == [.raw, .heif])
         #expect(values.save.metadata.removesAllOptionalDetails)
-        #expect(values.save.metadata.enabledItems == [.noiseData])
+        #expect(values.save.metadata.enabledItems.isEmpty)
         #expect(!values.save.metadata.signsPhotos)
         #expect(values.save.metadata.ownerName.isEmpty && values.save.metadata.copyrightNotice.isEmpty)
         #expect(!values.showsManualControls)
@@ -282,7 +283,7 @@ struct AppConfigurationTests {
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
         expected.save.setFormat(.heif, isSelected: true)
         expected.save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
-        expected.save.metadata.set(.noiseData, isOn: true, outsideRemoveAll: [.noiseData])
+        expected.save.metadata.set(.noiseData, isOn: false, outsideRemoveAll: [.noiseData])
         expected.video.finishesSavingWhileLocked = true
         expected.video.keepsShutterAngle = true
         expected.video.smoothsFocus = true
