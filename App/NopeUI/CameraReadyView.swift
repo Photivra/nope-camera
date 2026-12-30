@@ -139,6 +139,10 @@ struct CameraReadyView: View {
     @State private var wideStatusHeight: CGFloat = 0
     /// The measured height of a wide video's sound meter row, in points (``wideVideoMeterRow``).
     @State private var wideMeterRowHeight: CGFloat = 0
+    /// How many status rows lay above a wide video's picture when the recording under way
+    /// started, or `nil` while none is under way: kept, so no row changes place when its text
+    /// wraps as a recording starts.
+    @State private var wideRowsAboveWhileRecording: Int?
 
     /// Q's panel's frame in the camera's space while it is open, or `nil`.
     @State private var quickPanelFrame: CGRect?
@@ -851,6 +855,11 @@ struct CameraReadyView: View {
     /// How many of a wide video's status rows lie above the picture: the status first, then the
     /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:isSideways:)``).
     private var wideVideoRowsAbovePicture: Int {
+        wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
+    }
+
+    /// The rows the space above the picture holds at their measured heights.
+    private var measuredWideVideoRowsAbovePicture: Int {
         VideoPictureFrame.rowsAbovePicture(
             heights: [wideStatusHeight, wideMeterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
             isSideways: rotation.isSideways)
@@ -957,6 +966,12 @@ struct CameraReadyView: View {
                 .onChange(of: dynamicTypeSize) {
                     wideStatusHeight = 0
                     wideMeterRowHeight = 0
+                }
+                // The rows keep their places for a whole recording: at its start they still have
+                // their heights from before, and a row that then wraps grows upwards above the
+                // picture rather than going onto it.
+                .onChange(of: model.video.state.isActive) { _, isActive in
+                    wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
                 }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
