@@ -107,7 +107,8 @@ These hold for the package and for Photivra Nope Camera alike.
 What the package (`Sources/`) does the same way for every app built on it. An app chooses its
 configuration (the capture and develop options, its metadata policy, its factory settings, its
 brand), but none of these rules is a configuration value: no app can turn one off by what it
-passes. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
+passes. One exception (the maintainer's decision of 2026-12-30): what happens to an entry a
+policy doesn't name is the app's choice, below. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
 `SigningKeyProvider`, `PhotoLibrary`): they bind the package's own implementation, and an app
 that passes its own owns that property. What any adapter writes is still read back against the
 app's policy.
@@ -141,9 +142,14 @@ app's policy.
     Camera's own rules").
   - Build metadata from the allowlist rather than deleting known tags from what the system
     wrote.
+  - **An entry the policy doesn't name.** The package's own value refuses the file. An app may
+    keep such an entry instead; it then marks the entry and tells the person. An entry the policy
+    leaves out is never kept that way. A video that still holds a left-out entry after the copy
+    that removes it is saved only when the app asks and the person says yes.
   - **Fail closed:** after writing a file, read it back with the project's own tag reader,
     against the policy the app passes. If any tag, IFD or embedded block isn't on the allowlist,
-    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly.
+    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly,
+    unless the app keeps entries its policy doesn't name, above.
   - A DNG always holds the tags it needs to open (`CFARepeatPatternDim`, `CFAPattern`,
     `DNGVersion`, `UniqueCameraModel`, `ColorMatrix1`), and its RAW image data equals, byte for
     byte, the data the camera returned.
@@ -213,7 +219,10 @@ test, and the Honesty wording is then reviewed. Another app built on the package
   #353: no Look setting). Each value
   is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
 - **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
-  documents, from its configuration folder.
+  documents, from its configuration folder. The app keeps an entry its lists don't name, marks it
+  "Not recognized" and says so once after saving. The list of what is kept and left out is
+  published (`docs/file-data.json`, the site and Help), and the entry sweep before each release
+  keeps it complete.
 - **Native interface elements:** use standard SwiftUI controls and system styling wherever one
   exists:
   - **Controls:** `Toggle`, `Picker`, `Slider`, `Stepper`, `Button`, `Menu`.
