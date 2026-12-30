@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 import Testing
 
+import NopeCore
+
 @testable import NopeUI
 
 /// The launch mark drawn in the app's first frames (docs/design/LAUNCH-SCREEN.md, 5 and 6.3) has
@@ -15,6 +17,46 @@ struct StartIndicatorTests {
         #expect(DesignTokensTests.hex(NopeColor.launchBackground) == "#000000FF")
         #expect(DesignTokensTests.hex(NopeColor.mark) == "#EDEDEEFF")
         #expect(DesignTokensTests.hex(NopeColor.markPeriod) == "#40C8E0FF")
+    }
+
+    @Test func theMarkHasTheIconsColorsWithStandard() {
+        let drawn = (theme: NopeTheme.standard, palette: NopeTheme.standard.palette)
+        for ground in StartMark.Ground.allCases {
+            let colors = StartMark.colors(on: ground, isNightMode: false, drawing: drawn)
+            #expect(colors.letter == NopeColor.mark)
+            #expect(colors.period == NopeColor.markPeriod)
+        }
+    }
+
+    /// The period kept the icon's teal in every theme.
+    @Test(arguments: NopeTheme.provided.filter { !$0.isStandard } + [
+        .custom(background: NopeRGB(hex: 0xFFEEAA), foreground: NopeRGB(hex: 0x112233)),
+        .custom(background: NopeRGB(hex: 0x112233), foreground: NopeRGB(hex: 0xFFEEAA)),
+    ])
+    func thePeriodFollowsTheTheme(theme: NopeTheme) {
+        let drawn = (theme: theme, palette: theme.palette)
+
+        let start = StartMark.colors(on: .theme, isNightMode: false, drawing: drawn)
+        #expect(start.letter == NopeColor.swatch(theme.foreground))
+        #expect(start.period == NopeColor.swatch(theme.foreground))
+
+        // The cover is black in every theme, so its period is the lighter of the two colors.
+        let cover = StartMark.colors(on: .cover, isNightMode: false, drawing: drawn)
+        #expect(cover.letter == NopeColor.mark)
+        #expect(cover.period == NopeColor.swatch(theme.lighterColor))
+        #expect(theme.lighterColor.contrast(with: .black) >= 7, "\(theme)")
+    }
+
+    @Test func theCoversPeriodIsTheLighterColor() {
+        #expect(NopeTheme.hotPink.lighterColor == NopeTheme.hotPink.background)
+        #expect(NopeTheme.purpleAndYellow.lighterColor == NopeTheme.purpleAndYellow.foreground)
+    }
+
+    @Test(arguments: StartMark.Ground.allCases)
+    func theMarkIsAllWhiteUnderNightModesRed(ground: StartMark.Ground) {
+        let colors = StartMark.colors(on: ground, isNightMode: true)
+        #expect(colors.letter == NopeColor.nightInk)
+        #expect(colors.period == NopeColor.nightInk)
     }
 
     @Test func theFrameIsSeventyEightByFiftyFourAndCentered() {

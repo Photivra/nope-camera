@@ -108,8 +108,8 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `nightOutline` | `Color(red: 0.70, green: 0.125, blue: 0.10)` | `#B3201A` | Fixed | Night mode outline of an off control (3.1:1) |
 | `peaking` | `Color(red: 1, green: 0.2, blue: 0.85)` | `#FF33D9` | Fixed | Focus peaking only |
 | `launchBackground` | `Color(red: 0, green: 0, blue: 0)` | `#000000` | Fixed | The launch screen and the camera's background, in every appearance |
-| `mark` | `Color(red: 0.929, green: 0.929, blue: 0.933)` | `#EDEDEE` | Fixed | The launch mark's frame and "n", the icon's color |
-| `markPeriod` | `Color(red: 0.251, green: 0.784, blue: 0.878)` | `#40C8E0` | Fixed | The launch mark's period, the icon's color; not a status |
+| `mark` | `Color(red: 0.929, green: 0.929, blue: 0.933)` | `#EDEDEE` | Fixed | The launch mark's frame and "n", the icon's color; during the first start in another theme, `label` |
+| `markPeriod` | `Color(red: 0.251, green: 0.784, blue: 0.878)` | `#40C8E0` | Fixed | The launch mark's period, the icon's color; not a status. In another theme, `fact`; on the privacy cover, which is black in every theme, the lighter of the theme's two colors |
 | `background` | `Color.black` | `#000000` | B | The camera's rows, the viewer, Compare, and panels drawn on black (the guide's figures, the Q list, a badge's backing) |
 | `panel` | `Color.black` | `#000000` | Panel | Solid panels over the picture, and the dimming of the backing material |
 | `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on first run, the guide and camera access declined; white, as every screen is dark since 1.3.0 |
