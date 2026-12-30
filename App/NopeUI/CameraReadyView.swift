@@ -843,7 +843,7 @@ struct CameraReadyView: View {
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
         }
-        // The rows reach into the upper half of the Home indicator's inset (``stackedShutterRowReach``).
+        // The rows reach into the Home indicator's inset (``stackedShutterRowReach``).
         .padding(.bottom, -stackedShutterRowReach)
     }
 
@@ -1269,8 +1269,8 @@ struct CameraReadyView: View {
             height: max(size.height + stackedShutterRowReach - statusLineHeight - CameraLayout.shutterRowHeight, 0))
     }
 
-    /// How far the stacked layout's rows reach below the safe area, in points: the upper half of
-    /// the Home indicator's inset (``VideoPictureFrame/shutterRowReach(bottomInset:)``), as under a
+    /// How far the stacked layout's rows reach below the safe area, in points: the Home
+    /// indicator's inset (``VideoPictureFrame/shutterRowCenteringReach(bottomInset:)``), as under a
     /// wide video. The inset is empty space under the shutter, so the rows share it: the lens row
     /// is further from the picture and the shutter lower (the maintainer's decision of 2026-12-30:
     /// "since there is dead space under the record button and the row with the lenses is tight
@@ -1278,7 +1278,9 @@ struct CameraReadyView: View {
     /// safe area takes its touches because the camera's own view reaches the screen's lower edge
     /// (`reachingLowerEdge(wrap:)`).
     private var stackedShutterRowReach: CGFloat {
-        VideoPictureFrame.shutterRowReach(bottomInset: bottomInset)
+        // The whole inset, as a wide video's row, so the shutter is as far from the screen's edge
+        // as from the drive strip (the maintainer's decisions of 2026-12-30).
+        VideoPictureFrame.shutterRowCenteringReach(bottomInset: bottomInset)
     }
 
     /// Whether the lens row and drive strip overlay the bottom of the picture in the stacked
