@@ -136,6 +136,60 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
+    /// "Keep This Video?" (the maintainer's decisions of 2026-12-30): a video that still holds a detail the app
+    /// leaves out waits for the person's answer, also while the app is in the background. Delete Video
+    /// leaves no file and no Last Photo, Keep Video saves it, and the camera is ready after each. The
+    /// audit changes the text size and with it the layout, which closed the alert on an iPad: it shows
+    /// again. Escape is a device check (docs/TESTING.md, KB-8): a synthesized Escape didn't close the alert
+    /// in the iOS 27.2 Simulator; the cause isn't known. The words and the rules are unit tested
+    /// (`HeldRecordingTextTests`, `HeldRecordingQuestionTests`, `HeldRecordingTests`); this checks that the
+    /// alert is wired to them, which needs the running app.
+    @MainActor
+    func testAVideoThatHoldsADetailIsKeptOrDeleted() throws {
+        for answer in ["Delete Video", "Keep Video"] {
+            let keeps = answer != "Delete Video"
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedHeldVideo"])
+            let mode = app.buttons["cameraModeButton"]
+            XCTAssertTrue(mode.appears(timeout: 20), answer)
+            mode.tap()
+            let record = app.buttons["Record"]
+            XCTAssertTrue(record.appears(timeout: 10), answer)
+            record.tap()
+            let stop = app.buttons["Stop Recording"]
+            XCTAssertTrue(stop.appears(timeout: 5), answer)
+            stop.tap()
+
+            let alert = app.alerts["Keep This Video?"]
+            XCTAssertTrue(alert.appears(timeout: 10), "the camera didn't ask, \(answer)")
+            XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "It holds Location")).firstMatch.exists, answer)
+            XCTAssertEqual(alert.buttons.allElementsBoundByIndex.map(\.label).sorted(), ["Delete Video", "Keep Video"], answer)
+            XCTAssertFalse(app.buttons["Last Photo"].exists, "nothing is saved before the answer, \(answer)")
+            if keeps {
+                XCUIDevice.shared.press(.home)
+                XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+                app.activate()
+                XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the background")
+            } else {
+                try audit(app)
+                // Longer than the pause before a closed alert shows again.
+                settle()
+                XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the text size changed")
+            }
+            alert.buttons[answer].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5), answer)
+            XCTAssertTrue(record.appears(timeout: 10), "the camera isn't ready, \(answer)")
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { record.isEnabled }, "the camera isn't ready, \(answer)")
+            if keeps {
+                XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 10), "the kept video isn't in Last Photo")
+            } else {
+                settle()
+                XCTAssertFalse(app.buttons["Last Photo"].exists, "a deleted video is in Last Photo")
+            }
+            app.terminate()
+            XCTAssertEqual(scanTheContainer(), [], answer)
+        }
+    }
+
     /// A video wider than a photo is as wide as the screen on an iPhone, upright and held sideways, with
     /// the format, the sound meter, the format line and the lens row on it (issue #439; the maintainer's
     /// decision of 2026-12-29). The size and what lies on the picture's end are unit tested

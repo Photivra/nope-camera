@@ -2148,6 +2148,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 |---|---|
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedProRes422` | The rear lenses record Apple Log in ProRes 422 alone (`VideoUITests.swift`, `testVideoDetailsAtTheLargestTextSize`) |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedHeldVideo` | "Keep This Video?" (`VideoUITests.swift`, `testAVideoThatHoldsADetailIsKeptOrDeleted`): every recording still holds Location, so the camera asks; the question stays through the background, Delete Video leaves no file, Keep Video saves |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Save To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
@@ -3137,6 +3138,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | Video, ready to record, a 16:9 picture as wide as the screen, with the manual controls | default | left to right | dark | iPhone | all | `NopeAppUITests/testAWideVideoIsAsWideAsTheScreen` |
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
+| Camera | Video, asking whether to keep a video that holds a detail | default | left to right | dark | both | all | `NopeAppUITests/testAVideoThatHoldsADetailIsKeptOrDeleted` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, a good take offered | default | left to right | dark | both | all | `NopeAppUITests/testAGoodTakeIsMarkedOnADrive` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
@@ -6386,6 +6388,7 @@ Space uses the item, and Tab with H lists the commands. Apple's guide:
 | KB-5 | Open the viewer. Press the left and right arrow keys, then Tab through its controls, then Escape | The photo changes; every control is reached; Escape closes the viewer | | |
 | KB-6 | Turn Full Keyboard Access off. On the camera press Space once | One photo is saved. On iPad this is also the check of issue #145 | | |
 | KB-7 | With Full Keyboard Access off, press the left and right arrow keys in the viewer and in Quick Start | The photo or the page changes | | |
+| KB-8 | In a Debug build started with `-NopeSimulatedCamera manual -NopeSimulatedVideo -NopeSimulatedHeldVideo`, record a video, and press Escape when "Keep This Video?" shows | The alert closes, the video is kept, and the camera can record again | | |
 
 ### Part 5: text size and the display settings
 
