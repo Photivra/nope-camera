@@ -324,9 +324,6 @@ enum VideoPictureFrame {
         max(pictureHeight - (spaceHeight - shutterRowHeight - rowsHeight), 0)
     }
 
-    /// A size's longer side divided by its shorter one, or `nil` for no size or one without an area.
-    ///
-    /// - Parameter dimensions: The size, in pixels.
     /// A video's long side divided by its short side, as a length in the layout.
     ///
     /// - Parameter dimensions: The video's size, or `nil` when it isn't known.
@@ -335,6 +332,10 @@ enum VideoPictureFrame {
         longToShort(dimensions).map { CGFloat($0) }
     }
 
+    /// A size's longer side divided by its shorter one.
+    ///
+    /// - Parameter dimensions: The size, in pixels.
+    /// - Returns: The ratio, or `nil` for no size or one without an area.
     private static func longToShort(_ dimensions: PhotoDimensions?) -> Double? {
         guard let dimensions, dimensions.width > 0, dimensions.height > 0 else { return nil }
         return Double(max(dimensions.width, dimensions.height)) / Double(min(dimensions.width, dimensions.height))
