@@ -324,7 +324,9 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
   - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice:
     they are drawn exactly as chosen, never replaced by black, white or another color, and are
-    not checked for contrast.
+    not checked for contrast. So is an Overlay Opacity the person chose: its default passes in
+    every theme, and below a theme's passing value text and symbols get a thin edge instead of a
+    note (the maintainer's decision of 2026-12-30).
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.

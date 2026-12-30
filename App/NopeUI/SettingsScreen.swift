@@ -484,6 +484,8 @@ public struct SettingsScreen: View {
             WatchHapticsSettingsView(settings: settings)
         case .overlays:
             OverlaySettingsView(settings: settings)
+        case .overlayOpacity:
+            OverlayOpacitySettingsView(settings: settings)
         case .accessibility:
             AccessibilitySettingsView(
                 offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture)
@@ -828,6 +830,8 @@ public struct SettingsScreen: View {
             LastPhotoOpensSettingRow(settings: settings)
         case .overlays:
             pageRow(.overlays, value: OverlaySettingsView.summary(of: settings.overlays))
+        case .overlayOpacity:
+            pageRow(.overlayOpacity, value: OverlayOpacityText.value(settings.overlayOpacity))
         case .showProcessedMarker:
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsProcessedMarker }, set: { settings.setShowsProcessedMarker($0) }),

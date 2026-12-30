@@ -57,7 +57,7 @@ struct SettingsRootRowsTests {
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
-            .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode,
+            .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,

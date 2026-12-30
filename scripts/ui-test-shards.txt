@@ -957,3 +957,6 @@
 7 5 NopeAppUITests/testTheTextRuleTellsWholeTextsFromBrokenOnes 222e 134e
 7 3 NopeAppUITests/testTheTextRuleMeasuresAFindingByLaunchingAgain 119e 113e
 6 6 NopeAppUITests/testARecordingThatEndsAtAnotherTextSizeLeavesTheCameraInPlace 60e 2e
+1 2 NopeAppUITests/testOverlayOpacityPage 80e 80e
+2 3 NopeAppUITests/testOverlayOpacityPageAtTheLargestTextSize 60e 60e
+3 4 NopeAppUITests/testOverlayOpacityChangesTheBackgrounds 90e 90e

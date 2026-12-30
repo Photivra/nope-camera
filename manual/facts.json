@@ -19,6 +19,14 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
+  "overlayOpacity.default": {
+    "text": "90%",
+    "compare": "FactorySettingsConfig.values.overlayOpacity (App/NopeUI/Configs/FactorySettingsConfig.swift)"
+  },
+  "overlayOpacity.lowest": {
+    "text": "10%",
+    "compare": "The lower end of OverlayOpacity.percentRange (Sources/NopeCore/OverlayOpacity.swift)"
+  },
   "lensButtonsInMillimeters.default": {
     "text": "off",
     "compare": "FactorySettingsConfig.values.showsFocalLengths (App/NopeUI/Configs/FactorySettingsConfig.swift)"

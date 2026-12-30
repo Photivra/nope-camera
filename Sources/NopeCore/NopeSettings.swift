@@ -59,6 +59,15 @@ public final class NopeSettings {
     /// or ``setOverlays(_:)``.
     public private(set) var overlays: OverlayOptions
 
+    /// How solid the backgrounds of everything over the live picture are (issue #446), for the
+    /// interface to draw with; the package only stores it. One choice for Photo and Video, in the Lock
+    /// Screen camera's copy, and in no preset (``Key/presetExcludedKeys``). ``OverlayOpacity/solid``
+    /// where neither the person nor the app's factory settings chose one. It changes nothing in a
+    /// saved photo or video.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var overlayOpacity: OverlayOpacity
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default; the camera
     /// screen applies it with ``AutoControlIntent/setFastShutter(_:)``.
     public private(set) var fastShutter: FastShutter
@@ -437,6 +446,9 @@ public final class NopeSettings {
         // store, a preset) or an unknown one is the default, Photos.
         lastPhotoOpens = reader.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
         overlays = OverlayOptions(reader: reader)
+        overlayOpacity =
+            reader.object(forKey: Key.overlayOpacity) == nil
+            ? .solid : OverlayOpacity(percent: reader.integer(forKey: Key.overlayOpacity))
         // An unknown stored value, for example from a later version, falls back to the default.
         fastShutter = reader.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
         flashMode = reader.string(forKey: Key.flashMode).flatMap(FlashMode.init(rawValue:)) ?? .off
@@ -985,6 +997,7 @@ public final class NopeSettings {
             update(\.startsInCleanView, from: stored),
             update(\.lastPhotoOpens, from: stored),
             update(\.overlays, from: stored),
+            update(\.overlayOpacity, from: stored),
             update(\.fastShutter, from: stored),
             update(\.flashMode, from: stored),
             update(\.torchLevel, from: stored),
@@ -1403,6 +1416,14 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.correctsDistortion)
     }
 
+    /// Sets how solid the backgrounds over the live picture are, and saves the change.
+    ///
+    /// - Parameter opacity: The opacity, 10% to 100%.
+    public func setOverlayOpacity(_ opacity: OverlayOpacity) {
+        overlayOpacity = opacity
+        store.set(opacity.percent, forKey: Key.overlayOpacity)
+    }
+
     /// Sets Calibration, and saves the change, on the device only. The Light Meter shows the
     /// new value at once.
     ///
@@ -1477,11 +1498,13 @@ public final class NopeSettings {
     ///     when a preset from before 1.1.0, which holds no look, is applied.
     ///   - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
     ///     which holds none: Off, for Factory Defaults.
+    ///   - overlayOpacity: The overlay opacity to keep, or `nil` to keep the preset's, which holds
+    ///     none: the app's first value, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
         lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil,
-        meterMatch: MeterMatch? = nil
+        meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1506,6 +1529,9 @@ public final class NopeSettings {
         setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
         if let meterMatch {
             setMeterMatch(meterMatch)
+        }
+        if let overlayOpacity {
+            setOverlayOpacity(overlayOpacity)
         }
         if let look {
             storeCustomColors(look.colors)
@@ -1666,6 +1692,9 @@ public final class NopeSettings {
         /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
         /// snapshot and in presets.
         static let correctsDistortion = "NopeSettings.correctsDistortion"
+        /// The opacity of the backgrounds over the picture, a whole number of percent (issue #446);
+        /// presets leave it out (``presetExcludedKeys``).
+        static let overlayOpacity = "NopeSettings.overlayOpacity"
         /// Calibration, a whole number of thirds of a stop (issue #391). Inside
         /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
         static let meterMatch = "NopeSettings.meterMatch"
@@ -1683,10 +1712,12 @@ public final class NopeSettings {
         /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
         /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
         /// Opens, which is how the camera screen behaves, not how a photo is taken
-        /// (docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
-        /// device and the person's meter (issue #391).
+        /// (docs/design/release-1.1-final.md, 35.1); Calibration, which is about the
+        /// device and the person's meter (issue #391); and the overlay opacity, which is about the
+        /// person's eyes and the light they stand in, not how a photo is taken (issue #446).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
+            overlayOpacity,
         ])
     }
 }

@@ -24,6 +24,7 @@ extension NopeAppUITests {
         ("settings.fastShutter", "Fast Shutter", "Fast Shutter"),
         ("settings.shootingModes", "Shooting Modes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays", "Viewfinder Overlays"),
+        ("settings.overlayOpacity", "Overlay Opacity", "Overlay Opacity"),
         ("settings.accessibility", "Accessibility", "The Accessibility page"),
         ("settings.honesty", "Honesty", "The Honesty screen"),
         ("settings.about", "About and Licenses", "About and Licenses"),

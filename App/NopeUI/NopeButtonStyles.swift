@@ -309,6 +309,10 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
     /// - Parameter content: The content.
     @ViewBuilder private func filled(_ content: Content) -> some View {
         switch appearance.fill {
+        // A button that isn't selected follows Overlay Opacity where it lies on the picture itself
+        // (issue #446); a selected or disabled one keeps its solid fill.
+        case .color(let color) where color == NopeColor.controlFill:
+            content.modifier(NopeOnPictureFill(color: color, shape: shape))
         case .color(let color): content.background(color, in: shape)
         case .material(let material): content.nopeBackground(material, in: shape)
         case .none: content

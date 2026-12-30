@@ -68,7 +68,7 @@ enum SettingsRootRows {
             // in both. Keep
             // Night Mode After Astro stays under Night Mode, which it belongs to.
             rows: [
-                .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
+                .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
                 .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports

@@ -286,7 +286,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysZebraLevel = "settings.overlays.zebraLevel"
     /// False Color, on Viewfinder Overlays.
     case overlaysFalseColor = "settings.overlays.falseColor"
-    /// The Too Close Hint switch, after Viewfinder Overlays, where the ultra wide lens can autofocus:
+    /// The Overlay Opacity row and page, after Viewfinder Overlays (issue #446).
+    case overlayOpacity = "settings.overlayOpacity"
+    /// The Too Close Hint switch, after Overlay Opacity, where the ultra wide lens can autofocus:
     /// whether the camera says, in Photo and in Video, that the subject may be too close to focus.
     case tooCloseHint = "settings.tooCloseHint"
     /// The Lens Buttons in mm switch, after Too Close Hint, where the camera shows lens buttons:
@@ -379,7 +381,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl,
-            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
+            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
             nil
@@ -444,7 +446,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
+            .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
@@ -530,6 +532,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoWatchHaptics = "settings.video.watchHaptics"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
+    /// Overlay Opacity (issue #446).
+    case overlayOpacity = "settings.overlayOpacity"
     /// Accessibility.
     case accessibility = "settings.accessibility"
     /// Honesty.
@@ -977,6 +981,8 @@ enum SettingsText {
     static let lastPhotoOpens = LocalizedStringResource("Last Photo Opens", bundle: bundle, comment: "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.")
     /// "Viewfinder Overlays".
     static let overlays = LocalizedStringResource("Viewfinder Overlays", bundle: bundle, comment: "Settings row and screen title: the grid, level, focus peaking, histogram and live readout drawn over the viewfinder.")
+    /// "Overlay Opacity".
+    static let overlayOpacity = LocalizedStringResource("Overlay Opacity", bundle: bundle, comment: "Row in Settings › Screen, its page's title and their Voice Control name: how solid the backgrounds of everything the camera draws over the picture are, from 10% to 100% (issue #446).")
     /// "Grid".
     static let grid = LocalizedStringResource("Grid", bundle: bundle, comment: "Name of the switch and quick control that draws guide lines over the viewfinder.")
     /// "Grid Style".
@@ -1195,6 +1201,7 @@ enum SettingsText {
         case .startInCleanView: startInCleanView
         case .lastPhotoOpens: lastPhotoOpens
         case .overlays: overlays
+        case .overlayOpacity: overlayOpacity
         case .overlaysGrid: grid
         case .overlaysGridStyle: gridStyle
         case .overlaysLevel: level
@@ -1399,6 +1406,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Too Close Hint", defaultValue: "close-up, macro, near, distance, focus, blurry, ultra wide, notice, warning", bundle: bundle, comment: "Settings search keywords for Too Close Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint that the subject may be too close to focus. Ultra Wide is a lens; use the same translation as the lens's name.")
         case .lensButtonsInMillimeters:
             LocalizedStringResource("Search keywords: Lens Buttons in mm", defaultValue: "focal length, millimeters, millimetres, 35 mm equivalent, 24 mm, lens labels, lens names, zoom, 1×", bundle: bundle, comment: "Settings search keywords for Lens Buttons in mm, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that shows the lens buttons as focal lengths in millimeters.")
+        case .overlayOpacity:
+            LocalizedStringResource("Search keywords: Overlay Opacity", defaultValue: "transparency, transparent, see-through, background, solid, dim, darker, lighter, slider, percent", bundle: bundle, comment: "Settings search keywords for Overlay Opacity, separated by commas. Not shown on screen: list the words people in your language would type to change how much of the picture shows through the backgrounds of the camera's controls and graphs.")
         case .overlaysPeakingColor:
             LocalizedStringResource("Search keywords: Peaking Color", defaultValue: "focus peaking, colour, magenta, red, green, blue, white, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.")
         case .overlaysPeakingStrength:

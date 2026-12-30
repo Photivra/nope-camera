@@ -148,6 +148,9 @@ struct AppConfigurationTests {
         #expect(values.showsProcessedMarker)
         #expect(values.showsNoRAWOnLensButtons)
         #expect(!values.showsFocalLengths)
+        // The one default of every theme, and the drawing's own copy of it (issue #446).
+        #expect(values.overlayOpacity.percent == 90)
+        #expect(values.overlayOpacity.fraction == NopeMaterial.defaultOverlayOpacity)
         // Distortion Correction is off (decision 211, item A7, as decided by the maintainer on
         // 2026-12-19): processed photos are asked for as before the setting existed.
         #expect(!values.correctsDistortion)

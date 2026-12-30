@@ -633,6 +633,8 @@ struct CameraReadyView: View {
         .environment(\.lensesAreInVideo, model.video.isOn)
         // Whether the lens views name a lens by its focal length in millimeters, in Photo and in Video.
         .environment(\.showsLensFocalLengths, settings.showsFocalLengths)
+        // How solid the backgrounds over the picture are, and how strong the marks on it (issue #446).
+        .environment(\.overlayOpacity, settings.overlayOpacity.fraction)
         // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsManualTools || model.isViewerOpen)
@@ -1263,6 +1265,8 @@ struct CameraReadyView: View {
                         Color.clear.frame(height: wideVideoRowsHeight)
                     } else if showsControls {
                         lensRow
+                            // On the picture the buttons' fill follows Overlay Opacity (issue #446).
+                            .environment(\.controlsLieOnPicture, !wideVideoLensRowLiesUnderPicture)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
