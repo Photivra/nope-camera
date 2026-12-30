@@ -6388,6 +6388,7 @@ Space uses the item, and Tab with H lists the commands. Apple's guide:
 | KB-5 | Open the viewer. Press the left and right arrow keys, then Tab through its controls, then Escape | The photo changes; every control is reached; Escape closes the viewer | | |
 | KB-6 | Turn Full Keyboard Access off. On the camera press Space once | One photo is saved. On iPad this is also the check of issue #145 | | |
 | KB-7 | With Full Keyboard Access off, press the left and right arrow keys in the viewer and in Quick Start | The photo or the page changes | | |
+| KB-8 | In a Debug build started with `-NopeSimulatedCamera manual -NopeSimulatedVideo -NopeSimulatedHeldVideo`, record a video, and press Escape when "Keep This Video?" shows | The alert closes, the video is kept, and the camera can record again | | |
 
 ### Part 5: text size and the display settings
 

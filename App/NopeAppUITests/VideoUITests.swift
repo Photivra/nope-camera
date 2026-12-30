@@ -138,13 +138,16 @@ extension NopeAppUITests {
 
     /// "Keep This Video?" (the maintainer's decisions of 2026-12-30): a video that still holds a detail the app
     /// leaves out waits for the person's answer, also while the app is in the background. Delete Video
-    /// leaves no file and no Last Photo, Keep Video saves it, and the camera is ready after each. The words
-    /// and the rules are unit tested (`HeldRecordingTextTests`, `HeldRecordingTests`); this checks that the
+    /// leaves no file and no Last Photo, Keep Video saves it, and the camera is ready after each. The
+    /// audit changes the text size and with it the layout, which closed the alert on an iPad: it shows
+    /// again. Escape is a device check (docs/TESTING.md, KB-8): a synthesized Escape didn't close the alert
+    /// in the iOS 27.2 Simulator; the cause isn't known. The words and the rules are unit tested
+    /// (`HeldRecordingTextTests`, `HeldRecordingQuestionTests`, `HeldRecordingTests`); this checks that the
     /// alert is wired to them, which needs the running app.
     @MainActor
     func testAVideoThatHoldsADetailIsKeptOrDeleted() throws {
-        for keeps in [false, true] {
-            let answer = keeps ? "Keep Video" : "Delete Video"
+        for answer in ["Delete Video", "Keep Video"] {
+            let keeps = answer != "Delete Video"
             let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedHeldVideo"])
             let mode = app.buttons["cameraModeButton"]
             XCTAssertTrue(mode.appears(timeout: 20), answer)
@@ -159,6 +162,7 @@ extension NopeAppUITests {
             let alert = app.alerts["Keep This Video?"]
             XCTAssertTrue(alert.appears(timeout: 10), "the camera didn't ask, \(answer)")
             XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "It holds Location")).firstMatch.exists, answer)
+            XCTAssertEqual(alert.buttons.allElementsBoundByIndex.map(\.label).sorted(), ["Delete Video", "Keep Video"], answer)
             XCTAssertFalse(app.buttons["Last Photo"].exists, "nothing is saved before the answer, \(answer)")
             if keeps {
                 XCUIDevice.shared.press(.home)
@@ -167,6 +171,9 @@ extension NopeAppUITests {
                 XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the background")
             } else {
                 try audit(app)
+                // Longer than the pause before a closed alert shows again.
+                settle()
+                XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the text size changed")
             }
             alert.buttons[answer].tap()
             XCTAssertTrue(alert.waitForNonExistence(timeout: 5), answer)

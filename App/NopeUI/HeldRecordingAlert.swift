@@ -4,10 +4,15 @@ import SwiftUI
 /// The "Keep This Video?" alert (the maintainer's decisions of 2026-12-30): shown while the video
 /// being saved still holds a detail the app normally leaves out and couldn't remove
 /// (`VideoModel.heldDetails`). The video stays where it was recorded until the person answers:
-/// Keep Video saves it as it is, Delete Video deletes it. The alert is the system's.
+/// Keep Video saves it as it is, Delete Video deletes it. Escape is Keep Video, the answer that loses
+/// nothing. If iOS closes the alert without a press, it shows again (``HeldRecordingQuestion``). The alert
+/// is the system's.
 struct HeldRecordingAlert: ViewModifier {
     /// The camera model.
     let model: CameraModel
+
+    /// Whether the alert is shown, and answered.
+    @State private var question = HeldRecordingQuestion()
 
     /// Creates the modifier.
     ///
@@ -21,26 +26,40 @@ struct HeldRecordingAlert: ViewModifier {
     /// - Parameter content: The camera screen.
     /// - Returns: The view.
     func body(content: Content) -> some View {
+        let isHeld = model.video.heldDetails != nil
         content.alert(
             Text(verbatim: HeldRecordingText.title),
-            isPresented: Binding(
-                get: { model.video.heldDetails != nil },
-                // The system closes an alert only through one of its buttons, which answer.
-                set: { _ in }),
+            isPresented: $question.isShown,
             presenting: model.video.heldDetails
         ) { _ in
             Button(role: .destructive) {
-                Task { await model.send(.video(.answerHeldRecording(keep: false))) }
+                answer(keep: false)
             } label: {
                 Text(verbatim: HeldRecordingText.delete)
             }
-            Button {
-                Task { await model.send(.video(.answerHeldRecording(keep: true))) }
+            // The cancel role: without one, iOS adds a Cancel button of its own, which answers nothing.
+            Button(role: .cancel) {
+                answer(keep: true)
             } label: {
                 Text(verbatim: HeldRecordingText.keep)
             }
         } message: { details in
             Text(verbatim: HeldRecordingText.message(for: details))
         }
+        .onChange(of: isHeld, initial: true) { _, isHeld in question.follow(isHeld: isHeld) }
+        .task(id: question) {
+            guard question.showsAgain(isHeld: isHeld) else { return }
+            try? await Task.sleep(for: HeldRecordingQuestion.pauseBeforeShowingAgain)
+            guard !Task.isCancelled, question.showsAgain(isHeld: model.video.heldDetails != nil) else { return }
+            question.isShown = true
+        }
+    }
+
+    /// Sends the person's answer.
+    ///
+    /// - Parameter keep: Whether to save the video as it is, rather than delete it.
+    private func answer(keep: Bool) {
+        question.answer()
+        Task { await model.send(.video(.answerHeldRecording(keep: keep))) }
     }
 }
