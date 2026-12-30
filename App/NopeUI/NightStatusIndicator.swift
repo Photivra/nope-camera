@@ -70,6 +70,11 @@ struct SystemBarsModifier: ViewModifier {
     /// - Parameter content: The screen.
     func body(content: Content) -> some View {
         content
+            .environment(
+                \.keptBarInsets,
+                EdgeInsets(
+                    top: CGFloat(keptTopInset.keptInset(borrowing: borrowsInset)), leading: CGFloat(keptLeadingInset.keptInset),
+                    bottom: 0, trailing: CGFloat(keptTrailingInset.keptInset)))
             // The kept inset: what the hidden bar took from the safe area, given back.
             .safeAreaPadding(.top, CGFloat(keptTopInset.extraInset(borrowing: borrowsInset)))
             .safeAreaPadding(.leading, CGFloat(keptLeadingInset.extraInset))

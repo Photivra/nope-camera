@@ -61,7 +61,15 @@ extension NopeAppUITests {
             return CGPoint(x: shutter.midX, y: shutter.maxY + 8)
         }
         let quick = app.buttons["Quick Menu"].frame
-        return CGPoint(x: (shutter.maxX + quick.minX) / 2, y: shutter.midY)
+        return CGPoint(x: (shutter.maxX + quick.minX) / 2, y: startOfSwipeDown(app, shutter))
+    }
+
+    /// How high a 70-point swipe down over a control starts: at the control's middle, or higher
+    /// where the swipe would leave the screen before its 60 points are done. On a 375 × 667 point
+    /// iPhone the shutter's middle is 42 points above the lower edge. It always starts on the control.
+    @MainActor
+    func startOfSwipeDown(_ app: XCUIApplication, _ control: CGRect) -> CGFloat {
+        min(control.midY, max(app.windows.firstMatch.frame.maxY - 72, control.minY + 4))
     }
 
     /// The camera with its controls, ready.
@@ -115,12 +123,12 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(lastPhoto(app, says: "Saved."))
         let quick = app.buttons["Quick Menu"]
-        swipe(app, from: CGPoint(x: quick.frame.midX, y: quick.frame.midY), dy: 70)
+        swipe(app, from: CGPoint(x: quick.frame.midX, y: startOfSwipeDown(app, quick.frame)), dy: 70)
         XCTAssertTrue(cleanViewStays(app, false), "a swipe from Q hid the controls")
         // A press on Q opens it; close it again if the drag counted as one.
         if app.descendants(matching: .any)["quickMenu"].exists { quick.tap() }
         let shutter = app.buttons["Take Photo"].frame
-        swipe(app, from: CGPoint(x: shutter.midX, y: shutter.midY), dy: 70)
+        swipe(app, from: CGPoint(x: shutter.midX, y: startOfSwipeDown(app, shutter)), dy: 70)
         XCTAssertTrue(cleanViewStays(app, false), "a swipe from the shutter hid the controls")
         // Clean view from Q, then a swipe up from the shutter, where clean view puts it (the
         // shutter row takes the rows' height on iPhone).
@@ -148,7 +156,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Quick Menu"].appears(timeout: 10))
         settle()
         XCTAssertFalse(shutter.isEnabled)
-        swipe(app, from: CGPoint(x: shutter.frame.midX, y: shutter.frame.midY), dy: 70)
+        swipe(app, from: CGPoint(x: shutter.frame.midX, y: startOfSwipeDown(app, shutter.frame)), dy: 70)
         XCTAssertTrue(cleanViewStays(app, false), "a swipe from the unavailable shutter hid the controls")
         // The empty area beside it still takes the swipe.
         swipe(app, from: emptyPointBelowThePicture(app), dy: 70)

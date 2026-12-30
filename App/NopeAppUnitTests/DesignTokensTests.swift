@@ -875,17 +875,12 @@ struct NopeButtonStylesTests {
     }
 
     /// The Controls button can be drawn and turns clean view off (its look is measured on screen
-    /// by `CleanViewContrastUITests`). Its word grows up to XXXL upright and up to Large while
-    /// the iPhone is sideways.
+    /// by `CleanViewContrastUITests`).
     @Test func showControlsCanBeDrawnAndActs() {
         var opened = false
         let button = ShowControlsButton { opened = true }
         _ = button.body
         button.action()
         #expect(opened)
-        #expect(!button.isLetter)
-        #expect(ShowControlsButton(isLetter: true) {}.isLetter)
-        #expect(ShowControlsButton.largestTextSize(isSideways: false) == .xxxLarge)
-        #expect(ShowControlsButton.largestTextSize(isSideways: true) == .large)
     }
 }

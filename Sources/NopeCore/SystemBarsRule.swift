@@ -200,7 +200,9 @@ public struct KeptTopInset: Equatable, Sendable {
     /// Takes a new measurement of the window and its safe area.
     ///
     /// The window size is rounded to whole points. With the status bar showing, the inset is
-    /// remembered for this window size, never smaller than one remembered before in it. With the
+    /// remembered for this window size, never smaller than one remembered before in it; a first
+    /// inset of zero is not remembered unless the window is vertically compact, because the
+    /// system may not have drawn the bar yet. With the
     /// bar hidden, in a window size with none remembered yet, an inset above zero is remembered:
     /// hiding the bar left it, so the bar would not add to it. An inset of zero with the bar
     /// hidden says nothing about the bar.
@@ -219,6 +221,13 @@ public struct KeptTopInset: Equatable, Sendable {
         // The larger of the two: a measurement made just after the bar was asked back can still
         // see the inset without it, for the moment before the system shows the bar.
         if !isStatusBarHidden {
+            // A first inset of zero in a window that has a status bar says nothing yet: at a
+            // launch into clean view with the iPhone held sideways iOS reported 0 before it
+            // drew the bar, the camera took that for the bar's, hid the bar and laid itself out
+            // 20 points higher until the controls first showed (a 4.7-inch iPhone in the
+            // Simulator: the picture opened at 22 points and moved to 32). The bar stays for the
+            // next measurement.
+            guard inset > 0 || isCompactHeight || rememberedInsets[size] != nil else { return }
             let measured = max(rememberedInsets[size] ?? inset, inset)
             rememberedInsets[size] = measured
             lastInsetsWithStatusBar[isCompactHeight] = measured

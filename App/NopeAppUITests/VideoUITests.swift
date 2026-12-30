@@ -29,6 +29,9 @@ extension NopeAppUITests {
         let showsWord = manual.width > 60
         let lenses = ["Ultra Wide", "Wide", "Telephoto"].map { app.buttons[$0] }.filter(\.exists)
             .map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        // Lens buttons in a column, as in the side strip of the iPhone Duo: there is no row, and Manual
+        // Controls shows its letter, because the word is wider than the strip.
+        if lenses.height > lenses.width { return }
         // The room on each side of the centered lens group, in the row's 16-point margins. The
         // simulated telephoto's "No RAW" makes the group wider than most iPhones' own.
         let room = (app.windows.firstMatch.frame.width - 2 * 16 - lenses.width - 2 * 4) / 2
@@ -190,6 +193,44 @@ extension NopeAppUITests {
         }
     }
 
+    /// When an iPhone is turned during a recording, the sound meter, the format, the format line and the
+    /// recording's clock are each shown once, in 16:9 and in open gate, whichever way the recording
+    /// started: on a 440 × 956 point iPhone the meter and the line of an open gate recording started
+    /// upright were beside the picture and on it after the turn (iOS 27.2 Simulator, 2026-12-30). Which
+    /// rows are drawn where follows the turn of the running app, which a unit test can't make.
+    @MainActor
+    func testTheStatusIsShownOnceAfterATurnDuringARecording() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera has one place for the status")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for (format, arguments) in [("16:9", []), ("open gate", ["-NopeSimulatedOpenGate"])] {
+            for (start, end) in [(UIDeviceOrientation.portrait, UIDeviceOrientation.landscapeLeft), (.landscapeLeft, .portrait)] {
+                let context = "\(format), started \(start == .portrait ? "upright" : "sideways")"
+                XCUIDevice.shared.orientation = start
+                let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+                let mode = app.buttons["cameraModeButton"]
+                XCTAssertTrue(mode.appears(timeout: 20), context)
+                mode.tap()
+                let record = app.buttons["Record"]
+                XCTAssertTrue(record.appears(timeout: 10), context)
+                record.tap()
+                XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 10), context)
+                XCUIDevice.shared.orientation = end
+                settle()
+                for identifier in ["soundMeter", "videoFormatLine", "videoFormatStatus", "recordingClock"] {
+                    let shown = app.descendants(matching: .any).matching(identifier: identifier)
+                    /// The elements' frames, one for each place on the screen.
+                    func places() -> [CGRect] {
+                        shown.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }.reduce(into: []) { found, frame in
+                            if !found.contains(where: { $0.intersects(frame) }) { found.append(frame) }
+                        }
+                    }
+                    XCTAssertTrue(waitUntil(timeout: .seconds(5)) { places().count == 1 }, "\(context): \(identifier) at \(places())")
+                }
+                app.terminate()
+            }
+        }
+    }
+
     /// A video wider than a photo is as wide as the screen on an iPhone, upright and held sideways, with
     /// the format, the sound meter, the format line and the lens row on it (issue #439; the maintainer's
     /// decision of 2026-12-29). The size and what lies on the picture's end are unit tested
@@ -220,6 +261,24 @@ extension NopeAppUITests {
         func isOnThePicture(_ identifier: String) -> Bool {
             let frame = frame(identifier)
             return !frame.isEmpty && area.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
+
+        // With the controls in a strip beside the picture, as on the closed iPhone Duo, the video has
+        // its own shape in all the space beside the strip: as wide as that space or as tall as the
+        // window, whichever it reaches first (362 x 644 of 382 x 678 measured, inside the safe area).
+        // The record button is beside it, never on it. The stacked layout's rows are not there.
+        if record.frame.minX >= area.frame.maxX - 0.5 {
+            let besideStrip = record.frame.minX - window.minX
+            let fillsTheSpace = {
+                area.frame.width >= besideStrip * 0.87 || area.frame.height >= window.height * 0.87
+            }
+            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { fillsTheSpace() }, "\(area.frame) in \(window), the record button \(record.frame)")
+            XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
+            XCTAssertGreaterThanOrEqual(record.frame.width, 44.5, "the record button is too small: \(record.frame)")
+            XCTAssertLessThanOrEqual(record.frame.maxX, window.maxX, "the record button leaves the screen")
+            XCTAssertTrue(record.isHittable)
+            try app.performCompleteAccessibilityAudit { _ in false }
+            return
         }
 
         // Upright: the screen's width, or on an iPhone with a Home button as much of it as leaves the

@@ -187,8 +187,8 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   an iPhone: "Make record button not be on scene"). Where the picture leaves it less than its 88 points
   inside the safe area, three things give way, in this order:
   1. The row goes down into the upper half of the inset under the space, 17 of 34 points, clear of the
-     Home indicator (`VideoPictureFrame.shutterRowDrop`): 13.6 points on a 440 × 956 screen, where the
-     shutter is then midway between the picture and the lowest place it may have.
+     Home indicator (`VideoPictureFrame.shutterRowLeastDrop`), and from 2026-12-30 as far as evens the empty space
+     above and under the shutter (section 1.13): all 17 points on a 440 × 956 screen, by the rule, not measured.
   2. The shutter gets smaller, with its row, down to 45 points across (the maintainer's decision of
      2026-12-29: "we can make record button smaller as needed.. 45 pix wide is min";
      `VideoPictureFrame.shutterRowHeight`, `shutterDiameter`): 68 points on 402 × 874, 65 on 393 × 852,
@@ -221,11 +221,96 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Show Controls is a round "C" in Video held sideways** (the maintainer's decision of 2026-12-29), on
   every iPhone, always. Turned upright there, the word's capsule is 85 points long: 5 points from the
   picture in the 88-point shutter row (measured at 440 points), onto the picture under a lower row and,
-  at 375 × 667, past the screen's edge. Upright, in Photo and in the column layout it is the word.
+  at 375 × 667, past the screen's edge. From 2026-12-30 it is the round "C" everywhere, upright in Photo included (the maintainer's decision: "get rid of the
+  control button version with the word written and replace it with the other version everywhere in the
+  app"); before that decision, the same day, in Photo held sideways too
+  (at 375 × 667 the word ended at the screen's edge), in the column layout, and wherever Pause stands
+  beside it; it is 52 points, as Last Photo. Upright in Photo it is the word.
   VoiceOver and Voice Control names don't change.
 - **Cost.** The rows sit lower in Video than in Photo, so they move when the mode changes, the shutter by up to 17 points, and the lens row covers part of the picture.
 - **Tests.** `VideoPictureFrameTests`; `testAWideVideoIsAsWideAsTheScreen` for the running layout; the
   device checks in docs/TESTING.md, "A wide video as wide as the screen".
+
+### 1.11 Video's status off the picture wherever there is room (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-29 ("when space allows move the overlayed items off the screen"): in
+the column layout the room for Video's status counts the space above the picture's area and the black bar a
+video leaves inside it, and the rows stand at the video's own edge. The gap is 8 pt, or what the space
+leaves down to 4 pt. With the controls in a side strip (1.10) a video has its own shape and fills the
+height, so there the status stays on the picture. Photo follows the same rule since 2026-12-30: its format
+above the picture and its drive strip under it where the space holds both, as on an iPad held upright and
+the iPhone Duo closed or open and turned. Not compiled or run.
+
+### 1.12 Open gate: the status above the picture on an iPhone (1.3.0, issue 439)
+
+The maintainer's request of 2026-12-30: with open gate the wide layout left its empty space between the
+picture and the lens row. The picture is moved down by that space, to the lens row, in both holds, so it
+never moves between states. Upright, as many of the status's rows as the space holds with 8 pt gaps lie
+above the picture: the status row first (the recording's clock and the format, the larger one and the one
+people read most), then the sound meter's row. A row that doesn't fit stays on the picture. Held sideways
+the rows stay on the picture, which turns upright. Worked out, not measured: both rows at 440 and 430 pt
+wide, the status row at 402, 393 and 375 × 812, none at 375 × 667. Where a row wraps to two lines when a
+recording starts it may go back onto the picture; to be measured.
+
+### 1.10 Controls in the strip beside the picture (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-29, for the outer display of an iPhone Duo: where the safe area leaves
+a strip beside the picture at least as wide as the shutter with 4 pt on each side, the controls stand in
+that strip in the column layout, under the system's clock, and the picture has the whole safe area. Apple's
+"Designing for iPhone Duo" places an app's controls on that side of the outer display. The rule reads the
+trailing inset, not the device. In the Simulator the strip is 84 pt wide and iOS reports its own area as the strip's first 174 pt,
+so the column starts at 182 pt; a measured constant until the camera reads the area itself. The column
+reaches the screen's lower edge. To fit, the shutter is 60 pt and Q 44 pt there, the parts are 8 pt apart,
+the part under the shutter keeps one height in every state so the shutter never moves, and the Photo and
+Video button and Switch Camera leave during a recording. Show Controls is the round "C". A 16:9 video is
+362 × 644 pt there (measured in the Simulator; 340 × 604 before).
+At accessibility text sizes the scrolling layout stays. Not compiled, run or seen on a device; whether the
+column's controls all fit in the strip's height, and how the screen reads held sideways, is open.
+
+### 1.13 Even space above and under the controls (1.3.0, issue 439)
+
+The maintainer's decision of 2026-12-30, of Photo on a 375 × 812 screen: "since there is dead space under
+the record button and the row with the lenses is tight against the frame, even out the space above and
+below the controls to be proportional as possible. that would be an overall rule for all views". The Home
+indicator's inset counts as empty space under the shutter. The picture is never smaller for it. Nothing
+here is compiled or measured yet; the numbers are worked out from the rules.
+
+- **Photo, stacked layout.** The rows reach into the upper half of the inset (17 of 34 points, as a wide
+  video's shutter row does), so the spare height of 1.2 and 1.7 is 17 points more and is shared by the same
+  rule. This replaces "Only make changes on devices that have enough room" of 1.7 for screens with the
+  inset. Row gap and space above the lens row: 375 × 812: 5 and 0, and the rows no longer overlay the
+  picture; 393 × 852: 8, 0; 402 × 874 and 390 × 844: 8, 6; 414 × 896: 13, 11; 430 × 932: 14, 12; 440 × 956
+  and 428 × 926: 16, 14. A 375 × 667 screen has no inset and stays as it is.
+- **A wide video.** The shutter row goes down until the space above the shutter equals the space under it,
+  down to the screen's end, never less than the picture needs and never past the upper half of the inset
+  (`VideoPictureFrame.shutterRowDrop(least:above:below:shares:reach:)`). With the lens row under the
+  picture (open gate), what the move adds is shared by the three gaps above the status, above the lens
+  buttons and above the shutter. The move is kept for the length of a recording.
+- **iPhone Duo.** The picture starts at the screen's leading edge and is centered in the screen's height,
+  closed, open like a book, and open and turned (the maintainer's decisions of 2026-12-30). Beside a side
+  strip a picture as tall as the safe area goes half of the Home indicator's inset down (measured in the
+  iOS 27.2 Simulator: closed 16:9 17 points above and under, open gate 72 and 72). Open and turned, the
+  status above the picture stays inside the safe area: in the clock's band its button took no touches
+  above the safe area's edge, so the picture is only as near the middle as its status allows. An iPad's picture stays centered in
+  the space beside its column.
+- **iPad and iPhone Duo.** The column's buttons stand midway between the picture's edge and the screen's edge
+  (`VideoPictureFrame.columnControlsShift`; the maintainer's decision of 2026-12-30). On a 13-inch iPad the
+  shutter had 11 points to the picture and 22 to the edge; the picture stays where it is. On an iPhone Duo the
+  picture is at the leading edge, so the buttons move by half of the black beside it; not measured yet.
+
+In Video the row may take the whole inset (`VideoPictureFrame.shutterRowCenteringReach`), so the shutter stands
+midway between the picture's end and the screen's edge, upright and held sideways (the maintainer's decisions of
+2026-12-30: "center the buttons horizontally in the column beside the frame", then "center them vertically in the
+row under the frames"). The picture's size still comes from half the inset, so it does not change. Not measured.
+
+**Photo's rows, from 2026-12-30.** This replaces the shares of 1.2 and 1.7. The rows reach into the whole Home
+indicator inset, and the spare height is shared in quarters: above the lens row, between the lens row and the
+drive strip, above the shutter and under it (`CameraLayout.rowGap`, `lensRowTopGap`), on every iPhone with spare
+height, so the picture's end, the lens controls, the strip, the shutter and the screen's edge stand evenly apart
+(the maintainer: "keep the spacing around the button columns proportional"). Measured before, in points, iOS 27.2
+Simulator: 6, 11, 10, 27 at 375 × 812; 12, 14, 13, 29 at 402 × 874; 18, 20, 18, 35 at 430 × 932; 20, 22, 20, 37
+at 440 × 956. By the rule, not measured: about 13, 17, 23 and 25 points each. A 375 × 667 screen has no spare
+height and is unchanged.
 
 ## 2. The how-to-use guide (issue 117)
 

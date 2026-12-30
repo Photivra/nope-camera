@@ -22,11 +22,11 @@ including Q. You can still take photos as usual.
 1. Tap **Q**, then **{ui:Hide Controls}**. Or swipe down on the picture, or on the empty
    space below it (beside it on iPad).
 
-   ![The camera in clean view: the picture, the shutter, and the Controls button beside it.](shot:camera-clean-view)
-   Clean view keeps the shutter and the Controls button.
+   ![The camera in clean view: the picture, the shutter, and the round C button beside it.](shot:camera-clean-view)
+   Clean view keeps the shutter and the round C button.
 
-2. To bring the controls back, tap **{ui:Controls}**, in the place of the last photo.
-   Or swipe up in the same places. Held sideways in Video, the button is a round **C**.
+2. To bring the controls back, tap the round **C**, in the place of the last photo.
+   Or swipe up in the same places.
 
 ## Start in clean view {#start}
 
@@ -46,4 +46,4 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
   fade the Home indicator, and a swipe up from the bottom edge still goes Home.
 - A swipe that starts on a control doesn't hide or show the controls. At the largest text
   sizes the swipe is off. Use **{ui:Hide Controls}** and
-  **{ui:Controls}** instead.
+  the round **C** instead.

@@ -54,13 +54,144 @@ enum CameraLayout: Equatable {
     ///   - size: The space the camera screen has, inside the safe area.
     ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
     ///   - isRegularSize: Whether both size classes are regular, as in a full-size iPad window.
+    ///   - hasSideStrip: Whether the controls stand in a strip beside the safe area
+    ///     (``hasSideStrip(trailingInset:)``). `false` by default.
     /// - Returns: The arrangement.
-    static func arrangement(for size: CGSize, isAccessibilitySize: Bool, isRegularSize: Bool) -> CameraLayout {
+    static func arrangement(
+        for size: CGSize, isAccessibilitySize: Bool, isRegularSize: Bool, hasSideStrip: Bool = false
+    ) -> CameraLayout {
         // At accessibility sizes every window scrolls: only the scrolling layout has room for
         // the enlarged manual controls list, so every control stays settable.
         if isAccessibilitySize { return .scrolling }
-        if size.width > size.height { return .column }
+        if size.width > size.height || hasSideStrip { return .column }
         return isRegularSize ? .column : .stacked
+    }
+
+    /// Whether the controls stand in the strip the system keeps beside the safe area, with the
+    /// picture beside them (the maintainer's decision of 2026-12-29): the strip is at least as
+    /// wide as the shutter with 4 points on each side. On the outer display of an iPhone Duo the
+    /// system's clock stands at the top of such a strip, 84 points wide in the Simulator, and the
+    /// rest of it is empty; Apple's guidance puts an app's controls there ("Designing for iPhone
+    /// Duo", Human Interface Guidelines). No other iPhone or iPad has a trailing inset this wide
+    /// in a window taller than wide.
+    ///
+    /// - Parameter trailingInset: The safe area's trailing inset, in points.
+    /// - Returns: `true` when the strip holds the controls.
+    static func hasSideStrip(trailingInset: CGFloat) -> Bool {
+        trailingInset >= NopeSize.shutter + 2 * NopeSpace.xxs
+    }
+
+    /// The height at the top of the side strip that the system keeps for itself, in points, with
+    /// 8 points under it: on the iPhone Duo's outer display iOS reports that area as 174 points
+    /// tall (read in the Simulator, 2026-12-29). The camera reads the area from the system
+    /// (`GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)`, iOS 27.1); without a
+    /// region in the strip it is the measured 174 points.
+    ///
+    /// - Parameters:
+    ///   - regions: The areas the system keeps for itself, in the whole screen's coordinates.
+    ///   - width: The whole screen's width, in points: the strip's area ends there.
+    /// - Returns: The height, in points.
+    static func sideStripStatusHeight(regions: [CGRect], width: CGFloat) -> CGFloat {
+        // Half a point for rounding: the clock's area reaches the screen's trailing edge.
+        let inStrip = regions.filter { $0.maxX >= width - 0.5 }
+        return (inStrip.map(\.maxY).max() ?? 174) + NopeSpace.xs
+    }
+
+    /// The areas the system keeps for itself over a view, in the view's coordinates: the camera, and
+    /// beside it the clock and the Wi-Fi sign of a closed iPhone Duo. Also those not in use at the
+    /// moment, so that the controls stay where they are while the status bar is hidden.
+    ///
+    /// - Parameter proxy: The view's geometry. It lists only the areas that reach into the view, so the
+    ///   view covers the whole screen: inside the safe area the clock's was missing (read in the
+    ///   iPhone Duo Simulator, 2026-12-29).
+    /// - Returns: The areas; none before iOS 27.1, which has no such list.
+    static func reservedRegions(of proxy: GeometryProxy) -> [CGRect] {
+        guard #available(iOS 27.1, *) else { return [] }
+        return proxy.reservedRegions(kind: .occlusion, options: .includeInactive).map(\.frame)
+    }
+
+    /// The shutter's diameter in a side strip, in points: 60, so that it has 12 points to the
+    /// picture and to the screen's edge in a strip of 84, and the column's controls fit the
+    /// strip's height.
+    static var sideStripShutter: CGFloat { 60 }
+
+    /// The smallest shutter of a side strip, in points: 45, the least the maintainer allows a
+    /// record button (2026-12-29: "45 pix wide is min").
+    static var sideStripSmallestShutter: CGFloat { 45 }
+
+    /// The shutter's diameter in a side strip, in points: 60, or less by what the strip's
+    /// controls lack in height at their least space, so that none is cut off. On the closed
+    /// iPhone Duo in Video the controls above the shutter needed 136 points and had 132, and the
+    /// round Manual Controls button was cut by 4 (iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip.
+    ///   - stripHeight: The strip's height, in points; zero before it is measured.
+    ///   - upperHeight: The height of the controls above the shutter, without the spaces between
+    ///     them, in points; zero before it is measured.
+    ///   - upperCount: How many controls stand above the shutter.
+    /// - Returns: The diameter, from 45 to 60 points; 60 before the strip is measured.
+    static func sideStripShutter(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+        guard stripHeight > 0, upperHeight > 0, upperCount > 0 else { return sideStripShutter }
+        // One space after every control above the shutter and after the shutter; the part under
+        // it holds its own.
+        let spaces = CGFloat(upperCount + 2) * sideStripLeastGap
+        let needed = upperHeight + spaces + sideStripShutter + sideStripLowerHeight(hasPause: hasPause, gap: sideStripLeastGap)
+        return min(max(sideStripShutter - max(needed - stripHeight, 0), sideStripSmallestShutter), sideStripShutter)
+    }
+
+    /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
+    /// the Photo and Video button and Switch Camera, and where Video has a pause, Pause above
+    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``).
+    /// It is kept in every state of a mode (ready, recording, controls hidden), so the shutter
+    /// never moves there.
+    ///
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    ///   - gap: The space between the strip's controls, in points.
+    /// - Returns: 156 points without Pause at 8 points apart, 196 with it at 4.
+    static func sideStripLowerHeight(hasPause: Bool, gap: CGFloat) -> CGFloat {
+        let buttons = NopeSize.quick + 2 * (gap + NopeSize.minTarget)
+        return hasPause ? buttons + gap + NopeSize.minTarget : buttons
+    }
+
+    /// The least space between the controls of a side strip, in points: 4, so that every control
+    /// fits the strip of a closed iPhone Duo with Pause in it (the maintainer's rule of
+    /// 2026-12-30 that Pause always shows where a recording can be paused).
+    static var sideStripLeastGap: CGFloat { NopeSpace.xxs }
+
+    /// The most space between the controls of a side strip, in points: 16, the widest the
+    /// column's controls stand apart anywhere (``columnShutterGap(columnHeight:)``).
+    static var sideStripMostGap: CGFloat { NopeSpace.m }
+
+    /// The space between the controls of a side strip, and under the last one, in points: the
+    /// strip's free height shared evenly between them, so that no two controls touch where
+    /// others have room (the maintainer's request of 2026-12-30: "give them proportional space
+    /// between them so they have breathing room"). Every button keeps its 44 point touch area.
+    ///
+    /// The controls counted are those of the ready camera, in every state: Settings, the lenses,
+    /// Manual Controls and Q above the shutter (`upperHeight`, `upperCount`), the shutter, Pause
+    /// where Video has one, Last Photo, the Photo and Video button and Switch Camera. So the
+    /// space is the same while recording and with the controls hidden, and the shutter stays.
+    ///
+    /// - Parameters:
+    ///   - hasPause: Whether Pause stands in the strip (`CameraModel.hasRecordingPause`).
+    ///   - stripHeight: The strip's height under the system's clock, in points; zero before it
+    ///     is measured.
+    ///   - upperHeight: The heights of the controls above the shutter together, without the
+    ///     space between them, in points; zero before they are measured.
+    ///   - upperCount: How many controls stand above the shutter.
+    /// - Returns: The space, between 4 and 16 points; before the strip is measured, 4 with
+    ///   Pause and 8 without.
+    static func sideStripGap(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+        guard stripHeight > 0, upperHeight > 0, upperCount > 0 else {
+            return hasPause ? sideStripLeastGap : NopeSpace.xs
+        }
+        let lower = sideStripLowerHeight(hasPause: hasPause, gap: 0)
+        // One space after every control: between them, and under the last.
+        let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0))
+        let free = stripHeight - upperHeight - sideStripShutter - lower
+        return min(max(free / count, sideStripLeastGap), sideStripMostGap)
     }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the
@@ -142,62 +273,41 @@ enum CameraLayout: Equatable {
     /// adds above the lens row, in points (``NopeSpace/l``, docs/design/finish-1.0.md, 1.2).
     static var maximumRowGap: CGFloat { NopeSpace.l }
 
-    /// The least spare height at which the lens row gets space above it, in points: 24
-    /// (``NopeSpace/l``). A screen with less (the 6.1 to 6.3-inch iPhones, with 3 to 11) has too
-    /// little to share three ways and keeps the rule of issue #116 unchanged (the maintainer's
-    /// decision of 2026-12-28: only screens with enough room change); the 6.5 to 6.9-inch iPhones
-    /// have 30 or more.
-    static var roomyStackedSpareHeight: CGFloat { NopeSpace.l }
-
-    /// The part of the spare height, after its first 2 points (``minimumRowGap``), that goes
-    /// between the lens row and the drive strip: a third on a screen with less than
-    /// ``roomyStackedSpareHeight``, where the shutter row takes the rest; a quarter on a screen
-    /// with that or more, where the space above the lens row takes another quarter and the
-    /// shutter row the other half.
+    /// The gap the spare height adds between the lens row and the drive strip, in points: a
+    /// quarter of it, as much as it adds above the lens row
+    /// (``lensRowTopGap(spareHeight:)``) and as each half of the rest adds above and under the
+    /// shutter, so the picture, the lens controls, the drive strip, the shutter and the screen's
+    /// edge stand evenly apart (the maintainer's decisions of 2026-12-30: "even out the space
+    /// above and below the controls to be proportional as possible", then of the button rows
+    /// upright and the columns sideways, "keep the spacing around the button columns
+    /// proportional"). Before, the picture's end, the lens controls, the strip, the shutter and
+    /// the screen's edge stood 12, 14, 13 and 29 points apart on a 402 x 874 point iPhone and
+    /// 20, 22, 20 and 37 on a 440 x 956 point one (iOS 27.2 Simulator).
     ///
-    /// - Parameter spareHeight: The spare height (``spareHeight(in:bandsHeight:)``), in points.
-    /// - Returns: The part, from 0 to 1.
-    static func rowShare(spareHeight: CGFloat) -> CGFloat {
-        spareHeight >= roomyStackedSpareHeight ? 0.25 : 1.0 / 3.0
-    }
-
-    /// The gap the spare height adds between the lens row and the drive strip, in points (issue
-    /// #116; docs/design/finish-1.0.md, 1.2 and 1.7): the first 2 points of the spare height
-    /// (``minimumRowGap``), which bring the lens controls 8 points from the drive strip's
-    /// targets, then a third of the rest, or a quarter where the lens row also gets space above
-    /// it (``rowShare(spareHeight:)``), rounded down to a whole point, and never more than 24
-    /// points (``maximumRowGap``). The shutter row takes what is left. The picture keeps its size.
-    ///
-    /// For example, a 440 × 956 point iPhone has 41 spare points and gets an 11-point gap; a
-    /// 402 × 874 point iPhone has 10 and gets 4; a 393 × 852 point iPhone has 3 and gets 2.
+    /// The first 2 points of the spare height (``minimumRowGap``) still go here, which bring the
+    /// lens controls 8 points from the drive strip's targets. Rounded down to a whole point, and
+    /// never more than 24 points (``maximumRowGap``). The picture keeps its size.
     ///
     /// - Parameter spareHeight: The spare height (``spareHeight(in:bandsHeight:)``), in points.
     /// - Returns: The gap, in whole points; zero when there is no spare height.
     static func rowGap(spareHeight: CGFloat) -> CGFloat {
         guard spareHeight > 0 else { return 0 }
         let first = min(spareHeight, minimumRowGap)
-        let rest = max(spareHeight - minimumRowGap, 0) * rowShare(spareHeight: spareHeight)
-        return min((first + rest).rounded(.down), maximumRowGap)
+        return min(max(first, spareHeight / 4).rounded(.down), maximumRowGap)
     }
 
     /// The space the spare height adds between the picture and the lens row, in points, on top of
-    /// the row's own 6 points (``lensRowInset``), so the lens controls don't sit at the picture's
-    /// edge on a screen with room (the maintainer's request of 2026-12-28;
-    /// docs/design/finish-1.0.md, 1.7): nothing on a screen with less than 24 spare points
-    /// (``roomyStackedSpareHeight``); otherwise a quarter of the spare height after its first 2
-    /// points (``minimumRowGap``), rounded down to a whole point, and never more than 24 points
+    /// the row's own 6 points (``lensRowInset``): a quarter of it, as much as the gap under the
+    /// lens row gets (``rowGap(spareHeight:)``), on every screen with spare height (the
+    /// maintainer's decisions of 2026-12-30; before, only from 24 spare points, the maintainer's
+    /// decision of 2026-12-28). Rounded down to a whole point, and never more than 24 points
     /// (``maximumRowGap``). The picture keeps its size.
     ///
-    /// For example, a 440 × 956 point iPhone has 41 spare points and gets 9, so its lens controls
-    /// are 15 points below the picture; a 402 × 874 point iPhone has 10 and gets none, as where
-    /// the rows overlay the picture.
-    ///
     /// - Parameter spareHeight: The spare height (``spareHeight(in:bandsHeight:)``), in points.
-    /// - Returns: The added space, in whole points; zero without enough spare height.
+    /// - Returns: The added space, in whole points; zero without spare height.
     static func lensRowTopGap(spareHeight: CGFloat) -> CGFloat {
-        guard spareHeight >= roomyStackedSpareHeight else { return 0 }
-        let rest = (spareHeight - minimumRowGap) * rowShare(spareHeight: spareHeight)
-        return min(rest.rounded(.down), maximumRowGap)
+        guard spareHeight > 0 else { return 0 }
+        return min((spareHeight / 4).rounded(.down), maximumRowGap)
     }
 
     /// How far the lens row's controls move up, toward the picture, so they stay 8 points from

@@ -29,6 +29,10 @@ enum SimulatedVideo {
     static let heldDetails: [HeldDetail] =
         ProcessInfo.processInfo.arguments.contains(heldArgument) ? [.setting(.location)] : []
 
+    /// The launch argument that lets every lens record open gate, 4224 × 3024, in place of 4K, for the
+    /// camera's layout around a picture only a little wider than a photo: `-NopeSimulatedOpenGate`.
+    static let openGateArgument = "-NopeSimulatedOpenGate"
+
     /// The folder that stands for the simulated drives. A real drive is outside the app's container,
     /// so what is recorded here is not a file the app left on the device.
     static let driveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("NopeSimulatedDrive")
@@ -54,19 +58,22 @@ enum SimulatedVideo {
         ? ReservedVideoStorage(capacityBytes: 100_000_000_000, remainingBytes: 64_000_000_000) : nil
 
     /// What the lenses can record: Apple Log in ProRes 422 HQ and standard video at 4K on the rear lenses
-    /// (with ``proRes422Argument`` Apple Log in ProRes 422 alone), standard video alone on a front one.
+    /// (with ``proRes422Argument`` Apple Log in ProRes 422 alone), standard video alone on a front one;
+    /// with ``openGateArgument`` in open gate instead of 4K.
     ///
     /// - Parameter lenses: The scenario's lenses.
     /// - Returns: The options, or none without the launch argument.
     static func recordable(_ lenses: [Lens]) -> VideoCapabilities {
         guard ProcessInfo.processInfo.arguments.contains(argument) else { return .none }
-        let size = PhotoDimensions(width: 3840, height: 2160)
+        let isOpenGate = ProcessInfo.processInfo.arguments.contains(openGateArgument)
+        let size = isOpenGate ? PhotoDimensions(width: 4224, height: 3024) : PhotoDimensions(width: 3840, height: 2160)
+        let resolution: VideoResolution = isOpenGate ? .openGate : .uhd4K
         let standard = VideoFormatOption(
-            format: .standard, resolution: .uhd4K, dimensions: size, frameRates: [24, 30, 60],
+            format: .standard, resolution: resolution, dimensions: size, frameRates: [24, 30, 60],
             stabilization: [.standard: [24, 30, 60], .cinematic: [24, 30, 60], .cinematicExtended: [24, 30]])
         let isProRes422 = ProcessInfo.processInfo.arguments.contains(proRes422Argument)
         let log = VideoFormatOption(
-            format: isProRes422 ? .appleLogProRes422 : .appleLogProRes, resolution: .uhd4K, dimensions: size, frameRates: [24, 30])
+            format: isProRes422 ? .appleLogProRes422 : .appleLogProRes, resolution: resolution, dimensions: size, frameRates: [24, 30])
         let options = lenses.map { ($0.id, $0.kind == .front ? [standard] : isProRes422 ? [log] : [log, standard]) }
         return VideoCapabilities(options: Dictionary(uniqueKeysWithValues: options))
     }

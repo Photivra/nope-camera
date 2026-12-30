@@ -2129,7 +2129,8 @@ the device turned to another side during the audit; a device lying face up or fa
 alone, and one turned during three audits fails the test. Checked on the iPhone 18 Pro Simulator
 with the device set to landscape before the test; not yet on a real iPhone turned by hand.
 
-On iPad the format status sits on the picture, and the audit measures its 44-point frame, which
+On an iPad held sideways the format status sits on the picture (held upright it lies above the picture
+since 1.3.0), and the audit measures its 44-point frame, which
 takes in strips of the picture above and below the 28-point capsule. Over false color the audit
 reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
 Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
@@ -2149,6 +2150,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedProRes422` | The rear lenses record Apple Log in ProRes 422 alone (`VideoUITests.swift`, `testVideoDetailsAtTheLargestTextSize`) |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedHeldVideo` | "Keep This Video?" (`VideoUITests.swift`, `testAVideoThatHoldsADetailIsKeptOrDeleted`): every recording still holds Location, so the camera asks; the question stays through the background, Delete Video leaves no file, Keep Video saves |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedOpenGate` | Every lens records open gate, 4224 × 3024, instead of 4K (`VideoUITests.swift`, `testTheStatusIsShownOnceAfterATurnDuringARecording`) |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Save To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
@@ -2289,14 +2291,14 @@ Every new screen and state adds an audit.
 `CameraSpacingUITests.swift` measures the camera's layout from the frames the accessibility tree
 reports (rounded to about half a point, so each check allows 1 point):
 
-- `testCameraRowsShareTheSpareHeight` (iPhone): in full auto, with manual controls on, sideways
-  both ways, right to left and in night mode, the picture is the window's width and 4:3 and
-  doesn't move; every target in the lens row, the drive strip and the shutter row is at least
+- `testCameraRowsShareTheSpareHeight` (iPhone): in full auto, with manual controls on, right to
+  left and in night mode, the picture is the window's width and 4:3 and in its place; every target in the lens row, the drive strip and the shutter row is at least
   44 points and at least 8 points from the next row's targets; the space above the lens row and
   the gap between it and the drive strip are the ones the spare height gives
   (`CameraLayout.lensRowTopGap(spareHeight:)`, `rowGap(spareHeight:)`); and on the screen sizes in
   `docs/design/finish-1.0.md`, sections 1.3 and 1.7, the picture's top edge, that space and the
-  gap match the table. Each case is recorded in the result bundle with its measurements and a
+  gap match the table. Sideways, both ways, every target stands as high as it stands upright, and only
+  the picture moves, up into the empty status line without changing size. Each case is recorded in the result bundle with its measurements and a
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter
   in a window at least 644 points tall, in portrait and landscape, right to left and in night
@@ -3139,6 +3141,8 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, asking whether to keep a video that holds a detail | default | left to right | dark | both | all | `NopeAppUITests/testAVideoThatHoldsADetailIsKeptOrDeleted` |
+| Camera | Video, Pause dimmed before a recording, controls shown and hidden | default | left to right | dark | both | none: the contrast is measured | `NopeAppUITests/testDimmedPauseIsReadable` |
+| Camera | Video, Pause dimmed before a recording, controls shown and hidden | default | left to right | Night Mode | both | none: the contrast is measured | `NopeAppUITests/testDimmedPauseIsReadable` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, a good take offered | default | left to right | dark | both | all | `NopeAppUITests/testAGoodTakeIsMarkedOnADrive` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
@@ -8807,6 +8811,10 @@ the layout's rules and are not measured. On an iPhone, in Video with a 16:9 form
 2. The format and the pills are on the picture's top. Upright, the sound meter with the size, the frame
    rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
    the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
+   With open gate, upright, the picture is above the lens row with as much black to the lens buttons as above the format, and the format is above it where the space
+   holds it with 8 points free; held sideways the picture is centered in the empty space, and so is a
+   photo's picture as far as the empty status line lets it move. Nothing changes place when a recording
+   starts or when the iPhone is turned during one.
 3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
    own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
    picture: their row is under it, about midway between the picture's end and the Home indicator, and

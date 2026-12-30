@@ -907,15 +907,12 @@ public struct NopeButtonGallery: View {
                             .accessibilityLabel(Text(verbatim: "Increase, disabled"))
                     }
                 }
-                section("Filled capsule") {
-                    // The Controls button in clean view (issue #231), and its Increase Contrast
+                section("Show Controls") {
+                    // The camera's own button in clean view (issue #231), and its Increase Contrast
                     // look, which the UI tests can't turn on: the system setting has no launch
                     // argument.
                     HStack(spacing: NopeSize.targetGap) {
-                        Button {} label: { Text(verbatim: "Controls").lineLimit(1).fixedSize() }
-                            .buttonStyle(
-                                NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
-                            .accessibilityLabel(Text(verbatim: "Show Controls"))
+                        ShowControlsButton {}
                         Button {} label: { FilledIncreasedContrastSample(isNightMode: isNightMode) }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text(verbatim: "Show Controls, Increase Contrast"))
@@ -1050,10 +1047,10 @@ public struct NopeButtonGallery: View {
     }
 }
 
-/// The Controls button as Increase Contrast draws it, in the gallery: the word in a
-/// ``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
+/// ``ShowControlsButton`` as Increase Contrast draws it, in the gallery: the letter in a circle of
+/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 /// gives the filled prominence with Increase Contrast (white with a black label; the night red
-/// in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
+/// in night mode), drawn by ``NopeControlBackground`` as ``NopeIconButtonStyle`` draws it. No ring
 /// is added.
 struct FilledIncreasedContrastSample: View {
     /// Whether the gallery is in night mode.
@@ -1066,19 +1063,16 @@ struct FilledIncreasedContrastSample: View {
         self.isNightMode = isNightMode
     }
 
-    /// The word in its capsule.
+    /// The letter in its circle.
     var body: some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, prominence: .filled, isNightMode: isNightMode, increaseContrast: true)
-        Text(verbatim: "Controls")
-            .lineLimit(1)
-            .fixedSize()
+        Text(verbatim: "C")
             .font(NopeFont.status)
             .foregroundStyle(appearance.label)
-            .padding(.horizontal, NopeSpace.s)
-            .frame(minHeight: NopeSize.capsuleLarge)
-            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
-            .contentShape(Capsule())
+            .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
+            .contentShape(Circle())
     }
 }
 

@@ -246,6 +246,20 @@ struct CameraLayoutTests {
         #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false) == .scrolling)
     }
 
+    @Test func aSideStripsShutterGivesWayWhereItsControlsLackHeight() {
+        // Before the strip is measured.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 0, upperHeight: 220, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 0, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 0) == 60)
+        // The closed iPhone Duo in Video: 220 + 6 x 4 + 60 + 196 = 500 in 496.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 4) == 56)
+        // With room: Photo, without Pause (220 + 24 + 60 + 148 = 452).
+        #expect(CameraLayout.sideStripShutter(hasPause: false, stripHeight: 496, upperHeight: 220, upperCount: 4) == 60)
+        // Never under 45.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 400, upperHeight: 220, upperCount: 4) == 45)
+        #expect(CameraLayout.sideStripSmallestShutter == 45)
+    }
+
     @Test func wideSpaceOrFullIPadUsesTheColumn() {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)
@@ -258,6 +272,37 @@ struct CameraLayoutTests {
         let iPadPortrait = CGSize(width: 820, height: 1160)
         #expect(CameraLayout.arrangement(for: iPadPortrait, isAccessibilitySize: false, isRegularSize: true) == .column)
         #expect(CameraLayout.arrangement(for: iPadPortrait, isAccessibilitySize: true, isRegularSize: true) == .scrolling)
+        // A side strip wide enough for the shutter holds the controls: the column, beside the
+        // picture, except at accessibility text sizes. 84 points is the iPhone Duo's outer display.
+        let phone = CGSize(width: 402, height: 778)
+        #expect(CameraLayout.hasSideStrip(trailingInset: 84))
+        #expect(CameraLayout.hasSideStrip(trailingInset: 83.9) == false)
+        #expect(CameraLayout.hasSideStrip(trailingInset: 0) == false)
+        #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: false, isRegularSize: false, hasSideStrip: true) == .column)
+        #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false, hasSideStrip: true) == .scrolling)
+        // The controls start 8 points under the system's area in the strip: the closed iPhone Duo's
+        // camera and clock, as iOS lists them; an area over the picture doesn't count.
+        let camera = CGRect(x: 400, y: 29, width: 37, height: 37), clock = CGRect(x: 382, y: 0, width: 84, height: 170)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [camera, clock], width: 466) == 178)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == 182)
+        #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 466) == 182)
+        #expect(CameraLayout.sideStripShutter == 60)
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: false, gap: 8) == 156)
+        // With Pause in the strip the part is one button taller.
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: true, gap: 4) == 196)
+        // Before the strip or its controls are measured: 8 points, 4 with Pause.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 0, upperHeight: 220, upperCount: 4) == 8)
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 0, upperCount: 4) == 4)
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 0) == 4)
+        // The closed iPhone Duo's strip is 496 points tall under the clock. Photo: 220 points of
+        // controls above the shutter, 60 of shutter, 140 under it; 76 free for 8 spaces.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 496, upperHeight: 220, upperCount: 4) == 9.5)
+        // Video with Pause: 32 free for 9 spaces is under the least, 4.
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 4) == 4)
+        // Open like a book (536 points): 72 free for 9 spaces, 8 each.
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 536, upperHeight: 220, upperCount: 4) == 8)
+        // Never more than 16.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 900, upperHeight: 132, upperCount: 3) == 16)
     }
 
     @Test func bandsFitBelowThePictureOnALargePhoneButOverlayOnA47InchPhone() {
