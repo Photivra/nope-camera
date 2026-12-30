@@ -111,6 +111,10 @@ struct CameraReadyView: View {
     /// as wide as the screen may reach into (``VideoPictureFrame/shutterRowReach(bottomInset:)``).
     @State private var bottomInset: CGFloat = 0
 
+    /// Whether popovers are offered, which the app sets on iPad only: here it tells an iPad's
+    /// column layout from an iPhone's (``columnSpaceBesidePicture``).
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// The safe area's inset at the trailing side of the camera's space, in points: the strip the
     /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
     @State private var trailingInset: CGFloat = 0
@@ -1253,7 +1257,7 @@ struct CameraReadyView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 0, alignment: .top)
                 } else if columnDriveStripLiesOutside, showsControls, !isQuickMenuOpen, !isSeriesUnderWay {
-                    // In Photo beside a side strip the drive strip hangs there the same way.
+                    // In Photo on an iPhone the drive strip hangs there the same way.
                     columnDriveStrip
                         .padding(.top, columnOutsideGap)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1308,9 +1312,9 @@ struct CameraReadyView: View {
     /// The space above the picture in the column layout, and the same under it, in points: the
     /// picture is centered in the camera's height. Zero before the picture is measured.
     private var columnSpaceBesidePicture: CGFloat {
-        // In Photo only beside a side strip (the maintainer's request of 2026-12-30 for the closed
-        // iPhone Duo); an iPad's Photo keeps its status on the picture.
-        guard layout == .column, model.video.isOn || hasSideStrip, pictureFrame.height > 0 else { return 0 }
+        // In Photo only on an iPhone (the maintainer's requests of 2026-12-30 for the iPhone Duo,
+        // closed and open); an iPad's Photo keeps its status on the picture.
+        guard layout == .column, model.video.isOn || !offersPopovers, pictureFrame.height > 0 else { return 0 }
         return max((size.height - pictureFrame.height) / 2, 0)
     }
 
@@ -1345,8 +1349,8 @@ struct CameraReadyView: View {
     /// lies above it.
     private var columnFormatLineLiesOutside: Bool { columnStatusLiesOutside }
 
-    /// Whether Photo's drive strip lies under the picture in the column layout: beside a side
-    /// strip, where the status lies above the picture.
+    /// Whether Photo's drive strip lies under the picture in the column layout: on an iPhone,
+    /// where the status lies above the picture.
     private var columnDriveStripLiesOutside: Bool { !model.video.isOn && columnStatusLiesOutside }
 
     /// The taller of the status above the picture and what lies under it: Video's format line, or
