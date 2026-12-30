@@ -92,6 +92,7 @@ struct EveryTagPage: View {
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                UnrecognizedEntriesLine(count: UnrecognizedEntryText.count(in: file.entries.map(\.control)))
             }
             ForEach(file.places, id: \.self) { place in
                 let entries = Self.matching(file.entries(in: place), query: query)
@@ -138,9 +139,12 @@ struct EveryTagPage: View {
     /// - Returns: The binding.
     private func expansion(of place: PhotoDetails.TagEntry.Place) -> Binding<Bool> {
         Binding {
-            !query.isEmpty || opened.contains(place)
+            // A group that holds an entry the app doesn't recognize starts open, so the mark is seen.
+            !query.isEmpty || opened.contains(place) != file.entries(in: place).contains { $0.control == .notRecognized }
         } set: { isOpen in
-            if isOpen { opened.insert(place) } else { opened.remove(place) }
+            // `opened` holds the groups the person changed from how they start.
+            let startsOpen = file.entries(in: place).contains { $0.control == .notRecognized }
+            if isOpen != startsOpen { opened.insert(place) } else { opened.remove(place) }
         }
     }
 
@@ -255,8 +259,30 @@ struct TagRow: View {
             Text(PrivacySettingsView.title(of: item))
         case .alwaysSaved:
             Text("Always saved", bundle: .module, comment: "Every Tag page of the photo details: every file of this format holds the tag; no setting controls it.")
+        case .notRecognized:
+            Text("Not recognized", tableName: "Honesty", bundle: .module, comment: "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
         case .signature:
             Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        }
+    }
+}
+
+/// The line at the top of Every Tag that says how many entries of the file the app doesn't
+/// recognize; nothing when it recognizes them all.
+struct UnrecognizedEntriesLine: View {
+    /// The number of entries marked "Not recognized".
+    let count: Int
+
+    /// The line with the information mark, or nothing.
+    var body: some View {
+        if count > 0 {
+            Label {
+                Text(verbatim: UnrecognizedEntryText.line(count: count))
+            } icon: {
+                Image(systemName: NoticeSeverity.information.systemImage)
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

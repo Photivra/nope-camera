@@ -25,9 +25,16 @@ struct AppConfigurationTests {
 
     /// The documented allowlist, whose fields the package's metadata tests pin tag by tag for
     /// every format and switch combination.
+    ///
+    /// An entry the policy doesn't name is kept and marked (the maintainer's decision of
+    /// 2026-12-30); the Honesty texts, Help and docs/PRIVACY.md say so: change them with the value.
     @Test func theMetadataPolicyIsTheDocumentedOne() {
-        #expect(NopeConfiguration.app.metadataPolicy == .documented)
+        #expect(MetadataConfig.unrecognizedEntries == .kept)
+        var documented = MetadataPolicy.documented
+        documented.unrecognizedEntries = .kept
+        #expect(NopeConfiguration.app.metadataPolicy == documented)
         #expect(MetadataConfig.policy.fields == MetadataField.catalog)
+        #expect(MetadataConfig.policy.blockedTags == MetadataField.knownIdentifiers)
     }
 
     /// Lens Correction Instructions has a switch of its own, outside Remove All Optional
@@ -212,7 +219,10 @@ struct AppConfigurationTests {
     /// them with the value.
     @Test func aVideosDetailsFollowTheDocumentedPolicy() {
         let options = VideoConfig.metadata(appVersion: "1.3.0")
-        #expect(options.policy == .documented && options.policy.fields == MovieMetadataField.catalog)
+        var documented = MovieMetadataPolicy.documented
+        documented.unrecognizedEntries = .kept
+        #expect(options.policy == documented && options.policy.fields == MovieMetadataField.catalog)
+        #expect(options.policy.blockedKeys == MovieMetadataField.knownIdentifiers)
         #expect(options.softwareName == TestBrand.softwareName && options.appVersion == "1.3.0")
         #expect(options.timecodeWithoutDate == .fromZero && options.keepsRecordRunWithoutDate)
     }

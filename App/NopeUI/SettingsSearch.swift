@@ -199,6 +199,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsNoiseData = "settings.details.noiseData"
     /// Preview in RAW Files.
     case detailsRAWPreview = "settings.details.rawPreview"
+    /// The Note Unrecognized Entries switch on Details in Each File.
+    case detailsNoteUnrecognizedEntries = "settings.details.noteUnrecognizedEntries"
     /// Exposure Settings.
     case detailsExposureSettings = "settings.details.exposureSettings"
     /// iOS Version.
@@ -396,7 +398,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
-            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
@@ -428,7 +430,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
-            .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
@@ -864,6 +866,8 @@ enum SettingsText {
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Color Space Tags".
     static let colorSpaceTags = LocalizedStringResource("Color Space Tags", table: "Honesty", bundle: bundle, comment: "Switch: HEIF and JPEG copies carry the tags that name their color space and the order of their color channels. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
+    /// "Note Unrecognized Entries".
+    static let noteUnrecognizedEntries = LocalizedStringResource("Note Unrecognized Entries", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether the app says, after saving, that a file holds an entry it doesn't recognize. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     /// "Preview in RAW Files".
     static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Always Saved".
@@ -1128,6 +1132,7 @@ enum SettingsText {
         case .detailsLensCorrections: PrivacySettingsView.title(of: .lensCorrections)
         case .detailsNoiseData: PrivacySettingsView.title(of: .noiseData)
         case .detailsRAWPreview: rawPreview
+        case .detailsNoteUnrecognizedEntries: noteUnrecognizedEntries
         case .detailsExposureSettings: PrivacySettingsView.title(of: .exposureSettings)
         case .detailsSystemVersion: PrivacySettingsView.title(of: .systemVersion)
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)

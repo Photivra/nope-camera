@@ -55,6 +55,7 @@ struct PrivacySettingsView: View {
             rawPreviewSection
             colorSpaceTagsSection
             if pictureStyles != nil { pictureStyleNameSection }
+            unrecognizedEntriesSection
             lockedSection
         }
         .navigationTitle(Self.title)
@@ -267,6 +268,27 @@ struct PrivacySettingsView: View {
                         comment: "Explains the Preview in RAW Files switch. RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-24."))
             }
             .settingsRow(.detailsRAWPreview, learnMore: nil)
+        }
+    }
+
+    /// The Note Unrecognized Entries switch (`NopeSettings.notesUnrecognizedEntries`; the
+    /// maintainer's decisions of 2026-12-30): on by default. Off hides only the note after saving;
+    /// the entry stays marked in What's in This Photo and What's in This Video.
+    private var unrecognizedEntriesSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.notesUnrecognizedEntries },
+                    set: { settings.setNotesUnrecognizedEntries($0) })
+            ) {
+                SettingLabel(
+                    title: Text(SettingsText.noteUnrecognizedEntries),
+                    explanation: Text(
+                        "After saving, says when a file holds an entry Photivra Nope Camera doesn't recognize, once for each new entry. The entry is marked in What's in This Photo and What's in This Video either way.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Awaiting the maintainer's approval."))
+            }
+            .settingsRow(.detailsNoteUnrecognizedEntries, learnMore: nil)
         }
     }
 

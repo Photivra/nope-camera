@@ -52,8 +52,11 @@ enum VideoConfig {
     /// - Parameter appVersion: The app's version, written only while its detail is on.
     /// - Returns: The options.
     static func metadata(appVersion: String) -> MovieMetadataOptions {
-        MovieMetadataOptions(
-            policy: .documented, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero,
+        // The same choice as for photos: an entry the policy doesn't name is kept and marked.
+        var policy = MovieMetadataPolicy.documented
+        policy.unrecognizedEntries = MetadataConfig.unrecognizedEntries
+        return MovieMetadataOptions(
+            policy: policy, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero,
             keepsRecordRunWithoutDate: true)
     }
 

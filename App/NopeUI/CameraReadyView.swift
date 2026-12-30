@@ -181,6 +181,10 @@ struct CameraReadyView: View {
     /// The photos the last good save added this session, or `nil` before the first.
     @State private var sessionPhotos: [SavedPhoto]?
 
+    /// The note that the last file saved holds an entry the app doesn't recognize, the first time
+    /// the entry's name is seen; `nil` otherwise (the maintainer's decisions of 2026-12-30).
+    @State private var unrecognizedNote: String?
+
     /// The failure the banner shows, or `nil`.
     @State private var bannerError: CaptureError?
 
@@ -413,6 +417,15 @@ struct CameraReadyView: View {
     /// Makes a video that was just saved the last thing taken.
     private func showSavedVideo() {
         guard let newest = model.sessionPhotos.newest?.photo, newest.video != nil else { return }
+        // Noted once for each video: a second call for the same video must not clear the note.
+        if sessionPhotos != [newest] {
+            unrecognizedNote = UnrecognizedEntryText.note(forSaved: [newest], settings: context.settings)
+            if let unrecognizedNote {
+                var announcement = AttributedString(unrecognizedNote)
+                announcement.accessibilitySpeechAnnouncementPriority = .low
+                AccessibilityNotification.Announcement(announcement).post()
+            }
+        }
         sessionPhotos = [newest]
     }
 
@@ -2120,7 +2133,9 @@ struct CameraReadyView: View {
     /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
     /// don't fit on one.
     @ViewBuilder private var warningsAndBanner: some View {
-        let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.video == nil && $0.signature != .signed })?.signature)
+        let warnings =
+            CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.video == nil && $0.signature != .signed })?.signature)
+            + [CameraWarnings.unrecognizedEntries(note: unrecognizedNote)].compactMap(\.self)
         if !warnings.isEmpty {
             WrappingRowLayout(spacing: NopeSpace.xs) {
                 ForEach(warnings) { WarningChip(warning: $0) }
@@ -2483,7 +2498,9 @@ struct CameraReadyView: View {
             sessionPhotos = photos
             bannerError = nil
             saveCount += 1
-            var announcement = AttributedString(CaptureMessages.message(forSaved: photos))
+            unrecognizedNote = UnrecognizedEntryText.note(forSaved: photos, settings: context.settings)
+            var announcement = AttributedString(
+                [CaptureMessages.message(forSaved: photos), unrecognizedNote].compactMap(\.self).joined(separator: " "))
             announcement.accessibilitySpeechAnnouncementPriority = .low
             AccessibilityNotification.Announcement(announcement).post()
         } else if let error = CaptureMessages.error(in: status) {

@@ -100,6 +100,20 @@ enum CameraWarnings {
 }
 
 extension CameraWarnings {
+    /// "Not recognized" after a file was saved that holds an entry the app doesn't recognize, the
+    /// first time the entry's name is seen (the maintainer's decisions of 2026-12-30). It stays
+    /// until the next save, so nothing disappears on a timer.
+    ///
+    /// - Parameter note: The note of the last save, or `nil`.
+    /// - Returns: The chip, or `nil` without a note.
+    static func unrecognizedEntries(note: String?) -> CameraWarning? {
+        guard let note else { return nil }
+        return CameraWarning(
+            id: "unrecognized",
+            title: String(localized: "Not recognized", table: "Honesty", bundle: .module, comment: "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30."),
+            explanation: note, severity: .information)
+    }
+
     /// "Location On" while the Location switch is on (issue #43), so a photo's location is
     /// never added without the person seeing it on the camera.
     ///
