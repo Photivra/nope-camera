@@ -654,7 +654,7 @@ final class SystemVideo: @unchecked Sendable {
             }
             movieOutput.usesProVideoStorage = isUsed
         }
-        let recording = FileRecording(url, started: started, ended: ended)
+        let recording = FileRecording(url, logger: logger, started: started, ended: ended)
         self.recording = recording
         movieOutput.metadata = MovieMetadataMapping.items(metadata)
         // iOS raises an Objective-C exception here for a recording the device doesn't take, which no
@@ -736,6 +736,9 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     /// The file, as it was asked for: the output may spell its place another way.
     private let url: URL
 
+    /// The capture log: fixed sentences only.
+    private let logger: Logger
+
     /// Called once with the start, until then; `nil` afterwards.
     private let started: OSAllocatedUnfairLock<(@Sendable (RecordingError?) -> Void)?>
 
@@ -749,13 +752,15 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     ///
     /// - Parameters:
     ///   - url: The file.
+    ///   - logger: The capture log.
     ///   - started: Called once, with an error when no file was started.
     ///   - ended: Called once with the end of a file that was started.
     init(
-        _ url: URL, started: @escaping @Sendable (RecordingError?) -> Void,
+        _ url: URL, logger: Logger, started: @escaping @Sendable (RecordingError?) -> Void,
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
         self.url = url
+        self.logger = logger
         self.started = OSAllocatedUnfairLock(initialState: started)
         self.ended = ended
     }
@@ -767,6 +772,27 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         started.withLock { callback in
             defer { callback = nil }
             return callback
+        }
+    }
+
+    /// Writes down why nothing was recorded: the person only reads that nothing was.
+    ///
+    /// - Parameter reason: iOS's reason.
+    private func logRefusal(_ reason: MovieOutputEnd.StartRefusal) {
+        switch reason {
+        case .notRunning: logger.error("Video: nothing recorded, the camera wasn't running")
+        case .reconfigured: logger.error("Video: nothing recorded, the camera was set up again")
+        case .interrupted: logger.error("Video: nothing recorded, the camera was interrupted")
+        case .noCamera: logger.error("Video: nothing recorded, the camera was gone")
+        case .servicesReset: logger.error("Video: nothing recorded, the media services were restarted")
+        case .noEncoder: logger.error("Video: nothing recorded, no encoder")
+        case .tooMuch: logger.error("Video: nothing recorded, the outputs are too much for the camera")
+        case .gap: logger.error("Video: nothing recorded, a gap in the frames or the sound")
+        case .noData: logger.error("Video: nothing recorded, no frame came")
+        case .memory: logger.error("Video: nothing recorded, too little memory")
+        case .storageFull: logger.error("Video: nothing recorded, no space left")
+        case .unknown: logger.error("Video: nothing recorded, iOS gave no reason")
+        case .other: logger.error("Video: nothing recorded, for a reason not listed")
         }
     }
 
@@ -801,6 +827,7 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         case .failed(let failure):
             TemporaryFiles.app.release(url)
             if let start {
+                logRefusal(MovieOutputEnd.startRefusal(of: error.map { $0 as NSError }))
                 start(failure == .storageFull ? .storageFull : .startFailed)
             } else {
                 ended(.failure(failure))

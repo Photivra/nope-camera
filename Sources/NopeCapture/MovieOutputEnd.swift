@@ -30,6 +30,59 @@ enum MovieOutputEnd {
         }
         return .finished(isStorageFull ? .storageFull : .cameraStopped)
     }
+
+    /// Why iOS ended a recording before it started, for the log.
+    enum StartRefusal: CaseIterable {
+        /// The session wasn't running.
+        case notRunning
+        /// The session was configured again meanwhile.
+        case reconfigured
+        /// Something else took the camera from the session.
+        case interrupted
+        /// The camera was gone, or another app had it.
+        case noCamera
+        /// The media services were restarted.
+        case servicesReset
+        /// There was no encoder for it, or not now.
+        case noEncoder
+        /// The outputs cost more than the camera has.
+        case tooMuch
+        /// The frames or the sound had a gap.
+        case gap
+        /// No frame came.
+        case noData
+        /// There was too little memory.
+        case memory
+        /// The device had no space left.
+        case storageFull
+        /// AVFoundation gives no reason.
+        case unknown
+        /// An error this list doesn't have, or of another framework.
+        case other
+    }
+
+    /// Reads why a recording ended before it started. Only the number is read, never the text.
+    ///
+    /// - Parameter error: The output's error, or `nil` when it gave none.
+    /// - Returns: The reason.
+    static func startRefusal(of error: NSError?) -> StartRefusal {
+        guard let error, error.domain == AVFoundationErrorDomain, let code = AVError.Code(rawValue: error.code) else { return .other }
+        return switch code {
+        case .sessionNotRunning: .notRunning
+        case .sessionConfigurationChanged: .reconfigured
+        case .sessionWasInterrupted: .interrupted
+        case .deviceNotConnected, .deviceWasDisconnected, .deviceInUseByAnotherApplication: .noCamera
+        case .mediaServicesWereReset: .servicesReset
+        case .encoderNotFound, .encoderTemporarilyUnavailable: .noEncoder
+        case .sessionHardwareCostOverage: .tooMuch
+        case .mediaDiscontinuity: .gap
+        case .noDataCaptured: .noData
+        case .outOfMemory: .memory
+        case .diskFull: .storageFull
+        case .unknown: .unknown
+        default: .other
+        }
+    }
 }
 
 extension MicrophoneAccess {

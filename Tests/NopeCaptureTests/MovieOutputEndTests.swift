@@ -30,6 +30,28 @@ struct MovieOutputEndTests {
         #expect(MovieOutputEnd.outcome(of: other) == .failed(.recordingFailed))
     }
 
+    /// Each number the log names is read as its own reason, and a complete list is: none is missed when
+    /// a reason is added.
+    @Test func whyNothingStartedIsReadFromTheNumber() {
+        let reasons: [(AVError.Code, MovieOutputEnd.StartRefusal)] = [
+            (.sessionNotRunning, .notRunning), (.sessionConfigurationChanged, .reconfigured), (.sessionWasInterrupted, .interrupted),
+            (.deviceNotConnected, .noCamera), (.deviceWasDisconnected, .noCamera), (.deviceInUseByAnotherApplication, .noCamera),
+            (.mediaServicesWereReset, .servicesReset), (.encoderNotFound, .noEncoder), (.encoderTemporarilyUnavailable, .noEncoder),
+            (.sessionHardwareCostOverage, .tooMuch), (.mediaDiscontinuity, .gap), (.noDataCaptured, .noData), (.outOfMemory, .memory),
+            (.diskFull, .storageFull), (.unknown, .unknown), (.exportFailed, .other),
+        ]
+        for (code, reason) in reasons {
+            #expect(MovieOutputEnd.startRefusal(of: Self.error(code, finished: false)) == reason, "\(code.rawValue)")
+        }
+        #expect(Set(reasons.map(\.1)) == Set(MovieOutputEnd.StartRefusal.allCases))
+    }
+
+    @Test func anErrorOfAnotherFrameworkHasNoNamedReason() {
+        #expect(MovieOutputEnd.startRefusal(of: nil) == .other)
+        #expect(MovieOutputEnd.startRefusal(of: NSError(domain: "other", code: AVError.Code.diskFull.rawValue)) == .other)
+        #expect(MovieOutputEnd.startRefusal(of: NSError(domain: AVFoundationErrorDomain, code: 1)) == .other)
+    }
+
     @Test(arguments: [
         (AVAuthorizationStatus.authorized, MicrophoneAccess.allowed), (.notDetermined, .notDetermined),
         (.denied, .denied), (.restricted, .denied),
