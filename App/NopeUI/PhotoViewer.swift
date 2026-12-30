@@ -1006,6 +1006,13 @@ struct ViewerCloseButton: View {
     /// Closes the viewer.
     let close: () -> Void
 
+    /// The Close button.
+    ///
+    /// - Parameter close: What a tap does: closes the viewer.
+    init(close: @escaping () -> Void) {
+        self.close = close
+    }
+
     /// The button.
     var body: some View {
         Button(action: close) {
