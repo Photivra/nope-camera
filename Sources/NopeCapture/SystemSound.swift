@@ -59,14 +59,25 @@ final class SystemSound: @unchecked Sendable {
     /// The built-in microphones' chosen direction, or `nil` for iOS's choice. Queue-confined.
     private var direction: MicrophoneDirection?
 
+    /// The channels to record. Queue-confined.
+    private var channels = VideoSettings.SoundChannels.mono
+
+    /// Whether the camera in use faces the person holding the device. Queue-confined.
+    private var usesFrontCamera = false
+
     /// Whether the app chose a data source, so that iOS's choice is given back later. Queue-confined.
     private var choseSource = false
+
+    /// The data source the app set the stereo pattern on, and the pattern preferred before, which is
+    /// given back for mono; `nil` while none is set. Queue-confined.
+    private var stereoSource: (source: AVAudioSessionDataSourceDescription, pattern: AVAudioSession.PolarPattern?)?
 
     /// The options last set. Queue-confined.
     private var options: AVAudioSession.CategoryOptions?
 
     /// Whether the system's sound processing for video is asked for; the least processing until
-    /// ``prepare(microphoneID:direction:systemProcessing:)`` says otherwise. Queue-confined.
+    /// ``prepare(microphoneID:direction:channels:usesFrontCamera:rearAngle:systemProcessing:)`` says
+    /// otherwise. Queue-confined.
     private var systemProcessing = false
 
     /// The mode last set. Queue-confined.
@@ -119,16 +130,26 @@ final class SystemSound: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - microphoneID: The chosen microphone, or `nil` for iOS's choice.
-    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+    ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice, and in stereo
+    ///     for the side of the camera in use.
+    ///   - channels: The channels to record.
+    ///   - usesFrontCamera: Whether the camera in use faces the person holding the device.
+    ///   - rearAngle: How the device is held (``PreviewRotation/rearAngle``).
     ///   - systemProcessing: Whether the system processes the sound as for a video recording
     ///     (`VideoSettings.usesSystemSoundProcessing`); `false` asks for the least processing.
-    func prepare(microphoneID: String?, direction: MicrophoneDirection?, systemProcessing: Bool) {
+    func prepare(
+        microphoneID: String?, direction: MicrophoneDirection?, channels: VideoSettings.SoundChannels, usesFrontCamera: Bool,
+        rearAngle: Double?, systemProcessing: Bool
+    ) {
         self.microphoneID = microphoneID
         self.direction = direction
+        self.channels = channels
+        self.usesFrontCamera = usesFrontCamera
         // A change sets the category again with the new mode (``setOptions(bluetoothMicrophone:)``).
         self.systemProcessing = systemProcessing
         session.automaticallyConfiguresApplicationAudioSession = false
         chooseMicrophone()
+        turnStereo(rearAngle: rearAngle)
         attempt("the audio session was not activated") { try audio.setActive(true) }
         // The start and stop haptics are otherwise silenced while a microphone is used.
         attempt("haptics were not allowed") { try audio.setAllowHapticsAndSystemSoundsDuringRecording(true) }
@@ -192,6 +213,25 @@ final class SystemSound: @unchecked Sendable {
     func recordingChanged(_ isRecording: Bool) {
         self.isRecording = isRecording
         if !isRecording, isAttached { chooseMicrophone() }
+    }
+
+    /// Sets left and right by the way the device is held as a recording starts, as the picture's
+    /// rotation is, so that both stay as they are until its end. Call only on `queue`, before
+    /// ``recordingChanged(_:)``.
+    ///
+    /// - Parameter rearAngle: How the device is held (``PreviewRotation/rearAngle``).
+    func recordingWillStart(rearAngle: Double?) {
+        if !isRecording { turnStereo(rearAngle: rearAngle) }
+    }
+
+    /// Tells iOS which way the device is held, which stereo from the built-in microphones needs
+    /// (`AVAudioSession.setPreferredInputOrientation(_:)`). Call only on `queue`.
+    ///
+    /// - Parameter rearAngle: How the device is held.
+    private func turnStereo(rearAngle: Double?) {
+        let orientation = SoundSessionRules.stereoOrientation(rearAngle: rearAngle)
+        guard stereoSource != nil, audio.preferredInputOrientation != orientation else { return }
+        attempt("the stereo orientation was not set") { try audio.setPreferredInputOrientation(orientation) }
     }
 
     // MARK: - A file the app writes
@@ -276,20 +316,38 @@ final class SystemSound: @unchecked Sendable {
     }
 
     /// Asks the built-in microphones to record from the chosen direction, or gives the choice back to
-    /// iOS. Nothing is set while the choice was always iOS's. Call only on `queue`.
-    ///
-    /// Assumption, to be checked on a device (docs/TESTING.md, "Microphone direction on a device"): that
-    /// the capture session keeps the data source, with stereo and with mono.
+    /// iOS. For stereo it sets the source's stereo pattern first, and the camera's side counts where no
+    /// direction is chosen (Apple, "Capturing stereo audio from built-in microphones"). Nothing is set
+    /// while the choice was always iOS's. Call only on `queue`.
     private func chooseDirection() {
-        let input = directedInput
-        let source = SoundSessionRules.source(for: direction, in: Self.sources(of: input)).flatMap { input?.dataSources?[$0] }
+        let input = directedInput, sources = Self.sources(of: input)
+        let stereo = SoundSessionRules.stereoSource(channels, direction: direction, usesFrontCamera: usesFrontCamera, in: sources)
+        let source = (stereo ?? SoundSessionRules.source(for: direction, in: sources)).flatMap { input?.dataSources?[$0] }
+        setStereo(on: stereo == nil ? nil : source)
         guard let input, source != nil || choseSource else { return }
         choseSource = source != nil
         guard input.preferredDataSource?.dataSourceID != source?.dataSourceID else { return }
         attempt("the microphone's direction was not chosen") { try input.setPreferredDataSource(source) }
     }
 
-    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:systemProcessing:)``.
+    /// Sets the stereo pattern on a data source, and gives another one its own pattern back. Call only
+    /// on `queue`.
+    ///
+    /// - Parameter source: The data source, or `nil` for mono.
+    private func setStereo(on source: AVAudioSessionDataSourceDescription?) {
+        if let (old, pattern) = stereoSource, old.dataSourceID != source?.dataSourceID {
+            attempt("the microphone's pattern was not given back") { try old.setPreferredPolarPattern(pattern) }
+            stereoSource = nil
+        }
+        guard let source else { return }
+        let pattern = source.preferredPolarPattern
+        if stereoSource == nil { stereoSource = (source, pattern == .stereo ? nil : pattern) }
+        guard pattern != .stereo else { return }
+        attempt("stereo was not chosen") { try source.setPreferredPolarPattern(.stereo) }
+    }
+
+    /// Whether to ask the capture input for stereo. Call only on `queue`, after
+    /// ``prepare(microphoneID:direction:channels:usesFrontCamera:rearAngle:systemProcessing:)``.
     ///
     /// - Parameter channels: The person's choice.
     /// - Returns: `false` where the chosen direction has none.

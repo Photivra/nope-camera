@@ -69,6 +69,30 @@ struct SoundHardwareTests {
         #expect(!SoundSessionRules.asksForStereo(.mono, source: sources[2]))
     }
 
+    /// Stereo is asked for by a source's pattern: the chosen direction's, else the camera's side.
+    @Test func stereoComesFromTheChosenSideOrTheCameras() {
+        let sources = [
+            SoundSource(orientation: .bottom, supportsStereo: false), SoundSource(orientation: .front, supportsStereo: true),
+            SoundSource(orientation: .back, supportsStereo: true),
+        ]
+        func place(_ channels: VideoSettings.SoundChannels, _ direction: MicrophoneDirection?, front: Bool = false) -> Int? {
+            SoundSessionRules.stereoSource(channels, direction: direction, usesFrontCamera: front, in: sources)
+        }
+        #expect(place(.stereo, nil) == 2 && place(.stereo, nil, front: true) == 1)
+        #expect(place(.stereo, .front) == 1 && place(.stereo, .back, front: true) == 2)
+        #expect(place(.stereo, .bottom) == nil, "no stereo at the bottom")
+        #expect(place(.mono, nil) == nil && place(.mono, .front) == nil)
+        #expect(SoundSessionRules.stereoSource(.stereo, direction: nil, usesFrontCamera: false, in: []) == nil)
+    }
+
+    /// Named after the connector's side, as a rear camera's upright angle gives it.
+    @Test(arguments: [
+        (0, .landscapeRight), (90, .portrait), (180, .landscapeLeft), (270, .portraitUpsideDown), (nil, .portrait),
+    ] as [(Double?, AVAudioSession.StereoOrientation)])
+    func leftAndRightFollowTheWayTheDeviceIsHeld(angle: Double?, orientation: AVAudioSession.StereoOrientation) {
+        #expect(SoundSessionRules.stereoOrientation(rearAngle: angle) == orientation)
+    }
+
     @Test func aDirectionIsOnlyForTheBuiltInMicrophones() {
         #expect(SoundSessionRules.usesDirection(chosenID: nil, builtInID: "a"))
         #expect(SoundSessionRules.usesDirection(chosenID: "a", builtInID: "a"))

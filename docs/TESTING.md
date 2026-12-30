@@ -8474,12 +8474,33 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 10. **Energy** in Video with Sound on, with and without monitoring.
 11. **How the sound is stored:** "Uncompressed sound on a device", below.
 
-### Microphone direction on a device (issue #22, to be run)
+### Microphone direction on a device (issue #22, partly run)
 
-**Untested until this is run.** The app sets the built-in input's preferred data source, and leaves stereo
-to the capture input's `multichannelAudioMode`. That the capture session keeps the data source, also when
-it records stereo, and that stereo then follows the chosen side, are assumptions. Use each test iPhone and
-iPad, in Video with Sound on.
+The app sets the built-in input's preferred data source. For stereo it also sets that source's stereo
+polar pattern and, as a recording starts, the input orientation (Apple, "Capturing stereo audio from
+built-in microphones"). With no direction chosen, stereo uses the back source for a rear camera and the
+front source for the front camera.
+
+**Measured** on an iPhone 16 Pro Max (iOS 27.3.1) on 2026-12-29, in HEVC 4K at 30, two seconds each, in a
+quiet room, with the device in one position:
+
+| Sound | Channels | Level (dBFS) | Left minus right (dBFS) |
+| --- | --- | --- | --- |
+| Before the change, Stereo chosen, any direction | 1 | | |
+| Stereo, no direction, rear camera (source: back) | 2 | -42.7, -42.4 | -49.0 |
+| Stereo, Front | 2 | -41.8, -41.9 | -47.3 |
+| Stereo, Back | 2 | -43.0, -42.5 | -49.2 |
+| Stereo, Bottom | 1 | -38.6 | |
+| Mono | 1 | -39.0 | |
+| Stereo, no direction, front camera (source: front) | 2 | -41.5, -41.6 | -47.6 |
+| Stereo, iOS Sound Processing off | 1 | -54.4 | |
+
+The first seven rows are with iOS Sound Processing on. Without the capture input's `multichannelAudioMode`
+the video had two channels too, and it had two when the pattern was set two seconds after the microphone,
+while the camera ran.
+
+**Still to be run:** that left and right are the right way round, held upright and on each side, and
+everything below that the table doesn't show. Use each test iPhone and iPad, in Video with Sound on.
 
 1. **What is reported.** The directions each device lists under Settings › Video › Microphone, and which of
    them show Mono with the line under it. Note a data source that points another way: it isn't listed.
@@ -8488,9 +8509,9 @@ iPad, in Video with Sound on.
    before a recording starts. The setting still holds after a recording, a change of lens and format, a
    call, and Photo and back.
 3. **Stereo.** For each direction with stereo, held upright and on each side: the file has two channels, and
-   a voice at the left of the picture is heard at the left. If one channel is recorded, or left and right
-   are swapped, the app has to set the source's stereo polar pattern and the input orientation itself
-   (Apple, "Capturing stereo audio from built-in microphones").
+   a voice at the left of the picture is heard at the left. Turned during a recording, both stay as they
+   were at its start. If left and right are swapped on a side, `SoundSessionRules.stereoOrientation(rearAngle:)`
+   is wrong for it.
 4. **Automatic** records as before Direction was added, also right after another direction was used.
 5. **Another microphone.** With a USB or Bluetooth microphone chosen, or in use under Automatic, the row is
    gone and the recording is that microphone's. Unplugged, the chosen direction is used again.
