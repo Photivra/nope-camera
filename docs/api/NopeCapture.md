@@ -6703,12 +6703,12 @@ off, its default. The shutter sound is suppressed for every frame as for a singl
     `isLensStabilizationDuringBracketedCaptureSupported`.
 - Returns: New bracket settings.
 
-## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
+## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:shutterSoundSuppressionSupported:redEyeReductionSupported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoSettings
+static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false, redEyeReductionSupported: Bool = false) -> AVCapturePhotoSettings
 ```
 
 Creates settings for one photo. Settings can't be reused, so call it for every capture.
@@ -6731,7 +6731,32 @@ metadata is written by the app. The shutter sound is suppressed as
     default.
   - shutterSoundSuppressionSupported: The photo output's
     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
+  - redEyeReductionSupported: The photo output's `isAutoRedEyeReductionSupported`.
+    Defaults to `false`, which never asks for red-eye reduction.
 - Returns: New settings.
+
+## `PhotoSettingsFactory/reducesRedEye(_:supported:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func reducesRedEye(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool
+```
+
+Whether a photo's settings let the camera reduce red eyes (Red-Eye Reduction; new in 1.3):
+only for a processed photo whose plan allows it (``PhotoSettingsPlan/reducesRedEye``), and
+only where the photo output supports it. A Bayer RAW photo never asks.
+
+Apple's documentation of `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled`: "A Boolean
+value that determines whether to use auto red-eye reduction on flash captures", and of
+`AVCapturePhotoOutput.isAutoRedEyeReductionSupported`: "AVFoundation applies a red-eye
+reduction effect only when needed." Before 1.3 the package left the value unset, so the
+camera chose; now every photo's settings carry the answer.
+
+- Parameters:
+  - plan: The photo's plan.
+  - supported: The photo output's `isAutoRedEyeReductionSupported`.
+- Returns: The value for `isAutoRedEyeReductionEnabled`.
 
 ## `PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)`
 
@@ -6829,6 +6854,20 @@ struct PhotoSettingsPlan
 
 What one photo asks for: Bayer RAW only, or one processed fallback format, from one camera.
 
+## `PhotoSettingsPlan/allowingRedEyeReduction(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func allowingRedEyeReduction(_ reducesRedEye: Bool) -> PhotoSettingsPlan
+```
+
+The same plan, letting the camera reduce red eyes or not.
+
+- Parameter reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes
+  (`CaptureRequest.reducesRedEye`).
+- Returns: The plan with ``reducesRedEye`` set.
+
 ## `PhotoSettingsPlan/askingForLensStabilization(_:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -6881,12 +6920,12 @@ The same plan, made for one camera.
 - Parameter deviceID: The camera's `uniqueID`.
 - Returns: The plan with ``deviceID`` set.
 
-## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:stabilizesLens:)`
+## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:stabilizesLens:reducesRedEye:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false)
+init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false, reducesRedEye: Bool = false)
 ```
 
 Creates a photo plan.
@@ -6900,6 +6939,8 @@ Creates a photo plan.
     `CaptureRequest.silent` does.
   - stabilizesLens: Whether the photo asks for lens stabilization. Defaults to `false`, as
     `CaptureRequest.stabilizesLens` does.
+  - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    Defaults to `false`, as `CaptureRequest.reducesRedEye` does.
 
 ## `PhotoSettingsPlan/processedFormat`
 
@@ -6920,6 +6961,20 @@ let rawPixelFormat: UInt32?
 ```
 
 The Bayer RAW pixel format code, or `nil` for the processed fallback.
+
+## `PhotoSettingsPlan/reducesRedEye`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let reducesRedEye: Bool
+```
+
+Whether a processed photo taken with the flash lets the camera reduce red eyes
+(`CaptureRequest.reducesRedEye`). A processing switch of one photo, not of the session:
+the camera changes the eyes in the picture where it finds red ones. ``PhotoSettingsFactory``
+sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled` from it on every photo
+(``PhotoSettingsFactory/reducesRedEye(_:supported:)``), so the camera never decides.
 
 ## `PhotoSettingsPlan/silent`
 
@@ -7481,6 +7536,18 @@ nonisolated var previewAngle: CGFloat? { get }
 The angle, in degrees, the viewfinder turns the video by, or `nil` before one is known.
 The live frame analysis turns its frames the same way (``SystemLiveView``). Safe to read
 from any thread.
+
+## `PreviewRotation/rearAngle`
+
+internal, declared in `Sources/NopeCapture/PreviewRotation.swift`
+
+```swift
+nonisolated var rearAngle: Double? { get }
+```
+
+The angle, in degrees, that makes a rear camera's video upright, whichever camera is in use, or
+`nil` before one is known or without a rear camera: how the device is held, for the sound's left
+and right (``SoundSessionRules/stereoOrientation(rearAngle:)``). Safe to read from any thread.
 
 ## `PreviewRotation/use(deviceID:)`
 
@@ -9472,6 +9539,25 @@ iOS lists only while one may record.
   - found: The inputs found by the last search.
 - Returns: The microphones, each once.
 
+## `SoundSessionRules/mode(systemProcessing:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func mode(systemProcessing: Bool) -> AVAudioSession.Mode
+```
+
+The audio session's mode for a recording.
+
+Honesty: the least processed sound is what the package asks for unless the app's settings
+ask for the system's processing (`VideoSettings.usesSystemSoundProcessing`). Apple's
+documentation: `measurement` is for apps "that need to minimize the amount of
+system-supplied signal processing to input and output signals"; `videoRecording` is used
+"to ensure that the system provides appropriate audio-signal processing".
+
+- Parameter systemProcessing: Whether the system's processing for video is asked for.
+- Returns: `videoRecording` when it is, else `measurement`.
+
 ## `SoundSessionRules/options(bluetoothMicrophone:)`
 
 internal, declared in `Sources/NopeCapture/SoundHardware.swift`
@@ -9503,6 +9589,42 @@ The data source that records from a direction.
   - direction: The direction, or `nil` for iOS's choice.
   - sources: The built-in input's data sources.
 - Returns: Its place in the list, or `nil` to leave the choice to iOS.
+
+## `SoundSessionRules/stereoOrientation(rearAngle:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func stereoOrientation(rearAngle: Double?) -> AVAudioSession.StereoOrientation
+```
+
+Which way the device is held, for left and right in stereo (`AVAudioSession.StereoOrientation`,
+named after the side the connector is on).
+
+- Parameter rearAngle: The angle, in degrees, that makes a rear camera's video upright, or
+  `nil` when it isn't known: 0 with the connector on the right, 90 with it at the bottom
+  (`AVCaptureDevice.RotationCoordinator`).
+- Returns: The orientation; portrait for an unknown angle.
+
+## `SoundSessionRules/stereoSource(_:direction:usesFrontCamera:in:)`
+
+internal, declared in `Sources/NopeCapture/SoundHardware.swift`
+
+```swift
+static func stereoSource(_ channels: VideoSettings.SoundChannels, direction: MicrophoneDirection?, usesFrontCamera: Bool, in sources: [SoundSource]) -> Int?
+```
+
+The data source that records stereo, which the app asks for by its polar pattern: the capture
+input's stereo mode alone gives one channel (measured on an iPhone 16 Pro Max, iOS 27.3.1).
+iOS lists the pattern only with its sound processing on
+(``mode(systemProcessing:)``), so without it a recording stays mono.
+
+- Parameters:
+  - channels: The person's choice.
+  - direction: The chosen direction, or `nil` for the side of the camera in use.
+  - usesFrontCamera: Whether the camera in use faces the person holding the device.
+  - sources: The built-in input's data sources.
+- Returns: Its place in the list, or `nil` for mono and for a direction without stereo.
 
 ## `SoundSessionRules/supportsStereo(input:modeIsSupported:)`
 
@@ -11322,7 +11444,8 @@ internal, declared in `Sources/NopeCapture/SystemSound.swift`
 func asksForStereo(_ channels: VideoSettings.SoundChannels) -> Bool
 ```
 
-Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+Whether to ask the capture input for stereo. Call only on `queue`, after
+``prepare(microphoneID:direction:channels:usesFrontCamera:rearAngle:systemProcessing:)``.
 
 - Parameter channels: The person's choice.
 - Returns: `false` where the chosen direction has none.
@@ -11400,12 +11523,12 @@ Creates the sound side for a session.
   - soundQueueLabel: The label of the queue the sound arrives on.
   - logger: The capture's log.
 
-## `SystemSound/prepare(microphoneID:direction:)`
+## `SystemSound/prepare(microphoneID:direction:channels:usesFrontCamera:rearAngle:systemProcessing:)`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
 
 ```swift
-func prepare(microphoneID: String?, direction: MicrophoneDirection?)
+func prepare(microphoneID: String?, direction: MicrophoneDirection?, channels: VideoSettings.SoundChannels, usesFrontCamera: Bool, rearAngle: Double?, systemProcessing: Bool)
 ```
 
 Sets the audio session up for a microphone, before it is added to the capture session. Call
@@ -11417,7 +11540,13 @@ logged and the recording goes on with what iOS gives.
 
 - Parameters:
   - microphoneID: The chosen microphone, or `nil` for iOS's choice.
-  - direction: The built-in microphones' direction, or `nil` for iOS's choice.
+  - direction: The built-in microphones' direction, or `nil` for iOS's choice, and in stereo
+    for the side of the camera in use.
+  - channels: The channels to record.
+  - usesFrontCamera: Whether the camera in use faces the person holding the device.
+  - rearAngle: How the device is held (``PreviewRotation/rearAngle``).
+  - systemProcessing: Whether the system processes the sound as for a video recording
+    (`VideoSettings.usesSystemSoundProcessing`); `false` asks for the least processing.
 
 ## `SystemSound/recordingChanged(_:)`
 
@@ -11430,6 +11559,20 @@ func recordingChanged(_ isRecording: Bool)
 Records whether a movie is being written. Call only on `queue`.
 
 - Parameter isRecording: `false` lets a microphone connected meanwhile be used.
+
+## `SystemSound/recordingWillStart(rearAngle:)`
+
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
+
+```swift
+func recordingWillStart(rearAngle: Double?)
+```
+
+Sets left and right by the way the device is held as a recording starts, as the picture's
+rotation is, so that both stay as they are until its end. Call only on `queue`, before
+``recordingChanged(_:)``.
+
+- Parameter rearAngle: How the device is held (``PreviewRotation/rearAngle``).
 
 ## `SystemSound/report(offersUncompressed:in:)`
 
@@ -13011,6 +13154,18 @@ let recordsUncompressedSound: Bool
 
 Whether to ask for the sound without compression; `false` without sound.
 
+## `VideoSessionConfiguration/reducesLowLightNoise`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let reducesLowLightNoise: Bool
+```
+
+Whether the camera may reduce the recording's noise in low light, where it can. `false`
+turns it off and keeps the system from turning it on
+(`AVCaptureConnection.automaticallyEnablesLowLightVideoNoiseReduction`).
+
 ## `VideoSessionConfiguration/soundChannels`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -13060,6 +13215,17 @@ var usesMovieOutput: Bool { get }
 ```
 
 Whether the movie output records: every video but a time-lapse and one with a look alone.
+
+## `VideoSessionConfiguration/usesSystemSoundProcessing`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let usesSystemSoundProcessing: Bool
+```
+
+Whether the system processes the sound as for a video recording; `false` asks for the least
+processing the system has (``SoundSessionRules/mode(systemProcessing:)``), and without sound.
 
 ## `VideoStabilization/captureMode`
 

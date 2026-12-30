@@ -5406,6 +5406,23 @@ lost.
 
 - Parameter sizes: The chosen size for each lens.
 
+## `CameraIntent/setRedEyeReduction(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setRedEyeReduction(Bool)
+```
+
+Let the camera reduce red eyes in a processed photo taken with the flash, or not. New in
+1.3. The package asks every photo for no red-eye reduction until an app sends `true`; an
+app that offers the choice keeps the person's value itself and sends it when the camera
+screen appears and whenever it changes. It applies from the next photo
+(``CaptureRequest/reducesRedEye``) and never restarts the camera. A Bayer RAW photo is
+never changed by it.
+
+- Parameter isOn: Whether a processed flash photo lets the camera reduce red eyes.
+
 ## `CameraIntent/setViewerOpen(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -8770,6 +8787,19 @@ read again and again (AGENTS.md, "Battery").
 
 - Parameter instant: Now, on the monotonic clock.
 - Returns: The seconds, never below 0.
+
+## `CameraModel/reducesRedEye`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var reducesRedEye: Bool { get set }
+```
+
+Whether a processed photo taken with the flash lets the camera reduce red eyes
+(``CameraIntent/setRedEyeReduction(_:)``; ``CaptureRequest/reducesRedEye``). Off until the
+app sends its value: the package asks every photo for no red-eye reduction unless told
+otherwise.
 
 ## `CameraModel/rememberedDrive`
 
@@ -13450,14 +13480,15 @@ has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
 
 The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
 capture makes no sound where the system allows that, for no distortion correction
-(``correctsDistortion``) and for no lens stabilization (``stabilizesLens``).
+(``correctsDistortion``) for no lens stabilization (``stabilizesLens``) and for no red-eye reduction
+(``reducesRedEye``).
 
-## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:preference:addedFormat:)`
+## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:stabilizesLens:reducesRedEye:preference:addedFormat:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
+init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, stabilizesLens: Bool = false, reducesRedEye: Bool = false, preference: CapturePreference, addedFormat: AddedFormatChoice? = nil)
 ```
 
 Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
@@ -13476,6 +13507,9 @@ Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:
     the app's value (``CameraModel/correctsDistortion``).
   - stabilizesLens: Whether the photo asks the camera to hold its lens steady. Defaults to
     `false`; ``CameraModel`` always passes the app's value (``CameraModel/stabilizesLens``).
+  - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    Defaults to `false`; ``CameraModel`` always passes the app's value
+    (``CameraModel/reducesRedEye``).
   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     no default (decision 209).
@@ -13518,6 +13552,25 @@ The photo size to configure (`AVCapturePhotoOutput.maxPhotoDimensions`): one of 
 ``Lens/photoDimensions``, from ``Lens/photoSize(for:)``. `nil` for the lens's default. For
 a format the app added, one of the format's ``AddedPhotoFormat/sizes``, or `nil` to leave
 the size to the app's capture code.
+
+## `CaptureRequest/reducesRedEye`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+let reducesRedEye: Bool
+```
+
+Whether a processed photo taken with the flash lets the camera reduce red eyes (new in
+1.3): the app's choice, which ``CameraModel`` passes from
+``CameraIntent/setRedEyeReduction(_:)``.
+
+The package's AVFoundation backend sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled`
+from it on every photo, so the camera never decides by itself: `false` asks for none, and
+`true` asks only where the photo output supports it. Apple's documentation: "AVFoundation
+applies a red-eye reduction effect only when needed", on flash captures, and with a RAW
+and a processed photo together only to the processed one
+(`AVCapturePhotoOutput.isAutoRedEyeReductionSupported`). A Bayer RAW request never asks.
 
 ## `CaptureRequest/silent`
 
@@ -44395,6 +44448,22 @@ The name of the log curve the picture's `logs` box must hold (``MovieInventory/S
 or `nil` for a recording that isn't Log, which may have no such box. The text is compared, because
 the box could hold any.
 
+## `MovieAllowlist/nominalViewingEnvironment`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+static let nominalViewingEnvironment: [UInt8]
+```
+
+The one value an `amve` box may hold (``MovieInventory/SampleEntry/ambientViewingEnvironments``):
+314 lux, x 0.3127, y 0.3290, in units of 0.0001 lux and 0.00002 (ITU-T H.274, "Ambient viewing
+environment SEI message").
+
+iOS wrote exactly this in every standard ProRes recording read so far (iPhone17,2, iOS 27.3.1).
+It is the light of a nominal room (100 cd/m² of white, times π, in D65), not a measurement. Any
+other value could tell about the place of recording, so a file that holds one isn't saved.
+
 ## `MovieAllowlist/playable(_:)`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
@@ -45034,6 +45103,17 @@ struct SampleEntry
 
 One way a track's samples are coded: an entry of its `stsd` box.
 
+## `MovieInventory/SampleEntry/ambientViewingEnvironments`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
+
+```swift
+let ambientViewingEnvironments: [[UInt8]]
+```
+
+What each of the entry's `amve` boxes holds, the light of the room the picture is meant to be
+seen in, byte for byte; empty bytes for a box that can't be read.
+
 ## `MovieInventory/SampleEntry/codec`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
@@ -45064,12 +45144,12 @@ let extensions: [String]
 
 The four-character types of the boxes inside, in file order, such as `hvcC` and `colr`.
 
-## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:logCurveName:)`
+## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:logCurveName:ambientViewingEnvironments:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
 
 ```swift
-init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil, logCurveName: String? = nil)
+init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil, logCurveName: String? = nil, ambientViewingEnvironments: [[UInt8]] = [])
 ```
 
 Creates an entry.
@@ -45081,6 +45161,7 @@ Creates an entry.
   - timedKeys: See ``timedKeys``.
   - sound: See ``sound``.
   - logCurveName: See ``logCurveName``.
+  - ambientViewingEnvironments: See ``ambientViewingEnvironments``.
 
 ## `MovieInventory/SampleEntry/logCurveName`
 
@@ -79804,6 +79885,18 @@ let recordsUncompressedSound: Bool
 Whether the sound is asked for without compression
 (``VideoSettings/recordsUncompressedSound``); `false` for a recording without sound.
 
+## `VideoPlan/reducesLowLightNoise`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let reducesLowLightNoise: Bool
+```
+
+Whether the camera may reduce the noise of the recording in low light
+(``VideoSettings/reducesLowLightNoise``). A backend turns it on only where the camera has
+it, and turns it off everywhere else.
+
 ## `VideoPlan/replacesChosenFormat`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -79898,6 +79991,18 @@ static let uncompressedSoundBytesPerSecond: Double
 ```
 
 The bytes a second of one channel of Linear PCM takes: 48,000 samples of 24 bits.
+
+## `VideoPlan/usesSystemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let usesSystemSoundProcessing: Bool
+```
+
+Whether the system processes the sound as it does for a video recording
+(``VideoSettings/usesSystemSoundProcessing``); `false` for a recording without sound, and
+while the least processed sound is asked for.
 
 ## `VideoPlan/wasPausedAndResumed`
 
@@ -80352,6 +80457,16 @@ case recordsUncompressedSound
 
 ``VideoSettings/recordsUncompressedSound``, stored short for the Lock Screen camera's copy.
 
+## `VideoSettings/CodingKeys/reducesLowLightNoise`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case reducesLowLightNoise
+```
+
+``VideoSettings/reducesLowLightNoise``, stored short for the Lock Screen camera's copy.
+
 ## `VideoSettings/CodingKeys/resolution`
 
 internal, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -80502,6 +80617,16 @@ case timecode
 ```
 
 ``VideoSettings/timecode``.
+
+## `VideoSettings/CodingKeys/usesSystemSoundProcessing`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case usesSystemSoundProcessing
+```
+
+``VideoSettings/usesSystemSoundProcessing``, stored short for the Lock Screen camera's copy.
 
 ## `VideoSettings/CodingKeys/viewfinderLook`
 
@@ -81263,6 +81388,22 @@ microphone's own samples. Where the system refuses
 takes is recorded: Apple Lossless, else AAC at its encoder's highest bit rate, else the system's own
 choice. ``VideoDetails/Sound/codec`` says what a file holds.
 
+## `VideoSettings/reducesLowLightNoise`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var reducesLowLightNoise: Bool
+```
+
+Whether the camera may reduce the noise of a recording in low light
+(`AVCaptureConnection.isLowLightVideoNoiseReductionEnabled`, iOS 27), where the format, the
+frame rate and the stabilization level have it. It is processing: the camera changes the
+picture, and Apple doesn't say how. While `false`, the package turns it off, and also
+keeps the system from turning it on by itself
+(`automaticallyEnablesLowLightVideoNoiseReduction`, which "defaults to true for movie file
+output connections"). Read when the camera is configured for video.
+
 ## `VideoSettings/resolution`
 
 public, declared in `Sources/NopeCore/VideoSettings.swift`
@@ -81468,6 +81609,23 @@ var timecode: VideoSettings.TimecodeSource
 ```
 
 What the timecode counts from.
+
+## `VideoSettings/usesSystemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var usesSystemSoundProcessing: Bool
+```
+
+Whether the system processes the sound as it does for a video recording
+(`AVAudioSession.Mode.videoRecording`: "Use this mode to ensure that the system provides
+appropriate audio-signal processing"). While `false`, the package asks for the least
+processing the system has (`AVAudioSession.Mode.measurement`: "minimize the amount of
+system-supplied signal processing to input and output signals"). Apple's documentation of
+that mode says the session then "uses the primary microphone" on a device with more than
+one, and that the level is lower; what a device gives for stereo and for a direction is
+read back and reported (``SoundStatus``). Read when the camera is configured for video.
 
 ## `VideoSettings/viewfinderLook`
 
@@ -81676,6 +81834,17 @@ case lockExposureAndWhiteBalance
 
 Lock Exposure and White Balance (``VideoSettings/locksExposureAndWhiteBalance``).
 
+## `VideoSwitch/lowLightNoiseReduction`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case lowLightNoiseReduction
+```
+
+Low Light Noise Reduction (``VideoSettings/reducesLowLightNoise``), used where the camera
+has it.
+
 ## `VideoSwitch/redFrame`
 
 public, declared in `Sources/NopeCore/VideoSwitch.swift`
@@ -81736,6 +81905,17 @@ case stabilization
 
 Stabilization (``VideoSettings/stabilizes``), used where the format allows it. On gives the
 Standard level, unless a level is already chosen.
+
+## `VideoSwitch/systemSoundProcessing`
+
+public, declared in `Sources/NopeCore/VideoSwitch.swift`
+
+```swift
+case systemSoundProcessing
+```
+
+The system's sound processing (``VideoSettings/usesSystemSoundProcessing``), used where
+sound is recorded.
 
 ## `VideoSwitch/tooBrightHint`
 
