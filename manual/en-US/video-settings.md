@@ -44,7 +44,6 @@ rate and about how much time is left. Tap either to choose another format.
 
 {ui:Crops and steadies each frame. This is processing.} Off by default. You choose the level:
 [More](topic:video-stabilization).
-[Low Light Noise Reduction](topic:low-light-noise-reduction) is off by default too.
 
 ## Sound {#sound}
 

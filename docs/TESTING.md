@@ -9519,26 +9519,26 @@ the rows hidden while it is off, and iOS's processing as the default.
 
 Not run yet. From iOS 27, `AVCaptureConnection.automaticallyEnablesLowLightVideoNoiseReduction`
 "defaults to true for movie file output connections", and the app sets it to false and sets
-`isLowLightVideoNoiseReductionEnabled` from Settings › Video › Low Light Noise Reduction, off by default
-(the maintainer's decision of 2026-12-29), only where `isLowLightVideoNoiseReductionSupported`. Apple
-doesn't say which formats have it or how it works. On an iPhone with iOS 27, with a debugger attached:
+`isLowLightVideoNoiseReductionEnabled` to false too, where `isLowLightVideoNoiseReductionSupported`:
+Photivra Nope Camera has no setting for it (the maintainer's decisions of 2026-12-29). The package
+sets it from `VideoSettings.reducesLowLightNoise`, for an app that offers the choice. Apple doesn't
+say which formats have it or how it works. On an iPhone with iOS 27, with a debugger attached:
 
 1. **Where it exists.** For HEVC, ProRes 422 HQ, Apple Log and Apple Log 2 in ProRes, and ProRes RAW, at
    24, 30 and 60 frames a second, with Stabilization off and at each level, on each rear lens and the
    front camera: read the movie connection's `isLowLightVideoNoiseReductionSupported`. Record the table.
-2. **Off means off.** With the switch off, `automaticallyEnablesLowLightVideoNoiseReduction` and
+2. **Off means off.** In the app, `automaticallyEnablesLowLightVideoNoiseReduction` and
    `isLowLightVideoNoiseReductionEnabled` are both `false` after the camera is configured, and still
    `false` while recording in a dark room.
-3. **On means on.** With the switch on, `isLowLightVideoNoiseReductionEnabled` is `true` wherever step 1
-   found support, and `false` elsewhere, and a recording starts in every format.
-4. **The picture.** In a dim room, on a tripod, record the same scene with the switch off and on in each
-   format that has it. Compare frames at 100%: noise, fine detail, and trails behind a moving hand
-   (which would show that frames are combined).
+3. **The package's value.** In a debug build that sets `VideoSettings.reducesLowLightNoise` to `true`,
+   `isLowLightVideoNoiseReductionEnabled` is `true` wherever step 1 found support, and `false`
+   elsewhere, and a recording starts in every format.
+4. **The picture.** In a dim room, on a tripod, record the same scene with the app as it ships and with
+   that debug build, in each format that has it. Compare frames at 100%: noise, fine detail, and trails
+   behind a moving hand (which would show that frames are combined).
 5. **A LUT and a time-lapse.** With a LUT in use and in a time-lapse, where the app writes the frames
-   itself, note whether the switch changes the picture.
-6. **A change of the switch.** Change it with Video open: the camera goes on and the next recording
-   follows it. The switch is dimmed while recording.
-7. **iOS 26.** The row isn't shown, and a recording is as before.
+   itself, both values stay `false` as in step 2.
+6. **iOS 26.** A recording is as before.
 
 ### Red-eye reduction on a device (1.3.0, to be run)
 

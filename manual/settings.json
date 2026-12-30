@@ -351,10 +351,6 @@
     "title": "Stabilization",
     "place": "Video › All Video Settings"
   },
-  "settings.video.lowLightNoiseReduction": {
-    "title": "Low Light Noise Reduction",
-    "place": "Video › All Video Settings"
-  },
   "settings.video.smoothFocus": {
     "title": "Smooth Autofocus",
     "place": "Video › All Video Settings"

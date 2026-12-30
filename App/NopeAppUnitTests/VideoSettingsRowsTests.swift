@@ -519,7 +519,7 @@ struct VideoSettingsRowsTests {
             (.videoFinishSavingWhileLocked, \.finishesSavingWhileLocked),
             (.videoNormalContrast, \.showsNormalContrast),
             (.videoSafeArea, \.showsSafeArea), (.videoUncompressedSound, \.recordsUncompressedSound),
-            (.videoSoundProcessing, \.usesSystemSoundProcessing), (.videoLowLightNoiseReduction, \.reducesLowLightNoise),
+            (.videoSoundProcessing, \.usesSystemSoundProcessing),
             (.videoShowTimecode, \.showsTimecode),
             (.videoShowShutterAngle, \.showsShutterAngle),
             (.videoRedFrame, \.showsRedFrame),

@@ -70,9 +70,9 @@ enum VideoConfig {
         settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilization = .off
-        // The camera's noise reduction for low light changes the picture, so it is off until the
-        // person turns it on (the maintainer's decision of 2026-12-29). iOS turns it on by itself
-        // unless an app says no.
+        // The camera's noise reduction for low light changes the picture, so it is always off: this
+        // app has no setting for it (the maintainer's decisions of 2026-12-29). iOS turns it on by
+        // itself unless an app says no.
         settings.reducesLowLightNoise = false
         // The lens moves more slowly, so a change of focus stands out less in the recording (the
         // maintainer's decision of 2026-12-27). It changes no pixel, so it isn't processing.

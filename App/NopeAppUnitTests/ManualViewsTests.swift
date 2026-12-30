@@ -195,7 +195,7 @@ struct ManualViewsTests {
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker", "offersDistortionCorrection",
             "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage", "offersRateOrReview",
             "offersVideo", "offersSlowMotion", "offersDrives", "offersPhotoDrives", "offersReservedStorage", "offersWatchHaptics",
-            "offersVideoSmoothFocus", "offersLowLightNoiseReduction", "offersFlickerHint", "offersCleanMonitor", "offersOpticalStabilization",
+            "offersVideoSmoothFocus", "offersFlickerHint", "offersCleanMonitor", "offersOpticalStabilization",
             "offersCameraControl", "offersTooCloseHint", "offersLensFocalLengths",
         ]
         let none = SettingsSearch.Availability(
@@ -204,7 +204,7 @@ struct ManualViewsTests {
             offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false,
             offersVideo: false, offersSlowMotion: false, offersFlickerHint: false, offersCleanMonitor: false,
             offersDrives: false, offersPhotoDrives: false, offersReservedStorage: false,
-            offersWatchHaptics: false, offersVideoSmoothFocus: false, offersLowLightNoiseReduction: false,
+            offersWatchHaptics: false, offersVideoSmoothFocus: false,
             offersOpticalStabilization: false, offersCameraControl: false, offersTooCloseHint: false,
             offersLensFocalLengths: false)
         let all = SettingsSearch.Availability(
@@ -213,7 +213,7 @@ struct ManualViewsTests {
             offersAssistantAccessPage: true, offersRateOrReview: true, offersVideo: true, offersSlowMotion: true, offersFlickerHint: true,
             offersCleanMonitor: true, offersDrives: true,
             offersPhotoDrives: true, offersReservedStorage: true, offersWatchHaptics: true,
-            offersVideoSmoothFocus: true, offersLowLightNoiseReduction: true, offersOpticalStabilization: true,
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true,
             offersCameraControl: true, offersTooCloseHint: true, offersLensFocalLengths: true)
         for name in names {
             #expect(!none.has(name), "\(name)")

@@ -1754,10 +1754,6 @@
       "comment" : "A choice of nope.'s Set Video Option action: the camera shows the shutter's angle, such as 180°, beside the shutter speed in Video. The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"
     },
-    "Low Light Noise Reduction" : {
-      "comment" : "A choice of nope.'s Set Video Option action: lets iOS reduce the noise of videos in low light, where the camera can (issue #22). The name of the switch in nope.'s Settings.",
-      "extractionState" : "manual"
-    },
     "iOS Sound Processing" : {
       "comment" : "A choice of nope.'s Set Video Option action: lets iOS process the sound of videos as it does for video recording (issue #22). iOS is the system's name. The name of the switch in nope.'s Settings.",
       "extractionState" : "manual"

@@ -80,8 +80,7 @@ extension SettingsSearch.Availability {
             reportsFlicker: lenses.contains(where: \.reportsFlicker),
             smoothsFocus: Self.offersSmoothFocus(on: lenses),
             withoutUncompressedSound: camera?.video.sound.formatsWithoutUncompressedSound ?? [],
-            showsMonitorPicture: CleanMonitorRule.isOffered(),
-            switchesLowLightNoiseReduction: LowLightNoiseReductionRule.isOffered())
+            showsMonitorPicture: CleanMonitorRule.isOffered())
     }
 }
 
@@ -192,7 +191,6 @@ extension SettingsSearch.Availability {
         case "offersReservedStorage": offersReservedStorage
         case "offersWatchHaptics": offersWatchHaptics
         case "offersVideoSmoothFocus": offersVideoSmoothFocus
-        case "offersLowLightNoiseReduction": offersLowLightNoiseReduction
         case "offersOpticalStabilization": offersOpticalStabilization
         case "offersCameraControl": offersCameraControl
         case "offersTooCloseHint": offersTooCloseHint

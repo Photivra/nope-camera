@@ -263,7 +263,7 @@ final class SystemVideo: @unchecked Sendable {
             if connection.isVideoStabilizationSupported {
                 connection.preferredVideoStabilizationMode = configuration.stabilization.captureMode
             }
-            // Honesty: low light noise reduction changes the picture, so it is the person's choice
+            // Honesty: low light noise reduction changes the picture, so it is the app's choice
             // and never the system's. After the stabilization level, which decides whether the
             // connection has it.
             if #available(iOS 27.0, *) {

@@ -210,7 +210,7 @@ Photo then shows a video without its picture).
   allows it, for a processed photo, where the photo output supports it. A capture backend of your
   own reads the request's value.
 - **Low light noise reduction for video.** `VideoSettings.reducesLowLightNoise`, off unless an app's
-  factory settings turn it on. From iOS 27 the system turns the camera's low light noise reduction
+  factory settings or a setting of its own (`VideoSwitch.lowLightNoiseReduction`) turn it on. From iOS 27 the system turns the camera's low light noise reduction
   on by itself for a movie output; the package's camera turns that off and sets it from
   `VideoPlan.reducesLowLightNoise`, where the connection supports it. A `VideoCaptureBackend` of
   your own reads the plan's value.

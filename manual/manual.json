@@ -91,7 +91,6 @@
         "video-formats",
         "video-size",
         "video-stabilization",
-        "low-light-noise-reduction",
         "keep-shutter-angle",
         "video-histogram-readout",
         "frame-guides-false-color",
