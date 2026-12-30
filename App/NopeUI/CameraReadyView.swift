@@ -177,8 +177,9 @@ struct CameraReadyView: View {
     /// (found in the Simulator, 2026-12-30). Whole points, for the same reason.
     @State private var columnPictureHeight: CGFloat = 0
     /// The tallest the status and the format line beside the column layout's picture have been,
-    /// in whole points: the room a video keeps for them. At one text size it only grows, so the room can't go back and forth with the picture's width. Both rows are at
-    /// least a touch target tall, so it starts there: the picture has its size at once.
+    /// in whole points: the room a video keeps for them. At one text size it only grows, so the
+    /// room can't go back and forth with the picture's width. Both rows are at least a touch
+    /// target tall, so it starts there: the picture has its size at once.
     @State private var columnRoomHeight = HeightAtTextSize(least: NopeSize.minTarget)
     /// The measured space beside the column of controls, in points.
     @State private var columnAreaSize = CGSize.zero
