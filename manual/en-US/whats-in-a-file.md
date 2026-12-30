@@ -16,8 +16,7 @@ your device or another file are left out. The full list is on the app's site, un
 "What's in a file".
 
 We build this list mainly by testing Photivra Nope Camera on our own devices before each
-release. The app doesn't collect this information from you. It doesn't read inside the picture
-and sound data itself.
+release. The app doesn't collect this information from you.
 
 ## Not recognized {#not-recognized}
 

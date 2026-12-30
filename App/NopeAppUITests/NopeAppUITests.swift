@@ -969,7 +969,7 @@ final class NopeAppUITests: XCTestCase {
     /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
     /// sizes instead.
     static let measuredNightDetailsLabels = [
-        "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
+        "On: each photo and video keeps what it needs to open, plus what the separate switches below add. An entry the app doesn't recognize is kept and marked. Off: choose each item below.", "Location",
     ]
 
     /// The Details in Each File texts measured in the light setting instead of audited for

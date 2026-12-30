@@ -541,6 +541,10 @@
         }
       }
     },
+    "Photivra Nope Camera reads a file's entries and structure. It doesn't read inside the picture and sound data itself." : {
+      "comment" : "Line at the bottom of the Every Tag page of What's in This Photo and What's in This Video: what the list can't show. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. The sentence of the site's page that the maintainer approved on 2026-12-30; for this place: Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Share Entry Names" : {
       "comment" : "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
@@ -1364,8 +1368,8 @@
       "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
-    "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
+    "On: each photo and video keeps what it needs to open, plus what the separate switches below add. An entry the app doesn't recognize is kept and marked. Off: choose each item below." : {
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Color Space Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-30: it now says that an entry the app doesn't recognize is kept and marked (1.3).",
       "extractionState" : "manual"
     },
     "Only for videos recorded since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {

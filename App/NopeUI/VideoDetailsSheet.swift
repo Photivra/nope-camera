@@ -671,6 +671,7 @@ struct EveryVideoTagPage: View {
                     }
                 }
             }
+            Section { NotReadLine() }
         }
         .nightSearchable(text: $query, accessibilityName: NightSearchable.prompt)
         .navigationTitle(Self.title)

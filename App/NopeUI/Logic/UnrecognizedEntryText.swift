@@ -69,6 +69,15 @@ enum UnrecognizedEntryText {
             comment: "Note after a photo was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Photo is the name of the app's own screen; use its translation. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.")
     }
 
+    /// The line at the bottom of Every Tag that says what the list can't show: the app reads a
+    /// file's entries and structure, not the picture and sound data.
+    static var notRead: String {
+        String(
+            localized: "Photivra Nope Camera reads a file's entries and structure. It doesn't read inside the picture and sound data itself.", table: "Honesty",
+            bundle: .module,
+            comment: "Line at the bottom of the Every Tag page of What's in This Photo and What's in This Video: what the list can't show. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. The sentence of the site's page that the maintainer approved on 2026-12-30; for this place: Awaiting the maintainer's approval.")
+    }
+
     /// The line at the top of Every Tag for a file that holds unrecognized entries.
     ///
     /// - Parameter count: The number of such entries in the file, at least one.
