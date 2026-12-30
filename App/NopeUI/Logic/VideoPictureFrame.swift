@@ -337,6 +337,24 @@ enum VideoPictureFrame {
         min(max((larger - smaller) / 2, 0), max(limit, 0))
     }
 
+    /// Whether a measured frame of the picture differs from the last one by more than a rounding
+    /// error. The picture's height decides how far it is moved, and moving it changes the last
+    /// digits of the next measurement: on an 11-inch iPad held sideways, with the controls
+    /// hidden in Photo, the height went back and forth between 781.9999999999998 and
+    /// 781.9999999999999 points without end, and the app hung (seen in the Simulator).
+    ///
+    /// - Parameters:
+    ///   - frame: The frame measured now, in points.
+    ///   - last: The frame that is in use, in points.
+    /// - Returns: Whether an edge or a side differs by at least a hundredth of a point, far less
+    ///   than a pixel.
+    static func isNewFrame(_ frame: CGRect, after last: CGRect) -> Bool {
+        let differences = [
+            frame.minX - last.minX, frame.minY - last.minY, frame.width - last.width, frame.height - last.height,
+        ]
+        return differences.contains { abs($0) >= 0.01 }
+    }
+
     /// How many of the status's rows lie above a wide video's picture, counted from the first: as
     /// many as the space holds with the gap between them and to the picture, and a margin left
     /// free at the space's far edge, so that no row is squeezed in (the maintainer's request of

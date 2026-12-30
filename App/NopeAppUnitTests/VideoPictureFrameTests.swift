@@ -314,6 +314,19 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8, isSideways: false) == 0)
     }
 
+    @Test func aRoundingErrorIsNoNewFrame() {
+        // Measured on an 11-inch iPad held sideways, where the two took turns without end.
+        let frame = CGRect(x: 34.66666666666674, y: -5.684341886080802e-14, width: 1042.6666666666665, height: 781.9999999999998)
+        let next = CGRect(x: 34.66666666666674, y: -1.1368683772161603e-13, width: 1042.6666666666665, height: 781.9999999999999)
+        #expect(!VideoPictureFrame.isNewFrame(next, after: frame))
+        #expect(!VideoPictureFrame.isNewFrame(frame, after: frame))
+        // A third of a point, a pixel on an iPhone, on each edge and side.
+        #expect(VideoPictureFrame.isNewFrame(frame.offsetBy(dx: 1.0 / 3, dy: 0), after: frame))
+        #expect(VideoPictureFrame.isNewFrame(frame.offsetBy(dx: 0, dy: -1.0 / 3), after: frame))
+        #expect(VideoPictureFrame.isNewFrame(CGRect(x: frame.minX, y: frame.minY, width: 1043, height: frame.height), after: frame))
+        #expect(VideoPictureFrame.isNewFrame(CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: 781), after: frame))
+    }
+
     @Test func showControlsIsALetterInVideoHeldSideways() {
         #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
         #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))

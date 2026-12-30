@@ -2176,8 +2176,10 @@ struct CameraReadyView: View {
     ///   pills are on the picture and the mode strip is at the foot of the bottom stack.
     private func pictureArea(isColumn: Bool) -> some View {
         picture
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
-                pictureFrame = $0
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: { frame in
+                // The frame decides how far the picture is moved, so a rounding error in it must
+                // not count as a change (``VideoPictureFrame/isNewFrame(_:after:)``).
+                if VideoPictureFrame.isNewFrame(frame, after: pictureFrame) { pictureFrame = frame }
             }
             .overlay {
                 PictureOverlay(
