@@ -291,6 +291,9 @@ here is compiled or measured yet; the numbers are worked out from the rules.
   status above the picture stays inside the safe area: in the clock's band its button took no touches
   above the safe area's edge, so the picture is only as near the middle as its status allows. An iPad's picture stays centered in
   the space beside its column.
+- **iPad.** The column's buttons stand midway between the picture's edge and the screen's edge
+  (`VideoPictureFrame.columnControlsShift`; the maintainer's decision of 2026-12-30). On a 13-inch iPad the
+  shutter had 11 points to the picture and 22 to the edge; the picture stays where it is.
 
 ## 2. The how-to-use guide (issue 117)
 

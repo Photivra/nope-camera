@@ -871,6 +871,19 @@ struct CameraReadyView: View {
         return layoutDirection == .rightToLeft ? -shift : shift
     }
 
+    /// How far an iPad's column of controls is moved sideways, in points, so that its buttons are
+    /// in the middle of the space between the picture's edge and the screen's edge
+    /// (``VideoPictureFrame/columnControlsShift(areaWidth:pictureWidth:pictureShift:)``; the
+    /// maintainer's decision of 2026-12-30). From the picture's own height, which no move changes.
+    /// Not on an iPhone Duo, where the picture is at the screen's leading edge.
+    private var columnControlsOffset: CGFloat {
+        guard layout == .column, offersPopovers, !hasSideStrip else { return 0 }
+        let toward = VideoPictureFrame.columnControlsShift(
+            areaWidth: columnAreaSize.width, pictureWidth: columnPictureHeight * columnPictureAspectRatio,
+            pictureShift: abs(columnPictureShift))
+        return layoutDirection == .rightToLeft ? toward : -toward
+    }
+
     /// Whether the picture takes the screen's width for a video wider than a photo, as 16:9 is
     /// (``VideoPictureFrame``; issue #439): in the stacked layout only, so on an iPhone upright or
     /// held sideways. An iPhone's open gate (1.397:1) is wider than a photo too. Photo, a video in an
@@ -1426,6 +1439,8 @@ struct CameraReadyView: View {
                     .padding(.top, sideStripStatusHeight)
             } else {
                 controlColumn
+                    // On an iPad the buttons stand midway between the picture and the screen's edge.
+                    .offset(x: columnControlsOffset)
             }
         }
         // With a side strip the row reaches over it, to the screen's trailing edge, and the
