@@ -135,6 +135,10 @@ struct CameraReadyView: View {
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight: CGFloat = 0
+    /// The measured height of a wide video's status row, in points (``wideVideoStatus``).
+    @State private var wideStatusHeight: CGFloat = 0
+    /// The measured height of a wide video's sound meter row, in points (``wideVideoMeterRow``).
+    @State private var wideMeterRowHeight: CGFloat = 0
 
     /// Q's panel's frame in the camera's space while it is open, or `nil`.
     @State private var quickPanelFrame: CGRect?
@@ -814,6 +818,44 @@ struct CameraReadyView: View {
         max(lensControlsHeight + 2 * CameraLayout.lensRowInset, NopeSize.lensRow)
     }
 
+    /// A wide video's status row at its height, measured where it is shown: on the picture or
+    /// above it.
+    private var wideVideoStatusRow: some View {
+        wideVideoStatus
+            .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideStatusHeight = $0 }
+    }
+
+    /// A wide video's row of the sound meter with the format line beside it, measured where it
+    /// is shown.
+    private var wideVideoMeterRow: some View {
+        SidewaysVideoBottomRow(isAtTop: true) {
+            soundStatus
+        } line: {
+            VideoFormatLine(model: model, isBesideMeter: true)
+                // Only text while a recording is under way: a tap there focuses.
+                .allowsHitTesting(!model.video.state.isActive)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideMeterRowHeight = $0 }
+    }
+
+    /// The space above a wide video's picture, which is moved down to the lens row
+    /// (``VideoPictureFrame/spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
+    private var wideVideoSpaceAbovePicture: CGFloat {
+        guard fillsWidthWithVideo else { return 0 }
+        return VideoPictureFrame.spaceAbovePicture(
+            pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
+            shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture)
+    }
+
+    /// How many of a wide video's status rows lie above the picture: the status first, then the
+    /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:isSideways:)``).
+    private var wideVideoRowsAbovePicture: Int {
+        VideoPictureFrame.rowsAbovePicture(
+            heights: [wideStatusHeight, wideMeterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
+            isSideways: rotation.isSideways)
+    }
+
     /// Whether the lens row lies under the wide video's picture, not on its end
     /// (``VideoPictureFrame/lensRowLiesUnderPicture(_:in:bottomInset:lensRowHeight:smallest:)``).
     private var wideVideoLensRowLiesUnderPicture: Bool {
@@ -894,6 +936,28 @@ struct CameraReadyView: View {
         ZStack(alignment: .top) {
             pictureArea(isColumn: false)
                 .frame(width: wideVideoPictureSize.width, height: wideVideoPictureSize.height)
+                // The status's rows that the space above the picture holds, standing on the
+                // picture's upper edge (a frame without height, as in the column layout).
+                .overlay(alignment: .topLeading) {
+                    if wideVideoRowsAbovePicture > 0 {
+                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                            wideVideoStatusRow
+                            if wideVideoRowsAbovePicture > 1, showsControls { wideVideoMeterRow }
+                        }
+                        .padding(.horizontal, NopeSpace.xs)
+                        .padding(.bottom, NopeSpace.xs)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: 0, alignment: .bottom)
+                    }
+                }
+                // Down to the lens row where that lies under the picture, so the empty space is
+                // above the picture, for its status, and not between the picture and the controls.
+                .padding(.top, wideVideoSpaceAbovePicture)
+                // Tried above the picture again after a change of text size.
+                .onChange(of: dynamicTypeSize) {
+                    wideStatusHeight = 0
+                    wideMeterRowHeight = 0
+                }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     // A spacer takes no touch, so a tap above the rows still reaches the picture.
@@ -1888,17 +1952,10 @@ struct CameraReadyView: View {
                         // stack (the maintainer's decision of 2026-12-29: "Move audio and fps overlays
                         // to bottom of screen"; issue #439). The lens row has the picture's other end.
                         VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                            wideVideoStatus
-                                .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
-                            if showsControls, !showsMeterInBottomStack {
-                                SidewaysVideoBottomRow(isAtTop: true) {
-                                    soundStatus
-                                } line: {
-                                    VideoFormatLine(model: model, isBesideMeter: true)
-                                        // Only text while a recording is under way: a tap there focuses.
-                                        .allowsHitTesting(!model.video.state.isActive)
-                                }
-                            }
+                            // Each row is here only where the space above the picture doesn't
+                            // hold it (``wideVideoRowsAbovePicture``).
+                            if wideVideoRowsAbovePicture < 1 { wideVideoStatusRow }
+                            if showsControls, !showsMeterInBottomStack, wideVideoRowsAbovePicture < 2 { wideVideoMeterRow }
                         }
                     } else if rotation.isSideways {
                         pictureStatus

@@ -207,6 +207,50 @@ enum VideoPictureFrame {
         !isSideways && space > 0 && space >= height + margin
     }
 
+    /// The empty space a wide video's picture leaves between itself and the lens row under it, in
+    /// points: the picture is moved down by it, to the lens row, and the space opens above the
+    /// picture for Video's status (the maintainer's request of 2026-12-30: with open gate there was
+    /// "a lot of dead space above the controls"). The lens row and the shutter row stay where they
+    /// are.
+    ///
+    /// - Parameters:
+    ///   - pictureHeight: The picture's height, in points.
+    ///   - spaceHeight: The height of the camera's space, in points.
+    ///   - lensRowHeight: The lens row's height, in points.
+    ///   - shutterRowHeight: The shutter row's height, in points.
+    ///   - lensRowUnderPicture: Whether the lens row lies under the picture; on its end there is
+    ///     no such space.
+    /// - Returns: The space, zero where the rows leave none.
+    static func spaceAbovePicture(
+        pictureHeight: CGFloat, spaceHeight: CGFloat, lensRowHeight: CGFloat, shutterRowHeight: CGFloat, lensRowUnderPicture: Bool
+    ) -> CGFloat {
+        guard lensRowUnderPicture else { return 0 }
+        return max(spaceHeight - pictureHeight - lensRowHeight - shutterRowHeight, 0)
+    }
+
+    /// How many of the status's rows lie above a wide video's picture, counted from the first: as
+    /// many as the space holds with the gap between them and to the picture. A row not measured
+    /// yet counts as fitting, so it is tried there first.
+    ///
+    /// - Parameters:
+    ///   - heights: The rows' measured heights from the top, in points.
+    ///   - space: The space above the picture, in points.
+    ///   - gap: The gap between rows, and from the last row to the picture, in points.
+    ///   - isSideways: Whether the iPhone is held sideways: what lies on the picture turns upright
+    ///     there and a row above it would not, so none lies above.
+    /// - Returns: The number of rows above the picture, from zero to `heights.count`.
+    static func rowsAbovePicture(heights: [CGFloat], space: CGFloat, gap: CGFloat, isSideways: Bool) -> Int {
+        guard !isSideways, space > 0 else { return 0 }
+        var used: CGFloat = 0
+        var count = 0
+        for height in heights {
+            used += height + gap
+            guard used <= space else { break }
+            count += 1
+        }
+        return count
+    }
+
     /// The gap between the picture and a part of Video's status that lies beside it, in points:
     /// what the space leaves after the part, at most the usual margin.
     ///

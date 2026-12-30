@@ -235,6 +235,17 @@ video leaves inside it, and the rows stand at the video's own edge. The gap is 8
 leaves down to 4 pt. With the controls in a side strip (1.10) a video has its own shape and fills the
 height, so there the status stays on the picture. Photo is unchanged. Not compiled or run.
 
+### 1.12 Open gate: the status above the picture on an iPhone (1.3.0, issue 439)
+
+The maintainer's request of 2026-12-30: with open gate the wide layout left its empty space between the
+picture and the lens row. The picture is moved down by that space, to the lens row, in both holds, so it
+never moves between states. Upright, as many of the status's rows as the space holds with 8 pt gaps lie
+above the picture: the status row first (the recording's clock and the format, the larger one and the one
+people read most), then the sound meter's row. A row that doesn't fit stays on the picture. Held sideways
+the rows stay on the picture, which turns upright. Worked out, not measured: both rows at 440 and 430 pt
+wide, the status row at 402, 393 and 375 × 812, none at 375 × 667. Where a row wraps to two lines when a
+recording starts it may go back onto the picture; to be measured.
+
 ### 1.10 Controls in the strip beside the picture (1.3.0, issue 439)
 
 The maintainer's decision of 2026-12-29, for the outer display of an iPhone Duo: where the safe area leaves

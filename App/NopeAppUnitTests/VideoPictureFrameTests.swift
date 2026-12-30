@@ -200,6 +200,31 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.gapOutsidePicture(height: 44, space: 40, largest: 8) == 0)
     }
 
+    /// Open gate on a 440 x 956 iPhone: 860 points of space, a picture of 615, rows of 56 and 88.
+    @Test func thePictureLeavesSpaceOnlyWithTheLensRowUnderIt() {
+        #expect(
+            VideoPictureFrame.spaceAbovePicture(
+                pictureHeight: 615, spaceHeight: 860, lensRowHeight: 56, shutterRowHeight: 88, lensRowUnderPicture: true) == 101)
+        #expect(
+            VideoPictureFrame.spaceAbovePicture(
+                pictureHeight: 615, spaceHeight: 860, lensRowHeight: 56, shutterRowHeight: 88, lensRowUnderPicture: false) == 0)
+        #expect(
+            VideoPictureFrame.spaceAbovePicture(
+                pictureHeight: 800, spaceHeight: 860, lensRowHeight: 56, shutterRowHeight: 88, lensRowUnderPicture: true) == 0)
+    }
+
+    @Test func asManyStatusRowsLieAboveThePictureAsTheSpaceHolds() {
+        // 44 + 8 + 30 + 8 = 90.
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, isSideways: false) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 90, gap: 8, isSideways: false) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 72, gap: 8, isSideways: false) == 1)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 51, gap: 8, isSideways: false) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 0, gap: 8, isSideways: false) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, isSideways: true) == 0)
+        // Not measured yet: tried above first.
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 20, gap: 8, isSideways: false) == 2)
+    }
+
     @Test func showControlsIsALetterInVideoHeldSideways() {
         #expect(VideoPictureFrame.showsControlsLetter(isVideoOn: true, isSideways: true, isStacked: true))
         #expect(!VideoPictureFrame.showsControlsLetter(isVideoOn: false, isSideways: true, isStacked: true))
