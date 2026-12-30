@@ -135,6 +135,8 @@ struct CameraReadyView: View {
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight: CGFloat = 0
+    /// The measured height of the drive strip in the column layout in Photo, in points.
+    @State private var columnDriveStripHeight: CGFloat = 0
     /// The measured height of a wide video's status row, in points (``wideVideoStatus``).
     @State private var wideStatusHeight: CGFloat = 0
     /// The measured height of a wide video's sound meter row, in points (``wideVideoMeterRow``).
@@ -1250,6 +1252,12 @@ struct CameraReadyView: View {
                         .padding(.top, columnOutsideGap)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 0, alignment: .top)
+                } else if columnDriveStripLiesOutside, showsControls, !isQuickMenuOpen, !isSeriesUnderWay {
+                    // In Photo beside a side strip the drive strip hangs there the same way.
+                    columnDriveStrip
+                        .padding(.top, columnOutsideGap)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: 0, alignment: .top)
                 }
             }
             // The row above the picture is measured only while it is there: after a
@@ -1282,7 +1290,7 @@ struct CameraReadyView: View {
         LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
             HStack(spacing: NopeSpace.xs) {
                 formatChip
-                if showsControls { soundStatus }
+                if showsControls, model.video.isOn { soundStatus }
             }
             pillsAndDriveMode
         }
@@ -1300,7 +1308,9 @@ struct CameraReadyView: View {
     /// The space above the picture in the column layout, and the same under it, in points: the
     /// picture is centered in the camera's height. Zero before the picture is measured.
     private var columnSpaceBesidePicture: CGFloat {
-        guard layout == .column, model.video.isOn, pictureFrame.height > 0 else { return 0 }
+        // In Photo only beside a side strip (the maintainer's request of 2026-12-30 for the closed
+        // iPhone Duo); an iPad's Photo keeps its status on the picture.
+        guard layout == .column, model.video.isOn || hasSideStrip, pictureFrame.height > 0 else { return 0 }
         return max((size.height - pictureFrame.height) / 2, 0)
     }
 
@@ -1309,7 +1319,7 @@ struct CameraReadyView: View {
     /// tighter space leaves, at least 4.
     private var columnOutsideGap: CGFloat {
         VideoPictureFrame.gapOutsidePicture(
-            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, largest: NopeSpace.xs)
+            height: columnOutsideHeight, space: columnSpaceBesidePicture, largest: NopeSpace.xs)
     }
 
     /// The column layout's picture, width to height: a photo's shape as the space lies
@@ -1327,13 +1337,30 @@ struct CameraReadyView: View {
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
         VideoPictureFrame.liesOutsidePicture(
-            height: max(columnStatusHeight, columnFormatLineHeight), space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
+            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
             isSideways: rotation.isSideways)
     }
 
     /// Whether Video's format line lies under the picture in the column layout: where the status
     /// lies above it.
     private var columnFormatLineLiesOutside: Bool { columnStatusLiesOutside }
+
+    /// Whether Photo's drive strip lies under the picture in the column layout: beside a side
+    /// strip, where the status lies above the picture.
+    private var columnDriveStripLiesOutside: Bool { !model.video.isOn && columnStatusLiesOutside }
+
+    /// The taller of the status above the picture and what lies under it: Video's format line, or
+    /// Photo's drive strip.
+    private var columnOutsideHeight: CGFloat {
+        max(columnStatusHeight, model.video.isOn ? columnFormatLineHeight : columnDriveStripHeight)
+    }
+
+    /// The column layout's drive strip in Photo, measured where it is shown: on the picture or
+    /// under it.
+    private var columnDriveStrip: some View {
+        driveStrip(.backedWords)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnDriveStripHeight = $0 }
+    }
 
     /// The trailing column (BUILD-SPEC.md, 3.11): Settings, the lenses and Manual Controls at the
     /// top; Q, the shutter and the last photo centered on the shutter; Switch Camera at the
@@ -2010,8 +2037,8 @@ struct CameraReadyView: View {
                                 if showsControls, model.video.isOn {
                                     // Under the picture where the space there holds it.
                                     if !columnFormatLineLiesOutside { columnFormatLine }
-                                } else if showsControls, !isSeriesUnderWay {
-                                    driveStrip(.backedWords)
+                                } else if showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
+                                    columnDriveStrip
                                         .transition(.opacity)
                                 }
                             }
