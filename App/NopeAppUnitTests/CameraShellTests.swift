@@ -198,16 +198,54 @@ struct CameraShellTests {
     }
 
     @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
+        func hasNoTopBar(_ size: KeptTopInset.Size, compact: Bool, phone: Bool, top: Double, side: Double) -> Bool {
+            SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: compact, isPhone: phone, topInset: top, sideInset: side)
+        }
         let sideways = KeptTopInset.Size(width: 951, height: 669)
         let upright = KeptTopInset.Size(width: 669, height: 951)
         // The iPhone Duo's inner display: regular height either way.
-        #expect(SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: false, isPhone: true))
-        #expect(!SystemBarsModifier.hasNoTopBar(windowSize: upright, isCompactHeight: false, isPhone: true))
+        #expect(hasNoTopBar(sideways, compact: false, phone: true, top: 0, side: 84))
+        #expect(!hasNoTopBar(upright, compact: false, phone: true, top: 82, side: 0))
         // An iPad has its status bar above the content in both orientations.
-        #expect(!SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: false, isPhone: false))
+        #expect(!hasNoTopBar(sideways, compact: false, phone: false, top: 24, side: 0))
         // An iPhone held sideways.
-        #expect(SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: true, isPhone: true))
-        #expect(SystemBarsModifier.hasNoTopBar(windowSize: upright, isCompactHeight: true, isPhone: false))
+        #expect(hasNoTopBar(sideways, compact: true, phone: true, top: 0, side: 0))
+        #expect(hasNoTopBar(upright, compact: true, phone: false, top: 24, side: 0))
+        // The closed iPhone Duo: taller than wide, with the time and battery beside the content.
+        let closed = KeptTopInset.Size(width: 466, height: 678)
+        #expect(hasNoTopBar(closed, compact: false, phone: true, top: 0, side: 84))
+        // An upright 4.7-inch iPhone before iOS draws its bar: no inset at all, so the bar is still to come.
+        #expect(!hasNoTopBar(KeptTopInset.Size(width: 375, height: 667), compact: false, phone: true, top: 0, side: 0))
+        // A bar above the content and an inset beside it; and an iPad's window with an inset beside it.
+        #expect(!hasNoTopBar(upright, compact: false, phone: true, top: 82, side: 84))
+        #expect(!hasNoTopBar(closed, compact: false, phone: false, top: 0, side: 84))
+    }
+
+    /// The closed iPhone Duo hides its bar in clean view and Night Mode from the first measurement on, also
+    /// after iOS frees the strip beside the content, and shows it again with the controls.
+    @Test(arguments: [(true, false), (false, true), (true, true)])
+    func theClosedDuoHidesTheBarBesideTheContent(isCleanView: Bool, isNightMode: Bool) {
+        let bars = SystemBarsRule.bars(on: .camera, isCleanView: isCleanView, isNightMode: isNightMode)
+        let window = KeptTopInset.Size(width: 466, height: 678)
+        var top = KeptTopInset(), trailing = KeptTopInset()
+        /// Measures as the modifier does.
+        func measure(side: Double) {
+            trailing.update(windowSize: window, inset: side, isStatusBarHidden: top.hidesStatusBar(bars))
+            top.update(
+                windowSize: window, inset: 0, isStatusBarHidden: top.hidesStatusBar(bars),
+                isCompactHeight: SystemBarsModifier.hasNoTopBar(
+                    windowSize: window, isCompactHeight: false, isPhone: true, topInset: 0, sideInset: max(side, trailing.keptInset)))
+        }
+        measure(side: 84)
+        #expect(top.hidesStatusBar(bars))
+        for _ in 1...3 {
+            measure(side: 0)
+            #expect(top.hidesStatusBar(bars), "the bar comes back once its strip is freed")
+            #expect(trailing.keptInset == 84)
+            #expect(top.keptInset == 0)
+        }
+        #expect(!top.hidesStatusBar(SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: false)))
+        #expect(!SystemBarsModifier.showsNightStatus(bars, isStatusBarHidden: true, bandHeight: top.keptInset))
     }
 
     @Test func theDuosUprightStatusAreaIsNotKeptAfterATurn() {
@@ -223,7 +261,8 @@ struct CameraShellTests {
             func measure(_ size: KeptTopInset.Size, inset: Double) {
                 kept.update(
                     windowSize: size, inset: inset, isStatusBarHidden: kept.hidesStatusBar(bars),
-                    isCompactHeight: SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: false, isPhone: true))
+                    isCompactHeight: SystemBarsModifier.hasNoTopBar(
+                        windowSize: size, isCompactHeight: false, isPhone: true, topInset: inset, sideInset: size == upright ? 0 : 84))
             }
             measure(upright, inset: 82)
             #expect(kept.keptInset(borrowing: borrows) == 82)

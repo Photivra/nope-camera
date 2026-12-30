@@ -61,7 +61,7 @@ struct SystemBarsModifier: ViewModifier {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// Whether popovers are offered, which the app sets on iPad only: here it stands for iPad, so
-    /// that ``hasNoTopBar(windowSize:isCompactHeight:isPhone:)`` can tell a phone's window that is
+    /// that ``hasNoTopBar(windowSize:isCompactHeight:isPhone:topInset:sideInset:)`` can tell a phone's window that is
     /// wider than tall from an iPad's.
     @Environment(\.offersPopovers) private var offersPopovers
 
@@ -111,7 +111,11 @@ struct SystemBarsModifier: ViewModifier {
                     windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar,
                     isCompactHeight: Self.hasNoTopBar(
                         windowSize: measured.size, isCompactHeight: verticalSizeClass == .compact,
-                        isPhone: !offersPopovers))
+                        isPhone: !offersPopovers,
+                        topInset: measured.top,
+                        // Also the kept ones: iOS frees the clock's strip once the bar is hidden.
+                        sideInset: max(
+                            measured.leading, measured.trailing, keptLeadingInset.keptInset, keptTrailingInset.keptInset)))
                 MeasuredStatusBarInsets.last = keptTopInset.borrowableInsets
             }
     }
@@ -123,13 +127,22 @@ struct SystemBarsModifier: ViewModifier {
     /// and a trailing one of 84 points). Without this, the 82 points of the upright window,
     /// measured once more while it turns, were kept above the content after the turn.
     ///
+    /// The closed iPhone Duo is taller than wide and has the time and battery beside the content too
+    /// (a top inset of 0 and a trailing one of 84 points). Its top inset of zero is therefore no
+    /// measurement still to come: waiting for one, the app never hid the bar, and the white time
+    /// stayed beside clean view and Night Mode.
+    ///
     /// - Parameters:
     ///   - windowSize: The window's size, in points.
     ///   - isCompactHeight: Whether the window is vertically compact.
     ///   - isPhone: Whether the device is an iPhone.
+    ///   - topInset: The safe area's top inset, in points.
+    ///   - sideInset: The larger of its leading and trailing insets with the status bar, in points.
     /// - Returns: `true` when no status bar is above the content.
-    static func hasNoTopBar(windowSize: KeptTopInset.Size, isCompactHeight: Bool, isPhone: Bool) -> Bool {
-        isCompactHeight || (isPhone && windowSize.width > windowSize.height)
+    static func hasNoTopBar(
+        windowSize: KeptTopInset.Size, isCompactHeight: Bool, isPhone: Bool, topInset: Double, sideInset: Double
+    ) -> Bool {
+        isCompactHeight || (isPhone && (windowSize.width > windowSize.height || (topInset <= 0 && sideInset > 0)))
     }
 
     /// Whether the status bar is hidden now: the rule hides it and its inset is known, or, in

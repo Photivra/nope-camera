@@ -312,6 +312,26 @@ struct SystemBarsRuleTests {
         #expect(!kept.hidesStatusBar(plain))
     }
 
+    @Test("A bar beside the content hides at once: its top inset of zero is no measurement still to come")
+    func aBarBesideTheContentHidesAtOnce() {
+        // The closed iPhone Duo, which the app marks as a window without a bar above the content.
+        let window = KeptTopInset.Size(width: 466, height: 678)
+        let clean = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+        let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
+        var kept = KeptTopInset()
+        kept.update(windowSize: window, inset: 0, isStatusBarHidden: false, isCompactHeight: true)
+        #expect(kept.hidesStatusBar(clean))
+        #expect(kept.hidesStatusBar(night))
+        kept.update(windowSize: window, inset: 0, isStatusBarHidden: true, isCompactHeight: true)
+        #expect(kept.hidesStatusBar(clean))
+        #expect(kept.keptInset(borrowing: true) == 0)
+        // Not marked, as before the app knew the closed iPhone Duo, the bar never hid.
+        var unmarked = KeptTopInset()
+        unmarked.update(windowSize: window, inset: 0, isStatusBarHidden: false)
+        #expect(!unmarked.hidesStatusBar(clean))
+        #expect(!unmarked.hidesStatusBar(night))
+    }
+
     @Test("In a vertically compact window the bar hides at once and an upright inset adds nothing")
     func compactHeightHidesTheBarAtOnce() {
         let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
