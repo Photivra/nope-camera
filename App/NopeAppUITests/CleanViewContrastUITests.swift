@@ -2,7 +2,8 @@ import CoreGraphics
 import XCTest
 
 /// UI tests for the Controls button in clean view (issue #231; release-1.1-final.md, section
-/// 2C): a capsule that reads "Controls", with no symbol, in Last Photo's place. With Standard it
+/// 2C): the round "C" in Last Photo's place, in every layout (the maintainer's decision of
+/// 2026-12-30; a capsule that read "Controls" before). With Standard it
 /// is a `#959595` gray with black text (7.01:1 each way), in a theme the theme's own filled pair,
 /// in Night Mode the night red with black text. Its colors are measured from a screenshot of its
 /// frame (the fill against the row, the text against the fill), normal, in every provided theme
@@ -204,11 +205,8 @@ extension NopeAppUITests {
         let isRound = abs(frame.width - frame.height) <= 0.5
         XCTAssertEqual(isTurned ? frame.width : frame.height, isRound ? 52 : 44, accuracy: 0.5, "the button's height, \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        // The column layout (iPad, iPhone Duo), an iPhone held sideways and Video with Pause have
-        // the round "C"; elsewhere it is a word.
-        if !isRoundButton(show) {
-            XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
-        }
+        // The round "C" everywhere (the maintainer's decision of 2026-12-30), never the word.
+        XCTAssertTrue(isRound, "the round C, not a word: \(frame)", file: file, line: line)
         XCTAssertTrue(show.isHittable, file: file, line: line)
         XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
     }

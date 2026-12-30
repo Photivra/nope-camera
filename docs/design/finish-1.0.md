@@ -221,7 +221,9 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
 - **Show Controls is a round "C" in Video held sideways** (the maintainer's decision of 2026-12-29), on
   every iPhone, always. Turned upright there, the word's capsule is 85 points long: 5 points from the
   picture in the 88-point shutter row (measured at 440 points), onto the picture under a lower row and,
-  at 375 × 667, past the screen's edge. From 2026-12-30 it is the round "C" in Photo held sideways too
+  at 375 × 667, past the screen's edge. From 2026-12-30 it is the round "C" everywhere, upright in Photo included (the maintainer's decision: "get rid of the
+  control button version with the word written and replace it with the other version everywhere in the
+  app"); before that decision, the same day, in Photo held sideways too
   (at 375 × 667 the word ended at the screen's edge), in the column layout, and wherever Pause stands
   beside it; it is 52 points, as Last Photo. Upright in Photo it is the word.
   VoiceOver and Voice Control names don't change.

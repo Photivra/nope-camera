@@ -6124,7 +6124,7 @@
       "extractionState" : "manual"
     },
     "Controls" : {
-      "comment" : "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.",
+      "comment" : "Voice Control name of the round C button that brings back the controls hidden by clean view. VoiceOver reads the button as Show Controls.",
       "extractionState" : "manual"
     },
     "Controls Locked" : {

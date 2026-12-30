@@ -384,12 +384,6 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.isNewFrame(CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: 781), after: frame))
     }
 
-    @Test func showControlsIsALetterInVideoHeldSideways() {
-        #expect(VideoPictureFrame.showsControlsLetter(isSideways: true, isStacked: true))
-        #expect(!VideoPictureFrame.showsControlsLetter(isSideways: false, isStacked: true))
-        #expect(!VideoPictureFrame.showsControlsLetter(isSideways: true, isStacked: false))
-    }
-
     @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {
         #expect(abs(VideoPictureFrame.meterRowLift(lensButtonGap: 21.4, overlayMargin: 8) - 13.4) < 0.01)
         #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 8, overlayMargin: 8) == 0)
