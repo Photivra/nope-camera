@@ -202,18 +202,18 @@ extension NopeAppUITests {
         let isRound = abs(frame.width - frame.height) <= 0.5
         XCTAssertEqual(isTurned ? frame.width : frame.height, isRound ? 52 : 44, accuracy: 0.5, "the button's height, \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        // In a side strip (the closed iPhone Duo) the button is the round "C": its word is wider
-        // than the strip.
-        if !isInSideStrip(show) {
+        // The column layout (iPad, iPhone Duo) and Video with Pause have the round "C"; elsewhere
+        // it is a word.
+        if !isRoundButton(show) {
             XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
         }
         XCTAssertTrue(show.isHittable, file: file, line: line)
         XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
     }
 
-    /// Whether Show Controls is the round "C" of a side strip: as wide as high.
+    /// Whether Show Controls is the round "C" and not a word: as wide as high.
     @MainActor
-    private func isInSideStrip(_ show: XCUIElement) -> Bool {
+    private func isRoundButton(_ show: XCUIElement) -> Bool {
         abs(show.frame.width - show.frame.height) <= 0.5
     }
 
@@ -392,13 +392,13 @@ extension NopeAppUITests {
             XCTAssertTrue(window.contains(frame), "inside the window at \(name): \(frame)")
             XCTAssertFalse(frame.intersects(shutter), "off the shutter at \(name): \(frame), \(shutter)")
             widths[name] = frame.width
-            isRound = isRound || isInSideStrip(show)
+            isRound = isRound || isRoundButton(show)
             if name == "largest" {
                 try audit(app)
             }
             app.terminate()
         }
-        // The round "C" of a side strip keeps its size; it fits and is off the shutter, above.
+        // The round "C" of the column layout keeps its size; it fits and is off the shutter, above.
         guard !isRound else { return }
         let xs = try XCTUnwrap(widths["XS"]), standard = try XCTUnwrap(widths["default"])
         let xxxl = try XCTUnwrap(widths["XXXL"]), largest = try XCTUnwrap(widths["largest"])
@@ -455,8 +455,8 @@ extension NopeAppUITests {
         XCTAssertTrue(sides[0] * sides[1] < 0, "the other side: \(frames[0]) and \(frames[1])")
     }
 
-    /// On iPad (the column layout) the button is under the shutter in the column, 44 points
-    /// high, and the picture is where it is with the controls shown, at the default size.
+    /// On iPad (the column layout) the button is the round "C" under the shutter in the column,
+    /// and the picture is where it is with the controls shown, at the default size.
     @MainActor
     func testShowControlsSitsUnderTheShutterOnIPad() throws {
         try XCTSkipUnless(isPad, "the column layout is the iPad's")
@@ -471,6 +471,7 @@ extension NopeAppUITests {
         XCTAssertTrue(show.appears(timeout: 20))
         settle()
         checkControlsButton(show)
+        XCTAssertTrue(isRoundButton(show), "the round C, not the word: \(show.frame)")
         let frame = show.frame
         let shutter = app.buttons["Take Photo"].frame
         NSLog("Controls on iPad: %@, shutter %@ (before %@), picture %@ (before %@)", "\(frame)", "\(shutter)", "\(shutterBefore)", "\(viewfinder.frame)", "\(picture)")

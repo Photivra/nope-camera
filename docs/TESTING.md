@@ -3138,6 +3138,8 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | Video, ready to record, a 16:9 picture as wide as the screen, with the manual controls | default | left to right | dark | iPhone | all | `NopeAppUITests/testAWideVideoIsAsWideAsTheScreen` |
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
+| Camera | Video, Pause dimmed before a recording, controls shown and hidden | default | left to right | dark | both | none: the contrast is measured | `NopeAppUITests/testDimmedPauseIsReadable` |
+| Camera | Video, Pause dimmed before a recording, controls shown and hidden | default | left to right | Night Mode | both | none: the contrast is measured | `NopeAppUITests/testDimmedPauseIsReadable` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, a good take offered | default | left to right | dark | both | all | `NopeAppUITests/testAGoodTakeIsMarkedOnADrive` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
