@@ -369,7 +369,7 @@ PAGE_CASES = [
     ("help: markdown text", "help/shoot-raw/index.md", "2. Tap the format.", "2. Tap the button.", "its text is not the topic's text"),
     ("help: markdown title", "help/shoot-raw/index.md", "# Shoot RAW\n", "# Shoot RAW files\n", "title and summary"),
     ("file data: llms without the data file", "llms.txt", "](https://nope.photivra.com/file-data.json)", "](https://nope.photivra.com/file-data/)", 'under "Data" it lists exactly /file-data.json'),
-    ("file data: another list", "file-data.json", '"format": 1', '"format": 2', "is not docs/file-data.json"),
+    ("file data: another list", "file-data.json", '"format": ', '"format": 1', "is not docs/file-data.json"),
     ("help: llms extra page", "llms.txt", "## Help", "- [Elsewhere](https://nope.photivra.com/privacy/): x\n\n## Help", "isn't listed with its page's own title"),
     ("help: llms missing page", "llms.txt", "- [Help and support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
     ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),
