@@ -958,24 +958,18 @@ private struct VideoFormatLineBacking: ViewModifier {
 
 /// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
 /// elapsed time while recording, a pause symbol, "PAUSED" and the time standing still while it is
-/// paused, then "Saving video…" and "Signing video…" with their progress,
-/// otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7). With
-/// Show Timecode on, the timecode takes the elapsed time's place.
+/// paused, otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7).
+/// While the video is signed and saved only the shutter's spinner says so (``ShutterButton``; the
+/// maintainer's decision of 2026-12-30). With Show Timecode on, the timecode takes the elapsed time's place.
 struct RecordingStatusView: View {
     /// The recording.
     let state: RecordingState
-
-    /// What a save is doing, shown while the recording is saved.
-    let saveStep: RecordingSaveStep
 
     /// The first frame's timecode, to show in place of the elapsed time, or `nil`.
     let timecode: MovieTimecode?
 
     /// Whether the person chose the theme's color for recording.
     @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
-
-    /// The text size.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
     /// and drawing them costs battery (AGENTS.md, "Battery").
@@ -985,11 +979,9 @@ struct RecordingStatusView: View {
     ///
     /// - Parameters:
     ///   - state: The recording.
-    ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
     ///   - timecode: The first frame's timecode, to show in place of the elapsed time, or `nil`.
-    init(state: RecordingState, saveStep: RecordingSaveStep = .saving, timecode: MovieTimecode? = nil) {
+    init(state: RecordingState, timecode: MovieTimecode? = nil) {
         self.state = state
-        self.saveStep = saveStep
         self.timecode = timecode
     }
 
@@ -1022,55 +1014,9 @@ struct RecordingStatusView: View {
                     shown: RecordingClockTime.shown(elapsed), spoken: RecordingClockTime.spoken(elapsed),
                     name: Text(verbatim: VideoText.recordingPaused), isPaused: true)
             }
-        case .stopping:
-            saving
-        case .saving:
-            switch saveStep {
-            case .saving: saving
-            case .signing(let done): progress(done, text: VideoText.signing, identifier: "signingVideo")
-            }
-        case .idle, .starting, .saved, .failed:
+        case .idle, .starting, .stopping, .saving, .saved, .failed:
             EmptyView()
         }
-    }
-
-    /// "Saving video…", with the system's spinner, as how long it takes isn't known.
-    private var saving: some View {
-        HStack(spacing: NopeSpace.xs) {
-            ProgressView()
-                .controlSize(.mini)
-                .accessibilityHidden(true)
-            Text(verbatim: VideoText.saving)
-        }
-        .font(NopeFont.status)
-        .modifier(RecordingStatusBacking())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: VideoText.saving))
-        .accessibilityIdentifier("savingVideo")
-    }
-
-    /// "Signing video…" over a bar with the part done, one element for VoiceOver,
-    /// which reads the percentage when asked.
-    ///
-    /// - Parameters:
-    ///   - done: The part done, from 0 to 1.
-    ///   - text: What is being done.
-    ///   - identifier: The element's accessibility identifier.
-    private func progress(_ done: Double, text: String, identifier: String) -> some View {
-        ProgressView(value: done) {
-            Text(verbatim: text)
-                .font(NopeFont.status)
-        }
-        // The bar is as wide as the words. At accessibility sizes the words wrap instead: on one line they
-        // ran past the edges of the screen.
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
-        .padding(.vertical, NopeSpace.xs)
-        .modifier(RecordingStatusBacking())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: text))
-        .accessibilityValue(Text(done, format: .percent.precision(.fractionLength(0))))
-        .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier(identifier)
     }
 
     /// The date the recording started on the wall clock, so the ticks fall on its whole seconds.

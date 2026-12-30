@@ -318,17 +318,15 @@ struct VideoPillTests {
         await context.model.send(.video(.setMode(.video)))
         let pills = StatePills.current(context)
         #expect(pills.count >= 3)
-        let clocks: [(String, RecordingStatusView, Bool)] = [
-            ("recording", RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30)), true),
-            ("paused", RecordingStatusView(state: .paused(elapsed: .seconds(3)), timecode: MovieTimecode(frameNumber: 90, frameRate: 30)), true),
-            ("saving", RecordingStatusView(state: .saving), false),
-            ("signing", RecordingStatusView(state: .saving, saveStep: .signing(0.4)), false),
+        let clocks: [(String, RecordingStatusView)] = [
+            ("recording", RecordingStatusView(state: .recording(since: .now), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))),
+            ("paused", RecordingStatusView(state: .paused(elapsed: .seconds(3)), timecode: MovieTimecode(frameNumber: 90, frameRate: 30))),
         ]
-        for (name, clock, isRecording) in clocks {
+        for (name, clock) in clocks {
             for textSize in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
                 let parts = Self.frames(
                     of: VideoStatusRow(
-                        format: format, styleName: "Presetpro - Golden Hour Portrait Film Warm.jpg", isRecording: isRecording, pills: pills
+                        format: format, styleName: "Presetpro - Golden Hour Portrait Film Warm.jpg", isRecording: true, pills: pills
                     ) { clock }
                     .environment(\.openSettingsAt, OpenSettingsAction { _ in })
                     .environment(\.dynamicTypeSize, textSize), width: width)

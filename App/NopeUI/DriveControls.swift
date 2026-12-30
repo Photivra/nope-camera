@@ -1902,7 +1902,7 @@ extension View {
     ///
     /// - Parameter model: The camera model.
     func shutterDriveValue(_ model: CameraModel) -> some View {
-        accessibilityValue(AstroText.shutterValue(model) ?? DriveText.shutterValue(model) ?? Text(verbatim: ""))
+        accessibilityValue(VideoText.signingValue(model.video.state, model.video.saveStep) ?? AstroText.shutterValue(model) ?? DriveText.shutterValue(model) ?? Text(verbatim: ""))
             .accessibilityHint(DriveText.shutterHint(model) ?? Text(verbatim: ""))
     }
 }

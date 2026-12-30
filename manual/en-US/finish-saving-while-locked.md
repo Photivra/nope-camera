@@ -20,8 +20,8 @@ then.
 off:
 
 - **On:** {ui:If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.}
-- **Off:** the temporary file is locked too. Wait until the camera no longer says
-  "{ui:Saving video…}" before you lock the device.
+- **Off:** the temporary file is locked too. Wait until the shutter no longer shows a
+  spinner before you lock the device.
 
 iOS decides how long the app can go on. For a long video, keep the app open until it is saved. The
 app deletes the temporary file when the save ends.

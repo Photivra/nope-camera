@@ -27,10 +27,8 @@ While it records, a red dot, "{ui:REC}" and the time show, in a red frame.
 The lens and the mode can't change. You can [pause](topic:pause-recording). Leaving the app stops the recording and saves
 it.
 
-After a recording, the camera says "{ui:Saving video…}" and the shutter
-shows a spinner until it is saved. With
-[Sign Each File](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
-much is done. Signing needs as much free storage again as the video. Without it, the video is saved
+After a recording, the shutter shows a spinner until the video is saved. With
+[Sign Each File](topic:sign-each-photo) on, it is signed first. Signing needs as much free storage again as the video. Without it, the video is saved
 unsigned and the camera says so.
 
 ## Choose what the camera offers {#choose}

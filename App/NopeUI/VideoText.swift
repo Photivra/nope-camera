@@ -143,12 +143,23 @@ enum VideoText {
 
     /// "Saving video…" (string VT71).
     static var saving: String {
-        String(localized: "Saving video…", bundle: .module, comment: "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).")
+        String(localized: "Saving video…", bundle: .module, comment: "VoiceOver name of the shutter button, and announced once, after a recording stopped, while the video is checked and added to Photos. The button shows only a spinner then (issue #22, string VT71).")
     }
 
     /// "Signing video…" (string VT72).
     static var signing: String {
-        String(localized: "Signing video…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).")
+        String(localized: "Signing video…", bundle: .module, comment: "VoiceOver name of the shutter button, with the part done as its value, after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos. The button shows only a spinner then (issue #22, string VT72).")
+    }
+
+    /// How much of a signature is done, which VoiceOver reads after the shutter's name.
+    ///
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - step: What a save is doing.
+    /// - Returns: The percentage, or `nil` while nothing is signed.
+    static func signingValue(_ state: RecordingState, _ step: RecordingSaveStep) -> Text? {
+        guard state == .saving, case .signing(let done) = step else { return nil }
+        return Text(done, format: .percent.precision(.fractionLength(0)))
     }
 
     /// Announced when a recording starts (string VT5).

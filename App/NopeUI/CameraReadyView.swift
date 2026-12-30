@@ -499,7 +499,8 @@ struct CameraReadyView: View {
     /// chosen, otherwise the plain disc. In Video, the record button's states.
     private var shutterFace: ShutterButton.Face {
         if model.video.isOn {
-            return .recording(model.video.state, isTimeLapse: model.video.plan?.timeLapse != nil)
+            return .recording(
+                model.video.state, saveStep: model.video.saveStep, isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }
@@ -1941,11 +1942,11 @@ struct CameraReadyView: View {
     /// person turns the marker off in Settings (issue #80) it names the processed file instead,
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
-    /// In Video its place shows the recording, the clock or that the video is being saved or signed
+    /// In Video its place shows the recording's clock
     /// (``RecordingStatusView``), then the format's name and the LUT's (``VideoFormatStatus``), which hide
     /// with the controls. At accessibility text sizes the two are under each other.
     @ViewBuilder private var formatChip: some View {
-        if model.video.isOn || model.video.state == .saving {
+        if model.video.isOn {
             let layout =
                 dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xs)) : AnyLayout(HStackLayout(spacing: NopeSpace.xs))
@@ -1971,10 +1972,10 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The recording's clock, or that the video is being saved.
+    /// The recording's clock.
     private var recordingStatus: some View {
         RecordingStatusView(
-            state: model.video.state, saveStep: model.video.saveStep,
+            state: model.video.state,
             // A time-lapse's timecode counts the file's frames, not the time that passes.
             timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
                 ? model.video.details?.timecode : nil)
