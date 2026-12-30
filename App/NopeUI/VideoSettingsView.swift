@@ -62,7 +62,7 @@ enum VideoSettingsText {
     static let soundProcessingExplanation = Text(
         "iOS shapes the sound as it does for video. Off, the app asks iOS for the least processing, and iOS may then record with one microphone.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the iOS Sound Processing switch on the Video page in Settings (issue #22). Says only what Apple documents: with the least processing, iOS uses the device's primary microphone. Never say the sound is unprocessed. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+        comment: "Explains the iOS Sound Processing switch on the Video page in Settings (issue #22). Says only what Apple documents: with the least processing, iOS uses the device's primary microphone. Never say the sound is unprocessed. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.")
 
     /// The line under the Smooth Autofocus switch.
     static let smoothFocusExplanation = Text(

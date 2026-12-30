@@ -8394,7 +8394,7 @@
       "extractionState" : "manual"
     },
     "iOS Sound Processing" : {
-      "comment" : "Switch on the Video page in Settings and its Voice Control name: lets iOS process the sound of videos as it does for video recording; off by default, so the app asks iOS for the least sound processing it has (issue #22). iOS is the system's name. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Awaiting the maintainer's approval.",
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: lets iOS process the sound of videos as it does for video recording; off by default, so the app asks iOS for the least sound processing it has (issue #22). iOS is the system's name. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     },
     "Search keywords: Low Light Noise Reduction" : {
