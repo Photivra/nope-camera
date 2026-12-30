@@ -185,6 +185,24 @@ struct LeftBehindTests {
         #expect(remaining.contains("NopeRecording") && remaining.contains("NopeRecordingWhileLocked"))
     }
 
+    /// A recording that waits for the person's answer ("Keep This Video?") keeps its file through a sweep in
+    /// the same run. If the app ends while it waits, the next launch deletes the file: it never stays
+    /// unnoticed.
+    @Test(arguments: [false, true])
+    func aRecordingWaitingForAnAnswerIsGoneAfterTheAppEnded(readableWhileLocked: Bool) throws {
+        let root = try Self.root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let running = TemporaryFiles(root: root)
+        let held = try running.reserve(in: .recording(readableWhileLocked: readableWhileLocked), pathExtension: "mov")
+        try Self.write(held)
+        running.sweep()
+        #expect(Self.exists(held))
+
+        let nextLaunch = TemporaryFiles(root: root)
+        nextLaunch.sweep()
+        #expect(!Self.exists(held) && nextLaunch.leftovers().isEmpty)
+    }
+
     @Test func only100sStagedFilesCountAsLegacy() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }

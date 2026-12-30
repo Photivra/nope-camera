@@ -21,6 +21,14 @@ enum SimulatedVideo {
     /// `-NopeSimulatedProRes422`.
     static let proRes422Argument = "-NopeSimulatedProRes422"
 
+    /// The launch argument that makes every recording hold a detail that couldn't be removed, so the camera
+    /// asks "Keep This Video?" (`HeldRecordingAlert`): `-NopeSimulatedHeldVideo`.
+    static let heldArgument = "-NopeSimulatedHeldVideo"
+
+    /// What a simulated recording still holds: Location with ``heldArgument``, otherwise nothing.
+    static let heldDetails: [HeldDetail] =
+        ProcessInfo.processInfo.arguments.contains(heldArgument) ? [.setting(.location)] : []
+
     /// The folder that stands for the simulated drives. A real drive is outside the app's container,
     /// so what is recorded here is not a file the app left on the device.
     static let driveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("NopeSimulatedDrive")
@@ -108,6 +116,37 @@ struct SimulatedRecordingSaver: RecordingSaving {
             style: settings.pictureStyle.map { .applied(name: $0.name) } ?? .off,
             unmodified: movie.unmodified == .none ? .off : .saved(.off), place: place,
             contents: contents(of: plan, details: details))
+    }
+
+    /// Asks first when the recording holds a detail (``SimulatedVideo/heldDetails``), as the package's saver
+    /// does, then saves it or deletes its files.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: Its picture style, which is reported as applied.
+    ///   - details: What the file may hold, for the simulated details.
+    ///   - destination: Where it goes.
+    ///   - keeps: Asks the person whether to keep the recording.
+    ///   - progress: Unused.
+    /// - Returns: What was saved.
+    /// - Throws: ``RecordingError/metadataNotAllowed`` when the person deletes it.
+    func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+        to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+    ) async throws(RecordingError) -> SavedRecording {
+        let held = SimulatedVideo.heldDetails
+        if !held.isEmpty {
+            let isKept = await keeps?(held) ?? false
+            if !isKept {
+                try? FileManager.default.removeItem(at: movie.url)
+                if case .recorded(let second, _) = movie.unmodified { try? FileManager.default.removeItem(at: second) }
+                throw .metadataNotAllowed
+            }
+        }
+        return try await save(movie, plan: plan, end: end, settings: settings, details: details, to: destination, progress: progress)
     }
 
     /// A gray 16:9 frame, and details as a file with nothing optional has them. The simulated
