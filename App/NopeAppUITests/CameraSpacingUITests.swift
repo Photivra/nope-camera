@@ -163,7 +163,8 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// Sideways, both ways: the picture stays where it is in portrait; the lens row keeps its gap
+    /// Sideways, both ways: the picture keeps its size and moves at most the status line's height
+    /// toward the far end; the lens row keeps its gap
     /// from the picture (it touched it, with the lenses turned upright, at 0.5× wider than the
     /// row); the shutter keeps its gap from the strip; the turned status, mode name and readouts
     /// stay 8 points inside the picture, above any rows over it; nothing overlaps.
@@ -178,7 +179,15 @@ extension NopeAppUITests {
             try turnSideways(app, to: orientation)
             let context = "sideways \(orientation.rawValue)"
             let rows = stackedRows(app)
-            XCTAssertEqual(rows.picture, portraitPicture, "\(context): the picture moved when the iPhone turned")
+            // Held sideways the picture keeps its size and moves up into the empty status line,
+            // at most by that line's height, so that the black on both sides of it as held is
+            // more even (the maintainer's request of 2026-12-30; 106 to 62 points on a 402
+            // point wide iPhone, measured in the Simulator).
+            XCTAssertEqual(rows.picture.size.width, portraitPicture.width, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+            XCTAssertEqual(rows.picture.size.height, portraitPicture.height, accuracy: Self.rounding, "\(context): the picture changed size when the iPhone turned")
+            XCTAssertEqual(rows.picture.minX, portraitPicture.minX, accuracy: Self.rounding, "\(context): the picture moved sideways when the iPhone turned")
+            XCTAssertLessThanOrEqual(rows.picture.minY, portraitPicture.minY + Self.rounding, "\(context): the picture moved toward the rows when the iPhone turned")
+            XCTAssertGreaterThanOrEqual(rows.picture.minY, portraitPicture.minY - Self.statusRow - Self.rounding, "\(context): the picture moved further than the status line's height")
             assertStackedSpacing(app, context, isSideways: true)
             var visible = rows.picture
             if rows.lensRow.minY - Self.overlayLensRowGap < rows.picture.maxY - Self.rounding { visible.size.height = rows.lensRow.minY - Self.overlayLensRowGap - visible.minY }
