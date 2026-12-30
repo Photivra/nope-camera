@@ -141,6 +141,14 @@ struct CameraReadyView: View {
     @State private var wideStatusHeight: CGFloat = 0
     /// The measured height of a wide video's sound meter row, in points (``wideVideoMeterRow``).
     @State private var wideMeterRowHeight: CGFloat = 0
+    /// The height of a wide video's sound meter row while no recording is under way, in points.
+    @State private var wideMeterRowRestingHeight: CGFloat = 0
+    /// The room kept for one more line of the sound meter row's format line, in points: the row's
+    /// place is decided from its form during a recording, when the line names more and can wrap
+    /// (seen at 402 points wide), so the row never changes place or grows toward the clock as a
+    /// recording starts. 18 points is the footnote style's line height at the default text size
+    /// (Apple's Human Interface Guidelines, Typography); the pill's own line is not measured yet.
+    @ScaledMetric(relativeTo: .footnote) private var wideMeterRowWrapAllowance: CGFloat = 18
     /// How many status rows lay above a wide video's picture when the recording under way
     /// started, or `nil` while none is under way: kept, so no row changes place when its text
     /// wraps as a recording starts.
@@ -845,7 +853,10 @@ struct CameraReadyView: View {
                 // Only text while a recording is under way: a tap there focuses.
                 .allowsHitTesting(!model.video.state.isActive)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wideMeterRowHeight = max(wideMeterRowHeight, $0) }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            wideMeterRowHeight = max(wideMeterRowHeight, height)
+            if !model.video.state.isActive { wideMeterRowRestingHeight = height }
+        }
     }
 
     /// The space above a wide video's picture, which is moved down to the lens row
@@ -863,10 +874,14 @@ struct CameraReadyView: View {
         wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
     }
 
-    /// The rows the space above the picture holds at their measured heights.
+    /// The rows the space above the picture holds: the status at the tallest it has been, the
+    /// sound meter's row at its height during a recording, which is the tallest it has been or
+    /// its height before one with a line more.
     private var measuredWideVideoRowsAbovePicture: Int {
-        VideoPictureFrame.rowsAbovePicture(
-            heights: [wideStatusHeight, wideMeterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
+        let meterRowHeight = wideMeterRowRestingHeight > 0
+            ? max(wideMeterRowHeight, wideMeterRowRestingHeight + wideMeterRowWrapAllowance) : 0
+        return VideoPictureFrame.rowsAbovePicture(
+            heights: [wideStatusHeight, meterRowHeight], space: wideVideoSpaceAbovePicture, gap: NopeSpace.xs,
             margin: NopeSpace.xs, isSideways: rotation.isSideways)
     }
 
@@ -971,6 +986,7 @@ struct CameraReadyView: View {
                 .onChange(of: dynamicTypeSize) {
                     wideStatusHeight = 0
                     wideMeterRowHeight = 0
+                    wideMeterRowRestingHeight = 0
                 }
                 // The rows keep their places for a whole recording: at its start they still have
                 // their heights from before, and a row that then wraps grows upwards above the
