@@ -1048,6 +1048,14 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
 - **The log curve.** The system marks a Log video's picture with the curve's name, in a box named `logs`:
   `com.apple.rec2020.apple-log` for Apple Log and `com.apple.apple-wide-gamut.apple-log` for Apple Log 2
   (`MovieAllowlist.logCurveName`). Only the name of the curve recorded passes, and only in a Log video.
+- **The nominal viewing room.** iOS marks standard ProRes video with the light of the room it is meant to be
+  seen in, in a box named `amve` (ITU-T H.274, "Ambient viewing environment"): 314 lux with the white point
+  D65. It is a fixed reference, the same in every recording read so far (an iPhone 16 Pro Max with iOS
+  27.3.1, 2026-12-30), not a measurement. Only exactly this value passes, and only in ProRes 422
+  (`MovieAllowlist.nominalViewingEnvironment`): a file with any other isn't saved.
+- **The sample groups.** From 60 frames a second, iOS lists which frames of an HEVC video belong together in
+  a box named `csgm`, the compact form of `sbgp` (mp4ra.org). It holds numbers of frames and nothing about
+  the person, the place or the device.
 - **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
   with the app's own text when the file is read back.
 - **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
