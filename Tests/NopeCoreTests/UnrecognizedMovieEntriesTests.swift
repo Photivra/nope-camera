@@ -107,6 +107,22 @@ struct UnrecognizedMovieEntriesTests {
         #expect(clean.unrecognizedEntryNames.isEmpty)
     }
 
+    /// A timed key and a handler's name have no box of their own, so they are listed by themselves.
+    @Test func aTimedKeyAndAHandlerNameAreMarkedToo() {
+        var inventory = Self.movie(), timed = MovieInventory.Track()
+        timed.handler = "meta"
+        timed.entries = [
+            MovieInventory.SampleEntry(
+                codec: "mebx", compressorName: "", extensions: [], timedKeys: ["mdta:com.example.timed", "mdta:com.example.timed"],
+                logCurveName: nil)
+        ]
+        inventory.tracks.append(timed)
+        inventory.handlerNames.append("Example Handler")
+        let details = VideoDetails(inventory, plan: Self.plan(.kept), hasTimecode: true)
+        #expect(details.entries.filter { $0.name == "meta/mebx/mdta:com.example.timed" }.map(\.control) == [.notRecognized])
+        #expect(details.entries.contains { $0.name == "hdlr" && $0.value == "Example Handler" && $0.control == .notRecognized })
+    }
+
     /// The whole save: the same file is refused by one policy, and saved and marked by the other,
     /// without a copy being made.
     @Test func aRecordingIsSavedWithAnEntryNoListNames() async throws {

@@ -97,6 +97,10 @@ struct UnrecognizedPhotoEntriesTests {
             PhotoDetails.unrecognizedEntries(in: heif, plan: plan).isSuperset(of: [
                 "block:heif:box:uuid:other", "xmp:http://example.com/New",
             ]))
+        // What only ImageIO reports has no entry of its own in the list.
+        let reported = PhotoDetails.CheckedFile(
+            file: heif.file, readBack: MetadataReadBack(file: heif.readBack.file, imageIOKeys: [ImageIOKey("{New}", "A")], image: nil))
+        #expect(PhotoDetails.unrecognizedEntries(in: reported, plan: plan) == PhotoDetails.unrecognizedEntries(in: heif, plan: plan))
         let clean = PhotoDetails.CheckedFile(
             file: PhotoFile(format: .raw, data: CleanFiles.dng(for: list)), readBack: Self.readBack(CleanFiles.dng(for: list)))
         #expect(PhotoDetails.unrecognizedEntries(in: clean, plan: plan).isEmpty)
