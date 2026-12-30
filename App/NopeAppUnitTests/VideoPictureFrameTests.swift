@@ -253,11 +253,11 @@ struct VideoPictureFrameTests {
         // With 121 points of room it would be 847 points tall: smaller.
         #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 3.0 / 4, videoRatio: 9.0 / 16, room: 121))
         let sideways = CGSize(width: 1029, height: 700)
-        // Open gate sideways fills the height in the photo's area; room would make it smaller.
+        // Open gate sideways is 668 points tall in the photo's area and 588 with the room: smaller.
         #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 1.397, room: 56))
-        // 16:9 sideways is as wide as the space either way: the same size counts as no smaller.
+        // 16:9 sideways is 525 points tall in the photo's area and 579 with the room.
         #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 16.0 / 9, room: 56))
-        // No room asked for, or a negative one: never smaller.
+        // A negative room counts as none: open gate then has the whole height.
         #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 1.397, room: -5))
         // Nothing measured yet.
         #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: .zero, photoRatio: 0.75, videoRatio: 0.5625, room: 56))
