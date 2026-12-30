@@ -469,10 +469,40 @@ extension NopeAppUITests {
         assertNoOverlap(app, context, file: file, line: line)
     }
 
+    /// Checks the rows of a sideways iPhone: every target stands where it stands upright, within a
+    /// point. The controls stay in place when the iPhone turns, and only the picture moves, up into
+    /// the empty status line (the maintainer's request of 2026-12-30). So the space between the
+    /// picture and the lens row grows by that move and isn't spare height to share: the shares are
+    /// checked upright only (``assertRowsShareTheSpareHeight(_:_:file:line:)``).
+    ///
+    /// - Parameters:
+    ///   - app: The app, sideways.
+    ///   - upright: The targets measured upright, from ``stackedTargets(_:)``.
+    ///   - context: The case, for the messages.
+    @MainActor
+    private func assertRowsStandWhereUpright(
+        _ app: XCUIApplication, _ upright: [(String, CGRect)], _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let rows = stackedTargets(app)
+        let sideways = rows.lensRow + rows.strip + rows.shutterRow
+        XCTAssertFalse(rows.lensRow.isEmpty || rows.strip.isEmpty || rows.shutterRow.isEmpty, "\(context): the rows aren't shown", file: file, line: line)
+        XCTAssertEqual(sideways.map(\.0), upright.map(\.0), "\(context): not the upright controls", file: file, line: line)
+        for ((name, frame), (_, before)) in zip(sideways, upright) {
+            let message = "\(context): \(name) is at \(frame), upright at \(before)"
+            XCTAssertEqual(frame.minX, before.minX, accuracy: Self.rounding, message, file: file, line: line)
+            XCTAssertEqual(frame.maxX, before.maxX, accuracy: Self.rounding, message, file: file, line: line)
+            XCTAssertEqual(frame.minY, before.minY, accuracy: Self.rounding, message, file: file, line: line)
+            XCTAssertEqual(frame.maxY, before.maxY, accuracy: Self.rounding, message, file: file, line: line)
+        }
+        recordRows(app, context, sideways.map { "\($0.0) \($0.1)" }.joined(separator: ", "))
+        assertNoOverlap(app, context, file: file, line: line)
+    }
+
     /// Issue #116 on iPhone: the spare height below the picture is shared between the gap under
     /// the lens row and the shutter row; the picture keeps its size, and its place while upright; every target is 44
-    /// points and 8 points from the next row. Checked in full auto, with manual controls on,
-    /// sideways both ways, right to left and in night mode, each with an accessibility audit.
+    /// points and 8 points from the next row. Checked in full auto, with manual controls on, right
+    /// to left and in night mode, each with an accessibility audit. Sideways, both ways, the rows
+    /// stand where they stand upright.
     @MainActor
     func testCameraRowsShareTheSpareHeight() throws {
         guard !isPad else { throw XCTSkip("The stacked layout is the iPhone's; testCameraColumnGivesTheShutterRoom checks the column.") }
@@ -492,6 +522,8 @@ extension NopeAppUITests {
             if testCase.name != "full auto" { try audit(app) }
             guard testCase.turns else { continue }
             let portraitPicture = app.otherElements["Viewfinder"].frame
+            let portraitRows = stackedTargets(app)
+            let portraitTargets = portraitRows.lensRow + portraitRows.strip + portraitRows.shutterRow
             for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
                 try turnSideways(app, to: orientation)
                 let context = "\(testCase.name), sideways \(orientation.rawValue)"
@@ -504,7 +536,7 @@ extension NopeAppUITests {
                 XCTAssertEqual(picture.minX, portraitPicture.minX, accuracy: Self.rounding, "\(context): the picture moved sideways when the iPhone turned")
                 XCTAssertLessThanOrEqual(picture.minY, portraitPicture.minY + Self.rounding, "\(context): the picture moved toward the rows when the iPhone turned")
                 XCTAssertGreaterThanOrEqual(picture.minY, portraitPicture.minY - Self.statusRow - Self.rounding, "\(context): the picture moved further than the status line's height")
-                assertRowsShareTheSpareHeight(app, context)
+                assertRowsStandWhereUpright(app, portraitTargets, context)
             }
             XCUIDevice.shared.orientation = .portrait
         }
