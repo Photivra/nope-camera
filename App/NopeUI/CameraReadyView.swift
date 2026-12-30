@@ -1312,6 +1312,12 @@ struct CameraReadyView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
+            // And as much is kept free above it as the Home indicator takes under it, so the
+            // picture is centered in the screen's height and not in the safe area's (the
+            // maintainer's decision of 2026-12-30, of a 16:9 video on the closed iPhone Duo,
+            // which reached the screen's upper edge with black only under it: "the frame should
+            // be vertically centered").
+            .padding(.top, hasSideStrip ? max(bottomInset - topInset, 0) : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
