@@ -1009,10 +1009,11 @@ struct ComparisonEntryRow: View {
             .accessibilityHint(ComparisonText.heading(of: entry.difference))
             if isMasked {
                 Button(action: reveal) {
+                    // Inside the button: outside it, only the words take a tap.
                     Text("Show Value", bundle: .module, comment: "Button in the compare view: shows a hidden identifying value, such as a unique photo ID, on screen.")
+                        .nopeHitTarget()
                 }
                 .buttonStyle(.borderless)
-                .frame(minHeight: NopeSize.minTarget)
             }
         }
     }

@@ -216,10 +216,11 @@ struct HiddenValueRow: View {
                 .accessibilityIdentifier("PhotoDetails.hiddenValue")
             if isHidden {
                 Button(action: reveal) {
+                    // Inside the button: outside it, only the words take a tap.
                     PhotoDetailsText.showValue
+                        .nopeHitTarget()
                 }
                 .buttonStyle(.borderless)
-                .frame(minHeight: NopeSize.minTarget)
                 .accessibilityLabel(Text("Show Value, \(title)", bundle: .module, comment: "VoiceOver label of a Show Value button in the photo details. The placeholder is the row's title, such as Location."))
                 .accessibilityInputLabels(
                     showLocation

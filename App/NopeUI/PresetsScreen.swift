@@ -283,21 +283,12 @@ struct PresetRow: View {
         // docs/design/release-1.1-final.md, 34). The reach stays inside the list's own padding
         // around a row's content: with it the row measured 52 points, as Save Current
         // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
-        .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
+        .padding(.vertical, -RowTargetReach.reach(contentHeight: nameHeight))
         .modifier(NopeSwipeActions {
             NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, keepsRow: true) { confirmsDelete = true }
             NopeSwipeButton(PresetText.rename, systemImage: "pencil") { rename() }
         })
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
-    }
-
-    /// How far the row's 44-point targets reach above and below the name: half of what they
-    /// are taller than it, or nothing when the name is 44 points high or more.
-    ///
-    /// - Parameter nameHeight: The name's height as drawn, in points.
-    /// - Returns: The reach above, and the same below, in points.
-    nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat {
-        max(0, NopeSize.minTarget - nameHeight) / 2
     }
 }
 

@@ -143,8 +143,11 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
         // The audit can scroll the list while it measures; Show Value is brought back first.
         scrollToShowValue()
-        show.tap()
-        XCTAssertTrue(element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5))
+        assertTargetSize(show, "Show Value")
+        nearTargetLowerEdge(app, of: show.frame).tap()
+        XCTAssertTrue(
+            element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5),
+            "Show Value didn't answer a tap 3 points inside its target's lower edge")
 
         // Done discards the comparison. That only the app's photo is saved is checked by the unit
         // tests (ComparisonTests), which see what reaches the library.

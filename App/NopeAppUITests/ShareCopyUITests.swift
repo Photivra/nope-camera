@@ -476,8 +476,11 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false)
 
         // As Saved: the saved files' dated name.
-        asSaved.tap()
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { asSaved.isSelected })
+        assertTargetSize(without, "Without Optional Details")
+        assertTargetSize(asSaved, "As Saved")
+        nearTargetLowerEdge(app, of: asSaved.frame).tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { asSaved.isSelected }, "As Saved didn't answer a tap 3 points inside its target's lower edge")
         XCTAssertFalse(without.isSelected)
         XCTAssertTrue(proceed.isEnabled)
         let name = shareElement(app, "share.fileName")

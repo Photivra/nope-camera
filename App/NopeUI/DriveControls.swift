@@ -1528,7 +1528,7 @@ struct BurstIdleCard: View {
                         StartBurstButton(action: startBurst)
                         // The mark is part of the target, not a second control.
                         Button(action: openOptions) {
-                            ModeCardForwardMark()
+                            ModeCardForwardMark().nopeHitTarget()
                         }
                         .buttonStyle(ModeCardButtonStyle())
                         .accessibilityHidden(true)
@@ -1560,6 +1560,8 @@ struct BurstIdleCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if showsMark { ModeCardForwardMark() }
             }
+            // As high as Start Burst beside it: the two lines alone are less.
+            .frame(minHeight: NopeSize.minTarget)
             .contentShape(.rect)
         }
         .buttonStyle(ModeCardButtonStyle())
