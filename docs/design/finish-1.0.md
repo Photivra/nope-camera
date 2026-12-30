@@ -320,7 +320,9 @@ yet), and the status, the sound meter, the format line and Photo's drive strip a
 controls are one evenly spaced run as in the side strip: Manual Controls as the letter, Q at 44 points, the
 shutter at 60, Pause, Last Photo, the Photo and Video button and Switch Camera, which leave during a recording.
 The column keeps its own width, stands inside the safe area under the clock's band, and its controls may stand
-up to 40 points apart (an approximation). Not compiled, run or seen.
+up to 60 points apart. With a cap of 40 the space left over all lay above Q (127 points in Photo, 47 in Video,
+iOS 27.2 Simulator); shared evenly it is 58.1 points each in Photo and 45.9 in Video, where Pause is one more. The
+lenses' own space above Manual Controls stays 8 points, 4 with Pause.
 
 ## 2. The how-to-use guide (issue 117)
 

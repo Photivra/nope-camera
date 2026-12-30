@@ -247,16 +247,22 @@ struct CameraLayoutTests {
     }
 
     @Test func aTallerStripColumnSpacesItsControlsFurtherApart() {
-        // The open iPhone Duo, turned: 802 - 220 - 60 - 184 = 338 over 9 spaces.
-        let gap = CameraLayout.sideStripGap(
-            hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4, most: CameraLayout.tallStripMostGap)
-        #expect(abs(gap - 338.0 / 9) < 0.001)
-        // Capped at 40, and at 16 without the larger cap.
-        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 2000, upperHeight: 220, upperCount: 4, most: 40) == 40)
+        // The open iPhone Duo, turned, as measured: 407 points for 7 spaces in Photo, 367 for 8 in
+        // Video with Pause, beside the lenses' own fixed space.
+        let photo = CameraLayout.sideStripGap(
+            hasPause: false, stripHeight: 839, upperHeight: 224, upperCount: 4, lensesGap: 8, most: CameraLayout.tallStripMostGap)
+        #expect(abs(photo - 407.0 / 7) < 0.001)
+        let video = CameraLayout.sideStripGap(
+            hasPause: true, stripHeight: 835, upperHeight: 220, upperCount: 4, lensesGap: 4, most: CameraLayout.tallStripMostGap)
+        #expect(abs(video - 367.0 / 8) < 0.001)
+        // Capped at 60, and at 16 without the larger cap.
+        #expect(
+            CameraLayout.sideStripGap(
+                hasPause: false, stripHeight: 2000, upperHeight: 220, upperCount: 4, most: CameraLayout.tallStripMostGap) == 60)
         #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4) == 16)
         // A cap under the least space counts as the least.
         #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4, most: 0) == 4)
-        #expect(CameraLayout.tallStripMostGap == 40)
+        #expect(CameraLayout.tallStripMostGap == 60)
     }
 
     @Test func aSideStripsShutterGivesWayWhereItsControlsLackHeight() {

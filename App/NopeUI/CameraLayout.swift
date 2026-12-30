@@ -165,10 +165,11 @@ enum CameraLayout: Equatable {
     static var sideStripMostGap: CGFloat { NopeSpace.m }
 
     /// The most space between the controls of a column arranged as a side strip's where it has
-    /// more height than a strip, in points: 40, on the open iPhone Duo, turned, so that its
-    /// controls fill the column's height evenly and none stands apart from the others. An
-    /// approximation: about 34 points are expected there; not measured.
-    static var tallStripMostGap: CGFloat { 40 }
+    /// more height than a strip, in points: 60, on the open iPhone Duo, turned, so that its
+    /// controls fill the column's height evenly and none stands apart from the others. Measured
+    /// there in the Simulator (iOS 27.2) with a cap of 40: 407 points for 7 spaces in Photo (58.1
+    /// each) and 367 for 8 in Video with Pause (45.9 each, in 16:9 and in open gate).
+    static var tallStripMostGap: CGFloat { 60 }
 
     /// The space between the controls of a side strip, and under the last one, in points: the
     /// strip's free height shared evenly between them, so that no two controls touch where
@@ -187,19 +188,24 @@ enum CameraLayout: Equatable {
     ///   - upperHeight: The heights of the controls above the shutter together, without the
     ///     space between them, in points; zero before they are measured.
     ///   - upperCount: How many controls stand above the shutter.
+    ///   - lensesGap: The fixed space between the lenses and Manual Controls, in points, where it
+    ///     takes no share of the free height, so that the others are even: in a taller column.
+    ///     Zero where it counts as one of the shared spaces, as in a strip.
     ///   - most: The most space, in points: 16, or ``tallStripMostGap`` in a taller column.
     /// - Returns: The space, between 4 points and `most`; before the strip is measured, 4 with
     ///   Pause and 8 without.
     static func sideStripGap(
-        hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int, most: CGFloat = sideStripMostGap
+        hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int, lensesGap: CGFloat = 0,
+        most: CGFloat = sideStripMostGap
     ) -> CGFloat {
         guard stripHeight > 0, upperHeight > 0, upperCount > 0 else {
             return hasPause ? sideStripLeastGap : NopeSpace.xs
         }
         let lower = sideStripLowerHeight(hasPause: hasPause, gap: 0)
-        // One space after every control: between them, and under the last.
-        let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0))
-        let free = stripHeight - upperHeight - sideStripShutter - lower
+        // One space after every control: between them, and under the last; the lenses' own is
+        // taken off first where it is fixed.
+        let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0) - (lensesGap > 0 ? 1 : 0))
+        let free = stripHeight - upperHeight - lensesGap - sideStripShutter - lower
         return min(max(free / count, sideStripLeastGap), max(most, sideStripLeastGap))
     }
 

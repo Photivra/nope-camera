@@ -2308,6 +2308,7 @@ struct CameraReadyView: View {
             upperCount: hasLenses ? 4 : 3,
             // The open iPhone Duo, turned, has more height than a strip: its controls stand
             // further apart, still evenly.
+            lensesGap: isTurnedDuoColumn && hasLenses ? sideStripLensesGap : 0,
             most: isTurnedDuoColumn ? CameraLayout.tallStripMostGap : CameraLayout.sideStripMostGap)
     }
 
