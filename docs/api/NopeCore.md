@@ -7234,6 +7234,20 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 Whether the press of a hardware shutter button that is down now closed the viewer, so
 its release takes no photo.
 
+## `CameraModel/hasRecordingPause`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var hasRecordingPause: Bool { get }
+```
+
+Whether Video, as it is set up now, has a pause at all: the camera is in Video with a plan that
+isn't a time-lapse, the camera can pause (``VideoCaptureBackend/pausesRecordings``), and the app
+allows time paused (``TimingOptions/recordingPauseLimit``). An interface may keep its Pause
+button in place while this is `true`, dimmed until ``offersRecordingPause``, so that the
+button doesn't come and go with each recording.
+
 ## `CameraModel/heatLevel`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -30508,7 +30522,9 @@ mutating func update(windowSize: Size, inset: Double, isStatusBarHidden: Bool, i
 Takes a new measurement of the window and its safe area.
 
 The window size is rounded to whole points. With the status bar showing, the inset is
-remembered for this window size, never smaller than one remembered before in it. With the
+remembered for this window size, never smaller than one remembered before in it; a first
+inset of zero is not remembered unless the window is vertically compact, because the
+system may not have drawn the bar yet. With the
 bar hidden, in a window size with none remembered yet, an inset above zero is remembered:
 hiding the bar left it, so the bar would not add to it. An inset of zero with the bar
 hidden says nothing about the bar.

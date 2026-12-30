@@ -118,6 +118,10 @@ struct RecordingPauseTests {
         #expect(model.hasRecordingPause && model.offersRecordingPause)
         await model.send(.video(.stopRecording))
         #expect(model.hasRecordingPause && !model.offersRecordingPause)
+        // The mode can't change until the recording is saved.
+        recording.backend.emit(.recordingFinished(VideoModelTests.movie()))
+        await waitUntil { !model.video.state.isActive }
+        #expect(model.hasRecordingPause && !model.offersRecordingPause)
         await model.send(.video(.setMode(.photo)))
         #expect(!model.hasRecordingPause)
     }

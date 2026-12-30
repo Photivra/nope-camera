@@ -821,6 +821,7 @@ NopeCore	CameraModel/focusRangeValue	@MainActor var focusRangeValue: Double? { g
 NopeCore	CameraModel/forgetNightModeFromAstroAtLaunch(settings:)	@MainActor func forgetNightModeFromAstroAtLaunch(settings: NopeSettings)
 NopeCore	CameraModel/handlesHardwareButtons	@MainActor var handlesHardwareButtons: Bool { get }
 NopeCore	CameraModel/hardwareButtonsTurnedOff()	@MainActor func hardwareButtonsTurnedOff()
+NopeCore	CameraModel/hasRecordingPause	@MainActor var hasRecordingPause: Bool { get }
 NopeCore	CameraModel/heatLevel	@MainActor var heatLevel: HeatLevel { get set }
 NopeCore	CameraModel/histogramSignal	@MainActor var histogramSignal: HistogramSignal { get }
 NopeCore	CameraModel/holdsAutomaticWhiteBalance	@MainActor var holdsAutomaticWhiteBalance: Bool { get }
