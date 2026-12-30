@@ -55,8 +55,25 @@ struct UnrecognizedEntryTextTests {
         #expect(
             UnrecognizedEntryText.line(count: 2)
                 == "Photivra Nope Camera doesn't recognize 2 entries in this file. They were saved as iOS wrote them.")
-        #expect(UnrecognizedEntryText.count(in: [.alwaysSaved, .notRecognized, .setting(.location), .notRecognized, .signature]) == 2)
-        #expect(UnrecognizedEntryText.count(in: []) == 0)
+    }
+
+    @Test func theNamesOfAFilesUnrecognizedEntriesComeOnceInFileOrder() {
+        let names = UnrecognizedEntryText.names(of: [
+            ("ftyp", .alwaysSaved), ("csgm", .notRecognized), ("Location", .setting(.location)), ("0xA499", .notRecognized),
+            ("csgm", .notRecognized), ("C2PA", .signature),
+        ])
+        #expect(names == ["csgm", "0xA499"])
+        #expect(UnrecognizedEntryText.names(of: []).isEmpty)
+    }
+
+    @Test func theSharedTextHoldsTheNamesAndTheSystemVersionOnly() {
+        let system = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 1)
+        #expect(
+            UnrecognizedEntryText.shareText(names: ["csgm"], system: system) == "Photivra Nope Camera didn't recognize: csgm. iOS 27.3.1.")
+        #expect(
+            UnrecognizedEntryText.shareText(names: ["csgm", "0xA499"], system: system)
+                == "Photivra Nope Camera didn't recognize: csgm, 0xA499. iOS 27.3.1.")
+        #expect(UnrecognizedEntryText.shareText(names: ["csgm"]).hasPrefix("Photivra Nope Camera didn't recognize: csgm. iOS "))
     }
 
     @Test func theChipShowsOnlyWithANote() {

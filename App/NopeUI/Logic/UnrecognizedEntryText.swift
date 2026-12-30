@@ -80,11 +80,30 @@ enum UnrecognizedEntryText {
             comment: "Line at the top of the Every Tag page of What's in This Photo and What's in This Video: the file holds entries the app doesn't recognize; they are marked Not recognized in the list. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.")
     }
 
-    /// How many of a file's entries are marked as not recognized.
+    /// The names of a file's entries that are marked as not recognized, each once, in file order.
     ///
-    /// - Parameter controls: What decides each entry of the file.
-    /// - Returns: The count.
-    static func count(in controls: [PhotoDetails.TagEntry.Control]) -> Int {
-        controls.count { $0 == .notRecognized }
+    /// - Parameter entries: Each entry's name and what decides it.
+    /// - Returns: The names.
+    static func names(of entries: [(name: String, control: PhotoDetails.TagEntry.Control)]) -> [String] {
+        var seen: Set<String> = []
+        return entries.filter { $0.control == .notRecognized }.map(\.name).filter { seen.insert($0).inserted }
+    }
+
+    /// The text Share Entry Names hands to the share sheet: the entries' names and the system's
+    /// version, and nothing else from the file.
+    ///
+    /// Privacy: a name is the standard's or iOS's own word for the entry, never its value.
+    ///
+    /// - Parameters:
+    ///   - names: The names of the unrecognized entries.
+    ///   - system: The system's version; this device's by default.
+    /// - Returns: The text, such as "Photivra Nope Camera didn't recognize: csgm. iOS 27.3.1."
+    static func shareText(
+        names: [String], system: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> String {
+        String(
+            localized: "Photivra Nope Camera didn't recognize: \(names.joined(separator: ", ")). iOS \(FeedbackMessage.systemVersion(system)).",
+            table: "Honesty", bundle: .module,
+            comment: "Text the Share Entry Names button on the Every Tag page hands to the share sheet: the names of the entries the app doesn't recognize in the file, as a list, then the system's version, such as \"Photivra Nope Camera didn't recognize: csgm. iOS 27.3.1.\" Keep \"Photivra Nope Camera\" and iOS unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     }
 }

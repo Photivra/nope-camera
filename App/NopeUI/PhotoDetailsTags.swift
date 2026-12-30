@@ -92,7 +92,7 @@ struct EveryTagPage: View {
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                UnrecognizedEntriesLine(count: UnrecognizedEntryText.count(in: file.entries.map(\.control)))
+                UnrecognizedEntriesLine(names: UnrecognizedEntryText.names(of: file.entries.map { ($0.name, $0.control) }))
             }
             ForEach(file.places, id: \.self) { place in
                 let entries = Self.matching(file.entries(in: place), query: query)
@@ -268,21 +268,27 @@ struct TagRow: View {
 }
 
 /// The line at the top of Every Tag that says how many entries of the file the app doesn't
-/// recognize; nothing when it recognizes them all.
+/// recognize, with Share Entry Names under it; nothing when it recognizes them all.
 struct UnrecognizedEntriesLine: View {
-    /// The number of entries marked "Not recognized".
-    let count: Int
+    /// The names of the entries marked "Not recognized".
+    let names: [String]
 
-    /// The line with the information mark, or nothing.
+    /// The line with the information mark and the share button, or nothing.
     var body: some View {
-        if count > 0 {
+        if !names.isEmpty {
             Label {
-                Text(verbatim: UnrecognizedEntryText.line(count: count))
+                Text(verbatim: UnrecognizedEntryText.line(count: names.count))
             } icon: {
                 Image(systemName: NoticeSeverity.information.systemImage)
             }
             .font(.footnote)
             .fixedSize(horizontal: false, vertical: true)
+            // The system's share sheet with the names and the system's version as text. The app
+            // itself sends nothing and copies nothing (the maintainer's decision of 2026-12-30).
+            ShareLink(item: UnrecognizedEntryText.shareText(names: names)) {
+                Text("Share Entry Names", tableName: "Honesty", bundle: .module, comment: "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
+            }
+            .frame(minHeight: NopeSize.minTarget)
         }
     }
 }
