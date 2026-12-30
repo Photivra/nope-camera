@@ -10159,7 +10159,13 @@ later iOS version adds. It is a release step: 1.3.0 is not released until it pas
 3. **Device sweep.** On every device the release is tested on, an iPad among them, take one photo
    in each photo format and one video in each video format, size and frame rate the device
    offers, with every switch off and again with every switch on. For each file, list the entries
-   marked "Not recognized", with the format only, never a value.
+   marked "Not recognized", with the format only, never a value. A Debug build launched with
+   `-NopeDeviceSweep` does it by itself (`App/NopeApp/DebugTools/DeviceSweep.swift`), through the
+   app's own camera and save pipeline: it writes the names to `Documents/DeviceSweep/report.json`
+   inside the app, adds nothing to Photos and deletes each video once it is checked, so removing
+   the app leaves nothing on the device. `-NopeDeviceSweepShort` takes one frame rate for each
+   format, and `-NopeDeviceSweepLocation` adds the location. Formats that need a drive or Pro Video
+   Storage are listed, not recorded. Copy the report as the tag check's files are copied (below).
 4. **Blocked names first.** Compare the entries of the files that were refused with the names the
    package always blocks (`MetadataField.knownIdentifiers`, `MovieMetadataField.knownIdentifiers`,
    the blocked blocks of `MetadataVerifier`). A blocked name that iOS itself writes stops every

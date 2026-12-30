@@ -181,6 +181,8 @@ struct NopeApp: App {
                 TextRuleGallery()
             case .none:
                 cameraScreen
+                    // Device checks only: the entry sweep (`-NopeDeviceSweep`).
+                    .modifier(RunsDeviceSweep(model: model, settings: settings, pictureStyles: pictureStyles))
             }
             #else
             cameraScreen
@@ -388,11 +390,27 @@ struct NopeApp: App {
         #endif
         model.video.storage = driveStorage
         model.video.saver = RecordingSaver(
-            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
+            library: movieLibrary, rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
             storage: driveStorage,
             pictures: MoviePictures(
                 reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
         return model
+    }
+
+    /// Where recordings go: Photos. In Debug builds a device sweep keeps none (``DeviceSweep``).
+    private static var movieLibrary: any MovieLibrary {
+        #if DEBUG
+        if DeviceSweepLaunch.isRequested { return DiscardingMovieLibrary() }
+        #endif
+        return PhotoKitMovieLibrary(brand: .app)
+    }
+
+    /// Where photos go: Photos. In Debug builds a device sweep keeps none (``DeviceSweep``).
+    private static var photoLibrary: any PhotoLibrary {
+        #if DEBUG
+        if DeviceSweepLaunch.isRequested { return DiscardingPhotoLibrary() }
+        #endif
+        return PhotoKitLibrary(brand: .app)
     }
 
     /// The first part of ``cameraScreen``: the camera with its viewfinder and the values the app
@@ -735,7 +753,7 @@ struct NopeApp: App {
         return PhotoSaver(
             developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: makeSigner(),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            reader: ImageIOReadBack(), library: photoLibrary,
             appVersion: version, softwareName: NopeBrand.app.softwareName,
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
