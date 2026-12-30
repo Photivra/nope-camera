@@ -270,6 +270,9 @@ struct TagRow: View {
 
 /// The line at the bottom of Every Tag that says what the list can't show.
 struct NotReadLine: View {
+    /// Creates the line.
+    init() {}
+
     /// The line, as a footnote.
     var body: some View {
         Text(verbatim: UnrecognizedEntryText.notRead)
