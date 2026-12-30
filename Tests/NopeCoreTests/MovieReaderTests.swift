@@ -413,6 +413,43 @@ struct MovieReaderTests {
         #expect(violations(list, B.box("logs", Array(repeating: 65, count: large))).contains(.unexpectedName("")))
     }
 
+    /// iOS marks standard ProRes with the light of a nominal room, always the same. That value passes in
+    /// ProRes 422 only; any other could be a measurement of the place, so it doesn't.
+    @Test(arguments: VideoFormat.Codec.allCases) func onlyTheNominalViewingEnvironmentPasses(codec: VideoFormat.Codec) {
+        let list = MovieAllowlist.playable(codec)
+        let code = MovieAllowlist.codecs(of: codec).sorted()[0]
+        func violations(_ boxes: [UInt8]...) -> [MovieViolation] {
+            let entry = B.videoEntry(code, compressor: "", boxes.flatMap { $0 })
+            return list.violations(in: Self.read(B.movie(B.header("mvhd"), B.track("vide", entry: entry))))
+        }
+        // 314 lux, x 0.3127, y 0.3290, as an iPhone 16 Pro Max wrote them.
+        let nominal: [UInt8] = [0x00, 0x2F, 0xE9, 0xA0, 0x3D, 0x13, 0x40, 0x42]
+        let takesIt = [.proRes422HQ, .proRes422, .proRes422LT, .proRes422Proxy].contains(codec)
+        #expect(violations().isEmpty)
+        #expect(violations(B.box("amve", nominal)) == (takesIt ? [] : [.unexpectedBox("amve")]))
+        var measured = nominal
+        measured[3] += 1
+        for other in [measured, [], Array(nominal.dropLast()), nominal + [0]] {
+            #expect(violations(B.box("amve", other)) == [.unexpectedBox("amve")])
+        }
+        #expect(violations(B.box("amve", nominal), B.box("amve", measured)).contains(.unexpectedBox("amve")))
+        let large = [UInt8](repeating: 0, count: MovieReader.maximumPayload + 1)
+        #expect(violations(B.box("amve", large)).contains(.unexpectedBox("amve")))
+    }
+
+    /// From 60 frames a second, iOS lists an HEVC picture's sample groups in QuickTime's compact form.
+    @Test func theCompactSampleGroupsPassInASampleTableOnly() {
+        let groups = B.box("csgm", B.zero4 + Array("tscl".utf8) + B.be(0, 4))
+        let table = B.box("stbl", B.box("stsd", B.zero4, B.be(1, 4), B.videoEntry()), B.box("stts", B.zero4), groups)
+        func violations(_ extra: [UInt8]) -> [MovieViolation] {
+            let media = B.box("mdia", B.header("mdhd"), B.handler("vide"), B.box("minf", B.dataReference(), table))
+            let movie = B.movie(B.header("mvhd"), B.box("trak", B.header("tkhd"), media, extra))
+            return MovieAllowlist.playable(.hevc).violations(in: Self.read(movie))
+        }
+        #expect(violations([]).isEmpty)
+        #expect(violations(groups) == [.unexpectedBox("moov/trak/csgm")])
+    }
+
     /// Bytes left in free space are listed: nothing else would show them.
     @Test func leftoversInFreeSpaceAreFound() {
         let clean = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("free", [0, 0, 0])))

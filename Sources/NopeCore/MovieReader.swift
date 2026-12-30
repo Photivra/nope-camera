@@ -377,7 +377,8 @@ struct MovieReader {
                     sound: handler == "soun"
                         ? bytes(at: entry.payload.lowerBound, count: fixed, in: entry)
                             .flatMap { Self.sound(fixedPart: $0, codec: entry.type) } : nil,
-                    logCurveName: logCurveName(in: children)))
+                    logCurveName: logCurveName(in: children),
+                    ambientViewingEnvironments: children.filter { $0.type == "amve" }.map { payload($0) ?? [] }))
         }
     }
 
