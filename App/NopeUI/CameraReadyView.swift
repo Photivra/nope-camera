@@ -180,6 +180,12 @@ struct CameraReadyView: View {
     @State private var columnRoomHeight: CGFloat = NopeSize.minTarget
     /// The measured space beside the column of controls, in points.
     @State private var columnAreaSize = CGSize.zero
+    /// The side strip's height under the system's clock, in points; zero before it is measured
+    /// (``sideStripGap``).
+    @State private var sideStripHeight: CGFloat = 0
+    /// The height of the lenses and Manual Controls in a side strip, with the space between
+    /// them, in points; kept while the controls are hidden (``sideStripGap``).
+    @State private var sideStripLensesHeight: CGFloat = 0
     /// The measured height of the drive strip in the column layout in Photo, in points.
     @State private var columnDriveStripHeight: CGFloat = 0
     /// The measured height of a wide video's status row, in points (``wideVideoStatus``).
@@ -1713,7 +1719,7 @@ struct CameraReadyView: View {
                     SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
-                        VStack(spacing: columnGap) {
+                        VStack(spacing: hasSideStrip ? sideStripLensesGap : columnGap) {
                             // No place on a device with one rear lens: Manual Controls then
                             // follows Settings (docs/design/one-rear-lens.md).
                             if LensButtons.isShown(shownLenses) {
@@ -1721,6 +1727,10 @@ struct CameraReadyView: View {
                                     .excludedFromCleanViewSwipe(in: swipeEdges)
                             }
                             manualControlsButton(.compactCapsule)
+                        }
+                        // What a side strip's even spacing counts above the shutter.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                            if hasSideStrip, $0 > 0 { sideStripLensesHeight = $0 }
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
@@ -1776,6 +1786,8 @@ struct CameraReadyView: View {
         .padding(.top, hasSideStrip ? 0 : NopeSpace.m)
         .padding(.bottom, hasSideStrip ? sideStripGap : NopeSpace.m)
         .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
+        // A side strip shares its free height between its controls (``sideStripGap``).
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideStripHeight = $0 }
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
         .fixedSize(horizontal: true, vertical: false)
@@ -2182,7 +2194,7 @@ struct CameraReadyView: View {
     /// be paused, so it keeps its place (the maintainer's decision of 2026-12-30: "it should
     /// always show and just be disabled when it can't be clicked"); in clean view too, as the
     /// shutter that stops a recording. In a side strip too, where the controls then stand 4 points
-    /// apart (``CameraLayout/sideStripGap(hasPause:)``).
+    /// apart (``sideStripGap``).
     @ViewBuilder private var pauseButton: some View {
         if showsPauseButton {
             RecordingPauseButton(model: model)
@@ -2197,9 +2209,23 @@ struct CameraReadyView: View {
         model.hasRecordingPause
     }
 
-    /// The space between a side strip's controls (``CameraLayout/sideStripGap(hasPause:)``).
+    /// The space between a side strip's controls: its free height shared evenly
+    /// (``CameraLayout/sideStripGap(hasPause:stripHeight:upperHeight:upperCount:)``), from the
+    /// ready camera's controls, so it is the same while recording and with the controls hidden.
     private var sideStripGap: CGFloat {
-        CameraLayout.sideStripGap(hasPause: showsPauseButton)
+        let hasLenses = LensButtons.isShown(shownLenses)
+        // The measured height holds one space where the lenses stand above Manual Controls.
+        let lenses = sideStripLensesHeight - (hasLenses ? sideStripLensesGap : 0)
+        return CameraLayout.sideStripGap(
+            hasPause: showsPauseButton, stripHeight: sideStripHeight,
+            upperHeight: sideStripLensesHeight > 0 ? lenses + 2 * NopeSize.minTarget : 0,
+            upperCount: hasLenses ? 4 : 3)
+    }
+
+    /// The space between the lenses and Manual Controls in a side strip, in points: fixed at 8,
+    /// 4 with Pause, so that their measured height doesn't depend on the space it decides.
+    private var sideStripLensesGap: CGFloat {
+        showsPauseButton ? CameraLayout.sideStripLeastGap : NopeSpace.xs
     }
 
     /// The space between the column's controls: 8 points, or a side strip's own.
@@ -2208,9 +2234,9 @@ struct CameraReadyView: View {
     }
 
     /// The height of a side strip's part under the shutter
-    /// (``CameraLayout/sideStripLowerHeight(hasPause:)``).
+    /// (``CameraLayout/sideStripLowerHeight(hasPause:gap:)``).
     private var sideStripLowerHeight: CGFloat {
-        CameraLayout.sideStripLowerHeight(hasPause: showsPauseButton)
+        CameraLayout.sideStripLowerHeight(hasPause: showsPauseButton, gap: sideStripGap)
     }
 
     /// Whether Show Controls is the round "C": on an iPhone held sideways, always (the
