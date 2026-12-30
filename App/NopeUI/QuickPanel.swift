@@ -917,6 +917,26 @@ enum QuickPanelMetrics {
     /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
     static let columnInset = NopeSpace.xs
 
+    /// The height at the top of the column layout's picture area that the status takes, in points,
+    /// for ``columnTopInset(statusHeight:areaHeight:panelHeight:)``: above the picture, the space
+    /// down to the picture's top; on the picture, down to the status's lower edge with
+    /// ``NopeSpace/xs`` under it, so the panel doesn't cover the status (on the open iPhone Duo,
+    /// turned, it covered the last 14 points of the sound meter in 16:9; iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - pictureTop: How far the picture's top lies under the area's top, in points.
+    ///   - statusHeight: The status's measured height on the picture, in points; zero when it
+    ///     isn't known or the panel keeps the whole area.
+    ///   - isOnPicture: Whether the status is on the picture, not above it.
+    /// - Returns: The height, never negative; zero for a status on the picture without a height.
+    static func columnStatusReach(pictureTop: CGFloat, statusHeight: CGFloat, isOnPicture: Bool) -> CGFloat {
+        guard isOnPicture else { return max(pictureTop - columnInset, 0) }
+        guard statusHeight > 0 else { return 0 }
+        // The status starts ``NopeSpace/xs`` under the picture's top; the panel keeps
+        // ``columnInset`` under what this returns, which is the gap between the two.
+        return max(pictureTop + NopeSpace.xs + statusHeight, 0)
+    }
+
     /// How far under the area's top the panel's own space starts in the column layout, in
     /// points: under the status that lies above the picture, while the whole panel fits there
     /// without scrolling. A panel too tall for that keeps the whole area, as before, and covers

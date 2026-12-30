@@ -324,6 +324,8 @@ up to 60 points apart. With a cap of 40 the space left over all lay above Q (127
 iOS 27.2 Simulator); shared evenly it is 58.1 points each in Photo and 45.9 in Video, where Pause is one more. The
 lenses' own space above Manual Controls stays 8 points, 4 with Pause.
 
+**Close in the strip (2026-12-30).** On an iPhone Duo, closed and open like a book, Last Photo stands in the strip beside the safe area, outside the Last Photo viewer's frame, so the viewer's rule for Close (issue #143) found no place for it. `CameraLayout.viewerClosePlacement` now takes the safe area's trailing inset and returns `strip(top:edgeInset:)` there: Close alone on Last Photo's frame, drawn by the viewer over the strip, while the viewer's row or column keeps its own places without Close (the strip, 84 pt wide in the Simulator, has no room for the facts and the named actions). Q's panel on the open iPhone Duo, turned, starts under the status on the picture (`QuickPanelMetrics.columnStatusReach`), from the status's height before the panel opened. Not compiled or measured.
+
 ## 2. The how-to-use guide (issue 117)
 
 Decided by the owner: the camera opens ready to shoot with a small card, "How to use nope.", that can be opened or dismissed; it never covers the shutter or blocks a photo; the guide can be opened any time from Settings and About; dismissing is stored on the device only; iPhone and iPad only, with one page about the Apple Watch remote; a few short screens, one idea each; the two key ideas in one sentence each with a link for more; only shipped behavior; built last.

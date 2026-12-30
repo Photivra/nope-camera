@@ -1000,6 +1000,27 @@ extension View {
     }
 }
 
+/// Close in the Last Photo viewer: the 52-point round close button, the size of Last Photo, in
+/// its place (issue #143).
+struct ViewerCloseButton: View {
+    /// Closes the viewer.
+    let close: () -> Void
+
+    /// The button.
+    var body: some View {
+        Button(action: close) {
+            Label {
+                PhotoViewerText.close
+            } icon: {
+                Image(systemName: "xmark")
+                    .font(.title3.weight(.semibold))
+            }
+            .labelStyle(.iconOnly)
+        }
+        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail))
+    }
+}
+
 /// The Last Photo viewer: this session's photos, one page each, oldest first, opening on the
 /// newest, in three parts (docs/design/release-1.1-final.md, section 6; issues #222 and #217):
 /// the photo area with the notes about the photo, the facts block that opens Photo Details
@@ -1059,6 +1080,10 @@ struct PhotoViewerScreen: View {
     /// The safe area's inset below the viewer, in points: the Home indicator's, which the row of
     /// actions may reach into, as the camera's rows do.
     @State private var bottomInset: CGFloat = 0
+
+    /// The safe area's inset beside the viewer's trailing edge, in points: on an iPhone Duo's
+    /// outer display the strip the camera's controls stand in, where Close takes Last Photo's place.
+    @State private var trailingInset: CGFloat = 0
 
     /// The page's space.
     @State private var pageSize = CGSize.zero
@@ -1186,7 +1211,8 @@ struct PhotoViewerScreen: View {
     private var closePlacement: ViewerClosePlacement? {
         guard let lastPhoto = lastPhotoFrame.frame else { return nil }
         return CameraLayout.viewerClosePlacement(
-            lastPhoto: lastPhoto, in: frameInWindow, bottomInset: bottomInset, layout: layout, isRightToLeft: layoutDirection == .rightToLeft)
+            lastPhoto: lastPhoto, in: frameInWindow, bottomInset: bottomInset, trailingInset: trailingInset, layout: layout,
+            isRightToLeft: layoutDirection == .rightToLeft)
     }
 
     /// How far a swipe down moves the viewer now (``PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)``),
@@ -1240,6 +1266,17 @@ struct PhotoViewerScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Close in the strip beside the safe area, on Last Photo's frame (issue #143): after
+            // the facts and the actions, so it is read last, as in every arrangement.
+            .overlay(alignment: .topTrailing) {
+                if case .strip(let top, let edgeInset) = closePlacement {
+                    ViewerCloseButton(close: closeAnimated)
+                        .padding(.top, top)
+                        // A negative inset: out of the safe area, into the strip.
+                        .padding(.trailing, edgeInset - trailingInset)
+                        .controlsVisibility(showsControls)
+                }
+            }
             .sheet(
                 isPresented: Binding(get: { shareSession.showsSheet }, set: { _ in }),
                 onDismiss: shareSession.sheetDidDismiss
@@ -1266,6 +1303,7 @@ struct PhotoViewerScreen: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInWindow = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
         .background { keyCommands }
         // Privacy: no photo in the app switcher's snapshot while the scene isn't active (AGENTS.md,
         // "Photos never linger"; issue #136).
@@ -2799,11 +2837,13 @@ struct ViewerActions: View {
                     .accessibilityElement(children: .contain)
                     .accessibilitySortPriority(2)
                 }
-                .padding(.leading, NopeSize.thumbnail + NopeSpace.m)
-                HStack(spacing: 0) {
-                    closeButton
-                        .frame(height: rowHeight)
-                    Spacer(minLength: 0)
+                .padding(.leading, placesClose ? NopeSize.thumbnail + NopeSpace.m : 0)
+                if placesClose {
+                    HStack(spacing: 0) {
+                        closeButton
+                            .frame(height: rowHeight)
+                        Spacer(minLength: 0)
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
@@ -2861,7 +2901,7 @@ struct ViewerActions: View {
         } else {
             VStack(spacing: Self.columnSpacing) {
                 columnGroup(isCompact: false)
-                closeButton
+                if placesClose { closeButton }
             }
             .frame(width: NopeSize.column)
             .frame(maxHeight: .infinity)
@@ -2920,19 +2960,17 @@ struct ViewerActions: View {
         }
     }
 
-    /// Close: the 52-point round close button, the size of Last Photo, in its place.
+    /// Whether the arrangement holds Close: not where it stands alone in the strip beside the safe
+    /// area (``ViewerClosePlacement/strip(top:edgeInset:)``), where the viewer draws it.
+    private var placesClose: Bool {
+        if case .strip = closePlacement { return false }
+        return true
+    }
+
+    /// Close (``ViewerCloseButton``), read after the facts and the actions.
     private var closeButton: some View {
-        Button(action: close) {
-            Label {
-                PhotoViewerText.close
-            } icon: {
-                Image(systemName: "xmark")
-                    .font(.title3.weight(.semibold))
-            }
-            .labelStyle(.iconOnly)
-        }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail))
-        .accessibilitySortPriority(1)
+        ViewerCloseButton(close: close)
+            .accessibilitySortPriority(1)
     }
 
     /// A full-width row, read in the order drawn.

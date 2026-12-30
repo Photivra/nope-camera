@@ -165,6 +165,9 @@ struct CameraReadyView: View {
     @State private var pictureFrame = CGRect.zero
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight = HeightAtTextSize()
+    /// The measured height of the column layout's status on the picture beside a strip-style
+    /// column, in points, as it was while Q's panel was closed: the panel starts under it.
+    @State private var columnPictureStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight = HeightAtTextSize()
     /// The height of the column layout's picture, in points: its own size, measured where no
@@ -1574,6 +1577,10 @@ struct CameraReadyView: View {
             .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
             if model.video.isOn, showsControls { soundStatus }
         }
+        // Kept from before Q's panel opened: what the panel covers may change the status.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if !isQuickMenuOpen { columnPictureStatusHeight = height }
+        }
     }
 
     /// Video's status above the picture in the column layout: one row, the format with the sound
@@ -2407,8 +2414,10 @@ struct CameraReadyView: View {
                     size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
                     QuickPanelMetrics.columnInset),
                 // Under the status where it lies above the picture: the picture's top in the area.
-                statusHeight: columnStatusLiesOutside
-                    ? max((columnAreaSize.height - columnPictureHeight) / 2 + columnPictureDrop - QuickPanelMetrics.columnInset, 0) : 0
+                // On the picture of the open iPhone Duo, turned, under the status there.
+                statusHeight: QuickPanelMetrics.columnStatusReach(
+                    pictureTop: (columnAreaSize.height - columnPictureHeight) / 2 + columnPictureDrop,
+                    statusHeight: isTurnedDuoColumn ? columnPictureStatusHeight : 0, isOnPicture: !columnStatusLiesOutside)
             ) {
                 if isQuickMenuOpen {
                     QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)

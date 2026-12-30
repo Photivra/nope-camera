@@ -424,20 +424,40 @@ enum CameraLayout: Equatable {
     ///   Close is as far from the top as Last Photo, below the column's other actions.
     /// - ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
     ///
+    /// Where the camera's controls stand in the strip beside the safe area
+    /// (``hasSideStrip(trailingInset:)``: the iPhone Duo closed, and open like a book), Last Photo
+    /// is in that strip, outside the viewer's frame. Close then stands alone in the strip, on Last
+    /// Photo's frame (``ViewerClosePlacement/strip(top:edgeInset:)``), and the viewer's row or
+    /// column keeps its own places without Close: the strip, 84 points wide under the system's
+    /// clock on that display, has no room for the facts and the named actions.
+    ///
     /// - Parameters:
     ///   - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
     ///   - container: The viewer's frame inside the safe area, in the window's coordinates.
     ///   - layout: The viewer's arrangement.
     ///   - bottomInset: The safe area's inset below the viewer, in points.
+    ///   - trailingInset: The safe area's inset beside the viewer's trailing edge, in points. 0 by
+    ///     default.
     ///   - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
     /// - Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
     ///   arrangement (a frame from another window size, measured before the camera laid itself
     ///   out again); the viewer then keeps its own places.
     static func viewerClosePlacement(
-        lastPhoto: CGRect, in container: CGRect, bottomInset: CGFloat, layout: CameraLayout, isRightToLeft: Bool
+        lastPhoto: CGRect, in container: CGRect, bottomInset: CGFloat, trailingInset: CGFloat = 0, layout: CameraLayout,
+        isRightToLeft: Bool
     ) -> ViewerClosePlacement? {
         // Half a point of slack for the frames' rounding to pixels.
         let slack: CGFloat = 0.5
+        if layout != .scrolling, hasSideStrip(trailingInset: trailingInset), !lastPhoto.isEmpty, container.width > 0, container.height > 0 {
+            // The strip beside the safe area, down to the screen's lower edge, as the camera's.
+            let strip = CGRect(
+                x: isRightToLeft ? container.minX - trailingInset : container.maxX, y: container.minY, width: trailingInset,
+                height: container.height + max(bottomInset, 0))
+            if strip.insetBy(dx: -slack, dy: -slack).contains(lastPhoto) {
+                let edgeInset = isRightToLeft ? lastPhoto.minX - strip.minX : strip.maxX - lastPhoto.maxX
+                return .strip(top: lastPhoto.minY - container.minY, edgeInset: max(edgeInset, 0))
+            }
+        }
         // Only the stacked rows reach into the inset below.
         var space = container
         if layout == .stacked { space.size.height += max(bottomInset, 0) }
@@ -462,7 +482,7 @@ enum CameraLayout: Equatable {
     }
 }
 
-/// Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:layout:isRightToLeft:)``).
+/// Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:trailingInset:layout:isRightToLeft:)``).
 enum ViewerClosePlacement: Equatable {
     /// The stacked row: Close this far from the leading edge, in a row this tall, centered on
     /// Close, whose lower edge is this far (`reach`) below the safe area. In points.
@@ -471,10 +491,15 @@ enum ViewerClosePlacement: Equatable {
     /// The trailing column: this wide, with Close's top edge this far below the top of the safe
     /// area. In points.
     case column(width: CGFloat, closeTop: CGFloat)
+
+    /// The strip beside the safe area (``CameraLayout/hasSideStrip(trailingInset:)``): Close alone,
+    /// its top edge this far (`top`) below the top of the safe area and its outer edge this far
+    /// (`edgeInset`) from the screen's trailing edge. In points.
+    case strip(top: CGFloat, edgeInset: CGFloat)
 }
 
 /// Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
-/// (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:layout:isRightToLeft:)``). ``ThumbnailSlot``
+/// (``CameraLayout/viewerClosePlacement(lastPhoto:in:bottomInset:trailingInset:layout:isRightToLeft:)``). ``ThumbnailSlot``
 /// sets it; only the viewer reads it.
 ///
 /// An object, not a preference or view state, so a new frame redraws the viewer and nothing
