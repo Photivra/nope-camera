@@ -6,6 +6,13 @@ import Testing
 
 /// The audio session's rules, and the backend's sound calls.
 struct SoundHardwareTests {
+    /// The least processed sound unless the system's processing is asked for (the maintainer's
+    /// decision of 2026-12-29).
+    @Test func theModeIsTheLeastProcessedUnlessAskedOtherwise() {
+        #expect(SoundSessionRules.mode(systemProcessing: false) == .measurement)
+        #expect(SoundSessionRules.mode(systemProcessing: true) == .videoRecording)
+    }
+
     @Test func onlyABluetoothMicrophoneChangesTheOptions() {
         #expect(SoundSessionRules.options(bluetoothMicrophone: false) == .allowBluetoothA2DP)
         #expect(SoundSessionRules.options(bluetoothMicrophone: true) == .allowBluetoothHFP)

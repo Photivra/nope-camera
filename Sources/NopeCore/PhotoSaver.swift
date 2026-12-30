@@ -410,7 +410,9 @@ public struct PhotoSaver: Sendable {
             }
             guard copy.format == file.format else { return .failed(.readBackFailed) }
             guard let readBack = try? reader.readBack(copy),
-                MetadataVerifier.violations(
+                // Privacy: the same rule as a saved photo. Blocked entries fail the copy; an entry the
+                // policy doesn't name fails it too unless the app's policy keeps such entries.
+                MetadataVerifier.blocking(
                     in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
                     expectedRawImageData: saved.file.rawImageData
                 ).isEmpty,
@@ -693,7 +695,7 @@ public struct PhotoSaver: Sendable {
             }
             return readBack
         }
-        let violations = MetadataVerifier.violations(
+        let violations = MetadataVerifier.blocking(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed, developSettings: developSettings),
             expectedRawImageData: rawImageData)
         guard violations.isEmpty else { throw .metadataNotAllowed }

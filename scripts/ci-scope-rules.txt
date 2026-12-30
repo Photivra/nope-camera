@@ -52,10 +52,12 @@ site scripts/site_checks.py
 site scripts/site_manual.py
 site scripts/site_release_guard.py
 site scripts/site_style_chart.py
+site scripts/site_file_data.py
 site scripts/test-check-site.sh
 site scripts/test_check_site.py
 site scripts/test_site_api.py
 site scripts/test_site_style_chart.py
+site scripts/test_site_file_data.py
 store scripts/check-store.sh
 store scripts/test-check-store.sh
 

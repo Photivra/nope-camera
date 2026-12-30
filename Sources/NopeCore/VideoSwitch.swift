@@ -8,6 +8,9 @@ public enum VideoSwitch: CaseIterable, Sendable {
     /// Stabilization (``VideoSettings/stabilizes``), used where the format allows it. On gives the
     /// Standard level, unless a level is already chosen.
     case stabilization
+    /// Low Light Noise Reduction (``VideoSettings/reducesLowLightNoise``), used where the camera
+    /// has it.
+    case lowLightNoiseReduction
     /// Smooth Autofocus (``VideoSettings/smoothsFocus``), used where the lens can.
     case smoothFocus
     /// Keep Shutter Angle (``VideoSettings/keepsShutterAngle``).
@@ -16,6 +19,9 @@ public enum VideoSwitch: CaseIterable, Sendable {
     case lockExposureAndWhiteBalance
     /// Uncompressed Sound (``VideoSettings/recordsUncompressedSound``), used where sound is recorded.
     case uncompressedSound
+    /// The system's sound processing (``VideoSettings/usesSystemSoundProcessing``), used where
+    /// sound is recorded.
+    case systemSoundProcessing
     /// Show Timecode (``VideoSettings/showsTimecode``).
     case showTimecode
     /// Show Shutter Angle (``VideoSettings/showsShutterAngle``).
@@ -37,10 +43,12 @@ public enum VideoSwitch: CaseIterable, Sendable {
     var keyPath: WritableKeyPath<VideoSettings, Bool> {
         switch self {
         case .stabilization: \.stabilizes
+        case .lowLightNoiseReduction: \.reducesLowLightNoise
         case .smoothFocus: \.smoothsFocus
         case .keepShutterAngle: \.keepsShutterAngle
         case .lockExposureAndWhiteBalance: \.locksExposureAndWhiteBalance
         case .uncompressedSound: \.recordsUncompressedSound
+        case .systemSoundProcessing: \.usesSystemSoundProcessing
         case .showTimecode: \.showsTimecode
         case .showShutterAngle: \.showsShutterAngle
         case .cleanMonitorPicture: \.showsCleanMonitorPicture

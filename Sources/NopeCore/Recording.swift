@@ -716,6 +716,51 @@ public protocol RecordingSaving: Sendable {
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording
+
+    /// Saves a recording, asking the person about one that still holds what its plan leaves out.
+    /// A saver that doesn't implement it refuses such a recording.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: The person's signing and naming choices when the recording started.
+    ///   - details: What the file may say about the recording.
+    ///   - destination: Where to keep it.
+    ///   - keeps: Asks the person whether to keep a recording that holds the details it is given,
+    ///     or `nil` to refuse such a recording.
+    ///   - progress: Called when the step changes.
+    /// - Returns: What was saved.
+    /// - Throws: Why it wasn't saved.
+    func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+        to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+    ) async throws(RecordingError) -> SavedRecording
+}
+
+extension RecordingSaving {
+    /// Saves the recording without asking: a saver that has no way to hold a recording refuses one
+    /// that holds what its plan leaves out.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: The person's signing and naming choices when the recording started.
+    ///   - details: What the file may say about the recording.
+    ///   - destination: Where to keep it.
+    ///   - keeps: Not used.
+    ///   - progress: Called when the step changes.
+    /// - Returns: What was saved.
+    /// - Throws: Why it wasn't saved.
+    public func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+        to destination: RecordingDestination, keeps: (@Sendable ([HeldDetail]) async -> Bool)?,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+    ) async throws(RecordingError) -> SavedRecording {
+        try await save(movie, plan: plan, end: end, settings: settings, details: details, to: destination, progress: progress)
+    }
 }
 
 /// A recording's length as a number that can always be shown, counted from and sent to a watch.

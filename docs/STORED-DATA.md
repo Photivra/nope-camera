@@ -333,7 +333,8 @@ Your `.withSettings` settings are stored as JSON under `NopeSettings.app.` and t
 ### Beside the settings
 
 Not in presets or the Lock Screen camera's copy. Applying any preset clears the astro marker, and
-Factory Defaults applied in the app clears the assistant tip's counter; the rest stay.
+Factory Defaults applied in the app clears the assistant tip's counter, turns the note about
+unrecognized entries on and forgets the names already noted; the rest stay.
 
 | Key | Form | What it is |
 | --- | --- | --- |
@@ -342,6 +343,8 @@ Factory Defaults applied in the app clears the assistant tip's counter; the rest
 | `NopeRecordRun.end` | JSON | Where the next video's timecode starts with Record Run (`RecordRun`): a frame number and its frame rate |
 | `NopeGuide.invitationAnswered` | Boolean | The guide's invitation was answered (`GuideInvitation`) |
 | `NopeAssistant.confirmedCount` | Whole number, up to 6 | The assistant tip's counter (`AssistantSession`) |
+| `NopeUnrecognizedEntries.notes` | Boolean | Note Unrecognized Entries: a note after saving a file with an entry the app doesn't recognize |
+| `NopeUnrecognizedEntries.noted` | List of text | The entry names already noted, so each is noted once. Names only, never values |
 | `NopeSharedSettings.migratedFromAppDefaults` | Boolean | `migrate(from:domainName:to:)` has run |
 | `NopeSharedSettings.keptEarlierFormats` | Boolean | `keepEarlierFormats(_:of:in:isUpdate:)` has run |
 | `NopeSharedSettings.appDataNumber` | Whole number | The app's last `StoredDataUpdate` |

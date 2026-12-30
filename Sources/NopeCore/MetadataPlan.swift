@@ -25,6 +25,9 @@ public struct MetadataPlan: Equatable, Sendable {
     /// date either.
     public static let requiredRAWTIFFFields: [MetadataField] = [.dateTime, .make, .model, .software]
 
+    /// `NoiseReductionApplied` (DNG 1.7, tag 51191), which iOS writes into every DNG.
+    static let noiseReductionAppliedTag = MetadataAllowlist.TagID(.primary, 0xC6F7)
+
     /// The `DateTime` a DNG carries when its date switch is off: the Exif standard's form for an unknown date, "all the character spaces except colons
     /// filled with blank characters" (Exif 2.32 and 3.0, `DateTime`). It says nothing about when
     /// the photo was taken, and `exiftool -validate` accepts it, where it reports an empty string
@@ -286,8 +289,19 @@ public struct MetadataPlan: Equatable, Sendable {
             if !xmp.isEmpty { blocks.insert(Self.heifXMPBlock) }
         }
         if settings.isOn(.makerNotes) { wildcardDictionaries.insert(MetadataField.makerApple) }
-        let imageIOKeys = Set(fields.flatMap(\.imageIOKeys) + derivedKeys.map { ImageIOKey(nil, $0) })
-        return MetadataAllowlist(
+        // Privacy rule: iOS writes NoiseReductionApplied into every DNG, as 0/0 when the app sends
+        // no value (measured on an iPhone 16 Pro Max, iOS 27.3.1). With Noise Data off the tag may
+        // be in the file only as that 0/0, which the DNG specification defines as "unknown"; any
+        // other value, and any NoiseProfile, is still refused.
+        var unknownRationalTags: Set<MetadataAllowlist.TagID> = []
+        var unknownKeys: [ImageIOKey] = []
+        if format == .raw, !tags.contains(Self.noiseReductionAppliedTag) {
+            tags.insert(Self.noiseReductionAppliedTag)
+            unknownRationalTags.insert(Self.noiseReductionAppliedTag)
+            unknownKeys.append(ImageIOKey(MetadataField.dng, "NoiseReductionApplied"))
+        }
+        let imageIOKeys = Set(fields.flatMap(\.imageIOKeys) + derivedKeys.map { ImageIOKey(nil, $0) } + unknownKeys)
+        var list = MetadataAllowlist(
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
@@ -297,6 +311,11 @@ public struct MetadataPlan: Equatable, Sendable {
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),
             ],
             allowsSubSecondDates: settings.isOn(.subSecondTime), allowsTimeZoneDates: settings.isOn(.timeZone))
+        list.unknownRationalTags = unknownRationalTags
+        list.knownTags = policy.knownTags
+        list.knownImageIOKeys = Set(policy.fields.flatMap(\.imageIOKeys))
+        list.unrecognizedEntries = policy.unrecognizedEntries
+        return list
     }
 
     /// Builds the ImageIO property dictionary to write a file with, from the system's metadata.

@@ -280,6 +280,8 @@ extension CameraModel {
             await findMicrophones()
         case .markGoodTake:
             if let (old, new) = await video.markGoodTake() { sessionPhotos.replaceRecording(old, with: new) }
+        case .answerHeldRecording(let keep):
+            video.answerHeldRecording(keep: keep)
         case .dismissResult:
             video.goodTake = nil
             if case .saved = video.state { video.state = .idle }

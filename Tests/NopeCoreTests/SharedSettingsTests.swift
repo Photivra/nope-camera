@@ -566,6 +566,8 @@ struct NopeSettingsSnapshotTests {
         // (docs/STORED-DATA.md); Photivra Nope Camera has none.
         let notSettings: Set<String> = [
             "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "factoryVideo", "appValues",
+            // Kept outside the settings' prefix, so no copy holds them (`UnrecognizedEntryNotesTests`).
+            "notesUnrecognizedEntries", "notedUnrecognizedEntries",
         ]
         let properties = Mirror(reflecting: settings).children.compactMap { child in
             child.label.map { (name: $0.hasPrefix("_") ? String($0.dropFirst()) : $0, type: type(of: child.value)) }
@@ -599,11 +601,13 @@ struct NopeSettingsSnapshotTests {
         video.frameRate = .fps23_98
         video.keepsShutterAngle.toggle()
         video.stabilization = Self.longest(VideoStabilization.self)
+        video.reducesLowLightNoise.toggle()
         video.smoothsFocus.toggle()
         video.locksExposureAndWhiteBalance.toggle()
         video.recordsSound.toggle()
         video.soundChannels = .mono
         video.recordsUncompressedSound.toggle()
+        video.usesSystemSoundProcessing.toggle()
         // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
         video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
         video.microphoneDirection = .bottom

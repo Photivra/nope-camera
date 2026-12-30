@@ -57,7 +57,7 @@ API_EXTERNAL = [
     re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$"),
     re.compile(r"^https://github\.com/Shackelford-Creative/c2pa-swift-offline$"),
 ]
-PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]  # and the manual's pages, read from manual/
+PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/", "/file-data/"]  # and the manual's pages, read from manual/
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 KB = 1024
 BUDGETS = {
@@ -1037,6 +1037,14 @@ class Checks:
                 sections[section].append((match.group(1).replace("\\[", "[").replace("\\]", "]"), match.group(2), match.group(3) or ""))
         labels = json.loads((ROOT / "site/content/help.json").read_text(encoding="utf-8"))["text"]
         help_heading = labels["llmsHelp"]["md"]
+        # The data file of /file-data/ has a heading of its own, with that one line.
+        file_data = load_helper("site_file_data")
+        data_heading = json.loads((ROOT / file_data.CONTENT).read_text(encoding="utf-8"))["llmsHeading"]["md"]
+        if [url for _, url, _ in sections.get(data_heading, [])] != [base + file_data.DATA]:
+            self.fail("manual", f"llms.txt: under \"{data_heading}\" it lists exactly {file_data.DATA}")
+        built = self.out / file_data.DATA.lstrip("/")
+        if not built.is_file() or built.read_bytes() != (ROOT / file_data.SOURCE).read_bytes():
+            self.fail("manual", f"{file_data.DATA} is not {file_data.SOURCE}, the list the code's tests check")
         listed_pages = []
         for name, items in sections.items():
             for title, url, description in items:
@@ -1044,7 +1052,7 @@ class Checks:
                     self.fail("manual", f"llms.txt: {url} is not a file of this site")
                     continue
                 path_part = urllib.parse.urlparse(url[len(base):]).path
-                if name == help_heading:
+                if name in (help_heading, data_heading):
                     continue
                 listed_pages.append(path_part)
                 page = self.pages.get(path_part)

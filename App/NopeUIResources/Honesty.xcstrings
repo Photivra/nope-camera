@@ -13,6 +13,54 @@
       "comment" : "Value of the Built from Commit row on the About screen when the build was made from a tree with changes that were not committed: the short commit code, such as \"1a2b3c4\", then these words. The link still opens the commit. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "%lld entries not recognized. Open What's in This Photo to see them." : {
+      "comment" : "Note after a photo was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Photo is the name of the app's own screen; use its translation. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry not recognized. Open What's in This Photo to see it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries not recognized. Open What's in This Photo to see them."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries not recognized. Open What's in This Video to see them." : {
+      "comment" : "Note after a video was saved whose file holds entries the app doesn't recognize, shown once for each new entry. What's in This Video is the name of the app's own screen; use its translation. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry not recognized. Open What's in This Video to see it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries not recognized. Open What's in This Video to see them."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld frames are missing from this video." : {
       "comment" : "Shown after a video was saved whose file has gaps where frames are missing, under \"Video Saved With Dropped Frames\" (issue #22, string VT101). The number is a count of frames. When two videos were saved, with and without the LUT, it is the higher count. Approved by the maintainer, 2026-12-27.",
       "extractionState" : "manual",
@@ -133,8 +181,16 @@
       "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "After saving, says when a file holds an entry Photivra Nope Camera doesn't recognize, once for each new entry. The entry is marked in What's in This Photo and What's in This Video either way." : {
+      "comment" : "Explains the Note Unrecognized Entries switch. What's in This Photo and What's in This Video are the names of the app's own screens; use their translations. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
     "Cryptographically signs each photo and video, so anyone can check that the file hasn't changed since. The signature names the app and its version, but anyone could make a file that says the same." : {
       "comment" : "Explains the signing switch (issue #139). \"Cryptographically\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "Delete Video" : {
+      "comment" : "Button of the Keep This Video? alert: deletes the video that was just recorded. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
     },
     "Except for the version numbers, a photo can't be opened or shown correctly without these. They describe the file and the camera's sensor and color, not you." : {
@@ -425,6 +481,18 @@
       "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
+    "It holds %@, which Photivra Nope Camera normally leaves out, and it couldn't be removed." : {
+      "comment" : "Message of the Keep This Video? alert. The placeholder is the name of a detail, or a list of them, such as \"Location\" or \"Location and Date and Time Taken\": the titles of the app's own switches on Details in Each File, or an entry's own name in the file. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Keep This Video?" : {
+      "comment" : "Title of the alert shown after recording when the video still holds a detail the app normally leaves out and couldn't remove. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Keep Video" : {
+      "comment" : "Button of the Keep This Video? alert: saves the video as it is, with the detail in it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
     "Keeps the screen on in the camera, and the picture live until it dims. Auto-Lock returns after 1 hour without a touch. Uses more battery. Not used while Battery Low shows." : {
       "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
@@ -435,6 +503,46 @@
     },
     "New videos are saved in the Photos app. If you choose a drive, they are saved only there. Keep it connected until the video is saved. If the drive is missing, videos are saved in the Photos app until it is connected again. If it is full, you can't record. The Lock Screen camera always saves to the Photos app." : {
       "comment" : "Explains Save To of the Video settings (issue #251, decision V7; the maintainer's decision of 2026-12-29 for a missing drive). The Photos app is the system photo library app; the Lock Screen camera is the app's own camera, opened from the Lock Screen. Must not claim more than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "Not recognized" : {
+      "comment" : "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Note Unrecognized Entries" : {
+      "comment" : "Switch on Details in Each File: whether the app says, after saving, that a file holds an entry it doesn't recognize. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera didn't recognize: %@. iOS %@." : {
+      "comment" : "Text the Share Entry Names button on the Every Tag page hands to the share sheet: the names of the entries the app doesn't recognize in the file, as a list, then the system's version, such as \"Photivra Nope Camera didn't recognize: csgm. iOS 27.3.1.\" Keep \"Photivra Nope Camera\" and iOS unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera doesn't recognize %lld entries in this file. They were saved as iOS wrote them." : {
+      "comment" : "Line at the top of the Every Tag page of What's in This Photo and What's in This Video: the file holds entries the app doesn't recognize; they are marked Not recognized in the list. Must not claim more than the English. The sentence for one entry was approved by the maintainer, 2026-12-30; the sentence for several is awaiting the maintainer's approval.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Photivra Nope Camera doesn't recognize %lld entry in this file. It was saved as iOS wrote it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Photivra Nope Camera doesn't recognize %lld entries in this file. They were saved as iOS wrote them."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Share Entry Names" : {
+      "comment" : "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
     },
     "The drive chosen for videos isn't connected. Until it is, videos are saved to Photos." : {
@@ -1350,6 +1458,22 @@
     },
     "Photos couldn't add it." : {
       "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Built with the Help of LLMs" : {
+      "comment" : "Honesty heading: the app's code was written with the help of AI language models. LLM is the common abbreviation for large language model; use the usual term in this language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "This app was built with the help of LLMs (AI language models). The app itself adds no AI processing to your photos or videos." : {
+      "comment" : "Honesty statement under Built with the Help of LLMs: how the app was made, apart from what the app does. Claims 33 and 34 in docs/store/README.md and docs/research/privacy-claims.md; the second sentence is kept true by scripts/check-no-ai.sh. Must not claim more than the English: nothing about the phone's own processing. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "Photos on a Drive" : {
+      "comment" : "Honesty heading: what happens to a photo saved to an external drive (issue #251), shown only on a device that saves photos to drives. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "A photo saved to a drive is written only there. A drive can keep its own date and time for each file, also while Date and Time Taken is off." : {
+      "comment" : "Issue #251. Honesty statement under Photos on a Drive, shown only on a device that saves photos to external drives. Date and Time Taken is a switch in Settings: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     },
     "Photos keeps its own record of when each photo or video was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
@@ -3410,6 +3534,10 @@
     },
     "The recording was paused and resumed, so it is not one unbroken take." : {
       "comment" : "In What's in This Video, under when the recording started and stopped, for a video that was paused and resumed while recording (issue #22). The signed file says the same in English. Honesty wording: must not claim less than the English. Approved by the maintainer, 2026-12-28.",
+      "extractionState" : "manual"
+    },
+    "iOS shapes the sound as it does for video. Off, the app asks iOS for the least processing, and iOS may then record with one microphone." : {
+      "comment" : "Explains the iOS Sound Processing switch on the Video page in Settings (issue #22). Says only what Apple documents: with the least processing, iOS uses the device's primary microphone. Never say the sound is unprocessed. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
       "extractionState" : "manual"
     }
   },

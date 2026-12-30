@@ -123,6 +123,14 @@ public struct VideoSettings: Equatable, Sendable {
     /// and warps each frame, so it is processing (decision V4). Where the format doesn't have the level,
     /// a weaker one is used (``VideoPlan/stabilization``).
     public var stabilization = VideoStabilization.off
+    /// Whether the camera may reduce the noise of a recording in low light
+    /// (`AVCaptureConnection.isLowLightVideoNoiseReductionEnabled`, iOS 27), where the format, the
+    /// frame rate and the stabilization level have it. It is processing: the camera changes the
+    /// picture, and Apple doesn't say how. While `false`, the package turns it off, and also
+    /// keeps the system from turning it on by itself
+    /// (`automaticallyEnablesLowLightVideoNoiseReduction`, which "defaults to true for movie file
+    /// output connections"). Read when the camera is configured for video.
+    public var reducesLowLightNoise = false
     /// Whether autofocus moves the lens more slowly, so that a change of focus stands out less in the
     /// recording (`AVCaptureDevice.isSmoothAutoFocusEnabled`), where the lens can
     /// (``ManualCapabilities/supportsSmoothFocus``). It changes how the lens moves, not the picture.
@@ -141,6 +149,15 @@ public struct VideoSettings: Equatable, Sendable {
     /// takes is recorded: Apple Lossless, else AAC at its encoder's highest bit rate, else the system's own
     /// choice. ``VideoDetails/Sound/codec`` says what a file holds.
     public var recordsUncompressedSound = false
+    /// Whether the system processes the sound as it does for a video recording
+    /// (`AVAudioSession.Mode.videoRecording`: "Use this mode to ensure that the system provides
+    /// appropriate audio-signal processing"). While `false`, the package asks for the least
+    /// processing the system has (`AVAudioSession.Mode.measurement`: "minimize the amount of
+    /// system-supplied signal processing to input and output signals"). Apple's documentation of
+    /// that mode says the session then "uses the primary microphone" on a device with more than
+    /// one, and that the level is lower; what a device gives for stereo and for a direction is
+    /// read back and reported (``SoundStatus``). Read when the camera is configured for video.
+    public var usesSystemSoundProcessing = false
     /// The chosen microphone's identifier (`AVAudioSessionPortDescription.uid`), or `nil` for the
     /// one the system picks. It stays on the device and is never written into a file.
     public var microphoneID: String? = nil
@@ -350,6 +367,8 @@ extension VideoSettings: Codable {
         /// ``VideoSettings/stabilization``. Named for the switch it was in 1.3's test builds, which stored
         /// a Boolean: `true` reads as ``VideoStabilization/standard``.
         case stabilization = "stabilizes"
+        /// ``VideoSettings/reducesLowLightNoise``, stored short for the Lock Screen camera's copy.
+        case reducesLowLightNoise = "lowLightNR"
         /// ``VideoSettings/smoothsFocus``.
         case smoothsFocus
         /// ``VideoSettings/locksExposureAndWhiteBalance``. Short, for the Lock Screen camera's copy.
@@ -360,6 +379,8 @@ extension VideoSettings: Codable {
         case soundChannels
         /// ``VideoSettings/recordsUncompressedSound``, stored short for the Lock Screen camera's copy.
         case recordsUncompressedSound = "pcmSound"
+        /// ``VideoSettings/usesSystemSoundProcessing``, stored short for the Lock Screen camera's copy.
+        case usesSystemSoundProcessing = "soundProc"
         /// ``VideoSettings/microphoneID``.
         case microphoneID
         /// ``VideoSettings/microphoneDirection``, stored short for the Lock Screen camera's copy.
@@ -509,11 +530,13 @@ extension VideoSettings: Codable {
         // A Boolean is what 1.3's test builds stored.
         let wasStabilized = try? values.decode(Bool.self, forKey: .stabilization)
         stabilization = wasStabilized.map { $0 ? .standard : .off } ?? value(.stabilization, base.stabilization)
+        reducesLowLightNoise = value(.reducesLowLightNoise, base.reducesLowLightNoise)
         smoothsFocus = value(.smoothsFocus, base.smoothsFocus)
         locksExposureAndWhiteBalance = value(.locksExposureAndWhiteBalance, base.locksExposureAndWhiteBalance)
         recordsSound = value(.recordsSound, base.recordsSound)
         soundChannels = value(.soundChannels, base.soundChannels)
         recordsUncompressedSound = value(.recordsUncompressedSound, base.recordsUncompressedSound)
+        usesSystemSoundProcessing = value(.usesSystemSoundProcessing, base.usesSystemSoundProcessing)
         microphoneID = value(.microphoneID, base.microphoneID)
         microphoneDirection = value(.microphoneDirection, base.microphoneDirection)
         inputGain = value(.inputGain, base.inputGain)
@@ -560,11 +583,13 @@ extension VideoSettings: Codable {
         try values.encode(frameRate, forKey: .frameRate)
         try values.encode(keepsShutterAngle, forKey: .keepsShutterAngle)
         try values.encode(stabilization, forKey: .stabilization)
+        try values.encode(reducesLowLightNoise, forKey: .reducesLowLightNoise)
         try values.encode(smoothsFocus, forKey: .smoothsFocus)
         try values.encode(locksExposureAndWhiteBalance, forKey: .locksExposureAndWhiteBalance)
         try values.encode(recordsSound, forKey: .recordsSound)
         try values.encode(soundChannels, forKey: .soundChannels)
         try values.encode(recordsUncompressedSound, forKey: .recordsUncompressedSound)
+        try values.encode(usesSystemSoundProcessing, forKey: .usesSystemSoundProcessing)
         try values.encode(microphoneID, forKey: .microphoneID)
         try values.encode(microphoneDirection, forKey: .microphoneDirection)
         try values.encode(inputGain, forKey: .inputGain)

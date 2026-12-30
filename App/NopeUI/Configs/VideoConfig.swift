@@ -52,8 +52,12 @@ enum VideoConfig {
     /// - Parameter appVersion: The app's version, written only while its detail is on.
     /// - Returns: The options.
     static func metadata(appVersion: String) -> MovieMetadataOptions {
-        MovieMetadataOptions(
-            policy: .documented, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero,
+        // The same choice as for photos: an entry the policy doesn't name is kept and marked.
+        var policy = MovieMetadataPolicy.documented
+        policy.unrecognizedEntries = MetadataConfig.unrecognizedEntries
+        policy.blockedEntries = MetadataConfig.blockedEntriesInVideo
+        return MovieMetadataOptions(
+            policy: policy, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero,
             keepsRecordRunWithoutDate: true)
     }
 
@@ -70,6 +74,10 @@ enum VideoConfig {
         settings.keepsShutterAngle = true
         // Stabilization crops and warps each frame, so it is off (decision V4).
         settings.stabilization = .off
+        // The camera's noise reduction for low light changes the picture, so it is always off: this
+        // app has no setting for it (the maintainer's decisions of 2026-12-29). iOS turns it on by
+        // itself unless an app says no.
+        settings.reducesLowLightNoise = false
         // The lens moves more slowly, so a change of focus stands out less in the recording (the
         // maintainer's decision of 2026-12-27). It changes no pixel, so it isn't processing.
         settings.smoothsFocus = true
@@ -80,6 +88,9 @@ enum VideoConfig {
         // The microphone's own samples, where iOS allows it (the maintainer's decision of 2026-12-28). For
         // another app: `false` leaves the format to iOS.
         settings.recordsUncompressedSound = true
+        // The least sound processing iOS has, until the person turns iOS's processing for video on
+        // (the maintainer's decision of 2026-12-29).
+        settings.usesSystemSoundProcessing = false
         settings.microphoneID = nil
         // iOS chooses the side the built-in microphones record from.
         settings.microphoneDirection = nil

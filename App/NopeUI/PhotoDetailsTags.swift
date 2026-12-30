@@ -92,6 +92,7 @@ struct EveryTagPage: View {
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                UnrecognizedEntriesLine(names: UnrecognizedEntryText.names(of: file.entries.map { ($0.name, $0.control) }))
             }
             ForEach(file.places, id: \.self) { place in
                 let entries = Self.matching(file.entries(in: place), query: query)
@@ -138,9 +139,12 @@ struct EveryTagPage: View {
     /// - Returns: The binding.
     private func expansion(of place: PhotoDetails.TagEntry.Place) -> Binding<Bool> {
         Binding {
-            !query.isEmpty || opened.contains(place)
+            // A group that holds an entry the app doesn't recognize starts open, so the mark is seen.
+            !query.isEmpty || opened.contains(place) != file.entries(in: place).contains { $0.control == .notRecognized }
         } set: { isOpen in
-            if isOpen { opened.insert(place) } else { opened.remove(place) }
+            // `opened` holds the groups the person changed from how they start.
+            let startsOpen = file.entries(in: place).contains { $0.control == .notRecognized }
+            if isOpen != startsOpen { opened.insert(place) } else { opened.remove(place) }
         }
     }
 
@@ -255,8 +259,43 @@ struct TagRow: View {
             Text(PrivacySettingsView.title(of: item))
         case .alwaysSaved:
             Text("Always saved", bundle: .module, comment: "Every Tag page of the photo details: every file of this format holds the tag; no setting controls it.")
+        case .notRecognized:
+            Text("Not recognized", tableName: "Honesty", bundle: .module, comment: "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
         case .signature:
             Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        }
+    }
+}
+
+/// The line at the top of Every Tag that says how many entries of the file the app doesn't
+/// recognize, with Share Entry Names under it; nothing when it recognizes them all.
+struct UnrecognizedEntriesLine: View {
+    /// The names of the entries marked "Not recognized".
+    let names: [String]
+
+    /// Creates the line.
+    ///
+    /// - Parameter names: The names of the entries marked "Not recognized".
+    init(names: [String]) {
+        self.names = names
+    }
+
+    /// The line with the information mark and the share button, or nothing.
+    var body: some View {
+        if !names.isEmpty {
+            Label {
+                Text(verbatim: UnrecognizedEntryText.line(count: names.count))
+            } icon: {
+                Image(systemName: NoticeSeverity.information.systemImage)
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            // The system's share sheet with the names and the system's version as text. The app
+            // itself sends nothing and copies nothing (the maintainer's decision of 2026-12-30).
+            ShareLink(item: UnrecognizedEntryText.shareText(names: names)) {
+                Text("Share Entry Names", tableName: "Honesty", bundle: .module, comment: "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
+            }
+            .frame(minHeight: NopeSize.minTarget)
         }
     }
 }

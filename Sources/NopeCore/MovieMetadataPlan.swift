@@ -148,6 +148,48 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         return system.map { "\(app) (\($0))" } ?? app
     }
 
+    /// Names what a recording holds against its plan, for the person who decides whether to keep
+    /// it, or `nil` when the recording can't be kept at all.
+    ///
+    /// - Parameter violations: What the read-back found that isn't allowed.
+    /// - Returns: The details, each once, in file order; `nil` when there is nothing to name or a
+    ///   violation is not an entry: a part that can't be read, a file without a picture, or a
+    ///   picture in another codec than the plan's.
+    @_spi(NopeInternals) public func heldDetails(for violations: [MovieViolation]) -> [HeldDetail]? {
+        var details: [HeldDetail] = []
+        for violation in violations {
+            let detail: HeldDetail
+            switch violation {
+            case .unreadable, .noPicture, .unexpectedCodec: return nil
+            case .unexpectedItem(let key), .unexpectedText(let key): detail = heldDetail(forKey: key)
+            case .unexpectedDate: detail = .setting(.dateAndTime)
+            case .unexpectedTimecode: detail = .entry("tmcd")
+            case .unexpectedBox(let name), .unexpectedTrack(let name), .unexpectedName(let name): detail = .entry(name)
+            }
+            if !details.contains(detail) { details.append(detail) }
+        }
+        // The boxes that only hold metadata items say nothing more once an item is named.
+        let named = details.filter { !Self.metadataContainers.contains($0) }
+        return details.isEmpty ? nil : named.isEmpty ? details : named
+    }
+
+    /// The boxes whose only content is metadata items: the metadata box with its handler, key list
+    /// and item list, at the movie's and a track's level (QuickTime File Format, "Metadata").
+    private static let metadataContainers: Set<HeldDetail> = Set(
+        ["moov/meta", "moov/trak/meta"].flatMap { box in [box, "\(box)/hdlr", "\(box)/keys", "\(box)/ilst"] }
+            .map(HeldDetail.entry))
+
+    /// The switch of a metadata key the policy has a field for, or the key itself.
+    ///
+    /// - Parameter key: The key as the read-back names it, such as `mdta:com.apple.quicktime.make`.
+    /// - Returns: The detail.
+    private func heldDetail(forKey key: String) -> HeldDetail {
+        guard let field = options.policy.fields.first(where: { $0.inventoryKey == key }), case .optional(let items) = field.group,
+            let item = MetadataItem.allCases.first(where: items.contains)
+        else { return .entry(key.hasPrefix("mdta:") ? String(key.dropFirst(5)) : key) }
+        return .setting(item)
+    }
+
     /// The allowlist the finished file is read back against.
     ///
     /// - Parameter withTimecode: `false` to accept the file only without a timecode, for a
@@ -163,6 +205,8 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         list.allowsHeaderDates = settings.isOn(.dateAndTime) && settings.isOn(.timeZone)
             && options.policy.fields.contains(.creationDate)
         if withTimecode, let timecode { list.allowTimecode(timecode) }
+        list.knownKeys = options.policy.knownKeys
+        list.unrecognizedEntries = options.policy.unrecognizedEntries
         return list
     }
 

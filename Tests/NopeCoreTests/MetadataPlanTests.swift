@@ -23,6 +23,8 @@ enum ExpectedTags {
                     0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0112, 0x0115, 0x0116, 0x0117, 0x011C,
                     0x0142, 0x0143, 0x0144, 0x0145, 0x8769, 0x828D, 0x828E, 0xC612, 0xC613, 0xC614, 0xC616, 0xC617,
                     0xC619, 0xC61A, 0xC61D, 0xC61F, 0xC620, 0xC621, 0xC622, 0xC628, 0xC62A, 0xC65A, 0xC65B, 0xC68D,
+                    // NoiseReductionApplied: iOS writes it into every DNG; with Noise Data off only as 0/0.
+                    0xC6F7,
                 ]) .union(ids(.exif, [0x9000, 0xA002, 0xA003])).union(alwaysInRAW).union(preview)
         case .heif:
             ids(.primary, [0x0112, 0x011A, 0x011B, 0x0128, 0x0142, 0x0143, 0x0213, 0x8769])
@@ -62,7 +64,7 @@ enum ExpectedTags {
                 .exif,
                 [
                     0x829A, 0x829D, 0x8822, 0x8827, 0x8830, 0x9201, 0x9202, 0x9203, 0x9204, 0x9205, 0x9207, 0x9209,
-                    0x920A, 0x9214, 0xA217, 0xA301, 0xA402, 0xA403, 0xA405, 0xA406,
+                    0x920A, 0x9214, 0xA217, 0xA301, 0xA402, 0xA403, 0xA405, 0xA406, 0x9208, 0xA20B,
                 ])
         case .systemVersion, .appNameAndVersion: ids(.primary, [0x0131])
         case .makerNotes: ids(.exif, [0x927C])
@@ -372,9 +374,16 @@ struct MetadataPropertiesTests {
         for format in [PhotoFormat.heif, .jpeg] {
             #expect(Self.keys(plan.properties(for: format, from: Self.systemMetadata)).isDisjoint(with: noise))
         }
-        // The read-back refuses a tag the switch leaves out.
-        for tag in [UInt16(0xC6F7), 0xC761] {
-            #expect(plan.allowlist(for: .raw, signed: false).tags.contains(MetadataAllowlist.TagID(.primary, tag)) == isOn)
+        // The read-back refuses the figures the switch leaves out. NoiseReductionApplied, which iOS
+        // writes into every DNG, passes with the switch off only as 0/0, "unknown".
+        let allowlist = plan.allowlist(for: .raw, signed: false)
+        #expect(allowlist.tags.contains(MetadataAllowlist.TagID(.primary, 0xC761)) == isOn)
+        #expect(allowlist.tags.contains(MetadataPlan.noiseReductionAppliedTag))
+        #expect(allowlist.unknownRationalTags == (isOn ? [] : [MetadataPlan.noiseReductionAppliedTag]))
+        #expect(allowlist.imageIOKeys.contains(ImageIOKey("{DNG}", "NoiseReductionApplied")))
+        for format in [PhotoFormat.heif, .jpeg] {
+            #expect(!plan.allowlist(for: format, signed: false).tags.contains(MetadataPlan.noiseReductionAppliedTag))
+            #expect(plan.allowlist(for: format, signed: false).unknownRationalTags.isEmpty)
         }
     }
 

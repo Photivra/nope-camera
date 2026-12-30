@@ -651,6 +651,10 @@ struct EveryVideoTagPage: View {
     var body: some View {
         let found = VideoFacts.matching(details.entries, query: query, revealed: isRevealed)
         NopeList {
+            let unrecognized = UnrecognizedEntryText.names(of: details.entries.map { ($0.name, $0.control) })
+            if !unrecognized.isEmpty {
+                Section { UnrecognizedEntriesLine(names: unrecognized) }
+            }
             ForEach(VideoDetails.Entry.Place.allCases, id: \.self) { place in
                 let entries = found.filter { $0.place == place }
                 if !entries.isEmpty {

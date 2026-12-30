@@ -74,10 +74,11 @@ struct SettingsPresetsTests {
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
     /// either (issue #263; `LastPhotoOpensPresetTests`), and Calibration, which no preset
     /// stores either (issue #391; `MeterMatchTests`), and the app's own video choices, which nothing
-    /// changes (issue #22; `VideoSettingsTests`).
+    /// changes (issue #22; `VideoSettingsTests`), and the note about unrecognized entries with the names
+    /// already noted (`UnrecognizedEntryNotesTests`).
     static let notSettings: Set<String> = [
         "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "assistantAccess",
-        "assistantAsk",
+        "assistantAsk", "notesUnrecognizedEntries", "notedUnrecognizedEntries",
         "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
         "factoryVideo",
     ]

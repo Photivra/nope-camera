@@ -130,6 +130,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMicrophone = "settings.video.microphone"
     /// Uncompressed Sound, on Video, while videos have sound.
     case videoUncompressedSound = "settings.video.uncompressedSound"
+    /// iOS Sound Processing, on Video.
+    case videoSoundProcessing = "settings.video.soundProcessing"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
     /// The Save To row, on Video where the device can record to a drive, and its page (issue #251).
@@ -197,6 +199,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsNoiseData = "settings.details.noiseData"
     /// Preview in RAW Files.
     case detailsRAWPreview = "settings.details.rawPreview"
+    /// The Note Unrecognized Entries switch on Details in Each File.
+    case detailsNoteUnrecognizedEntries = "settings.details.noteUnrecognizedEntries"
     /// Exposure Settings.
     case detailsExposureSettings = "settings.details.exposureSettings"
     /// iOS Version.
@@ -394,7 +398,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
-            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
@@ -402,7 +406,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
+            .videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
             .video
@@ -426,7 +430,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
-            .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsNoteUnrecognizedEntries, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsColorSpaceTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
@@ -447,7 +451,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             nil
         case .video, .videoFormat, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
-            .videoMicrophone, .videoUncompressedSound, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
+            .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
@@ -862,6 +866,8 @@ enum SettingsText {
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Color Space Tags".
     static let colorSpaceTags = LocalizedStringResource("Color Space Tags", table: "Honesty", bundle: bundle, comment: "Switch: HEIF and JPEG copies carry the tags that name their color space and the order of their color channels. Approved by the maintainer, 2026-12-28. Honesty wording: a fluent speaker must review every translation before release.")
+    /// "Note Unrecognized Entries".
+    static let noteUnrecognizedEntries = LocalizedStringResource("Note Unrecognized Entries", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether the app says, after saving, that a file holds an entry it doesn't recognize. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     /// "Preview in RAW Files".
     static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Always Saved".
@@ -917,6 +923,8 @@ enum SettingsText {
     static let videoCleanMonitor = LocalizedStringResource("Clean Picture on Monitor", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: in Video, a monitor or television connected to the iPhone shows only the camera's picture, without the controls. \"Clean\" is the film and broadcast term for a picture with nothing drawn over it (clean feed). Approved by the maintainer, 2026-12-28.")
     /// "Smooth Autofocus".
     static let videoSmoothFocus = LocalizedStringResource("Smooth Autofocus", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: autofocus moves the lens more slowly, so focus changes look smoother in a video (decision V44, string VT96). The same name as the choice of the Shortcuts action Set Video Option; use the same translation.")
+    /// "iOS Sound Processing".
+    static let videoSoundProcessing = LocalizedStringResource("iOS Sound Processing", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: lets iOS process the sound of videos as it does for video recording; off by default, so the app asks iOS for the least sound processing it has (issue #22). iOS is the system's name. The same name as the choice of the Shortcuts action Set Video Option; use the same translation. Approved by the maintainer, 2026-12-29.")
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Setting on the Video page in Settings and its Voice Control name: how strongly the recorded picture is steadied, Off by default (issue #22).")
     /// "Lock Exposure and White Balance".
@@ -1124,6 +1132,7 @@ enum SettingsText {
         case .detailsLensCorrections: PrivacySettingsView.title(of: .lensCorrections)
         case .detailsNoiseData: PrivacySettingsView.title(of: .noiseData)
         case .detailsRAWPreview: rawPreview
+        case .detailsNoteUnrecognizedEntries: noteUnrecognizedEntries
         case .detailsExposureSettings: PrivacySettingsView.title(of: .exposureSettings)
         case .detailsSystemVersion: PrivacySettingsView.title(of: .systemVersion)
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
@@ -1148,6 +1157,7 @@ enum SettingsText {
         case .videoKeepShutterAngle: videoKeepShutterAngle
         case .videoStabilization: videoStabilization
         case .videoSmoothFocus: videoSmoothFocus
+        case .videoSoundProcessing: videoSoundProcessing
         case .videoLockExposureAndWhiteBalance: videoLockExposureAndWhiteBalance
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
@@ -1295,6 +1305,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 23.976, 23.98, 24, 25, 29.97, 30, 59.94, 60, 120, 240, slow motion, slo-mo, size, resolution, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion, and for a video's size, which follows the frame rate (issue #22).")
         case .videoSmoothFocus:
             LocalizedStringResource("Search keywords: Video Smooth Autofocus", defaultValue: "video, autofocus, focus speed, slow focus, AF, focus pull, rack focus", bundle: bundle, comment: "Settings search keywords for Smooth Autofocus on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how fast autofocus moves in a video. AF is short for autofocus.")
+        case .videoSoundProcessing:
+            LocalizedStringResource("Search keywords: iOS Sound Processing", defaultValue: "video, audio, sound, microphone, processing, raw sound, measurement, flat, level, stereo, mono", bundle: bundle, comment: "Settings search keywords for iOS Sound Processing on the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how much iOS processes the sound of videos.")
         case .videoKeepShutterAngle:
             LocalizedStringResource("Search keywords: Keep Shutter Angle", defaultValue: "video, shutter speed, 180 degrees, 180°, frame rate, fps, motion blur", bundle: bundle, comment: "Settings search keywords for Keep Shutter Angle, separated by commas. Not shown on screen: list the words people in your language would type to keep the shutter speed in step with the frame rate (issue #22).")
         case .videoStabilization:
@@ -1866,7 +1878,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+            case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance:
                 offersVideo

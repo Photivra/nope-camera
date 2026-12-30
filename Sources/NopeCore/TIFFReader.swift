@@ -27,6 +27,8 @@ struct TIFFReader {
 
     /// The ASCII field type.
     static let asciiType: UInt16 = 2
+    /// The unsigned RATIONAL field type (TIFF 6.0, "Types").
+    static let rationalType: UInt16 = 5
 
     /// The UNDEFINED field type.
     static let undefinedType: UInt16 = 7
@@ -202,7 +204,8 @@ struct TIFFReader {
         for entry in entries {
             result.inventory.tags.append(
                 MetadataInventory.Tag(
-                    directory: directory, tag: entry.tag, text: text(of: entry), values: numbers(of: entry)))
+                    directory: directory, tag: entry.tag, text: text(of: entry), values: numbers(of: entry),
+                    isUnknownRational: isUnknownRational(entry)))
         }
         if directory == .subImage && readsDNG {
             result.inventory.previews.append(preview(in: entries))
@@ -307,6 +310,17 @@ struct TIFFReader {
             }
         default: return []
         }
+    }
+
+    /// Whether an entry is exactly one unsigned RATIONAL whose numerator and denominator are both
+    /// zero, in the file's byte order: the DNG specification's "unknown" (DNG 1.7,
+    /// `NoiseReductionApplied`: "A value of 0/0 indicates that this parameter is unknown").
+    ///
+    /// - Parameter entry: The entry.
+    /// - Returns: `true` only for that type, that count and those eight bytes.
+    private func isUnknownRational(_ entry: Entry) -> Bool {
+        guard entry.type == Self.rationalType, entry.count == 1, let start = entry.valueOffset else { return false }
+        return u32(inBounds: start) == 0 && u32(inBounds: start + 4) == 0
     }
 
     /// The text of an ASCII entry, up to the first NUL, or `nil` for other types.

@@ -174,7 +174,7 @@ extension VideoDetails {
         camera = Self.camera(in: inventory)
         lensModel = inventory.text(of: .lensModel)
         items = Self.receipts(inventory, plan: plan)
-        entries = Self.entries(inventory, policy: plan.options.policy)
+        entries = Self.entries(inventory, policy: plan.options.policy, allowlist: plan.allowlist(withTimecode: hasTimecode))
     }
 
     /// What happened to each detail the app's policy has a field for.
@@ -249,35 +249,71 @@ extension VideoDetails {
         ).camera
     }
 
-    /// Lists everything the file holds: the metadata, the tracks, then the boxes, each once.
+    /// Lists everything the file holds: the metadata, the tracks with what their sample entries hold,
+    /// then the boxes, each once; the `ftyp` box shows the file's brands.
+    ///
+    /// The file passed its read-back, so whatever isn't on its list is an entry the app doesn't
+    /// recognize and kept (``UnrecognizedEntries/kept``), and is marked so.
     ///
     /// - Parameters:
     ///   - inventory: What the read-back found.
     ///   - policy: The app's fields, which say what controls an item.
+    ///   - allowlist: What the file was allowed to hold.
     /// - Returns: The entries.
-    private static func entries(_ inventory: MovieInventory, policy: MovieMetadataPolicy) -> [Entry] {
+    private static func entries(
+        _ inventory: MovieInventory, policy: MovieMetadataPolicy, allowlist: MovieAllowlist
+    ) -> [Entry] {
         var entries: [Entry] = []
         func add(_ name: String, _ place: Entry.Place, _ value: String?, _ control: PhotoDetails.TagEntry.Control) {
             entries.append(Entry(id: entries.count, name: name, place: place, value: value, control: control))
         }
+        func listed(_ isListed: Bool, _ control: PhotoDetails.TagEntry.Control = .alwaysSaved) -> PhotoDetails.TagEntry.Control {
+            isListed ? control : .notRecognized
+        }
         for item in inventory.items {
             let field = policy.fields.first { $0.inventoryKey == item.key }
-            add(field?.key ?? item.key, .metadata, item.text, control(of: field))
+            // An item the policy knows is never unrecognized: it follows its switch.
+            let isKnown = allowlist.items.contains(item.key) || allowlist.knownKeys.contains(item.key)
+            add(field?.key ?? item.key, .metadata, item.text, listed(isKnown, control(of: field)))
         }
         for track in inventory.tracks {
             for entry in track.entries {
-                add("\(track.handler)/\(entry.codec)", .tracks, entry.compressorName.isEmpty ? nil : entry.compressorName, .alwaysSaved)
+                let name = "\(track.handler)/\(entry.codec)"
+                let isKnown = allowlist.handlers.contains(track.handler) && allowlist.codecs.contains(entry.codec)
+                    && (entry.compressorName.isEmpty || allowlist.compressorNames.contains(entry.compressorName))
+                add(name, .tracks, entry.compressorName.isEmpty ? nil : entry.compressorName, listed(isKnown))
+                var seen: Set<String> = []
+                for box in entry.extensions where seen.insert(box).inserted {
+                    add("\(name)/\(box)", .tracks, nil, listed(allowlist.accepts(extension: box, of: entry)))
+                }
+                for key in entry.timedKeys where seen.insert(key).inserted {
+                    add("\(name)/\(key)", .tracks, nil, listed(allowlist.timedKeys.contains(key)))
+                }
             }
+        }
+        for name in inventory.handlerNames where !allowlist.handlerNames.contains(name) {
+            add("hdlr", .tracks, name, .notRecognized)
         }
         var seen: Set<String> = []
         for box in inventory.boxes where seen.insert(box).inserted {
             if box == MovieInventory.contentCredentialsBox {
                 add(box, .contentCredentials, nil, .signature)
             } else {
-                add(box, .fileStructure, nil, inventory.datedHeaders.contains(box) ? .setting(.dateAndTime) : .alwaysSaved)
+                let control: PhotoDetails.TagEntry.Control =
+                    inventory.datedHeaders.contains(box) ? .setting(.dateAndTime) : .alwaysSaved
+                // The brands are read and shown, and compared with no list (docs/PRIVACY.md, "Videos").
+                let brands = box == "ftyp" && !inventory.brands.isEmpty ? inventory.brands.joined(separator: " ") : nil
+                add(box, .fileStructure, brands, listed(allowlist.boxes.contains(box), control))
             }
         }
         return entries
+    }
+
+    /// The names of the entries the app doesn't recognize, once each, in file order: what a note
+    /// after saving and the details' summary count.
+    public var unrecognizedEntryNames: [String] {
+        var seen: Set<String> = []
+        return entries.filter { $0.control == .notRecognized }.map(\.name).filter { seen.insert($0).inserted }
     }
 
     /// The switch that controls a field.

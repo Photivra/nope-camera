@@ -55,6 +55,9 @@ import Foundation
                 violations.append(.unexpectedValue(id))
             } else if let expected = DNGPreviewRules.tagValues[id], tag.values != expected {
                 violations.append(.unexpectedValue(id))
+            } else if allowlist.unknownRationalTags.contains(id), !tag.isUnknownRational {
+                // Privacy rule: with its switch off, this tag may only say "unknown".
+                violations.append(.unexpectedValue(id))
             }
         }
         let present = Set(inventory.tags.map { MetadataAllowlist.TagID($0.directory, $0.tag) })
@@ -83,6 +86,69 @@ import Foundation
         }
         return violations
     }
+
+    /// What stops a file from being saved: every violation, or with ``UnrecognizedEntries/kept``
+    /// only those that aren't an entry the allowlist has never heard of.
+    ///
+    /// Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is
+    /// never kept. Only an entry no list names passes, and the photo's details mark it.
+    ///
+    /// - Parameters:
+    ///   - readBack: What the read-back found in the file.
+    ///   - allowlist: What the file may carry.
+    ///   - expectedRawImageData: For a DNG, the RAW image data the camera returned.
+    /// - Returns: The violations that stop the save; empty means the file is saved.
+    public static func blocking(
+        in readBack: MetadataReadBack, allowlist: MetadataAllowlist, expectedRawImageData: Data?
+    ) -> [MetadataViolation] {
+        let all = violations(in: readBack, allowlist: allowlist, expectedRawImageData: expectedRawImageData)
+        guard allowlist.unrecognizedEntries == .kept else { return all }
+        return all.filter { !isUnrecognized($0, allowlist: allowlist) }
+    }
+
+    /// The blocks the package knows and never allows beyond a format's own: a JPEG comment, an XMP
+    /// packet where none is written, a HEIF thumbnail or auxiliary image (depth, disparity, an HDR
+    /// gain map and the mattes of Apple's "Individual image properties"), and a JPEG's second
+    /// application segment that isn't the color profile, where a multi-picture file keeps its
+    /// index of further pictures such as a gain map (CIPA DC-007, Multi-Picture Format).
+    static let blockedBlocks: Set<String> = [
+        "jpeg:COM", "jpeg:APP1:XMP", MetadataPlan.heifXMPBlock, "heif:reference:thmb", "heif:reference:auxl", "jpeg:APP2",
+    ]
+
+    /// The ImageIO dictionaries whose every property is known and blocked unless allowed: the
+    /// location, Apple's maker note, IPTC and the auxiliary Exif dictionary, which holds serial
+    /// numbers, an owner's name, a firmware name and an image number
+    /// (`kCGImagePropertyExifAuxDictionary`).
+    static let blockedImageIODictionaries: Set<String> = ["{GPS}", MetadataField.makerApple, "{IPTC}", "{ExifAux}"]
+
+    /// Whether a violation is an entry the allowlist doesn't know, and not one it knows and blocks.
+    ///
+    /// - Parameters:
+    ///   - violation: The violation.
+    ///   - allowlist: The file's allowlist.
+    /// - Returns: `true` for a tag, a block, an XMP property or an ImageIO property no list names.
+    ///   A tag of the GPS directory, a known tag, block or dictionary, a value that isn't the
+    ///   app's, a missing tag, a preview, changed RAW data and a part that can't be read are never
+    ///   unrecognized.
+    static func isUnrecognized(_ violation: MetadataViolation, allowlist: MetadataAllowlist) -> Bool {
+        switch violation {
+        case .unexpectedTag(let id): id.directory != .gps && !allowlist.knownTags.contains(id)
+        case .unexpectedBlock(let block): !blockedBlocks.contains(block)
+        case .unexpectedXMPProperty(let name): !knownXMPProperties.contains(name)
+        case .unexpectedImageIOKey(let key):
+            !allowlist.knownImageIOKeys.contains(key) && key.dictionary.map(blockedImageIODictionaries.contains) != true
+        case .unreadable, .missingTag, .unexpectedValue, .unexpectedXMPValue, .rawImageDataChanged, .rawImageDataMissing,
+            .unexpectedPreview:
+            false
+        }
+    }
+
+    /// The XMP properties the package writes for a detail, which are known whether or not they are
+    /// allowed: the mirrors of the fields and the three dates.
+    static let knownXMPProperties: Set<MetadataAllowlist.XMPName> = Set(
+        MetadataPlan.xmpMirrors.map(\.name)
+            + ["DateCreated"].map { MetadataAllowlist.XMPName(MetadataPlan.photoshopNamespace, $0) }
+            + ["CreateDate", "ModifyDate"].map { MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, $0) })
 
     /// Every way a file's embedded pictures differ from the one preview a DNG may hold
     /// (issue #131). The RAW itself is checked apart: its image data must be the camera's, byte

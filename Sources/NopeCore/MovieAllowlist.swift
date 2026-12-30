@@ -50,6 +50,17 @@ import Foundation
     /// the box could hold any.
     public private(set) var logCurveName: String?
 
+    /// The keys of metadata items the app's policy knows (``MovieMetadataPolicy/knownKeys``): one of
+    /// them in a file without being on ``items`` is blocked, not unrecognized.
+    public var knownKeys: Set<String> = []
+    /// What happens to a file with an entry that is neither on the list nor known and blocked
+    /// (``MovieMetadataPolicy/unrecognizedEntries``).
+    public var unrecognizedEntries: UnrecognizedEntries = .refused
+
+    /// The boxes inside a sample entry the list knows and never allows: `name`, a timecode track's
+    /// reel name (Apple's QuickTime File Format, "Timecode sample description").
+    static let blockedEntryExtensions: Set<String> = ["name"]
+
     /// The one value an `amve` box may hold (``MovieInventory/SampleEntry/ambientViewingEnvironments``):
     /// 314 lux, x 0.3127, y 0.3290, in units of 0.0001 lux and 0.00002 (ITU-T H.274, "Ambient viewing
     /// environment SEI message").
@@ -219,6 +230,48 @@ import Foundation
         }
         if !allowsHeaderDates { violations += inventory.datedHeaders.map(MovieViolation.unexpectedDate) }
         return violations
+    }
+
+    /// What stops a file from being saved: every violation, or with ``UnrecognizedEntries/kept`` only
+    /// those that aren't an entry the list has never heard of.
+    ///
+    /// Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is never
+    /// kept. Only an entry no list names passes, and the file's details mark it.
+    ///
+    /// - Parameter inventory: What the read-back found.
+    /// - Returns: The violations that stop the save; empty means the file is saved.
+    public func blocking(in inventory: MovieInventory) -> [MovieViolation] {
+        let violations = violations(in: inventory)
+        guard unrecognizedEntries == .kept else { return violations }
+        return violations.filter { !isUnrecognized($0) }
+    }
+
+    /// Whether a violation is an entry the list doesn't know, and not one it knows and blocks.
+    ///
+    /// - Parameter violation: The violation.
+    /// - Returns: `true` for a box, a track, a codec, a name or an item no list names. A file that
+    ///   can't be read, a known item, a text or a timecode that isn't the app's, a date and a missing
+    ///   picture are never unrecognized.
+    func isUnrecognized(_ violation: MovieViolation) -> Bool {
+        switch violation {
+        case .unexpectedBox(let box): !Self.blockedEntryExtensions.contains(box)
+        case .unexpectedItem(let key): !knownKeys.contains(key)
+        case .unexpectedTrack, .unexpectedCodec, .unexpectedName: true
+        case .unreadable, .unexpectedText, .unexpectedTimecode, .unexpectedDate, .noPicture: false
+        }
+    }
+
+    /// Whether a box inside a sample entry is on the list with a value the list accepts.
+    ///
+    /// - Parameters:
+    ///   - box: The box's four-character type.
+    ///   - entry: The sample entry that holds it.
+    /// - Returns: `false` for a type that isn't listed, for a `logs` box that names another curve, and
+    ///   for an `amve` box that holds anything but the nominal room.
+    func accepts(extension box: String, of entry: MovieInventory.SampleEntry) -> Bool {
+        guard entryExtensions.contains(box) else { return false }
+        if box == "logs", let name = entry.logCurveName, let logCurveName, name != logCurveName { return false }
+        return box != "amve" || entry.ambientViewingEnvironments.allSatisfy { $0 == Self.nominalViewingEnvironment }
     }
 }
 

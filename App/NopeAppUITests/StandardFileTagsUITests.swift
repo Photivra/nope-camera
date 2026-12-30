@@ -25,8 +25,8 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// Noise Data and Preview in RAW Files are on, can be turned off, stay off after the page is
-    /// left, and leave Remove All Optional Details on.
+    /// Noise Data is off and Preview in RAW Files is on. Noise Data can be turned on and off again,
+    /// the preview off; both stay off after the page is left, and leave Remove All Optional Details on.
     @MainActor
     func testNoiseDataAndRAWPreviewCanBeTurnedOff() throws {
         let app = launch("denied")
@@ -34,6 +34,11 @@ extension NopeAppUITests {
         settingsElement(app, "settings.details").tap()
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         let rows = ["settings.details.noiseData", "settings.details.rawPreview"]
+        // Noise Data starts off (the maintainer's decision of 2026-12-29): turn it on first.
+        let noiseData = settingsElement(app, rows[0]).switches.firstMatch
+        XCTAssertEqual(noiseData.value as? String, "0", rows[0])
+        noiseData.tap()
+        waitUntil(timeout: .seconds(5)) { (noiseData.value as? String) == "1" }
         for row in rows {
             let toggle = settingsElement(app, row).switches.firstMatch
             XCTAssertEqual(toggle.value as? String, "1", row)

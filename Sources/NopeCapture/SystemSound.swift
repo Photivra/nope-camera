@@ -65,6 +65,13 @@ final class SystemSound: @unchecked Sendable {
     /// The options last set. Queue-confined.
     private var options: AVAudioSession.CategoryOptions?
 
+    /// Whether the system's sound processing for video is asked for; the least processing until
+    /// ``prepare(microphoneID:direction:systemProcessing:)`` says otherwise. Queue-confined.
+    private var systemProcessing = false
+
+    /// The mode last set. Queue-confined.
+    private var mode: AVAudioSession.Mode?
+
     /// The inputs found by the last search. Queue-confined.
     private var found: [SoundPort] = []
 
@@ -113,9 +120,13 @@ final class SystemSound: @unchecked Sendable {
     /// - Parameters:
     ///   - microphoneID: The chosen microphone, or `nil` for iOS's choice.
     ///   - direction: The built-in microphones' direction, or `nil` for iOS's choice.
-    func prepare(microphoneID: String?, direction: MicrophoneDirection?) {
+    ///   - systemProcessing: Whether the system processes the sound as for a video recording
+    ///     (`VideoSettings.usesSystemSoundProcessing`); `false` asks for the least processing.
+    func prepare(microphoneID: String?, direction: MicrophoneDirection?, systemProcessing: Bool) {
         self.microphoneID = microphoneID
         self.direction = direction
+        // A change sets the category again with the new mode (``setOptions(bluetoothMicrophone:)``).
+        self.systemProcessing = systemProcessing
         session.automaticallyConfiguresApplicationAudioSession = false
         chooseMicrophone()
         attempt("the audio session was not activated") { try audio.setActive(true) }
@@ -168,6 +179,7 @@ final class SystemSound: @unchecked Sendable {
             // A new microphone may have been added meanwhile.
             guard !self.isAttached else { return }
             self.options = nil
+            self.mode = nil
             self.attempt("the audio session was not given back") {
                 try self.audio.setActive(false, options: .notifyOthersOnDeactivation)
             }
@@ -277,7 +289,7 @@ final class SystemSound: @unchecked Sendable {
         attempt("the microphone's direction was not chosen") { try input.setPreferredDataSource(source) }
     }
 
-    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:)``.
+    /// Whether to ask the capture input for stereo. Call only on `queue`, after ``prepare(microphoneID:direction:systemProcessing:)``.
     ///
     /// - Parameter channels: The person's choice.
     /// - Returns: `false` where the chosen direction has none.
@@ -295,16 +307,19 @@ final class SystemSound: @unchecked Sendable {
         audio.availableInputs?.first { $0.uid == id }
     }
 
-    /// Sets the category for recording and monitoring, unless it is set already: setting it
+    /// Sets the category and the mode for recording and monitoring, unless they are set already: setting them
     /// interrupts the sound for a moment.
     ///
     /// - Parameter bluetoothMicrophone: Whether a Bluetooth microphone may record.
     private func setOptions(bluetoothMicrophone: Bool) {
         let wanted = SoundSessionRules.options(bluetoothMicrophone: bluetoothMicrophone)
-        guard options != wanted else { return }
+        let wantedMode = SoundSessionRules.mode(systemProcessing: systemProcessing)
+        guard options != wanted || mode != wantedMode else { return }
         options = wanted
+        mode = wantedMode
+        // Honesty: the mode decides how much iOS processes the sound (``SoundSessionRules/mode(systemProcessing:)``).
         attempt("the audio category was refused") {
-            try audio.setCategory(.playAndRecord, mode: .videoRecording, options: wanted)
+            try audio.setCategory(.playAndRecord, mode: wantedMode, options: wanted)
         }
     }
 

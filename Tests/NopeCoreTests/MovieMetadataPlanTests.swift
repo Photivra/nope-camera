@@ -19,6 +19,15 @@ struct MovieMetadataPlanTests {
             policy: .documented, softwareName: name, appVersion: version, systemVersion: system, timecodeWithoutDate: without)
     }
 
+    /// What an HEVC file needs to play, with what the plan's policy knows and how it treats an entry
+    /// it doesn't.
+    static func playable(_ plan: MovieMetadataPlan) -> MovieAllowlist {
+        var list = MovieAllowlist.playable(.hevc)
+        list.knownKeys = plan.options.policy.knownKeys
+        list.unrecognizedEntries = plan.options.policy.unrecognizedEntries
+        return list
+    }
+
     /// A plan with only these details on.
     static func plan(
         _ items: Set<MetadataItem>, options: MovieMetadataOptions = options(), codec: VideoFormat.Codec = .hevc,
@@ -44,9 +53,9 @@ struct MovieMetadataPlanTests {
     @Test func nothingIsWrittenOrKeptByDefault() {
         let plan = Self.plan([])
         #expect(plan.items.isEmpty && plan.keptKeys.isEmpty)
-        #expect(plan.allowlist() == .playable(.hevc))
+        #expect(plan.allowlist() == Self.playable(plan))
         let empty = Self.plan(Set(MetadataItem.allCases), options: .nothing)
-        #expect(empty.items.isEmpty && empty.allowlist() == .playable(.hevc))
+        #expect(empty.items.isEmpty && empty.allowlist() == Self.playable(empty))
     }
 
     /// Exactly these keys for each switch alone.
@@ -111,7 +120,7 @@ struct MovieMetadataPlanTests {
             [.location, .nameAndCopyright, .systemVersion], options: Self.options(system: ""), location: nil, owner: "",
             copyright: "")
         #expect(plan.items.isEmpty && plan.keptKeys.isEmpty)
-        #expect(plan.allowlist() == .playable(.hevc))
+        #expect(plan.allowlist() == Self.playable(plan))
     }
 
     @Test func theSoftwareIsTheAppTheSystemOrBoth() {
@@ -184,7 +193,7 @@ struct MovieMetadataPlanTests {
         var plan = Self.plan([])
         plan.timecode = MovieTimecode(frameNumber: 7, frameRate: 24)
         #expect(plan.allowlist().timecode == MovieTimecodeTrack(frameRate: 24, sampleCount: 1, firstFrame: 7))
-        #expect(plan.allowlist(withTimecode: false) == .playable(.hevc))
+        #expect(plan.allowlist(withTimecode: false) == Self.playable(plan))
         #expect(MovieRewrite(plan).timecode == plan.timecode)
         plan.timecode = MovieTimecode(frameNumber: 7, frameRate: .fps59_94)
         #expect(plan.allowlist().timecode == MovieTimecodeTrack(frameRate: 60, isDropFrame: true, sampleCount: 1, firstFrame: 7))

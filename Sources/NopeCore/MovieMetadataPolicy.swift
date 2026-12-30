@@ -65,6 +65,47 @@ extension MovieMetadataField {
     public static let fullFrameRatePlaybackIntent = MovieMetadataField(
         "com.apple.quicktime.full-frame-rate-playback-intent", .highFrameRate)
 
+    /// Metadata items the package knows and no switch turns on: each ties a file to a device, a place
+    /// or another file, or is text iOS can fill in from the person's library.
+    ///
+    /// The `com.apple.quicktime` keys are those of Apple's `AVMetadataKey` for QuickTime metadata; the
+    /// four-character ones are the user data types of Apple's QuickTime File Format ("User data
+    /// atoms") that hold a place, a maker, a model, a program and a date. **Assumption:** the list
+    /// holds what the documentation names; which of them a camera writes is settled by the device
+    /// sweep (docs/TESTING.md, "Entry sweep"). The keys from `live-photo.auto` on are named by
+    /// ExifTool's QuickTime Keys table (exiftool.org/TagNames/QuickTime.html, read 2026-12-30), which
+    /// lists what its authors found in files, not by Apple's documentation: a Live Photo's pairing
+    /// and scores, the Photos variation, the orientation, still image time and detected faces of
+    /// timed metadata, the scene's light, and the spatial and style items.
+    public static let knownIdentifiers: Set<String> = [
+        "com.apple.quicktime.content.identifier", "com.apple.quicktime.camera.identifier",
+        "com.apple.quicktime.location.name", "com.apple.quicktime.location.body",
+        "com.apple.quicktime.location.note", "com.apple.quicktime.location.role",
+        "com.apple.quicktime.location.date", "com.apple.quicktime.direction.facing",
+        "com.apple.quicktime.direction.motion", "com.apple.quicktime.location.accuracy.horizontal",
+        "\u{A9}xyz", "\u{A9}mak", "\u{A9}mod", "\u{A9}swr", "\u{A9}day",
+        "com.apple.quicktime.live-photo.auto", "com.apple.quicktime.live-photo.vitality-score",
+        "com.apple.quicktime.live-photo.vitality-scoring-version", "com.apple.quicktime.live-photo-info",
+        "com.apple.photos.variation-identifier", "com.apple.quicktime.still-image-time",
+        "com.apple.quicktime.video-orientation", "com.apple.quicktime.detected-face",
+        "com.apple.quicktime.detected-face.bounds", "com.apple.quicktime.detected-face.face-id",
+        "com.apple.quicktime.detected-face.roll-angle", "com.apple.quicktime.detected-face.yaw-angle",
+        "com.apple.quicktime.scene-illuminance", "com.apple.quicktime.spatial.format-version",
+        "com.apple.quicktime.spatial.aggressors-seen", "com.apple.quicktime.smartstyle-info",
+        "com.apple.quicktime.smartstyle.rendering-version", "com.apple.quicktime.smartstyle.tone",
+        "com.apple.quicktime.smartstyle.color", "com.apple.quicktime.smartstyle.intensity",
+        "com.apple.quicktime.smartstyle.bypassed", "com.apple.quicktime.smartstyle.cast",
+        "com.apple.quicktime.comment", "com.apple.quicktime.description", "com.apple.quicktime.title",
+        "com.apple.quicktime.keywords", "com.apple.quicktime.displayname", "com.apple.quicktime.rating.user",
+        "com.apple.quicktime.collection.user",
+        // User data and item list types that hold a name, a text, a place, a device or another
+        // file, by their four-character codes in ExifTool's QuickTime UserData and ItemList tables.
+        "\u{A9}cpy", "cprt", "\u{A9}ART", "auth", "\u{A9}aut", "\u{A9}cmt", "\u{A9}nam", "titl", "\u{A9}des", "dscp",
+        "desc", "\u{A9}inf", "\u{A9}too", "\u{A9}enc", "\u{A9}fmt", "loci", "clid", "cmid", "cmnm", "clfn", "date", "manu",
+        "modl", "reel", "slno", "scen", "shot", "kywd", "keyw", "coll", "urat", "rtng", "XMP_", "fsid", "finm", "ownr",
+        "GUID", "tnal", "snal", "cust", "Xtra",
+    ]
+
     /// The fields whose text the app writes and the read-back compares; every other field's value
     /// is iOS's own, kept or removed.
     static let writtenByTheApp: Set<MovieMetadataField> = [
@@ -111,16 +152,40 @@ extension MovieMetadataField {
 public struct MovieMetadataPolicy: Equatable, Sendable {
     /// The fields.
     public var fields: [MovieMetadataField]
+    /// The keys of metadata items the policy knows and never saves, whatever the switches say:
+    /// identifiers and other items no field covers (``MovieMetadataField/knownIdentifiers``). A key
+    /// of ``fields`` whose switch is off is blocked too, without being listed here.
+    public var blockedKeys: Set<String>
+    /// What happens to a recording that holds an entry the policy doesn't name.
+    public var unrecognizedEntries: UnrecognizedEntries
+    /// What happens to a recording that still holds a blocked entry that couldn't be removed. The
+    /// built-in value refuses it.
+    public var blockedEntries: BlockedEntries = .refused
 
     /// Creates a policy.
     ///
-    /// - Parameter fields: The fields a recording may carry.
-    public init(fields: [MovieMetadataField]) {
+    /// - Parameters:
+    ///   - fields: The fields a recording may carry.
+    ///   - blockedKeys: See ``blockedKeys``.
+    ///   - unrecognizedEntries: See ``unrecognizedEntries``. The built-in value refuses such a
+    ///     recording, the most private choice.
+    public init(
+        fields: [MovieMetadataField], blockedKeys: Set<String> = MovieMetadataField.knownIdentifiers,
+        unrecognizedEntries: UnrecognizedEntries = .refused
+    ) {
         self.fields = fields
+        self.blockedKeys = blockedKeys
+        self.unrecognizedEntries = unrecognizedEntries
     }
 
     /// The documented allowlist: ``MovieMetadataField/catalog``, listed in `docs/PRIVACY.md`.
     public static let documented = MovieMetadataPolicy(fields: MovieMetadataField.catalog)
+
+    /// Every key the policy knows and a recording may not hold while its switch is off, as
+    /// ``MovieInventory/Item/key`` names it: the fields' keys and ``blockedKeys``.
+    var knownKeys: Set<String> {
+        Set(fields.map(\.inventoryKey)).union(blockedKeys.map { $0.count == 4 ? $0 : "mdta:\($0)" })
+    }
 }
 
 /// What an app decides about the details of its recordings, for everyone (principle 211).

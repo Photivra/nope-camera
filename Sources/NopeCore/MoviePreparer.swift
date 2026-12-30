@@ -74,6 +74,9 @@ struct MoviePreparer: Sendable {
         let hasPlannedTimecode: Bool
         /// Whether frames that were to be left out are still in it.
         var isUnevenlySpaced = false
+        /// What it holds against its plan, when the person chose to keep it all the same; empty
+        /// for a recording that passed.
+        var heldDetails: [HeldDetail] = []
 
         /// Creates the outcome of a read-back that passed, with every frame that was to be there.
         ///
@@ -115,10 +118,14 @@ struct MoviePreparer: Sendable {
     ///   - plan: Its metadata plan.
     ///   - selection: The frames to keep, or `nil` for all.
     ///   - files: Where the copy goes.
+    ///   - keeps: Asks the person whether to keep a recording that holds the details it is given,
+    ///     or `nil`, the default, to refuse such a recording.
     /// - Returns: The file to save.
-    /// - Throws: ``RecordingError/metadataNotAllowed`` when neither passes.
+    /// - Throws: ``RecordingError/metadataNotAllowed`` when neither passes and the recording isn't
+    ///   kept by the person's choice.
     func prepare(
-        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles
+        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles,
+        keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
     ) async throws(RecordingError) -> Prepared {
         let original = Self.passing(url, plan.allowlist())
         if let original, selection == nil { return original }
@@ -131,11 +138,31 @@ struct MoviePreparer: Sendable {
             }
             files.discard(copy)
         }
-        guard
-            var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false)
-        else { throw .metadataNotAllowed }
-        passed.isUnevenlySpaced = selection != nil
-        return passed
+        if var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false) {
+            passed.isUnevenlySpaced = selection != nil
+            return passed
+        }
+        // Privacy rule: a recording that holds what its plan leaves out is saved only when the
+        // person, shown what it holds, says so (the maintainer's decision of 2026-12-30).
+        guard let keeps, var held = Self.held(url, plan), await keeps(held.heldDetails) else { throw .metadataNotAllowed }
+        held.isUnevenlySpaced = selection != nil
+        return held
+    }
+
+    /// Reads a recording that didn't pass and names what it holds against its plan.
+    ///
+    /// - Parameters:
+    ///   - url: The recording.
+    ///   - plan: Its metadata plan.
+    /// - Returns: The recording with its held details, without the plan's timecode; `nil` when it
+    ///   can't be read or what it holds can't be named (``MovieMetadataPlan/heldDetails(for:)``).
+    private static func held(_ url: URL, _ plan: MovieMetadataPlan) -> Prepared? {
+        guard let file = try? MovieFile(url: url) else { return nil }
+        let inventory = MovieInventory(reading: file)
+        guard let details = plan.heldDetails(for: plan.allowlist(withTimecode: false).blocking(in: inventory)) else { return nil }
+        var prepared = Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: false)
+        prepared.heldDetails = details
+        return prepared
     }
 
     /// Reads a file back. When the times in its headers are all that isn't allowed, they are set to
@@ -151,12 +178,12 @@ struct MoviePreparer: Sendable {
     ) -> Prepared? {
         guard let file = try? MovieFile(url: url) else { return nil }
         var inventory = MovieInventory(reading: file)
-        var violations = allowlist.violations(in: inventory)
+        var violations = allowlist.blocking(in: inventory)
         if !violations.isEmpty, violations == inventory.datedHeaders.map(MovieViolation.unexpectedDate) {
             // A failed write shows in the second reading, and the file isn't saved.
             try? MovieHeaderTimes.blank(in: url)
             inventory = MovieInventory(reading: file)
-            violations = allowlist.violations(in: inventory)
+            violations = allowlist.blocking(in: inventory)
         }
         guard violations.isEmpty else { return nil }
         return Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: hasPlannedTimecode)

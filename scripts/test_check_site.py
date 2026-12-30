@@ -43,6 +43,8 @@ COPY = [
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
     "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
+    # What a file may hold (/file-data/): its builder and the list the code's tests check.
+    "scripts/site_file_data.py", "docs/file-data.json",
 ]
 # Folders and files the guides link and show (scripts/site_api.py), and the store pictures the home
 # page's are made from: linked in, read-only.
@@ -118,7 +120,7 @@ def make_tree(base):
     (tree / "site/node_modules").symlink_to(ROOT / "site/node_modules")
     # Cases edit page text without committing, which the build dates today (UTC): the pages'
     # "Last updated" dates are today too, so only the rule a case tests can stop its build.
-    for page in ("site/content/support.json", "site/content/accessibility.json"):
+    for page in ("site/content/support.json", "site/content/accessibility.json", "site/content/file-data.json"):
         set_last_updated(tree, page, TODAY)
     # The cases start from the site before the app is on the App Store (no id, no badge), whatever
     # the repository's site.json says; "available" below checks the published state.
@@ -366,6 +368,8 @@ PAGE_CASES = [
     ("help: markdown hash", "help/shoot-raw/index.md", "hash: ", "hash: 0", "its hash is not"),
     ("help: markdown text", "help/shoot-raw/index.md", "2. Tap the format.", "2. Tap the button.", "its text is not the topic's text"),
     ("help: markdown title", "help/shoot-raw/index.md", "# Shoot RAW\n", "# Shoot RAW files\n", "title and summary"),
+    ("file data: llms without the data file", "llms.txt", "](https://nope.photivra.com/file-data.json)", "](https://nope.photivra.com/file-data/)", 'under "Data" it lists exactly /file-data.json'),
+    ("file data: another list", "file-data.json", '"format": 1', '"format": 2', "is not docs/file-data.json"),
     ("help: llms extra page", "llms.txt", "## Help", "- [Elsewhere](https://nope.photivra.com/privacy/): x\n\n## Help", "isn't listed with its page's own title"),
     ("help: llms missing page", "llms.txt", "- [Help and support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
     ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),

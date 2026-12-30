@@ -87,15 +87,18 @@ struct VideoDetailsTests {
         // The reader lists an item without text after the others.
         #expect(metadata.map(\.name) == Self.all.dropLast().map(\.0) + ["mdta:com.example.other", "org.smpte.rdd18.camera.isosensitivity"])
         #expect(metadata.map(\.value) == Self.all.dropLast().map(\.1) + ["x", nil])
-        #expect(metadata.first?.control == .setting(.location) && metadata[7].control == .alwaysSaved)
+        #expect(metadata.first?.control == .setting(.location) && metadata[7].control == .notRecognized)
         #expect(metadata[4].control == .setting(.systemVersion))
         // Only a location is hidden until asked for.
         #expect(details.entries.filter(\.hidesValue).map(\.name) == ["com.apple.quicktime.location.ISO6709"])
-        #expect(details.entries.filter { $0.place == .tracks }.map(\.name) == ["vide/hvc1", "soun/lpcm"])
-        #expect(details.entries.filter { $0.place == .tracks }.map(\.value) == ["HEVC", nil])
+        let tracks = details.entries.filter { $0.place == .tracks }
+        #expect(tracks.map(\.name) == ["vide/hvc1", "vide/hvc1/hvcC", "vide/hvc1/colr", "soun/lpcm", "soun/lpcm/chan"])
+        #expect(tracks.map(\.value) == ["HEVC", nil, nil, nil, nil] && tracks.allSatisfy { $0.control == .alwaysSaved })
         let boxes = details.entries.filter { $0.place == .fileStructure }
         #expect(boxes.first?.name == "ftyp" && boxes.filter { $0.name == "moov/trak" }.count == 1)
-        #expect(boxes.allSatisfy { $0.control == .alwaysSaved && $0.value == nil })
+        #expect(boxes.first?.value == "qt  ")
+        #expect(boxes.dropFirst().allSatisfy { $0.value == nil })
+        #expect(boxes.allSatisfy { $0.control == .alwaysSaved || $0.name.hasPrefix("moov/meta") })
         #expect(details.entries.map(\.id) == Array(details.entries.indices))
     }
 

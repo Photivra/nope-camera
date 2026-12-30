@@ -96,7 +96,8 @@ struct RecordingSaverTests {
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .standard,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
         timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil,
-        hasLook: Bool = false, beside: Beside = .none, change: (inout SaveSettings) -> Void = { _ in }
+        hasLook: Bool = false, beside: Beside = .none, options: MovieMetadataOptions = MovieMetadataPlanTests.options(),
+        change: (inout SaveSettings) -> Void = { _ in }, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -110,7 +111,7 @@ struct RecordingSaverTests {
         var settings = SaveSettings()
         settings.metadata.signsPhotos = signs
         change(&settings)
-        var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
+        var details = MovieMetadataPlanTests.plan(items, options: options, codec: format.codec)
         details.timecode = timecode
         let second = folder.appendingPathComponent("b.mov")
         let movie = RecordedMovie(
@@ -121,7 +122,9 @@ struct RecordingSaverTests {
             let saver = RecordingSaver(
                 library: library, rewriter: rewriter, signer: signer, pictures: pictures)
             result = .success(
-                try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details, to: .photos) { steps.add($0) })
+                try await saver.save(
+                    movie, plan: plan, end: .person, settings: settings, details: details, to: .photos, keeps: keeps,
+                    progress: { steps.add($0) }))
         } catch {
             result = .failure(error)
         }

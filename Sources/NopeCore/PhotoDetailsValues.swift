@@ -365,6 +365,10 @@ extension PhotoDetails {
             case alwaysSaved
             /// The app's Content Credentials signature.
             case signature
+            /// Nothing the app knows: the entry is neither on the app's metadata policy nor known
+            /// and blocked, and the file was saved with it (``UnrecognizedEntries/kept``). The app
+            /// can't say what it holds.
+            case notRecognized
         }
 
         /// A stable identifier: the entry's place and number or name.
@@ -428,12 +432,17 @@ extension PhotoDetails {
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
     ///     `CreatorTool` belongs to.
     ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+    ///   - unrecognized: The identifiers of the entries no list names, which are marked so.
     /// - Returns: The entries, in file order.
-    static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [TagEntry] {
+    static func entries(
+        of inventory: MetadataInventory, appName: String, genericCameraModel: String, unrecognized: Set<String> = []
+    ) -> [TagEntry] {
         MetadataComparison.items(in: inventory, appName: appName, genericCameraModel: genericCameraModel).map { item in
             let control: TagEntry.Control =
                 if item.isSignature {
                     .signature
+                } else if unrecognized.contains(item.id) {
+                    .notRecognized
                 } else if let switchItem = item.item ?? mirroredItem(item, appName: appName, genericCameraModel: genericCameraModel) {
                     .setting(switchItem)
                 } else {
@@ -613,5 +622,14 @@ extension PhotoDetails {
             value(Tag.gpsAltitudeRef, in: gps, directory: .gps) == 1 ? -meters : meters
         }
         return PhotoLocation(latitude: latitude, longitude: longitude, altitude: altitude)
+    }
+}
+
+extension PhotoDetails {
+    /// The names of the entries the app doesn't recognize in any of the photo's files, once each, in
+    /// file order: what a note after saving and the details' summary count.
+    public var unrecognizedEntryNames: [String] {
+        var seen: Set<String> = []
+        return files.flatMap(\.entries).filter { $0.control == .notRecognized }.map(\.name).filter { seen.insert($0).inserted }
     }
 }

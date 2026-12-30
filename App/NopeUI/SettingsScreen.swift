@@ -493,7 +493,8 @@ public struct SettingsScreen: View {
                 allowsSilentCapture: allowsSilentCapture,
                 videoRows: camera.map {
                     HonestyVideoRow.rows(capabilities: $0.video.capabilities, offersDrives: $0.video.drives.isSupported)
-                } ?? [])
+                } ?? [],
+                offersPhotoDrives: availability.offersPhotoDrives)
         case .about:
             AboutScreen()
         }
