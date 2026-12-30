@@ -251,6 +251,20 @@ enum VideoPictureFrame {
         return min(max((space + lensButtonInset - topInset) / 2, 0), space)
     }
 
+    /// How far the picture is moved toward the side with more empty space, in points, so that
+    /// the space on both sides of it looks the same (the maintainer's request of 2026-12-30:
+    /// "Where possible in photo and video mode try to keep dead space on either side of the frame
+    /// proportionally sized"). The controls and the picture's size stay as they are.
+    ///
+    /// - Parameters:
+    ///   - larger: The empty space on the side the picture moves toward, in points.
+    ///   - smaller: The empty space on the other side, in points.
+    ///   - limit: The furthest the picture may move, in points: the room that is really free.
+    /// - Returns: Half the difference, from zero to `limit`.
+    static func centeringShift(larger: CGFloat, smaller: CGFloat, limit: CGFloat) -> CGFloat {
+        min(max((larger - smaller) / 2, 0), max(limit, 0))
+    }
+
     /// How many of the status's rows lie above a wide video's picture, counted from the first: as
     /// many as the space holds with the gap between them and to the picture, and a margin left
     /// free at the space's far edge, so that no row is squeezed in (the maintainer's request of

@@ -116,6 +116,13 @@ struct CameraReadyView: View {
     /// (``VideoPictureFrame/pictureDrop(space:topInset:lensButtonInset:isSideways:)``).
     @State private var topInset: CGFloat = 0
 
+    /// How far the photo area's picture was moved up when the recording under way started, or
+    /// `nil` while none is under way (``stackedPictureRise``).
+    @State private var stackedRiseWhileRecording: CGFloat?
+
+    /// The layout direction: the column of controls is at the trailing side.
+    @Environment(\.layoutDirection) private var layoutDirection
+
     /// How far a wide video's picture was moved down when the recording under way started, or
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
     /// during a recording.
@@ -772,7 +779,16 @@ struct CameraReadyView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusLineHeight = $0 }
             StackedMiddle(
                 width: size.width, bandsOverlayPicture: bandsOverlayPicture, dimsBands: showsControls,
-                picture: { pictureArea(isColumn: false) },
+                picture: {
+                    pictureArea(isColumn: false)
+                        // Held sideways the status line above the picture is empty, so the picture
+                        // moves into it, toward the screen's far end, where the empty space is.
+                        .offset(y: -stackedPictureRise)
+                        .animation(reduceMotion ? nil : NopeMotion.panel, value: stackedPictureRise)
+                        .onChange(of: model.video.state.isActive) { _, isActive in
+                            stackedRiseWhileRecording = isActive ? measuredStackedPictureRise : nil
+                        }
+                },
                 bands: {
                     if isQuickMenuOpen || !showsControls {
                         // Covered by Q's panel: their space is kept, and they leave the
@@ -795,6 +811,36 @@ struct CameraReadyView: View {
                 .frame(minHeight: CameraLayout.shutterRowHeight, maxHeight: bandsOverlayPicture ? nil : .infinity)
                 .padding(.horizontal, NopeSpace.xl)
         }
+    }
+
+    /// How far the photo area's picture is moved up, toward the screen's far end as an iPhone is
+    /// held sideways: kept for the length of a recording, so nothing moves when the iPhone is
+    /// turned during one.
+    private var stackedPictureRise: CGFloat {
+        stackedRiseWhileRecording ?? measuredStackedPictureRise
+    }
+
+    /// The rise by how the iPhone is held now
+    /// (``VideoPictureFrame/centeringShift(larger:smaller:limit:)``): upright none, the format is
+    /// in the status line. Held sideways the far side's empty space is the status line and the
+    /// black around the clock; the near side's is what lies between the picture and the lens
+    /// buttons, none where the rows overlay the picture's end. The picture moves only within the
+    /// status line.
+    private var measuredStackedPictureRise: CGFloat {
+        guard rotation.isSideways, layout == .stacked, !fillsWidthWithVideo else { return 0 }
+        let near = bandsOverlayPicture ? 0 : stackedLensRowTopGap + CameraLayout.lensRowInset
+        return VideoPictureFrame.centeringShift(larger: topInset + statusLineHeight, smaller: near, limit: statusLineHeight)
+    }
+
+    /// How far the column layout's picture is moved toward the column of controls, in points:
+    /// the controls begin inside their column (22 points on an iPad, measured in the Simulator),
+    /// so the picture's area, centered beside the column, had that much more black on the
+    /// controls' side. Not beside a side strip, where the picture keeps to the safe area.
+    private var columnPictureShift: CGFloat {
+        guard !hasSideStrip else { return 0 }
+        let controlsInset = (NopeSize.column - CameraLayout.sideStripShutter) / 2
+        let shift = VideoPictureFrame.centeringShift(larger: controlsInset, smaller: 0, limit: controlsInset)
+        return layoutDirection == .rightToLeft ? -shift : shift
     }
 
     /// Whether the picture takes the screen's width for a video wider than a photo, as 16:9 is
@@ -1248,6 +1294,8 @@ struct CameraReadyView: View {
                         .overlay { columnPicture }
                 }
             }
+            // As much black on the picture's far side as up to the controls.
+            .offset(x: columnPictureShift)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)

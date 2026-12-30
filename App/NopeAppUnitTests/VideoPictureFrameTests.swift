@@ -225,6 +225,17 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.pictureDrop(space: 2, topInset: 0, lensButtonInset: 6, isSideways: true) == 2)
     }
 
+    /// An iPad's column: 22 points more on the controls' side, so 11 toward them. A photo on a
+    /// 440 point wide iPhone held sideways: 106 points at the far end and 14 at the lens row, with
+    /// the status line's 44 points free.
+    @Test func thePictureMovesHalfTheDifferenceTowardTheLargerSpace() {
+        #expect(VideoPictureFrame.centeringShift(larger: 22, smaller: 0, limit: 22) == 11)
+        #expect(VideoPictureFrame.centeringShift(larger: 106, smaller: 14, limit: 44) == 44)
+        #expect(VideoPictureFrame.centeringShift(larger: 64, smaller: 0, limit: 44) == 32)
+        #expect(VideoPictureFrame.centeringShift(larger: 10, smaller: 30, limit: 44) == 0)
+        #expect(VideoPictureFrame.centeringShift(larger: 30, smaller: 10, limit: -1) == 0)
+    }
+
     @Test func asManyStatusRowsLieAboveThePictureAsTheSpaceHolds() {
         // 8 + 44 + 8 + 30 + 8 = 98.
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8, isSideways: false) == 2)
