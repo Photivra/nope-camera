@@ -189,6 +189,19 @@ enum VideoPictureFrame {
         max(lensButtonGap - overlayMargin, 0)
     }
 
+    /// The height that decides whether the rows of the column layout fit beside its picture, in points:
+    /// the taller of the two, and at least a target's 44 points, which each row has with the controls
+    /// shown. With Start in Clean View neither row is measured yet, and without the least height the
+    /// picture moved once they showed (21 points on the open iPhone Duo, turned; iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - above: The measured height of the status above the picture, or zero before it is measured.
+    ///   - under: The measured height of the row under the picture, or zero before it is measured.
+    /// - Returns: The height, in points.
+    static func outsideRowHeight(above: CGFloat, under: CGFloat) -> CGFloat {
+        max(NopeSize.minTarget, above, under)
+    }
+
     /// Whether a part of Video's status lies beside the picture and not on it: where the space
     /// between the picture and the edge of the camera's safe space holds it with a margin from the
     /// picture, as above and under the picture of an iPad held upright (the maintainer's decision of

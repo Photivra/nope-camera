@@ -114,7 +114,10 @@ struct CameraReadyView: View {
     /// The safe area's inset above the camera's space, in points: the black around the clock,
     /// which counts as empty space beside a wide video's picture held sideways
     /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
-    @State private var topInset: CGFloat = 0
+    private var topInset: CGFloat { keptBarInsets.top }
+
+    /// The insets kept while the status bar is hidden.
+    @Environment(\.keptBarInsets) private var keptBarInsets
 
     /// How far the photo area's picture was moved up when the recording under way started, or
     /// `nil` while none is under way (``stackedPictureRise``).
@@ -133,7 +136,7 @@ struct CameraReadyView: View {
 
     /// The safe area's inset at the trailing side of the camera's space, in points: the strip the
     /// controls stand in where it is wide enough (``CameraLayout/hasSideStrip(trailingInset:)``).
-    @State private var trailingInset: CGFloat = 0
+    private var trailingInset: CGFloat { keptBarInsets.trailing }
 
     /// The height the system's clock takes at the top of the side strip, in points
     /// (``CameraLayout/sideStripStatusHeight(regions:width:)``).
@@ -555,8 +558,6 @@ struct CameraReadyView: View {
         .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingInset = $0 }
         .background {
             // Over the whole screen: the system's areas are listed only for a view they reach into.
             Color.clear
@@ -1576,9 +1577,10 @@ struct CameraReadyView: View {
     private var columnDriveStripLiesOutside: Bool { !model.video.isOn && columnStatusLiesOutside }
 
     /// The taller of the status above the picture and what lies under it: Video's format line, or
-    /// Photo's drive strip.
+    /// Photo's drive strip (``VideoPictureFrame/outsideRowHeight(above:under:)``).
     private var columnOutsideHeight: CGFloat {
-        max(columnStatusHeight, model.video.isOn ? columnFormatLineHeight : columnDriveStripHeight)
+        VideoPictureFrame.outsideRowHeight(
+            above: columnStatusHeight, under: model.video.isOn ? columnFormatLineHeight : columnDriveStripHeight)
     }
 
     /// The column layout's drive strip in Photo, measured where it is shown: on the picture or

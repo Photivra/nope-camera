@@ -111,6 +111,14 @@ extension EnvironmentValues {
     /// by default: the picture as the camera sees it.
     @Entry public var drawsViewfinderInRed = false
 
+    /// The safe area's top, leading and trailing insets that ``SystemBarsModifier`` keeps while the
+    /// status bar is hidden, in points; the bottom is always zero. The camera lays its picture out
+    /// with these instead of measuring them once more inside the kept padding: hiding the bar frees an
+    /// inset and the padding gives it back within one frame, and SwiftUI then reported only the first
+    /// of the two changes. The open iPhone Duo held like a book lost its side strip and its open gate
+    /// picture shrank from 867 to 747 points (iOS 27.2 Simulator).
+    @Entry var keptBarInsets = EdgeInsets()
+
     /// Which way up the person holds the iPhone, for the camera layout's upright icons and text.
     /// ``UprightRotation/portrait`` by default.
     @Entry public var cameraUprightRotation: UprightRotation = .portrait
