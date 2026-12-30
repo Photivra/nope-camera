@@ -75,7 +75,7 @@ enum UnrecognizedEntryText {
         String(
             localized: "Photivra Nope Camera reads a file's entries and structure. It doesn't read inside the picture and sound data itself.", table: "Honesty",
             bundle: .module,
-            comment: "Line at the bottom of the Every Tag page of What's in This Photo and What's in This Video: what the list can't show. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. The sentence of the site's page that the maintainer approved on 2026-12-30; for this place: Awaiting the maintainer's approval.")
+            comment: "Line at the bottom of the Every Tag page of What's in This Photo and What's in This Video: what the list can't show. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     }
 
     /// The line at the top of Every Tag for a file that holds unrecognized entries.

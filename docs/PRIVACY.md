@@ -80,9 +80,10 @@ for any user-facing claim comes from
   yet (VS4). The same protection covers the copies below. When the
   recording ends, every box and metadata item of the file, and the names its handlers and encoder
   carry, is read back against the video
-  allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
-  needs its timecode, the system's movie writer copies the same picture and sound into a new file
-  without it, and the copy is read back in the same way. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
+  allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds an entry the app
+  leaves out, or needs its timecode, the system's movie writer copies the same picture and sound
+  into a new file without it, and the copy is read back in the same way. If the entry is still
+  there, the app names it and asks whether to keep the video. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
   written through the LUT by the app itself, into the same folder and under the same check; with Also Save
   Unmodified on, a second file without it is recorded beside it, and both are checked. If neither passes, nothing is saved and
   the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
@@ -1121,8 +1122,8 @@ every HEIF box, item, item property and reference, and every XMP property. Image
 file as Photos would: it must be exactly one image of its format, and every key it reports must
 be allowed. `MetadataVerifier` rejects the whole photo, and nothing is saved, if:
 
-- any tag, block, XMP property or ImageIO key isn't on the allowlist, including one a future iOS
-  adds;
+- a tag, block, XMP property or ImageIO key is one the app leaves out: an optional detail whose
+  switch is off, or an entry on the left-out list (`docs/file-data.json`);
 - an allowed text has a value the app didn't write (for example the exact camera model when the
   generic one was asked for, or a date with a time zone when the time zone is off);
 - a tag a DNG can't be opened without is missing (`DNGVersion`, `UniqueCameraModel`,
@@ -1130,6 +1131,13 @@ be allowed. `MetadataVerifier` rejects the whole photo, and nothing is saved, if
 - the DNG's RAW image data (IFD0's tiles or strips) isn't byte-for-byte the data of the system's
   own DNG for the same capture;
 - anything can't be read.
+
+**An entry the lists don't name (from 1.3.0).** Such an entry is kept as iOS wrote it, marked
+"Not recognized" on Every Tag, and the camera says so once after saving unless Note Unrecognized
+Entries is off. Before 1.3.0 it stopped the file from being saved, so an entry a new iOS version
+adds would have stopped every photo. An entry the app doesn't recognize could hold something that
+ties a file to a device; the entry sweep before each release (`docs/TESTING.md`) keeps the lists
+complete.
 
 The fuzz and property tests (`MetadataFailClosedFuzzTests`) inject random tags, a simulated
 future system tag (`0xC7FF`) in every format and directory, unexpected segments and items
