@@ -12,6 +12,11 @@ import NopeCore
     /// policy blocks still fails the file.
     static let unrecognizedEntries = UnrecognizedEntries.kept
 
+    /// What happens to a video that still holds an entry the policy blocks, after the copy that
+    /// was to remove it couldn't be made: the person is told what it holds and chooses to keep or
+    /// delete it (the maintainer's decision of 2026-12-30). A photo with such an entry is not saved.
+    static let blockedEntriesInVideo = BlockedEntries.asked
+
 /// Photivra Nope Camera's metadata choices.
 enum MetadataConfig {
     /// The fields a file may carry: the documented allowlist (`MetadataField.catalog`,

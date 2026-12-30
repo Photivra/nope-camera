@@ -158,6 +158,9 @@ public struct MovieMetadataPolicy: Equatable, Sendable {
     public var blockedKeys: Set<String>
     /// What happens to a recording that holds an entry the policy doesn't name.
     public var unrecognizedEntries: UnrecognizedEntries
+    /// What happens to a recording that still holds a blocked entry that couldn't be removed. The
+    /// built-in value refuses it.
+    public var blockedEntries: BlockedEntries = .refused
 
     /// Creates a policy.
     ///

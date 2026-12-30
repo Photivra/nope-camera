@@ -73,6 +73,10 @@ public enum VideoIntent: Equatable, Sendable {
 
     /// The result's message closed: ``VideoModel/state`` returns to ``RecordingState/idle``.
     case dismissResult
+
+    /// The person's answer about a recording that holds what its plan leaves out
+    /// (``VideoModel/heldDetails``): keep it, or delete it. Ignored while nothing is held.
+    case answerHeldRecording(keep: Bool)
 }
 
 /// Why the camera can't change between Photo and Video now.
@@ -132,6 +136,20 @@ public final class VideoModel {
     /// that isn't offered: it isn't on a drive under a clip name, its message was closed or another
     /// recording started. An interface offers ``VideoIntent/markGoodTake`` with the result.
     public internal(set) var goodTake: GoodTakeMark?
+
+    /// What the recording being saved holds although its plan leaves it out, while the person is
+    /// asked whether to keep it; `nil` otherwise. An interface shows the details and sends
+    /// ``VideoIntent/answerHeldRecording(keep:)``. Only an app whose policy asks
+    /// (``MovieMetadataPolicy/blockedEntries``) sees a value. Privacy: the recording stays where it
+    /// was recorded until the answer, and is deleted after a "no".
+    public private(set) var heldDetails: [HeldDetail]?
+
+    /// Resumes the save with the person's answer.
+    @ObservationIgnored private var heldAnswer: CheckedContinuation<Bool, Never>?
+
+    /// The person's answer for the recording being saved, so that its second file isn't asked
+    /// about again; `nil` before an answer.
+    @ObservationIgnored private var keepsHeldRecording: Bool?
 
     /// What is being done with the recording while ``state`` is ``RecordingState/saving``.
     public internal(set) var saveStep: RecordingSaveStep = .saving
@@ -429,6 +447,7 @@ public final class VideoModel {
         // Only the newest step matters; an interface that is behind skips the others.
         let (steps, progress) = AsyncStream.makeStream(of: RecordingSaveStep.self, bufferingPolicy: .bufferingNewest(1))
         let following = Task { for await step in steps { saveStep = step } }
+        keepsHeldRecording = nil
         save = Task {
             let result: RecordingState
             do throws(RecordingError) {
@@ -436,16 +455,23 @@ public final class VideoModel {
                     for file in movie.files { try? FileManager.default.removeItem(at: file) }
                     throw .savingUnavailable
                 }
+                var keeps: (@Sendable ([HeldDetail]) async -> Bool)?
+                if details.options.policy.blockedEntries == .asked {
+                    keeps = { [weak self] held in await self?.askToKeep(held) ?? false }
+                }
                 let saved = try await saver.save(
-                    movie, plan: recorded, end: end, settings: settings, details: details, to: destination
-                ) { progress.yield($0) }
+                    movie, plan: recorded, end: end, settings: settings, details: details, to: destination, keeps: keeps,
+                    progress: { progress.yield($0) })
                 countRecordRun(saved, details: details)
                 didSave(saved)
                 result = .saved(saved.withoutContents)
             } catch {
                 // A drive pulled out while the file was checked or signed is why that failed.
                 if recordingPlace.drive != nil { await readDrives() }
-                result = .failed(driveError(error, hasStarted: true), hasLostDrive ? .driveDisconnected : end)
+                // Deleted by the person's own choice: there is nothing to report.
+                result =
+                    keepsHeldRecording == false && error == .metadataNotAllowed
+                    ? .idle : .failed(driveError(error, hasStarted: true), hasLostDrive ? .driveDisconnected : end)
             }
             progress.finish()
             // The last step is taken before the result, so none arrives during the next save.
@@ -454,6 +480,28 @@ public final class VideoModel {
             state = result
             saveDidEnd()
         }
+    }
+
+    /// Asks the person whether to keep a recording that holds what its plan leaves out, and waits
+    /// for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer.
+    ///
+    /// - Parameter details: What the recording holds.
+    /// - Returns: Whether to keep it.
+    func askToKeep(_ details: [HeldDetail]) async -> Bool {
+        if let keepsHeldRecording { return keepsHeldRecording }
+        heldDetails = details
+        return await withCheckedContinuation { heldAnswer = $0 }
+    }
+
+    /// Takes the person's answer about the held recording. Does nothing while none is held.
+    ///
+    /// - Parameter keep: Whether to keep it.
+    func answerHeldRecording(keep: Bool) {
+        guard let heldAnswer else { return }
+        self.heldAnswer = nil
+        heldDetails = nil
+        keepsHeldRecording = keep
+        heldAnswer.resume(returning: keep)
     }
 
     /// Moves Record Run on to where a saved recording ended.
