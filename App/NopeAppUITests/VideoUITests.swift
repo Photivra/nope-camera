@@ -29,6 +29,9 @@ extension NopeAppUITests {
         let showsWord = manual.width > 60
         let lenses = ["Ultra Wide", "Wide", "Telephoto"].map { app.buttons[$0] }.filter(\.exists)
             .map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        // Lens buttons in a column, as in the side strip of the iPhone Duo: there is no row, and Manual
+        // Controls shows its letter, because the word is wider than the strip.
+        if lenses.height > lenses.width { return }
         // The room on each side of the centered lens group, in the row's 16-point margins. The
         // simulated telephoto's "No RAW" makes the group wider than most iPhones' own.
         let room = (app.windows.firstMatch.frame.width - 2 * 16 - lenses.width - 2 * 4) / 2
