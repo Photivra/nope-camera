@@ -1005,7 +1005,7 @@ extension View {
 /// the photo area with the notes about the photo, the facts block that opens Photo Details
 /// (``ViewerFacts``), and the actions, Share…, Open in Photos and Close (``ViewerActions``).
 ///
-/// It chooses its arrangement with the camera's rule (``CameraLayout/arrangement(for:isAccessibilitySize:isRegularSize:)``):
+/// It chooses its arrangement with the camera's rule (``CameraLayout/arrangement(for:isAccessibilitySize:isRegularSize:hasSideStrip:)``):
 /// the row under the photo on an iPhone in portrait, the trailing column in wider windows, and
 /// full-width rows at accessibility text sizes. It holds the page shown, whether the controls are hidden, and the
 /// newest photo seen, for New Photo.
