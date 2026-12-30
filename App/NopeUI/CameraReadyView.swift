@@ -1633,8 +1633,18 @@ struct CameraReadyView: View {
                 .scaleEffect(columnShutterDiameter / ShutterButton.diameter)
                 .frame(width: columnShutterDiameter, height: columnShutterDiameter)
             VStack(spacing: NopeSpace.xs) {
-                pauseButton
-                thumbnailOrShowControls
+                if showsPauseButton, !hasSideStrip {
+                    // As far from Pause to Last Photo as from the shutter to Pause (16 and 8
+                    // points on an 11-inch iPad before; the maintainer's request of 2026-12-30:
+                    // the spacing "proportional").
+                    VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
+                        pauseButton
+                        thumbnailOrShowControls
+                    }
+                } else {
+                    pauseButton
+                    thumbnailOrShowControls
+                }
                 // In a side strip the lower part takes only its own height, so the upper part has
                 // the rest and the shutter is low, within the thumb's reach.
                 if !hasSideStrip { Spacer(minLength: 0) }
@@ -1933,7 +1943,11 @@ struct CameraReadyView: View {
                         // was about 7 points from Last Photo and 21 from the shutter).
                         HStack(spacing: 0) {
                             Spacer(minLength: 0)
+                            // One width for Last Photo, the photo button of a recording and
+                            // Show Controls, so Pause doesn't move when one takes another's
+                            // place (the photo button is narrower: Pause moved 1 point).
                             thumbnailOrShowControls
+                                .frame(width: NopeSize.thumbnail)
                             Spacer(minLength: 0)
                             pauseButton
                             Spacer(minLength: 0)
@@ -2072,7 +2086,10 @@ struct CameraReadyView: View {
     /// or past the screen's edge in a lower one (measured in the Simulator).
     private var showsControlsLetter: Bool {
         // In a side strip always: the word is 85 points wide and the strip 84 (Simulator).
-        hasSideStrip
+        // And wherever Pause stands beside it: upright the word left 0 to 2 points on each side
+        // of Pause on the iPhones up to 402 points wide, and Pause moved 11 points when the
+        // controls hid (Simulator, 2026-12-30). The letter stands exactly where Last Photo does.
+        hasSideStrip || showsPauseButton
             || VideoPictureFrame.showsControlsLetter(
                 isVideoOn: model.video.isOn, isSideways: rotation.isSideways, isStacked: layout == .stacked)
     }
