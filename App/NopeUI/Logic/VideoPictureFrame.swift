@@ -58,21 +58,19 @@ enum VideoPictureFrame {
     }
 
     /// How far a wide video's shutter row may go below the camera's space to even the space
-    /// before and after the shutter, in points. Upright it is ``shutterRowReach(bottomInset:)``,
-    /// clear of the Home indicator. Held sideways it is the whole inset, so the shutter stands in
-    /// the middle of the space between the picture's end and the screen's edge (the maintainer's
-    /// decision of 2026-12-30, of the iPhones held sideways: "center the buttons horizontally in
-    /// the column beside the frame... frame does not need to change"): with half the inset the
-    /// shutter was about 8 points from the picture and 22 from the edge on a 402 point iPhone
-    /// (read from an iOS 27.2 Simulator picture). The picture's size still comes from
-    /// ``shutterRowReach(bottomInset:)``, so it is the same in both holds.
+    /// before and after the shutter, in points: the whole inset, so the shutter stands in the
+    /// middle of the space between the picture's end and the screen's edge, upright and held
+    /// sideways (the maintainer's decisions of 2026-12-30, of the iPhones held sideways: "center
+    /// the buttons horizontally in the column beside the frame... frame does not need to
+    /// change", then of the iPhones held upright: "center them vertically in the row under the
+    /// frames"). With half the inset the shutter was about 8 points from the picture and 22 from
+    /// the edge on a 402 point iPhone (read from an iOS 27.2 Simulator picture). The picture's
+    /// size still comes from ``shutterRowReach(bottomInset:)``, so it does not change.
     ///
-    /// - Parameters:
-    ///   - bottomInset: The safe area's inset below the camera's space, in points.
-    ///   - isSideways: Whether the iPhone is held sideways.
+    /// - Parameter bottomInset: The safe area's inset below the camera's space, in points.
     /// - Returns: The furthest the row may go, in points; zero for no inset.
-    static func shutterRowCenteringReach(bottomInset: CGFloat, isSideways: Bool) -> CGFloat {
-        isSideways ? max(bottomInset, 0) : shutterRowReach(bottomInset: bottomInset)
+    static func shutterRowCenteringReach(bottomInset: CGFloat) -> CGFloat {
+        max(bottomInset, 0)
     }
 
     /// The smallest the shutter gets under a wide video's picture, in points: 45 (the maintainer's
