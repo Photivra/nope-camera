@@ -15,6 +15,7 @@
     "footPrivacy": {"md": "Privacy policy", "claims": ["none"]},
     "footSupport": {"md": "Help and support", "claims": ["none"]},
     "footAccessibility": {"md": "Accessibility", "claims": ["none"]},
+    "footFileData": {"md": "What’s in a file", "claims": ["none"]},
     "footDevelopers": {"md": "Developer reference", "claims": ["none"]},
     "footSource": {"md": "Source code on GitHub", "claims": ["none"]},
     "footAppStore": {"md": "App Store", "claims": ["none"]},

@@ -84,6 +84,7 @@ PAGES = [
     ("/privacy/", "privacy/index.html", "privacy"),
     ("/support/", "support/index.html", "support"),
     ("/accessibility/", "accessibility/index.html", "accessibility"),
+    ("/file-data/", "file-data/index.html", "file-data"),
 ]
 
 WRAP = "mx-auto max-w-[66rem] px-4 md:px-6"
@@ -610,6 +611,10 @@ def build(out, preview):
     pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}",
                                       review_url(config) if available else None)
     pages["/accessibility/"] = page_accessibility(accessibility, version)
+    # What a file may hold and what is left out, from docs/file-data.json (the code's own list).
+    file_data = load_helper("site_file_data")
+    file_data_content = content("file-data")
+    pages[file_data.PAGE] = file_data.build(sys.modules[__name__], out, file_data_content, version)
     pages["/404.html"] = page_404(notfound)
     help_pages, help_listed, write_llms = load_helper("site_manual").build(
         sys.modules[__name__], out, base, version, released, content("help"), common_text, plain(home["description"]))
@@ -674,7 +679,8 @@ def build(out, preview):
     public = [path for path, _, _ in PAGES] + help_listed + api_overview
     write_sitemap(out, base, public + api_declarations, released)
     # llms.txt lists the reference's modules, not each declaration: a module's page lists those.
-    (out / "llms.txt").write_text(write_llms(pages, public), encoding="utf-8")
+    (out / "llms.txt").write_text(
+        write_llms(pages, public) + "\n".join(file_data.llms_lines(base, file_data_content)) + "\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     write_manifest(out, icon_svg, touch_icon)
     write_security_txt(out, base, config, released)
@@ -721,7 +727,8 @@ def open_in_new_tab(page_html, addresses, note):
 def nav_items(t, current=None, footer=False, app_store=None):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("/developers/api/", t["footDevelopers"]),
+                 ("/accessibility/", t["footAccessibility"]), ("/file-data/", t["footFileData"]),
+                 ("/developers/api/", t["footDevelopers"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
         store_label = t["footAppStore"]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
