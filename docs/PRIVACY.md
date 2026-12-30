@@ -83,7 +83,9 @@ for any user-facing claim comes from
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds an entry the app
   leaves out, or needs its timecode, the system's movie writer copies the same picture and sound
   into a new file without it, and the copy is read back in the same way. If the entry is still
-  there, the app names it and asks whether to keep the video. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
+  there, the app names it and asks whether to keep the video. If the app closes before the
+  person answers, a video on the device is deleted, and a video on a drive stays there as it was
+  recorded. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
   written through the LUT by the app itself, into the same folder and under the same check; with Also Save
   Unmodified on, a second file without it is recorded beside it, and both are checked. If neither passes, nothing is saved and
   the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
