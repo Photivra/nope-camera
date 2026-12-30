@@ -72,7 +72,11 @@ extension MovieMetadataField {
     /// four-character ones are the user data types of Apple's QuickTime File Format ("User data
     /// atoms") that hold a place, a maker, a model, a program and a date. **Assumption:** the list
     /// holds what the documentation names; which of them a camera writes is settled by the device
-    /// sweep (docs/TESTING.md, "Entry sweep").
+    /// sweep (docs/TESTING.md, "Entry sweep"). The keys from `live-photo.auto` on are named by
+    /// ExifTool's QuickTime Keys table (exiftool.org/TagNames/QuickTime.html, read 2026-12-30), which
+    /// lists what its authors found in files, not by Apple's documentation: a Live Photo's pairing
+    /// and scores, the Photos variation, the orientation, still image time and detected faces of
+    /// timed metadata, the scene's light, and the spatial and style items.
     public static let knownIdentifiers: Set<String> = [
         "com.apple.quicktime.content.identifier", "com.apple.quicktime.camera.identifier",
         "com.apple.quicktime.location.name", "com.apple.quicktime.location.body",
@@ -80,6 +84,20 @@ extension MovieMetadataField {
         "com.apple.quicktime.location.date", "com.apple.quicktime.direction.facing",
         "com.apple.quicktime.direction.motion", "com.apple.quicktime.location.accuracy.horizontal",
         "\u{A9}xyz", "\u{A9}mak", "\u{A9}mod", "\u{A9}swr", "\u{A9}day",
+        "com.apple.quicktime.live-photo.auto", "com.apple.quicktime.live-photo.vitality-score",
+        "com.apple.quicktime.live-photo.vitality-scoring-version", "com.apple.quicktime.live-photo-info",
+        "com.apple.photos.variation-identifier", "com.apple.quicktime.still-image-time",
+        "com.apple.quicktime.video-orientation", "com.apple.quicktime.detected-face",
+        "com.apple.quicktime.detected-face.bounds", "com.apple.quicktime.detected-face.face-id",
+        "com.apple.quicktime.detected-face.roll-angle", "com.apple.quicktime.detected-face.yaw-angle",
+        "com.apple.quicktime.scene-illuminance", "com.apple.quicktime.spatial.format-version",
+        "com.apple.quicktime.spatial.aggressors-seen", "com.apple.quicktime.smartstyle-info",
+        "com.apple.quicktime.smartstyle.rendering-version", "com.apple.quicktime.smartstyle.tone",
+        "com.apple.quicktime.smartstyle.color", "com.apple.quicktime.smartstyle.intensity",
+        "com.apple.quicktime.smartstyle.bypassed", "com.apple.quicktime.smartstyle.cast",
+        "com.apple.quicktime.comment", "com.apple.quicktime.description", "com.apple.quicktime.title",
+        "com.apple.quicktime.keywords", "com.apple.quicktime.displayname", "com.apple.quicktime.rating.user",
+        "com.apple.quicktime.collection.user",
     ]
 
     /// The fields whose text the app writes and the read-back compares; every other field's value

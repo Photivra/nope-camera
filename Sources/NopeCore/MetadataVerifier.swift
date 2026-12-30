@@ -104,14 +104,19 @@ import Foundation
     }
 
     /// The blocks the package knows and never allows beyond a format's own: a JPEG comment, an XMP
-    /// packet where none is written, and a HEIF thumbnail or auxiliary image.
+    /// packet where none is written, a HEIF thumbnail or auxiliary image (depth, disparity, an HDR
+    /// gain map and the mattes of Apple's "Individual image properties"), and a JPEG's second
+    /// application segment that isn't the color profile, where a multi-picture file keeps its
+    /// index of further pictures such as a gain map (CIPA DC-007, Multi-Picture Format).
     static let blockedBlocks: Set<String> = [
-        "jpeg:COM", "jpeg:APP1:XMP", MetadataPlan.heifXMPBlock, "heif:reference:thmb", "heif:reference:auxl",
+        "jpeg:COM", "jpeg:APP1:XMP", MetadataPlan.heifXMPBlock, "heif:reference:thmb", "heif:reference:auxl", "jpeg:APP2",
     ]
 
     /// The ImageIO dictionaries whose every property is known and blocked unless allowed: the
-    /// location, Apple's maker note and IPTC.
-    static let blockedImageIODictionaries: Set<String> = ["{GPS}", MetadataField.makerApple, "{IPTC}"]
+    /// location, Apple's maker note, IPTC and the auxiliary Exif dictionary, which holds serial
+    /// numbers, an owner's name, a firmware name and an image number
+    /// (`kCGImagePropertyExifAuxDictionary`).
+    static let blockedImageIODictionaries: Set<String> = ["{GPS}", MetadataField.makerApple, "{IPTC}", "{ExifAux}"]
 
     /// Whether a violation is an entry the allowlist doesn't know, and not one it knows and blocks.
     ///

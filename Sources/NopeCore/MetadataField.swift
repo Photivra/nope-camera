@@ -138,13 +138,32 @@ extension MetadataField {
     /// `CameraSerialNumber`, `DNGPrivateData`, `RawDataUniqueID`, `OriginalRawFileName` and
     /// `OriginalRawFileData` in the first directory.
     ///
+    /// Added after reading Apple's ImageIO key lists (Exif, TIFF and DNG dictionary keys, read
+    /// 2026-12-30), each by its tag number in the standard: `SubjectDistance`, `ImageNumber`,
+    /// `SecurityClassification`, `ImageHistory`, `RelatedSoundFile`, `SubjectLocation`,
+    /// `DeviceSettingDescription`, `SubjectDistanceRange` and the three `CompositeImage` tags in the
+    /// Exif directory; `ImageDescription`, `PageName`, the XMP packet tag, `LocalizedCameraModel`,
+    /// `MakerNoteSafety`, the two calibration signatures, the profile's names and copyright, the
+    /// preview's program, settings and date, and the three digests of the RAW data in the first
+    /// directory. Added from the names of ExifTool's EXIF tag table (exiftool.org/TagNames/EXIF.html,
+    /// read 2026-12-30): the people and programs of Exif 3.0 (`Photographer`, `ImageEditor`,
+    /// `CameraFirmware` and the three software tags), the surroundings (`AmbientTemperature` to
+    /// `CameraElevationAngle`), and `ProcessingSoftware`, `ImageID`, the five Windows `XP` text
+    /// tags, `OriginalFileName` and `ReelName` in the first directory.
+    ///
     /// **Assumption:** the list holds what the standards name; which of them a camera writes is
     /// settled by the device sweep (docs/TESTING.md, "Entry sweep").
     public static let knownIdentifiers: Set<MetadataAllowlist.TagID> = Set(
-        [0x9286, 0xA420, 0xA430, 0xA431, 0xA435].map { MetadataAllowlist.TagID(.exif, $0) }
-            + [0x010D, 0x013C, 0x83BB, 0x8649, 0xC62F, 0xC634, 0xC65D, 0xC68B, 0xC68C].map {
-                MetadataAllowlist.TagID(.primary, $0)
-            })
+        [
+            0x9286, 0xA420, 0xA430, 0xA431, 0xA435, 0x9206, 0x9211, 0x9212, 0x9213, 0xA004, 0xA214, 0xA40B, 0xA40C, 0xA460,
+            0xA461, 0xA462, 0xA213, 0xA437, 0xA438, 0xA439, 0xA43A, 0xA43B, 0xA43C, 0x9400, 0x9401, 0x9402, 0x9403, 0x9404,
+            0x9405,
+        ].map { MetadataAllowlist.TagID(.exif, $0) }
+            + [
+                0x010D, 0x013C, 0x83BB, 0x8649, 0xC62F, 0xC634, 0xC65D, 0xC68B, 0xC68C, 0x010E, 0x011D, 0x02BC, 0xC615, 0xC635,
+                0xC6F3, 0xC6F4, 0xC6F6, 0xC6F8, 0xC6FE, 0xC716, 0xC717, 0xC718, 0xC719, 0xC71B, 0xC71C, 0xC71D, 0xC7A7,
+                0x000B, 0x800D, 0x9C9B, 0x9C9C, 0x9C9D, 0x9C9E, 0x9C9F, 0xC573, 0xC789,
+            ].map { MetadataAllowlist.TagID(.primary, $0) })
     /// ImageIO's IPTC dictionary, `kCGImagePropertyIPTCDictionary`. ImageIO mirrors the artist
     /// and copyright into it when it writes a HEIF.
     static let iptc = "{IPTC}"
