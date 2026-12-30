@@ -233,7 +233,9 @@ The maintainer's decision of 2026-12-29 ("when space allows move the overlayed i
 the column layout the room for Video's status counts the space above the picture's area and the black bar a
 video leaves inside it, and the rows stand at the video's own edge. The gap is 8 pt, or what the space
 leaves down to 4 pt. With the controls in a side strip (1.10) a video has its own shape and fills the
-height, so there the status stays on the picture. Photo is unchanged. Not compiled or run.
+height, so there the status stays on the picture. Photo follows the same rule since 2026-12-30: its format
+above the picture and its drive strip under it where the space holds both, as on an iPad held upright and
+the iPhone Duo closed or open and turned. Not compiled or run.
 
 ### 1.12 Open gate: the status above the picture on an iPhone (1.3.0, issue 439)
 
