@@ -210,8 +210,8 @@ extension NopeAppUITests {
         makeSceneActive { showsPicture(app) }
     }
 
-    /// Under a theme other than Standard the cover is still black with the mark: it reads only
-    /// fixed colors (issue #138; docs/plans/notes-1.1/I.md).
+    /// Under a theme other than Standard the cover is still black with the mark; only the mark's
+    /// period takes the theme's color (`StartIndicatorTests`).
     @MainActor
     func testPrivacyCoverStaysBlackInATheme() throws {
         let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSettings.appearance", "white"])

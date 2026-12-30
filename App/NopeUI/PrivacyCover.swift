@@ -20,7 +20,8 @@ extension EnvironmentValues {
 /// - **The look:** ``NopeColor/privacyCover`` (black) with ``StartMark`` at ``NopeSize/startMark``,
 ///   centered in the space it covers, which for a full-screen screen is the window, as the launch
 ///   screen draws it (`docs/design/LAUNCH-SCREEN.md`, 5). No text, so no text size applies. The
-///   colors are fixed tokens: the cover does not follow the Appearance theme (section 10.2).
+///   cover is black in every Appearance theme (section 10.2); only the mark's period takes the
+///   theme's color (``NopeColor/coverMarkPeriod(drawing:)``).
 /// - **Night Mode:** drawn through ``NightModeStyle``, so the black stays black and the mark is the
 ///   night red; no other color is drawn.
 /// - **Assistive technologies:** hidden, and it announces nothing (decision 46). The elements under
@@ -42,7 +43,7 @@ struct PrivacyCover: View {
     var body: some View {
         ZStack {
             NopeColor.privacyCover
-            StartMark()
+            StartMark(on: .cover)
                 .frame(width: NopeSize.startMark, height: NopeSize.startMark)
         }
         .ignoresSafeArea()

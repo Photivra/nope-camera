@@ -1893,8 +1893,8 @@ The app's first frames match it. `CameraScreen`'s background is `NopeColor.launc
 the window's dark style, which the app applies a turn of the main actor later. Before the
 camera state is known (`.starting`) it draws only that background: no spinner and no Settings
 button. While `CameraModel.isFirstStart` is `true` it shows `StartIndicator` over the whole
-screen: `StartMark`, the same three shapes in the icon's fixed colors (white in night mode, so
-night mode's multiply makes it red), with its center at the window's center, and, once the
+screen: `StartMark`, the same three shapes in the icon's colors with Standard and in the theme's
+text color in another theme (white in night mode, so night mode's multiply makes it red), with its center at the window's center, and, once the
 camera is ready and starting, "Starting the camera…" under it on a black plate; the session's
 spinner (`SessionStatusView`) isn't drawn meanwhile. Nothing is drawn under the plate: in the
 scrolling layout (accessibility text sizes) `CameraReadyView` lays out everything that scrolls

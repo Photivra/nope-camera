@@ -381,7 +381,7 @@ extension View {
 /// exactly its 1.0.0 value, the system colors included; with another theme, its color from the
 /// theme's palette (`NopeThemePalette`). The fixed tokens are the same in every theme: warnings
 /// and Stop, Night Mode's colors, focus peaking, the guides drawn on the picture, the privacy
-/// covers and the launch mark. The call sites don't change.
+/// covers' black, and the launch image's own colors. The call sites don't change.
 ///
 /// Night mode keeps `NightModeStyle`, which multiplies everything by pure red: a view under it
 /// draws ``nightInk`` for the night red and uses ``nightOutlineUnderMultiply`` for an outline.
@@ -880,14 +880,51 @@ enum NopeColor {
     /// screen in the light and the dark appearance (docs/design/LAUNCH-SCREEN.md, 6.1).
     static var launchBackground: Color { Color(.sRGB, red: 0, green: 0, blue: 0) }
 
-    /// The app icon's `#EDEDEE`: the frame and the "n" of the launch mark (``StartMark``). Fixed,
-    /// like the launch image, which can't follow Increase Contrast.
+    /// The app icon's `#EDEDEE`: the frame and the "n" of the launch mark (``StartMark``) with
+    /// Standard, and on the privacy cover in every theme. Fixed, like the launch image, which
+    /// can't follow Increase Contrast. During the first start in another theme:
+    /// ``startMark(drawing:)``.
     static var mark: Color { Color(.sRGB, red: 0xED / 255, green: 0xED / 255, blue: 0xEE / 255) }
 
-    /// The app icon's `#40C8E0`: the period of the launch mark. Fixed: the system teal of
-    /// ``fact`` changes with Increase Contrast, and the launch image can't. The icon's color,
-    /// not a verified fact.
+    /// The app icon's `#40C8E0`: the period of the launch mark with Standard. Fixed: the system
+    /// teal of ``fact`` changes with Increase Contrast, and the launch image can't. The icon's
+    /// color, not a verified fact. In another theme: ``startMarkPeriod(drawing:)`` and
+    /// ``coverMarkPeriod(drawing:)``.
     static var markPeriod: Color { Color(.sRGB, red: 0x40 / 255, green: 0xC8 / 255, blue: 0xE0 / 255) }
+
+    /// The frame and the "n" of the mark during the camera's first start, on the theme's own
+    /// colors: ``mark`` with Standard, the theme's text color in another theme.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func startMark(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        themed(mark, \.label, drawing: drawn)
+    }
+
+    /// The mark's period during the camera's first start: ``markPeriod`` with Standard, the
+    /// theme's accent (its text color) in another theme, as ``fact`` is.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func startMarkPeriod(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        themed(markPeriod, \.accent, drawing: drawn)
+    }
+
+    /// The mark's period on the privacy cover, which is black in every theme: ``markPeriod``
+    /// with Standard, the lighter of the theme's two colors in another theme
+    /// (`NopeTheme.lighterColor`), such as Pink's pink or Purple's yellow.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func coverMarkPeriod(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        drawn.theme.isStandard ? markPeriod : Color(drawn.theme.lighterColor)
+    }
 
     /// Every color token whose name is a row of docs/design/tokens.md, for the tests and the
     /// gallery. The colors this file adds are in ``additional``.

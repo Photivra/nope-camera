@@ -231,6 +231,12 @@ public struct NopeTheme: Hashable, Sendable, Codable {
         foreground.relativeLuminance < background.relativeLuminance
     }
 
+    /// The lighter of the theme's two colors: the one that shows on the privacy cover's black,
+    /// where a light theme's own text, such as Pink's black, can't be seen.
+    public var lighterColor: NopeRGB {
+        prefersLightAppearance ? background : foreground
+    }
+
     /// Every color of the interface, worked out from this theme's colors.
     public var palette: NopeThemePalette {
         NopeThemePalette(background: background, foreground: foreground, accent: accent)
