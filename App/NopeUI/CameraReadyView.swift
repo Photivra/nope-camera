@@ -152,6 +152,8 @@ struct CameraReadyView: View {
     @State private var columnStatusHeight: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight: CGFloat = 0
+    /// The measured space beside the column of controls, in points.
+    @State private var columnAreaSize = CGSize.zero
     /// The measured height of the drive strip in the column layout in Photo, in points.
     @State private var columnDriveStripHeight: CGFloat = 0
     /// The measured height of a wide video's status row, in points (``wideVideoStatus``).
@@ -1292,12 +1294,13 @@ struct CameraReadyView: View {
             ZStack {
                 if hasSideStrip {
                     columnPicture
-                } else if model.video.isOn {
+                } else if columnVideoTakesWholeSpace {
                     // A video has its own shape in all the space beside the column, less the
                     // room its status needs above it and its format line under it, so both stay
                     // off the picture (the maintainer's request of 2026-12-30: "there is room
                     // for the frame to be bigger", of a 16:9 video upright on the open iPhone
-                    // Duo, which was fitted inside a photo's area and filled 0.61 of the height).
+                    // Duo, which was fitted inside a photo's area and filled 0.61 of the height),
+                    // where that makes it no smaller (``columnVideoTakesWholeSpace``).
                     columnPicture
                         .padding(.vertical, columnStatusRoom)
                 } else {
@@ -1309,8 +1312,9 @@ struct CameraReadyView: View {
             }
             // As much black on the picture's far side as up to the controls, and above it as
             // under it.
-            .offset(x: columnPictureShift, y: sideStripPictureDrop)
+            .offset(x: columnPictureShift, y: columnPictureDrop)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { columnAreaSize = $0 }
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
@@ -1449,18 +1453,35 @@ struct CameraReadyView: View {
         return columnOutsideHeight + NopeSpace.xs + NopeSpace.xxs
     }
 
-    /// How far the picture beside a side strip is moved down, in points, toward the middle of
-    /// the screen's height: the Home indicator's inset is black under the picture that the space
-    /// above it doesn't have (the maintainer's decision of 2026-12-30: "the frame should be
-    /// vertically centered in the dead space around it", and "don't do it at the cost of a
-    /// smaller frame"). The picture keeps its size, so it moves only as far as the space under
-    /// it reaches, less what hangs there (the format line, the drive strip): a picture as tall
-    /// as the space stays where it is.
-    private var sideStripPictureDrop: CGFloat {
-        guard hasSideStrip, pictureFrame.height > 0 else { return 0 }
-        let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
-        let free = (size.height - pictureFrame.height) / 2 - (hangsUnder ? columnOutsideHeight + columnOutsideGap : 0)
-        return VideoPictureFrame.centeringShift(larger: bottomInset, smaller: topInset, limit: free)
+    /// Whether a video has all the space beside the column, with room above and under it for
+    /// its status and format line: in Video without a side strip, where the picture is then no
+    /// smaller than fitted in a photo's area
+    /// (``VideoPictureFrame/columnVideoTakesWholeSpace(area:photoRatio:videoRatio:room:)``).
+    private var columnVideoTakesWholeSpace: Bool {
+        model.video.isOn && VideoPictureFrame.columnVideoTakesWholeSpace(
+            area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), videoRatio: columnPictureAspectRatio,
+            room: columnStatusRoom)
+    }
+
+    /// How far the column layout's picture is moved down (or, negative, up), in points, toward
+    /// the middle of the screen's height: the safe area's insets are black the eye adds above
+    /// and under the picture, and they differ (the Home indicator under a side strip's picture;
+    /// the clock's band above the open iPhone Duo's, turned: 138 points above and 90 under,
+    /// measured in the Simulator). The maintainer's decisions of 2026-12-30: "the frame should
+    /// be vertically centered in the dead space around it", and "don't do it at the cost of a
+    /// smaller frame". The picture keeps its size, so it moves only as far as the space on that
+    /// side reaches, less what stands there (the status above; the format line or the drive
+    /// strip under): a picture as tall as the space stays where it is.
+    private var columnPictureDrop: CGFloat {
+        guard layout == .column, pictureFrame.height > 0 else { return 0 }
+        let outside = columnOutsideHeight + columnOutsideGap
+        if bottomInset >= topInset {
+            let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
+            return VideoPictureFrame.centeringShift(
+                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture - (hangsUnder ? outside : 0))
+        }
+        return -VideoPictureFrame.centeringShift(
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0))
     }
 
     /// The gap between the picture and Video's status beside it

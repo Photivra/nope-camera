@@ -272,6 +272,29 @@ enum VideoPictureFrame {
         heights.prefix(max(count, 0)).reduce(0) { $0 + $1 + gap }
     }
 
+    /// Whether a video beside the column of controls is given its own shape in all the space,
+    /// with room kept above and under it for its status and its format line, and not fitted
+    /// inside a photo's area: only where that doesn't make it smaller (the maintainer's
+    /// decisions of 2026-12-30: "there is room for the frame to be bigger", and of centering and
+    /// moving labels, "don't do it at the cost of a smaller frame"). Measured in the Simulator
+    /// before this rule: an iPad mini held upright went from 477 × 848 to 559 × 994 points with
+    /// the room, and held sideways with open gate from 939 × 672 down to 827 × 592.
+    ///
+    /// - Parameters:
+    ///   - area: The space beside the column, in points.
+    ///   - photoRatio: A photo's shape as the space lies, width to height.
+    ///   - videoRatio: The video's shape lying the same way, width to height.
+    ///   - room: The room kept above the picture, and the same under it, in points.
+    /// - Returns: Whether the video is at least as tall with the room as fitted in a photo's
+    ///   area; false before the area or a shape is known.
+    static func columnVideoTakesWholeSpace(area: CGSize, photoRatio: CGFloat, videoRatio: CGFloat, room: CGFloat) -> Bool {
+        guard area.width > 0, area.height > 0, photoRatio > 0, videoRatio > 0 else { return false }
+        let photoHeight = min(area.height, area.width / photoRatio)
+        let inPhotoArea = min(photoHeight, min(area.width, photoHeight * photoRatio) / videoRatio)
+        let withRoom = min(area.height - 2 * max(room, 0), area.width / videoRatio)
+        return withRoom >= inPhotoArea
+    }
+
     /// How far the picture is moved toward the side with more empty space, in points, so that
     /// the space on both sides of it looks the same (the maintainer's request of 2026-12-30:
     /// "Where possible in photo and video mode try to keep dead space on either side of the frame

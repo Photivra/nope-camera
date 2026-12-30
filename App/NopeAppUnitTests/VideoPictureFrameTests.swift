@@ -244,6 +244,28 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.heightOfRowsAbovePicture(heights: [44, 30], count: -1, gap: 8) == 0)
     }
 
+    /// An iPad mini's space beside the column, by the Simulator's measurements of 2026-12-30:
+    /// about 636 × 1089 points upright and 1029 × 700 sideways.
+    @Test func aColumnVideoTakesTheWholeSpaceOnlyWhereItIsNoSmaller() {
+        let upright = CGSize(width: 636, height: 1089)
+        // 16:9 upright: 848 points tall in the photo's area, 977 with 56 points of room.
+        #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 3.0 / 4, videoRatio: 9.0 / 16, room: 56))
+        // With 121 points of room it would be 847 points tall: smaller.
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 3.0 / 4, videoRatio: 9.0 / 16, room: 121))
+        let sideways = CGSize(width: 1029, height: 700)
+        // Open gate sideways fills the height in the photo's area; room would make it smaller.
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 1.397, room: 56))
+        // 16:9 sideways is as wide as the space either way: the same size counts as no smaller.
+        #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 16.0 / 9, room: 56))
+        // No room asked for, or a negative one: never smaller.
+        #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: sideways, photoRatio: 4.0 / 3, videoRatio: 1.397, room: -5))
+        // Nothing measured yet.
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: .zero, photoRatio: 0.75, videoRatio: 0.5625, room: 56))
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: CGSize(width: 10, height: 0), photoRatio: 0.75, videoRatio: 0.5625, room: 0))
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 0, videoRatio: 0.5625, room: 56))
+        #expect(!VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 0.75, videoRatio: 0, room: 56))
+    }
+
     /// An iPad's column: 22 points more on the controls' side, so 11 toward them. A photo on a
     /// 440 point wide iPhone held sideways: 106 points at the far end and 14 at the lens row, with
     /// the status line's 44 points free.
