@@ -771,7 +771,7 @@ struct CameraReadyView: View {
                 .padding(.horizontal, NopeSpace.m)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusLineHeight = $0 }
             StackedMiddle(
-                width: size.width, bandsOverlayPicture: bandsOverlayPicture,
+                width: size.width, bandsOverlayPicture: bandsOverlayPicture, dimsBands: showsControls,
                 picture: { pictureArea(isColumn: false) },
                 bands: {
                     if isQuickMenuOpen || !showsControls {
@@ -1337,12 +1337,22 @@ struct CameraReadyView: View {
         LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
             HStack(spacing: NopeSpace.xs) {
                 formatChip
-                if showsControls, model.video.isOn { soundStatus }
+                // Beside a side strip the row is only as wide as the picture: with REC, the
+                // format and the meter it ran past it, under the front camera (closed iPhone Duo,
+                // open gate). There the meter is on the picture in every state, so it never
+                // changes place (``columnMeterOnPicture``).
+                if showsControls, model.video.isOn, !hasSideStrip { soundStatus }
             }
             pillsAndDriveMode
         }
         .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnStatusHeight = $0 }
+    }
+
+    /// Whether the sound meter is on the picture while the rest of Video's status lies above it:
+    /// beside a side strip, where the row above the picture has no room for it.
+    private var columnMeterOnPicture: Bool {
+        hasSideStrip && model.video.isOn && showsControls
     }
 
     /// The column layout's format line in Video: size, frame rate and time left. Its height is
@@ -2036,7 +2046,7 @@ struct CameraReadyView: View {
                 ) {
                     if isColumn {
                         // Above the picture where the space there holds it (``columnStatusLiesOutside``).
-                        if !columnStatusLiesOutside { columnStatus }
+                        if !columnStatusLiesOutside { columnStatus } else if columnMeterOnPicture { soundStatus }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
                         // it. Upright, the sound meter and the format line are under it as one row;
@@ -2929,6 +2939,11 @@ struct StackedMiddle<Picture: View, Bands: View>: View {
     /// (``CameraLayout/bandsOverlayPicture(in:bandsHeight:)``).
     let bandsOverlayPicture: Bool
 
+    /// Whether the bands have their backing where they overlay the picture: not in clean view,
+    /// where their space is kept empty and nothing lies on the picture's end (85 points of it
+    /// stayed dimmed on a 375 x 667 screen).
+    let dimsBands: Bool
+
     /// The picture with its overlays.
     let picture: Picture
 
@@ -2940,11 +2955,16 @@ struct StackedMiddle<Picture: View, Bands: View>: View {
     /// - Parameters:
     ///   - width: The width of the picture, in points.
     ///   - bandsOverlayPicture: Whether the bands overlay the bottom of the picture.
+    ///   - dimsBands: Whether the bands have their backing there. `true` by default.
     ///   - picture: The picture with its overlays.
     ///   - bands: The lens row and the drive strip.
-    init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder bands: () -> Bands) {
+    init(
+        width: CGFloat, bandsOverlayPicture: Bool, dimsBands: Bool = true, @ViewBuilder picture: () -> Picture,
+        @ViewBuilder bands: () -> Bands
+    ) {
         self.width = width
         self.bandsOverlayPicture = bandsOverlayPicture
+        self.dimsBands = dimsBands
         self.picture = picture()
         self.bands = bands()
     }
@@ -2957,8 +2977,12 @@ struct StackedMiddle<Picture: View, Bands: View>: View {
                 picture
                     .aspectRatio(1 / CameraLayout.photoAspectRatio, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                bands
-                    .nopeBackground(.rowOverlay, in: Rectangle())
+                if dimsBands {
+                    bands
+                        .nopeBackground(.rowOverlay, in: Rectangle())
+                } else {
+                    bands
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
