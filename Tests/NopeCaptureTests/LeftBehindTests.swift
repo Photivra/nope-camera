@@ -57,7 +57,7 @@ struct LeftBehindTests {
     /// leaves behind is gone at the next launch.
     @Test func aSimulatedRecordingIsInTheSweptFolder() async throws {
         #expect(SimulatedCaptureBackend.recordingFolder == TemporaryFiles.Folder.recording.rawValue)
-        let backend = SimulatedCaptureBackend(permission: .authorized)
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         var events = backend.events.makeAsyncIterator()
         try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil)
         await backend.stopRecording()
