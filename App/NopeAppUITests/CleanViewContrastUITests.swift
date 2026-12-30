@@ -191,22 +191,15 @@ extension NopeAppUITests {
         return (app, show)
     }
 
-    /// Checks the Controls button's label, size, target and trait: VoiceOver reads Show Controls,
-    /// the capsule is 44 points high (``NopeSize/capsuleLarge``) and at least 44 wide, and it is
-    /// a button, not a switch that is on. On a sideways iPhone (`isTurned`) the capsule is turned
-    /// upright, so its frame is taller than wide.
+    /// Checks the Controls button's label, size, target and trait: VoiceOver reads Show Controls, the
+    /// button is the round "C" everywhere (the maintainer's decision of 2026-12-30), as large as Last
+    /// Photo, whose place it takes (52 points, ``NopeSize/thumbnail``), and it is a button, not a
+    /// switch that is on.
     @MainActor
-    private func checkControlsButton(
-        _ show: XCUIElement, isTurned: Bool = false, file: StaticString = #filePath, line: UInt = #line
-    ) {
+    private func checkControlsButton(_ show: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(show.label, "Show Controls", file: file, line: line)
-        let frame = show.frame
-        // The round "C" is as large as Last Photo, whose place it takes (52 points, `NopeSize.thumbnail`).
-        let isRound = abs(frame.width - frame.height) <= 0.5
-        XCTAssertEqual(isTurned ? frame.width : frame.height, isRound ? 52 : 44, accuracy: 0.5, "the button's height, \(frame)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        // The round "C" everywhere (the maintainer's decision of 2026-12-30), never the word.
-        XCTAssertTrue(isRound, "the round C, not a word: \(frame)", file: file, line: line)
+        XCTAssertTrue(isRoundButton(show), "the round C, not a word: \(show.frame)", file: file, line: line)
+        XCTAssertEqual(show.frame.height, 52, accuracy: 0.5, "the button's height, \(show.frame)", file: file, line: line)
         XCTAssertTrue(show.isHittable, file: file, line: line)
         XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
     }
@@ -297,9 +290,10 @@ extension NopeAppUITests {
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(window.contains(increased.frame), "the Increase Contrast sample is wholly on screen")
             XCTAssertTrue(window.contains(normal.frame), "the normal sample is wholly on screen")
-            XCTAssertEqual(increased.frame.height, 44, accuracy: 0.5)
-            XCTAssertEqual(normal.frame.height, 44, accuracy: 0.5)
-            XCTAssertGreaterThan(increased.frame.width, 44, "a word, not a disc")
+            for sample in [increased, normal] {
+                XCTAssertEqual(sample.frame.height, 52, accuracy: 0.5, "the round C")
+                XCTAssertTrue(isRoundButton(sample), "the round C, not a word: \(sample.frame)")
+            }
             XCTAssertFalse(normal.isSelected)
 
             let (plain, _) = try measureCapsule(app, normal)
@@ -373,14 +367,12 @@ extension NopeAppUITests {
         return frame
     }
 
-    /// The word grows with the text size up to XXXL and stops there (the Large Content Viewer
-    /// shows it larger): at XS, the default, XXXL and the largest accessibility size the button
-    /// stays inside the window, off the shutter and 44 points high, and at the largest size it is
-    /// no wider than at XXXL. The audit passes at the largest size.
+    /// The round "C" keeps its size at every text size (the Large Content Viewer shows its name
+    /// larger): at XS, the default, XXXL and the largest accessibility size the button stays inside
+    /// the window, off the shutter and 52 points wide and high, and its letter stands out by 7:1.
+    /// The audit passes at the largest size.
     @MainActor
     func testShowControlsFitsAtEveryTextSize() throws {
-        var widths: [String: CGFloat] = [:]
-        var isRound = false
         for (name, arguments) in [
             ("XS", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXS"]), ("default", []),
             ("XXXL", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]), ("largest", Self.largestTextSize),
@@ -392,20 +384,13 @@ extension NopeAppUITests {
             NSLog("Controls at %@: %@, shutter %@, window %@", name, "\(frame)", "\(shutter)", "\(window)")
             XCTAssertTrue(window.contains(frame), "inside the window at \(name): \(frame)")
             XCTAssertFalse(frame.intersects(shutter), "off the shutter at \(name): \(frame), \(shutter)")
-            widths[name] = frame.width
-            isRound = isRound || isRoundButton(show)
+            let (measure, _) = try measureCapsule(app, show)
+            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the letter at \(name)")
             if name == "largest" {
                 try audit(app)
             }
             app.terminate()
         }
-        // The round "C" of the column layout keeps its size; it fits and is off the shutter, above.
-        guard !isRound else { return }
-        let xs = try XCTUnwrap(widths["XS"]), standard = try XCTUnwrap(widths["default"])
-        let xxxl = try XCTUnwrap(widths["XXXL"]), largest = try XCTUnwrap(widths["largest"])
-        XCTAssertLessThan(xs, standard, "the word grows with the text size")
-        XCTAssertLessThan(standard, xxxl, "the word grows with the text size")
-        XCTAssertLessThanOrEqual(largest, xxxl + 0.5, "capped at XXXL")
     }
 
     /// On a sideways iPhone the button is the round "C", inside the 88-point row, and the shutter is
@@ -423,7 +408,7 @@ extension NopeAppUITests {
             let frame = show.frame
             let shutter = app.buttons["Take Photo"].frame
             NSLog("Controls sideways %@: %@, shutter %@ (upright %@)", "\(arguments)", "\(frame)", "\(shutter)", "\(upright)")
-            checkControlsButton(show, isTurned: true)
+            checkControlsButton(show)
             // Held sideways the button is the round "C", as large as Last Photo.
             XCTAssertEqual(frame.width, 52, accuracy: 0.5, "turned: the round C, 52 wide")
             XCTAssertLessThanOrEqual(frame.height, 88, "inside the 88-point row")
