@@ -240,12 +240,15 @@ enum VideoPictureFrame {
     ///   - space: The space above the picture when it stands on the lens row
     ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
     ///   - topInset: The safe area's inset above the camera's space, in points.
+    ///   - lensButtonInset: How far inside their row the lens buttons begin, in points: black the
+    ///     eye adds to the lens row's side (6 points measured in the Simulator, where the black
+    ///     was that much wider on that side without it).
     ///   - isSideways: Whether the iPhone is held sideways.
-    /// - Returns: The whole space upright; sideways half of what the space is larger than the
-    ///   inset by, and zero where the inset alone is as large or larger.
-    static func pictureDrop(space: CGFloat, topInset: CGFloat, isSideways: Bool) -> CGFloat {
+    /// - Returns: The whole space upright; sideways the drop that leaves as much black up to the
+    ///   lens buttons as up to the screen's far edge, from zero to the whole space.
+    static func pictureDrop(space: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, isSideways: Bool) -> CGFloat {
         guard isSideways else { return space }
-        return max((space - topInset) / 2, 0)
+        return min(max((space + lensButtonInset - topInset) / 2, 0), space)
     }
 
     /// How many of the status's rows lie above a wide video's picture, counted from the first: as

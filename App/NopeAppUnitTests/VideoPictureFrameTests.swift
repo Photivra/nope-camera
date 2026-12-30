@@ -213,14 +213,16 @@ struct VideoPictureFrameTests {
                 pictureHeight: 800, spaceHeight: 860, lensRowHeight: 56, shutterRowHeight: 88, lensRowUnderPicture: true) == 0)
     }
 
-    /// 440 points wide: 101 points of space and a 62 point inset, so 81.5 points of black on
-    /// each side of the picture held sideways.
+    /// 440 points wide: 101 points of space, a 62 point inset and lens buttons 6 points inside
+    /// their row, so 84.5 points of black on each side of the picture held sideways.
     @Test func heldSidewaysThePictureIsCenteredInTheBlackAroundIt() {
-        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, isSideways: false) == 101)
-        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, isSideways: true) == 19.5)
-        #expect(VideoPictureFrame.pictureDrop(space: 60, topInset: 50, isSideways: true) == 5)
-        #expect(VideoPictureFrame.pictureDrop(space: 40, topInset: 62, isSideways: true) == 0)
-        #expect(VideoPictureFrame.pictureDrop(space: 0, topInset: 20, isSideways: true) == 0)
+        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, lensButtonInset: 6, isSideways: false) == 101)
+        #expect(VideoPictureFrame.pictureDrop(space: 101, topInset: 62, lensButtonInset: 6, isSideways: true) == 22.5)
+        #expect(VideoPictureFrame.pictureDrop(space: 60, topInset: 50, lensButtonInset: 6, isSideways: true) == 8)
+        #expect(VideoPictureFrame.pictureDrop(space: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 0)
+        #expect(VideoPictureFrame.pictureDrop(space: 0, topInset: 20, lensButtonInset: 6, isSideways: true) == 0)
+        // Never further down than onto the lens row.
+        #expect(VideoPictureFrame.pictureDrop(space: 2, topInset: 0, lensButtonInset: 6, isSideways: true) == 2)
     }
 
     @Test func asManyStatusRowsLieAboveThePictureAsTheSpaceHolds() {

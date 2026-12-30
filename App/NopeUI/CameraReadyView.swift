@@ -113,7 +113,7 @@ struct CameraReadyView: View {
 
     /// The safe area's inset above the camera's space, in points: the black around the clock,
     /// which counts as empty space beside a wide video's picture held sideways
-    /// (``VideoPictureFrame/pictureDrop(space:topInset:isSideways:)``).
+    /// (``VideoPictureFrame/pictureDrop(space:topInset:lensButtonInset:isSideways:)``).
     @State private var topInset: CGFloat = 0
 
     /// How far a wide video's picture was moved down when the recording under way started, or
@@ -886,10 +886,11 @@ struct CameraReadyView: View {
     }
 
     /// The picture's place by how the iPhone is held now
-    /// (``VideoPictureFrame/pictureDrop(space:topInset:isSideways:)``).
+    /// (``VideoPictureFrame/pictureDrop(space:topInset:lensButtonInset:isSideways:)``).
     private var measuredWideVideoPictureDrop: CGFloat {
         VideoPictureFrame.pictureDrop(
-            space: wideVideoSpaceAbovePicture, topInset: topInset, isSideways: rotation.isSideways)
+            space: wideVideoSpaceAbovePicture, topInset: topInset,
+            lensButtonInset: max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0), isSideways: rotation.isSideways)
     }
 
     /// How many of a wide video's status rows lie above the picture: the status first, then the
@@ -1383,7 +1384,10 @@ struct CameraReadyView: View {
     /// by the taller of the two.
     private var columnStatusLiesOutside: Bool {
         VideoPictureFrame.liesOutsidePicture(
-            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: 2 * NopeSpace.xxs,
+            // The rows' visible backing is 28 points in a 44 point target (measured), so with 2
+            // points beside the target it has 10 on each side. 51.7 points hold it on the open
+            // iPhone Duo, turned.
+            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
             isSideways: rotation.isSideways)
     }
 
