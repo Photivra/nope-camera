@@ -375,14 +375,15 @@ struct VideoModelTests {
         #expect(model.appliedPictureStyle?.id == model.saveSettings.pictureStyle?.id)
     }
 
-    /// A model in Video with standard video, which takes styles, and two of them to choose from.
-    static func styledModel(_ backend: ScriptedVideoBackend) async throws -> (CameraModel, [PictureStyle]) {
+    /// A model in Video with standard video, which takes styles, and two of them to choose from. A test
+    /// may bring the model, not started.
+    static func styledModel(_ backend: ScriptedVideoBackend, model given: CameraModel? = nil) async throws -> (CameraModel, [PictureStyle]) {
         let styles = try [1, 2].map {
             PictureStyle(
                 id: PictureStyleLibraryTests.id($0), name: "S\($0)", isEnabled: true,
                 table: try #require(try PhotoSaverStyleTests.style().table))
         }
-        let model = Self.model(backend)
+        let model = given ?? Self.model(backend)
         model.video.pictureStyleOptions = PhotoSaverStyleTests.options
         model.pictureStyles = PictureStyleLibrary(styles: styles, capacity: 2)
         var settings = VideoSettings()

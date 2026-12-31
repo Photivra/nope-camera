@@ -400,6 +400,12 @@ public final class CameraModel {
     /// The start of the camera in progress and the ones asked for meanwhile (`startSession()`).
     @ObservationIgnored var cameraStarts = CameraStarts()
 
+    /// How many changes of what the camera runs are under way, from the moment one is asked for until the
+    /// camera has it. iOS ends a recording whose camera is set up again, so a recording starts only while
+    /// this is 0 (``startRecording()``), and a change waits for a recording's end
+    /// (``cameraModeChangeBlocker``).
+    var cameraChanges = 0
+
     /// The latest change of the scene phase being applied (``sceneDidChange(isInBackground:)``),
     /// which the next change waits for, so the changes apply in the order they happened.
     @ObservationIgnored var sceneChange: Task<Void, Never>?
@@ -1086,6 +1092,8 @@ public final class CameraModel {
     /// older start could configure the camera last, or its error could be shown over a camera that
     /// runs.
     func startSession() async {
+        cameraChanges += 1
+        defer { cameraChanges -= 1 }
         // This start takes the place of a restart that waits after a runtime error.
         errorRestarts.cameraStarts()
         guard !cameraStarts.isRunning else {

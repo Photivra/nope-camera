@@ -238,7 +238,9 @@ extension CameraModel {
     /// chosen just before the record button is pressed. During a recording the change waits for its end.
     func followVideoLook() {
         guard videoLookChange == nil, needsOtherVideoFiles else { return }
+        cameraChanges += 1
         videoLookChange = Task {
+            defer { cameraChanges -= 1 }
             repeat { await applyWaitingVideoChanges() } while needsOtherVideoFiles && cameraModeChangeBlocker == nil
             videoLookChange = nil
         }
@@ -309,6 +311,8 @@ extension CameraModel {
         else { return }
         // The astro helper sets the camera for its own long exposures; it is photo only.
         if mode == .video, astro.isOn { await handle(AstroIntent.setOn(false)) }
+        cameraChanges += 1
+        defer { cameraChanges -= 1 }
         enterCameraMode(mode)
         if mode == .photo { video.plan = nil }
         // The time left is worked out from the free space.
@@ -347,7 +351,7 @@ extension CameraModel {
     /// to a mode that is offered, and restarts the camera when it would record something else.
     ///
     /// Called when either changes and when a recording ends. A photo or series in progress is
-    /// waited for.
+    /// waited for, also one that began while the microphone access was read.
     func applyWaitingVideoChanges() async {
         // Nothing to apply in Photo while the offer allows it.
         guard video.isOn || !video.offer.allows(.photo) else { return }
@@ -355,6 +359,8 @@ extension CameraModel {
             waitToApplyVideoChanges()
             return
         }
+        cameraChanges += 1
+        defer { cameraChanges -= 1 }
         let mode = video.offer.mode(for: video.mode)
         if mode != video.mode {
             await setCameraMode(mode)
@@ -362,6 +368,10 @@ extension CameraModel {
         }
         guard video.isOn, sessionStatus != .stopped else { return }
         await askForMicrophoneIfNeeded()
+        guard cameraModeChangeBlocker == nil else {
+            waitToApplyVideoChanges()
+            return
+        }
         let request = selectedLens.flatMap(videoRequest)
         guard request != runningVideoRequest else {
             // The one video setting that reaches a running camera with its controls.
@@ -537,12 +547,30 @@ extension CameraModel {
             previewWasReleased: !isInForeground && contents?.preview != nil)
     }
 
+    /// The longest a recording waits for the camera to have a change, in seconds. An assumption, to be
+    /// confirmed on a device: on an iPhone 16 Pro Max a change took about 3 seconds.
+    static let recordingChangeWaitSeconds = 10.0
+
     /// Starts a recording, if one can start now.
+    ///
+    /// While the camera is being set up for a change, the recording waits for it, and then has it. Another
+    /// press meanwhile changes nothing. When the camera can't record after the change, or doesn't have it
+    /// within ``recordingChangeWaitSeconds``, the state says that nothing was recorded.
     func startRecording() async {
         // A style chosen a moment ago: the camera has to be ready for the files it makes.
         followVideoLook()
-        await videoLookChange?.value
-        guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
+        guard !video.waitsToStart else { return }
+        let waits = cameraChanges > 0
+        video.waitsToStart = waits
+        let hasChanges =
+            waits
+            ? await ChangeWaiter.wait(timeoutSeconds: Self.recordingChangeWaitSeconds, sleep: drive.sleep) { self.cameraChanges == 0 }
+            : true
+        video.waitsToStart = false
+        guard hasChanges, canStartRecording, let backend = video.backend, let plan = video.plan else {
+            if waits, video.isOn, video.state.canStart { video.state = .failed(.startFailed, nil) }
+            return
+        }
         // No measurement is taken during a recording that holds one white balance, so the box closes.
         if plan.holdsWhiteBalance { manual.stopAimingWhiteBalance() }
         deviceStatus.refresh()
@@ -619,8 +647,8 @@ extension CameraModel {
     func startRecording(afterSeconds seconds: Int) async -> RecordingStart {
         guard canStartRecording, !drive.isBusy else { return .refused }
         guard await drive.countdown.run(seconds: seconds) else { return .cancelled }
-        // The camera may have changed during the countdown.
-        guard canStartRecording else { return .refused }
+        // The camera may have changed during the countdown. A change under way is waited for.
+        guard canStartRecording || cameraChanges > 0 else { return .refused }
         await startRecording()
         if case .failed(let error, nil) = video.state { return .failed(error) }
         return .started
