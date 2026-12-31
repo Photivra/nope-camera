@@ -26,9 +26,8 @@ does, and the one file the lens saves.
 
 ## What is saved {#saved}
 
-A lens without RAW saves one file: HEIF, or JPEG on a lens that has no HEIF, at maximum quality
-({fact:processed.quality}).
-{ui:Photo Format sheet: choices are for the other lenses} To shoot RAW, switch to a lens
+{ui:Photo Format sheet: one processed file} It is saved at maximum quality
+({fact:processed.quality}). To shoot RAW, switch to a lens
 that doesn't show the marker. See [Shoot RAW](topic:shoot-raw).
 
 ## Show Processed Marker {#marker}

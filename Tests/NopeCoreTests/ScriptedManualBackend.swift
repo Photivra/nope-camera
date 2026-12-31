@@ -71,11 +71,13 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     /// it (the same files `ScriptedBackend` returns).
     static func photo(for request: CaptureRequest, exposureDuration: Double, iso: Double) -> CapturedPhoto {
         let added = request.format.addedFormat
-        // A DNG for Bayer RAW and for an added format whose file is one; otherwise a HEIF.
+        // A DNG for Bayer RAW and for an added format whose file is one; a JPEG where one is asked for;
+        // otherwise a HEIF.
         let isDNG = request.format.isBayerRAW || added?.container == .raw
-        let allowlist = request.metadata.allowlist(for: isDNG ? .raw : .heif, signed: false)
+        let isJPEG = request.format == .processedFallback(.jpeg)
+        let allowlist = request.metadata.allowlist(for: isDNG ? .raw : isJPEG ? .jpeg : .heif, signed: false)
         return CapturedPhoto(
-            data: isDNG ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
+            data: isDNG ? CleanFiles.dng(for: allowlist) : isJPEG ? CleanFiles.jpeg(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
             exposureDuration: exposureDuration, iso: iso,
             rawImageData: request.format.isBayerRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false,

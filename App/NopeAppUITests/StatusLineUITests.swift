@@ -199,10 +199,10 @@ extension NopeAppUITests {
             place: .row),
         SheetText(label: "This Lens Saves", place: .header),
         SheetText(label: "HEIF", place: .row),
-        SheetText(label: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.", place: .footer),
+        SheetText(label: "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF.", place: .footer),
         SheetText(
             label: "Show Processed Marker", place: .row, explanation: "Shows Processed on the camera when a lens can't save RAW."),
-        SheetText(label: "Formats for Other Lenses", place: .row, hasChevron: true),
+        SheetText(label: "Choose Formats", place: .row, hasChevron: true),
     ]
 
     /// Drags the open sheet's list up in short, slow steps until the element shows, so that no
@@ -409,7 +409,7 @@ extension NopeAppUITests {
     // MARK: - Processed marker (3.2)
 
     /// The marker shows before the shot and opens the processing note, then the lens's one file,
-    /// the switch and Formats for Other Lenses; it stays in clean view.
+    /// the switch and Choose Formats; it stays in clean view.
     @MainActor
     func testProcessedMarkerAndNote() throws {
         let app = launch("noRAW")
@@ -428,7 +428,7 @@ extension NopeAppUITests {
         let marker = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         let swipes = scrollSheet(app, to: marker)
         XCTAssertEqual(marker.value as? String, "1")
-        let formats = app.buttons["Formats for Other Lenses"]
+        let formats = app.buttons["Choose Formats"]
         let more = scrollSheet(app, to: formats)
         XCTAssertTrue(formats.exists)
         try auditFormatSheet(app, afterScrolling: swipes + more > 0)
@@ -488,11 +488,11 @@ extension NopeAppUITests {
             XCTAssertTrue(element(app, containing: "This Lens Saves").exists)
             // The footer is the next row of a lazy list: at the largest text size on iPad it
             // isn't there yet when the file row first shows at the popover's lower edge.
-            let footer = element(app, containing: "are for the other lenses")
+            let footer = element(app, containing: "JPEG if you chose JPEG without HEIF")
             swipes += scrollSheet(app, to: footer)
             XCTAssertTrue(footer.exists)
             try auditFormatSheet(app, afterScrolling: swipes > 0, checksDynamicType: arguments == Self.largestTextSize)
-            let formats = app.buttons["Formats for Other Lenses"]
+            let formats = app.buttons["Choose Formats"]
             let more = scrollSheet(app, to: formats)
             XCTAssertTrue(formats.exists)
             try auditFormatSheet(app, afterScrolling: swipes + more > 0, checksDynamicType: arguments == Self.largestTextSize)
@@ -522,7 +522,7 @@ extension NopeAppUITests {
     }
 
     /// All Photo Settings closes the sheet and opens Settings at the Photos group; on a lens
-    /// without RAW, Formats for Other Lenses opens Format. There is no Look row, with a copy
+    /// without RAW, Choose Formats opens Format. There is no Look row, with a copy
     /// saved or not (issue #353).
     @MainActor
     func testFormatSheetOpensSettings() throws {
@@ -546,7 +546,7 @@ extension NopeAppUITests {
 
         let processed = launch("noRAW")
         openFormatSheet(processed)
-        let formats = processed.buttons["Formats for Other Lenses"]
+        let formats = processed.buttons["Choose Formats"]
         scrollSheet(processed, to: formats)
         formats.tap()
         XCTAssertTrue(processed.navigationBars["Format"].appears(timeout: 10))

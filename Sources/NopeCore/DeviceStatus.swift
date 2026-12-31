@@ -105,13 +105,13 @@ public struct BatteryWarning: Equatable, Sendable {
     /// The most bytes one photo with this lens and these settings saves.
     ///
     /// - Parameters:
-    ///   - lens: The lens. A lens without Bayer RAW saves only its processed fallback.
+    ///   - lens: The lens. A lens without Bayer RAW saves only its one processed file.
     ///   - settings: The formats chosen.
     /// - Returns: The estimate, in bytes.
     public static func bytes(for lens: Lens, settings: SaveSettings) -> Int64 {
         let dimensions = lens.photoDimensions.last ?? fallbackDimensions
         let pixels = Double(dimensions.width * dimensions.height)
-        let formats: [PhotoFormat] = lens.supportsBayerRAW ? Array(settings.formats) : [lens.processedFallback.format]
+        let formats: [PhotoFormat] = lens.supportsBayerRAW ? Array(settings.formats) : [lens.processedFormat(choosing: settings.formats).format]
         let total = formats.reduce(0.0) { sum, format in sum + pixels * bytesPerPixel(format) + fileOverheadBytes }
         return Int64(total)
     }

@@ -141,6 +141,7 @@ public final class CameraModel {
     public var saveSettings = SaveSettings() {
         didSet {
             resolvePictureStyle()
+            if saveSettings.formats != oldValue.formats { formatsDidChange() }
             if saveSettings.photoDriveID != oldValue.photoDriveID { lastPhotoDriveProblem = nil }
             // ProRes RAW keeps the lens's correction data only while its detail is on.
             let item = MetadataItem.lensCorrections
@@ -376,6 +377,14 @@ public final class CameraModel {
     /// The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
     /// or `nil`.
     @ObservationIgnored var pendingDistortionCorrectionWait: Task<Void, Never>?
+
+    /// The selected formats the next photo is asked with, for a lens without Bayer RAW
+    /// (``Lens/choosing(_:)``): always the ones the camera was last started with where they matter
+    /// (``formatsDidChange()``).
+    var requestedFormats = SaveSettings().formats
+
+    /// The wait that applies the selected formats once ``canChangePhotoSize`` is true, or `nil`.
+    @ObservationIgnored var formatChoiceWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -1076,7 +1085,7 @@ public final class CameraModel {
         -> CaptureRequest
     {
         CaptureRequest(
-            lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
+            lens: lens.choosing(requestedFormats), metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
             silent: !shutterSoundIsOn || video.isOn, correctsDistortion: correctsDistortion,
             stabilizesLens: stabilizesLens && !video.isOn, reducesRedEye: reducesRedEye,
             preference: backend.capturePreference,

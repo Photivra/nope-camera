@@ -394,7 +394,7 @@ Format (format sheet) | lens without RAW, processing note | default | right to l
 Format (format sheet) | lens without RAW, processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
 Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPad | all but contrast (iPad)
 Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPhone | all (contrast in a second audit)
-Format (format sheet) | lens without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Format (format sheet) | lens without RAW, scrolled to Choose Formats | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
 Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
 Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size)
 Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
@@ -406,11 +406,11 @@ Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens
 Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPad | all but contrast (iPad)
 Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPhone | all
 Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the note's last line | largest | left to right | dark | both | all but contrast (after a scroll)
-Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
-Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
-Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
-Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad)
-Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll)
+Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
+Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad)
+Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll)
 Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
 Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
 Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size)
@@ -905,8 +905,8 @@ Settings › Format | default | largest | left to right | Night Mode | iPad | al
 Settings › Format | default | largest | left to right | Night Mode | iPhone | all
 Settings › Format | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › Format | default | largest | left to right | dark | iPhone | all
-Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
-Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
+Settings › Format | opened from Choose Formats on a lens without RAW | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad)
+Settings › Format | opened from Choose Formats on a lens without RAW | default | left to right | dark | iPhone | all but Dynamic Type (test choice)
 Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
 Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › HEIF and JPEG Copies | HEIF on | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice)

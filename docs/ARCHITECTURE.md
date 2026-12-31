@@ -1382,7 +1382,9 @@ keeps its photo output beside the movie output when the camera can carry both (`
 `VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
 otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sends it through the same
 `PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
-again. Apple Log 2 and Video Only have none.
+again. Apple Log 2 and Video Only have none, and neither does an app that passes
+`VideoOptions(offersPhotoWhileRecording: false)`, as Photivra Nope Camera does for now (the maintainer's
+decision of 2026-12-31; issue #448).
 
 **Every ProRes codec the device has** (the maintainer's decisions of 2026-12-28). `VideoFormat` is one
 list: ProRes RAW HQ and ProRes RAW; Apple Log 2, Apple Log and standard video, each in ProRes 422 HQ, 422,

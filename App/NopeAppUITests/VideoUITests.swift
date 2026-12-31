@@ -126,14 +126,8 @@ extension NopeAppUITests {
         XCTAssertFalse(mode.exists && mode.isEnabled, "the mode can't change while recording")
         let flip = app.buttons["Switch Camera"]
         XCTAssertFalse(flip.exists && flip.isEnabled, "nor the lens")
-        let photo = app.buttons["photoWhileRecording"]
-        XCTAssertTrue(photo.appears(timeout: 5))
-        XCTAssertEqual(photo.label, "Take Photo")
-        XCTAssertEqual(photo.value as? String, "HEIF")
+        XCTAssertFalse(app.buttons["Take Photo"].exists, "no photo during a recording (the maintainer's decision of 2026-12-31)")
         try audit(app)
-        photo.tap()
-        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { photo.isEnabled }, "the photo wasn't saved")
-        XCTAssertTrue(stop.exists, "the recording goes on")
 
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
