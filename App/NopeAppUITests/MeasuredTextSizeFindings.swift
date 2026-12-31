@@ -1,20 +1,14 @@
 import XCTest
 
 /// The Dynamic Type findings the maintainer set aside on 2026-12-31, each on a text measured at all nine
-/// text sizes (docs/TESTING.md, "The hidden controls switches, the Manual Controls notes and the Video page
-/// on iPad").
+/// text sizes (docs/TESTING.md, "The Manual Controls notes and the Video page on iPad").
 extension NopeAppUITests {
-    /// The heading and the switch whose Dynamic Type finding is set aside on All Photo Settings and
-    /// on the Video page. `testTheHiddenControlsHeadingIsWholeAtEveryTextSize` and
-    /// `testTheKeepSwitchNamesGrowAtEveryTextSize` measure them.
-    static let measuredHiddenControlsTexts = ["When controls are hidden", "Keep Guides and Exposure Aids"]
-
     /// Whether an issue is the audit's Dynamic Type finding on a text that starts with one of `texts`.
     /// Every other finding on it, and every finding on another text or with no element, still fails.
     ///
     /// - Parameters:
     ///   - issue: The audit's finding.
-    ///   - texts: The start of each measured text: ``measuredHiddenControlsTexts`` or ``manualControlsNotes``.
+    ///   - texts: The start of each measured text: ``manualControlsNotes``.
     @MainActor
     static func isMeasuredTextSizeFinding(_ issue: XCUIAccessibilityAuditIssue, on texts: [String]) -> Bool {
         let label = issue.currentElement?.label

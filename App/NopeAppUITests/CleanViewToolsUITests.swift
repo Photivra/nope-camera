@@ -86,8 +86,7 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
         moveSettingsListUpOnIPad(app)
-        try audit(
-            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
+        try audit(app, checksContrast: !isPad)
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
         let scopes = settingsElement(app, "settings.video.cleanViewScopes")
@@ -95,8 +94,7 @@ extension NopeAppUITests {
         flipSwitch(scopes)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewScopes")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
-        try audit(
-            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
+        try audit(app, checksContrast: !isPad)
     }
 
     /// Moves the list of the Settings popover up by half its height, twice, on iPad. The audit enlarges a text
@@ -119,7 +117,7 @@ extension NopeAppUITests {
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
     /// a line of each is larger at each size than at the one before. The measurement behind the audit's
     /// "Dynamic Type font sizes are unsupported" on Keep Guides and Exposure Aids at the default size (iPad
-    /// Air 11-inch (M4) Simulator, iOS 27.2), which `testTheKeepSwitchesInSettings` sets aside. Nothing is set aside here.
+    /// Air 11-inch (M4) Simulator, iOS 27.2) while the group is in the popover's lower part.
     @MainActor
     func testTheKeepSwitchNamesGrowAtEveryTextSize() throws {
         continueAfterFailure = true
