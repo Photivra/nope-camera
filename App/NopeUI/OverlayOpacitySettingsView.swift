@@ -168,6 +168,7 @@ struct OverlayOpacitySettingsView: View {
         OverlayOpacityText.value(OverlayOpacity(percent: percent))
             .font(.footnote)
             .foregroundStyle(CameraStyle.secondaryText)
+            .accessibilityHidden(true)
     }
 }
 
