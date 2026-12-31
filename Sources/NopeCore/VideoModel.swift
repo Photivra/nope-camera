@@ -517,9 +517,9 @@ public final class VideoModel {
     ///
     /// - Parameter keep: Whether to keep it.
     func answerHeldRecording(keep: Bool) {
-        guard let heldAnswer else { return }
+        guard let heldAnswer, let shownDetails = heldDetails else { return }
         self.heldAnswer = nil
-        answeredDetails.formUnion(heldDetails ?? [])
+        answeredDetails.formUnion(shownDetails)
         heldDetails = nil
         keepsHeldRecording = keep
         heldAnswer.resume(returning: keep)
