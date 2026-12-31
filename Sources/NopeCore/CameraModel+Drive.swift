@@ -10,9 +10,10 @@ extension CameraModel {
     /// (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
     ///
     /// In Video the shutter records: enabled while a recording can start (``canStartRecording``) or
-    /// can be stopped, and not while one is being finished or saved.
+    /// can be stopped, and not while one is being finished or saved, or waits for the camera to have a
+    /// change (``VideoModel/waitsToStart``).
     public var canPressShutter: Bool {
-        if video.isOn { return canStartRecording || (video.state.isActive && video.state != .stopping) }
+        if video.isOn { return (canStartRecording && !video.waitsToStart) || (video.state.isActive && video.state != .stopping) }
         if drive.burstProgress?.isSaving == true { return false }
         if drive.isBusy || astro.isRunning || manual.intervalProgress != nil || bracketing.isRunning { return true }
         let startsNoSeries = drive.mode == .interval && intervalBlocker == .intervalNotShorterThanTime

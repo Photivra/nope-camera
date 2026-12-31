@@ -138,8 +138,9 @@ public final class VideoModel {
     public internal(set) var goodTake: GoodTakeMark?
 
     /// Whether record was pressed while the camera was being set up for a change: the recording starts
-    /// once it is, so another press starts none (`CameraModel.startRecording()`).
-    @ObservationIgnored var waitsToStart = false
+    /// once it is, so another press starts none. That can take seconds, during which ``state`` hasn't
+    /// changed yet: an interface shows meanwhile that the press was taken.
+    public internal(set) var waitsToStart = false
 
     /// What the recording being saved holds although its plan leaves it out, while the person is
     /// asked whether to keep it; `nil` otherwise. An interface shows the details and sends

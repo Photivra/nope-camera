@@ -6358,7 +6358,8 @@ Interval drive mode, not while the interval is as long as the series' time or lo
 (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
 
 In Video the shutter records: enabled while a recording can start (``canStartRecording``) or
-can be stopped, and not while one is being finished or saved.
+can be stopped, and not while one is being finished or saved, or waits for the camera to have a
+change (``VideoModel/waitsToStart``).
 
 ## `CameraModel/canShare`
 
@@ -81185,14 +81186,15 @@ before the camera starts.
 
 ## `VideoModel/waitsToStart`
 
-internal, declared in `Sources/NopeCore/VideoModel.swift`
+public, declared in `Sources/NopeCore/VideoModel.swift`
 
 ```swift
-@MainActor var waitsToStart: Bool
+@MainActor var waitsToStart: Bool { get set }
 ```
 
 Whether record was pressed while the camera was being set up for a change: the recording starts
-once it is, so another press starts none (`CameraModel.startRecording()`).
+once it is, so another press starts none. That can take seconds, during which ``state`` hasn't
+changed yet: an interface shows meanwhile that the press was taken.
 
 ## `VideoOptions`
 

@@ -6961,6 +6961,7 @@ NopeCore	VideoModel/sound	@MainActor let sound: SoundModel
 NopeCore	VideoModel/startDelay	@MainActor var startDelay: SelfTimerDelay? { get set }
 NopeCore	VideoModel/state	@MainActor var state: RecordingState { get set }
 NopeCore	VideoModel/storage	@MainActor var storage: (any ExternalStorage)? { get set }
+NopeCore	VideoModel/waitsToStart	@MainActor var waitsToStart: Bool
 NopeCore	VideoOptions	: Equatable
 NopeCore	VideoOptions	: Sendable
 NopeCore	VideoOptions	: SendableMetatype

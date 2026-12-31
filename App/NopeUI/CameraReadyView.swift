@@ -510,7 +510,8 @@ struct CameraReadyView: View {
     private var shutterFace: ShutterButton.Face {
         if model.video.isOn {
             return .recording(
-                model.video.state, saveStep: model.video.saveStep, isTimeLapse: model.video.plan?.timeLapse != nil)
+                model.video.state, saveStep: model.video.saveStep, waitsToStart: model.video.waitsToStart,
+                isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }

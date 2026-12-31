@@ -23,6 +23,8 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 2. Read the format at the top: it says what is recorded. Tap it to change it.
 3. Press the shutter to start, and again to stop.
 
+Right after you change a setting, the shutter can show a spinner first: the recording starts by itself.
+
 While it records, a red dot, "{ui:REC}" and the time show, in a red frame.
 The lens and the mode can't change. You can [pause](topic:pause-recording). Leaving the app stops the recording and saves
 it.

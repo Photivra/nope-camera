@@ -162,6 +162,16 @@ enum VideoText {
         return Text(done, format: .percent.precision(.fractionLength(0)))
     }
 
+    /// What VoiceOver reads after the record button's name while a pressed recording waits for the camera
+    /// to have a changed setting. The button shows only a spinner then.
+    ///
+    /// - Parameter waitsToStart: Whether one waits (`VideoModel.waitsToStart`).
+    /// - Returns: "Starting the camera…", or `nil` while none waits.
+    static func waitingValue(waitsToStart: Bool) -> Text? {
+        guard waitsToStart else { return nil }
+        return Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
+    }
+
     /// Announced when a recording starts (string VT5).
     static var started: String {
         String(localized: "Recording started.", bundle: .module, comment: "Announced by VoiceOver when a video recording has started (issue #22, string VT5).")

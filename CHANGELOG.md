@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: Record pressed while the camera is still taking a changed video setting shows a spinner until the recording starts by itself, and VoiceOver reads "Starting the camera…"; before, nothing showed that the press was taken (#22).
+- Package: `VideoModel.waitsToStart` is public and observed: record was pressed and the recording starts once the camera has a change. `CameraModel.canPressShutter` is `false` meanwhile (#22).
 - Fixed, in development for 1.3.0: in Night Mode the controls beside the picture of a closed iPhone Duo stand where they stand outside it; the shutter was 26 points higher.
 - Fixed, in development for 1.3.0: with Start in Clean View on, the shutter of an iPhone Duo open like a book stands where it stands with the controls shown; it was 25 points lower until they first showed.
 - Fixed, in development for 1.3.0: on the closed iPhone Duo held upright, Q's panel opens under the warnings and messages on the picture, such as Battery Low, and no longer lies on them. Without one, the panel opens where it did.

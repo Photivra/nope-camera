@@ -86,12 +86,16 @@ struct RecordingDuringChangeTests {
         for _ in 0..<50 { await Task.yield() }
         #expect(await backend.recordingStarts == 0, "the camera is still being set up")
         #expect(!model.video.state.isActive)
+        // An interface shows that the press was taken, and the shutter takes no other.
+        #expect(model.video.waitsToStart)
+        #expect(!model.canPressShutter)
         await gate.open()
         await changing.value
         while await counts.waitingCount < 2 { await Task.yield() }
         await counts.open()
         for press in presses { await press.value }
         #expect(await backend.recordingStarts == 1)
+        #expect(!model.video.waitsToStart && model.canPressShutter)
         #expect(model.video.state.isRecordingOrPaused)
         let starts = await backend.videoStarts
         #expect(starts.last == model.runningVideoRequest)
@@ -138,8 +142,10 @@ struct RecordingDuringChangeTests {
         while await gate.waitingCount == 0 { await Task.yield() }
         let press = Task { await model.startRecording() }
         while await clock.waitingCount == 0 { await Task.yield() }
+        #expect(!model.canPressShutter)
         await clock.open()
         await press.value
+        #expect(!model.video.waitsToStart && model.canPressShutter)
         #expect(model.video.state == .failed(.startFailed, nil))
         #expect(await backend.recordingStarts == 0)
         await gate.open()

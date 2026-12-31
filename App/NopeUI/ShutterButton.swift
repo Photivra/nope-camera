@@ -54,11 +54,15 @@ struct ShutterButton: View {
         /// - Parameters:
         ///   - state: The recording.
         ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
+        ///   - waitsToStart: Whether a pressed recording waits for the camera (`VideoModel.waitsToStart`).
         ///   - isTimeLapse: Whether a press records a time-lapse.
-        /// - Returns: The stop square from the press that starts a recording, the spinner from the
-        ///   press that stops it until the video is saved, otherwise the red disc.
-        static func recording(_ state: RecordingState, saveStep: RecordingSaveStep = .saving, isTimeLapse: Bool) -> Face {
+        /// - Returns: The stop square from the press that starts a recording, the spinner while it waits
+        ///   for the camera and from the press that stops it until the video is saved, otherwise the red disc.
+        static func recording(
+            _ state: RecordingState, saveStep: RecordingSaveStep = .saving, waitsToStart: Bool = false, isTimeLapse: Bool
+        ) -> Face {
             switch state {
+            case .idle where waitsToStart, .saved where waitsToStart, .failed where waitsToStart: .waitingToRecord(isTimeLapse: isTimeLapse)
             case .starting, .recording, .paused: .stopRecording
             case .stopping: .savingRecording(isSigning: false)
             case .saving: .savingRecording(isSigning: saveStep != .saving)
@@ -66,11 +70,15 @@ struct ShutterButton: View {
             }
         }
 
+        /// The same spinner: record was pressed while the camera was still being set up for a changed
+        /// setting (`VideoModel.waitsToStart`). The recording starts by itself, and a press does nothing.
+        case waitingToRecord(isTimeLapse: Bool)
+
         /// Whether the button records: its haptic is then the recording's own
         /// (``RecordingFeedback``), not the press's.
         var records: Bool {
             switch self {
-            case .record, .stopRecording, .savingRecording: true
+            case .record, .stopRecording, .savingRecording, .waitingToRecord: true
             case .photo, .timer, .stop: false
             }
         }
@@ -180,12 +188,12 @@ struct ShutterButton: View {
     ///
     /// - Parameter face: What the disc shows.
     /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse", "Stop Recording",
-    ///   "Saving video…" or "Signing video…".
+    ///   "Saving video…" or "Signing video…"; its name doesn't change while a recording waits to start.
     static func name(for face: Face) -> Text {
         switch face {
         case .photo, .timer, .stop:
             Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
-        case .record(let isTimeLapse):
+        case .record(let isTimeLapse), .waitingToRecord(let isTimeLapse):
             Text(verbatim: VideoText.recordButtonName(.idle, isTimeLapse: isTimeLapse))
         case .stopRecording:
             Text(verbatim: VideoText.recordButtonName(.starting))
@@ -397,8 +405,8 @@ struct ShutterStyle: ButtonStyle {
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
                 .fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
-        case .savingRecording:
-            // In the text color, not the dimmed one: it is the sign that the video isn't saved yet.
+        case .savingRecording, .waitingToRecord:
+            // In the text color, not the dimmed one: it is the sign that the app is still at work.
             ProgressView()
                 .controlSize(.large)
                 .tint(NopeColor.label)

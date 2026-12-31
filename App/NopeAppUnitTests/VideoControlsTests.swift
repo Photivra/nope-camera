@@ -427,6 +427,25 @@ struct VideoControlsTests {
 
     /// While a video is finished, signed and saved only the shutter's spinner says so: the status draws
     /// nothing.
+    /// Record pressed while the camera takes a changed setting: the spinner shows that the press was taken,
+    /// until the recording starts or says that nothing was recorded.
+    @Test(arguments: [false, true]) func theRecordButtonShowsThatARecordingWaits(isTimeLapse: Bool) throws {
+        func face(_ state: RecordingState, waits: Bool = true) -> ShutterButton.Face {
+            .recording(state, waitsToStart: waits, isTimeLapse: isTimeLapse)
+        }
+        let waiting = ShutterButton.Face.waitingToRecord(isTimeLapse: isTimeLapse)
+        for state in [RecordingState.idle, try Self.saved(.person), .failed(.recordingFailed, nil)] {
+            #expect(face(state) == waiting)
+            #expect(face(state, waits: false) == .record(isTimeLapse: isTimeLapse))
+        }
+        #expect(face(.starting) == .stopRecording)
+        #expect(face(.saving) == .savingRecording(isSigning: false))
+        #expect(waiting.records)
+        #expect(ShutterButton.name(for: waiting) == ShutterButton.name(for: .record(isTimeLapse: isTimeLapse)))
+        #expect(VideoText.waitingValue(waitsToStart: true) != nil)
+        #expect(VideoText.waitingValue(waitsToStart: false) == nil)
+    }
+
     @Test func onlyTheShutterShowsASave() throws {
         func size(_ state: RecordingState) -> CGSize {
             ImageRenderer(content: RecordingStatusView(state: state)).uiImage?.size ?? .zero
