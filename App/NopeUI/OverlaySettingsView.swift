@@ -376,7 +376,7 @@ extension QuickControls {
     }
 
     /// Live camera readout: a switch for the same value as Settings › Viewfinder Overlays and
-    /// Manual Tools (issue #52). Clean view hides the readout.
+    /// Manual Tools (issue #52). Clean view hides the readout unless the person keeps it (issue #447).
     ///
     /// - Parameter context: The model and settings.
     static func liveReadout(_ context: CameraControlContext) -> QuickControlItem? {

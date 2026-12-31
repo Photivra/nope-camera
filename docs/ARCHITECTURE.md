@@ -972,8 +972,8 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   (`docs/design/level-haptic.md`).
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
-  only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  outside clean view); Video keeps the output attached (see "Video", "Live aids"). It delivers preview-sized frames with the
+  only while one of them is shown (`LiveAnalysisNeeds`; in clean view only the
+  groups the person keeps there, `CleanViewTools`); Video keeps the output attached (see "Video", "Live aids"). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -993,7 +993,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   more needs of the same analysis, `LiveAnalysisNeeds.zebras` and `.falseColor`, measured from
   the same sampled grid at the same rate, so they add no frames and no second output. Like focus
   peaking they are measured whenever their switch is on (`OverlayOptions.showsZebras`,
-  `zebraLevel`, `showsFalseColor`), also in full auto and clean view; with both on, only false
+  `zebraLevel`, `showsFalseColor`), also in full auto, and in clean view while the guides are kept; with both on, only false
   color is measured and drawn. `ExposureBands.swift` holds the one rule: each cell is classified
   by comparing its own brightness with fixed bounds (`ExposureBand.band(forLuma:)`,
   `ZebraLevel.includes(_:)`), never through a table indexed by brightness, and the Clipping zebra
@@ -1012,7 +1012,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
-  in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
+  in clean view unless the scopes are kept there (`CameraModel.shownTools(keeping:)`, issue #447).
 - **Waveform and vectorscope** (issue #417; `docs/design/waveform.md`): `Waveform` counts the
   same cells into 64 levels for each column of the grid; `LiveAnalysisNeeds.waveform` asks for it.
   With the RGB style (`OverlayOptions.waveformStyle`) or the vectorscope on, and only then

@@ -12,7 +12,8 @@ related: zebras-and-false-color, video-histogram-readout, video-settings, manual
 tests: FrameGuideGeometryTests, FrameGuideTests, ExposureBandsTests, VideoReadingsTests
 ---
 
-These change only what you see, also while you record, and are never recorded.
+These change only what you see, also while you record, and are never recorded. You can
+[keep them in clean view](topic:clean-view-tools).
 
 ## Frame Guides {#guides}
 
@@ -23,7 +24,7 @@ Choose the shape in [Frame Guides](settings:settings.video.frameGuides), or in V
 **{ui:Manual Tools}**, under **{ui:Live Aids}**: 2.39:1, 2.35:1, 2:1,
 1.85:1, 16:9, 4:3, 1:1, 4:5 or 9:16. The line on the camera names it, such as Guide 2.39:1.
 
-Turning the device while recording changes neither the guide nor the file.
+Turning the device while recording changes neither.
 
 ## Safe Area {#safe-area}
 

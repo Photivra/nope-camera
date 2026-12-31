@@ -668,6 +668,14 @@
       "comment" : "Under the slider on the Overlay Opacity page in Settings (issue #446). Q is the camera's quick menu button; keep the letter. Approved by the maintainer, 2026-12-30.",
       "extractionState" : "manual"
     },
+    "Keep Guides and Exposure Aids" : {
+      "comment" : "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the grid, level, frame guides, focus peaking, zebras and false color stay on the camera while the controls are hidden (issue #447).",
+      "extractionState" : "manual"
+    },
+    "Keep Scopes and Readout" : {
+      "comment" : "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the histogram, waveform, vectorscope and Live Camera Readout stay on the camera while the controls are hidden; in Video the sound meter and the format line too (issue #447).",
+      "extractionState" : "manual"
+    },
     "Manual Controls: %lld of %lld" : {
       "comment" : "Value of the Manual Controls row in Settings › Camera, and of Controls Shown in Manual Tools, when some controls are hidden: the controls the camera shows (the first number), of all six (the second), such as 3 of 6 (issue #441).",
       "extractionState" : "manual",
@@ -1604,6 +1612,38 @@
       "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
+    "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout, the sound meter and the format and time left line. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Video." : {
+      "comment" : "Note under Keep Scopes and Readout and Keep Guides and Exposure Aids on the Video page in Settings (issue #447): what each of the two switches keeps on the camera while the controls are hidden. The format and time left line says what is recorded and how much time the free space holds. Live Camera Readout and Video are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Photo." : {
+      "comment" : "Note under Keep Scopes and Readout and Keep Guides and Exposure Aids on All Photo Settings (issue #447): what each of the two switches keeps on the camera while the controls are hidden. Live Camera Readout and Photo are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Keep Guides and Exposure Aids" : {
+      "comment" : "Settings search keywords for Keep Guides and Exposure Aids, separated by commas. Not shown on screen: list the words people in your language would type to keep the grid, the level and the marks on the picture while the controls are hidden (issue #447).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clean view, hide controls, grid, level, frame guides, safe area, focus peaking, zebras, false color, false colour"
+          }
+        }
+      }
+    },
+    "Search keywords: Keep Scopes and Readout" : {
+      "comment" : "Settings search keywords for Keep Scopes and Readout, separated by commas. Not shown on screen: list the words people in your language would type to keep the histogram and the other scopes on the screen while the controls are hidden (issue #447).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clean view, hide controls, histogram, waveform, vectorscope, sound meter, time left"
+          }
+        }
+      }
+    },
     "Search keywords: Manual Controls page" : {
       "comment" : "Settings search keywords for the Manual Controls page, separated by commas. Not shown on screen: list the words people in your language would type to find where they choose which manual controls the camera shows (issue #441).",
       "extractionState" : "manual",
@@ -1866,6 +1906,10 @@
     },
     "Waveform Style" : {
       "comment" : "Name of the choice under the Waveform switch: one brightness graph, or three graphs for red, green and blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "When controls are hidden" : {
+      "comment" : "Heading in Settings, on All Photo Settings and on the Video page, over two switches: which tools stay on the camera while Hide Controls (clean view) hides the controls (issue #447).",
       "extractionState" : "manual"
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording." : {

@@ -36,6 +36,8 @@ public struct FactorySettings: Equatable, Sendable {
     public var overlays: OverlayOptions
     /// How solid the backgrounds over the live picture are (``NopeSettings/overlayOpacity``).
     public var overlayOpacity: OverlayOpacity
+    /// The viewfinder tools that stay while the controls are hidden (``NopeSettings/cleanViewTools``).
+    public var cleanViewTools: CleanViewTools
     /// The fast-shutter choice of full auto (``NopeSettings/fastShutter``).
     public var fastShutter: FastShutter
     /// When the flash fires (``NopeSettings/flashMode``).
@@ -133,6 +135,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - lastPhotoOpens: See ``lastPhotoOpens``.
     ///   - overlays: See ``overlays``.
     ///   - overlayOpacity: See ``overlayOpacity``.
+    ///   - cleanViewTools: See ``cleanViewTools``.
     ///   - fastShutter: See ``fastShutter``.
     ///   - flashMode: See ``flashMode``.
     ///   - torchLevel: See ``torchLevel``; 0 to 1.
@@ -174,7 +177,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - cameraModeOffer: See ``cameraModeOffer``.
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
-        overlays: OverlayOptions, overlayOpacity: OverlayOpacity, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
+        overlays: OverlayOptions, overlayOpacity: OverlayOpacity, cleanViewTools: CleanViewTools, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
         tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool,
         showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool,
         captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction,
@@ -193,6 +196,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.lastPhotoOpens = lastPhotoOpens
         self.overlays = overlays
         self.overlayOpacity = overlayOpacity
+        self.cleanViewTools = cleanViewTools
         self.fastShutter = fastShutter
         self.flashMode = flashMode
         self.torchLevel = torchLevel
@@ -236,8 +240,8 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
-    /// Creates the values as 1.2 did, without the eleven that 1.3 added. They get the package's
-    /// built-in values: ``overlayOpacity`` ``OverlayOpacity/solid``, ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
+    /// Creates the values as 1.2 did, without the twelve that 1.3 added. They get the package's
+    /// built-in values: ``overlayOpacity`` ``OverlayOpacity/solid``, ``cleanViewTools`` ``CleanViewTools/none``, ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
     /// no ``hiddenManualControls``,
     /// ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``showsFocalLengths`` off,
     /// ``VideoSettings/neutral``,
@@ -280,7 +284,7 @@ extension FactorySettings {
     ///   - meterMatch: See ``meterMatch``.
     @available(
         *, deprecated,
-        message: "Pass overlayOpacity, smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, hiddenManualControls, showsCloseUpHint, showsFocalLengths, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+        message: "Pass overlayOpacity, cleanViewTools, smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, hiddenManualControls, showsCloseUpHint, showsFocalLengths, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
     )
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
@@ -296,7 +300,7 @@ extension FactorySettings {
     ) {
         self.init(
             save: save, showsManualControls: showsManualControls, startsInCleanView: startsInCleanView,
-            lastPhotoOpens: lastPhotoOpens, overlays: overlays, overlayOpacity: .solid, fastShutter: fastShutter, flashMode: flashMode,
+            lastPhotoOpens: lastPhotoOpens, overlays: overlays, overlayOpacity: .solid, cleanViewTools: .none, fastShutter: fastShutter, flashMode: flashMode,
             torchLevel: torchLevel, isNightModeOn: isNightModeOn,
             tintsViewfinderInNightMode: tintsViewfinderInNightMode, keepsScreenOn: keepsScreenOn, dimAfter: dimAfter,
             keepsNightModeAfterAstro: keepsNightModeAfterAstro, showsLiveActivity: showsLiveActivity,
@@ -322,7 +326,7 @@ extension FactorySettings {
         self.init(
             save: settings.save, showsManualControls: settings.showsManualControls,
             startsInCleanView: settings.startsInCleanView, lastPhotoOpens: settings.lastPhotoOpens,
-            overlays: settings.overlays, overlayOpacity: settings.overlayOpacity, fastShutter: settings.fastShutter, flashMode: settings.flashMode,
+            overlays: settings.overlays, overlayOpacity: settings.overlayOpacity, cleanViewTools: settings.cleanViewTools, fastShutter: settings.fastShutter, flashMode: settings.flashMode,
             torchLevel: settings.torchLevel, isNightModeOn: settings.isNightModeOn,
             tintsViewfinderInNightMode: settings.tintsViewfinderInNightMode, keepsScreenOn: settings.keepsScreenOn,
             dimAfter: settings.dimAfter, keepsNightModeAfterAstro: settings.keepsNightModeAfterAstro,
@@ -371,6 +375,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.lastPhotoOpens.rawValue, forKey: Key.lastPhotoOpens)
         factory.overlays.store(in: store)
         store.set(factory.overlayOpacity.percent, forKey: Key.overlayOpacity)
+        store.set(factory.cleanViewTools.storedValue, forKey: Key.cleanViewTools)
         store.set(factory.fastShutter.rawValue, forKey: Key.fastShutter)
         store.set(factory.flashMode.rawValue, forKey: Key.flashMode)
         store.set(LightModel.clampedTorchLevel(factory.torchLevel), forKey: Key.torchLevel)

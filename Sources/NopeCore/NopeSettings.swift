@@ -68,6 +68,13 @@ public final class NopeSettings {
     /// Stability: stable since 1.3.
     public private(set) var overlayOpacity: OverlayOpacity
 
+    /// The viewfinder tools that stay while the controls are hidden, in Photo and in Video (issue #447).
+    /// ``CleanViewTools/none`` where neither the person nor the app's factory settings chose. In the
+    /// Lock Screen camera's copy, and in no preset (``Key/presetExcludedKeys``).
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var cleanViewTools: CleanViewTools
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default; the camera
     /// screen applies it with ``AutoControlIntent/setFastShutter(_:)``.
     public private(set) var fastShutter: FastShutter
@@ -460,6 +467,7 @@ public final class NopeSettings {
         overlayOpacity =
             reader.object(forKey: Key.overlayOpacity) == nil
             ? .solid : OverlayOpacity(percent: reader.integer(forKey: Key.overlayOpacity))
+        cleanViewTools = CleanViewTools(storedValue: reader.integer(forKey: Key.cleanViewTools))
         // An unknown stored value, for example from a later version, falls back to the default.
         fastShutter = reader.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
         flashMode = reader.string(forKey: Key.flashMode).flatMap(FlashMode.init(rawValue:)) ?? .off
@@ -1011,6 +1019,7 @@ public final class NopeSettings {
             update(\.lastPhotoOpens, from: stored),
             update(\.overlays, from: stored),
             update(\.overlayOpacity, from: stored),
+            update(\.cleanViewTools, from: stored),
             update(\.fastShutter, from: stored),
             update(\.flashMode, from: stored),
             update(\.torchLevel, from: stored),
@@ -1466,6 +1475,14 @@ public final class NopeSettings {
         store.set(opacity.percent, forKey: Key.overlayOpacity)
     }
 
+    /// Sets which viewfinder tools stay while the controls are hidden, and saves the change.
+    ///
+    /// - Parameter tools: What stays in Photo and in Video.
+    public func setCleanViewTools(_ tools: CleanViewTools) {
+        cleanViewTools = tools
+        store.set(tools.storedValue, forKey: Key.cleanViewTools)
+    }
+
     /// Sets Calibration, and saves the change, on the device only. The Light Meter shows the
     /// new value at once.
     ///
@@ -1544,12 +1561,14 @@ public final class NopeSettings {
     ///     none: the app's first value, for Factory Defaults.
     ///   - hiddenManualControls: The hidden manual controls to keep, or `nil` to keep the preset's,
     ///     which holds none: the app's first value, for Factory Defaults.
+    ///   - cleanViewTools: The tools kept while the controls are hidden, or `nil` to keep the preset's,
+    ///     which holds none: the app's first value, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
         lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil,
         meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil,
-        hiddenManualControls: Set<ManualControl>? = nil
+        hiddenManualControls: Set<ManualControl>? = nil, cleanViewTools: CleanViewTools? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1577,6 +1596,9 @@ public final class NopeSettings {
         }
         if let overlayOpacity {
             setOverlayOpacity(overlayOpacity)
+        }
+        if let cleanViewTools {
+            setCleanViewTools(cleanViewTools)
         }
         if let hiddenManualControls {
             setHiddenManualControls(hiddenManualControls)
@@ -1685,6 +1707,9 @@ public final class NopeSettings {
         /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
         /// it; presets leave it out (``presetExcludedKeys``).
         static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// What stays while the controls are hidden, one number (``CleanViewTools/storedValue``; issue
+        /// #447); presets leave it out (``presetExcludedKeys``).
+        static let cleanViewTools = "NopeSettings.cleanViewTools"
         /// The manual controls left out of the row, a sorted list of ``ManualControl`` raw values
         /// (issue #441); presets leave it out (``presetExcludedKeys``).
         static let hiddenManualControls = "NopeSettings.hiddenManualControls"
@@ -1765,11 +1790,12 @@ public final class NopeSettings {
         /// Opens, which is how the camera screen behaves, not how a photo is taken
         /// (docs/design/release-1.1-final.md, 35.1); Calibration, which is about the
         /// device and the person's meter (issue #391); the overlay opacity, which is about the
-        /// person's eyes and the light they stand in, not how a photo is taken (issue #446); and the
-        /// hidden manual controls, for the reason of Shooting Modes (issue #441).
+        /// person's eyes and the light they stand in, not how a photo is taken (issue #446); the
+        /// hidden manual controls, for the reason of Shooting Modes (issue #441); and the tools kept
+        /// while the controls are hidden, which is how the camera screen behaves (issue #447).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
-            overlayOpacity, hiddenManualControls,
+            overlayOpacity, hiddenManualControls, cleanViewTools,
         ])
     }
 }

@@ -22,6 +22,7 @@ enum VideoSettingsText {
             LocalizedStringResource("Other ways to record", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).")
         case .onTheScreenOnly:
             LocalizedStringResource("On the screen only", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over settings that change what the screen shows to help see the picture, and never what is recorded (issue #22, string VT85).")
+        case .whenControlsAreHidden: CleanViewToolsText.heading
         case .signsAndHints:
             LocalizedStringResource("Signs and hints", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the red frame and its color, which are signs that the camera records, and the hints the camera shows about flicker and a picture that is too bright (issue #22). Approved by the maintainer, 2026-12-28.")
         case .otherDevices:
@@ -376,6 +377,11 @@ struct VideoSettingsView: View {
                             .font(.footnote)
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
+                    if group == .whenControlsAreHidden {
+                        CleanViewToolsText.videoNote
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
                 } header: {
                     Text(VideoSettingsText.heading(of: group))
                 }
@@ -492,6 +498,8 @@ struct VideoSettingsView: View {
             toggle(id, explanation: VideoSettingsText.showShutterAngleExplanation)
         case .videoCleanMonitor:
             toggle(id, explanation: VideoSettingsText.cleanMonitorExplanation)
+        case .videoCleanViewScopes, .videoCleanViewGuides:
+            CleanViewToolToggle(id, settings: settings)
         case .videoRedFrame:
             toggle(id, explanation: VideoSettingsText.redFrameExplanation)
         case .videoFlickerHint:

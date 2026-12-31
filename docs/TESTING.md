@@ -3034,6 +3034,10 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls, Shutter dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls, Ultra Wide, fixed aperture | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedAperture` |
 | Camera | manual controls, only ISO, shutter and white balance shown | default | left to right | dark | both | all | `NopeAppUITests/testTheRowWithThreeManualControls` |
+| Camera | controls hidden, histogram, readout, grid and level kept in Photo | default | left to right | dark | both | all | `NopeAppUITests/testToolsKeptInPhotoStayWithTheControlsHidden` |
+| Camera | controls hidden, histogram, sound meter and format line kept in Video | default | left to right | dark | both | all | `NopeAppUITests/testToolsKeptInVideoStayWithTheControlsHidden` |
+| Settings | All Photo Settings, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
+| Settings | Video, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |

@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// The camera shows it over the picture's edge opposite the histogram, and, at accessibility
 /// text sizes, as a full-width block under the picture (``LiveAidsPanel``), so it is readable
-/// at every size. Clean view hides it with the other panels.
+/// at every size. Clean view hides it with the other panels unless the person keeps them (issue #447).
 ///
 /// VoiceOver reads it as one element, "False color", whose value names each band present with
 /// its share of the picture, counted from the same cells as the map. It is read on focus and
@@ -257,7 +257,7 @@ enum FalseColorText {
 }
 
 /// The live aids panel's zebra line, "Zebras: Clipping" or "Zebras: 90%", on a solid dark backing, so
-/// the level in use is on screen (design 12.2). Hidden in clean view.
+/// the level in use is on screen (design 12.2). Hidden in clean view unless the person keeps the scopes there (issue #447).
 struct ZebraLine: View {
     /// The level in use.
     let level: ZebraLevel

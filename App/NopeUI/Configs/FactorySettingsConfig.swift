@@ -38,6 +38,10 @@ enum FactorySettingsConfig {
             // 90% in every theme: the lowest one value at which every built-in theme's text passes
             // (the maintainer's decision of 2026-12-30, issue #446; `NopeMaterial.passingDimming`).
             overlayOpacity: OverlayOpacity(percent: 90),
+            // Nothing stays while the controls are hidden (the maintainer's decision of 2026-12-30,
+            // issue #447), the grid, level, frame guides, focus peaking, zebras and false color included,
+            // which stayed in 1.2.
+            cleanViewTools: .none,
             fastShutter: .handheld,
             flashMode: .off,
             torchLevel: 0.25,

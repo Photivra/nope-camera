@@ -82,3 +82,20 @@ above them, the controls don't move when it appears.
 
 Heights and widths here are the design's. The unit tests print where each control ends
 (`ReadoutWidthTests`), and the UI tests check the targets, the order and the sliding on the Simulator.
+
+## Tools while the controls are hidden (issue #447)
+
+- All Photo Settings and the Video page each have the group "When controls are hidden": Keep Scopes and
+  Readout, and Keep Guides and Exposure Aids. All four switches are off by default.
+- The first keeps the histogram, waveform, vectorscope and readout, the zebra line and the false color legend;
+  in Video also the sound meter and the format and time left line, which is only text then. The second keeps
+  the grid, level, frame guide, safe area, focus peaking, zebras and false color.
+- Up to 1.2 the second group always stayed. Now it hides with the controls unless it is kept.
+- The zebra line and the legend need both switches: they describe marks that the second one keeps.
+- What was not hidden before still is not: warnings, the Processed marker, the Light pill, a running series'
+  card, the recording's clock, the red frame, the gray card box, and focus peaking while an end of a focus
+  bracket's range is set.
+- In the iPhone's photo layout the format line stands at the foot of the space the hidden rows keep, where it is
+  with the controls.
+- The rules are the package's (`CleanViewTools`, `CameraModel.shownTools(keeping:)`); a hidden tool isn't
+  measured.

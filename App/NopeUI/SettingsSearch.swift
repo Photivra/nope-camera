@@ -80,6 +80,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Show Steady Hint switch (issue #178), on All Photo Settings.
     case showSteadyHint = "settings.showSteadyHint"
+    /// Keep Scopes and Readout, for Photo (issue #447).
+    case cleanViewScopes = "settings.cleanViewScopes"
+    /// Keep Guides and Exposure Aids, for Photo.
+    case cleanViewGuides = "settings.cleanViewGuides"
     /// The Live Activity switch, last on All Photo Settings: the progress of a photo series.
     case liveActivity = "settings.liveActivity"
     /// The LUTs row and page (issue #362), under Presets at the top of the list: a LUT is for photos
@@ -160,6 +164,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoShowTimecode = "settings.video.showTimecode"
     /// Show Shutter Angle, on Video.
     case videoShowShutterAngle = "settings.video.showShutterAngle"
+    /// Keep Scopes and Readout, on Video (issue #447).
+    case videoCleanViewScopes = "settings.video.cleanViewScopes"
+    /// Keep Guides and Exposure Aids, on Video.
+    case videoCleanViewGuides = "settings.video.cleanViewGuides"
     /// Clean Picture on Monitor, on Video, where the system can show a picture on a monitor.
     case videoCleanMonitor = "settings.video.cleanMonitor"
     /// Red Frame While Recording, on Video.
@@ -393,7 +401,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .copies, .photoSize, .mirrorFrontCamera, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides:
             .allPhotoSettings
         case .pairedWithRAW: .formats
         // Under the formats, on their page (the maintainer's decision of 2026-12-28): the page the
@@ -416,7 +424,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
-            .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
+            .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -432,7 +440,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
             .copiesRestoreDefaults, .photoSize,
             .mirrorFrontCamera:
             .photos
@@ -463,7 +471,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
+            .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics,
+            .videoCleanViewScopes, .videoCleanViewGuides:
             .video
         }
     }
@@ -1006,6 +1015,10 @@ enum SettingsText {
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
     static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
+    /// Keep Scopes and Readout, for photos and for videos (issue #447).
+    static let keepScopesAndReadout = LocalizedStringResource("Keep Scopes and Readout", bundle: bundle, comment: "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the histogram, waveform, vectorscope and Live Camera Readout stay on the camera while the controls are hidden; in Video the sound meter and the format line too (issue #447).")
+    /// Keep Guides and Exposure Aids, for photos and for videos.
+    static let keepGuidesAndExposureAids = LocalizedStringResource("Keep Guides and Exposure Aids", bundle: bundle, comment: "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the grid, level, frame guides, focus peaking, zebras and false color stay on the camera while the controls are hidden (issue #447).")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Too Close Hint".
@@ -1226,6 +1239,8 @@ enum SettingsText {
         case .overlaysFalseColor, .videoFalseColor: FalseColorText.falseColorTitle
         case .showProcessedMarker: showProcessedMarker
         case .showSteadyHint: showSteadyHint
+        case .cleanViewScopes, .videoCleanViewScopes: keepScopesAndReadout
+        case .cleanViewGuides, .videoCleanViewGuides: keepGuidesAndExposureAids
         case .tooCloseHint: tooCloseHint
         case .lensButtonsInMillimeters: lensButtonsInMillimeters
         case .nightMode: nightMode
@@ -1387,6 +1402,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Keep Night Mode After Astro", defaultValue: "red, dark, night sky, stars", bundle: bundle, comment: "Settings search keywords for Keep Night Mode After Astro, separated by commas. Not shown on screen.")
         case .lastPhotoOpens:
             LocalizedStringResource("Search keywords: Last Photo Opens", defaultValue: "viewer, photos app, thumbnail, review, camera roll, gallery", bundle: bundle, comment: "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).")
+        case .cleanViewScopes, .videoCleanViewScopes:
+            LocalizedStringResource("Search keywords: Keep Scopes and Readout", defaultValue: "clean view, hide controls, histogram, waveform, vectorscope, sound meter, time left", bundle: bundle, comment: "Settings search keywords for Keep Scopes and Readout, separated by commas. Not shown on screen: list the words people in your language would type to keep the histogram and the other scopes on the screen while the controls are hidden (issue #447).")
+        case .cleanViewGuides, .videoCleanViewGuides:
+            LocalizedStringResource("Search keywords: Keep Guides and Exposure Aids", defaultValue: "clean view, hide controls, grid, level, frame guides, safe area, focus peaking, zebras, false color, false colour", bundle: bundle, comment: "Settings search keywords for Keep Guides and Exposure Aids, separated by commas. Not shown on screen: list the words people in your language would type to keep the grid, the level and the marks on the picture while the controls are hidden (issue #447).")
         case .startInCleanView:
             LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .keepScreenOn:
@@ -1904,7 +1923,7 @@ enum SettingsSearch {
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
-                .videoLockExposureAndWhiteBalance:
+                .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
                 offersVideo
             case .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

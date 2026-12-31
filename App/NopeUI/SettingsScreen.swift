@@ -535,13 +535,14 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// The All Photo Settings page, the photo settings that aren't on the list, in two sections
+    /// The All Photo Settings page, the photo settings that aren't on the list, in sections
     /// without headings (``SettingsRootRows/allPhotoSettings(availability:)``; the maintainer's
     /// decisions of 2026-12-28): HEIF and JPEG Copies, Photo Size and Mirror Front Camera, what a
     /// photo is saved as; then Shooting Modes, Shutter Sound, Optical Stabilization and Fast
     /// Shutter, how a photo is taken, which were in the Camera group; then Show
     /// Processed Marker, Show No RAW on Lens Buttons and Live Activity, what the screen shows for
-    /// photos, which were in the Screen group.
+    /// photos, which were in the Screen group. The last section, with a heading, says what stays while
+    /// the controls are hidden (issue #447).
     private var allPhotoSettingsPage: some View {
         NopeForm {
             ForEach(SettingsRootRows.allPhotoSettings(availability: availability), id: \.self) { rows in
@@ -549,6 +550,15 @@ public struct SettingsScreen: View {
                     ForEach(rows, id: \.self) { id in
                         allPhotoSettingsRow(id)
                     }
+                    if rows == SettingsRootRows.cleanView {
+                        // A row rather than a section footer, so it follows Dynamic Type at the
+                        // largest sizes.
+                        CleanViewToolsText.photoNote
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
+                } header: {
+                    if rows == SettingsRootRows.cleanView { Text(CleanViewToolsText.heading) }
                 }
             }
         }
@@ -567,6 +577,8 @@ public struct SettingsScreen: View {
             cameraRow(id)
         case .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
             screenRow(id)
+        case .cleanViewScopes, .cleanViewGuides:
+            CleanViewToolToggle(id, settings: settings)
         default:
             photosRow(id)
         }

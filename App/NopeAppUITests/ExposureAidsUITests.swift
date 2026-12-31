@@ -204,7 +204,7 @@ final class ExposureAidsUITests: XCTestCase {
     // MARK: Zebras
 
     /// Zebras at Clipping, the default: stripes over the clipped columns only, the panel's line
-    /// "Zebras: Clipping", and clean view keeps the stripes but hides the line.
+    /// "Zebras: Clipping", and clean view hides both (issue #447).
     @MainActor
     func testZebrasAtClipping() throws {
         let app = launch(Self.zebrasOn)
@@ -225,7 +225,7 @@ final class ExposureAidsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
         XCTAssertFalse(line.appears(timeout: 2), "clean view hides the line")
         let cleanView = try viewfinderPixels(app, "Zebras in clean view")
-        XCTAssertGreaterThan(cleanView.lightShare(28), 0.2, "the stripes stay in clean view, as focus peaking does")
+        XCTAssertLessThan(cleanView.lightShare(28), 0.05, "the stripes hide with the controls (issue #447)")
     }
 
     /// Each lower level stripes more columns, and the line says the level; VoiceOver reads the

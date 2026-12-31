@@ -340,22 +340,36 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
         !isDisjoint(with: Self.colorScopes)
     }
 
-    /// What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
-    /// while they are on, outside clean view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
-    /// while both are on, false color is drawn and zebras are not, so only false color is
-    /// measured.
+    /// What a camera screen needs whose guides always stay in clean view and whose scopes never do.
+    /// An interface that gives the person the choice calls ``needed(for:showing:)`` instead.
     ///
     /// - Parameters:
     ///   - options: The overlay options.
     ///   - isCleanView: Whether clean view is on.
     /// - Returns: The needs; empty when no overlay that needs video is shown.
     public static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds {
+        needed(for: options, showing: isCleanView ? .guides : .all)
+    }
+
+    /// What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
+    /// while they are on and the scopes show, and focus peaking, zebras and false color while they are
+    /// on and the guides show. While zebras and false color are both on, false color is drawn and
+    /// zebras are not, so only false color is measured (design 12.5).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameters:
+    ///   - options: The overlay options.
+    ///   - groups: The groups of tools that show now (``CameraModel/shownTools(keeping:)``).
+    /// - Returns: The needs; empty when no overlay that needs video is shown.
+    public static func needed(for options: OverlayOptions, showing groups: CleanViewTools.Groups) -> LiveAnalysisNeeds {
         var needs: LiveAnalysisNeeds = []
-        if options.showsHistogram && !isCleanView { needs.insert(.histogram) }
-        if options.showsWaveform && !isCleanView {
-            needs.insert(options.waveformStyle == .rgb ? .rgbParade : .waveform)
+        if groups.contains(.scopes) {
+            if options.showsHistogram { needs.insert(.histogram) }
+            if options.showsWaveform { needs.insert(options.waveformStyle == .rgb ? .rgbParade : .waveform) }
+            if options.showsVectorscope { needs.insert(.vectorscope) }
         }
-        if options.showsVectorscope && !isCleanView { needs.insert(.vectorscope) }
+        guard groups.contains(.guides) else { return needs }
         if options.showsFocusPeaking { needs.insert(.focusPeaking) }
         if options.showsFalseColor {
             needs.insert(.falseColor)

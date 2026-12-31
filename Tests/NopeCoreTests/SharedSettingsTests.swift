@@ -524,6 +524,7 @@ struct NopeSettingsSnapshotTests {
         settings.setAppearance("purpleAndYellow")  // Photivra Nope Camera's longest identifier
         settings.setShutterSound(true)
         settings.setOverlayOpacity(.solid)
+        settings.setCleanViewTools(CleanViewTools(photo: .all, video: .all))
         settings.setHiddenManualControls([.exposureCompensation, .aperture, .shutter, .focus, .whiteBalance])
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)

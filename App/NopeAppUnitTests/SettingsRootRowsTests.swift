@@ -167,14 +167,18 @@ struct SettingsRootRowsTests {
                 [.copies, .photoSize, .mirrorFrontCamera],
                 [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
                 [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
+                [.cleanViewScopes, .cleanViewGuides],
             ])
-        // HEIF and JPEG Copies, Shooting Modes, Fast Shutter and Show Steady Hint are on every device.
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.shootingModes, .fastShutter], [.showSteadyHint]])
+        // HEIF and JPEG Copies, Shooting Modes, Fast Shutter, Show Steady Hint and what stays in clean
+        // view are on every device.
+        #expect(
+            SettingsRootRows.allPhotoSettings(availability: Self.nothing)
+                == [[.copies], [.shootingModes, .fastShutter], [.showSteadyHint], SettingsRootRows.cleanView])
         var withoutLiveActivity = Self.everything
         withoutLiveActivity.offersLiveActivity = false
-        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
+        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity)[2] == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
         // The rows that were in the Screen group are found on the page.
-        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity] {
+        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides] {
             #expect(row.navigationPath == [.allPhotoSettings], "\(row)")
             #expect(row.scrollTarget == row, "\(row)")
             #expect(SettingsSearch.place(of: row) == "Photos › All Photo Settings", "\(row)")
