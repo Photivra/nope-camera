@@ -78,7 +78,7 @@ extension NopeAppUITests {
     }
 
     /// Opening a control that is out of sight slides the row to it, and Manual Tools stays where it is.
-    /// On an iPad every control is in sight, and nothing slides.
+    /// On an iPad and an open iPhone Duo every control is in sight, and nothing slides.
     /// A UI test, because the row slides only in the running app; which control is in sight is
     /// unit-tested (`ManualControlsTests`).
     @MainActor
@@ -89,7 +89,8 @@ extension NopeAppUITests {
         let place = more.frame
         let whiteBalance = readout(app, "White Balance")
         let atRest = whiteBalance.frame
-        XCTAssertEqual(atRest.maxX < place.minX, isPad, "White Balance is in sight only on an iPad: \(atRest)")
+        let holdsAll = isPad || app.isOnTheOpenDuoLikeABook
+        XCTAssertEqual(atRest.maxX < place.minX, holdsAll, "White Balance is in sight only on an iPad and an open iPhone Duo: \(atRest)")
         app.scrollViews.containing(.button, identifier: "ISO").firstMatch.swipeLeft()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { whiteBalance.frame.maxX < place.minX }, "the row didn't slide")
         XCTAssertEqual(more.frame, place, "Manual Tools moved")
@@ -100,12 +101,12 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(whiteBalance.frame.maxX, place.minX)
         XCTAssertGreaterThanOrEqual(whiteBalance.frame.minX, app.windows.firstMatch.frame.minX)
         // By its middle: the ring around an open control is part of its frame.
-        if isPad { XCTAssertEqual(whiteBalance.frame.midX, atRest.midX, accuracy: 1, "the row slid on an iPad") }
+        if holdsAll { XCTAssertEqual(whiteBalance.frame.midX, atRest.midX, accuracy: 1, "the row slid though it holds every control") }
         XCTAssertEqual(more.frame, place, "Manual Tools moved")
     }
 
     /// A swipe that starts on a control set by hand slides the row, opens nothing and leaves the control
-    /// set by hand, though a hold there would put it on Auto. On an iPad nothing slides.
+    /// set by hand, though a hold there would put it on Auto. On an iPad and an open iPhone Duo nothing slides.
     @MainActor
     func testASwipeFromAControlSetByHandSlidesTheRowAndKeepsIt() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
@@ -121,8 +122,8 @@ extension NopeAppUITests {
         // Slower than the hold takes, so that a hold not ended by the slide would show.
         start.press(
             forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -120, dy: 0)), withVelocity: 100, thenHoldForDuration: 0.6)
-        if isPad {
-            XCTAssertEqual(shutter.frame.minX, before.minX, accuracy: 1, "the row slid on an iPad")
+        if isPad || app.isOnTheOpenDuoLikeABook {
+            XCTAssertEqual(shutter.frame.minX, before.minX, accuracy: 1, "the row slid though it holds every control")
         } else {
             XCTAssertLessThan(shutter.frame.minX, before.minX - 60, "the row didn't slide")
         }
@@ -390,7 +391,7 @@ extension NopeAppUITests {
         let peaking = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Focus Peaking")).firstMatch
         var swipes = 0
         while !peaking.exists && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertTrue(peaking.exists)

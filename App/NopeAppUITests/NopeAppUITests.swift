@@ -254,7 +254,7 @@ final class NopeAppUITests: XCTestCase {
     func scrollUntilHittable(_ app: XCUIApplication, _ element: XCUIElement) {
         var swipes = 0
         while !(element.exists && element.isHittable) && swipes < 8 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
     }
@@ -505,7 +505,7 @@ final class NopeAppUITests: XCTestCase {
     private func scrollToTop(_ app: XCUIApplication, watching marker: XCUIElement) {
         for _ in 0..<4 {
             let before = marker.frame
-            app.swipeDown()
+            app.asHeld.swipeDown()
             waitUntilStill(marker)
             if marker.frame == before { break }
         }
@@ -759,8 +759,8 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each File")
         XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
-        app.swipeUp()
-        app.swipeUp()
+        app.asHeld.swipeUp()
+        app.asHeld.swipeUp()
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
         goBack(app)
 
@@ -772,7 +772,7 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Honesty")
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast)
-        app.swipeUp()
+        app.asHeld.swipeUp()
         try audit(
             app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
             alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
@@ -1333,7 +1333,7 @@ final class NopeAppUITests: XCTestCase {
         }
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         let frame = settingsListFrame(app)
-        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let origin = app.asHeld.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
         }
@@ -1385,7 +1385,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func scrollToTheEndOfTheSettingsPage(_ app: XCUIApplication) {
         let frame = settingsListFrame(app)
-        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let origin = app.asHeld.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
         }
@@ -1610,7 +1610,7 @@ final class NopeAppUITests: XCTestCase {
         let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each File")).firstMatch
         var swipes = 0
         while !(sign.exists && sign.isHittable) && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertEqual(sign.value as? String, "0")
@@ -1629,7 +1629,7 @@ final class NopeAppUITests: XCTestCase {
         let locked = element(app, containing: "Image Size and Layout")
         swipes = 0
         while !locked.exists && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertEqual(locked.value as? String, "Locked")
@@ -1780,7 +1780,7 @@ final class NopeAppUITests: XCTestCase {
         var swipes = 0
         let window = app.windows.firstMatch.frame
         while !(text.exists && window.contains(text.frame)), swipes < 8 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertTrue(text.exists, label)
@@ -2213,7 +2213,7 @@ final class NopeAppUITests: XCTestCase {
         // At this size Continue is at the end of the scrolling first-run screen.
         var swipes = 0
         while !next.isHittable && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         next.tap()
@@ -2405,7 +2405,7 @@ final class NopeAppUITests: XCTestCase {
         let picker = element(app, containing: "Paired with RAW")
         var swipes = 0
         while !(picker.exists && picker.isHittable) && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertTrue(picker.exists)
@@ -2456,7 +2456,7 @@ final class NopeAppUITests: XCTestCase {
         let mirror = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mirror Front Camera")).firstMatch
         var swipes = 0
         while !(mirror.exists && mirror.isHittable) && swipes < 6 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         XCTAssertEqual(mirror.value as? String, "0")
@@ -2743,7 +2743,7 @@ final class NopeAppUITests: XCTestCase {
         while swipes < 6 {
             let lowest = matches.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY }
             if let lowest, lowest.isHittable { return scrolledIntoTheStrip(app, lowest) }
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         return matches.firstMatch
@@ -2847,7 +2847,7 @@ final class NopeAppUITests: XCTestCase {
         let done = app.buttons["Done"]
         var swipes = 0
         while !(done.exists && done.isHittable) && swipes < 8 {
-            app.swipeUp()
+            app.asHeld.swipeUp()
             swipes += 1
         }
         done.tap()
@@ -3045,7 +3045,7 @@ final class NopeAppUITests: XCTestCase {
     /// Swipes up in a list until the element exists, at most eight times.
     @MainActor
     private func scrollUntilExists(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
-        for _ in 0..<8 where !element.exists { app.swipeUp() }
+        for _ in 0..<8 where !element.exists { app.asHeld.swipeUp() }
         return element.exists
     }
 

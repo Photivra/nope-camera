@@ -125,7 +125,7 @@ extension NopeAppUITests {
         let list = settingsList(app)
         // Read from a snapshot, which fails without failing the test (``settingsList(_:)``).
         let frame = (try? list?.snapshot())?.frame ?? app.windows.firstMatch.frame
-        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let origin = app.asHeld.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
         }

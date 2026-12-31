@@ -89,9 +89,12 @@ extension NopeAppUITests {
     @MainActor
     func measureOverlay(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) throws -> OverlayMeasure {
         let frame = element.frame
-        let appFrame = app.frame
+        // The open iPhone Duo's window, not its app's upright frame, and the display that is lit.
+        let isFoldable = XCUIScreen.screens.count > 1
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
         XCTAssertFalse(frame.isEmpty, "\(name) has no frame")
-        let whole = try XCTUnwrap(app.screenshot().image.cgImage)
+        let whole = try XCTUnwrap(
+            isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: false) : app.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / appFrame.width
         let cut = CGRect(
             x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
@@ -228,8 +231,11 @@ extension NopeAppUITests {
         XCTAssertTrue(panel.appears(timeout: 10), "Q isn't open")
         settle()
         let frame = panel.frame
-        let appFrame = app.frame
-        let whole = try XCTUnwrap(app.screenshot().image.cgImage)
+        // The open iPhone Duo's window, not its app's upright frame, and the display that is lit.
+        let isFoldable = XCUIScreen.screens.count > 1
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
+        let whole = try XCTUnwrap(
+            isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: false) : app.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / appFrame.width
         let band = CGRect(x: frame.minX + 24, y: frame.minY + 4, width: frame.width - 48, height: 8)
         let cut = CGRect(
@@ -391,7 +397,7 @@ extension NopeAppUITests {
         // drags bring its middle to the window's, whichever way that is. Swiping up only moved it
         // farther away (build run 52138370497).
         let window = app.windows.firstMatch.frame
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let middle = app.asHeld.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         for _ in 0..<8 where !(window.contains(card.frame) && card.isHittable) {
             let distance = max(-window.height * 0.35, min(window.height * 0.35, window.midY - card.frame.midY))
             middle.press(
@@ -459,7 +465,7 @@ extension NopeAppUITests {
             let window = app.windows.firstMatch.frame
             var swipes = 0
             while !(button.exists && button.isHittable && button.frame.maxY <= window.maxY) && swipes < 8 {
-                app.swipeUp(velocity: .slow)
+                app.asHeld.swipeUp(velocity: .slow)
                 swipes += 1
             }
             XCTAssertTrue(button.exists && button.isHittable, category)

@@ -70,7 +70,7 @@ extension NopeAppUITests {
     ///   - isUpsideDown: Whether to turn the picture by 180 degrees.
     /// - Returns: The picture, or `nil` when no display has that size.
     @MainActor
-    private func pictureOfTheDisplay(showing size: CGSize, isUpsideDown: Bool) -> CGImage? {
+    func pictureOfTheDisplay(showing size: CGSize, isUpsideDown: Bool) -> CGImage? {
         for screen in XCUIScreen.screens {
             let picture = screen.screenshot().image, own = picture.size
             guard abs(own.width - size.width) < 2, abs(own.height - size.height) < 2 else { continue }
@@ -321,7 +321,7 @@ extension NopeAppUITests {
             XCTAssertTrue(increased.appears(timeout: 15))
             var swipes = 0
             while !(increased.isHittable && app.windows.firstMatch.frame.contains(increased.frame)) && swipes < 8 {
-                app.swipeUp()
+                app.asHeld.swipeUp()
                 swipes += 1
             }
             settle()

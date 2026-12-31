@@ -120,7 +120,7 @@ extension NopeAppUITests {
             for start in Self.manualControlsNotes {
                 let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
                 // The list makes a row only as it scrolls near.
-                for _ in 0..<12 where !note.exists { app.swipeUp(velocity: .slow) }
+                for _ in 0..<12 where !note.exists { app.asHeld.swipeUp(velocity: .slow) }
                 XCTAssertTrue(note.exists, "\(start) at \(category)")
                 guard note.exists else { continue }
                 let frame = note.frame

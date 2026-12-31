@@ -238,7 +238,7 @@ extension NopeAppUITests {
                 app.windows.firstMatch.frame.contains(element.frame) {
                 return element
             }
-            app.swipeUp(velocity: .slow)
+            app.asHeld.swipeUp(velocity: .slow)
         }
         return nil
     }

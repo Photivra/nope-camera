@@ -210,7 +210,7 @@ final class OverlapUITests: XCTestCase {
         NSLog(
             "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
             removed.sorted().joined(separator: ", "))
-        if statusBarFrame().map(Self.isBesideThePicture) == true {
+        if statusBarFrame().map(Self.isBesideThePicture) == true, !app.isOnTheOpenDuoLikeABook {
             // The closed iPhone Duo, with the controls beside the picture: there is room for the dial,
             // the card and every aid (measured on its Simulator, iOS 27.2), so none may leave.
             XCTAssertEqual(removed, [], "\(name): an aid left though the closed iPhone Duo has room")
@@ -273,7 +273,7 @@ final class OverlapUITests: XCTestCase {
         NSLog("Quick Start card %@, picture %@", NSCoder.string(for: card.frame), NSCoder.string(for: picture))
         try XCTSkipIf(room < 44, "no picture beside the bottom stack at this width")
         XCTAssertFalse(app.descendants(matching: .any)["focusLock"].exists, "Lock showed before the tap")
-        app.coordinate(withNormalizedOffset: .zero)
+        app.asHeld.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: picture.minX + room / 2, dy: card.frame.midY)).tap()
         XCTAssertTrue(app.descendants(matching: .any)["focusLock"].appears(timeout: 3), "the tap beside the card didn't reach the picture")
     }
@@ -654,7 +654,7 @@ final class OverlapUITests: XCTestCase {
                 XCTFail("\(state): no free picture to press")
                 return
             }
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
+            app.asHeld.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
             // Lock reads Unlock once the press has locked, instead of a fixed 0.8 seconds (issue
             // #334); the assertions below say what was missing if it never does.
             waitUntil(timeout: .seconds(3)) { lock.exists && lock.label == "Unlock Focus and Exposure" }
