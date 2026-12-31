@@ -57,6 +57,17 @@ struct ProcessedFormatChoiceTests {
         #expect(Self.processed.choosing([.raw]) == Self.processed)
     }
 
+    /// The lens above has a value of its own in every field, so a field added to ``Lens`` later fails here
+    /// until it is given one, and then in the test before until the copy keeps it.
+    @Test func theLensUsedHasAValueInEveryField() {
+        let plain = Lens(id: "plain", kind: .ultraWide, bayerRAWFormat: nil)
+        for (field, unset) in zip(Mirror(reflecting: Self.processed).children, Mirror(reflecting: plain).children) {
+            // No Bayer RAW, and the format the choice changes.
+            guard let name = field.label, !["bayerRAWFormat", "processedFallback"].contains(name) else { continue }
+            #expect(String(describing: field.value) != String(describing: unset.value), "\(name) has its default")
+        }
+    }
+
     @Test func theStorageEstimateFollowsTheChoice() {
         var settings = SaveSettings()
         Self.choose([.heif], in: &settings)
