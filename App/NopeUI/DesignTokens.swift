@@ -1366,6 +1366,13 @@ struct NopeThinEdge: ViewModifier {
     /// The shadows' radius, in points. This app's choice.
     static let radius: CGFloat = 0.6
 
+    /// Creates the edge.
+    ///
+    /// - Parameter isShown: Whether the edge shows.
+    init(isShown: Bool) {
+        self.isShown = isShown
+    }
+
     /// The content, with its edge.
     ///
     /// - Parameter content: The text and symbols.
