@@ -5444,8 +5444,13 @@ If that test fails, the exception is withdrawn.
 #### The hidden controls switches, the Manual Controls notes and the Video page on iPad
 
 By the maintainer's decision of 2026-12-31 the Dynamic Type check alone is set aside on these texts, in
-these tests; every other check on them stays, "Text clipped" included (iOS 27.2 Simulators on GitHub's
+these tests; every other check on them stays (iOS 27.2 Simulators on GitHub's
 runners). The cause of the findings wasn't found.
+
+By a second decision of the same day "Text clipped" is set aside on the heading "When controls are
+hidden" alone, on iPhone, in `testSettingsPagesHaveNoClippedTextAtTheDefaultSize`
+(`measuredDefaultTexts(onPad:)`): the audit reported it there at the default size in all three rounds.
+`testTheHiddenControlsHeadingIsWholeAtEveryTextSize` measures it.
 
 | Text | Reported on | Set aside in | Measured at all nine text sizes by |
 | --- | --- | --- | --- |
