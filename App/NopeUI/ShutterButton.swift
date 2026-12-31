@@ -303,7 +303,7 @@ struct ShutterStyle: ButtonStyle {
 
     /// The dark hairline outside the ring, so the shutter's edge shows over a white scene
     /// (issue #68, "Contrast").
-    private static var hairlineOpacity: Double { 0.6 }
+    static var hairlineOpacity: Double { 0.6 }
 
     /// Creates the style.
     ///
@@ -407,5 +407,54 @@ struct ShutterStyle: ButtonStyle {
                 .offset(x: spinnerShift, y: spinnerShift)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// Photo's shutter drawn small: its ring, hairline and disc, for the button that takes a photo during a
+/// recording (``PhotoWhileRecordingButton``; the maintainer's decision of 2026-12-31). The colors are
+/// ``ShutterStyle``'s, also while the button is disabled and in night mode. The button names itself for
+/// VoiceOver and Voice Control: there is no text or symbol in it.
+struct SmallShutterStyle: ButtonStyle {
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
+    /// Creates the style.
+    init() {}
+
+    /// The color of the disc: the shutter's fill, or the ring's color while the button is disabled.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether a photo can be taken now.
+    ///   - ring: The ring's color (``ShutterStyle/ringColor(isEnabled:isNightMode:increaseContrast:)``).
+    /// - Returns: The disc's color.
+    static func discColor(isEnabled: Bool, ring: Color) -> Color {
+        isEnabled ? NopeColor.selectedFill : ring
+    }
+
+    /// The ring and disc over the button's label.
+    ///
+    /// - Parameter configuration: The label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        let ring = ShutterStyle.ringColor(
+            isEnabled: isDrawnEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+        configuration.label
+            .overlay {
+                ZStack {
+                    Circle().strokeBorder(ring, lineWidth: NopeSize.smallShutterRing)
+                    Circle().strokeBorder(
+                        NopeColor.hairline.opacity(ShutterStyle.hairlineOpacity), lineWidth: NopeSize.outline)
+                    Circle().fill(Self.discColor(isEnabled: isDrawnEnabled, ring: ring))
+                        .frame(width: NopeSize.smallShutterDisc, height: NopeSize.smallShutterDisc)
+                }
+            }
+            .contentShape(.hoverEffect, Circle())
+            .hoverEffect(.highlight)
+            .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }

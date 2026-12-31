@@ -153,6 +153,12 @@ enum NopeSize {
     /// 48 points: the photo button while recording (docs/design/release-1.3-ux.md, F7).
     static let photoWhileRecording: CGFloat = 48
 
+    /// 2.5 points: the ring of the photo button while recording: ``shutterRing`` at its size.
+    static let smallShutterRing: CGFloat = 2.5
+
+    /// 38 points: the disc of the photo button while recording: ``shutterDisc`` at its size.
+    static let smallShutterDisc: CGFloat = 38
+
     /// 44 points: round symbol buttons (``NopeIconButtonStyle``).
     static let iconButton: CGFloat = 44
 
@@ -273,6 +279,7 @@ enum NopeSize {
     static var additional: [(name: String, value: CGFloat)] {
         [
             ("shutterRing", shutterRing), ("shutterDisc", shutterDisc), ("shutterDiscHeld", shutterDiscHeld),
+            ("smallShutterRing", smallShutterRing), ("smallShutterDisc", smallShutterDisc),
             ("capsuleLarge", capsuleLarge), ("lensItemMinWidth", lensItemMinWidth),
             ("scrollingRowButton", scrollingRowButton), ("pictureStackMaxWidth", pictureStackMaxWidth),
             ("outline", outline), ("warningOutline", warningOutline), ("focusOutline", focusOutline),

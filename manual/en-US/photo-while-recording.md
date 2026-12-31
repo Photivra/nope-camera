@@ -13,7 +13,7 @@ tests: PhotoWhileRecordingTests, VideoPhotoTests, VideoControlsTests
 ---
 
 1. In [Video](topic:photo-and-video), press the shutter to record.
-2. Tap **{ui:Take Photo}**, the button with a camera in the place of Last Photo. The recording goes on.
+2. Tap **{ui:Take Photo}**, the small white shutter in the place of Last Photo. The recording goes on.
 
 The photo is saved to Photos like any other, with the details and copies you chose. The line
 on the camera says the photo's format while you record.
