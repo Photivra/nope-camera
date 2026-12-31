@@ -154,7 +154,7 @@ struct CameraReadyView: View {
 
     /// The height the system's clock takes at the top of the side strip, in points
     /// (``CameraLayout/sideStripStatusHeight(regions:width:)``).
-    @State private var sideStripStatusHeight = CameraLayout.sideStripStatusHeight(regions: [], width: 0)
+    @State private var sideStripStatus = SideStripStatus()
 
     /// The height of the lens row's controls, measured without the row's insets.
     @State private var lensControlsHeight: CGFloat = NopeSize.minTarget
@@ -629,7 +629,7 @@ struct CameraReadyView: View {
                 } action: {
                     // While the controls are hidden the status bar is too, and iOS shortens the
                     // clock's area: the last height is kept, so they come back where they were.
-                    if showsControls { sideStripStatusHeight = $0 }
+                    sideStripStatus.update(reported: $0, showsControls: showsControls)
                 }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -1554,7 +1554,7 @@ struct CameraReadyView: View {
                 // strip, so the picture keeps the whole safe area.
                 controlColumn
                     .frame(width: trailingInset)
-                    .padding(.top, sideStripStatusHeight)
+                    .padding(.top, sideStripStatus.height)
                     // The buttons stand midway between the picture and the screen's edge.
                     .offset(x: columnControlsOffset)
             } else {

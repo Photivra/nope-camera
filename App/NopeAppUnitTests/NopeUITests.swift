@@ -305,6 +305,17 @@ struct CameraLayoutTests {
         #expect(CameraLayout.sideStripStatusHeight(regions: [camera, clock], width: 466) == 178)
         #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == 182)
         #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 466) == 182)
+        // Started in clean view, the first height is kept, and none after it until the controls show.
+        var status = SideStripStatus()
+        #expect(status.height == 182)
+        status.update(reported: 132, showsControls: false)
+        #expect(status.height == 132)
+        status.update(reported: 182, showsControls: false)
+        #expect(status.height == 132)
+        status.update(reported: 178, showsControls: true)
+        #expect(status.height == 178)
+        status.update(reported: 182, showsControls: false)
+        #expect(status.height == 178)
         #expect(CameraLayout.sideStripShutter == 60)
         #expect(CameraLayout.sideStripLowerHeight(hasPause: false, gap: 8) == 156)
         // With Pause in the strip the part is one button taller.
