@@ -111,8 +111,6 @@ struct OverlayOpacitySettingsView: View {
             Section {
                 slider
                 SettingsValueLabel(title: Text(OverlayOpacityText.opacity), value: OverlayOpacityText.value(settings.overlayOpacity))
-                    // The slider says the same name and value.
-                    .accessibilityHidden(true)
             } header: {
                 Text(OverlayOpacityText.opacity)
             }
