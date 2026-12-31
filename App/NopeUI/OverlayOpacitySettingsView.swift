@@ -183,6 +183,9 @@ struct OverlayOpacitySample: View {
         (color: NopeColor.sampleDarkPicture, label: OverlayOpacityText.darkSample),
     ]
 
+    /// Creates the samples. They hold no state.
+    init() {}
+
     /// The two pictures.
     var body: some View {
         HStack(spacing: 0) {
