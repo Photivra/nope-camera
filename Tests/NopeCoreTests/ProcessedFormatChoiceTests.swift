@@ -139,6 +139,21 @@ struct ProcessedFormatChoiceTests {
         #expect(camera.model.captureFormat == starts.last)
     }
 
+    /// Further choices while the first one waits start no second wait: the newest one is used, once.
+    @Test func theNewestWaitingChoiceIsUsedOnce() async {
+        let seen = Seen()
+        let camera = await LensWhileBusyTests().whileBusy(.capturing, lenses: [Self.processed]) { model in
+            Self.choose([.jpeg], in: &model.saveSettings)
+            seen.wait = model.formatChoiceWait
+            Self.choose([.raw, .jpeg], in: &model.saveSettings)
+            #expect(model.formatChoiceWait == seen.wait)
+        }
+        #expect(seen.wait != nil)
+        await seen.wait?.value
+        #expect(camera.model.requestedFormats == [.raw, .jpeg])
+        #expect(await camera.backend.startFormats == [.processedFallback(.heif), .processedFallback(.jpeg)])
+    }
+
     /// What a test keeps from inside a busy state.
     @MainActor final class Seen {
         var wait: Task<Void, Never>?
