@@ -159,7 +159,10 @@ extension NopeAppUITests {
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertTrue(app.navigationBars["Settings"].exists, "Settings closed")
-        XCTAssertTrue(statusBar(isShown: false), "the status bar shows over clean view with Settings open")
+        // On the closed iPhone Duo iOS draws the clock in the strip beside Settings, as it does in 1.2.0
+        // (iOS 27.2 Simulator); it hides with Settings closed, checked below.
+        let isClosedDuo = XCUIScreen.screens.count > 1 && app.windows.firstMatch.frame.width < 500
+        XCTAssertTrue(statusBar(isShown: isClosedDuo), "the status bar over clean view with Settings open")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false))
