@@ -164,9 +164,10 @@ struct VideoControlsTests {
         for state in [RecordingState.starting, .recording(since: .now), .paused(elapsed: .seconds(3))] {
             #expect(face(state) == .stopRecording)
         }
-        for state in [RecordingState.stopping, .saving] { #expect(face(state) == .savingRecording) }
-        #expect(ShutterButton.Face.savingRecording.records)
-        #expect(ShutterButton.name(for: .savingRecording) == Text(verbatim: "Saving video…"))
+        for state in [RecordingState.stopping, .saving] { #expect(face(state) == .savingRecording(isSigning: false)) }
+        #expect(ShutterButton.Face.savingRecording(isSigning: true).records)
+        #expect(ShutterButton.name(for: .savingRecording(isSigning: false)) == Text(verbatim: "Saving video…"))
+        #expect(ShutterButton.name(for: .savingRecording(isSigning: true)) == Text(verbatim: "Signing video…"))
     }
 
     // MARK: - The clock and the frame
@@ -452,16 +453,22 @@ struct VideoControlsTests {
         }
     }
 
-    /// Each step of a save draws its own status, and nothing is drawn before or after.
-    @Test func theStatusShowsTheStepOfASave() throws {
-        func size(_ state: RecordingState, _ step: RecordingSaveStep = .saving) -> CGSize {
-            ImageRenderer(content: RecordingStatusView(state: state, saveStep: step)).uiImage?.size ?? .zero
+    /// While a video is finished, signed and saved only the shutter's spinner says so: the status draws
+    /// nothing.
+    @Test func onlyTheShutterShowsASave() throws {
+        func size(_ state: RecordingState) -> CGSize {
+            ImageRenderer(content: RecordingStatusView(state: state)).uiImage?.size ?? .zero
         }
-        #expect(VideoText.signing == "Signing video…")
-        #expect(size(.saving).width > 0 && size(.stopping).width > 0)
-        #expect(size(.saving, .signing(0.4)).width > 0)
-        #expect(size(.saving, .signing(0.4)) != size(.saving))
+        #expect(size(.recording(since: .now)).width > 0)
+        for state in [RecordingState.stopping, .saving] {
+            #expect(size(state) == .zero)
+        }
         #expect(size(.idle) == .zero)
+        // The button says in words what the spinner stands for, and a signature's step only while it saves.
+        #expect(ShutterButton.Face.recording(.saving, saveStep: .signing(0.4), isTimeLapse: false) == .savingRecording(isSigning: true))
+        #expect(ShutterButton.Face.recording(.stopping, saveStep: .signing(1), isTimeLapse: false) == .savingRecording(isSigning: false))
+        #expect(VideoText.signingValue(.saving, .signing(0.4)) == Text(0.4, format: .percent.precision(.fractionLength(0))))
+        #expect(VideoText.signingValue(.saving, .saving) == nil && VideoText.signingValue(.idle, .signing(0.4)) == nil)
         #expect(try size(Self.saved(.person)) == .zero)
     }
 

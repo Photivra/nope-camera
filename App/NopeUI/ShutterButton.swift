@@ -44,19 +44,24 @@ struct ShutterButton: View {
         /// A spinner in the ring: a recording was stopped and is still being finished and saved, and
         /// a press does nothing. That can take longer than the recording did: 78 seconds for a 7
         /// second video on a slow drive (docs/TESTING.md, "Every ProRes codec on a device").
-        case savingRecording
+        ///
+        /// Nothing else on the camera shows the save (the maintainer's decision of 2026-12-30), so the
+        /// button's name says in words whether the video is being signed.
+        case savingRecording(isSigning: Bool)
 
         /// What the record button shows.
         ///
         /// - Parameters:
         ///   - state: The recording.
+        ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
         ///   - isTimeLapse: Whether a press records a time-lapse.
         /// - Returns: The stop square from the press that starts a recording, the spinner from the
         ///   press that stops it until the video is saved, otherwise the red disc.
-        static func recording(_ state: RecordingState, isTimeLapse: Bool) -> Face {
+        static func recording(_ state: RecordingState, saveStep: RecordingSaveStep = .saving, isTimeLapse: Bool) -> Face {
             switch state {
             case .starting, .recording, .paused: .stopRecording
-            case .stopping, .saving: .savingRecording
+            case .stopping: .savingRecording(isSigning: false)
+            case .saving: .savingRecording(isSigning: saveStep != .saving)
             case .idle, .saved, .failed: .record(isTimeLapse: isTimeLapse)
             }
         }
@@ -174,8 +179,8 @@ struct ShutterButton: View {
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     ///
     /// - Parameter face: What the disc shows.
-    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse", "Stop Recording"
-    ///   or "Saving video…".
+    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse", "Stop Recording",
+    ///   "Saving video…" or "Signing video…".
     static func name(for face: Face) -> Text {
         switch face {
         case .photo, .timer, .stop:
@@ -184,8 +189,8 @@ struct ShutterButton: View {
             Text(verbatim: VideoText.recordButtonName(.idle, isTimeLapse: isTimeLapse))
         case .stopRecording:
             Text(verbatim: VideoText.recordButtonName(.starting))
-        case .savingRecording:
-            Text(verbatim: VideoText.saving)
+        case .savingRecording(let isSigning):
+            Text(verbatim: isSigning ? VideoText.signing : VideoText.saving)
         }
     }
 
@@ -286,6 +291,15 @@ struct ShutterStyle: ButtonStyle {
 
     /// Whether the record button has the theme's color now.
     private var recordsInThemeColor: Bool { NopeColor.recordsInThemeColor(choosesThemeColor) }
+
+    /// The pixels in a point.
+    @Environment(\.displayScale) private var displayScale
+
+    /// How far the spinner is moved right and down to be in the middle of the ring, in points: iOS draws
+    /// it 0.7 to 1 point up and left of the middle of its own frame (iOS 27.2 Simulator, 2026-12-30:
+    /// 0.67 at three pixels a point, 0.75 at two on an iPhone and 1 on an iPad). Whole pixels, so that it
+    /// stays sharp: two of either size.
+    private var spinnerShift: CGFloat { (0.75 * displayScale).rounded() / displayScale }
 
     /// The dark hairline outside the ring, so the shutter's edge shows over a white scene
     /// (issue #68, "Contrast").
@@ -388,6 +402,9 @@ struct ShutterStyle: ButtonStyle {
             ProgressView()
                 .controlSize(.large)
                 .tint(NopeColor.label)
+                // The shutter has one size, so the spinner has too: at the largest text it reached the ring.
+                .dynamicTypeSize(.large)
+                .offset(x: spinnerShift, y: spinnerShift)
                 .accessibilityHidden(true)
         }
     }

@@ -170,6 +170,14 @@ struct NoticeTests {
 /// on the button, and a longer one makes the card taller.
 @MainActor
 struct NoticeHintLayoutTests {
+    /// A drawn hint.
+    struct Drawing {
+        /// Red, green, blue and alpha of each pixel, row by row from the top.
+        let bytes: [UInt8]
+        /// The size, in pixels.
+        let width: Int, height: Int
+    }
+
     /// The drawing's pixels per point.
     static let scale: CGFloat = 3
 
@@ -183,7 +191,7 @@ struct NoticeHintLayoutTests {
     /// symbol and the words (measured: 0 pixels of ink with it, 7690 without it).
     static func draw(
         _ sentence: String, width: CGFloat = 360, size: DynamicTypeSize = .large, isClosable: Bool = true
-    ) -> ReadoutValueDrawingTests.Drawing? {
+    ) -> Drawing? {
         let hint = NoticeHint(
             systemImage: "hand.raised", sentence: sentence, announces: false, dismiss: isClosable ? {} : nil
         )
@@ -219,13 +227,13 @@ struct NoticeHintLayoutTests {
             return true
         }
         guard drawn else { return nil }
-        return ReadoutValueDrawingTests.Drawing(bytes: bytes, width: pixelWidth, height: pixelHeight, scale: scale)
+        return Drawing(bytes: bytes, width: pixelWidth, height: pixelHeight)
     }
 
     /// The middle of the symbol's ink, in points from the card's top. The symbol is looked for in
     /// the 24 points after the card's leading padding; ink is a pixel with a bright red channel,
     /// which the text color has in every appearance.
-    static func symbolMiddle(_ drawing: ReadoutValueDrawingTests.Drawing) -> CGFloat? {
+    static func symbolMiddle(_ drawing: Drawing) -> CGFloat? {
         let columns = Int(NopeSpace.s * scale)..<Int((NopeSpace.s + 24) * scale)
         let rows = (0..<drawing.height).filter { y in
             columns.contains { x in drawing.bytes[(y * drawing.width + x) * 4] > 128 }

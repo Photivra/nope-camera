@@ -2033,7 +2033,7 @@
       "extractionState" : "manual"
     },
     "Saving video…" : {
-      "comment" : "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).",
+      "comment" : "VoiceOver name of the shutter button, and announced once, after a recording stopped, while the video is checked and added to Photos. The button shows only a spinner then (issue #22, string VT71).",
       "extractionState" : "manual"
     },
     "Search Help for “%@”" : {
@@ -6328,7 +6328,7 @@
       "extractionState" : "manual"
     },
     "Signing video…" : {
-      "comment" : "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).",
+      "comment" : "VoiceOver name of the shutter button, with the part done as its value, after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos. The button shows only a spinner then (issue #22, string VT72).",
       "extractionState" : "manual"
     },
     "Single" : {

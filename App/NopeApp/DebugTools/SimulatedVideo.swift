@@ -21,6 +21,10 @@ enum SimulatedVideo {
     /// `-NopeSimulatedProRes422`.
     static let proRes422Argument = "-NopeSimulatedProRes422"
 
+    /// The launch argument that makes each save sign for a few seconds, so that the camera can be looked at
+    /// meanwhile: `-NopeSimulatedSlowSave`.
+    static let slowSaveArgument = "-NopeSimulatedSlowSave"
+
     /// The launch argument that makes every recording hold a detail that couldn't be removed, so the camera
     /// asks "Keep This Video?" (`HeldRecordingAlert`): `-NopeSimulatedHeldVideo`.
     static let heldArgument = "-NopeSimulatedHeldVideo"
@@ -102,12 +106,16 @@ struct SimulatedRecordingSaver: RecordingSaving {
     ///   - settings: Its picture style, which is reported as applied.
     ///   - details: What the file may hold, for the simulated details.
     ///   - destination: Where it goes.
-    ///   - progress: Unused.
+    ///   - progress: Told of a signature with ``SimulatedVideo/slowSaveArgument``, otherwise unused.
     /// - Returns: What was saved.
     func save(
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
+        if ProcessInfo.processInfo.arguments.contains(SimulatedVideo.slowSaveArgument) {
+            progress(.signing(0.4))
+            try? await Task.sleep(for: .seconds(12))
+        }
         var place = SavedRecordingPlace.photos
         if case .drive(let drive, let clipName) = destination, let storage {
             let fileName = await storage.finish(movie.url, named: clipName ?? "Video")

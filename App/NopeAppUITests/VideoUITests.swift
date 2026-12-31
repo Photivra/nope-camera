@@ -197,6 +197,108 @@ extension NopeAppUITests {
         }
     }
 
+    /// While a video is signed and saved, only the spinner in the shutter's ring shows it (the maintainer's
+    /// decision of 2026-12-30): it is drawn in the middle of the ring, also at the largest text size and in
+    /// Night Mode, and VoiceOver reads the button's words. Several pictures are joined, since parts of the turning
+    /// spinner are faint in each. Needs the running app: the system draws the spinner. The words of
+    /// each step are unit tested (`VideoControlsTests`).
+    @MainActor
+    func testTheSavingSpinnerIsInTheMiddleOfTheShutter() throws {
+        let runs = [
+            ("normal", []), ("largest text", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]),
+            ("Night Mode", ["-NopeSettings.isNightModeOn", "YES"]),
+        ]
+        for (name, arguments) in runs {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedSlowSave"] + arguments)
+            let mode = app.buttons["cameraModeButton"]
+            XCTAssertTrue(mode.appears(timeout: 20), name)
+            mode.tap()
+            let record = app.buttons["Record"]
+            XCTAssertTrue(record.appears(timeout: 10), name)
+            record.tap()
+            let stop = app.buttons["Stop Recording"]
+            XCTAssertTrue(stop.appears(timeout: 5), name)
+            stop.tap()
+            let signing = app.buttons["Signing video…"]
+            XCTAssertTrue(signing.appears(timeout: 5), name)
+            XCTAssertEqual(signing.value as? String, "40%", name)
+            XCTAssertFalse(app.descendants(matching: .any)["recordingClock"].exists, name)
+            XCTAssertFalse(app.staticTexts["Signing video…"].exists || app.progressIndicators.firstMatch.exists, name)
+            let offset = try spinnerOffset(app, in: signing.frame, name)
+            let text = "\(name): the spinner is \(offset.x), \(offset.y) points from the middle of the ring"
+            XCTContext.runActivity(named: text) { _ in }
+            // One pixel, as where the shutter's own place falls between two. Without the shift of
+            // `ShutterStyle` it was two pixels at three a point and one and a half at two.
+            let pixel = app.frame.width / CGFloat(try XCTUnwrap(app.screenshot().image.cgImage).width)
+            XCTAssertLessThanOrEqual(max(abs(offset.x), abs(offset.y)), pixel + 0.01, text)
+            XCTAssertTrue(record.appears(timeout: 20), "the camera isn't ready, \(name)")
+            app.terminate()
+        }
+    }
+
+    /// How far the middle of the spinner is from the middle of the shutter's ring, in points, measured in
+    /// screenshots.
+    @MainActor
+    private func spinnerOffset(_ app: XCUIApplication, in frame: CGRect, _ name: String) throws -> CGPoint {
+        var brightest: [UInt8] = []
+        var side = 0
+        var scale: CGFloat = 1
+        for _ in 0..<12 {
+            let shot = app.screenshot()
+            if brightest.isEmpty {
+                let attachment = XCTAttachment(screenshot: shot)
+                attachment.name = "Saving, \(name)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+            let image = try XCTUnwrap(shot.image.cgImage)
+            scale = CGFloat(image.width) / app.frame.width
+            side = Int((frame.width * scale).rounded())
+            let part = try XCTUnwrap(
+                image.cropping(
+                    to: CGRect(
+                        x: (frame.minX * scale).rounded(), y: (frame.minY * scale).rounded(), width: CGFloat(side), height: CGFloat(side))))
+            var bytes = [UInt8](repeating: 0, count: side * side)
+            let context = try XCTUnwrap(
+                CGContext(
+                    data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(part, in: CGRect(x: 0, y: 0, width: side, height: side))
+            brightest = brightest.isEmpty ? bytes : zip(brightest, bytes).map { max($0, $1) }
+        }
+        let radius = CGFloat(side) / 2
+        /// The middle of what is brighter than halfway between the darkest and the brightest, between two
+        /// parts of the ring's radius.
+        func middle(from inner: CGFloat, to outer: CGFloat) throws -> CGPoint {
+            var points: [(x: Int, y: Int, value: Int)] = []
+            for y in 0..<side {
+                for x in 0..<side {
+                    let distance = hypot(CGFloat(x) + 0.5 - radius, CGFloat(y) + 0.5 - radius) / radius
+                    if distance >= inner, distance <= outer { points.append((x, y, Int(brightest[y * side + x]))) }
+                }
+            }
+            let low = try XCTUnwrap(points.map(\.value).min())
+            let high = try XCTUnwrap(points.map(\.value).max())
+            XCTAssertGreaterThan(high - low, 25, "nothing is drawn there, \(name)")
+            let bright = points.filter { $0.value > (low + high) / 2 }
+            let columns = bright.map(\.x).sorted()
+            let rows = bright.map(\.y).sorted()
+            return CGPoint(
+                x: CGFloat(columns[0] + columns[columns.count - 1] + 1) / 2, y: CGFloat(rows[0] + rows[rows.count - 1] + 1) / 2)
+        }
+        // The spinner stays clear of the ring at every text size.
+        for y in 0..<side {
+            for x in 0..<side where (0.55...0.75).contains(hypot(CGFloat(x) + 0.5 - radius, CGFloat(y) + 0.5 - radius) / radius) {
+                guard brightest[y * side + x] > 40 else { continue }
+                XCTFail("the spinner reaches the ring, \(name)")
+                return .zero
+            }
+        }
+        let ring = try middle(from: 0.8, to: 1.02)
+        let spinner = try middle(from: 0, to: 0.75)
+        return CGPoint(x: (spinner.x - ring.x) / scale, y: (spinner.y - ring.y) / scale)
+    }
+
     /// When an iPhone is turned during a recording, the sound meter, the format, the format line and the
     /// recording's clock are each shown once, in 16:9 and in open gate, whichever way the recording
     /// started: on a 440 × 956 point iPhone the meter and the line of an open gate recording started

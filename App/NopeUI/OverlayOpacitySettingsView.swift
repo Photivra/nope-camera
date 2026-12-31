@@ -84,8 +84,11 @@ struct OverlayOpacitySettingsView: View {
             increaseContrast: contrast == .increased, isNightMode: settings.isNightModeOn)
     }
 
-    /// The app's first value.
-    private var defaultOpacity: OverlayOpacity { FactorySettingsConfig.values.overlayOpacity }
+    /// The app's first value, which `FactorySettingsConfig` sets too (a unit test compares the two): this
+    /// file is built without it.
+    private var defaultOpacity: OverlayOpacity {
+        OverlayOpacity(percent: Int((NopeMaterial.defaultOverlayOpacity * 100).rounded()))
+    }
 
     /// The form.
     var body: some View {

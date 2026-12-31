@@ -9025,6 +9025,9 @@ probably slow):
   only the small line "Saving video…" said so. The shutter now shows a spinner in its ring until the
   video is saved. To check: it shows at once after Stop, in every theme and in Night Mode, and VoiceOver
   reads the button as "Saving video…".
+  Since 2026-12-30 the spinner is the only sign, by the maintainer's decision: the lines "Saving video…" and
+  "Signing video…" are gone, and VoiceOver reads the button as "Signing video…" with the part done while
+  the video is signed.
 
 ### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
 
@@ -9740,7 +9743,7 @@ with the Open nope. control on the Lock Screen, locked.
    passes the tag check with every switch off and on, and is signed with Sign Each File on.
 2. **Sound.** With the microphone allowed in the app: the video has sound and the meter moves. On a
    device where it was never asked: no prompt appears, and the camera says that there is no sound.
-3. **Closing it.** While it records, and again while it says "Saving video…": press the side button, and
+3. **Closing it.** While it records, and again while the shutter shows its spinner: press the side button, and
    swipe up. Whether the video is in Photos, and how long a video can be saved in the time iOS gives.
    Then the container scan finds no file.
 4. **The settings.** The camera opens in the mode the app was left in, with the app's format, size, rate

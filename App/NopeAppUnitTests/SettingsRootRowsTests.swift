@@ -80,7 +80,7 @@ struct SettingsRootRowsTests {
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .focusOnFaces, .lockControls,
-            .startInCleanView, .overlays, .nightMode, .redViewfinder,
+            .startInCleanView, .overlays, .overlayOpacity, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
         #expect(SettingsRootRows.rows(in: nil, availability: Self.nothing) == [])
