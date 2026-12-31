@@ -856,6 +856,7 @@ NopeCore	CameraModel/keepsOneBurstFrameWaiting	@MainActor var keepsOneBurstFrame
 NopeCore	CameraModel/keepsScreenForRecording	@MainActor var keepsScreenForRecording: Bool { get }
 NopeCore	CameraModel/keepsScreenForSeries	@MainActor var keepsScreenForSeries: Bool { get }
 NopeCore	CameraModel/lastPressPhotos	@MainActor var lastPressPhotos: [SavedPhoto] { get set }
+NopeCore	CameraModel/leaveHiddenManualControl(_:)	@MainActor func leaveHiddenManualControl(_ control: ManualControl) async
 NopeCore	CameraModel/leaveHiddenShootingMode(hidden:settings:)	@MainActor func leaveHiddenShootingMode(hidden: Set<ShootingMode>, settings: NopeSettings) async
 NopeCore	CameraModel/lensChangeBlocker	@MainActor var lensChangeBlocker: LensChangeBlocker? { get }
 NopeCore	CameraModel/light	@MainActor let light: LightModel
@@ -902,6 +903,7 @@ NopeCore	CameraModel/sessionPhotos	@MainActor let sessionPhotos: SessionPhotos
 NopeCore	CameraModel/sessionStatus	@MainActor var sessionStatus: SessionStatus { get set }
 NopeCore	CameraModel/setAstro(_:settings:)	@MainActor func setAstro(_ isOn: Bool, settings: NopeSettings) async
 NopeCore	CameraModel/setManualControls(_:settings:)	@MainActor func setManualControls(_ isOn: Bool, settings: NopeSettings) async
+NopeCore	CameraModel/shownTools(keeping:)	@MainActor func shownTools(keeping tools: CleanViewTools) -> CleanViewTools.Groups
 NopeCore	CameraModel/showsFlickerHint	@MainActor var showsFlickerHint: Bool { get }
 NopeCore	CameraModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get }
 NopeCore	CameraModel/showsTooBrightHint	@MainActor var showsTooBrightHint: Bool { get }
@@ -1250,6 +1252,29 @@ NopeCore	ChromaSamples/init(cb:cr:matrix:)	init(cb: [UInt8], cr: [UInt8], matrix
 NopeCore	ChromaSamples/matrix	let matrix: YCbCrMatrix
 NopeCore	ChromaSamples/neutral	static let neutral: UInt8
 NopeCore	ChromaSamples/rgb(luma:cb:cr:matrix:)	static func rgb(luma: UInt8, cb: UInt8, cr: UInt8, matrix: YCbCrMatrix) -> (red: UInt8, green: UInt8, blue: UInt8)
+NopeCore	CleanViewTools	: Equatable
+NopeCore	CleanViewTools	: Hashable
+NopeCore	CleanViewTools	: Sendable
+NopeCore	CleanViewTools	: SendableMetatype
+NopeCore	CleanViewTools	struct CleanViewTools
+NopeCore	CleanViewTools/Groups	: Equatable
+NopeCore	CleanViewTools/Groups	: ExpressibleByArrayLiteral
+NopeCore	CleanViewTools/Groups	: Hashable
+NopeCore	CleanViewTools/Groups	: OptionSet
+NopeCore	CleanViewTools/Groups	: RawRepresentable
+NopeCore	CleanViewTools/Groups	: Sendable
+NopeCore	CleanViewTools/Groups	: SendableMetatype
+NopeCore	CleanViewTools/Groups	: SetAlgebra
+NopeCore	CleanViewTools/Groups	struct Groups
+NopeCore	CleanViewTools/Groups/all	static let all: Groups
+NopeCore	CleanViewTools/Groups/guides	static let guides: CleanViewTools.Groups
+NopeCore	CleanViewTools/Groups/init(rawValue:)	init(rawValue: Int)
+NopeCore	CleanViewTools/Groups/rawValue	let rawValue: Int
+NopeCore	CleanViewTools/Groups/scopes	static let scopes: CleanViewTools.Groups
+NopeCore	CleanViewTools/init(photo:video:)	init(photo: Groups = [], video: Groups = [])
+NopeCore	CleanViewTools/none	static let none: CleanViewTools
+NopeCore	CleanViewTools/photo	var photo: Groups
+NopeCore	CleanViewTools/video	var video: Groups
 NopeCore	ClipName	enum ClipName
 NopeCore	ClipName/free(_:isTaken:)	static func free(_ base: String, isTaken: (String) -> Bool) -> String
 NopeCore	ClipNamePattern	: Equatable
@@ -1817,6 +1842,7 @@ NopeCore	ExposureMode	: Sendable
 NopeCore	ExposureMode	: SendableMetatype
 NopeCore	ExposureMode	enum ExposureMode
 NopeCore	ExposureMode/aperturePriority	case aperturePriority
+NopeCore	ExposureMode/controls	var controls: Set<ManualControl> { get }
 NopeCore	ExposureMode/isoPriority	case isoPriority
 NopeCore	ExposureMode/manual	case manual
 NopeCore	ExposureMode/program	case program
@@ -1890,6 +1916,7 @@ NopeCore	FactorySettings/burstSpeed	var burstSpeed: BurstSpeed
 NopeCore	FactorySettings/cameraMode	var cameraMode: CameraMode
 NopeCore	FactorySettings/cameraModeOffer	var cameraModeOffer: CameraModeOffer
 NopeCore	FactorySettings/captureControlItems	var captureControlItems: [CaptureControlItem]
+NopeCore	FactorySettings/cleanViewTools	var cleanViewTools: CleanViewTools
 NopeCore	FactorySettings/correctsDistortion	var correctsDistortion: Bool
 NopeCore	FactorySettings/customColors	var customColors: ThemeCustomColors
 NopeCore	FactorySettings/dimAfter	var dimAfter: DimAfter
@@ -1897,9 +1924,10 @@ NopeCore	FactorySettings/fastShutter	var fastShutter: FastShutter
 NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
+NopeCore	FactorySettings/hiddenManualControls	var hiddenManualControls: Set<ManualControl>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
 NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:showsFocalLengths:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:overlayOpacity:cleanViewTools:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:hiddenManualControls:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:showsFocalLengths:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, overlayOpacity: OverlayOpacity, cleanViewTools: CleanViewTools, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, hiddenManualControls: Set<ManualControl>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -1908,6 +1936,7 @@ NopeCore	FactorySettings/lastPhotoOpens	var lastPhotoOpens: LastPhotoOpens
 NopeCore	FactorySettings/meterMatch	var meterMatch: MeterMatch
 NopeCore	FactorySettings/neutralFileNames	var neutralFileNames: Bool
 NopeCore	FactorySettings/offersControlsLock	var offersControlsLock: Bool
+NopeCore	FactorySettings/overlayOpacity	var overlayOpacity: OverlayOpacity
 NopeCore	FactorySettings/overlays	var overlays: OverlayOptions
 NopeCore	FactorySettings/photoSizes	var photoSizes: [Lens.ID : PhotoDimensions]
 NopeCore	FactorySettings/pinch	var pinch: PinchAction
@@ -3027,6 +3056,7 @@ NopeCore	LiveAnalysisNeeds/focusPeaking	static let focusPeaking: LiveAnalysisNee
 NopeCore	LiveAnalysisNeeds/histogram	static let histogram: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/init(rawValue:)	init(rawValue: Int)
 NopeCore	LiveAnalysisNeeds/needed(for:isCleanView:)	static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
+NopeCore	LiveAnalysisNeeds/needed(for:showing:)	static func needed(for options: OverlayOptions, showing groups: CleanViewTools.Groups) -> LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/needsColor	var needsColor: Bool { get }
 NopeCore	LiveAnalysisNeeds/rawValue	let rawValue: Int
 NopeCore	LiveAnalysisNeeds/rgbParade	static let rgbParade: LiveAnalysisNeeds
@@ -3391,6 +3421,11 @@ NopeCore	ManualControlIntent/startInterval	case startInterval
 NopeCore	ManualControlIntent/step(_:by:)	case step(ManualControl, by: Int)
 NopeCore	ManualControlIntent/stopInterval	case stopInterval
 NopeCore	ManualControlIntent/takeWhiteBalanceMeasurement	case takeWhiteBalanceMeasurement
+NopeCore	ManualControlVisibility	enum ManualControlVisibility
+NopeCore	ManualControlVisibility/canHide(_:hidden:)	static func canHide(_ control: ManualControl, hidden: Set<ManualControl>) -> Bool
+NopeCore	ManualControlVisibility/exposureModes(_:hidden:current:)	static func exposureModes(_ offered: [ExposureMode], hidden: Set<ManualControl>, current: ExposureMode) -> [ExposureMode]
+NopeCore	ManualControlVisibility/shownCount(hidden:)	static func shownCount(hidden: Set<ManualControl>) -> Int
+NopeCore	ManualControlVisibility/storable(_:)	static func storable(_ hidden: Set<ManualControl>) -> Set<ManualControl>
 NopeCore	ManualControlsModel	: Copyable
 NopeCore	ManualControlsModel	: Escapable
 NopeCore	ManualControlsModel	: Observable
@@ -3415,6 +3450,7 @@ NopeCore	ManualControlsModel/farFocusLimit	@MainActor var farFocusLimit: Bool { 
 NopeCore	ManualControlsModel/fastShutter	@MainActor var fastShutter: FastShutter { get set }
 NopeCore	ManualControlsModel/focusTarget	@MainActor var focusTarget: FocusTarget? { get set }
 NopeCore	ManualControlsModel/followsFaces	@MainActor var followsFaces: Bool { get set }
+NopeCore	ManualControlsModel/hiddenControls	@MainActor var hiddenControls: Set<ManualControl> { get set }
 NopeCore	ManualControlsModel/holdsAutomatic(_:)	@MainActor func holdsAutomatic(_ control: ManualControl) -> Bool
 NopeCore	ManualControlsModel/holdsAutomaticAperture	@MainActor var holdsAutomaticAperture: Bool { get }
 NopeCore	ManualControlsModel/holdsForRecording	@MainActor var holdsForRecording: Bool { get set }
@@ -3422,6 +3458,7 @@ NopeCore	ManualControlsModel/init(driveOptions:backend:clock:)	@MainActor conven
 NopeCore	ManualControlsModel/interval	@MainActor var interval: IntervalSettings { get set }
 NopeCore	ManualControlsModel/intervalProgress	@MainActor var intervalProgress: IntervalProgress? { get set }
 NopeCore	ManualControlsModel/isEnabled	@MainActor var isEnabled: Bool { get set }
+NopeCore	ManualControlsModel/isShown(_:)	@MainActor func isShown(_ control: ManualControl) -> Bool
 NopeCore	ManualControlsModel/isShutterLongerThanInterval	@MainActor var isShutterLongerThanInterval: Bool { get }
 NopeCore	ManualControlsModel/isShutterMatched	@MainActor var isShutterMatched: Bool { get }
 NopeCore	ManualControlsModel/isSupported	@MainActor var isSupported: Bool { get }
@@ -3440,6 +3477,7 @@ NopeCore	ManualControlsModel/observeReadings()	@MainActor func observeReadings()
 NopeCore	ManualControlsModel/reading	@MainActor var reading: ExposureReading? { get set }
 NopeCore	ManualControlsModel/scale(for:)	@MainActor func scale(for control: ManualControl) -> ControlScale?
 NopeCore	ManualControlsModel/settings	@MainActor var settings: ManualSettings { get set }
+NopeCore	ManualControlsModel/shownExposureModes	@MainActor var shownExposureModes: [ExposureMode] { get }
 NopeCore	ManualControlsModel/showsMeterScale	@MainActor var showsMeterScale: Bool { get }
 NopeCore	ManualControlsModel/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	ManualControlsModel/smoothsFocus	@MainActor var smoothsFocus: Bool { get set }
@@ -4201,6 +4239,7 @@ NopeCore	NopeSettings/cameraMode	@MainActor var cameraMode: CameraMode { get set
 NopeCore	NopeSettings/cameraModeOffer	@MainActor var cameraModeOffer: CameraModeOffer { get set }
 NopeCore	NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)	@MainActor func canTurnOff(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/captureControlItems	@MainActor var captureControlItems: [CaptureControlItem] { get set }
+NopeCore	NopeSettings/cleanViewTools	@MainActor var cleanViewTools: CleanViewTools { get set }
 NopeCore	NopeSettings/correctsDistortion	@MainActor var correctsDistortion: Bool { get set }
 NopeCore	NopeSettings/customColors	@MainActor var customColors: ThemeCustomColors { get set }
 NopeCore	NopeSettings/dimAfter	@MainActor var dimAfter: DimAfter { get set }
@@ -4212,6 +4251,7 @@ NopeCore	NopeSettings/followsFaces	@MainActor var followsFaces: Bool { get set }
 NopeCore	NopeSettings/forgetTimerStartIfHidden()	@MainActor func forgetTimerStartIfHidden()
 NopeCore	NopeSettings/formats	@MainActor var formats: Set<PhotoFormat> { get }
 NopeCore	NopeSettings/hiddenDriveModes	@MainActor var hiddenDriveModes: Set<ShootingMode> { get set }
+NopeCore	NopeSettings/hiddenManualControls	@MainActor var hiddenManualControls: Set<ManualControl> { get set }
 NopeCore	NopeSettings/init(store:configuration:)	@MainActor init(store: any SettingsStoring, configuration: NopeConfiguration)
 NopeCore	NopeSettings/interval	@MainActor var interval: IntervalSettings? { get set }
 NopeCore	NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)	@MainActor static func isAvailable(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
@@ -4233,6 +4273,7 @@ NopeCore	NopeSettings/notesUnrecognizedEntries	@MainActor var notesUnrecognizedE
 NopeCore	NopeSettings/offersControlsLock	@MainActor var offersControlsLock: Bool { get set }
 NopeCore	NopeSettings/offersRAWPairingChoice(deviceSupportsBayerRAW:)	@MainActor func offersRAWPairingChoice(deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/orderedFormats	@MainActor var orderedFormats: [PhotoFormat] { get }
+NopeCore	NopeSettings/overlayOpacity	@MainActor var overlayOpacity: OverlayOpacity { get set }
 NopeCore	NopeSettings/overlays	@MainActor var overlays: OverlayOptions { get set }
 NopeCore	NopeSettings/photoSize(for:)	@MainActor func photoSize(for lens: Lens) -> PhotoDimensions?
 NopeCore	NopeSettings/photoSizes	@MainActor var photoSizes: [Lens.ID : PhotoDimensions] { get set }
@@ -4255,6 +4296,7 @@ NopeCore	NopeSettings/setCameraMode(_:)	@MainActor func setCameraMode(_ mode: Ca
 NopeCore	NopeSettings/setCameraModeOffer(_:)	@MainActor func setCameraModeOffer(_ offer: CameraModeOffer)
 NopeCore	NopeSettings/setCaptureControl(_:isOn:)	@MainActor func setCaptureControl(_ item: CaptureControlItem, isOn: Bool)
 NopeCore	NopeSettings/setChosenPictureStyle(_:)	@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
+NopeCore	NopeSettings/setCleanViewTools(_:)	@MainActor func setCleanViewTools(_ tools: CleanViewTools)
 NopeCore	NopeSettings/setCopyrightNotice(_:)	@MainActor func setCopyrightNotice(_ line: String)
 NopeCore	NopeSettings/setCorrectsDistortion(_:)	@MainActor func setCorrectsDistortion(_ isOn: Bool)
 NopeCore	NopeSettings/setCustomColor(_:for:)	@MainActor func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole)
@@ -4270,6 +4312,7 @@ NopeCore	NopeSettings/setGridStyle(_:)	@MainActor func setGridStyle(_ style: Gri
 NopeCore	NopeSettings/setKeepsNightModeAfterAstro(_:)	@MainActor func setKeepsNightModeAfterAstro(_ isOn: Bool)
 NopeCore	NopeSettings/setKeepsScreenOn(_:)	@MainActor func setKeepsScreenOn(_ isOn: Bool)
 NopeCore	NopeSettings/setLastPhotoOpens(_:)	@MainActor func setLastPhotoOpens(_ choice: LastPhotoOpens)
+NopeCore	NopeSettings/setManualControl(_:isShown:)	@MainActor func setManualControl(_ control: ManualControl, isShown: Bool)
 NopeCore	NopeSettings/setMetadataItem(_:isIncluded:)	@MainActor func setMetadataItem(_ item: MetadataItem, isIncluded: Bool)
 NopeCore	NopeSettings/setMeterMatch(_:)	@MainActor func setMeterMatch(_ match: MeterMatch)
 NopeCore	NopeSettings/setMirrorsFrontCamera(_:)	@MainActor func setMirrorsFrontCamera(_ isOn: Bool)
@@ -4278,6 +4321,7 @@ NopeCore	NopeSettings/setNeutralFileNames(_:)	@MainActor func setNeutralFileName
 NopeCore	NopeSettings/setNightMode(_:)	@MainActor func setNightMode(_ isOn: Bool)
 NopeCore	NopeSettings/setNotesUnrecognizedEntries(_:)	@MainActor func setNotesUnrecognizedEntries(_ isOn: Bool)
 NopeCore	NopeSettings/setOffersControlsLock(_:)	@MainActor func setOffersControlsLock(_ isOn: Bool)
+NopeCore	NopeSettings/setOverlayOpacity(_:)	@MainActor func setOverlayOpacity(_ opacity: OverlayOpacity)
 NopeCore	NopeSettings/setOverlayPlace(_:for:in:)	@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
 NopeCore	NopeSettings/setOverlays(_:)	@MainActor func setOverlays(_ options: OverlayOptions)
 NopeCore	NopeSettings/setPhotoDrive(_:)	@MainActor func setPhotoDrive(_ id: String?)
@@ -4425,6 +4469,16 @@ NopeCore	OverlayLayout/column	case column
 NopeCore	OverlayLayout/current(isColumn:isSideways:)	static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
 NopeCore	OverlayLayout/stackedSideways	case stackedSideways
 NopeCore	OverlayLayout/stackedUpright	case stackedUpright
+NopeCore	OverlayOpacity	: Equatable
+NopeCore	OverlayOpacity	: Hashable
+NopeCore	OverlayOpacity	: Sendable
+NopeCore	OverlayOpacity	: SendableMetatype
+NopeCore	OverlayOpacity	struct OverlayOpacity
+NopeCore	OverlayOpacity/fraction	var fraction: Double { get }
+NopeCore	OverlayOpacity/init(percent:)	init(percent: Int)
+NopeCore	OverlayOpacity/percent	let percent: Int
+NopeCore	OverlayOpacity/percentRange	static let percentRange: ClosedRange<Int>
+NopeCore	OverlayOpacity/solid	static let solid: OverlayOpacity
 NopeCore	OverlayOptions	: Equatable
 NopeCore	OverlayOptions	: Sendable
 NopeCore	OverlayOptions	: SendableMetatype
