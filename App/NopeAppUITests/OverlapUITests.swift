@@ -210,7 +210,7 @@ final class OverlapUITests: XCTestCase {
         NSLog(
             "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
             removed.sorted().joined(separator: ", "))
-        if statusBarFrame().map({ $0.minX > app.windows.firstMatch.frame.midX }) == true {
+        if statusBarFrame().map(Self.isBesideThePicture) == true {
             // The closed iPhone Duo, with the controls beside the picture: there is room for the dial,
             // the card and every aid (measured on its Simulator, iOS 27.2), so none may leave.
             XCTAssertEqual(removed, [], "\(name): an aid left though the closed iPhone Duo has room")
@@ -292,6 +292,11 @@ final class OverlapUITests: XCTestCase {
         }
     }
 
+    /// Whether a status bar is the closed iPhone Duo's, in the strip beside the picture. SpringBoard
+    /// reports that one 223 × 317 points large, not where it is drawn (Simulator, iOS 27.2); a bar at
+    /// the top is at most 62 points high.
+    private static func isBesideThePicture(_ bar: CGRect) -> Bool { bar.height > 100 }
+
     /// The system's status bar, or `nil` when XCTest doesn't list it.
     @MainActor
     private func statusBarFrame() -> CGRect? {
@@ -315,9 +320,9 @@ final class OverlapUITests: XCTestCase {
         NSLog("Format status %@, status bar %@, window %@", NSCoder.string(for: chip), String(describing: statusBar), NSCoder.string(for: window))
         if !isPad {
             let bar = try XCTUnwrap(statusBar, "the status bar isn't listed")
-            if bar.minX > window.midX {
-                // The closed iPhone Duo: the clock is in the strip beside the picture.
-                assertApart(chip, bar, "the format status and the status bar")
+            if Self.isBesideThePicture(bar) {
+                // The closed iPhone Duo: the clock is in the strip with the shutter, beside the picture.
+                XCTAssertLessThanOrEqual(chip.maxX, app.buttons["Take Photo"].frame.minX, "the format status is beside the status bar")
             } else {
                 XCTAssertGreaterThanOrEqual(chip.minY, bar.maxY - OverlapCheck.tolerance, "the format status is below the status bar")
             }
