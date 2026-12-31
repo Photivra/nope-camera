@@ -30,7 +30,7 @@ extension EnvironmentValues {
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 /// #52). Nothing takes touches, so the viewfinder's own gestures still work. In clean view each stays
-/// only where the person keeps it (``NopeSettings/cleanViewTools``; issue #447); the gray card box shows
+/// only where the person keeps it (`NopeSettings.cleanViewTools`; issue #447); the gray card box shows
 /// whenever its card is measured.
 ///
 /// It tells the model what the live analysis must measure and whether the readout is on, as

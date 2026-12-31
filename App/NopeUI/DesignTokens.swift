@@ -1033,7 +1033,7 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// (``tileFillOpacity(at:)``): tiles and buttons in dials, the readout tiles, and the
     /// tiles inside Q. In a theme other than Standard the gray is the theme's
     /// ``NopeColor/controlFill``, at the same 30% over the backing, and solid with Reduce
-    /// Transparency or Increase Contrast (``tileOverlay(isSolid:)``). Inside a ``solid``
+    /// Transparency or Increase Contrast (``tileOverlay(isSolid:opacity:)``). Inside a ``solid``
     /// background (Q) its backing is the solid panel, so nothing behind Q shows through it.
     case tile
 
