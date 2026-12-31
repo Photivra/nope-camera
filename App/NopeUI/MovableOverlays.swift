@@ -93,16 +93,18 @@ struct MovableOverlayContent: View {
 
     /// The overlays that are on and have something to show now.
     ///
-    /// - Parameter model: The camera model.
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
     /// - Returns: The overlays.
-    static func shown(_ model: CameraModel) -> Set<MovableOverlay> {
+    static func shown(_ model: CameraModel, _ settings: NopeSettings) -> Set<MovableOverlay> {
         var shown: Set<MovableOverlay> = []
-        let parts = LiveAidsPanel.shownParts(model)
+        let parts = LiveAidsPanel.shownParts(model, settings)
         if parts.contains(.histogram) { shown.insert(.histogram) }
         if parts.contains(.waveform) { shown.insert(.waveform) }
         if parts.contains(.vectorscope) { shown.insert(.vectorscope) }
         if parts.contains(.readout) { shown.insert(.liveReadout) }
-        if LiveAidsPanel.showsLegend(model) { shown.insert(.falseColorLegend) }
+        if LiveAidsPanel.showsLegend(model, settings) { shown.insert(.falseColorLegend) }
         return shown
     }
 
@@ -339,7 +341,7 @@ struct MovableOverlaysLayer: View {
         let isRightToLeft = layoutDirection == .rightToLeft
         let leading = { (rect: CGRect) in MovableOverlayFrames.leading(rect, width: proxy.size.width, isRightToLeft: isRightToLeft) }
         return MovableOverlayFrames.Inputs(
-            bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model),
+            bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model, settings),
             sizes: sizes, slots: anchors.slots.mapValues { leading(proxy[$0]) }, blocks: anchors.blocks.map { leading(proxy[$0]) },
             places: settings.overlays.places, layout: layout)
     }

@@ -293,7 +293,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// The arrangements of the aids to try, most first.
     private var aidsOrder: [AidsArrangement] {
         AidsArrangement.removalOrder(
-            shown: LiveAidsPanel.shownParts(model), showsLegend: LiveAidsPanel.showsLegend(model), moved: movedOverlays)
+            shown: LiveAidsPanel.shownParts(model, settings), showsLegend: LiveAidsPanel.showsLegend(model, settings), moved: movedOverlays)
     }
 
     /// Row 3: the first arrangement of the aids whose measured size fits the room

@@ -69,14 +69,16 @@ struct LiveAidsPanel: View {
 
     /// The parts that are on and have something to show now.
     ///
-    /// - Parameter model: The camera model.
-    static func shownParts(_ model: CameraModel) -> Parts {
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    static func shownParts(_ model: CameraModel, _ settings: NopeSettings) -> Parts {
         var parts: Parts = []
         if model.live.needs.contains(.histogram), model.live.analysis?.histogram != nil { parts.insert(.histogram) }
         if waveformContent(model) != nil { parts.insert(.waveform) }
         if model.live.needs.contains(.vectorscope), model.live.analysis?.vectorscope != nil { parts.insert(.vectorscope) }
         if model.live.showsStats, model.live.stats != nil { parts.insert(.readout) }
-        if showsZebraLine(model) { parts.insert(.zebraLine) }
+        if showsZebraLine(model, settings) { parts.insert(.zebraLine) }
         return parts
     }
 
@@ -92,26 +94,32 @@ struct LiveAidsPanel: View {
     /// Whether the panel has anything to show, so a layout can leave it out (and its spacing)
     /// otherwise.
     ///
-    /// - Parameter model: The camera model.
-    static func isShown(_ model: CameraModel) -> Bool {
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    static func isShown(_ model: CameraModel, _ settings: NopeSettings) -> Bool {
         model.live.needs.contains(.histogram) || !model.live.needs.isDisjoint(with: [.waveform, .rgbParade, .vectorscope])
-            || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
+            || model.live.showsStats || showsZebraLine(model, settings) || showsLegend(model, settings)
     }
 
-    /// Whether the zebra line is shown: while zebras are measured, outside clean view, which
-    /// hides it with the other panels (design 12.5).
+    /// Whether the zebra line is shown: while zebras are measured, and the scopes show. Clean view
+    /// hides it with the other panels (design 12.5) unless the person keeps the scopes there (issue #447).
     ///
-    /// - Parameter model: The camera model.
-    static func showsZebraLine(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.zebras) && !model.isCleanView
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    static func showsZebraLine(_ model: CameraModel, _ settings: NopeSettings) -> Bool {
+        model.live.needs.contains(.zebras) && model.shownTools(keeping: settings.cleanViewTools).contains(.scopes)
     }
 
-    /// Whether the false-color legend is shown: while false color is measured, outside clean
-    /// view.
+    /// Whether the false-color legend is shown: while false color is measured, and the scopes show, as
+    /// for the zebra line.
     ///
-    /// - Parameter model: The camera model.
-    static func showsLegend(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.falseColor) && !model.isCleanView
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    static func showsLegend(_ model: CameraModel, _ settings: NopeSettings) -> Bool {
+        model.live.needs.contains(.falseColor) && model.shownTools(keeping: settings.cleanViewTools).contains(.scopes)
     }
 
     /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
@@ -129,7 +137,7 @@ struct LiveAidsPanel: View {
             if parts.contains(.readout) {
                 movable(.liveReadout)
             }
-            if parts.contains(.zebraLine), Self.showsZebraLine(model) {
+            if parts.contains(.zebraLine), Self.showsZebraLine(model, settings) {
                 if holdsSlots {
                     ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
                         .blocksMovedOverlays()
@@ -137,7 +145,7 @@ struct LiveAidsPanel: View {
                     ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
                 }
             }
-            if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
+            if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model, settings) {
                 FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate, isFullWidth: true)
             }
         }

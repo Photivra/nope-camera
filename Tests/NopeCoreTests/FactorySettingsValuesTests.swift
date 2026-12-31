@@ -55,6 +55,7 @@ struct FactorySettingsValuesTests {
         values.overlays.showsGrid = true
         values.overlays.zebraLevel = ZebraLevel.allCases.first { $0 != .clipping } ?? .clipping
         values.overlayOpacity = OverlayOpacity(percent: 40)
+        values.cleanViewTools = CleanViewTools(photo: .guides, video: .scopes)
         values.fastShutter = .freezeMotion
         values.flashMode = .auto
         values.torchLevel = 0.75
@@ -71,6 +72,7 @@ struct FactorySettingsValuesTests {
         values.offersControlsLock = true
         values.pinch = .off
         values.hiddenDriveModes = [.burst]
+        values.hiddenManualControls = [.focus, .aperture]
         values.timerDelay = .tenSeconds
         values.burstSpeed = .slow
         values.startsOnTimer = true
@@ -140,11 +142,13 @@ struct FactorySettingsValuesTests {
     }
 
     /// An app written for 1.2 calls the initializer without the video values: it still compiles,
-    /// keeps every value it passes and gets the package's built-in values for the ten it doesn't.
+    /// keeps every value it passes and gets the package's built-in values for the twelve it doesn't.
     @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
         let maker: any InitializerOf12.Type = DeprecatedInitializer.self
         var expected = Self.changed
         expected.overlayOpacity = .solid
+        expected.cleanViewTools = .none
+        expected.hiddenManualControls = []
         expected.smoothsPhotoFocus = false
         expected.stabilizesLens = false
         expected.captureControlItems = []

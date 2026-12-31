@@ -1,8 +1,8 @@
 import NopeCore
 import SwiftUI
 
-/// The manual controls at accessibility text sizes: one row per control, in the readout row's
-/// order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
+/// The manual controls at accessibility text sizes: one row per control the readout row
+/// would show, in its order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
 /// Text"; docs/design/BUILD-SPEC.md, 3.12).
 ///
 /// It shows the same values as the readout row and sends the same intents, and the meter scale
@@ -21,7 +21,7 @@ struct ManualControlsList: View {
     /// One row per control.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.m) {
-            ForEach(ManualControlRow.order, id: \.self) { control in
+            ForEach(ManualControlRow.shown(isShown: model.manual.isShown), id: \.self) { control in
                 ControlRow(model: model, control: control)
             }
             if model.manual.showsMeterScale, let reading = model.manual.reading {

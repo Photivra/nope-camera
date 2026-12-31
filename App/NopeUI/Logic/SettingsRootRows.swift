@@ -59,7 +59,7 @@ enum SettingsRootRows {
             header: .camera,
             // Only the rows photos and videos both use. The rows only photos use are on All Photo
             // Settings (the maintainer's decision of 2026-12-28): ``allPhotoSettingsSections``.
-            rows: [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection]),
+            rows: [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection]),
         Group(
             header: .screen,
             // What the screen shows for photos only (the Processed marker, "No RAW", the steady
@@ -81,7 +81,7 @@ enum SettingsRootRows {
     /// the list.
     static let allPhotoSettings: [SettingsID] = allPhotoSettingsSections.flatMap { $0 }
 
-    /// The rows of the All Photo Settings page in its sections, which have no headings: what a
+    /// The rows of the All Photo Settings page in its sections, which have no headings but the last: what a
     /// photo is saved as, how a photo is taken, and what the screen shows for photos. The second
     /// holds the rows that were in the Camera group and the third those that were in the Screen
     /// group, each of which changes nothing in a video (the maintainer's decision of 2026-12-28).
@@ -91,7 +91,12 @@ enum SettingsRootRows {
         [.copies, .photoSize, .mirrorFrontCamera],
         [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
         [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
+        cleanView,
     ]
+
+    /// The last section of the All Photo Settings page, the only one with a heading, "When controls are
+    /// hidden" (issue #447): what stays on the camera in clean view. The Video page has its own.
+    static let cleanView: [SettingsID] = [.cleanViewScopes, .cleanViewGuides]
 
     /// The sections of the All Photo Settings page that this device shows, in order.
     ///

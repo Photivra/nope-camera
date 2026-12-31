@@ -287,6 +287,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.captureControlItems` | List of `exposureCompensation`, `iso`, `shutter`, `aperture`, `lens` | The settings the capture button (the Camera Control) shows after a light press | Yes |
 | `NopeSettings.offersControlsLock` | Boolean | Whether locking the controls is offered. The lock itself is never stored | Yes |
 | `NopeSettings.hiddenDriveModes` | List of `timer`, `burst`, `bracket`, `interval` | Shooting modes left out | No |
+| `NopeSettings.hiddenManualControls` | List of `exposureCompensation`, `iso`, `shutter`, `aperture`, `focus`, `whiteBalance`, never all of them | Manual controls left out of the row (`ManualControl`) | No |
 | `NopeSettings.timerDelay` | Whole number, 3 or 10 | The self-timer's seconds | Yes |
 | `NopeSettings.burstSpeed` | `fast`, `slow` | Burst speed | Yes |
 | `NopeSettings.startsOnTimer` | Boolean | The camera opens on the timer | Yes |
@@ -323,6 +324,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.overlays.showsFalseColor` | Boolean | False color | Yes |
 | `NopeSettings.overlays.places` | Text (`OverlayPlaces`) | Where the person moved overlays. The Lock Screen camera's copy leaves out the waveform's and the vectorscope's places, to stay under its size limit; there they stand where the app puts them, in the aids column, where no other overlay stands | Yes |
 | `NopeSettings.overlayOpacity` | Whole number, 10 to 100 | How solid the backgrounds over the picture are, in percent (`OverlayOpacity`) | No |
+| `NopeSettings.cleanViewTools` | Whole number, 0 to 15 | The tools that stay in clean view (`CleanViewTools`): 1 the scopes and 2 the guides in Photo, 4 and 8 the same in Video, added up | No |
 | `NopeSettings.assistantAccess` | Boolean | Assistant access | No |
 | `NopeSettings.assistantAsk` | `everyAction`, `beforePhoto`, `never` | When an assistant asks first | No |
 | `NopeSettings.video` | JSON | Every video choice (`VideoSettings`) | Yes |

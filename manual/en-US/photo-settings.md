@@ -32,6 +32,7 @@ and [Save To](settings:settings.savePhotosTo).
   [a lens that can't save RAW](topic:processed-marker).
 - [Show Steady Hint](topic:fast-shutter#steady).
 - [Live Activity](topic:live-activity), for a photo series.
+- What stays [when controls are hidden](topic:clean-view-tools).
 
 ## Good to know {#notes}
 

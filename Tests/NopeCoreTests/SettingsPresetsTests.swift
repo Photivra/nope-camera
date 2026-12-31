@@ -74,12 +74,12 @@ struct SettingsPresetsTests {
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
     /// either (issue #263; `LastPhotoOpensPresetTests`), and Calibration, which no preset
     /// stores either (issue #391; `MeterMatchTests`), and the app's own video choices, which nothing
-    /// changes (issue #22; `VideoSettingsTests`), and the overlay opacity (issue #446; `OverlayOpacityTests`), and the note about unrecognized entries with the names
+    /// changes (issue #22; `VideoSettingsTests`), and the overlay opacity (issue #446; `OverlayOpacityTests`), the hidden manual controls (issue #441; `ManualControlVisibilityTests`), the tools kept in clean view (issue #447; `CleanViewToolsTests`), and the note about unrecognized entries with the names
     /// already noted (`UnrecognizedEntryNotesTests`).
     static let notSettings: Set<String> = [
         "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "assistantAccess",
         "assistantAsk", "notesUnrecognizedEntries", "notedUnrecognizedEntries",
-        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch", "overlayOpacity",
+        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch", "overlayOpacity", "hiddenManualControls", "cleanViewTools",
         "factoryVideo",
     ]
 

@@ -10,7 +10,7 @@ controls: q.hideControls
 screens: settings.startInCleanView
 since: 1.0.0
 claims: C2
-related: quick-menu, camera-screen
+related: clean-view-tools, quick-menu, camera-screen
 tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, CleanViewSwipeUITests, SystemBarsUITests/testCleanViewHidesTheStatusBarAndThePictureStays, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, CleanViewContrastUITests
 ---
 
@@ -40,8 +40,8 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
   [When a lens says Processed](topic:processed-marker).
 - The {ui:Light} pill stays while the light is on, so you can still turn it off: tap it, then
   **{ui:Turn Off Light}**.
-- The histogram and the live readout hide too. See
-  [Histogram and Live Camera Readout](topic:histogram-and-readout).
+- The histogram, the grid and the other viewfinder tools hide too, unless you
+  [keep them](topic:clean-view-tools).
 - In clean view the status bar is hidden too, and the picture stays where it was. iOS may
   fade the Home indicator, and a swipe up from the bottom edge still goes Home.
 - A swipe that starts on a control doesn't hide or show the controls. At the largest text

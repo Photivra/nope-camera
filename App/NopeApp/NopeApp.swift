@@ -259,6 +259,8 @@ struct NopeApp: App {
             .onChange(of: pictureStyles.library, initial: true) { _, library in model.pictureStyles = library }
             // Shutter Sound applies from the next photo (issue #128).
             .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
+            // Manual Controls in Settings (issue #441): which controls the row shows.
+            .onChange(of: settings.hiddenManualControls, initial: true) { _, hidden in model.manual.hiddenControls = hidden }
             // Location runs only while the Location switch is on and the camera is running
             // (AGENTS.md, "Battery"); LocationTagging holds the rule.
             .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {

@@ -107,6 +107,10 @@
     "title": "Camera Control",
     "place": "Camera"
   },
+  "settings.manualControls": {
+    "title": "Manual Controls",
+    "place": "Camera"
+  },
   "settings.lockControls": {
     "title": "Lock Controls",
     "place": "Camera"
@@ -443,6 +447,14 @@
     "title": "False Color",
     "place": "Video › All Video Settings"
   },
+  "settings.video.cleanViewScopes": {
+    "title": "Keep Scopes and Readout",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.cleanViewGuides": {
+    "title": "Keep Guides and Exposure Aids",
+    "place": "Video › All Video Settings"
+  },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
     "place": "Video › All Video Settings"
@@ -485,6 +497,14 @@
   },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cleanViewScopes": {
+    "title": "Keep Scopes and Readout",
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cleanViewGuides": {
+    "title": "Keep Guides and Exposure Aids",
     "place": "Photos › All Photo Settings"
   },
   "settings.about.sendFeedback": {

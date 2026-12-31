@@ -54,6 +54,15 @@ public final class ManualControlsModel {
     /// Whether manual controls are on (the "Manual controls" option). Off by default.
     public private(set) var isEnabled = false
 
+    /// The controls the person chose not to see (issue #441), empty unless the app sets them: from
+    /// ``NopeSettings/hiddenManualControls``, when the camera opens and whenever that changes.
+    /// ``isShown(_:)`` and ``shownExposureModes`` follow it, and so do the capture button's pickers
+    /// (``CameraModel/captureControlPickers()``). Setting it changes nothing on the camera;
+    /// ``CameraModel/leaveHiddenManualControl(_:)`` puts a control on Auto.
+    ///
+    /// Stability: stable since 1.3.
+    public var hiddenControls: Set<ManualControl> = []
+
     /// The person's settings. ``ManualSettings/automatic`` (full auto) by default.
     ///
     /// With manual controls off they stay automatic, except exposure compensation set with the
@@ -867,7 +876,7 @@ public final class ManualControlsModel {
     /// - Parameters:
     ///   - control: The control.
     ///   - next: The settings to change.
-    private func setAuto(_ control: ManualControl, in next: inout ManualSettings) {
+    func setAuto(_ control: ManualControl, in next: inout ManualSettings) {
         switch control {
         case .exposureCompensation:
             next.exposureCompensation = 0

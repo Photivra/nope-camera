@@ -36,6 +36,7 @@ struct VideoSettingsRowsTests {
                 [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
+                [.videoCleanViewScopes, .videoCleanViewGuides],
                 [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
             ])
     }
@@ -437,7 +438,7 @@ struct VideoSettingsRowsTests {
         #expect(
             headings == [
                 "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only",
-                "Signs and hints", "Other devices",
+                "When controls are hidden", "Signs and hints", "Other devices",
             ])
     }
 

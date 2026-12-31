@@ -25,6 +25,7 @@ extension NopeAppUITests {
         ("settings.shootingModes", "Shooting Modes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays", "Viewfinder Overlays"),
         ("settings.overlayOpacity", "Overlay Opacity", "Overlay Opacity"),
+        ("settings.manualControls", "Manual Controls", "Choose the manual controls"),
         ("settings.accessibility", "Accessibility", "The Accessibility page"),
         ("settings.honesty", "Honesty", "The Honesty screen"),
         ("settings.about", "About and Licenses", "About and Licenses"),

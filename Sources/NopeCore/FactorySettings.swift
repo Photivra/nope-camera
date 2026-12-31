@@ -36,6 +36,8 @@ public struct FactorySettings: Equatable, Sendable {
     public var overlays: OverlayOptions
     /// How solid the backgrounds over the live picture are (``NopeSettings/overlayOpacity``).
     public var overlayOpacity: OverlayOpacity
+    /// The viewfinder tools that stay while the controls are hidden (``NopeSettings/cleanViewTools``).
+    public var cleanViewTools: CleanViewTools
     /// The fast-shutter choice of full auto (``NopeSettings/fastShutter``).
     public var fastShutter: FastShutter
     /// When the flash fires (``NopeSettings/flashMode``).
@@ -69,6 +71,9 @@ public struct FactorySettings: Equatable, Sendable {
     /// The shooting modes hidden from the drive menu (``NopeSettings/hiddenDriveModes``). Single
     /// is never hidden, whatever this holds.
     public var hiddenDriveModes: Set<ShootingMode>
+    /// The manual controls left out of the row (``NopeSettings/hiddenManualControls``). A value that
+    /// holds every control hides none.
+    public var hiddenManualControls: Set<ManualControl>
     /// The self-timer's delay (``NopeSettings/timerDelay``).
     public var timerDelay: SelfTimerDelay
     /// The burst's speed (``NopeSettings/burstSpeed``).
@@ -130,6 +135,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - lastPhotoOpens: See ``lastPhotoOpens``.
     ///   - overlays: See ``overlays``.
     ///   - overlayOpacity: See ``overlayOpacity``.
+    ///   - cleanViewTools: See ``cleanViewTools``.
     ///   - fastShutter: See ``fastShutter``.
     ///   - flashMode: See ``flashMode``.
     ///   - torchLevel: See ``torchLevel``; 0 to 1.
@@ -146,6 +152,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - offersControlsLock: See ``offersControlsLock``.
     ///   - pinch: See ``pinch``.
     ///   - hiddenDriveModes: See ``hiddenDriveModes``.
+    ///   - hiddenManualControls: See ``hiddenManualControls``.
     ///   - timerDelay: See ``timerDelay``.
     ///   - burstSpeed: See ``burstSpeed``.
     ///   - startsOnTimer: See ``startsOnTimer``.
@@ -170,11 +177,11 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - cameraModeOffer: See ``cameraModeOffer``.
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
-        overlays: OverlayOptions, overlayOpacity: OverlayOpacity, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
+        overlays: OverlayOptions, overlayOpacity: OverlayOpacity, cleanViewTools: CleanViewTools, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
         tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool,
         showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool,
         captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction,
-        hiddenDriveModes: Set<ShootingMode>,
+        hiddenDriveModes: Set<ShootingMode>, hiddenManualControls: Set<ManualControl>,
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
         showsSteadyHint: Bool, showsCloseUpHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
@@ -189,6 +196,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.lastPhotoOpens = lastPhotoOpens
         self.overlays = overlays
         self.overlayOpacity = overlayOpacity
+        self.cleanViewTools = cleanViewTools
         self.fastShutter = fastShutter
         self.flashMode = flashMode
         self.torchLevel = torchLevel
@@ -205,6 +213,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.offersControlsLock = offersControlsLock
         self.pinch = pinch
         self.hiddenDriveModes = hiddenDriveModes
+        self.hiddenManualControls = hiddenManualControls
         self.timerDelay = timerDelay
         self.burstSpeed = burstSpeed
         self.startsOnTimer = startsOnTimer
@@ -231,8 +240,9 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
-    /// Creates the values as 1.2 did, without the ten that 1.3 added. They get the package's
-    /// built-in values: ``overlayOpacity`` ``OverlayOpacity/solid``, ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
+    /// Creates the values as 1.2 did, without the twelve that 1.3 added. They get the package's
+    /// built-in values: ``overlayOpacity`` ``OverlayOpacity/solid``, ``cleanViewTools`` ``CleanViewTools/none``, ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
+    /// no ``hiddenManualControls``,
     /// ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``showsFocalLengths`` off,
     /// ``VideoSettings/neutral``,
     /// ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
@@ -274,7 +284,7 @@ extension FactorySettings {
     ///   - meterMatch: See ``meterMatch``.
     @available(
         *, deprecated,
-        message: "Pass overlayOpacity, smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, showsCloseUpHint, showsFocalLengths, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+        message: "Pass overlayOpacity, cleanViewTools, smoothsPhotoFocus, stabilizesLens, captureControlItems, offersControlsLock, hiddenManualControls, showsCloseUpHint, showsFocalLengths, video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
     )
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
@@ -290,11 +300,11 @@ extension FactorySettings {
     ) {
         self.init(
             save: save, showsManualControls: showsManualControls, startsInCleanView: startsInCleanView,
-            lastPhotoOpens: lastPhotoOpens, overlays: overlays, overlayOpacity: .solid, fastShutter: fastShutter, flashMode: flashMode,
+            lastPhotoOpens: lastPhotoOpens, overlays: overlays, overlayOpacity: .solid, cleanViewTools: .none, fastShutter: fastShutter, flashMode: flashMode,
             torchLevel: torchLevel, isNightModeOn: isNightModeOn,
             tintsViewfinderInNightMode: tintsViewfinderInNightMode, keepsScreenOn: keepsScreenOn, dimAfter: dimAfter,
             keepsNightModeAfterAstro: keepsNightModeAfterAstro, showsLiveActivity: showsLiveActivity,
-            followsFaces: followsFaces, smoothsPhotoFocus: false, stabilizesLens: false, captureControlItems: [], offersControlsLock: false, pinch: pinch, hiddenDriveModes: hiddenDriveModes, timerDelay: timerDelay,
+            followsFaces: followsFaces, smoothsPhotoFocus: false, stabilizesLens: false, captureControlItems: [], offersControlsLock: false, pinch: pinch, hiddenDriveModes: hiddenDriveModes, hiddenManualControls: [], timerDelay: timerDelay,
             burstSpeed: burstSpeed, startsOnTimer: startsOnTimer, interval: interval,
             showsSteadyHint: showsSteadyHint, showsCloseUpHint: true, appearance: appearance, customColors: customColors,
             shutterSound: shutterSound, whenSharing: whenSharing, neutralFileNames: neutralFileNames,
@@ -316,7 +326,7 @@ extension FactorySettings {
         self.init(
             save: settings.save, showsManualControls: settings.showsManualControls,
             startsInCleanView: settings.startsInCleanView, lastPhotoOpens: settings.lastPhotoOpens,
-            overlays: settings.overlays, overlayOpacity: settings.overlayOpacity, fastShutter: settings.fastShutter, flashMode: settings.flashMode,
+            overlays: settings.overlays, overlayOpacity: settings.overlayOpacity, cleanViewTools: settings.cleanViewTools, fastShutter: settings.fastShutter, flashMode: settings.flashMode,
             torchLevel: settings.torchLevel, isNightModeOn: settings.isNightModeOn,
             tintsViewfinderInNightMode: settings.tintsViewfinderInNightMode, keepsScreenOn: settings.keepsScreenOn,
             dimAfter: settings.dimAfter, keepsNightModeAfterAstro: settings.keepsNightModeAfterAstro,
@@ -324,7 +334,7 @@ extension FactorySettings {
             smoothsPhotoFocus: settings.smoothsPhotoFocus, stabilizesLens: settings.stabilizesLens,
             captureControlItems: settings.captureControlItems, offersControlsLock: settings.offersControlsLock,
             pinch: settings.pinch,
-            hiddenDriveModes: settings.hiddenDriveModes, timerDelay: settings.timerDelay,
+            hiddenDriveModes: settings.hiddenDriveModes, hiddenManualControls: settings.hiddenManualControls, timerDelay: settings.timerDelay,
             burstSpeed: settings.burstSpeed, startsOnTimer: settings.startsOnTimer, interval: settings.interval,
             showsSteadyHint: settings.showsSteadyHint, showsCloseUpHint: settings.showsCloseUpHint,
             appearance: settings.appearance,
@@ -365,6 +375,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.lastPhotoOpens.rawValue, forKey: Key.lastPhotoOpens)
         factory.overlays.store(in: store)
         store.set(factory.overlayOpacity.percent, forKey: Key.overlayOpacity)
+        store.set(factory.cleanViewTools.storedValue, forKey: Key.cleanViewTools)
         store.set(factory.fastShutter.rawValue, forKey: Key.fastShutter)
         store.set(factory.flashMode.rawValue, forKey: Key.flashMode)
         store.set(LightModel.clampedTorchLevel(factory.torchLevel), forKey: Key.torchLevel)
@@ -383,6 +394,9 @@ extension NopeSettingsSnapshot {
         store.set(factory.pinch.rawValue, forKey: Key.pinch)
         store.set(
             DriveModeVisibility.storable(factory.hiddenDriveModes).map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+        store.set(
+            ManualControlVisibility.storable(factory.hiddenManualControls).map(\.rawValue).sorted(),
+            forKey: Key.hiddenManualControls)
         store.set(factory.timerDelay.rawValue, forKey: Key.timerDelay)
         store.set(factory.burstSpeed.rawValue, forKey: Key.burstSpeed)
         store.set(factory.startsOnTimer, forKey: Key.startsOnTimer)
