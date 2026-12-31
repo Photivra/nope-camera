@@ -449,6 +449,17 @@ enum LastPhotoSpot: Equatable {
         }
     }
 
+    /// Whether the spot shows a video being saved: only in Photo, where the shutter is ready for the next
+    /// photo and can't show it. In Video the record button has the spinner, and the spot is unchanged.
+    ///
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - isInVideo: Whether the camera is in Video.
+    /// - Returns: Whether the spot shows it.
+    static func showsVideoSaving(_ state: RecordingState, isInVideo: Bool) -> Bool {
+        !isInVideo && state == .saving
+    }
+
     /// The count drawn in the spot's ring, or `nil` for none: from 2 photos saving (design
     /// release-1.1.md, 3.4, panel 3b); with one the spot is the plain saving state.
     ///
@@ -563,6 +574,9 @@ struct ThumbnailSlot: View {
     /// (decision 148 (a)).
     static let holdFeedback: SensoryFeedback = .impact(weight: .light)
 
+    /// Whether a video is being saved in Photo (``LastPhotoSpot/showsVideoSaving(_:isInVideo:)``).
+    let isSavingVideo: Bool
+
     /// How long a touch and hold lasts before it opens the viewer, in seconds: the system's
     /// default for a long press (`LongPressGesture`, 0.5 s).
     static let holdDuration: Double = 0.5
@@ -608,17 +622,19 @@ struct ThumbnailSlot: View {
     ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
     ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     ///   - photosSaving: How many single photos are still saving. Defaults to 0.
+    ///   - isSavingVideo: Whether a video is being saved in Photo. Defaults to `false`.
     ///   - opens: What a tap on the last photo opens. Defaults to the viewer.
     ///   - clear: Drops the photos the app no longer holds, or `nil`. Defaults to `nil`.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
         pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0,
-        opens: LastPhotoOpens = .viewer, clear: (() -> Void)? = nil
+        isSavingVideo: Bool = false, opens: LastPhotoOpens = .viewer, clear: (() -> Void)? = nil
     ) {
         self.opens = opens
         self.clear = clear
         self.photosSaving = photosSaving
+        self.isSavingVideo = isSavingVideo
         self.isCapturing = isCapturing
         self.pending = pending
         self.showsFailure = showsFailure
@@ -634,7 +650,7 @@ struct ThumbnailSlot: View {
     /// What the slot holds now.
     private var content: LastPhotoSpot {
         LastPhotoSpot.content(
-            hasPhotos: photos != nil, isBusy: isBusy, isSeriesRunning: isSeriesRunning, isCleanView: false,
+            hasPhotos: photos != nil, isBusy: isBusy || isSavingVideo, isSeriesRunning: isSeriesRunning, isCleanView: false,
             canOpenPhotos: openPhoto != nil, pending: pending, showsFailure: showsFailure)
     }
 
@@ -658,7 +674,8 @@ struct ThumbnailSlot: View {
         case .openPhotos:
             if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
         case .saving:
-            PendingPhotoTile(preview: nil, isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
+            PendingPhotoTile(
+                preview: nil, isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving), isVideo: !isBusy && isSavingVideo)
         case .savingPreview:
             PendingPhotoTile(
                 preview: pending?.preview.flatMap(Image.photo), isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
@@ -958,13 +975,18 @@ struct PendingPhotoTile: View {
     /// design release-1.1.md, 3.4, panel 3b).
     let count: Int?
 
+    /// Whether it is a video that is saving, which VoiceOver says.
+    let isVideo: Bool
+
     /// Creates the tile.
     ///
     /// - Parameters:
     ///   - preview: The camera's preview of the photo, or `nil` for the neutral tile.
     ///   - isNotSaved: Whether the save failed.
     ///   - count: How many photos are saving, from 2, or `nil`.
-    init(preview: Image?, isNotSaved: Bool, count: Int? = nil) {
+    ///   - isVideo: Whether it is a video that is saving. Defaults to `false`.
+    init(preview: Image?, isNotSaved: Bool, count: Int? = nil, isVideo: Bool = false) {
+        self.isVideo = isVideo
         self.preview = preview
         self.isNotSaved = isNotSaved
         self.count = count
@@ -1049,9 +1071,10 @@ struct PendingPhotoTile: View {
         preview == nil ? NopeColor.label : NopeColor.pictureGuide
     }
 
-    /// The tile's VoiceOver name: not saved, saving several, or saving.
-    private var label: Text {
+    /// The tile's VoiceOver name: not saved, saving a video, saving several, or saving.
+    var label: Text {
         if isNotSaved { return Self.notSavedLabel }
+        if isVideo { return Text(verbatim: VideoText.saving) }
         return count.map(Self.countLabel) ?? Self.savingLabel
     }
 

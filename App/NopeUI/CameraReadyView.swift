@@ -2425,6 +2425,8 @@ struct CameraReadyView: View {
                 showsFailure: bannerError != nil,
                 isCapturing: model.captureStatus == .capturing && !runsFrames,
                 photosSaving: model.saveQueue.photoCount,
+                // A video still saving after a change to Photo, where the shutter doesn't show it.
+                isSavingVideo: LastPhotoSpot.showsVideoSaving(model.video.state, isInVideo: model.video.isOn),
                 // What a tap opens: Photos or the viewer (issue #263).
                 opens: settings.lastPhotoOpens,
                 clear: model.canClearReleasedPhotos ? { Task { await model.send(.clearReleasedPhotos) } } : nil

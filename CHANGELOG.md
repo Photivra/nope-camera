@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- A video that is still saving after a change to Photo shows as a spinner in Last Photo's place, in development for 1.3.0; before, nothing on the camera said so.
 - Package: `VideoOptions.offersPhotoWhileRecording`, `true` by default, says whether an app lets a photo be taken during a recording; with `false` the stored setting is left unread and the camera isn't set up for one (#448).
 - Fixed, in development for 1.3.0 (the maintainer's decision of 2026-12-31): on a lens without RAW, JPEG chosen without HEIF saves a JPEG. The photo was always a HEIF there, also when Settings said JPEG (found on an iPad without RAW). HEIF and JPEG together are still one HEIF.
 - With a LUT and Also Save Unmodified both on, 4K records at up to 30 fps, in development for 1.3.0 (the maintainer's decision of 2026-12-31): at 60 fps an iPhone 16 Pro Max lost about three frames in ten, because its encoder doesn't keep up with two 4K videos at once. The faster rates are dimmed and the reason stands under Frame Rate; the chosen rate comes back with one file. With the LUT alone, 60 fps lost none.
