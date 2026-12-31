@@ -118,10 +118,15 @@ extension NopeAppUITests {
                 assertHoldsItsWholeText(
                     text, name, style: .body,
                     category: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category), in: app)
-                let (line, isWhole) = Self.lineHeight(in: text.frame, of: name, style: .body, at: category, margins: .zero)
-                XCTAssertTrue(isWhole, "\(name) is cut off at \(category)")
+                // The lines the app broke it into, which can be one more than the text needs at the row's width
+                // (Keep Scopes and Readout at XXXL on an iPhone).
+                let height = text.frame.height
+                let font = UIFont.preferredFont(
+                    forTextStyle: .body,
+                    compatibleWith: UITraitCollection(
+                        preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
                 TextSizeRun.record(name, at: category, text.frame.size)
-                lineHeights[name, default: []].append(line)
+                lineHeights[name, default: []].append(height / max(1, (height / font.lineHeight).rounded()))
             }
         }
         for name in names {
