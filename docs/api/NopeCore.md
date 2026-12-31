@@ -47329,6 +47329,40 @@ struct MoviePreparer
 Makes a finished recording hold exactly what its plan allows, or refuses it (AGENTS.md, "Fail
 closed").
 
+## `MoviePreparer/Attempt`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Attempt
+```
+
+What came of making a recording pass without asking anyone.
+
+## `MoviePreparer/Attempt/init(passed:)`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+init(passed: Prepared?)
+```
+
+Creates what the checks found.
+
+- Parameter passed: The file that passed, or `nil`.
+
+## `MoviePreparer/Attempt/passed`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+let passed: Prepared?
+```
+
+The file that passed, or `nil` when neither the recording nor a copy did.
+
 ## `MoviePreparer/Prepared`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
@@ -47418,6 +47452,26 @@ let url: URL
 
 The file to save: the recording, or a copy that replaced it.
 
+## `MoviePreparer/attempt(_:plan:selection:files:)`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+func attempt(_ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection?, files: RecordingFiles) async -> Attempt
+```
+
+Checks a recording and copies it when it has to, and asks the person nothing: so two files can
+be made ready at the same time, and a question still comes when it is that file's turn.
+
+Side effects: as ``prepare(_:plan:selection:files:attempt:keeps:)``.
+
+- Parameters:
+  - url: The recording.
+  - plan: Its metadata plan.
+  - selection: The frames to keep, or `nil` for all.
+  - files: Where the copy goes.
+- Returns: The file that passed, if one did.
+
 ## `MoviePreparer/init(rewriter:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
@@ -47430,12 +47484,12 @@ Creates a preparer.
 
 - Parameter rewriter: Makes the copy, or `nil` when the app has no way to.
 
-## `MoviePreparer/prepare(_:plan:selection:files:keeps:)`
+## `MoviePreparer/prepare(_:plan:selection:files:attempt:keeps:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-func prepare(_ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil) async throws(RecordingError) -> Prepared
+func prepare(_ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles, attempt: Attempt? = nil, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil) async throws(RecordingError) -> Prepared
 ```
 
 Checks a recording. One that already passes is used as it is; otherwise a copy without what
@@ -47453,6 +47507,8 @@ The recording itself is left when an error is thrown.
   - plan: Its metadata plan.
   - selection: The frames to keep, or `nil` for all.
   - files: Where the copy goes.
+  - attempt: What ``attempt(_:plan:selection:files:)`` already made of it, or `nil`, the default,
+    to do that now.
   - keeps: Asks the person whether to keep a recording that holds the details it is given,
     or `nil`, the default, to refuse such a recording.
 - Returns: The file to save.
@@ -64649,6 +64705,23 @@ let drive: (id: String, storage: any ExternalStorage)?
 
 The drive's identifier and the storage it is reached through, or `nil` on the device.
 
+## `RecordingFiles/haveRoomForCopies(of:freeBytes:)`
+
+internal, declared in `Sources/NopeCore/RecordingSaver.swift`
+
+```swift
+func haveRoomForCopies(of urls: [URL], freeBytes: (URL) -> Int64?) -> Bool
+```
+
+Whether the device has room for copies of all these files at once, and ``reservedBytes`` beside
+them.
+
+- Parameters:
+  - urls: The files.
+  - freeBytes: Reads the free space where a file is.
+- Returns: `false` on a drive, where files are copied one after the other, and when a size or the
+  free space can't be read.
+
 ## `RecordingFiles/init(drive:)`
 
 internal, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -64689,6 +64762,17 @@ protection and the same clean-up at the next launch.
 - Parameter url: The file to be copied.
 - Returns: Where to write.
 - Throws: The drive's error.
+
+## `RecordingFiles/reservedBytes`
+
+internal, declared in `Sources/NopeCore/RecordingSaver.swift`
+
+```swift
+static let reservedBytes: Int64
+```
+
+The free space copies made at the same time leave on the device, in bytes: as much as a
+time-lapse and a recording with a picture style leave (`TimeLapseWriter` in NopeCapture).
 
 ## `RecordingLength`
 
@@ -64977,12 +65061,12 @@ model.video.saver = RecordingSaver(
     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: signer)
 ```
 
-## `RecordingSaver/init(library:rewriter:signer:storage:pictures:)`
+## `RecordingSaver/init(library:rewriter:signer:storage:pictures:freeBytes:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
 
 ```swift
-init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
+init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, freeBytes: (@Sendable (URL) -> Int64?)? = nil)
 ```
 
 Creates a saver.
@@ -64995,6 +65079,9 @@ Creates a saver.
     and says so.
   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
+  - freeBytes: Reads the free space where a file is, in bytes, or `nil` when it can't be read
+    (`SystemFreeSpace` in NopeCapture). With `nil`, the default, the two files of a recording are
+    made ready one after the other.
 
 ## `RecordingSaver/isSignedCopy(_:of:)`
 
@@ -65049,7 +65136,8 @@ Prepares a recording, signs it if signing was on, adds it to Photos or names it 
 and deletes what is left of its files.
 
 A recording with an unmodified one beside it is saved first, then the unmodified one, each in
-the same way. When the one with the picture style can't be saved, the unmodified one is saved in
+the same way. On the device both are checked and copied at the same time when there is room for
+two copies; on a drive, or with less room, one after the other. When the one with the picture style can't be saved, the unmodified one is saved in
 its place and says so: what was recorded is never lost for its style.
 
 - Parameters:

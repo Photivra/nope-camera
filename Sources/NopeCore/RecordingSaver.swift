@@ -54,6 +54,28 @@ struct RecordingFiles: Sendable {
         return free >= Int64(byteCount)
     }
 
+    /// The free space copies made at the same time leave on the device, in bytes: as much as a
+    /// time-lapse and a recording with a picture style leave (`TimeLapseWriter` in NopeCapture).
+    static let reservedBytes: Int64 = 200_000_000
+
+    /// Whether the device has room for copies of all these files at once, and ``reservedBytes`` beside
+    /// them.
+    ///
+    /// - Parameters:
+    ///   - urls: The files.
+    ///   - freeBytes: Reads the free space where a file is.
+    /// - Returns: `false` on a drive, where files are copied one after the other, and when a size or the
+    ///   free space can't be read.
+    func haveRoomForCopies(of urls: [URL], freeBytes: (URL) -> Int64?) -> Bool {
+        guard drive == nil, let first = urls.first, let free = freeBytes(first) else { return false }
+        var needed = Self.reservedBytes
+        for url in urls {
+            guard let file = try? MovieFile(url: url) else { return false }
+            needed += Int64(file.count)
+        }
+        return free >= needed
+    }
+
     /// Deletes a file, if it is still there.
     ///
     /// - Parameter url: The file.
@@ -102,6 +124,10 @@ public struct RecordingSaver: RecordingSaving {
     /// Makes the pictures Last Photo shows, or `nil` in an app that shows none.
     private let pictures: MoviePictures?
 
+    /// Reads the free space where a file is, or `nil` in an app that doesn't. NopeCore doesn't read it
+    /// itself: that needs a reason in the privacy manifest of every target it is linked into.
+    private let freeBytes: (@Sendable (URL) -> Int64?)?
+
     /// Creates a saver.
     ///
     /// - Parameters:
@@ -112,10 +138,14 @@ public struct RecordingSaver: RecordingSaving {
     ///     and says so.
     ///   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
     ///   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
+    ///   - freeBytes: Reads the free space where a file is, in bytes, or `nil` when it can't be read
+    ///     (`SystemFreeSpace` in NopeCapture). With `nil`, the default, the two files of a recording are
+    ///     made ready one after the other.
     public init(
         library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?,
-        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil
+        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, freeBytes: (@Sendable (URL) -> Int64?)? = nil
     ) {
+        self.freeBytes = freeBytes
         self.library = library
         self.storage = storage
         self.pictures = pictures
@@ -127,7 +157,8 @@ public struct RecordingSaver: RecordingSaving {
     /// and deletes what is left of its files.
     ///
     /// A recording with an unmodified one beside it is saved first, then the unmodified one, each in
-    /// the same way. When the one with the picture style can't be saved, the unmodified one is saved in
+    /// the same way. On the device both are checked and copied at the same time when there is room for
+    /// two copies; on a drive, or with less room, one after the other. When the one with the picture style can't be saved, the unmodified one is saved in
     /// its place and says so: what was recorded is never lost for its style.
     ///
     /// - Parameters:
@@ -190,6 +221,9 @@ public struct RecordingSaver: RecordingSaving {
         defer { for file in movie.files where !kept.contains(file) { files.discard(file) } }
         var style = Self.style(of: movie, settings: settings, format: plan.format)
         var unmodified = UnmodifiedRecording.off
+        // The second file is made ready while the first is, checked and saved: neither waits for the
+        // other's failure. What the person may have to be asked about it, and its signature, wait their turn.
+        async let readied = readyBeside(movie, of: job)
         let first: Stored
         do throws(RecordingError) {
             first = try await store(movie.url, selection: movie.selection, style: style, of: job)
@@ -197,7 +231,7 @@ public struct RecordingSaver: RecordingSaving {
             // The unmodified recording is then all there is: it is the recording.
             guard case .recorded(let second, let selection) = movie.unmodified else { throw error }
             style = .failed
-            first = try await store(second, selection: selection, style: style, of: job)
+            first = try await store(second, selection: selection, style: style, attempt: await readied, of: job)
             if let file = first.file { kept.insert(file) }
             return saved(first, style: style, unmodified: unmodified, of: job)
         }
@@ -208,7 +242,7 @@ public struct RecordingSaver: RecordingSaving {
         case .failed: unmodified = .failed
         case .recorded(let url, let selection):
             do throws(RecordingError) {
-                let other = try await store(url, selection: selection, style: .off, of: job)
+                let other = try await store(url, selection: selection, style: .off, attempt: await readied, of: job)
                 if let file = other.file { kept.insert(file) }
                 unmodified = .saved(other.signature)
                 second = other
@@ -218,6 +252,21 @@ public struct RecordingSaver: RecordingSaving {
             }
         }
         return saved(first, style: style, unmodified: unmodified, beside: second, of: job)
+    }
+
+    /// Checks the unmodified recording, and copies it when it has to, while the one with the picture
+    /// style is saved.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - job: The save.
+    /// - Returns: What came of it; `nil` with no such file, on a drive, without room for copies of
+    ///   both files or with nothing that reads the free space, when it is made ready after the first one.
+    private func readyBeside(_ movie: RecordedMovie, of job: Job) async -> MoviePreparer.Attempt? {
+        guard let freeBytes, case .recorded(let url, let selection) = movie.unmodified,
+            job.files.haveRoomForCopies(of: [movie.url, url], freeBytes: freeBytes)
+        else { return nil }
+        return await preparer.attempt(url, plan: job.details, selection: selection, files: job.files)
     }
 
     /// Whether a recording has the picture style it was to have.
@@ -315,14 +364,17 @@ public struct RecordingSaver: RecordingSaving {
     ///   - recorded: The recorded file, which the caller deletes if it is still there.
     ///   - selection: The frames to keep, or `nil` for all.
     ///   - style: What became of the picture style in this file.
+    ///   - attempt: What came of checking and copying it already, or `nil`, the default, to do that now.
     ///   - job: The save.
     /// - Returns: The saved file.
     /// - Throws: ``RecordingError/metadataNotAllowed``, or the library's error.
     private func store(
-        _ recorded: URL, selection: MovieFrameSelection?, style: RecordingStyle, of job: Job
+        _ recorded: URL, selection: MovieFrameSelection?, style: RecordingStyle, attempt: MoviePreparer.Attempt? = nil,
+        of job: Job
     ) async throws(RecordingError) -> Stored {
         let files = job.files
-        let prepared = try await preparer.prepare(recorded, plan: job.details, selection: selection, files: files, keeps: job.keeps)
+        let prepared = try await preparer.prepare(
+            recorded, plan: job.details, selection: selection, files: files, attempt: attempt, keeps: job.keeps)
         // Before the file is signed and moved. A frame that can't be read is only missing.
         let frame = await pictures?.pictures(of: prepared.url)
         let droppedFrames = Self.droppedFrames(in: prepared.url, of: job)

@@ -395,7 +395,8 @@ struct NopeApp: App {
             library: movieLibrary, rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
             storage: driveStorage,
             pictures: MoviePictures(
-                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
+                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer),
+            freeBytes: SystemFreeSpace.bytes(at:))
         return model
     }
 

@@ -198,7 +198,8 @@ struct LockedCameraView: View {
                 previewer: ImageIOPreviewer(
                     maximumPixelSize: NopeConfiguration.app.viewer.previewMaximumPixelSize,
                     quality: NopeConfiguration.app.viewer.previewQuality),
-                limits: NopeConfiguration.app.viewer))
+                limits: NopeConfiguration.app.viewer),
+            freeBytes: SystemFreeSpace.bytes(at:))
         return model
     }
 
