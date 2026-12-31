@@ -662,6 +662,25 @@ struct NopeSettingsSnapshotTests {
         #expect(NopeSettingsSnapshot(values: Data("nope".utf8)).storedValues() == nil)
     }
 
+    /// The one settings key without the prefix keeps its name in the copy, and a key in both forms is
+    /// one value.
+    @Test func aKeyWithoutThePrefixKeepsItsName() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        store.set(true, forKey: NopeSettings.Key.legacyManualControls)
+        let copy = try settings.makeLockScreenSnapshot()
+        let written = try #require(PropertyListSerialization.propertyList(from: copy.values, format: nil) as? [String: Any])
+        #expect(written[NopeSettings.Key.legacyManualControls] as? Bool == true)
+        let stored = try #require(copy.storedValues())
+        #expect(stored[NopeSettings.Key.legacyManualControls] as? Bool == true)
+
+        let key = SharedSettingsStore.keyPrefix + "twice"
+        let both = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: [".twice": 1, key: 1], format: .binary, options: 0))
+        let one = try #require(both.storedValues())
+        #expect(one.count == 1 && one[key] as? Int == 1)
+    }
+
     @Test func unreadableSnapshotChangesNothing() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
